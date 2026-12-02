@@ -1,0 +1,22 @@
+{
+ "about": "ASM-025: what the WQL period close source holds for the engine's period_close table (assessment/events/event_extract.py, the close shape). NOTHING IS SHAPED FROM IT: the source has no period end date, FIN-03 is the days from period end to close, and a period end is never made up from the label of the fiscal period or from the expected completion date. period_end stays null until a fiscal period source with an end date is read and joined on the fiscal period. Until then the reader only counts, in the private detail file, the period close events read, how many are complete and the days from the expected completion date to completion: context, not a check. Field aliases are Workday's WQL names, each taken from the source's field list; no row has been read yet. The source answers only when prompted with a company, which is a tenant's own instance id: a run supplies it and it is never in this file, so there is no gated pull template for this mapping. Field names only: no tenant value belongs in this file.",
+ "table": "period_close",
+ "shape": "close",
+ "secondary": true,
+ "grain": "period close event (one company and fiscal period)",
+ "scope": "one row per period close event of the company the run is prompted with",
+ "data_source": "periodCloses",
+ "read_source": "wql:any",
+ "prompts": [["company", "run_value"]],
+ "fields": {
+  "period": {"field": "fiscalPeriod", "stands_for": null, "note": "the fiscal period instance: closes are kept apart by its id and named by its label"},
+  "status": {"field": "status", "stands_for": null},
+  "period_end": {"field": null, "stands_for": "fiscal_period.fiscal_period_end_date",
+                 "note": "the source has no such field. It must come from a fiscal period source, joined on the fiscal period; never from a label or from expectedCompletionDate"},
+  "completed": {"field": "dateAndTimeCompleted", "stands_for": null, "note": "the close date of a complete period close"},
+  "expected": {"field": "expectedCompletionDate", "stands_for": null, "note": "context only: the organisation's own target for the close, not the period end"},
+  "company": {"field": "company", "stands_for": null},
+  "close_type": {"field": "periodCloseType", "stands_for": null}
+ },
+ "closed_statuses": ["successfully completed", "completed", "complete", "closed"]
+}

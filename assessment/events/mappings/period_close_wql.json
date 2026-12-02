@@ -1,9 +1,9 @@
 {
- "about": "ASM-025: how WQL ledger period status rows become the engine's period_close rows (assessment/events/event_extract.py). The data source is in the WQL source list, but its field list has not been read yet: the aliases below are the map's catalogue names for the ledger period status activity and the fiscal period, written the way WQL writes aliases. They are NOT confirmed. If an alias is wrong the read fails as a whole and nothing is shaped; read the source's field list first and correct this file. Field names only: no tenant value belongs in this file.",
+ "about": "ASM-025: how WQL ledger period status rows become the engine's period_close rows (assessment/events/event_extract.py). The source's field list has been read: ledgerPeriod, ledgerPeriodStatus and lastUpdateDate are fields of it. The fiscal period end date is NOT a field: it is a prompt the source requires, beside a start date and a company or company hierarchy, so a read without them returns nothing. period_end is therefore null and the table is not shaped from this source; a gated pull is refused before it starts, because a needed input has no field. A period end is never made up. It has to come from a fiscal period source joined on the fiscalPeriod field, which has not been read yet. Field names only: no tenant value belongs in this file.",
  "table": "period_close",
  "grain": "ledger period status",
  "scope": "one row per ledger period status, for every company and ledger type",
- "confirmed": false,
+ "required_prompts_note": "fiscalPeriodStartDate, fiscalPeriodEndDate and companyCompanyHierarchy are required prompts of the source. The company is a tenant's own instance id, never in this file",
  "data_source": "ledgerPeriodStatusActivityForFinancialReporting",
  "read_source": "wql:any",
  "fields": {
@@ -12,9 +12,10 @@
   "status": {"field": "ledgerPeriodStatus", "stands_for": "ledger_period_status_activity.ledger_period_status"},
   "updated": {"field": "lastUpdateDate", "stands_for": "ledger_period_status_activity.last_update_date",
               "note": "when the status was set; the latest row of a period decides whether it is closed and when"},
-  "period_end": {"field": "fiscalPeriodEndDate", "stands_for": "fiscal_period.fiscal_period_end_date"},
-  "company": {"field": null, "stands_for": null, "note": "not confirmed and not in the plan; the ledger period instance already stands for one company and ledger type"},
-  "ledger_type": {"field": null, "stands_for": null, "note": "not confirmed and not in the plan"}
+  "period_end": {"field": null, "stands_for": "fiscal_period.fiscal_period_end_date",
+                "note": "not a field of the source: fiscalPeriodEndDate is a required prompt. Until a fiscal period source with an end date is joined, nothing is shaped"},
+  "company": {"field": null, "stands_for": null, "note": "a field of the source (company), but not in the plan; the ledger period instance already stands for one company and ledger type"},
+  "ledger_type": {"field": null, "stands_for": null, "note": "a field of the source (ledgerType), but not in the plan"}
  },
  "closed_statuses": ["closed"]
 }
