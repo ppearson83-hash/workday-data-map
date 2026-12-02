@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SERVE=1; [ "${1:-}" = "--no-serve" ] && SERVE=0
 DB="${LEAVE_DB:-leave_demo}"
-IMAGE="${BLUEPRINT_PG_IMAGE:-pgvector/pgvector:0.8.0-pg16}"  # same image as CI and blueprint/check
+IMAGE="${BLUEPRINT_PG_IMAGE:-pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9}"  # same image as CI and blueprint/check
 command -v psql >/dev/null || { echo "Needs the Postgres client tools (psql)." >&2; exit 2; }
 command -v node >/dev/null || { echo "Needs Node 20 or later." >&2; exit 2; }
 
