@@ -1,0 +1,98 @@
+{
+ "object": "job_profile",
+ "title": "Job profiles",
+ "about": "One row per job: the title, the family it belongs to, and its level. Plain names in, Workday IDs out: you write 'Manager' and Tenant Build sends Management_Level_ID 5_Manager.",
+ "operation": "Human_Resources.Submit_Job_Profile",
+ "read": "Human_Resources.Get_Job_Profiles",
+ "key": "job_profile_id",
+ "columns": [
+  {
+   "name": "job_profile_id",
+   "label": "Job profile ID",
+   "required": true,
+   "max": 50,
+   "pattern": "^[A-Za-z0-9_-]+$",
+   "help": "Your code for the job. It becomes the Workday Job_Profile_ID and is how a rerun finds it again.",
+   "example": "TB_SWE"
+  },
+  {
+   "name": "job_code",
+   "label": "Job code",
+   "max": 50,
+   "help": "The code people see next to the title. Leave empty to use the job profile ID.",
+   "example": "TB_SWE"
+  },
+  {
+   "name": "title",
+   "label": "Title",
+   "required": true,
+   "max": 100,
+   "example": "TB Software Engineer"
+  },
+  {
+   "name": "summary",
+   "label": "Summary",
+   "max": 500,
+   "example": "Designs, builds and supports product features."
+  },
+  {
+   "name": "family",
+   "label": "Job family",
+   "required": true,
+   "ref": "Job_Family_ID",
+   "help": "The job family ID this job belongs to. Load the family first.",
+   "example": "TB_ENG"
+  },
+  {
+   "name": "management_level",
+   "label": "Management level",
+   "values": {
+    "Board": "1_Board_of_Directors",
+    "Chief executive": "2_Chief_Executive_Officer",
+    "Executive vice president": "3_Executive_Vice_President",
+    "Vice president": "4_Vice_President",
+    "Director": "5_Director",
+    "Manager": "6_Manager",
+    "Supervisor": "7_Supervisor",
+    "Individual contributor": "8_Individual_Contributor"
+   },
+   "ref": "Management_Level_ID",
+   "help": "How senior the job is. The list holds Workday's delivered levels; a value not in it is sent as written, as a Management_Level_ID.",
+   "example": "Individual contributor"
+  },
+  {
+   "name": "job_category",
+   "label": "Job category",
+   "ref": "Job_Category_ID",
+   "help": "The job category as its Workday ID, for example Direct_Labor. Leave empty if your tenant does not use categories.",
+   "example": ""
+  },
+  {
+   "name": "public_job",
+   "label": "Can be posted",
+   "type": "bool",
+   "default": "yes",
+   "help": "Whether jobs with this profile can be posted to candidates.",
+   "example": "yes"
+  },
+  {
+   "name": "effective_date",
+   "label": "Effective date",
+   "type": "date",
+   "default": "2000-01-01",
+   "example": "2000-01-01"
+  },
+  {
+   "name": "inactive",
+   "label": "Inactive",
+   "type": "bool",
+   "default": "no",
+   "example": "no"
+  }
+ ],
+ "notes": [
+  "Sent with Submit_Job_Profile and Business_Process_Parameters Auto_Complete=false, so if the tenant routes job profile changes through steps, people still act on them (SEC-002 draft_only). Read-back then shows the record only once those steps finish.",
+  "The template does not carry pay rates, compensation grades, qualifications, exempt status or workers' compensation codes. An update to a profile that holds any of these is blocked unless the run allows it (allow_unowned_replace).",
+  "Records are created with Add_Only=true."
+ ]
+}

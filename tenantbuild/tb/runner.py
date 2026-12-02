@@ -82,9 +82,11 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
         have = existing.get(key)
         item = {"line": r["line"], "key": key, "warnings": []}
         for c in tmpl["columns"]:   # a reference value the tenant has never shown us may not exist there
-            val = v.get(c["name"])
-            if c.get("ref") and val and seen.get(c["ref"]) and val not in seen[c["ref"]]:
-                item["warnings"].append(f"{c['label']} {val} is not used by any {tmpl['object']} in the tenant yet; Workday rejects it if it does not exist")
+            vals = v.get(c["name"])
+            for val in (vals if isinstance(vals, list) else [vals]):
+                if c.get("ref") and val and seen.get(c["ref"]) and val not in seen[c["ref"]]:
+                    item["warnings"].append(f"{c['label']} {val} is not used by any {tmpl['object']} in the tenant yet; "
+                                            "Workday rejects it if it does not exist (fine when an earlier step of this run creates it)")
         if have is None:
             item["action"] = "create"
         else:

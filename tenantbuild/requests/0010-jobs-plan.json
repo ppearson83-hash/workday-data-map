@@ -1,0 +1,6 @@
+{
+ "note": "TB-006 preview: plan the jobs package (job families, job family groups, job profiles) from the fictional demo files. Reads only.",
+ "command": "plan",
+ "tenant": "7caff83d6888",
+ "package": "jobs"
+}

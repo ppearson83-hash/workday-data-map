@@ -1,0 +1,5 @@
+Job profile ID,Job code,Title,Summary,Job family,Management level,Job category,Can be posted,Effective date,Inactive
+TB_SWE,TB_SWE,TB Software Engineer,"Designs, builds and supports product features.",TB_ENG,Individual contributor,,yes,2000-01-01,no
+TB_ENG_MGR,TB_ENG_MGR,TB Engineering Manager,Leads an engineering team.,TB_ENG,Manager,,yes,2000-01-01,no
+TB_ANALYST,TB_ANALYST,TB Data Analyst,Builds reports and dashboards.,TB_DATA,Individual contributor,,yes,2000-01-01,no
+TB_HRBP,TB_HRBP,TB People Partner,Advises managers on people matters.,TB_PEOPLE,Individual contributor,,no,2000-01-01,no

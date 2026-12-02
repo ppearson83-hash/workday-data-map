@@ -262,3 +262,83 @@ def test_validator_rejects_elements_outside_the_workday_namespace():
     el = ET.fromstring('<wd:Put_Location_Request xmlns:wd="urn:com.workday/bsvc" xmlns:z="urn:x"><wd:Location_Data>'
                        '<wd:Location_Name>X</wd:Location_Name><z:Inactive>1</z:Inactive></wd:Location_Data></wd:Put_Location_Request>')
     assert v.validate(el)
+
+
+# ---- jobs package (TB-006) ----
+from tb.objects import job_family, job_family_group, job_profile   # noqa: E402
+
+JOB_GETS = {op: open(os.path.join(FIX, f), "rb").read() for op, f in (
+    ("Get_Job_Families", "get_job_families.xml"), ("Get_Job_Family_Groups", "get_job_family_groups.xml"),
+    ("Get_Job_Profiles", "get_job_profiles.xml"))}
+
+
+class JobsFake(Fake):
+    def soap(self, svc, body):
+        kind = C.check_soap(svc, C.envelope(body), self.apply)
+        self.calls[kind] += 1
+        if kind == "write":
+            self.sent.append(body)
+            return 200, b'<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:R xmlns:wd="urn:com.workday/bsvc"><wd:ID wd:type="WID">w</wd:ID></wd:R></env:Body></env:Envelope>'
+        op = C.root_operation(C.envelope(body)).replace("_Request", "")
+        return 200, JOB_GETS[op]
+
+
+def jobs_report(tmp_path, **kw):
+    out = str(tmp_path / "o")
+    rc = runner.run(JobsFake(), {"package": "jobs", **kw}, out)
+    return rc, {s["step"]: s for s in json.load(open(os.path.join(out, "report.json")))["steps"]}, out
+
+
+def test_jobs_plan_orders_families_first_and_blocks_profile_loss(tmp_path):
+    rc, steps, out = jobs_report(tmp_path)
+    assert list(steps) == ["job_families", "job_family_groups", "job_profiles"]
+    fam = {i["key"]: i for i in steps["job_families"]["items"]}
+    assert fam["TB_ENG"]["action"] == "update" and set(fam["TB_ENG"]["changes"]) == {"summary"}
+    assert fam["TB_DATA"]["action"] == "blocked" and "job profiles in the family" in fam["TB_DATA"]["reason"]
+    assert fam["TB_PEOPLE"]["action"] == "create"
+    grp = {i["key"]: i for i in steps["job_family_groups"]["items"]}
+    assert grp["TB_TECH"]["action"] == "update" and grp["TB_TECH"]["changes"]["families"]["to"] == ["TB_DATA", "TB_ENG"]
+    prof = {i["key"]: i for i in steps["job_profiles"]["items"]}
+    assert prof["TB_SWE"]["action"] == "same"
+    assert prof["TB_ENG_MGR"]["action"] == "blocked" and "Job_Profile_Pay_Rate_Data" in prof["TB_ENG_MGR"]["reason"]
+    assert prof["TB_ANALYST"]["action"] == "create"
+    assert rc == 1   # blocked rows fail the run
+
+
+def test_job_requests_match_workday_schema():
+    for mod, op, v in (
+        (job_family, "Put_Job_Family", {"job_family_id": "TB_X", "name": "X", "summary": "S", "inactive": False}),
+        (job_family_group, "Put_Job_Family_Group", {"job_family_group_id": "TB_G", "name": "G", "families": ["TB_X", "TB_Y"]}),
+        (job_profile, "Submit_Job_Profile", {"job_profile_id": "TB_P", "title": "P", "family": "TB_X",
+                                              "management_level": "6_Manager", "job_category": "Direct_Labor", "public_job": True})):
+        xsd = Validator(open(os.path.join(HERE, "schemas", f"Human_Resources.{op}.xsd")).read())
+        for add_only in (True, False):
+            body = mod.build(v, add_only)
+            assert xsd.validate(ET.fromstring(f'<x xmlns:wd="{location.WD}">{body}</x>')[0]) == [], (op, add_only)
+
+
+def test_job_profile_round_trips_and_job_code_defaults_to_the_id():
+    v = {"job_profile_id": "TB_SWE", "job_code": "", "title": "TB Software Engineer",
+         "summary": "Designs, builds and supports product features.", "family": "TB_ENG",
+         "management_level": "8_Individual_Contributor", "job_category": "", "public_job": True, "inactive": False}
+    recs, _, seen = job_profile.parse(JOB_GETS["Get_Job_Profiles"])
+    assert {k: recs["TB_SWE"][k] for k in job_profile.desired(v)} == job_profile.desired(v)
+    assert recs["TB_SWE"]["_unowned"] == {}
+    assert "6_Manager" in seen["Management_Level_ID"]
+
+
+def test_draft_only_write_must_send_auto_complete_false():
+    body = job_profile.build({"job_profile_id": "TB_P", "title": "P", "family": "TB_X"}, True)
+    assert C.check_soap("Human_Resources", C.envelope(body), True) == "write"
+    for bad in (body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>true</wd:Auto_Complete>"),
+                re.sub(r"<wd:Business_Process_Parameters>.*?</wd:Business_Process_Parameters>", "", body)):
+        with pytest.raises(C.Refused):
+            C.check_soap("Human_Resources", C.envelope(bad), True)
+
+
+def test_ops_tiers_match_the_autonomy_list():
+    sys.path.insert(0, ROOT)
+    from security import check_policy as cp
+    tiers = {r["operation"]: r["tier"] for r in cp.read_csv(cp.AUT / "workday_write_ops.csv")}
+    for op, e in C.write_ops().items():
+        assert e["tier"] == tiers[op], op

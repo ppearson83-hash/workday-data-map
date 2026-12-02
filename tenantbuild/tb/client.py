@@ -70,6 +70,9 @@ def check_soap(service, xml_text, apply):
     entry = write_ops().get(f"{service}.{op}")
     if not entry:
         raise Refused(f"{service}.{op} is not on tenantbuild/ops.json")
+    if entry.get("tier") == "draft_only" and not re.search(
+            r"<wd:Business_Process_Parameters>\s*<wd:Auto_Complete>false</wd:Auto_Complete>", xml_text):
+        raise Refused(f"{service}.{op} is draft_only: it must send Business_Process_Parameters with Auto_Complete false")
     if not apply:
         raise Refused(f"{service}.{op} is a write and this run is a preview (apply is off)")
     return "write"
