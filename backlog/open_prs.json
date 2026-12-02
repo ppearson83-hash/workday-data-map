@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  },
  {
-  "number": 175,
-  "title": "Architecture tab: diagram of every module and the AI models in use",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/175"
- },
- {
   "number": 178,
   "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
   "state": "Ready for review",
