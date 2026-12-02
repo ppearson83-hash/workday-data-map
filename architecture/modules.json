@@ -125,7 +125,7 @@
       "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, next year's API calls, and the Flex Credits they and agents will use.",
       "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance",
                "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent",
-               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention", "Daily credit meter with spike alerts", "Heat map layers: people signing in, report runs, Workday Usage Metrics"],
+               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention", "Daily credit meter with spike alerts", "Heat map layers: people signing in, report runs, Workday Usage Metrics", "Prices idle and falling modules from the order form (SKU to area map)", "Renewal pack: modules to drop and the Flex Credit pool to buy"],
       "paths": ["usage"],
       "ai": [],
       "docs": "usage/README.md"
@@ -168,7 +168,7 @@
     {
       "id": "blueprints", "layer": "foundation", "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval"],
+      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval and the inbox"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],

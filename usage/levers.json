@@ -72,6 +72,13 @@
       "Put_": "Batch updates and skip records that have not changed"
     }
   },
+  "renewal": {
+    "basis": "heuristic",
+    "note": "USE-012. The pool is sized for the high end of the forecast range (the API forecast's 80% range plus +-50% on agent use), a cautious upper case, rounded up to whole blocks. Use the point case if overage is cheap and unused credits are lost.",
+    "case": "high",
+    "block_credits": 1000,
+    "case_labels": {"high": "sized for the high case of the 80% range", "point": "sized for the point forecast", "low": "sized for the low case"}
+  },
   "credit_meter": {
     "basis": "heuristic",
     "note": "USE-013. Daily credits from the daily snapshots: agent sessions at each agent's meter, and integration runs times the calls per run the API forecast was calibrated with, at the API meter (gross, before the allowance). A day is a spike when it is at least spike_ratio times the median of the baseline_days before it and at least min_jump_credits above it.",
