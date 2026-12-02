@@ -20,11 +20,13 @@
 -- What a task shows and who it waits on.
 alter table bp_task
   add column summary text,
-  add column diff jsonb check (diff is null or jsonb_typeof(diff) = 'array'),
+  add column diff jsonb constraint bp_task_diff_check check (diff is null or (jsonb_typeof(diff) = 'array'
+                                   and not jsonb_path_exists(diff, '$[*] ? (@.type() != "object")'))),
   add column context jsonb constraint bp_task_context_check check (context is null or coalesce(
                                    jsonb_typeof(context) = 'object'
                                    and jsonb_typeof(context -> 'label') = 'string'
                                    and jsonb_typeof(context -> 'figures') = 'array'
+                                   and not jsonb_path_exists(context, '$.figures[*] ? (@.type() != "object")')
                                    and jsonb_typeof(context -> 'result') = 'string', false)),
   add column waiting_on text check (waiting_on in ('approver','hr_partner','finance_partner','employee','system')),
   add column owning_role text,
@@ -62,6 +64,13 @@ create policy task_delegation_read on task_delegation for select to core_app
 insert into sensitivity_register (table_name, class, person_column) values ('task_delegation', 'internal', 'delegator_person_id');
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- An owner session (migrations, seed, area code run by the owner): a superuser or BYPASSRLS login with no token.
+create function inbox_owner_session() returns boolean language sql stable
+begin atomic
+  select coalesce((select r.rolsuper or r.rolbypassrls from pg_roles r where r.rolname = session_user), false);
+end;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Who a process is about: the person behind its subject (employment, person or leave request), or null.
 create function inbox_subject_person(p_instance uuid) returns uuid language sql stable security definer
 begin atomic
@@ -93,9 +102,12 @@ begin
      and (p_person = i.initiator_person_id or p_person is not distinct from inbox_subject_person(i.id)) then
     return;
   end if;
+  -- A role task goes to holders of that role who may see the person it is about (core_has_role alone ignores the
+  -- role's org scope).
   if t.assignee_person_id = p_person
      or (t.assignee_person_id is null and t.assignee_role is not null and p_person = core_person_id()
-         and core_has_role(t.assignee_role)) then
+         and core_has_role(t.assignee_role)
+         and (inbox_subject_person(i.id) is null or core_can(inbox_subject_person(i.id), 'employment'))) then
     allowed := true;
     return;
   end if;
@@ -150,7 +162,7 @@ begin
   if not found then
     raise exception 'inbox_post_task: unknown process %', p_instance using errcode = 'invalid_parameter_value';
   end if;
-  if core_in_session() and i.initiator_person_id is distinct from core_person_id() then
+  if (core_person_id() is not null or not inbox_owner_session()) and i.initiator_person_id is distinct from core_person_id() then
     raise exception 'inbox_post_task: only the process''s initiator can post to it' using errcode = 'insufficient_privilege';
   end if;
   if i.status not in ('draft', 'in_progress') then
@@ -287,8 +299,23 @@ begin
             'employee', 'initiator')
     returning id into todo;
     status_after := 'in_progress';
+  elsif t.step_key like '%:resubmit' and p_decision = 'done' then
+    -- Resubmitted after a send-back: the step that sent it back is asked again.
+    insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary, diff,
+                         context, waiting_on, owning_role, normal_assignee_person_id, fallback_reason)
+    select s.bp_instance_id, s.step_key, s.step_type, s.assignee_role, s.assignee_person_id, 'open', s.summary, s.diff,
+           s.context, s.waiting_on, s.owning_role, s.normal_assignee_person_id, s.fallback_reason
+    from bp_task s where s.bp_instance_id = i.id and s.step_key = left(t.step_key, length(t.step_key) - 9)
+      and s.status = 'sent_back' order by s.decided_at desc limit 1;
+    status_after := i.status;
   elsif not exists (select 1 from bp_task where bp_instance_id = i.id and status = 'open') then
-    status_after := case when i.bp_type = 'leave_request' then 'completed' else 'approved' end;
+    -- Approved only when an approval or review said so and none was left sent back; only to-dos: completed.
+    status_after := case
+      when i.bp_type = 'leave_request' then 'completed'
+      when exists (select 1 from bp_task where bp_instance_id = i.id and step_type in ('approval', 'review')
+                   and status = 'approved') then 'approved'
+      when exists (select 1 from bp_task where bp_instance_id = i.id and step_type in ('approval', 'review')) then i.status
+      else 'completed' end;
   else
     status_after := i.status;
   end if;
@@ -384,11 +411,60 @@ begin atomic
   select coalesce(t.waiting_on, 'approver'), sum(coalesce(t.decided_at, now()) - t.created_at), count(*)
   from bp_task t
   where t.bp_instance_id = p_instance and t.status <> 'cancelled'
-    and (core_person_id() is null or core_bp_involved(p_instance) or core_has_role('hr_admin'))
+    and ((core_person_id() is null and inbox_owner_session())
+         or (core_person_id() is not null and (core_bp_involved(p_instance) or core_has_role('hr_admin'))))
   group by 1 order by 1;
 end;
 
-revoke execute on function inbox_start(text, text, uuid, jsonb, date), inbox_subject_person(uuid), inbox_access(uuid, uuid, date),
+-- core_decide_task (0012) stays for callers that use it, with the inbox's rules: nobody decides an approval or a
+-- review of a process they started or that is about them, and a role task needs access to the person it is about.
+create or replace function core_decide_task(p_task uuid, p_decision text, p_comment text default null)
+returns uuid language plpgsql volatile security definer as $$
+declare
+  me uuid := core_person_id();
+  t bp_task;
+  i bp_instance;
+  subj uuid;
+begin
+  if me is null then
+    raise exception 'core_decide_task: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'core_decide_task: an agent session cannot decide a step; the person decides it themselves'
+      using errcode = 'insufficient_privilege';
+  end if;
+  select * into t from bp_task where id = p_task for update;
+  select * into i from bp_instance where id = t.bp_instance_id;
+  subj := inbox_subject_person(i.id);
+  if not found or t.id is null
+     or not (t.assignee_person_id = me
+             or (t.assignee_person_id is null and t.assignee_role is not null and core_has_role(t.assignee_role)
+                 and (subj is null or core_can(subj, 'employment')))) then
+    raise exception 'core_decide_task: no open step % assigned to you', p_task using errcode = 'insufficient_privilege';
+  end if;
+  if t.status <> 'open' then
+    raise exception 'core_decide_task: step % is already %', p_task, t.status;
+  end if;
+  if (t.step_type in ('approval', 'review') and p_decision not in ('approved', 'denied', 'sent_back'))
+     or (t.step_type not in ('approval', 'review') and p_decision <> 'done') then
+    raise exception 'core_decide_task: % is not a decision for a % step', p_decision, t.step_type;
+  end if;
+  if i.status not in ('draft', 'in_progress') then
+    raise exception 'core_decide_task: process % is %', i.id, i.status;
+  end if;
+  if t.step_type in ('approval', 'review') and (i.initiator_person_id = me or subj = me) then
+    raise exception 'core_decide_task: you cannot approve your own request' using errcode = 'insufficient_privilege';
+  end if;
+  update bp_task set status = p_decision, decision = p_decision, comment = coalesce(p_comment, comment),
+                     assignee_person_id = coalesce(assignee_person_id, me)
+   where id = p_task;
+  perform core_insert_event('bp_task.decided', 'bp_task', p_task, current_date,
+    jsonb_build_object('decision', p_decision, 'step_key', t.step_key, 'step_type', t.step_type),
+    null, null, null, t.bp_instance_id, null, null, null);
+  return p_task;
+end $$;
+
+revoke execute on function inbox_owner_session(), inbox_start(text, text, uuid, jsonb, date), inbox_subject_person(uuid), inbox_access(uuid, uuid, date),
   inbox_post_task(uuid, text, text, text, uuid, text, jsonb, jsonb, text, text, timestamptz), inbox_my_tasks(),
   inbox_decide(uuid, text, text), inbox_leave_decided(uuid, text, bigint, uuid), inbox_delegate(uuid, date, date, text[]),
   inbox_revoke_delegation(bigint), inbox_waiting_time(uuid) from public;
@@ -398,7 +474,7 @@ grant execute on function inbox_start(text, text, uuid, jsonb, date), inbox_post
 
 do $$ declare f text; begin
   foreach f in array array[
-    'inbox_start(text, text, uuid, jsonb, date)', 'inbox_subject_person(uuid)', 'inbox_access(uuid, uuid, date)',
+    'core_decide_task(uuid, text, text)', 'inbox_owner_session()', 'inbox_start(text, text, uuid, jsonb, date)', 'inbox_subject_person(uuid)', 'inbox_access(uuid, uuid, date)',
     'inbox_post_task(uuid, text, text, text, uuid, text, jsonb, jsonb, text, text, timestamptz)', 'inbox_my_tasks()',
     'inbox_decide(uuid, text, text)', 'inbox_leave_decided(uuid, text, bigint, uuid)',
     'inbox_delegate(uuid, date, date, text[])', 'inbox_revoke_delegation(bigint)', 'inbox_waiting_time(uuid)'] loop

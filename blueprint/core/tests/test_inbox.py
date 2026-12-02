@@ -167,3 +167,31 @@ def test_a_context_panel_must_have_label_figures_and_result(w):
     r = w.as_(43, f"""with i as (select inbox_start('test_process', 'employment', '{emp(43)}') as id)
 select inbox_post_task(i.id, 'x', 'approval', 'x', '{pid(18)}', null, null, '{{"label": "only"}}'::jsonb) from i;""")
     assert r.returncode and 'bp_task_context_check' in r.stderr
+
+
+def test_a_send_back_comes_back_to_the_approver_and_todos_never_approve(w):
+    task = w.test_process(42, emp(42), pid(18))
+    out = json.loads(w.ok(18, f"select inbox_decide('{task}', 'sent_back', 'fix the date');"))
+    done = json.loads(w.ok(42, f"select inbox_decide('{out['resubmit_task_id']}', 'done');"))
+    assert done['process_status'] == 'in_progress'           # not approved by finishing a to-do
+    again = [t for t in w.tasks(18) if t['step_key'] == 'finance_check' and t['bp_instance_id'] ==
+             w.val(f"select bp_instance_id from bp_task where id = '{task}'")]
+    assert len(again) == 1
+    assert json.loads(w.ok(18, f"select inbox_decide('{again[0]['task_id']}', 'approved');"))['process_status'] == 'approved'
+
+
+def test_core_decide_task_keeps_the_same_rules(w):
+    # The initiator cannot decide a review of their own process through the older function either.
+    task = w.val(f"""with i as (insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, input)
+                            values ('test_process', 1, 'employment', '{emp(43)}', '{pid(18)}', '{{}}') returning id)
+      insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id) select id, 'r', 'review', '{pid(18)}' from i
+      returning id""")
+    r = w.as_(18, f"select core_decide_task('{task}', 'approved');")
+    assert r.returncode and 'your own request' in r.stderr
+
+
+def test_bad_diff_or_figures_entries_are_refused(w):
+    for diff, ctx in [("'[null]'", 'null'), ('null', """'{"label": "x", "figures": [null], "result": "y"}'""")]:
+        r = w.as_(43, f"""with i as (select inbox_start('test_process', 'employment', '{emp(43)}') as id)
+select inbox_post_task(i.id, 'x', 'approval', 'x', '{pid(18)}', null, {diff}::jsonb, {ctx}::jsonb) from i;""")
+        assert r.returncode and ('bp_task_diff_check' in r.stderr or 'bp_task_context_check' in r.stderr), r.stderr

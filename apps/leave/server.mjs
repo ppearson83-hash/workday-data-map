@@ -128,8 +128,8 @@ function approvalsPage(me, rows, flash) {
 // HR-003: the one inbox (inbox_my_tasks / inbox_decide, migration 0020). One tap on a decision button decides; the
 // optional comment field is above the buttons, so a decision takes one or two taps from the list.
 function inboxPage(me, rows, delegations, flash) {
-  const diff = (d) => (Array.isArray(d) && d.length ? `<ul class="diff">${d.map((x) => `<li><span class="mut">${esc(x.field)}</span>: ${x.before == null ? '' : `${esc(x.before)} &rarr; `}<strong>${esc(x.after)}</strong></li>`).join('')}</ul>` : '');
-  const panel = (c) => (c ? `<div class="panel" data-testid="context"><strong>${esc(c.label)}</strong>${(c.figures || []).map((f) => `<div><span class="mut">${esc(f.label)}</span> ${esc(f.value)}</div>`).join('')}<div>${esc(c.result)}</div></div>` : '');
+  const diff = (d) => (Array.isArray(d) && d.length ? `<ul class="diff">${d.filter(Boolean).map((x) => `<li><span class="mut">${esc(x.field)}</span>: ${x.before == null ? '' : `${esc(x.before)} &rarr; `}<strong>${esc(x.after)}</strong></li>`).join('')}</ul>` : '');
+  const panel = (c) => (c ? `<div class="panel" data-testid="context"><strong>${esc(c.label)}</strong>${(c.figures || []).filter(Boolean).map((f) => `<div><span class="mut">${esc(f.label)}</span> ${esc(f.value)}</div>`).join('')}<div>${esc(c.result)}</div></div>` : '');
   const so = (r) => (r.decided_so_far && r.decided_so_far.length ? `<div class="mut">Already: ${r.decided_so_far.map((d) => `${esc(d.step_key)} ${esc(d.decision)}`).join(', ')}</div>` : '');
   const buttons = (r) => (['approval', 'review'].includes(r.step_type)
     ? `<button name="decision" value="approved" type="submit">Approve</button><button class="deny" name="decision" value="denied" type="submit">Deny</button>${r.bp_type === 'leave_request' ? '' : '<button class="ghost" name="decision" value="sent_back" type="submit">Send back</button>'}`
@@ -259,7 +259,13 @@ async function handle(req, res) {
   }
   const rv = p.match(/^\/delegate\/(\d+)\/revoke$/);
   if (rv && req.method === 'POST') {
-    await asPerson(personId, (c) => c.query('select inbox_revoke_delegation($1)', [rv[1]]));
+    try {
+      await asPerson(personId, (c) => c.query('select inbox_revoke_delegation($1)', [rv[1]]));
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      const [me, rows, dels] = await inboxData(personId);
+      return send(res, 422, inboxPage(me, rows, dels, msg(um)));
+    }
     return redirect(res, '/inbox?ok=' + encodeURIComponent('Delegation stopped.'));
   }
   return send(res, 404, page('Not found', null, '<h1>Not found</h1><p><a href="/">Start again</a></p>'));
