@@ -1243,7 +1243,7 @@
    "depends_on": [
     "SEC-020"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-038",
@@ -1314,7 +1314,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-041",

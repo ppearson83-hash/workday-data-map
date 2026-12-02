@@ -1703,7 +1703,7 @@ Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035. Evide
 
 ### SEC-037 Make the credential scan's 'fake' marker match by prefix only
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.
 
@@ -1719,7 +1719,7 @@ Personas: ciso. From wishes: . Depends on: SEC-020. Evidence:
 
 ### SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.
 
