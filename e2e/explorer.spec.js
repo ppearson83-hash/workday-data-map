@@ -271,10 +271,15 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
   expect(ok).toBe(true);
 });
 
-test('MAP-003: coverage tab shows per-area counts that drill down to tables', async ({ page }) => {
+test('MAP-003: coverage tab is module level by default and drills down to tables', async ({ page }) => {
   await openExplorer(page, 'coverage');
   await expect(page.locator('#covbanner')).toContainText('n_columns <= 3');
-  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#covareas .card h3', { hasText: area })).toBeVisible();
+  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#covmods tr.mod', { hasText: area }).first()).toBeVisible();
+  await expect(page.locator('#covdrill')).toBeHidden();
+  await expect(page.locator('#covlist table')).toHaveCount(0);
+  await page.locator('#covmods tr.mod[data-a="Finance"] .mname button').click();
+  await expect(page).toHaveURL(/#coverage\/Finance$/);
+  await expect(page.locator('#covmods')).toBeHidden();
   const fin = page.locator('#covareas .card', { has: page.locator('h3', { hasText: 'Finance' }) });
   await expect(fin).toContainText('KB conformance');
   await expect(fin.locator('a[href*="kb/snapshot/finance"]')).toBeVisible();
@@ -291,12 +296,18 @@ test('MAP-003: coverage tab shows per-area counts that drill down to tables', as
   await fin.locator('button.n[data-k="stub"]').click();
   await expect(page.locator('#covq')).toHaveValue('');
   await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
+  await page.goto('/#coverage/Finance:stub');
+  await page.reload();  // a module deep link restores the drill-down
+  await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`, { timeout: 60_000 });
+  await page.locator('#covback').click();
+  await expect(page.locator('#covmods')).toBeVisible();
+  await expect(page.locator('#covdrill')).toBeHidden();
 });
 
 test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page, 'coverage');
-  await expect(page.locator('#covareas .card').first()).toBeVisible();
+  await expect(page.locator('#covmods tr.mod').first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -320,6 +331,7 @@ test('ASM-008: a fix plan step can be followed in the explorer', async ({ page }
 
 test('ASM-006: coverage tab shows assessment checks before and after the setup layer', async ({ page }) => {
   await openExplorer(page, 'coverage');
+  await page.locator('#covmore > summary').click();
   const panel = page.locator('#covsetup');
   await expect(panel).toContainText(/Assessment checks supported: 36 → 60 of 72 with the setup layer/);
   await expect(panel).toContainText('Why it matters');
