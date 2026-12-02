@@ -56,7 +56,7 @@ async function init() {
     await conn.insertArrowFromIPCStream(buf, {name: t});
   }
   window.HAS_API = true;
-  // Demo-tenant example rows live in kb/samples/ (private repo only). The public site never serves kb/,
+  // Demo-tenant example rows live in kb/samples/ only on a local copy (gitignored, SEC-044). The public site never serves kb/,
   // so this fetch 404s there and the Examples tab stays hidden; `npm run local` serves it.
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
