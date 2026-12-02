@@ -83,7 +83,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 256,
+  "items": 263,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -815,7 +815,7 @@
     "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -1556,7 +1556,7 @@
     "TH-018"
    ],
    "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -1688,7 +1688,7 @@
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -3793,7 +3793,7 @@
     "AI-002"
    ],
    "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -4017,7 +4017,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -4401,6 +4401,33 @@
     "SEC-022"
    ],
    "status": "done",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-032",
+   "title": "Run the migration one company at a time",
+   "type": "build",
+   "problem": "A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.",
+   "outcome": "Each run names one company and one target company, with its own settings file, ledger map and manifest, so companies can be migrated, checked and signed off separately.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A run refuses to start without exactly one source company and one target company.",
+    "Two companies' runs write separate manifests and never mix records, shown by a test.",
+    "Each company can point at its own ledger map of the shared shape."
+   ],
+   "depends_on": [
+    "INT-029",
+    "INT-024"
+   ],
+   "status": "proposed",
    "area": "integration",
    "recommended": false
   },
@@ -5018,6 +5045,32 @@
    "recommended": false
   },
   {
+   "id": "AI-032",
+   "title": "Ask the explorer's SQL tab in plain English",
+   "type": "build",
+   "problem": "The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.",
+   "outcome": "An ask box in the SQL tab turns a plain-English question into a read-only query over the public map, shows the SQL before it runs, and works on the free hosting plan. A stronger model can be switched on later with one secret.",
+   "personas": [
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A plain-English question returns SQL that the person sees and can edit before it runs.",
+    "Only read-only statements over the public map tables are run; anything else is refused with a reason.",
+    "A set of golden questions in evals/nl2sql passes in CI.",
+    "It works with no paid key on the Worker, and uses a stronger model when the key is present."
+   ],
+   "depends_on": [],
+   "status": "in_progress",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-008",
    "title": "Generate a fix plan for each finding from the map chain",
    "type": "build",
@@ -5404,6 +5457,61 @@
     "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-029",
+   "title": "Build the source to staging to target adapter framework, API only, with one shared staging contract",
+   "type": "build",
+   "problem": "The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.",
+   "outcome": "Every migration runs as source adapter, then staging, then target adapter. Staging follows one written contract that the Fabric build also reads, so a new target only needs a target adapter. All reads and writes go through APIs.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The staging contract is one documented schema with a validator, and both the migration framework and the Fabric loader pass it in CI.",
+    "The existing Workday to Business Central run produces the same target records through the framework as before, shown by a test on fixtures.",
+    "A second target can be added by writing only a target adapter, shown by a stub adapter in tests.",
+    "No step reads or writes anything except through an API, and dry run is the default."
+   ],
+   "depends_on": [
+    "INT-022"
+   ],
+   "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-030",
+   "title": "Migrate people into Business Central as employees",
+   "type": "build",
+   "problem": "The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.",
+   "outcome": "Workers are staged and loaded into Business Central as employees for the chosen company, with a read-back check and a report of fields that have no target.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A dry run lists every employee that would be created or changed, with no write.",
+    "After a real run each loaded employee is read back and compared with staging, and differences are reported.",
+    "Fields with no Business Central target are listed in a cannot-map report rather than dropped silently.",
+    "Personal data stays out of the repo and logs; fixtures use fictional people."
+   ],
+   "depends_on": [
+    "INT-029",
+    "SEC-004"
+   ],
    "status": "proposed",
    "area": "integration",
    "recommended": false
@@ -6034,6 +6142,33 @@
    "recommended": false
   },
   {
+   "id": "INT-031",
+   "title": "Map Workday approval processes to Business Central workflows, with a cannot-map report",
+   "type": "build",
+   "problem": "Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.",
+   "outcome": "Each Workday business process in scope is mapped to a Business Central workflow template where one fits, and a report names every step, condition or approver that cannot be mapped and why.",
+   "personas": [
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For each in-scope process the output is either a workflow definition or an entry in the cannot-map report, never neither.",
+    "Approvers come from the verified tenant definition, not from documentation alone, and each mapping records its source.",
+    "Creating workflows in the target is a separate step that needs a named go-ahead; the default run only writes the plan."
+   ],
+   "depends_on": [
+    "INT-029",
+    "MAP-007"
+   ],
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "FIN-001",
    "title": "Score the Finance knowledge base against a written question set",
    "type": "research",
@@ -6272,7 +6407,7 @@
     "PSA-001"
    ],
    "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -6904,7 +7039,7 @@
     "PSA-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -8224,6 +8359,59 @@
    "recommended": false
   },
   {
+   "id": "INT-033",
+   "title": "Keep a migration playbook of rules and lessons for other targets",
+   "type": "build",
+   "problem": "What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.",
+   "outcome": "A maintained playbook in the repo states the rules every migration follows and the lessons from this one, written so a new target adapter author can follow it. It uses roles, never names or accounts.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The playbook covers order of load, dry run and read-back rules, sign-off, secrets handling and the cannot-map pattern.",
+    "Each lesson says what happened and what to do instead.",
+    "A test or CI check fails if a rule the code enforces is missing from the playbook's rule list."
+   ],
+   "depends_on": [
+    "INT-029"
+   ],
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "PSA-021",
+   "title": "Move PSA foreign keys from the transitional customer table onto core party, then drop the table",
+   "type": "build",
+   "problem": "PSA-020 linked every psa.customer to a core party but kept psa.customer as a transitional table, so projects, contracts and invoices still point at it. Two places can still drift.",
+   "outcome": "Every PSA table that referred to psa.customer refers to core party directly, and the transitional table is gone. PSA-only customer fields live in one PSA extension table keyed by party.",
+   "personas": [
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "No foreign key in the PSA schema points at psa.customer, and the table no longer exists after the migration.",
+    "Existing seed and demo data migrate with no orphaned rows, and the PSA load check and ownership check pass.",
+    "Access rules on the moved columns still pass the leak suite, and the sensitivity register covers any new columns."
+   ],
+   "depends_on": [
+    "PSA-020"
+   ],
+   "evidence": "blueprint/psa migration 0007 (PSA-020)",
+   "status": "in_progress",
+   "area": "psa",
+   "recommended": false
+  },
+  {
    "id": "TH-010",
    "title": "Ship the data quality and configuration integrity pack",
    "type": "build",
@@ -8957,7 +9145,7 @@
     "ASM-010"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },

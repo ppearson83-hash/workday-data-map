@@ -20,7 +20,9 @@ import hashlib, hmac, json, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "interview"))
 import library  # noqa: E402
+import interview  # noqa: E402
 
 MIN_COHORT = 5
 SCHEMA = ["id", "manager", "org", "mlevel", "profile", "family", "is_manager", "grade", "grade_profile",
@@ -353,12 +355,14 @@ def run_check(db, chk, as_of, salt=None, annotations=None):
     return res
 
 
-def run_pack(pack, rows, as_of, salt=None, annotations=None):
+def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None):
     """salt keys the evidence hashes. Leave it out for a fresh random salt per run (hashes match within one run
     only); keep it privately if restricted evidence must be traced back to workers later. annotations: see
-    load_annotations."""
+    load_annotations. answers: the guided interview (ASM-014, interview/interview.py); it skips checks that do not
+    apply and weights the ranking, and is stored in the results."""
     rows = derive(normalise(rows))
     anns = load_annotations(annotations, rows, as_of)
+    pack, iv = interview.apply(pack, answers, has_project_span=any(r.get("project_span") is not None for r in rows))
     db = load(rows)
     salt = salt or secrets.token_hex(16)
     res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
@@ -371,6 +375,8 @@ def run_pack(pack, rows, as_of, salt=None, annotations=None):
         res["annotated_teams"] = sorted((dict({k: v for k, v in a.items() if k != "team"}, findings=found.get(t, []))
                                          for t, a in anns.items()), key=lambda a: (a["date"], a["kind"], a["reason"]))
     res["annotations_digest"] = annotations_digest(anns)
+    if iv:
+        res["interview"] = iv
     return library.annotate(res, library.load(), org_size=len(rows))  # ASM-007: version, citation, size fit
 
 
@@ -382,8 +388,9 @@ def read_tsv(path):
 
 
 if __name__ == "__main__":
-    # usage: engine.py packs/people.json extract.tsv [as_of] [annotations.json]
+    # usage: engine.py packs/people.json extract.tsv [as_of] [annotations.json or -] [answers.json]
     pack = json.load(open(sys.argv[1]))
     as_of = sys.argv[3] if len(sys.argv) > 3 else "2026-12-01"
-    anns = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else None
-    json.dump(run_pack(pack, read_tsv(sys.argv[2]), as_of, annotations=anns), sys.stdout, indent=1)
+    anns = json.load(open(sys.argv[4])) if len(sys.argv) > 4 and sys.argv[4] != "-" else None
+    ans = json.load(open(sys.argv[5])) if len(sys.argv) > 5 else None
+    json.dump(run_pack(pack, read_tsv(sys.argv[2]), as_of, annotations=anns, answers=ans), sys.stdout, indent=1)
