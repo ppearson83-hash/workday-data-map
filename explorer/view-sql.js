@@ -38,7 +38,7 @@ const NL_EXAMPLES = [
   'Which security groups approve expense reports?',
   'Health checks with severity 5',
 ];
-const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : []), ...(window.HAS_FIELDS ? ['fld'] : [])];
+const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : []), ...(window.HAS_FIELDS ? ['fld'] : []), ...(window.HAS_MIG ? ['mig'] : [])];
 async function initAsk() {
   let on = false;
   try { const r = await fetch('api/nl2sql', {headers: {Accept: 'application/json'}}); on = r.ok && (await r.json()).enabled === true; } catch { on = false; }

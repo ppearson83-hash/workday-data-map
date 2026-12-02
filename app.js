@@ -61,6 +61,12 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'fld'});
     window.HAS_FIELDS = true;
   } catch { window.HAS_FIELDS = false; }
+  // MAP-009 migration field coverage: optional too
+  try {
+    const r = await fetch('data/migration_coverage.arrow'); if (!r.ok) throw new Error('migration_coverage');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'mig'});
+    window.HAS_MIG = true;
+  } catch { window.HAS_MIG = false; }
   await initViews();
   route();
 }
