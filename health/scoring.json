@@ -1,0 +1,133 @@
+{
+ "scoring_version": "2.0",
+ "scale": {
+  "floor": 300,
+  "ceil": 850
+ },
+ "pillar_weights": {
+  "config": 0.4,
+  "data": 0.35,
+  "integration": 0.25
+ },
+ "severity_weights": {
+  "1": 1,
+  "2": 2,
+  "3": 4,
+  "4": 7,
+  "5": 10
+ },
+ "status_credit": {
+  "green": 1,
+  "amber": 0.5,
+  "red": 0
+ },
+ "repeat": {
+  "after": 3,
+  "multiplier": 1.5
+ },
+ "min_coverage": 0.6,
+ "caps": {
+  "severity": 5,
+  "red": [
+   {
+    "at_least": 3,
+    "cap": 579
+   },
+   {
+    "at_least": 1,
+    "cap": 669
+   }
+  ],
+  "not_tested": [
+   {
+    "at_least": 1,
+    "cap": 669
+   }
+  ]
+ },
+ "bands": [
+  {
+   "min": 800,
+   "name": "Exceptional"
+  },
+  {
+   "min": 740,
+   "name": "Very good"
+  },
+  {
+   "min": 670,
+   "name": "Good"
+  },
+  {
+   "min": 580,
+   "name": "Fair"
+  },
+  {
+   "min": 300,
+   "name": "Poor"
+  }
+ ],
+ "framework_families": [
+  {
+   "name": "SOX 404",
+   "prefixes": [
+    "SOX 404"
+   ]
+  },
+  {
+   "name": "SOC 1",
+   "prefixes": [
+    "SOC 1"
+   ]
+  },
+  {
+   "name": "SOC 2",
+   "prefixes": [
+    "SOC 2"
+   ]
+  },
+  {
+   "name": "PCAOB",
+   "prefixes": [
+    "PCAOB"
+   ]
+  },
+  {
+   "name": "COSO",
+   "prefixes": [
+    "COSO"
+   ]
+  },
+  {
+   "name": "ISO 27001",
+   "prefixes": [
+    "ISO 27001"
+   ]
+  },
+  {
+   "name": "GDPR",
+   "prefixes": [
+    "GDPR",
+    "UK GDPR"
+   ]
+  }
+ ],
+ "other_frameworks": "Other",
+ "not_run": {
+  "title": "People and payroll checks not run",
+  "groups": [
+   {
+    "label": "People",
+    "domains": [
+     "hr_compliance"
+    ]
+   },
+   {
+    "label": "Payroll",
+    "domains": [
+     "payroll"
+    ]
+   }
+  ]
+ }
+}
