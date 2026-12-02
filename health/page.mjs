@@ -915,6 +915,7 @@ const THEME_MOVE = `try{var o=localStorage.getItem('wdmap-health-theme');if(o){i
 // ui.js (theme toggle, tooltips) goes inline without its whole-line comments: one of them quotes a script tag,
 // which must not appear inside an inline script.
 const UI = uiJs.replace(/^\s*\/\/.*$/gm, '');
+if (/<\/script|<!--/i.test(UI) || /<\/style|<!--/i.test(css)) throw new Error('design system code would break out of the inline script or style');
 
 const MARK = '__NONCE__';
 const PAGE = `<!doctype html>
