@@ -21,7 +21,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
-| AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | in_progress |
+| AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | done |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
@@ -582,7 +582,7 @@ Personas: caio, cio, ceo, cfo, manager, ciso. From wishes: CAIO-01, CIO-08, CEO-
 
 ### AI-002 Define the one write contract and a conformance test kit for every act tool
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** HR and PSA describe writes differently (POST /events?dry_run=true versus dry_run: true on each resource), so retries and parallel agents could double-hire, double-log time or issue two invoices. Three modules are about to implement writes separately. In iteration 2 this is still the one item that HR-002 and PSA-002 (both P0) wait on, and Finance now has a schema with its own outbox. Iteration 3: SEC-001 and SEC-002 are now decided (agents act as the signed-in person; three autonomy tiers), and HR-001 has put event_log, bp_instance and bp_task on main, so the contract is built on those tables and no longer waits on either decision. The core still lets core_app set recorded_during and event_log.recorded_at itself on insert (inbox, blueprint/core/design.md). SEC-002 is silent on absence, the highest-volume request employees make; CHRO-26 proposes time off inside balance and team cover rules as rule_completed with the manager told at once, and sickness, leave of absence, return from leave and anything that reads a leave reason as human_only. Those tiers belong in SEC-002's seed policy file; the contract's part is that a rule may complete a 'yes' but never an outcome against the person.
 
@@ -759,7 +759,7 @@ Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP
 
 ### AI-019 Return typed results and keep an anonymous miss log that feeds the eval set
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Each tool returns its envelope as one JSON string in a text item, with no outputSchema or structuredContent, so clients must parse text. Nothing is recorded when find_object misses or an agent stops paging, so the questions agents really fail on are lost. SEC-017 must approve what is logged. Whether the anonymous server may keep a miss log at all (normalised query text, no IP address, published as counts) is an owner decision not yet taken: typed results do not wait for it, and the log ships switched off until it is.
 
