@@ -5173,7 +5173,7 @@ Personas: caio, cio. From wishes: . Depends on: USE-002, ACT-001. Evidence: usag
 
 ### USE-006 Read the daily snapshot ledger for usage trends
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Sign-on history and agent sessions age out of Workday (30 days to 6 months), and the API Activity Report keeps only 12 months.
 
