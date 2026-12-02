@@ -48,15 +48,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/312"
  },
  {
-  "number": 316,
-  "title": "SEC-044: record the owner's rights decisions; tenant samples and schema copies private",
+  "number": 318,
+  "title": "AI-040: free models only by default (core 0035)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/316"
- },
- {
-  "number": 317,
-  "title": "TH-035: HC-I-010 runnable from OAuth refresh tokens (P-AIA-06)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/317"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/318"
  }
 ]
