@@ -188,10 +188,14 @@ def check_pack(pack):
     return pack
 
 
-def read_extract(path_or_text):
-    """The sealed extract: the header must be exactly SEALED_COLUMNS. Messages never quote the file, whose first line
-    may be a data row. Takes a path, or the text already read through _open."""
-    text = path_or_text if isinstance(path_or_text, str) and '\t' in path_or_text else Path(path_or_text).read_text()
+def read_extract(path):
+    """A sealed extract on disk (customer-side checks; the run itself reads through one descriptor, parse_extract)."""
+    return parse_extract(Path(path).read_text())
+
+
+def parse_extract(text):
+    """The sealed extract's text: the header must be exactly SEALED_COLUMNS. Messages never quote it, as its first line
+    may be a data row. It only ever parses the text it is given: it never opens a file."""
     if True:
         rd = csv.reader(io.StringIO(text, newline=''), delimiter='\t')
         header = next(rd, None)
@@ -506,100 +510,104 @@ def _file(root, run_id, files):
 
 def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=None):
     """Run the sealed pack on a sealed extract in the store's inbox. Returns (snapshot id, run record).
-    The extract is destroyed whatever happens, and a run record (released, refused or failed) is always filed."""
+    The extract is destroyed whatever happens once it is in this store's inbox, and a run record (released, refused or
+    failed) is filed for every run that reaches the lock."""
     log = log or (lambda line: print(line, file=sys.stderr))
     now = now or (lambda: dt.datetime.now(dt.timezone.utc))
     extract = Path(os.path.abspath(extract))
     tenant_file = extract.with_name(extract.name + '.tenant')
-    fds = {}
     try:
         root = store.root(store_root)
         box = Path(os.path.abspath(inbox(root)))
-        run_id = run_id or f"{as_of}-{secrets.token_hex(4)}"
-        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,60}', run_id):
-            raise SealedRunError('bad run id')
-        if box.is_symlink() or extract.parent != box or box.resolve() != box:
-            raise SealedRunError(f'put the sealed extract itself (not a link) in {box} first: the run destroys it when it ends')
-        fds['tenant'] = _open(tenant_file) if os.path.lexists(tenant_file) else None
-        fds['extract'] = _open(extract)
-    except BaseException as e:
-        for name, path in (('tenant', tenant_file), ('extract', extract)):
-            if extract.parent.name == '_inbox':      # only ever destroy a file delivered to an inbox
-                _shred(path, fds.get(name))
-        if isinstance(e, SealedRunError):
-            raise
-        if isinstance(e, Exception):
-            raise SealedRunError(f'the run could not start ({type(e).__name__})') from None
-        raise
+    except Exception as e:
+        raise SealedRunError(f'the store could not be opened ({type(e).__name__})') from None
+    if box.is_symlink() or extract.parent != box or box.resolve() != box:
+        # Not this store's inbox: refuse without touching the file, which may be another store's delivery.
+        raise SealedRunError(f'put the sealed extract itself (not a link) in {box} first: the run destroys it when it ends')
+    good_id = bool(run_id is None or re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,60}', run_id))
+    run_id = run_id if run_id and good_id else f"{as_of if re.fullmatch(r'[0-9-]{1,20}', str(as_of)) else 'run'}-{secrets.token_hex(4)}"
     record = {'run_id': run_id, 'pack': 'pay_equity (sealed)', 'as_of': as_of, 'cohort_min': MIN_COHORT,
               'person_key': 'held by the customer; never supplied to this run', 'registry': str(registry_file())}
-    with locked(root):
-        error = None
-        try:
-            pack = check_pack(pack or reviewed_pack())
-            tenant = _read(fds['tenant']).strip() if fds['tenant'] is not None else ''
-            if not HASH.match(tenant):
-                raise SealedRunError('the extract comes without its tenant fingerprint (seal-extract writes <extract>.tenant)')
-            tenants = check_registered(tenant, root)
-            ledger = read_ledger(root, tenants)
-            rows = read_extract(_read(fds['extract']) or '\t')
-        except SealedRunError as e:
-            error = e
-        except Exception as e:  # never echo the engine's message: it can carry a person hash
-            error = SealedRunError(f'the extract could not be read ({type(e).__name__})')
-        finally:
-            _shred(tenant_file, fds['tenant'])
-            overwritten, gone = _shred(extract, fds['extract'])
-        record['extract'] = {'destroyed': gone and overwritten, 'overwritten': overwritten, 'present_after': not gone,
-                             'checked_at': _stamp(now)}
-        if error is None and not (gone and overwritten):
-            error = SealedRunError('the sealed extract was not overwritten and removed')
-        if error is not None:
-            record.update(status='refused', reason=str(error))
-            _file(root, run_id, {'run_record.json': record})
-            log(f'sealed run {run_id} refused; extract destroyed: {gone and overwritten}')
-            raise error
-        try:
-            res = engine.run_pack(pack, rows, as_of, salt=secrets.token_hex(16))
-            derived = engine.derive(engine.normalise(rows))
-            del rows
-            now_groups = groups(derived, pack)
-            _all_now = _all(derived)
-            del derived
-            results = res['results']
-            for r in results:
-                for k in ('evidence', 'evidence_detail', 'evidence_count', 'annotations', 'beside', 'attribution_rows'):
-                    r.pop(k, None)
-                if any('n' in d and (d['n'] or 0) < MIN_COHORT for d in r.get('detail', [])):
-                    raise SealedRunError(f"{r['id']}: a group under {MIN_COHORT} reached the output")
-                quart = [d for d in r.get('detail', []) if str(d.get('measure', '')).startswith('women in')]
-                if quart and ((r.get('population') or 0) < 4 * MIN_COHORT or  # each pay quartile needs MIN_COHORT people
-                              any(_share(d) in (0, 1) for d in quart)):     # an all-women or all-men band names everyone's gender
-                    r['detail'] = [d for d in r['detail'] if not str(d.get('measure', '')).startswith('women in')]
-                    r['note'] = f'pay quartiles hidden: each needs at least {MIN_COHORT} people'
-            results, actions = guard(results, pack, now_groups, ledger)
-        except SealedRunError as e:
-            record.update(status='failed', reason=str(e))
-            _file(root, run_id, {'run_record.json': record})
-            raise
-        except Exception as e:
-            record.update(status='failed', reason=f'the engine stopped ({type(e).__name__})')
-            _file(root, run_id, {'run_record.json': record})
-            raise SealedRunError(record['reason']) from None
-        moved = next((p for p in ledger if 'all' in p and _moved(_all_now, p['all'])), None)
-        population = None if moved else res['population']
-        if moved:  # the benchmark's size note and fit are worded from the head count
-            for r in results:
-                if isinstance(r.get('benchmark'), dict):
-                    r['benchmark'] = {k: v for k, v in r['benchmark'].items() if k not in ('size_note', 'size_fit')}
-        record.update(status='released', population=population, checks=[r['id'] for r in results],
-                      differencing={'against': [p['run_id'] for p in ledger], 'actions': actions})
-        # The ledger entry goes first: an entry with no snapshot only makes later runs stricter.
-        ledger.append({'run_id': run_id, 'tenant': tenant, 'cohort_min': MIN_COHORT,
-                       'definitions': {c['id']: _definition(c) for c in pack['checks']}, 'groups': now_groups, 'all': _all_now})
-        write_ledger(root, ledger)
-        sid = _file(root, run_id, {'results.json': {'pack': res['pack'], 'as_of': as_of, 'population': population if population is not None else 'not shown', 'results': results},
-                                   'run_record.json': record})
+    fds = {'tenant': None, 'extract': None}
+    shredded = None
+    try:
+        with locked(root):
+            error = None
+            try:
+                if not good_id:
+                    raise SealedRunError('bad run id')
+                fds['tenant'] = _open(tenant_file) if os.path.lexists(tenant_file) else None
+                fds['extract'] = _open(extract)
+                pack = check_pack(pack or reviewed_pack())
+                tenant = _read(fds['tenant']).strip() if fds['tenant'] is not None else ''
+                if not HASH.match(tenant):
+                    raise SealedRunError('the extract comes without its tenant fingerprint (seal-extract writes <extract>.tenant)')
+                tenants = check_registered(tenant, root)
+                ledger = read_ledger(root, tenants)
+                rows = parse_extract(_read(fds['extract']))
+            except SealedRunError as e:
+                error = e
+            except Exception as e:  # never echo the engine's message: it can carry a person hash
+                error = SealedRunError(f'the extract could not be read ({type(e).__name__})')
+            finally:
+                _shred(tenant_file, fds['tenant'])
+                shredded = _shred(extract, fds['extract'])
+            overwritten, gone = shredded
+            record['extract'] = {'destroyed': gone and overwritten, 'overwritten': overwritten, 'present_after': not gone,
+                                 'checked_at': _stamp(now)}
+            if error is None and not (gone and overwritten):
+                error = SealedRunError('the sealed extract was not overwritten and removed')
+            if error is not None:
+                record.update(status='refused', reason=str(error))
+                _file(root, run_id, {'run_record.json': record})
+                log(f'sealed run {run_id} refused; extract destroyed: {gone and overwritten}')
+                raise error
+            try:
+                res = engine.run_pack(pack, rows, as_of, salt=secrets.token_hex(16))
+                derived = engine.derive(engine.normalise(rows))
+                del rows
+                now_groups = groups(derived, pack)
+                _all_now = _all(derived)
+                del derived
+                results = res['results']
+                for r in results:
+                    for k in ('evidence', 'evidence_detail', 'evidence_count', 'annotations', 'beside', 'attribution_rows'):
+                        r.pop(k, None)
+                    if any('n' in d and (d['n'] or 0) < MIN_COHORT for d in r.get('detail', [])):
+                        raise SealedRunError(f"{r['id']}: a group under {MIN_COHORT} reached the output")
+                    quart = [d for d in r.get('detail', []) if str(d.get('measure', '')).startswith('women in')]
+                    if quart and ((r.get('population') or 0) < 4 * MIN_COHORT or  # each pay quartile needs MIN_COHORT people
+                                  any(_share(d) in (0, 1) for d in quart)):     # an all-women or all-men band names everyone's gender
+                        r['detail'] = [d for d in r['detail'] if not str(d.get('measure', '')).startswith('women in')]
+                        r['note'] = 'pay quartiles not shown'
+                results, actions = guard(results, pack, now_groups, ledger)
+            except SealedRunError as e:
+                record.update(status='failed', reason=str(e))
+                _file(root, run_id, {'run_record.json': record})
+                raise
+            except Exception as e:
+                record.update(status='failed', reason=f'the engine stopped ({type(e).__name__})')
+                _file(root, run_id, {'run_record.json': record})
+                raise SealedRunError(record['reason']) from None
+            moved = next((p for p in ledger if 'all' in p and _moved(_all_now, p['all'])), None)
+            population = None if moved else res['population']
+            if moved:  # the benchmark's size note and fit are worded from the head count
+                for r in results:
+                    if isinstance(r.get('benchmark'), dict):
+                        r['benchmark'] = {k: v for k, v in r['benchmark'].items() if k not in ('size_note', 'size_fit')}
+            record.update(status='released', population=population, checks=[r['id'] for r in results],
+                          differencing={'against': [p['run_id'] for p in ledger], 'actions': actions})
+            # The ledger entry goes first: an entry with no snapshot only makes later runs stricter.
+            ledger.append({'run_id': run_id, 'tenant': tenant, 'cohort_min': MIN_COHORT,
+                           'definitions': {c['id']: _definition(c) for c in pack['checks']}, 'groups': now_groups, 'all': _all_now})
+            write_ledger(root, ledger)
+            sid = _file(root, run_id, {'results.json': {'pack': res['pack'], 'as_of': as_of, 'population': population if population is not None else 'not shown', 'results': results},
+                                       'run_record.json': record})
+    finally:
+        if shredded is None:    # interrupted before the shred (waiting for the lock): destroy by name
+            for path in (tenant_file, extract):
+                if os.path.lexists(path) and not os.path.islink(path):
+                    _shred(path)
     log(f"sealed run {run_id}: {len(results)} checks released, extract destroyed at {record['extract']['checked_at']}, "
         f"{len(actions)} differencing action(s)")
     return sid, record

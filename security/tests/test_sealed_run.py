@@ -493,4 +493,47 @@ def test_an_all_women_or_all_men_quartile_hides_the_quartiles(store):
             r['base_pay'] = 1000
     sid, _ = run(store, rows=rows)
     pe1 = results(store, sid)['ASM-PE-01']
-    assert not any(d['measure'].startswith('women in') for d in pe1['detail']) and 'quartiles hidden' in pe1['note']
+    assert not any(d['measure'].startswith('women in') for d in pe1['detail']) and pe1['note'] == 'pay quartiles not shown'
+
+
+def test_an_extract_whose_content_is_a_path_is_not_followed(store, tmp_path):
+    outside = tmp_path / 'other-customer.tsv'
+    sealed.write_tsv(outside, sealed.seal(ROWS, 'other-customer-key-' + 'P4q5' * 5), list(sealed.SEALED_COLUMNS))
+    before = outside.read_bytes()
+    p = deliver(store, ROWS)
+    p.write_text(str(outside))
+    with pytest.raises(sealed.SealedRunError, match='header'):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert outside.read_bytes() == before and not p.exists()
+
+
+def test_a_file_in_another_stores_inbox_is_left_alone(store, tmp_path):
+    other = tmp_path / 'store-b'
+    p = deliver(other, ROWS, register=False)
+    before = p.read_bytes()
+    with pytest.raises(sealed.SealedRunError, match='first'):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert p.read_bytes() == before
+
+
+def test_an_interrupt_while_waiting_for_the_lock_still_destroys_the_files(store, monkeypatch):
+    import contextlib
+
+    @contextlib.contextmanager
+    def interrupted(root):
+        raise KeyboardInterrupt
+        yield
+    p = deliver(store, ROWS)
+    monkeypatch.setattr(sealed, 'locked', interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert list((store / '_inbox').iterdir()) == []
+
+
+def test_a_file_that_was_not_overwritten_refuses_the_run(store, monkeypatch):
+    real = sealed._shred
+    monkeypatch.setattr(sealed, '_shred', lambda path, fd=None: (False, real(path, fd)[1]))
+    with pytest.raises(sealed.SealedRunError, match='not overwritten'):
+        run(store)
+    rec = [json.loads(p.read_text()) for p in store.glob('*/run_record.json')]
+    assert rec and rec[0]['status'] == 'refused' and rec[0]['extract']['overwritten'] is False

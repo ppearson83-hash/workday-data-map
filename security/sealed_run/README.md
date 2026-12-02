@@ -38,7 +38,9 @@ which refuses to start while `WDMAP_PERSON_KEY` is set and never takes a key:
    symlinked inbox is refused. A test fails when a direct identifier is added to the `data_needed` of PE-01 or DQ-02. The test
    matches names in any case or spacing, and expands every whole table the plan reads into its columns.
 2. **The extract is destroyed.** The rows are kept in memory. The extract is overwritten, synced and deleted whether
-   the run is released, refused or fails, including a refusal before the run starts (a bad run id, a wrong folder).
+   the run is released, refused or fails, including a bad run id or an interrupt while waiting for the store lock.
+   A file outside this store's own inbox is refused and left untouched (it may be another store's delivery), with
+   no run record; every other outcome files one.
    The run record then holds the check and its time (`extract.overwritten`, `destroyed`, `present_after: false`,
    `checked_at`); a run whose extract was not both overwritten and removed is refused. Overwriting does not reach old blocks on
    copy-on-write disks or SSDs, so the store belongs on an encrypted volume.
