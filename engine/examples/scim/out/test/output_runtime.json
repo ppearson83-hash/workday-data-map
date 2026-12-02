@@ -17,8 +17,6 @@
       ],
       "active": true,
       "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
-        "employeeNumber": "E10021",
-        "costCenter": "CC100 Finance",
         "department": "Finance",
         "manager": {
           "value": "E10001"
@@ -42,8 +40,6 @@
       ],
       "active": false,
       "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
-        "employeeNumber": "E10022",
-        "costCenter": "CC200 People",
         "department": "People Team",
         "manager": {
           "value": "E10002"
@@ -67,8 +63,6 @@
       ],
       "active": true,
       "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
-        "employeeNumber": "E10023",
-        "costCenter": "CC300 Delivery",
         "department": "Delivery",
         "manager": {
           "value": "E10001"
@@ -92,8 +86,6 @@
       ],
       "active": "",
       "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
-        "employeeNumber": "E10024",
-        "costCenter": "CC100 Finance",
         "department": "Finance",
         "manager": {
           "value": "E10002"
@@ -117,8 +109,6 @@
       ],
       "active": true,
       "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
-        "employeeNumber": "E10025",
-        "costCenter": "CC200 People",
         "department": "People Team",
         "manager": {
           "value": "E10001"
@@ -142,8 +132,6 @@
       ],
       "active": false,
       "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User": {
-        "employeeNumber": "E10026",
-        "costCenter": "CC300 Delivery",
         "department": "Delivery",
         "manager": {
           "value": "E10002"

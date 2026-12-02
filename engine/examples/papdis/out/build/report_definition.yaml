@@ -34,13 +34,6 @@ columns:
   reference_field: false
   calculated_field: null
   domain: Public Reporting Items
-- xml_alias: forename2
-  field: Legal Name - Middle Name
-  catalog: worker.legal_name_middle_name
-  path: Worker
-  reference_field: false
-  calculated_field: null
-  domain: Public Reporting Items
 - xml_alias: surname
   field: Legal Name - Last Name
   catalog: worker.legal_name_last_name
@@ -69,13 +62,6 @@ columns:
   reference_field: false
   calculated_field: 'CF_PAPDIS_Gender: Reporting Gender if set, else Gender'
   domain: 'Person Data: Reporting Gender'
-- xml_alias: national_insurance_number
-  field: Identification Number
-  catalog: national_identifier_interface.identification_number
-  path: Worker > National Identifiers
-  reference_field: false
-  calculated_field: null
-  domain: 'Person Data: Government IDs'
 - xml_alias: address1
   field: Address Line 1
   catalog: address.address_line_1
@@ -90,20 +76,6 @@ columns:
   reference_field: false
   calculated_field: 'CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)'
   domain: 'Person Data: Home Address'
-- xml_alias: address3
-  field: Address Line 3
-  catalog: address.address_line_3
-  path: Worker > Primary Home Address
-  reference_field: false
-  calculated_field: null
-  domain: 'Person Data: Home Address'
-- xml_alias: address4
-  field: Address Line 4
-  catalog: address.address_line_4
-  path: Worker > Primary Home Address
-  reference_field: false
-  calculated_field: null
-  domain: 'Person Data: Home Address'
 - xml_alias: postcode
   field: Postal Code
   catalog: address.postal_code
@@ -111,20 +83,6 @@ columns:
   reference_field: false
   calculated_field: null
   domain: 'Person Data: Home Address'
-- xml_alias: country
-  field: Country Code
-  catalog: address.country_code
-  path: Worker > Primary Home Address
-  reference_field: false
-  calculated_field: null
-  domain: 'Person Data: Home Address'
-- xml_alias: email_address
-  field: Email - Primary Work
-  catalog: worker.email_primary_work
-  path: Worker
-  reference_field: false
-  calculated_field: null
-  domain: 'Person Data: Work Email'
 - xml_alias: employment_start_date
   field: Hire Date
   catalog: worker.hire_date

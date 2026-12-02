@@ -94,12 +94,10 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 13 Forename2 <- Legal Name - Middle Name -->
+      <!-- 13 Forename2 <- blank -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
-          <xsl:variable name="v0" select="string((wd:forename2/@wd:Descriptor | wd:forename2[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1" select="normalize-space($v0)"/>
-          <xsl:variable name="v2" select="substring($v1, 1, 35)"/>
-          <xsl:value-of select="$v2"/>
+          <xsl:variable name="v0" select="''"/>
+          <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
       <!-- 14 Surname <- Legal Name - Last Name -->
@@ -133,14 +131,10 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 18 NationalInsuranceNumber <- Identification Number -->
+      <!-- 18 NationalInsuranceNumber <- blank -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
-          <xsl:variable name="v0" select="string((wd:national_insurance_number/@wd:Descriptor | wd:national_insurance_number[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1" select="translate($v0, ' ', '')"/>
-          <xsl:variable name="v2" select="translate($v1, 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')"/>
-          <xsl:variable name="v3" select="normalize-space($v2)"/>
-          <xsl:variable name="v4" select="substring($v3, 1, 9)"/>
-          <xsl:value-of select="$v4"/>
+          <xsl:variable name="v0" select="''"/>
+          <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
       <!-- 19 Address1 <- Address Line 1 -->
@@ -159,20 +153,16 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 21 Address3 <- Address Line 3 -->
+      <!-- 21 Address3 <- blank -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
-          <xsl:variable name="v0" select="string((wd:address3/@wd:Descriptor | wd:address3[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1" select="normalize-space($v0)"/>
-          <xsl:variable name="v2" select="substring($v1, 1, 35)"/>
-          <xsl:value-of select="$v2"/>
+          <xsl:variable name="v0" select="''"/>
+          <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 22 Address4 <- Address Line 4 -->
+      <!-- 22 Address4 <- blank -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
-          <xsl:variable name="v0" select="string((wd:address4/@wd:Descriptor | wd:address4[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1" select="normalize-space($v0)"/>
-          <xsl:variable name="v2" select="substring($v1, 1, 35)"/>
-          <xsl:value-of select="$v2"/>
+          <xsl:variable name="v0" select="''"/>
+          <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
       <!-- 23 Postcode <- Postal Code -->
@@ -183,20 +173,16 @@
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 24 Country <- Country Code -->
+      <!-- 24 Country <- blank -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
-          <xsl:variable name="v0" select="string((wd:country/@wd:Descriptor | wd:country[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1" select="normalize-space($v0)"/>
-          <xsl:variable name="v2" select="substring($v1, 1, 35)"/>
-          <xsl:value-of select="$v2"/>
+          <xsl:variable name="v0" select="''"/>
+          <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 25 EmailAddress <- Email - Primary Work -->
+      <!-- 25 EmailAddress <- blank -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
-          <xsl:variable name="v0" select="string((wd:email_address/@wd:Descriptor | wd:email_address[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1" select="normalize-space($v0)"/>
-          <xsl:variable name="v2" select="substring($v1, 1, 75)"/>
-          <xsl:value-of select="$v2"/>
+          <xsl:variable name="v0" select="''"/>
+          <xsl:value-of select="$v0"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
       <!-- 26 EmploymentStartDate <- Hire Date -->

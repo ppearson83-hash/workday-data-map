@@ -26,7 +26,9 @@
        "legal_name",
        "work_email",
        "auth_user_id",
-       "created_at"
+       "created_at",
+       "preferred_given_name",
+       "preferred_family_name"
       ]
      },
      {
