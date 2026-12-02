@@ -15,9 +15,9 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "42a702bb7d43dc7e36710cbaca97a42abf5063fa60f80f26ba1af02a00ec7c3d",
+      "sha256": "a5fc2544cc058f9a92ebd68a0adfbc17585c70977c6c81e6824002eca8ba582f",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "6a56a1b753c6c14f68c22373ad8e1a08cf947d9d27d196cb6e9b3767aac9bc40",
+      "manifest_sha256": "cc95b16da5a874a5c09f062b4ef19cca62802c3402c479a296f65d353298ae48",
       "files": 21,
       "contract_version": "1.0"
     },
@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "2fae1a8bb731d1d02fa6044da9cf4222443934433127207246662b9e84cc3864",
+    "code_sha256": "7655276a23f35a11356bf7c53d9cb1bcc54050867b6c96c1b753fee1945f5985",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -123,11 +123,11 @@
     },
     "processes.parquet": {
       "rows": 322,
-      "sha256": "2f9e69408ea2bf89790c91361920c9d4b01d37148f8ae772dabc68fd01d1f018"
+      "sha256": "29af41c63ca8fb02b36305ddbc78e74de52722f95587e920d1d1e124a15cd82b"
     },
     "processes.arrow": {
       "rows": 322,
-      "sha256": "a1a4a2d341fd2b377475a6eb44850a2c65c339e15120bd1da5e458bed138e139"
+      "sha256": "e0a0cf09718b4048850cff6c009910372d748e2971db6335dfbd987710618329"
     },
     "relationships.parquet": {
       "rows": 14195,
@@ -138,12 +138,12 @@
       "sha256": "38d8eaef567c360ec2cf79b80be53a633749c8f56fbd2eb0bff00ac59bbfe200"
     },
     "security_groups.parquet": {
-      "rows": 117,
-      "sha256": "30e51787e335f8944c3a049d25909df8ec35bc3cbfe6c20552b545d467c251a9"
+      "rows": 127,
+      "sha256": "29f4ef2ab48ee85334232e5c65b5b158f7ed782405523050eb9f55f024deb7d6"
     },
     "security_groups.arrow": {
-      "rows": 117,
-      "sha256": "25de12a3feec4193822ea9e1f39c5cf0f03355de7e0259d6469a7cf784dce713"
+      "rows": 127,
+      "sha256": "d7f5189755329805b41ba7fd9929f2c11c75c243dfe0d5ade3f951726c85bab9"
     },
     "tables.parquet": {
       "rows": 1250,
