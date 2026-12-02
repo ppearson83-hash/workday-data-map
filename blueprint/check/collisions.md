@@ -65,7 +65,7 @@ Append-only history of state changes. The core event_log replaced HR's and PSA's
 - core `bp_instance`: id, bp_type, bp_version, subject_type, subject_id, initiator_person_id, via_agent, input, status, effective_date, created_at, parent_instance_id
 - core `event_log`: id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, previous, reason_code, actor_person_id, actor_service, via_agent, rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id, load_batch_id
 - hr: no table
-- finance `workflow_event`: id, document_id, from_state, to_state, action, actor, actor_type, policy_id, comment, at
+- finance `workflow_event`: id, document_id, from_state, to_state, action, actor, actor_type, policy_id, comment, at, detail
 - psa: no table
 
 ### Audit trail
