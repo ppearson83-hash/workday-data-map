@@ -67,7 +67,7 @@ def jobs(t):
 
 def triggers(t):
     """The text of the on: block, the short forms (on: push, on: [push]) included."""
-    m = re.search(r'^(?:on|"on"|\'on\'):(.*(?:\n(?:[ \t].*|\s*))*)', t, re.M)
+    m = re.search(r'^(?:on|"on"|\'on\'):(.*(?:\n(?:#.*|[ \t].*|[ \t]*(?=\n)))*)', t, re.M)
     return m.group(1) if m else ''
 
 
@@ -104,16 +104,17 @@ def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_e
     holders = set()
     for f in WORKFLOWS:
         t = f.read_text()
-        assert not re.search(r'secrets\[|toJSON\(\s*secrets|secrets:\s*inherit', t), f'{f.name}: name each secret'
+        assert not re.search(r'secrets\[|tojson\(\s*secrets|secrets:\s*inherit', t, re.I), f'{f.name}: name each secret'
         assert not re.search(r'\$\{\{[^}]*secrets\.', t.split('\njobs:\n', 1)[0]), f'{f.name}: no secret at workflow level'
         for job, jt in jobs(t).items():
-            if any(f'secrets.{s}' in jt for s in CRED_SECRETS):
+            if any(f'secrets.{s}'.lower() in jt.lower() for s in CRED_SECRETS):   # GitHub ignores case here
                 holders.add(f.name)
                 assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), \
                     f'{f.name} {job} holds tenant credentials outside the tenant-write environment'
                 assert not on_branch_code(t), \
                     f'{f.name} holds tenant credentials on a push or pull request (branch code)'
     assert on_branch_code('name: x\non: [push]\njobs:\n') and on_branch_code('on: push\njobs:\n')
+    assert on_branch_code('on:\n# a comment\n  push:\njobs:\n')
     assert holders == {'tenant-build.yml', 'capture.yml', 'migrate-run.yml', 'migrate-sync.yml', 'tenant-daily.yml'}
 
 
