@@ -1,0 +1,64 @@
+{
+ "area": "operating-model",
+ "vision": "One page that shows who does what on every Workday process: teams, tiers, who is responsible and accountable, where duties must be kept apart, and where an agent can take a step, so a customer can design the operating model around the process map.",
+ "open_questions_for_owner": [],
+ "items": [
+  {
+   "id": "OPM-001",
+   "title": "Operating model page: teams, tiers, RACI, separation of duties and agent slots on the process map",
+   "type": "build",
+   "problem": "The process map shows what Workday does, but not who should do each step, which steps must be kept apart or where an agent could help.",
+   "outcome": "A page in the Build section lays teams, service tiers, RACI, separation-of-duties pairs and agent slots over the process map, built from the published data.",
+   "personas": [
+    "ceo",
+    "cio",
+    "chro",
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page is built by opmodel/build.py from data/ and a test fails when the build is stale",
+    "Every finding states why it matters and what to do",
+    "The architecture view lists the operating model module in the Build section"
+   ],
+   "depends_on": [],
+   "evidence": "Requested by the owner, 2026-12-02; pull request 277 and opmodel/",
+   "status": "done"
+  },
+  {
+   "id": "OPM-002",
+   "title": "Private tenant overlay: show who really does each step, from business process step history",
+   "type": "build",
+   "problem": "The operating model page shows the designed model from documentation. It cannot show who actually completes each step in a given tenant, how long steps wait or where the same person both starts and approves.",
+   "outcome": "A private overlay reads business process step history from the tenant and lays actual performers, volumes, waiting time and separation-of-duties breaches over the operating model page. It runs locally or in the private store and never reaches the public site.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo",
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Step history is read by API as the signed-in person through the pull gate, never by screen automation",
+    "The overlay is tenant-derived, so it is excluded whole from the repository and the public site (SEC-003) and lives in the private store",
+    "People are shown by role and team by default; names appear only for a viewer the access model allows",
+    "The overlay marks each difference between designed and actual model with why it matters and what to do",
+    "Separation-of-duties breaches found in history use the same rule ids as the security module"
+   ],
+   "depends_on": [
+    "OPM-001",
+    "ASM-004"
+   ],
+   "evidence": "Asked for by the coordinator on the owner's operating model thread, 2026-12-02",
+   "status": "proposed"
+  }
+ ]
+}

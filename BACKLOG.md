@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-325 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+327 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5721,4 +5721,43 @@ P2 · value 3 · effort S · build · status proposed
 - [ ] Results stay in the private store
 
 Personas: cio, ciso. From wishes: . Depends on: CONN-002, ASM-004. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
+
+
+## Operating model
+
+One page that shows who does what on every Workday process: teams, tiers, who is responsible and accountable, where duties must be kept apart, and where an agent can take a step, so a customer can design the operating model around the process map.
+
+### OPM-001 Operating model page: teams, tiers, RACI, separation of duties and agent slots on the process map
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** The process map shows what Workday does, but not who should do each step, which steps must be kept apart or where an agent could help.
+
+**Outcome.** A page in the Build section lays teams, service tiers, RACI, separation-of-duties pairs and agent slots over the process map, built from the published data.
+
+**Acceptance criteria**
+
+- [ ] The page is built by opmodel/build.py from data/ and a test fails when the build is stale
+- [ ] Every finding states why it matters and what to do
+- [ ] The architecture view lists the operating model module in the Build section
+
+Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidence: Requested by the owner, 2026-12-02; pull request 277 and opmodel/
+
+### OPM-002 Private tenant overlay: show who really does each step, from business process step history
+
+P2 · value 4 · effort L · build · status proposed
+
+**Problem.** The operating model page shows the designed model from documentation. It cannot show who actually completes each step in a given tenant, how long steps wait or where the same person both starts and approves.
+
+**Outcome.** A private overlay reads business process step history from the tenant and lays actual performers, volumes, waiting time and separation-of-duties breaches over the operating model page. It runs locally or in the private store and never reaches the public site.
+
+**Acceptance criteria**
+
+- [ ] Step history is read by API as the signed-in person through the pull gate, never by screen automation
+- [ ] The overlay is tenant-derived, so it is excluded whole from the repository and the public site (SEC-003) and lives in the private store
+- [ ] People are shown by role and team by default; names appear only for a viewer the access model allows
+- [ ] The overlay marks each difference between designed and actual model with why it matters and what to do
+- [ ] Separation-of-duties breaches found in history use the same rule ids as the security module
+
+Personas: cio, chro, cfo, ciso, manager. From wishes: . Depends on: OPM-001, ASM-004. Evidence: Asked for by the coordinator on the owner's operating model thread, 2026-12-02
 
