@@ -38,7 +38,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "9eb0ced9e3040563df1d6c110ad71cff184ad4cc0800f31f3de738aeb2923a14",
+      "sha256": "0c0a3ef4df0f5d2b01a6130f41d3f29fe954ad1e689955aa07cb1b1f443a9d0e",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "d710f42ecc7ed53d64225e1f811850d3cd15059a5038d9d0d756ec3e7d3dbf3e",
+    "code_sha256": "776badb390d6c63d85d2deab3683e83d81c35ee5630fc4cda18abcbebadcf8a8",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -59,6 +59,8 @@
       "pipeline/health_govern.py",
       "pipeline/coverage.py",
       "pipeline/checks.py",
+      "security/sod/build_matrix.py",
+      "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
       "kb/library/assessment/setup_objects.csv",
       "kb/libraries.py",
@@ -193,6 +195,14 @@
       "rows": 32,
       "sha256": "7382e1b16a0da232821c13ab12c09323b6cc789edcf1b360259bfbc6837da063"
     },
+    "sod_matrix.parquet": {
+      "rows": 332,
+      "sha256": "c389d00e0b1817884df4bc214cde84167c96dd12d1a67981200b17453ff35f00"
+    },
+    "sod_matrix.arrow": {
+      "rows": 332,
+      "sha256": "54c7fdd355b2a9221b422e1a09b0cf39ee8b73a42b8bf8c0fca7ebf105bb9686"
+    },
     "tables.parquet": {
       "rows": 1250,
       "sha256": "a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc"
@@ -202,7 +212,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "df48b054716b4d4daf96fd5b5b3b83b51309b7d5c0b68bef7a21d8b9e475c779"
+      "sha256": "4720f4318e841f9966f78e20f0e2ef5f6b5c68871766d0ca56c2eacadf044b1a"
     },
     "process_model.json": {
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"
