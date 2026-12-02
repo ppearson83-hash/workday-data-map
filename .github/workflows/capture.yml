@@ -25,11 +25,18 @@ jobs:
       - id: req
         env:
           BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           git fetch -q origin main
-          base="$BEFORE"; case "$base" in ''|0000000000000000000000000000000000000000) base=$(git merge-base origin/main HEAD);; esac
+          # Start from the commit before this push; after a force push (or for a new branch) it may be missing, so
+          # fall back to the merge-base with main (a force push then re-runs its own branch's unmerged request rather than skip it).
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=$(git merge-base origin/main HEAD); fi
+          # Requests added by commits in this push that no other branch already has (a merged or stacked branch's
+          # request ran on that branch).
+          added=$(git log --diff-filter=A --name-only --format= "$base..HEAD" --not --exclude="origin/$BRANCH" --remotes=origin -- 'capture/requests/*.json' | sort -u)
           file=""
-          for f in $(git diff --name-only --diff-filter=A "$base" HEAD -- 'capture/requests/*.json' | sort); do
+          for f in $added; do
+            git cat-file -e "HEAD:$f" 2>/dev/null || continue
             if git cat-file -e "origin/main:$f" 2>/dev/null; then echo "Skip $f: already on main, so it has run"; continue; fi
             file=$f
           done
