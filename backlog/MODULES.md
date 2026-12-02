@@ -260,7 +260,5 @@ Owns: `activity/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | proposed | yes |
-| 2 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | proposed | yes |
-| 3 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
-| 4 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |
+| 1 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
+| 2 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |
