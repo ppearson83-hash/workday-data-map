@@ -800,7 +800,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/design.md (worker_as_of row); blueprint/core/migrations/0004_employment.sql (employment.status, hire_date, original_hire_date, termination_date as plain columns); 0005 assignment (valid_during, recorded_during, event_id); 0006_as_of.sql.",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-023",

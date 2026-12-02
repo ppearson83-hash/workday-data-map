@@ -1701,7 +1701,7 @@ Personas: chro, employee, cfo. From wishes: CHRO-16. Depends on: HR-001, ASM-009
 
 ### HR-022 Make employment status, hire date and termination date answerable as-of and as-known
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** The core shipped with employment.status, hire_date, original_hire_date and termination_date as plain columns, and design.md says 'employment fields are today's: employment is not bitemporal'. A corrected termination date or a rescinded termination therefore rewrites the past in every headcount, turnover and length-of-service figure, and worker_as_of cannot answer 'was this person employed on 31 March, and what did we believe on the day we ran payroll'. HR-002, HR-004, HR-006 and HR-007 are about to build on this table.
 

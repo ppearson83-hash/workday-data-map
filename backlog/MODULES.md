@@ -96,9 +96,9 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject | P1 | in_progress | yes |
-| 2 | HR-003 Build the unified approvals inbox with dated delegation | P0 | proposed | waits on HR-026 |
-| 3 | HR-022 Make employment status, hire date and termination date answerable as-of and as-known | P1 | proposed | yes |
+| 1 | HR-022 Make employment status, hire date and termination date answerable as-of and as-known | P1 | in_progress | yes |
+| 2 | HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject | P1 | in_progress | yes |
+| 3 | HR-003 Build the unified approvals inbox with dated delegation | P0 | proposed | waits on HR-026 |
 | 4 | HR-024 Change personal details only through events: no silent update or delete on the person tables | P1 | proposed | yes |
 | 5 | HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes | P1 | proposed | yes |
 | 6 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | waits on HR-003, HR-022, SEC-009 |
