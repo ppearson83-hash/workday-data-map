@@ -1194,6 +1194,7 @@ core,event_log,idempotency_key,employment,Event payloads carry the subject's dat
 core,event_log,rule_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
 core,event_log,rule_version,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
 core,event_log,agent_run_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,txid,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0036_catalog.sql
 core,bp_task,recommendation,bank,"Can quote the process input (pay, bank), like ai_recommendation.",blueprint/core/migrations/0023_agent_runs.sql
 core,bp_task,checks_passed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
 core,bp_task,checks_failed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
@@ -1373,4 +1374,8 @@ core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for
 core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
 core,agent_run,paid,internal,"Agent run metadata: whether the model is priced (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
 core,model_budget,allow_free,internal,"Model-spend budget configuration set by the owner (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
+core,catalog_column_class,table_schema,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
+core,catalog_column_class,table_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
+core,catalog_column_class,column_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
+core,catalog_column_class,class,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql

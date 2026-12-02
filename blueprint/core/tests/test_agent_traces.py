@@ -235,13 +235,16 @@ def test_recording_usage_says_when_the_budget_is_used_up(w):
 def test_cost_per_accepted_draft_reads_trace_and_event_log_only(w):
     rid = begin(w, process='demo/draft')
     ok(w.session(w.me, f"select core_complete_agent_run('{rid}', 10, 10, 0.5, 'drafted', 1);"))
-    w.last(w.session(w.me, f"select core_append_event('demo.drafted', 'person', null, current_date, '{{}}', null, null, null, null, null, null, null, 'ai011-k1', '{rid}');"))
+    # Command events come from the act engine (the owner connection); a signed-in session may not write one (0036).
+    refused = w.session(w.me, f"select core_append_event('demo.drafted', 'person', null, current_date, '{{}}', null, null, null, null, null, null, null, 'ai011-k1', '{rid}');")
+    assert refused.returncode != 0 and 'act engine only' in refused.stderr
+    w.sql(f"insert into event_log (event_type, subject_type, payload, actor_person_id, via_agent, agent_run_id) values ('demo.drafted', 'person', '{{}}', '{w.me}', '{AGENT}', '{rid}');")
     unused = begin(w, process='demo/draft')
     ok(w.session(w.me, f"select core_complete_agent_run('{unused}', 10, 10, 0.25, 'abandoned', 1);"))
     row = w.val("select runs || '|' || drafts || '|' || accepted || '|' || cost || '|' || coalesce(cost_per_accepted_draft::text, 'none') from core_cost_per_accepted_draft where process = 'demo/draft'")
     assert row == '2|1|0|0.750000|none'
     done = begin(w, process='demo/draft')
     ok(w.session(w.me, f"select core_complete_agent_run('{done}', 10, 10, 0.25, 'completed', 1);"))
-    w.last(w.session(w.me, f"select core_append_event('demo.completed', 'person', null, current_date, '{{}}', null, null, null, null, null, null, null, 'ai011-k2', '{done}');"))
+    w.sql(f"insert into event_log (event_type, subject_type, payload, actor_person_id, via_agent, agent_run_id) values ('demo.completed', 'person', '{{}}', '{w.me}', '{AGENT}', '{done}');")
     row = w.val("select runs || '|' || drafts || '|' || accepted || '|' || cost || '|' || cost_per_accepted_draft from core_cost_per_accepted_draft where process = 'demo/draft'")
     assert row == '3|2|1|1.000000|1.000000'

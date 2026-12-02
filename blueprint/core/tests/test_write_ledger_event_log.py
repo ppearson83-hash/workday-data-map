@@ -43,7 +43,7 @@ def scenario():
 
 def test_columns_are_event_log_columns(db, scenario):
     cols = sql(db, "select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns "
-                   "where table_name = 'event_log' and column_name <> 'id'").split(',')
+                   "where table_name = 'event_log' and column_name not in ('id', 'txid')").split(',')
     assert scenario['columns'] == cols
     for row in scenario['rows']:
         assert list(row) == cols
