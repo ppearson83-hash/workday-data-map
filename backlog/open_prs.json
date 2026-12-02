@@ -76,5 +76,23 @@
   "title": "Publish the autonomy policy and agent identity (SEC-002, SEC-001)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/47"
+ },
+ {
+  "number": 48,
+  "title": "Tenant health: why it matters, risk, who is affected, next step and source on all 87 checks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/48"
+ },
+ {
+  "number": 49,
+  "title": "Pin evals.yml actions by commit SHA (SEC-018 follow-up)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/49"
+ },
+ {
+  "number": 50,
+  "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/50"
  }
 ]

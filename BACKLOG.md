@@ -1354,7 +1354,7 @@ Personas: ciso, cio. From wishes: CISO-15, CIO-07, CIO-05. Depends on: MAP-010. 
 
 ### SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** MAP-001 made the pipeline the single path from source files to the public data and the MCP bundle, but the workflow only tests: actions are referenced by tag, requirements.lock has no hashes, no path needs a code-owner review, and nothing in the repo makes the Vercel deploy wait for a green build, so a red build can still ship.
 
@@ -2537,7 +2537,7 @@ Personas: cfo, ceo. From wishes: CFO-05, CFO-15, CFO-17, CEO-19. Depends on: FIN
 
 ### FIN-025 Write down the events that end free hosting, each with the paid plan it forces
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** 'Hosting stays on the free Vercel plan' is recorded as a decision with no end condition. That plan's terms forbid commercial use and its daily deployment limit has already held back our own merges, and the same deployment now serves a signed-in read and write tenant server, which turns a public catalogue site into a service. 'Free to run' should be a claim about the customer's bill, not a constraint on ours. Today only the owner signs in and the tenant is a demo tenant, so this is a rule to write before the first outsider, not an incident.
 

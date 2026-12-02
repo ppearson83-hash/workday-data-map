@@ -11,15 +11,14 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark | P0 | in_progress | yes |
-| 2 | SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green | P1 | in_progress | yes |
+| 2 | FIN-025 Write down the events that end free hosting, each with the paid plan it forces | P1 | in_progress | yes |
 | 3 | AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks | P1 | proposed | yes |
-| 4 | FIN-025 Write down the events that end free hosting, each with the paid plan it forces | P1 | proposed | yes |
-| 5 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-018, SEC-015, SEC-017 |
-| 6 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 7 | AI-028 Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
-| 8 | SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers | P1 | proposed | waits on MAP-010 |
-| 9 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012, FIN-004 |
-| 10 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-005, SEC-007, SEC-011 |
+| 4 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015, SEC-017 |
+| 5 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
+| 6 | AI-028 Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
+| 7 | SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers | P1 | proposed | waits on MAP-010 |
+| 8 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012, FIN-004 |
+| 9 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-005, SEC-007, SEC-011 |
 
 ## Security and trust
 
@@ -97,7 +96,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 7 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | proposed | waits on SEC-017 |
 | 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017, MAP-018, ASM-007, SEC-017, ASM-002 |
 | 9 | AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read | P1 | proposed | waits on SEC-001, SEC-025 |
-| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022, SEC-018, SEC-026 |
+| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022, SEC-026 |
 | 11 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-002, AI-014, HR-007, SEC-012 |
 | 12 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-005, SEC-008 |
 | 13 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | proposed | waits on AI-004, PSA-001 |
