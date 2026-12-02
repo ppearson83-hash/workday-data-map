@@ -35,10 +35,17 @@
   ],
   "tenant": [
    "README_tenant.md",
+   "README_tenant_bp_definitions.md",
+   "README_tenant_setup.md",
+   "tenant_bp_definition_steps.csv",
+   "tenant_bp_definitions.csv",
    "tenant_bp_policies.csv",
    "tenant_bp_steps.csv",
    "tenant_domain_permissions.csv",
+   "tenant_posting_rules_sample.csv",
    "tenant_security_groups.csv",
+   "tenant_setup_counts.csv",
+   "tenant_setup_objects.csv",
    "tenant_setup_summary.json"
   ],
   "root": [

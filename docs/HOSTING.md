@@ -32,6 +32,10 @@ assets folder is the allow-listed output, that `worker/` holds only the allow-li
 
 No deployment cap: deploys come only from main through GitHub Actions.
 
+**Spend cap: $0 a month.** The account stays on Workers Free, with no payment method. Going over a free limit gets an error (1027 for the daily request limit) and is never billed. Moving to Workers Paid needs the owner's say-so and a new cap recorded here.
+
+**Rate limits for the anonymous `/mcp`** (SEC-017) are two rate limiting bindings in `wrangler.jsonc`, `MCP_RATE_CLIENT` and `MCP_RATE_ALL`. They need no dashboard setup. Invocation logs are off, so request metadata isn't stored; console lines stay 3 days. See mcp/README.md, Anonymous access.
+
 ## How a deploy happens
 
 `.github/workflows/deploy-cloudflare.yml` runs on every push to main (and on demand): build `public/`, run the

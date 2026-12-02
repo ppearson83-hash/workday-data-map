@@ -23,6 +23,8 @@ This is the opinionated summary. Evidence is in the KB files; detail in `busines
 ## Minimal free stack
 Postgres (Supabase free tier or self-hosted) + PostgREST/RLS for the API, a small worker for posting rules and the event outbox, DuckDB/Parquet for analytics and the Vercel explorer. Ledger entries are append-only; corrections are reversing entries; balances are views or materialized snapshots per period.
 
+What it costs to run: `cost_model/README.md` (FIN-004), by headcount band, with sourced prices. "Free" means free software; production hosting starts at about $31 a month without model calls.
+
 ## Posting as a pure function
 `post(document, posting_rules, period_status) -> [journal_line]` with no side effects. Agents and humans can call it in dry-run, tests can snapshot it, and audit can recompute any balance from documents + rules. This single design choice replaces most of Workday's accounting configuration surface.
 

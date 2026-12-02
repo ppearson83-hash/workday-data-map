@@ -26,6 +26,7 @@ security:
   issg: ISSG_INT_SALARY_CENSUS_HDT_Outbound
   domains:
   - 'Person Data: Date of Birth'
+  - 'Person Data: Gender'
   - Public Reporting Items
   - 'Worker Data: All Positions'
   - 'Worker Data: Current Staffing Information'

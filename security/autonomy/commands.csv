@@ -253,3 +253,95 @@ finance/transaction_match_write_off_event,finance,transaction_match_write_off_ev
 finance/update_supplier_items_event,finance,update_supplier_items_event,Update Supplier Items Event,draft_only,,,Agent may draft; a person submits or decides in the system.
 psa/assign_roles,psa,assign_roles,Assign Roles,human_only,role_assignment,,SEC-002 human_only family: role_assignment.
 psa/request_time_off,psa,request_time_off,Request Time Off,rule_completed,,R-TOFF-001,In-policy step a named rule may complete; out-of-policy goes to the exception route.
+finance/accounting_center_batch_initiation_event,finance,accounting_center_batch_initiation_event,Accounting Center Batch Initiation Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/accounting_center_cancel_batch_event,finance,accounting_center_cancel_batch_event,Accounting Center Cancel Batch Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/accounting_center_detailed_accounting_event,finance,accounting_center_detailed_accounting_event,Accounting Center Detailed Accounting Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/accounting_center_detailed_journal_approval_event,finance,accounting_center_detailed_journal_approval_event,Accounting Center Detailed Journal Approval Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/accounting_center_detailed_journal_batch_initiation_event,finance,accounting_center_detailed_journal_batch_initiation_event,Accounting Center Detailed Journal Batch Initiation Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/accounting_center_enrichment_event,finance,accounting_center_enrichment_event,Accounting Center Enrichment Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/accounting_center_summarization_event,finance,accounting_center_summarization_event,Accounting Center Summarization Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/ad_hoc_bank_transaction_template_event,finance,ad_hoc_bank_transaction_template_event,Ad Hoc Bank Transaction Template Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/ad_hoc_payment_intercompany_event,finance,ad_hoc_payment_intercompany_event,Ad Hoc Payment Intercompany Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/ad_hoc_payment_template_event,finance,ad_hoc_payment_template_event,Ad Hoc Payment Template Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/ad_hoc_project_transaction_event,finance,ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/alternate_supplier_contract_event,finance,alternate_supplier_contract_event,Alternate Supplier Contract Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/asset_adjust_in_service_date_event,finance,asset_adjust_in_service_date_event,Asset Adjust In Service Date Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/asset_intercompany_transfer_in_event,finance,asset_intercompany_transfer_in_event,Asset Intercompany Transfer In Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/asset_intercompany_transfer_out_event,finance,asset_intercompany_transfer_out_event,Asset Intercompany Transfer Out Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/asset_reinstatement_event,finance,asset_reinstatement_event,Asset Reinstatement Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/asset_share_event,finance,asset_share_event,Asset Share Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/award_billing_schedule_event,finance,award_billing_schedule_event,Award Billing Schedule Event,human_only,customer_invoices,,SEC-002 human_only family: customer_invoices.
+finance/bank_account_signatories_event,finance,bank_account_signatories_event,Bank Account Signatories Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/bank_account_transfer_for_settlement_intercompany_event,finance,bank_account_transfer_for_settlement_intercompany_event,Bank Account Transfer for Settlement Intercompany Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/bank_account_transfer_for_settlement_template_event,finance,bank_account_transfer_for_settlement_template_event,Bank Account Transfer for Settlement Template Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/bank_account_transfer_template_event,finance,bank_account_transfer_template_event,Bank Account Transfer Template Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/bank_statement_event,finance,bank_statement_event,Bank Statement Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/carve_in_carve_out_or_foreign_currency_adjustment_journal_event,finance,carve_in_carve_out_or_foreign_currency_adjustment_journal_event,Carve In Carve Out or Foreign Currency Adjustment Journal Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/cash_balance_check_event,finance,cash_balance_check_event,Cash Balance Check Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/cash_forecast_event_2_0,finance,cash_forecast_event_2_0,Cash Forecast Event 2.0,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/cash_forecast_intercompany_event_2_0,finance,cash_forecast_intercompany_event_2_0,Cash Forecast Intercompany Event 2.0,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/cash_forecast_report_event,finance,cash_forecast_report_event,Cash Forecast Report Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/catalog_load,finance,catalog_load,Catalog Load,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/consolidation_data_journal_creation_event,finance,consolidation_data_journal_creation_event,Consolidation Data Journal Creation Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/contract_rate_sheet_event,finance,contract_rate_sheet_event,Contract Rate Sheet Event,human_only,revenue,,SEC-002 human_only family: revenue.
+finance/convert_opportunity_project_to_project,finance,convert_opportunity_project_to_project,Convert Opportunity Project to Project,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/create_project_hierarchy,finance,create_project_hierarchy,Create Project Hierarchy,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/customer_banking_change_event,finance,customer_banking_change_event,Customer Banking Change Event,human_only,,,SEC-002 human_only by name.
+finance/customer_contract_alternate_event,finance,customer_contract_alternate_event,Customer Contract Alternate Event,human_only,revenue,,SEC-002 human_only family: revenue.
+finance/customer_contract_asset_liability_reclass_journal_event,finance,customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/customer_credit_change_event,finance,customer_credit_change_event,Customer Credit Change Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/customer_invoice_proposal_event,finance,customer_invoice_proposal_event,Customer Invoice Proposal Event,human_only,customer_invoices,,SEC-002 human_only family: customer_invoices.
+finance/customer_payment_change_event,finance,customer_payment_change_event,Customer Payment Change Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/customer_summary_change_event,finance,customer_summary_change_event,Customer Summary Change Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/edit_project,finance,edit_project,Edit Project,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/escheatment_item_event,finance,escheatment_item_event,Escheatment Item Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/express_settlement_run_event,finance,express_settlement_run_event,Express Settlement Run Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/intercompany_customer_contract_event,finance,intercompany_customer_contract_event,Intercompany Customer Contract Event,human_only,revenue,,SEC-002 human_only family: revenue.
+finance/intraday_bank_statement_event,finance,intraday_bank_statement_event,Intraday Bank Statement Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/inventory_adjustment_event,finance,inventory_adjustment_event,Inventory Adjustment Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_change_base_uom_request,finance,inventory_change_base_uom_request,Inventory Change Base UOM Request,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_cost_adjustment_event,finance,inventory_cost_adjustment_event,Inventory Cost Adjustment Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_count_event,finance,inventory_count_event,Inventory Count Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_label_event,finance,inventory_label_event,Inventory Label Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_move_event,finance,inventory_move_event,Inventory Move Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_par_count_event,finance,inventory_par_count_event,Inventory Par Count Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_par_removal,finance,inventory_par_removal,Inventory Par Removal,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_pick_list_event,finance,inventory_pick_list_event,Inventory Pick List Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_put_away_adjustment_event,finance,inventory_put_away_adjustment_event,Inventory Put-Away Adjustment Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_put_away_event,finance,inventory_put_away_event,Inventory Put-Away Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_quick_issue_event,finance,inventory_quick_issue_event,Inventory Quick Issue Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_receipt_put_away_event,finance,inventory_receipt_put_away_event,Inventory Receipt Put-Away Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_return_event,finance,inventory_return_event,Inventory Return Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_return_to_supplier_event,finance,inventory_return_to_supplier_event,Inventory Return to Supplier Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_shipment_event,finance,inventory_shipment_event,Inventory Shipment Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_stock_request_event,finance,inventory_stock_request_event,Inventory Stock Request Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/inventory_stock_request_work_area_event,finance,inventory_stock_request_work_area_event,Inventory Stock Request Work Area Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/order_from_supplier_connection_event,finance,order_from_supplier_connection_event,Order-From Supplier Connection Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/outsourced_payment_release_event,finance,outsourced_payment_release_event,Outsourced Payment Release Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/payment_return_event,finance,payment_return_event,Payment Return Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/payment_return_statement_event,finance,payment_return_statement_event,Payment Return Statement Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/percent_complete_project_event,finance,percent_complete_project_event,Percent Complete Project Event,human_only,revenue,,SEC-002 human_only family: revenue.
+finance/period_close_notification_event,finance,period_close_notification_event,Period Close Notification Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/planning_event,finance,planning_event,Planning Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/prenote_run_event,finance,prenote_run_event,Prenote Run Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/project_resource_plan_line,finance,project_resource_plan_line,Project Resource Plan Line,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/project_transaction_adjustment_event,finance,project_transaction_adjustment_event,Project Transaction Adjustment Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/prospective_supplier_request_event,finance,prospective_supplier_request_event,Prospective Supplier Request Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/quick_issue,finance,quick_issue,Quick Issue,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/remit_to_supplier_connection_event,finance,remit_to_supplier_connection_event,Remit-To Supplier Connection Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/remittance_release_event,finance,remittance_release_event,Remittance Release Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/revenue_recognition_installment_event,finance,revenue_recognition_installment_event,Revenue Recognition Installment Event,human_only,revenue,,SEC-002 human_only family: revenue.
+finance/review_bank_statement_line,finance,review_bank_statement_line,Review Bank Statement Line,human_only,payments,,SEC-002 human_only family: payments.
+finance/review_payment_acknowledgement,finance,review_payment_acknowledgement,Review Payment Acknowledgement,human_only,payments,,SEC-002 human_only family: payments.
+finance/settlement_run_cancel_event,finance,settlement_run_cancel_event,Settlement Run Cancel Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/stop_item_event,finance,stop_item_event,Stop Item Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/supplier_alternate_name_change_event,finance,supplier_alternate_name_change_event,Supplier Alternate Name Change Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/supplier_classification_change_event,finance,supplier_classification_change_event,Supplier Classification Change Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/supplier_contact_info_change_event,finance,supplier_contact_info_change_event,Supplier Contact Info Change Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/supplier_contract_invoice_schedule_event,finance,supplier_contract_invoice_schedule_event,Supplier Contract Invoice Schedule Event,human_only,,,SEC-002 human_only by name.
+finance/supplier_contract_purchase_order_schedule_event,finance,supplier_contract_purchase_order_schedule_event,Supplier Contract Purchase Order Schedule Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/supplier_lease_contract_cancellation_event,finance,supplier_lease_contract_cancellation_event,Supplier Lease Contract Cancellation Event,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/supplier_settlement_bank_account_change_event,finance,supplier_settlement_bank_account_change_event,Supplier Settlement Bank Account Change Event,human_only,payments,,SEC-002 human_only family: payments.
+finance/tax_declaration_event,finance,tax_declaration_event,Tax Declaration Event,human_only,journals,,SEC-002 human_only family: journals.
+finance/verify_capital_project_expense,finance,verify_capital_project_expense,Verify Capital Project Expense,draft_only,,,Agent may draft; a person submits or decides in the system.
+finance/verify_project_labor_cost_summarization,finance,verify_project_labor_cost_summarization,Verify Project Labor Cost Summarization,draft_only,,,Agent may draft; a person submits or decides in the system.
