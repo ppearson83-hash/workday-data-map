@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-345 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+346 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1803,6 +1803,24 @@ P1 · value 4 · effort S · safeguard · status done
 - [ ] The workflow lint covers this secret.
 
 Personas: ciso. From wishes: . Depends on: SEC-034. Evidence: 
+
+### SEC-046 Keep a history and event for every bank account change
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** A person's bank account has no history table and writes no event, so a change to bank details leaves no audit trail. Changing bank details is a separation-of-duties duty and a common fraud route, so it must be traceable.
+
+**Outcome.** Every create, change and removal of a bank account writes an event and a history row with who did it, when, and through which agent or service, and the separation-of-duties checks can read it.
+
+**Acceptance criteria**
+
+- [ ] Every insert, update and delete on the bank account table writes a history row and an event, enforced in the database
+- [ ] The history keeps who, when and via which agent or service; account numbers in history are covered by the same access rules as the live table
+- [ ] A test shows a change with no event is impossible
+- [ ] The separation-of-duties rule for bank changes reads the history
+- [ ] The new columns are in the sensitivity register
+
+Personas: ciso, cfo, chro. From wishes: . Depends on: SEC-030. Evidence: Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02
 
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 

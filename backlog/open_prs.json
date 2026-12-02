@@ -52,5 +52,11 @@
   "title": "AI-040: free models only by default (core 0035)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/318"
+ },
+ {
+  "number": 319,
+  "title": "SEC-030: bank accounts in the core, the segment scope, pay and bank leak cases",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/319"
  }
 ]
