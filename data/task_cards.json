@@ -513,15 +513,15 @@
        "Process: Internal Service Delivery",
        "Process: Purchase Order - Reporting",
        "Process: Purchase Order - View",
-       "Process: Requisition - Reporting",
-       "Process: Requisition - View",
-       "Process: Supplier Catalogs"
+       "Process: Supplier Catalogs",
+       "Process: Supplier Invoice - View",
+       "Process: Supplier Portal - Invoices"
       ],
       "groups_source": [
        "workday_docs"
       ],
       "inferred": true,
-      "more": 9,
+      "more": 7,
       "of": 17
      },
      "source": "workday_docs",

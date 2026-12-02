@@ -12,7 +12,7 @@ REASONS = {'no_documentation_source', 'tenant_only_not_published'}
 def documented_or_says_why(v):
     if v.get('groups'):
         return all(g.strip() for g in v['groups']) and v.get('source')
-    return v.get('not_documented') == 'approver not documented' and v.get('reason') in REASONS and v.get('why')
+    return v.get('not_documented') in ('approver not documented', 'actor not documented') and v.get('reason') in REASONS and v.get('why')
 
 
 def test_every_task_bp_id_is_a_published_process():
@@ -57,17 +57,61 @@ def test_rerun_is_byte_identical(tmp_path):
         'data/task_cards.json is stale: run pipeline/run.sh'
 
 
-def test_a_finance_approval_step_with_no_group_prints_the_reason_not_a_blank(tmp_path):
+def _run_with(tmp_path, edit):
     for f in os.listdir(DATA):
         if f.endswith(('.parquet', '.json')):
             shutil.copy(os.path.join(DATA, f), tmp_path / f)
+    edit(tmp_path)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'pipeline', 'task_cards.py'), str(tmp_path)], capture_output=True, text=True)
+    return r
+
+
+def _blank_requisition_lanes(tmp_path):
     m = json.load(open(tmp_path / 'process_model.json'))
-    bp = next(b for b in m['bps'] if b['id'] == 'requisition_event')
-    for s in bp['steps']:
+    for s in next(b for b in m['bps'] if b['id'] == 'requisition_event')['steps']:
         if s['kind'] == 'approval':
             s['lane'] = ''
     json.dump(m, open(tmp_path / 'process_model.json', 'w'))
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'pipeline', 'task_cards.py'), str(tmp_path)], capture_output=True, text=True)
+
+
+def test_a_blank_approval_lane_falls_back_to_the_documented_approvers(tmp_path):
+    r = _run_with(tmp_path, _blank_requisition_lanes)
+    assert r.returncode == 0, r.stderr
     cards = json.load(open(tmp_path / 'task_cards.json'))
     step = next(s for c in cards['cards'] for p in c['processes'] if p['bp_id'] == 'requisition_event' for s in p['steps'] if s['kind'] == 'approval')
-    assert r.returncode == 0 and step['approver']['not_documented'] == 'approver not documented', 'a blank lane must print the reason, never an empty cell'
+    P = pd.read_parquet(os.path.join(DATA, 'processes.parquet')).set_index('bp_id')
+    assert step['approver']['groups'] == [g.strip() for g in P.loc['requisition_event', 'approvers'].split(';') if g.strip()]
+
+
+def test_a_finance_step_with_an_empty_approver_cell_fails_the_build(tmp_path):
+    def edit(d):
+        _blank_requisition_lanes(d)
+        P = pd.read_parquet(d / 'processes.parquet')
+        P.loc[P.bp_id == 'requisition_event', 'approvers'] = ''
+        P.to_parquet(d / 'processes.parquet')
+    r = _run_with(tmp_path, edit)
+    assert r.returncode != 0 and 'empty approver' in (r.stderr + r.stdout)
+
+
+def test_a_held_domain_covers_its_sub_domains():
+    req = next(p for c in CARDS['cards'] for p in c['processes'] if p['bp_id'] == 'requisition_event')
+    assert not any(d.startswith('Process: Requisition - ') for d in req['not_visible']['domains'])
+
+def test_cards_publish_only_map_derived_sources():
+    """SEC-003: a card value from a tenant export must fail the build, never publish a real tenant's access map."""
+    allowed = {'workday_docs', 'inferred', 'course manual'}
+    seen = set()
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in ('source', 'step_source'):
+                    seen.add(x)
+                elif k == 'groups_source':
+                    seen.update(x)
+                else:
+                    walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+    walk(CARDS)
+    assert seen and seen <= allowed, seen - allowed

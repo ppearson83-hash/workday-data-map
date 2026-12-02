@@ -1,5 +1,5 @@
 // MAP-022: manager task cards. Each card has a URL, shows ordered steps with who approves, what the manager is asked
-// for and will not see, the banner and the map version, and fits one printed page.
+// for and what is probably outside their access, the banner and the map version, and fits one printed page.
 import { test, expect, openExplorer } from './fixtures.js';
 
 test('the five task cards each open from their own URL with steps, approvers and sources', async ({ page }) => {

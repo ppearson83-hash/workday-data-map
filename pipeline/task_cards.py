@@ -8,7 +8,7 @@ A card shows, per process:
   steps in order, each with who acts and, on approval and review steps, who approves. An approval step whose approver
     is not documented prints 'approver not documented' with the MAP-023 reason; an empty approver fails the build.
   the data the manager is asked for (business objects at the first step)
-  'you will not see': security domains the process touches that none of the manager's groups typically holds
+  'probably outside your access': security domains the process touches that none of the manager's groups typically holds
 
 Deterministic (sorted keys, no timestamps).  Usage: python3 pipeline/task_cards.py data
 """
@@ -81,24 +81,27 @@ def build():
                 step = {'n': i, 'name': clean(s['name']), 'kind': s.get('kind', ''), 'verb': clean(s.get('l5', {}).get('verb')),
                         **{'step_' + k: v for k, v in mark(step_src).items()}}
                 step['actor'] = {'groups': [lane], **mark(lane_src)} if lane else {
-                    'not_documented': 'approver not documented', 'reason': 'no_documentation_source', 'why': WHY['no_documentation_source']}
+                    'not_documented': 'actor not documented', 'reason': 'no_documentation_source', 'why': WHY['no_documentation_source']}
                 if step['kind'] in APPROVAL_KINDS:
+                    documented = split(p.approvers)
                     if clean(p.approvers_status) != 'known':
                         r = clean(p.approvers_reason) or 'no_documentation_source'
                         step['approver'] = {'not_documented': 'approver not documented', 'reason': r, 'why': WHY.get(r, r)}
-                    elif not lane or 'policy' in lane.lower():
-                        step['approver'] = {'not_documented': 'approver not documented', 'reason': 'no_documentation_source', 'why': WHY['no_documentation_source']}
-                    else:
+                    elif lane and 'policy' not in lane.lower():
                         step['approver'] = {'groups': [lane], **mark(lane_src)}
-                    a = step['approver']
-                    if not a.get('groups') and not a.get('not_documented'):
-                        raise SystemExit(f"task_cards: {t['id']}: {bp} step {i} has an empty approver")
+                    elif documented:
+                        # The step names no group, so fall back to the process's documented approving groups.
+                        step['approver'] = {'groups': documented, **mark(clean(p.source))}
+                    else:
+                        # Approvers are marked known but the cell is empty: a data error, never a blank on a card (MAP-022).
+                        raise SystemExit(f"task_cards: {t['id']}: {bp} step {i} has an empty approver (approvers_status is known)")
                 steps.append(step)
             first = m['steps'][0]['l5'].get('tables', []) if m['steps'] else []
             src = PT[PT.bp_id == bp].set_index('table_name').source.to_dict()
             asked = sorted({(clean(bo.get(x)) or x, src.get(x, 'inferred')) for x in first})
             doms = sorted({d for v in CH[CH.bp_id == bp].domain_ids for d in (list(v) if v is not None else [])})
-            hidden = [d for d in doms if d not in held]
+            # A held domain covers its sub-domains: 'Process: Requisition' covers 'Process: Requisition - View'.
+            hidden = [d for d in doms if not any(d == h or d.startswith(h + ' - ') for h in held)]
             procs.append({
                 'bp_id': bp, 'name': clean(p['name']), 'area': clean(p.area), **mark(clean(p.source)),
                 'confidence': clean(p.confidence),
@@ -119,8 +122,26 @@ def build():
     return {'version': map_version(), 'cards': cards}
 
 
+ALLOWED_SOURCES = {'workday_docs', 'inferred', 'course manual'}
+
+
+def check_sources(v, path='cards'):
+    """SEC-003: cards are published, so a value read from a tenant export fails the build instead of publishing an access map."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            vals = x if k == 'groups_source' else [x] if k in ('source', 'step_source') else None
+            if vals is None:
+                check_sources(x, f'{path}.{k}')
+            elif set(vals) - ALLOWED_SOURCES:
+                raise SystemExit(f'task_cards: {path}.{k} has source {sorted(set(vals) - ALLOWED_SOURCES)}; only map-derived sources may be published')
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            check_sources(x, f'{path}[{i}]')
+
+
 if __name__ == '__main__':
     data = build()
+    check_sources(data)
     with open(os.path.join(out, 'task_cards.json'), 'w') as f:
         json.dump(data, f, indent=1, sort_keys=True, ensure_ascii=False)
         f.write('\n')

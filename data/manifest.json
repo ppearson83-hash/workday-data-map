@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "5706f9a0a08e4ad1db7001909583a47ac05488c82ab7d8da13d6349e1e966aaf",
+    "code_sha256": "f925af5976526ed7555d6764f987fc299094698860afb963e2299f00657d0181",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -257,7 +257,7 @@
       "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"
     },
     "task_cards.json": {
-      "sha256": "f7fbe63532c20a78afd172a558f33e08bface9e95c4bc95e8daa5a8023676223"
+      "sha256": "7756a2b440d919aab5c01c8c4df95bca6f048b7de3dd8054b12dd7b9d03388bd"
     }
   }
 }
