@@ -374,14 +374,15 @@ P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The explorer shows tables and chains as lists, so nobody can see the whole of Workday at once or how a single field sits inside it. Asked for directly by the owner on 2026-12-01, not by a persona wish.
 
-**Outcome.** A zoomable view in the explorer: functional areas as districts, business objects and tables as blocks, columns as the smallest unit, with processes, operations and security shown as layers.
+**Outcome.** A Map tab in the explorer with two views drawn from published data only: a street plan (areas as districts, tables as buildings, columns as rooms, relationships as roads) and a universe view, with processes as transit lines and overlays for API coverage, process coverage, security domains and coverage gaps.
 
 **Acceptance criteria**
 
-- [ ] The view opens from the explorer and shows every functional area at the widest zoom
-- [ ] Zooming in reaches a single table and its columns without a page change
-- [ ] Selecting a table opens its existing detail in the explorer
-- [ ] It draws from the published data files only and passes the existing browser smoke tests
+- [ ] All 1,250 tables are drawn
+- [ ] Search reaches tables, columns, processes, security groups and domains and moves the view to the result
+- [ ] Zooming in reaches column level without a page change
+- [ ] Overlays show API coverage, process coverage, security domains and coverage gaps
+- [ ] A browser test covers the tab, and it uses published data only with no tenant data
 
 Personas: ceo, cio. From wishes: . Depends on: MAP-011. Evidence: data/*.parquet, app.js
 

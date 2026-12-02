@@ -15,3 +15,5 @@ Ideas sent in by other threads between iterations. The product managers turn the
 - (thread guarding live tenant writes, 2026-12-01) Follow-up after PR #35: single use of confirm tokens and idempotency keys is per Worker isolate only; needs a shared store (KV). Fold into AI-025 or a new item at the next refresh.
 
 - (thread building the golden-question evals, 2026-12-02) "Project Event" cannot be a negative eval case: the Finance KB uses it as the display name of create_project while the PSA KB says it is not real. Data map module to reconcile.
+
+- (thread building the map view, 2026-12-02) The area heuristic puts Finance tables such as purchase_order and supplier invoices under HR. Data map module to fix the area assignment.
