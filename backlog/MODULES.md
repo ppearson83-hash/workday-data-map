@@ -45,9 +45,9 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 |---|---|---|---|---|
 | 1 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | in_progress | yes |
 | 2 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
-| 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 4 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
-| 5 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019 |
+| 3 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | in_progress | waits on MAP-005, MAP-019 |
+| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
+| 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
 | 6 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-013 |
 | 7 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-013 |
 | 8 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
