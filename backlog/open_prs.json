@@ -1,11 +1,5 @@
 [
  {
-  "number": 29,
-  "title": "Show demo-tenant example rows in the local explorer only",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
- },
- {
   "number": 39,
   "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
   "state": "Draft",
@@ -74,7 +68,7 @@
  {
   "number": 77,
   "title": "SEC-013: harden the public explorer",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/77"
  },
  {
@@ -94,5 +88,29 @@
   "title": "TH-018: capture the demo tenant and replay the health score offline",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
+ },
+ {
+  "number": 81,
+  "title": "Record lessons from making the repo public",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/81"
+ },
+ {
+  "number": 82,
+  "title": "PSA-010: worker-owned skills profile that staffing can read and explain",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/82"
+ },
+ {
+  "number": 83,
+  "title": "Show source and confidence on every published row (MAP-004)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
+ },
+ {
+  "number": 84,
+  "title": "Add expense report tenant sample (local only)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/84"
  }
 ]

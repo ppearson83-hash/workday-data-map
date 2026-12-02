@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 227,
+  "items": 228,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -161,6 +161,32 @@
   ]
  },
  "items": [
+  {
+   "id": "AI-031",
+   "title": "Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget",
+   "type": "build",
+   "problem": "On 2 December the repository used all its included Actions minutes in about a day (673 runs), and every check and deploy stopped for six hours until billing was fixed. Each push starts three to six workflows whatever it changes, superseded runs keep going, and a backlog-only push runs the full pipeline.",
+   "outcome": "Each workflow runs only when files it covers change, a new push cancels the older run on the same branch, backlog-only and docs-only changes run a light check, and the minutes used this month are reported against a stated budget.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Every workflow has a paths filter or an explicit reason it runs on everything, listed in .github/CI_GATE.md",
+    "Every pull request workflow has a concurrency group with cancel-in-progress, and the deploy workflow never cancels a running deploy",
+    "A push that changes only backlog/, BACKLOG.md, backlog.json or docs/ starts at most one light job",
+    "The deploy gate still requires every check that covers the changed files",
+    "A scheduled or on-demand job reports Actions minutes used this month against the budget, and the FIN-025 trigger for Actions points at it"
+   ],
+   "depends_on": [],
+   "status": "picked",
+   "area": "ai-platform",
+   "recommended": false
+  },
   {
    "id": "FIN-004",
    "title": "Publish the cost model: running cost by headcount band and cost per rung of the product ladder",

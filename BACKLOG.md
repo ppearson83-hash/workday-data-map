@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-227 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+228 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -12,6 +12,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 
 | Id | Item | Area | Value | Effort | Personas | Status |
 |---|---|---|---|---|---|---|
+| AI-031 | Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget | AI/agent platform and MCP | 5 | S | cio, cfo | picked |
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | done |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | in_progress |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
@@ -562,6 +563,24 @@ Personas: cio, ceo. From wishes: CIO-02, CEO-07. Depends on: MAP-005, MAP-009, H
 ## AI/agent platform and MCP
 
 Any agent or person can ask the map, and later the target system, a question and get a sourced, checkable answer through a small set of stable tools that cover HR, PSA and Finance with one set of ids. Every agent write goes through one registry and one write contract, is measured by evals fed from real use, and stays affordable and optional.
+
+### AI-031 Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget
+
+P0 · value 5 · effort S · build · status picked
+
+**Problem.** On 2 December the repository used all its included Actions minutes in about a day (673 runs), and every check and deploy stopped for six hours until billing was fixed. Each push starts three to six workflows whatever it changes, superseded runs keep going, and a backlog-only push runs the full pipeline.
+
+**Outcome.** Each workflow runs only when files it covers change, a new push cancels the older run on the same branch, backlog-only and docs-only changes run a light check, and the minutes used this month are reported against a stated budget.
+
+**Acceptance criteria**
+
+- [ ] Every workflow has a paths filter or an explicit reason it runs on everything, listed in .github/CI_GATE.md
+- [ ] Every pull request workflow has a concurrency group with cancel-in-progress, and the deploy workflow never cancels a running deploy
+- [ ] A push that changes only backlog/, BACKLOG.md, backlog.json or docs/ starts at most one light job
+- [ ] The deploy gate still requires every check that covers the changed files
+- [ ] A scheduled or on-demand job reports Actions minutes used this month against the budget, and the FIN-025 trigger for Actions points at it
+
+Personas: cio, cfo. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-001 Ship the read-only map MCP server v1 on Vercel with six intent tools
 
