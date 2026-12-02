@@ -430,7 +430,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.
 
@@ -1639,7 +1639,7 @@ Personas: ciso. From wishes: . Depends on: SEC-020. Evidence:
 
 ### SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status picked
 
 **Problem.** The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.
 
@@ -5114,7 +5114,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbui
 
 ### TB-008 Turn human_only steps into EIB files and guided checklists
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Hire, compensation, security groups, business process definitions and Finance postings cannot be written by Tenant Build (SEC-002), so those packages stop.
 

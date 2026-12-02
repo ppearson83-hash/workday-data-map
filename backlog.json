@@ -5203,7 +5203,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -6770,7 +6770,7 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },
@@ -6899,7 +6899,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-build",
    "recommended": false
   },

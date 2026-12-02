@@ -26,9 +26,9 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 |---|---|---|---|---|
 | 1 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | in_progress | yes |
 | 2 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | in_progress | yes |
-| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | yes |
-| 4 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
-| 5 | SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key | P1 | proposed | yes |
+| 3 | SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key | P1 | picked | yes |
+| 4 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | yes |
+| 5 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
 | 6 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
 | 7 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-008, FAB-009, FAB-010, FAB-011, FAB-007 |
 | 8 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
@@ -50,8 +50,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 2 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | in_progress | yes |
 | 3 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
 | 4 | MAP-022 Publish manager task cards generated from the map | P1 | picked | yes |
-| 5 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 6 | MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries | P1 | proposed | yes |
+| 5 | MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries | P1 | picked | yes |
+| 6 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 | 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
 | 9 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
@@ -252,7 +252,7 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 |---|---|---|---|---|
 | 1 | TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | P0 | in_progress | yes |
 | 2 | TB-005 Keep a hash-chained ledger of every Tenant Build write and verification | P1 | in_progress | yes |
-| 3 | TB-008 Turn human_only steps into EIB files and guided checklists | P1 | proposed | yes |
+| 3 | TB-008 Turn human_only steps into EIB files and guided checklists | P1 | picked | yes |
 | 4 | TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy | P1 | proposed | waits on TB-004 |
 | 5 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
 | 6 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |

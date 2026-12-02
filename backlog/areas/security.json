@@ -1311,7 +1311,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-041",
