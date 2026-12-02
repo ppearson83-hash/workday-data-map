@@ -1,0 +1,48 @@
+{
+  "summary": {
+    "bound": 1,
+    "gap": 0,
+    "unbound": 1,
+    "workday_sourced_fields": 2
+  },
+  "fields": [
+    {
+      "record": "detail",
+      "field": "system",
+      "alias": "system",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "object",
+      "alias": "object",
+      "concept": null,
+      "workday_source": "constant",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "external_id",
+      "alias": "external_id",
+      "concept": "worker.employee_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "e.worker_number",
+      "columns": [
+        "employment.worker_number"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "internal_id",
+      "alias": "internal_id",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    }
+  ]
+}
