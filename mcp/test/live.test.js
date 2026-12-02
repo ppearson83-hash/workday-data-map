@@ -432,6 +432,9 @@ test('draft_only sends Auto_Complete false and refuses a caller-set one; the ass
   for (const x of ['<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete></wd:Business_Process_Parameters>', '<wd:Business_Process_Parameters><wd:Auto_Complete >true</wd:Auto_Complete ></wd:Business_Process_Parameters>', '<wd:Business_Process_Parameters><wd:Auto_Complete wd:x="1">true</wd:Auto_Complete></wd:Business_Process_Parameters>'])
     assert.throws(() => shapeBpParams(x, 'draft_only'), /leave Auto_Complete out/);
   assert.throws(() => shapeBpParams('<wd:Business_Process_Parameters></wd:Business_Process_Parameters><wd:Business_Process_Parameters></wd:Business_Process_Parameters>', 'rule_completed'), /one Business_Process_Parameters/);
+  assert.throws(() => shapeBpParams('<wd:Business_Process_Parameters/><wd:Business_Process_Parameters/>', 'draft_only'), /one Business_Process_Parameters/);
+  assert.throws(() => shapeBpParams('<wd:Expense_Report_Data><wd:Business_Process_Parameters></wd:Business_Process_Parameters></wd:Expense_Report_Data>', 'draft_only'), /direct child/);
+  assert.ok(shapeBpParams('<wd:X/><wd:Business_Process_Parameters/><wd:Y></wd:Y>', 'draft_only').includes('<wd:X/><wd:Business_Process_Parameters><wd:Auto_Complete>false'));
   assert.throws(() => shapeBpParams('<wd:Business_Process_Parameters wd:x="1"></wd:Business_Process_Parameters>', 'rule_completed'), /plain/);
   assert.throws(() => shapeBpParams('<bsvc:Business_Process_Parameters></bsvc:Business_Process_Parameters>', 'rule_completed'), /plain/);
   assert.equal(shapeBpParams('<wd:Business_Process_Parameters><wd:Comment_Data><wd:Comment>Hi</wd:Comment></wd:Comment_Data><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>', 'rule_completed'), `<wd:Business_Process_Parameters><wd:Comment_Data><wd:Comment>[${ASSISTANT_MARKER}] Hi</wd:Comment></wd:Comment_Data><wd:Business_Process_Attachment_Data/></wd:Business_Process_Parameters>`);

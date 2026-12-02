@@ -395,7 +395,9 @@ function restMatch(pattern, parts) {
 // draft_only: the caller may not set Auto_Complete at all; the server adds Business_Process_Parameters (first child,
 // where Workday's schemas put it) when missing, so a request without one can't skip the forcing.
 export function shapeBpParams(inner, tier) {
-  if ((inner.match(/Business_Process_Parameters[\s>\/]/g) || []).length > 2) throw new ToolError('request_xml may hold one Business_Process_Parameters element at most.');
+  if ((inner.match(/<wd:Business_Process_Parameters[\s>\/]/g) || []).length > 1) throw new ToolError('request_xml may hold one Business_Process_Parameters element at most.');
+  const at = inner.search(/<wd:Business_Process_Parameters[\s>\/]/);
+  if (at > 0 && depthAt(inner, at) !== 0) throw new ToolError('Business_Process_Parameters must be a direct child of the request element.');
   if (tier === 'draft_only' && /Auto_Complete/i.test(inner)) throw new ToolError('This operation is draft_only: leave Auto_Complete out; the server sets it to false.');
   if (/<wd:Business_Process_Parameters(?![\s>\/])|<(?!wd:)[\w.-]*:?Business_Process_Parameters/.test(inner) || /<wd:Business_Process_Parameters\s/.test(inner)) throw new ToolError('Write Business_Process_Parameters as a plain <wd:Business_Process_Parameters> element without attributes.');
   inner = inner.replace(/<wd:Business_Process_Parameters\/>/, '<wd:Business_Process_Parameters></wd:Business_Process_Parameters>');
@@ -539,6 +541,11 @@ function recId(r) {
   const ids = ref && typeof ref === 'object' ? [].concat(ref.ID) : [];
   const wid = ids?.find(x => x && typeof x === 'object' && x.WID);
   return wid?.WID || null;
+}
+function depthAt(x, pos) {
+  let d = 0;
+  for (const t of x.slice(0, pos).matchAll(/<(\/?)([A-Za-z_][\w.:-]*)[^>]*?(\/?)>/g)) { if (t[3]) continue; d += t[1] ? -1 : 1; }
+  return d;
 }
 function balanced(x) {
   const st = [];
