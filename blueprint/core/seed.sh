@@ -29,6 +29,10 @@ while IFS=, read -r name expected || [ -n "$name" ]; do
       # The seed's own events. Changes to personal details also write events (HR-024, migration 0022), and how many
       # depends on when that migration ran, so they are not counted here.
       sql="select count(*) from event_log where event_type <> 'person.detail.changed'" ;;
+    seed_bp_definitions)
+      # The seed's process definitions and 0010's leave. Later migrations add their own (HR-002's hire v2 and
+      # change_job), and tests seed part-way through the migrations, so those are not counted here.
+      sql="select count(*) from bp_definition where (bp_type, version) not in (('hire', 2), ('change_job', 1))" ;;
     *) sql="select count(*) from $name" ;;
   esac
   got="$("${PSQL[@]}" -A -t -c "$sql")"
