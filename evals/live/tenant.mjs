@@ -1,12 +1,15 @@
 // A fake Workday tenant for the live-tool behaviour pack (AI-027). mcp/live.js talks to it through _setFetch, so the
 // pack needs no Workday credentials and nothing leaves the process. Hosts use the reserved .invalid TLD.
-// Writes need a write ledger (SEC-025), so the pack gets the in-memory one.
+// Writes need a write ledger (SEC-025) and a session registry (SEC-026), so the pack gets the in-memory ones. The
+// sealing key is a made-up test value.
 import { memoryLedgerNamespace } from '../../mcp/ledger.js';
+import { memorySessionNamespace } from '../../mcp/sessions.js';
 export const ENV = Object.freeze({
   WORKDAY_CLIENT_ID: 'eval-client', WORKDAY_CLIENT_SECRET: 'eval-secret-not-real',
   WORKDAY_TENANT_URL: 'https://eval-tenant.invalid/evaltenant', WORKDAY_SERVICES_HOST: 'eval-services.invalid',
   PUBLIC_BASE_URL: 'https://map.eval.invalid', WRITE_TENANTS: 'evaltenant=demo',
   WRITE_LEDGER: memoryLedgerNamespace(),
+  LIVE_SESSIONS: memorySessionNamespace(), LIVE_SEALING_KEY: 'eval-sealing-key-not-real-0123456789',
 });
 export const MOCK_HOST = 'eval-services.invalid';
 const T = 'evaltenant';

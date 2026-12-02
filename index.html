@@ -134,7 +134,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 #hclear{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:7px 10px;font:inherit;cursor:pointer}
 [hidden]{display:none!important}
 @media (max-width:1100px){#hctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#covlist,#covsub{overflow-x:auto;max-width:100%}
+#covlist,#covsub,#covsetup .tablewrap{overflow-x:auto;max-width:100%}
 #v-coverage .controls{flex-wrap:wrap}
 #v-coverage .controls input,#v-coverage .controls select{min-width:0;max-width:100%}
 .covgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
@@ -226,6 +226,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   <section class="view" id="v-coverage">
     <div class="note" id="covbanner"><strong>What has not been read from a Workday system.</strong> Every table here comes from the Workday catalog. HR and PSA security group mappings and business process step flows are inferred from Workday documentation; nothing in them was read from a live system. Finance holds a separate count of business process rows read from read-only reports in a demo system, shown below and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
     <div id="covareas" class="covgrid" aria-label="Coverage by area"></div>
+    <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
     <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
       <select id="covarea" aria-label="Area"><option value="">All areas</option></select>
       <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
@@ -283,7 +284,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-sql">
-    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">chain</span> (table to process to operation to domain, one row per hop chain), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks).</p>
+    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">chain</span> (table to process to operation to domain, one row per hop chain), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks), <span class="mono">setup</span> (the setup layer each check needs).</p>
     <textarea id="sqlq">select area, subarea, count(*) as tables, sum(n_columns) as columns
 from tbl group by all order by area, tables desc;</textarea>
     <div class="controls" style="margin-top:8px"><button class="primary" id="sqlrun">Run</button><select id="sqlex"><option value="">Example queries…</option></select><span class="status" id="sqlstat"></span></div>

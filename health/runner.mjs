@@ -12,6 +12,8 @@ export class Unavailable extends Error { constructor(msg) { super(msg); this.nam
 
 /** The join query has more rows than max_rows: matching against part of it would give wrong results. */
 const joinTruncated = (msg) => pyErr('JoinTruncated', msg);
+/** A fail_when check read fewer rows than the population has (max_rows): the failing count would be a lower bound. */
+const populationTruncated = (msg) => pyErr('PopulationTruncated', msg);
 
 const keyOf = (obj, k) => { if (!Object.hasOwn(obj, k)) throw pyErr('KeyError', `'${k}'`); return obj[k]; };
 const get = (row, k) => {
@@ -139,6 +141,7 @@ export async function runCheck(chk, call, asOf) {
     } else {
       let all;
       [pop, all] = await rows(call, keyOf(chk, 'population'), Object.hasOwn(chk, 'max_rows') ? chk.max_rows : MAX_ROWS);
+      if (typeof pop === 'number' && pop > all.length) throw populationTruncated(`population has ${pop} rows, fetched ${all.length}`);
       if (Object.hasOwn(chk, 'join')) bad = await join(all, chk, call, asOf);
       else {
         const rule = keyOf(chk, 'fail_when');

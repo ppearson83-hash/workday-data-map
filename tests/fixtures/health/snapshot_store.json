@@ -1,0 +1,54 @@
+{
+ "note": "Synthetic capture store for tests/test_health_snapshot.py. Invented ids, dates and values; no tenant data. bulk items become <store>/bulk/1001/ in the layout capture/bulk.py writes: one part per field list in `parts`, each part 'SELECT workdayID, <fields> FROM <source>'.",
+ "bulk": {
+  "all_active_employees": {
+   "source": "allActiveEmployees",
+   "parts": [
+    ["workAddress_Country", "hasFormI_9", "hireDate", "gender"],
+    ["compensationGrade", "costCenter", "location", "jobProfile", "supervisoryOrganization"],
+    ["payRangePenetration", "payGroup"]
+   ],
+   "rows": [
+    {"workdayID": "emp-1", "workAddress_Country": "United States of America", "hasFormI_9": true, "hireDate": "2020-03-01", "gender": {"descriptor": "Zed Person A", "id": "g-a"}, "compensationGrade": {"descriptor": "Zed Person grade", "id": "cg-1"}, "costCenter": {"descriptor": "Zed Person cc", "id": "cc-1"}, "location": {"descriptor": "Zed Person site", "id": "loc-1"}, "jobProfile": {"descriptor": "Zed Person job", "id": "jp-1"}, "supervisoryOrganization": {"descriptor": "Zed Person org", "id": "org-1"}, "payRangePenetration": "0.5", "payGroup": {"descriptor": "Zed Person pay group", "id": "pg-1"}},
+    {"workdayID": "emp-2", "workAddress_Country": "United States of America", "hasFormI_9": false, "hireDate": "2021-05-01", "gender": {"descriptor": "Zed Person B", "id": "g-b"}, "compensationGrade": {"descriptor": "Zed Person grade", "id": "cg-1"}, "costCenter": {"descriptor": "Zed Person cc", "id": "cc-1"}, "location": {"descriptor": "Zed Person site", "id": "loc-1"}, "jobProfile": {"descriptor": "Zed Person job", "id": "jp-1"}, "supervisoryOrganization": {"descriptor": "Zed Person org", "id": "org-1"}, "payRangePenetration": "0.2", "payGroup": {"descriptor": "Zed Person pay group", "id": "pg-1"}},
+    {"workdayID": "emp-3", "workAddress_Country": "Canada", "hasFormI_9": false, "hireDate": "2022-01-10", "gender": {"descriptor": "Zed Person A", "id": "g-a"}, "compensationGrade": {"descriptor": "Zed Person grade", "id": "cg-1"}, "costCenter": {"descriptor": "Zed Person cc", "id": "cc-1"}, "location": {"descriptor": "Zed Person site", "id": "loc-1"}, "jobProfile": {"descriptor": "Zed Person job", "id": "jp-1"}, "supervisoryOrganization": {"descriptor": "Zed Person org", "id": "org-1"}, "payRangePenetration": "0.9", "payGroup": {"descriptor": "Zed Person pay group", "id": "pg-1"}},
+    {"workdayID": "emp-4", "workAddress_Country": "Canada", "hasFormI_9": false, "hireDate": "2023-08-15", "gender": {"descriptor": "Zed Person B", "id": "g-b"}, "compensationGrade": {"descriptor": "Zed Person grade", "id": "cg-1"}, "costCenter": {"descriptor": "Zed Person cc", "id": "cc-1"}, "location": {"descriptor": "Zed Person site", "id": "loc-1"}, "jobProfile": {"descriptor": "Zed Person job", "id": "jp-1"}, "supervisoryOrganization": {"descriptor": "Zed Person org", "id": "org-1"}, "payRangePenetration": "1.3", "payGroup": {"descriptor": "Zed Person pay group", "id": "pg-1"}}
+   ]
+  },
+  "all_integration_events_90d": {
+   "source": "allIntegrationEvents WHERE sentOn >= \"2026-09-02\"",
+   "parts": [["ranAsSystemUser"]],
+   "rows": [
+    {"workdayID": "ev-1", "ranAsSystemUser": {"descriptor": "Zed Person ISU", "id": "acc-isu"}},
+    {"workdayID": "ev-2", "ranAsSystemUser": {"descriptor": "Zed Person ISU", "id": "acc-isu"}},
+    {"workdayID": "ev-3", "ranAsSystemUser": {"descriptor": "Zed Person implementer", "id": "acc-impl"}}
+   ]
+  },
+  "all_workday_accounts": {
+   "source": "allWorkdayAccounts",
+   "parts": [["isImplementer"], ["isIntegrationUser"]],
+   "rows": [
+    {"workdayID": "acc-isu", "isImplementer": false, "isIntegrationUser": true},
+    {"workdayID": "acc-impl", "isImplementer": true, "isIntegrationUser": false}
+   ]
+  },
+  "settlement_runs": {
+   "source": "settlementRuns",
+   "parts": [],
+   "rows": []
+  }
+ },
+ "capture_list": [
+  {"id": "HC-D-025", "status": "captured", "reason": "raw source only", "raw_sources": [{"name": "settlement_runs"}]},
+  {"id": "HC-C-005", "status": "captured", "reason": "raw source only", "raw_sources": [{"name": "all_workday_accounts"}]},
+  {"id": "HC-C-010", "status": "needs consent", "reason": "needs a custom report created in the tenant"}
+ ],
+ "expected": {
+  "HC-D-014": "red",
+  "HC-D-018": "green",
+  "HC-D-020": "green",
+  "HC-D-024": "red",
+  "HC-D-030": "green",
+  "HC-I-018": "red"
+ }
+}

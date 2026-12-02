@@ -1,5 +1,5 @@
 {
- "about": "TH-024 daily tenant snapshot. Rendered by timeline/prepare.py ({since}, {until}, {since_date}), read by capture/bulk.py, reduced by timeline/reduce.py, sealed by timeline/seal.sh. mode: full = every field (personal fields hashed), hashed = row hash plus 'keep' fields only, events = append-only rows in the window. volatile = fields that change without meaning a change.",
+ "about": "TH-024 daily tenant snapshot. Rendered by timeline/prepare.py ({since}, {until}, {since_date}), read by capture/bulk.py, reduced by timeline/reduce.py, sealed by timeline/seal.sh. mode: full = every field (personal fields hashed), hashed = row hash plus 'keep' fields only, events = append-only rows in the window. per_account = run once per account seen in this run's sign-ons (timeline/tl.py expand), then folded into one source. volatile = fields that change without meaning a change.",
  "window_hours": 26,
  "items": [
   {
@@ -734,6 +734,48 @@
    "mode": "full",
    "feeds": [
     "health"
+   ]
+  },
+  {
+   "name": "user_activity",
+   "per_account": true,
+   "query": "SELECT workdayID, requestTime, systemAccount, activityCategory, task, target, deviceType, sessionID FROM userActivity (fromMoment = \"{since}\", toMoment = \"{until}\", systemAccounts = \"{account_id}\")",
+   "domain": "activity",
+   "mode": "events",
+   "feeds": [
+    "agents"
+   ]
+  },
+  {
+   "name": "audit_trail",
+   "per_account": true,
+   "query": "SELECT workdayID, entryMoment1, systemAccount, securedTaskExecuted, classesUpdated FROM processedTransactionsForRangeSystemAccountTaskAndBusinessObject (fromMoment = \"{since}\", toMoment = \"{until}\", workdayAccount = \"{account_id}\")",
+   "domain": "activity",
+   "mode": "events",
+   "feeds": [
+    "agents",
+    "health"
+   ]
+  },
+  {
+   "name": "bp_events",
+   "query": "SELECT workdayID, initiator, initiatingPerson, initiatingAgent, initiatedOnBehalfOf, automaticallyInitiated, dateAndTimeInitiated FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"{since}\"",
+   "domain": "business_process",
+   "mode": "events",
+   "feeds": [
+    "agents",
+    "process_maps",
+    "health"
+   ]
+  },
+  {
+   "name": "adoption_items",
+   "source": "allAdoptionItems",
+   "fields": "*",
+   "domain": "agents",
+   "mode": "full",
+   "feeds": [
+    "agents"
    ]
   }
  ]

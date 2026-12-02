@@ -1010,6 +1010,17 @@ core,approval_setting,value,internal,"Approval routing setting, no personal data
 core,manager_source_exception,employment_id,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
 core,manager_source_exception,reason,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
 core,manager_source_exception,recorded_at,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,load_batch,id,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,run_by,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,run_by_person_id,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,source,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,db_login,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,started_at,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,finished_at,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,rows_written,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,event_log,load_batch_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,assignment,load_batch_id,employment,Job assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,org_assignment,load_batch_id,employment,Organisation assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
 core,party,id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
 core,party,party_number,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
 core,party,name,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql

@@ -277,4 +277,19 @@ values (pg_temp.uid('assignment', 201), pg_temp.uid('project', 21), pg_temp.uid(
         pg_temp.uid('task', 81), 'hard', 'manual')
 on conflict do nothing;
 
+-- PSA-018 project span. Engagement manager 55 runs PRJ-001, 007, 013 and 019 (11 consultants). Three more join
+-- PRJ-019 and consultant 7 also joins PRJ-013 (counted once): 14 project members. Five consultants report to 55 in
+-- the line, two of whom (1 and 21) are also project members: 5 direct reports, combined span 17.
+insert into resource_assignment (id, project_id, employment_id, project_role_id, booking_type, source)
+select pg_temp.uid('assignment', 300 + x.n), pg_temp.uid('project', x.k), pg_temp.uid('employment', x.n), pg_temp.uid('role', 1), 'hard', 'manual'
+from (values (2, 19), (3, 19), (4, 19), (7, 13)) x(n, k)
+on conflict do nothing;
+insert into assignment (employment_id, manager_employment_id, valid_during, recorded_during, event_id)
+select pg_temp.uid('employment', c.n), pg_temp.uid('employment', 55), daterange(date '2026-09-01', null),
+       tstzrange(timestamptz '2026-09-01', null), e.id
+from consultant c
+join event_log e on e.subject_id = pg_temp.uid('employment', c.n) and e.event_type = 'worker.hired'
+where c.n in (1, 21, 22, 23, 24)
+  and not exists (select 1 from assignment a where a.employment_id = pg_temp.uid('employment', c.n));
+
 commit;

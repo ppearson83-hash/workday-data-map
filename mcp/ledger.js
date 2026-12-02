@@ -166,9 +166,11 @@ export function memoryLedgerNamespace({ unavailable = false } = {}) {
 // A ledger record as a row of the core event_log (blueprint/core/migrations/0005): same column names and types, so
 // records load into a core database with a plain INSERT. The account pseudonym becomes a stable uuid
 // (personUuid); the loader adds one person row per uuid, which stays pseudonymous until someone with the audit key
-// matches it to a Workday ID. A record whose person wasn't known yet carries actor_service instead.
+// matches it to a Workday ID. A record whose person wasn't known yet carries actor_service instead. Loading these with
+// their own recorded_at is a load (FIN-023): run it as a core_loader login inside core_open_load_batch.
 export const EVENT_LOG_COLUMNS = ['event_type', 'subject_type', 'subject_id', 'effective_date', 'recorded_at', 'payload', 'previous',
-  'reason_code', 'actor_person_id', 'actor_service', 'via_agent', 'rationale', 'bp_instance_id', 'parent_event_id', 'corrects_event_id', 'rescinds_event_id'];
+  'reason_code', 'actor_person_id', 'actor_service', 'via_agent', 'rationale', 'bp_instance_id', 'parent_event_id', 'corrects_event_id', 'rescinds_event_id',
+  'load_batch_id'];
 export function personUuid(pseudo) {
   const h = createHash('sha256').update('ledger-person:' + pseudo).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${(8 | (parseInt(h[16], 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
@@ -188,5 +190,8 @@ export function toEventLog(r) {
     actor_service: known ? null : 'live-mcp (person not identified)',
     via_agent: r.via_agent ?? null, rationale: r.reason ?? null,
     bp_instance_id: null, parent_event_id: null, corrects_event_id: null, rescinds_event_id: null,
+    // FIN-023 (core 0013): set by the database from the open load batch. Rows that keep their own recorded_at must
+    // be inserted by a core_loader login after core_open_load_batch(run_by, source).
+    load_batch_id: null,
   };
 }
