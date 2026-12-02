@@ -323,7 +323,7 @@ const SCRIPT = String.raw`
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
   function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = String(text); return e; }
-  function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+  function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object' && x.results && typeof x.results === 'object'; }) : []; } catch (e) { return []; } }
   function saveHist(h) { try { localStorage.setItem(KEY, JSON.stringify(h.slice(-MAX))); } catch (e) { /* private window or blocked storage: history just is not kept */ } }
   function statusOnly(s) {
     var r = {}; Object.keys(s.results || {}).forEach(function (k) { r[k] = { status: s.results[k].status }; });
@@ -600,7 +600,7 @@ const SCRIPT = String.raw`
         el('div', null, 'Uncapped ' + p.uncapped + (p.cap ? ', cap ' + p.cap : '') + ' · coverage ' + pct(p.coverage)),
         p.restated ? el('div', null, 'Restated: taken under an earlier catalogue or scoring version.') : null);
       tip.hidden = false;
-      var left = X(i) + 12; if (left > W - 190) left = Math.max(0, X(i) - 12 - 190);
+      var left = X(i) + 12; if (left > W - 240) left = Math.max(0, X(i) - 12 - 240);
       tip.style.left = left + 'px'; tip.style.top = (H - 4) + 'px'; // under the plot, so it never hides a point
     }
     function hide() { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); }
@@ -665,7 +665,7 @@ const SCRIPT = String.raw`
     if (r.detail) add(d, el('p', 'small', 'Reason: ' + (REASON[r.detail] || r.detail) + ' (' + r.detail + ').'));
     if (r.metric !== null && r.metric !== undefined) {
       var what = rule && rule.metric === 'rate' ? fmtMetric(r, rule) + ' of the population fails' : plural(r.failing === null || r.failing === undefined ? r.metric : r.failing, 'failing record');
-      add(d, el('p', 'small', 'Measured: ' + what + (r.population !== null && r.population !== undefined ? ' (' + r.failing + ' of ' + r.population + ').' : '.')));
+      add(d, el('p', 'small', 'Measured: ' + what + (r.population != null && r.failing != null ? ' (' + r.failing + ' of ' + r.population + ').' : '.')));
       if (rule && typeof rule.green_max === 'number' && typeof rule.amber_max === 'number') {
         var hi = Math.max(r.metric, rule.amber_max, rule.green_max) * 1.25 || (rule.metric === 'rate' ? 0.05 : 4), bar = el('div', 'tbar');
         var zg = el('i', 'm-green'), za = el('i', 'm-amber'), zr = el('i', 'm-red'), mk = el('u');
@@ -707,7 +707,7 @@ const SCRIPT = String.raw`
     add(nm, el('div', 't', r.title || c.title || id), el('div', 'code muted', id + (r.detail ? ' · ' + r.detail : '')));
     var metric = fmtMetric(r, c.rule);
     add(head, pill(r.status), nm,
-      el('span', 'm x muted', metric ? metric + (r.population !== null && r.population !== undefined ? ' (' + r.failing + ' of ' + r.population + ')' : '') : ''),
+      el('span', 'm x muted', metric ? metric + (r.population != null && r.failing != null ? ' (' + r.failing + ' of ' + r.population + ')' : '') : ''),
       el('span', 'm p' + (lost < 0 ? ' pts loss' : ' muted'), lost === undefined ? 'not scored' : lost < 0 ? '−' + pts(lost) + ' pts' : 'no points lost'),
       el('span', 'chev', '›'));
     head.setAttribute('type', 'button');
