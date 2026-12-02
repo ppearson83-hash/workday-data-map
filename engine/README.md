@@ -94,8 +94,8 @@ INT-034 adds `core.person` and `core.external_ref`, so the Business Central empl
 employments and their Workday keys from the engine. A jsonb column becomes one engine field per key, listed in
 `knowledge/blueprint_json.yaml` (`legal_name__given`, `legal_name__family`), and the extractor joins them into the JSON
 text Postgres itself prints (keys shortest first, Postgres's escaping). A text primary key is written only when its
-values sort the same in every database collation (lowercase letters and digits, or uuid-shaped throughout); anything
-else is refused rather than written in a different order. Both tables are checked byte for byte against
+values sort the same in C and en_US collations (lowercase letters and digits, or uuid-shaped throughout); anything
+else is refused rather than written in a different order. A database whose locale sorts letter pairs as one letter (Danish, Czech) needs C collation on the key column. Both tables are checked byte for byte against
 `staging/writer.py` through Postgres, including names with quotes, accents and backslashes.
 
 **PII gate at ingest (INT-028, SEC-022).** Supplier samples, spec extracts and attachments reach a model only

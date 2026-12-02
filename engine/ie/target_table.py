@@ -166,8 +166,10 @@ def pg_json_text(obj):
         return 'null'
     if isinstance(obj, bool):
         return 'true' if obj else 'false'
-    if isinstance(obj, (int, float)):
-        return json.dumps(obj)
+    if isinstance(obj, int):
+        return str(obj)
+    if not isinstance(obj, str):   # floats and decimals print differently in Postgres (1e16, NaN); nothing sends them yet
+        raise TypeError(f'pg_json_text: {type(obj).__name__} values are not supported, send text')
     esc = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t'}
     return '"' + ''.join(esc.get(c) or (f'\\u{ord(c):04x}' if ord(c) < 0x20 else c) for c in str(obj)) + '"'
 
@@ -360,18 +362,21 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
                 v = r[idx[0]] if idx[0] < len(r) else ''
                 row[name] = wr.convert(_text(uuid_text(v) if name in uuids else v, f), f, None, None)
         blank = [n for n in required if row.get(n) is None]
-        if blank:   # the database would refuse the row: leave it out of the run and report it (counts and columns only)
-            rejected.append({'line': i + 1, 'blank_not_null': blank})
+        nul = [n for n, v in row.items() if isinstance(v, str) and '\x00' in v]
+        if blank or nul:   # the database would refuse the row: leave it out of the run and report it (counts and columns only)
+            rejected.append({'line': i + 1, **({'blank_not_null': blank} if blank else {}), **({'nul_character': nul} if nul else {})})
         else:
             rows.append(row)
     for k in text_keys:
-        # writer.py sorts in the database collation. Lowercase letters and digits sort the same in C and the usual
-        # locales, and so do uuid-shaped values (their hyphens sit in the same places in every value).
+        # writer.py sorts in the database collation. Lowercase letters and digits sort the same in C and English-style
+        # locales (en_US, the blueprint's default), and so do uuid-shaped values (their hyphens sit in the same places in
+        # every value). Locales that sort letter pairs as one letter (Danish "aa", Czech "ch") or ICU numeric ordering do
+        # not: a database created with one of those needs C collation on the key column, or this check is not enough.
         vals = [r[k] for r in rows if r[k] is not None]
         if not (all(re.fullmatch(r'[0-9a-z]*', v) for v in vals) or all(UUID_SHAPE.fullmatch(v) for v in vals)):
             bad = next(v for v in vals if not re.fullmatch(r'[0-9a-z]*', v))
             raise ValueError(f'{area}.{table}: text key {k} holds {bad!r}; only lowercase letters and digits (or uuid-shaped '
-                             f'values throughout) sort the same in every database collation, so the bytes would not match staging/writer.py')
+                             f'values throughout) sort the same in C and en_US collations, so the bytes would not match staging/writer.py')
     rows.sort(key=lambda r: tuple(r[k] for k in pk))
     data = {f.name: [r.get(f.name) for r in rows] for f in fields}
     t = pa.Table.from_pydict(data, schema=pa.schema(fields))

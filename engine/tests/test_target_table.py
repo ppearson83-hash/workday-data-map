@@ -106,11 +106,15 @@ def test_jsonb_columns_are_one_field_per_key_and_join_into_postgres_json_text(tm
     assert ids[3:5] == ['legal_name__given', 'legal_name__family']
     assert tt.pg_json_text({'given': 'A"b\\c\nd\x01é', 'family': 'x'}) == '{"given": "A\\"b\\\\c\\nd\\u0001é", "family": "x"}'
     assert tt.pg_json_text({'aa': 1, 'b': None, 'ab': [True]}) == '{"b": null, "aa": 1, "ab": [true]}'   # shortest key first
+    with pytest.raises(TypeError):
+        tt.pg_json_text({'a': 1.5})   # Postgres prints floats its own way
     wid = '0' * 31 + '1'
     m, rejected = tt.write_staging(spec, f'{wid},P-1,Ann,Ann,,,,2026-12-01T00:00:00Z,,,\n{wid[:-1]}2,P-2,Bo,,,,,2026-12-01T00:00:00Z,,,\n',
                                    str(tmp_path), 'r', '2026-12-01', 'synthetic:test')
     assert pq.read_table(tmp_path / 'core' / 'person.parquet').column('legal_name').to_pylist() == ['{"given": "Ann"}']
     assert rejected == [{'line': 2, 'blank_not_null': ['legal_name']}]   # no key at all: the NOT NULL column would be null
+    m, rejected = tt.write_staging(spec, f'{wid},P-1,A\x00n,Ann,,,,2026-12-01T00:00:00Z,,,\n', str(tmp_path), 'r', '2026-12-01', 'synthetic:test')
+    assert rejected == [{'line': 1, 'nul_character': ['preferred_name']}]   # Postgres text cannot hold NUL
 
 
 def test_uuid_text():
@@ -126,7 +130,7 @@ ROWS = [  # id/person_id WIDs, worker_number, worker_type, status, hire, origina
      '2026-11-30' if i % 3 == 1 else '', ['true', 'false'][i == 2]) for i in range(5)]
 
 
-PEOPLE = [(hashlib.md5(f'person {i}'.encode()).hexdigest(), ['Ann', 'Bo "B"', 'Siobhán', 'Zoë', 'Lee'][i],
+PEOPLE = [(hashlib.md5(f'person {i}'.encode()).hexdigest(), ['Ann', 'Bo "B"', 'Siobhán', 'Zoë', 'Lee\tA\nB\x01'][i],
            ['Smith-Jones', "O''Neil", 'Nowak', 'Tan\\', 'Ng'][i], f'p{i}@example.com' if i % 2 == 0 else '')
           for i in range(5)]
 
@@ -223,3 +227,15 @@ def test_person_and_external_ref_match_the_staging_writer(db, tmp_path):
     a, b = eng['schemas']['core']['tables']['external_ref'], ref['schemas']['core']['tables']['external_ref']
     assert rejected == [] and a == b
     assert (tmp_path / 'x' / a['file']).read_bytes() == (tmp_path / 'db' / b['file']).read_bytes()
+    # plain 32-hex keys (the lowercase letters and digits branch), the shape most Workday ids arrive in
+    subprocess.run(['psql', '-X', '-q', '-d', db, '-c', "update external_ref set external_id = replace(external_id, '-', '')"],
+                   check=True, capture_output=True)
+    ref = _run_writer(db, tmp_path / 'db2')
+    rendered = io.StringIO()
+    w = csv.writer(rendered, lineterminator='\n')
+    for wid in [p[0] for p in PEOPLE] + [r[0] for r in ROWS]:
+        w.writerow(['workday', 'worker', wid, wid])
+    eng, rejected = tt.write_staging(tt.spec_for('core', 'external_ref'), rendered.getvalue(), str(tmp_path / 'x2'), 'parity', '2026-12-01', 'synthetic:test')
+    a, b = eng['schemas']['core']['tables']['external_ref'], ref['schemas']['core']['tables']['external_ref']
+    assert rejected == [] and a == b
+    assert (tmp_path / 'x2' / a['file']).read_bytes() == (tmp_path / 'db2' / b['file']).read_bytes()
