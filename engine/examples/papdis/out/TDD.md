@@ -115,7 +115,7 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 26 | EmploymentStartDate | `wd:employment_start_date` | date(to=YYYY-MM-DD) | hint | high |
 | 27 | ExitDate | `wd:exit_date` | date(to=YYYY-MM-DD) | decision | high |
 | 28 | ExitReasonCode | `wd:exit_reason_code` | trim | decision | medium |
-| 29 | AssessmentCode | `wd:assessment_code` | trim; map(10 values); truncate(len=1) | decision | medium |
+| 29 | AssessmentCode | `wd:assessment_code` | trim; map(10 values) | decision | medium |
 | 30 | EventCode | `wd:event_code` | trim; default(value=0) | decision | medium |
 | 31 | EventDate | `wd:event_date` | date(to=YYYY-MM-DD) | decision | medium |
 | 32 | DeferralDate | `wd:deferral_date` | date(to=YYYY-MM-DD) | decision | medium |

@@ -32,6 +32,12 @@ def recodes(row):
 def link(spec, mapping, register):
     """Attach the register entry to each coded field that needs one. Returns (links {field_id: entry}, problems)."""
     fields = {(r['id'], f['id']): f for r in spec['records'] for f in r['fields']}
+    for d in register:
+        bad = [k for k in ('id', 'code_set', 'handling') if k not in d] or \
+              ([] if isinstance(d.get('code_set'), dict) and {'concept', 'codes'} <= set(d['code_set']) else ['code_set.concept/codes'])
+        if bad or d['handling'] not in ('exception', 'unknown', 'default'):
+            raise ValueError(f"decision register entry {d.get('id', '?')}: missing {', '.join(bad) or 'valid handling'} "
+                             f"(handling must be exception, unknown or default)")
     idx = {key(d['code_set']['concept'], d['code_set']['codes']): d for d in register}
     links, problems = {}, []
     for row in mapping['fields']:
@@ -51,7 +57,10 @@ def link(spec, mapping, register):
         if missing:
             problems.append(f"field {name}: decision {d['id']} has no {' or '.join(missing)} recorded")
         for kind, v in rc:
-            if kind == 'default' and d['handling'] != 'default':
+            if kind == 'map_else' and d['handling'] == 'default':
+                problems.append(f"field {name}: a value map sends unmapped values as {v!r}, but decision {d['id']} only "
+                                f"allows filling a blank (default); unmapped non-blank values must not be recoded")
+            elif kind == 'default' and d['handling'] != 'default':
                 problems.append(f"field {name}: default() to {v!r} on a coded personal field is not allowed by "
                                 f"decision {d['id']} (handling {d['handling']})")
             elif v != str(d.get('send', '')):

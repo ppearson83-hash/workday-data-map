@@ -73,7 +73,7 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 3 | Surname | `wd:surname` | trim; truncate(len=35) | hint | high |
 | 4 | Forename | `wd:forename` | trim; truncate(len=35) | hint | high |
 | 5 | DateOfBirth | `wd:date_of_birth` | date(to=YYYYMMDD) | hint | high |
-| 6 | Gender | `wd:gender` | trim; map(4 values); truncate(len=1) | hint | high |
+| 6 | Gender | `wd:gender` | trim; map(4 values) | hint | high |
 | 7 | AnnualSalary | `wd:annual_salary` | number(decimals=2) | hint | high |
 | 1 | RecordType | `'T'` | none | spec | high |
 | 2 | RecordCount | `count(Report_Entry)` | number(decimals=0) | spec | high |

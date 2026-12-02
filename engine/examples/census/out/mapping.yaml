@@ -210,8 +210,6 @@ fields:
       Female: F
       F: F
     else: ''
-  - op: truncate
-    len: 1
   decision: DEC-001
 - record: member
   field_id: annual_salary

@@ -199,6 +199,33 @@ def test_default_on_a_coded_field_needs_a_register_entry_that_allows_it(tmp_path
     assert 'field EventCode' in msg and "default() to '0'" in msg and 'DEC-003' in msg
 
 
+def test_default_decision_does_not_allow_a_value_map_else(tmp_path):
+    spec = yaml.safe_load(open(os.path.join(EX, 'papdis', 'spec.yaml')))
+    m = {'fields': [{'record': spec['records'][0]['id'], 'field_id': 'event_code', 'name': 'EventCode',
+                     'concept': 'pension.enrolment_event_code', 'source': {'kind': 'workday'},
+                     'transform': [{'op': 'map', 'values': {'1': '1'}, 'else': '0'}]}]}
+    _, problems = decisions.link(spec, m, decisions.load())
+    assert any('EventCode' in p and 'must not be recoded' in p for p in problems)
+
+
+def test_coded_fields_are_never_truncated():
+    for name in EXAMPLES:
+        spec = yaml.safe_load(open(os.path.join(EX, name, 'spec.yaml')))
+        coded = {(r['id'], f['id']) for r in spec['records'] for f in r['fields'] if f.get('allowed')}
+        m = yaml.safe_load(open(os.path.join(EX, name, 'out', 'mapping.yaml')))
+        for r in m['fields']:
+            if (r['record'], r['field_id']) in coded:
+                assert not any(o['op'] == 'truncate' for o in r['transform']), (name, r['name'])
+
+
+def test_malformed_register_entry_is_named(tmp_path):
+    try:
+        decisions.link({'records': []}, {'fields': []}, [{'id': 'DEC-X', 'handling': 'exception'}])
+        raise AssertionError('expected a failure')
+    except ValueError as e:
+        assert 'DEC-X' in str(e) and 'code_set' in str(e)
+
+
 def test_value_map_that_lets_an_unmapped_value_through_fails_the_test_stage():
     spec, mapping, _ = census()
     mapping = copy.deepcopy(mapping)
@@ -207,8 +234,8 @@ def test_value_map_that_lets_an_unmapped_value_through_fails_the_test_stage():
         o.pop('else', None)                              # pass-through: no recode, so no decision applies
     entries, _ = testdata.generate(mapping, 6, spec=spec)
     rep = validate.validate(spec, runtime.render(spec, mapping, entries, {'policy_number': 'P', 'census_date': '2026-12-01'}))
-    # 'Not Known Value' passes through (cut to 1 character by the field length) and the spec check rejects it
-    assert ('Gender', "value 'N' not in allowed codes") in {(i['field'], i['error']) for i in rep['issues']}
+    # 'Not Known Value' passes through unchanged (coded fields are never truncated) and the spec check rejects it
+    assert ('Gender', "value 'Not Known Value' not in allowed codes") in {(i['field'], i['error']) for i in rep['issues']}
 
 
 def test_second_example_reuses_the_gender_decision_without_its_own_entry():

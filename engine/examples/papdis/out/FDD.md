@@ -58,7 +58,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | 26 | EmploymentStartDate | M | Date the employee started employment with the employer (original start date, including TUPE/payroll transfers) | Hire Date | date(to=YYYY-MM-DD) |
 | 27 | ExitDate | O | Date the employee leaves the pension scheme. Complete when an exit occurs, otherwise blank. Not later than Pay | Termination Date - All | date(to=YYYY-MM-DD) |
 | 28 | ExitReasonCode | C | Reason for leaving the scheme. AE opt-outs use AEOptOutDate, not code 2. | CF_PAPDIS_Exit_Reason | trim ⚠ |
-| 29 | AssessmentCode | O | Automatic enrolment assessment outcome for the worker; used with EventCode (valid combinations in Appendix A). | UK Pension Enrolment > Assessment Category (custom object) | trim; map(10 values); truncate(len=1) ⚠ |
+| 29 | AssessmentCode | O | Automatic enrolment assessment outcome for the worker; used with EventCode (valid combinations in Appendix A). | UK Pension Enrolment > Assessment Category (custom object) | trim; map(10 values) ⚠ |
 | 30 | EventCode | M | Enrolment event that occurred in the period. Codes 1-4 must be used when the worker was enrolled, otherwise 0. | UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object) | trim; default(value=0) ⚠ |
 | 31 | EventDate | C | Date of the enrolment event. Not later than PayPeriodEndDate. | UK Pension Enrolment > Enrolment Event Date (custom object) | date(to=YYYY-MM-DD) ⚠ |
 | 32 | DeferralDate | C | Deferred (next) assessment date after postponement: the day after the postponement period ends. | UK Pension Enrolment > Postponement End Date (custom object) | date(to=YYYY-MM-DD) ⚠ |

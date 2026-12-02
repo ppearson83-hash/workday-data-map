@@ -673,8 +673,6 @@ fields:
       ? ''
       : ''
     else: ''
-  - op: truncate
-    len: 1
   decision: DEC-002
 - record: detail
   field_id: event_code

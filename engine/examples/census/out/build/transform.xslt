@@ -70,8 +70,7 @@
           <xsl:variable name="v0" select="string((wd:gender/@wd:Descriptor | wd:gender[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
           <xsl:variable name="v2"><xsl:choose><xsl:when test="string($v1) = 'Male'"><xsl:value-of select="'M'"/></xsl:when><xsl:when test="string($v1) = 'M'"><xsl:value-of select="'M'"/></xsl:when><xsl:when test="string($v1) = 'Female'"><xsl:value-of select="'F'"/></xsl:when><xsl:when test="string($v1) = 'F'"><xsl:value-of select="'F'"/></xsl:when><xsl:otherwise><xsl:value-of select="''"/></xsl:otherwise></xsl:choose></xsl:variable>
-          <xsl:variable name="v3" select="substring($v2, 1, 1)"/>
-          <xsl:value-of select="$v3"/>
+          <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
       <!-- 7 AnnualSalary <- Total Base Pay Annualized - Amount -->

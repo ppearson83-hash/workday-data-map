@@ -34,7 +34,7 @@ Active employees covered by the group risk policy
 | 3 | Surname | M | Legal surname | Legal Name - Last Name | trim; truncate(len=35) |
 | 4 | Forename | M | Legal first name | Legal Name - First Name | trim; truncate(len=35) |
 | 5 | DateOfBirth | M | Date of birth | Date of Birth | date(to=YYYYMMDD) |
-| 6 | Gender | M | Gender used for pricing (M or F) | Gender | trim; map(4 values); truncate(len=1) ⚠ |
+| 6 | Gender | M | Gender used for pricing (M or F) | Gender | trim; map(4 values) ⚠ |
 | 7 | AnnualSalary | M | Basic annual salary in the policy currency, two decimals | Total Base Pay Annualized - Amount | number(decimals=2) |
 | 1 | RecordType | M | Always T | Constant "T" | none |
 | 2 | RecordCount | M | Number of D records in the file | Count of detail records | number(decimals=0) |
