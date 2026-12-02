@@ -1,11 +1,5 @@
 [
  {
-  "number": 114,
-  "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
@@ -16,12 +10,6 @@
   "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
- },
- {
-  "number": 217,
-  "title": "FIN-021: route finance approvals to dated role holders on dimension values",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
  },
  {
   "number": 220,
@@ -54,39 +42,39 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
  },
  {
-  "number": 257,
-  "title": "Coverage tab: module-level scorecard, tables on drill-down",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
- },
- {
-  "number": 260,
-  "title": "Fabric: lock the lakehouse to the model's roles (FAB-008)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/260"
- },
- {
   "number": 261,
   "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
  },
  {
-  "number": 263,
-  "title": "SEC-040: keep the model key off branch code",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/263"
- },
- {
-  "number": 264,
-  "title": "Five-section site structure and Tenant Atlas brand (BRAND-001)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/264"
- },
- {
   "number": 265,
   "title": "MAP-032: our own column summaries on the public site",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
+ },
+ {
+  "number": 275,
+  "title": "MAP-031: measure HR migration coverage column by column",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/275"
+ },
+ {
+  "number": 276,
+  "title": "FIN-032: void approvals that do not count, re-route a moved role, documents start as drafts",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
+ },
+ {
+  "number": 278,
+  "title": "HR-023: awkward cases in the core seed (leaver, rehire, two jobs, pre-hire, part-time, delegation)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/278"
+ },
+ {
+  "number": 280,
+  "title": "SEC-039: a 'private' publish decision for raw source exports",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/280"
  }
 ]

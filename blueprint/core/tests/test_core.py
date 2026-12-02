@@ -20,6 +20,18 @@ def run(*cmd, check=True):
     return r
 
 
+def seed_base_only(name):
+    """Load only the 209 base people of seed.sql into database `name`, for tests that seed a schema older than the
+    current one. The HR-023 cases at the end of seed.sql need the status functions of 0014 and the delegation table of
+    0020, so seed.sh (which loads everything and checks the counts with the cases in) only works on a fully migrated
+    database. The file is cut at the cases marker."""
+    base, marker, _ = open(os.path.join(CORE, 'seed', 'seed.sql')).read().partition('-- HR-023 AWKWARD CASES')
+    assert marker, 'seed.sql has lost its HR-023 cases marker'
+    r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-f', '-'],
+                       input=base[:base.rindex('\n')] + '\ncommit;\n', capture_output=True, text=True)
+    assert r.returncode == 0, f'base seed failed:\n{r.stdout}\n{r.stderr}'
+
+
 class DB:
     def __init__(self, name):
         self.name = name

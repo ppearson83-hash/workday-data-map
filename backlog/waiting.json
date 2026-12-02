@@ -46,5 +46,10 @@
  {
   "title": "Do not add Viewers to the Fabric workspace yet",
   "note": "Security's review of the first Fabric visibility change (FAB-008) found that the SQL endpoint still lets a Viewer read every layer, including bronze and silver. Until FAB-008 to FAB-010 are merged and reviewed, keep the workspace to admins only."
+ },
+ {
+  "title": "Delete the old FABRIC_WORKSPACE_ID variable",
+  "note": "The two Fabric secrets are in place and the live deploy passed. The old FABRIC_WORKSPACE_ID variable in the fabric environment is no longer read, so delete it to keep the workspace id out of public job logs.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
  }
 ]

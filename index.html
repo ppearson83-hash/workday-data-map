@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workday Data Map</title>
+<title>Tenant Atlas</title>
+<meta name="description" content="The open map of Workday, and the tools to check it, rebuild it and move off it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="design/dist/design.css">
@@ -19,15 +20,48 @@
   --ok:var(--good);--warn:var(--warning);--bad:var(--critical);
 }
 #ovcharts{margin:var(--space-4) 0}
+.hub-hero{margin:8px 0 20px;max-width:var(--measure)}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:var(--space-4)}
 #ovstats{margin:0 0 var(--space-4)}
+/* Operating model page (explorer/view-opmodel.js) */
+#v-opmodel h2{margin:var(--space-6) 0 var(--space-2)}
+#v-opmodel .ds-callout{margin:0 0 var(--space-4)}
+.opm-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--space-4)}
+.opm-tier h3{margin:4px 0}.opm-tier p{margin:6px 0}.opm-agent{color:var(--ink-2);font-size:var(--fs-sm)}
+.opm-chips{display:flex;flex-wrap:wrap;gap:4px}.opm-chip{text-decoration:none;white-space:normal}
+.opm-seg{margin:0 0 var(--space-3)}
+.opm-gridwrap{max-height:none}
+.opm-grid{border-collapse:collapse;font-size:var(--fs-sm)}
+.opm-grid th[scope=row]{text-align:left;padding:4px 10px 4px 8px;white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1;font-weight:var(--fw-medium)}
+.opm-grid th[scope=row] small{display:block;color:var(--ink-3);font-weight:400}
+.opm-grid th[scope=row] a{color:var(--ink);text-decoration:none}
+.opm-col{height:150px;vertical-align:bottom;padding:4px 2px;font-weight:var(--fw-medium);color:var(--ink-2)}
+.opm-col span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.opm-grid td{width:30px;min-width:30px;height:30px;text-align:center;border:2px solid var(--surface);font:var(--fw-semibold) 11px var(--font-mono)}
+.opm-cell.opm-q1{background:var(--seq-1)}.opm-cell.opm-q2{background:var(--seq-2)}.opm-cell.opm-q3{background:var(--seq-3)}.opm-cell.opm-q4{background:var(--seq-4)}
+.opm-cell.opm-q5{background:var(--seq-5);color:var(--surface)}.opm-cell.opm-q6{background:var(--seq-6);color:var(--surface)}.opm-cell.opm-q7{background:var(--seq-7);color:var(--surface)}
+.opm-cell.opm-q1,.opm-cell.opm-q2,.opm-cell.opm-q3,.opm-cell.opm-q4{color:var(--ink)}
+.opm-cell.opm-inf{outline:1px dashed var(--ink-2);outline-offset:-4px}
+@media (max-width:700px){.opm-grid th[scope=row]{white-space:normal;min-width:130px;max-width:150px}}
+.opm-more{margin:var(--space-3) 0}.opm-more summary{cursor:pointer;color:var(--accent);font-weight:var(--fw-medium);margin-bottom:var(--space-2)}
+.opm-detail{margin:0 0 var(--space-4)}.opm-detail h2{margin:4px 0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
-header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-.ds header h1{font-size:var(--fs-lg);margin:0;font-weight:700;letter-spacing:-.01em}
-header .sub{color:var(--muted);font-size:12px}
-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-nav button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
-nav button.on{background:var(--accent-soft);color:var(--accent)}
+header.site{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.site-top,.site-sub{max-width:1400px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px}
+.site-top{padding-top:10px;padding-bottom:6px}
+.site-top .ds-nav--sections{margin-left:auto}
+.site-top .ds-nav--sections button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-2);padding:6px 10px;border-radius:var(--radius-md);font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
+.site-top .ds-nav--sections button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sec,var(--line-strong))}
+.site-top .ds-nav--sections button:hover{color:var(--ink);background:var(--surface-2)}
+.site-top .ds-nav--sections button.on{color:var(--ink);background:var(--surface-2);box-shadow:inset 0 -2px 0 var(--sec,var(--accent))}
+.site-sub{padding-bottom:8px}
+.sub{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+nav#nav{display:flex;gap:2px;flex-wrap:wrap}
+nav#nav button{border:0;background:none;color:var(--muted);padding:5px 10px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
+nav#nav button:hover{color:var(--ink)}
+nav#nav button.on{background:var(--accent-soft);color:var(--accent-ink)}
+nav#nav button[hidden]{display:none}
 main{padding:20px;max-width:1400px;margin:0 auto}
 .view{display:none}.view.on{display:block}
 .status{color:var(--muted);font-size:12px}
@@ -172,35 +206,48 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 @media (max-width:860px){.covmods .hide-sm{display:none}}
 @media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:16px}}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
-/* MAP-027: on phones the tabs sit on one row that scrolls sideways inside itself, so the header stays two lines */
+/* MAP-027: on phones each nav row scrolls sideways inside itself, so the header stays three short lines */
 @media (max-width:700px){
-  header{padding:10px 16px;gap:6px}
-  nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
-  nav::-webkit-scrollbar{display:none}
-  nav button{flex:0 0 auto;padding:6px 10px}
+  .site-top,.site-sub{padding-left:16px;padding-right:16px;gap:8px}
+  .site-top{flex-wrap:wrap}
+  .site-top .ds-nav--sections{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
+  .site-top .ds-nav--sections button{flex:0 0 auto}
+  .site-top .ds-theme-toggle{margin-left:auto}
+  .site-sub{flex-direction:column;align-items:stretch;gap:2px}
+  .sub{margin-left:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  nav#nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
+  nav#nav::-webkit-scrollbar{display:none}
+  nav#nav button{flex:0 0 auto;padding:6px 10px}
   #ovstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
   #ovstats .ds-stat{padding:var(--space-3)}
 }
 </style>
 </head>
 <body class="ds">
-<header>
-  <div>
-    <h1>Workday Data Map</h1>
+<header class="site">
+  <div class="site-top">
+    <a class="ds-brand" href="#overview" id="brand"><span class="ds-brand__mark" aria-hidden="true"></span><span>Tenant Atlas</span></a>
+    <nav id="sections" class="ds-nav ds-nav--sections" aria-label="Sections"></nav>
+    <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
+  </div>
+  <div class="site-sub">
+    <nav id="nav" aria-label="Pages in this section">
+      <button data-v="overview" class="on">Overview</button>
+      <button data-v="map">Map</button>
+      <button data-v="tables">Tables</button>
+      <button data-v="processes">Processes</button>
+      <button data-v="security">Security</button>
+      <button data-v="coverage">Coverage</button>
+      <button data-v="sql">SQL</button>
+      <button data-v="check">Overview</button>
+      <button data-v="health">Health checks</button>
+      <button data-v="build">Overview</button>
+      <button data-v="blueprint">Blueprint</button>
+      <button data-v="move">Overview</button>
+      <button data-v="platform">Overview</button>
+    </nav>
     <div class="sub" id="status">Loading DuckDB…</div>
   </div>
-  <nav id="nav">
-    <button data-v="overview" class="on">Overview</button>
-    <button data-v="map">Map</button>
-    <button data-v="tables">Tables</button>
-    <button data-v="processes">Processes</button>
-    <button data-v="security">Security</button>
-    <button data-v="coverage">Coverage</button>
-    <button data-v="health">Health checks</button>
-    <button data-v="blueprint">Blueprint</button>
-    <button data-v="sql">SQL</button>
-    <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
-  </nav>
 </header>
 <main>
   <section class="view on" id="v-overview">

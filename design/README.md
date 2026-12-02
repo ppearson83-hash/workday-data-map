@@ -73,6 +73,8 @@ Read `design/dist/tokens.json`: `modes.light` and `modes.dark` hold the colours,
 | `meter({ value, max, color })` | Coverage or progress |
 | `badge(status, label)` | Status with icon and label |
 | `dataTable({ columns, rows })` | Plain tables; every chart also has one behind "Show as table" |
+| `siteHeader({ section, page, base, toggle })`, `siteFooter()`, `brandMark()` | The site header with the five sections, the footer and the mark, for Worker and report pages (docs/BRAND.md) |
+| `SECTIONS`, `sectionOf(view)`, `BRAND` | The one list of sections and which explorer views sit in each |
 | `insightNode(document, …)`, `checkRowNode`, `badgeNode` | The same as DOM nodes, for pages where `innerHTML` is not allowed |
 | `legend`, `sparkline`, `fmt`, `esc` | Building blocks |
 
@@ -100,7 +102,8 @@ Dark mode follows the system setting, and `data-theme="light"` or `"dark"` on `<
 
 ## Adding a page in a module
 
-1. Start from `design/dist/example.html`: copy the `<head>` links, `<body class="ds">`, the `ds-topbar` and a `ds-page`.
+1. Start from `design/dist/example.html`: copy the `<head>` links and `<body class="ds">`, then open with `siteHeader({ section, page })`,
+   a `ds-page`, and close with `siteFooter()`. Pick the section by the job the page serves (docs/BRAND.md).
 2. Open with a `ds-hero`: an eyebrow, a title that states the finding, and a one-line lede that says what to do.
 3. Lead with insights (`insight()` or `checkRow()`), then the supporting charts, each with a `takeaway`.
 4. Use only `ds-` classes and tokens. If a page needs its own CSS, use `var(--…)` tokens in it, never hex.

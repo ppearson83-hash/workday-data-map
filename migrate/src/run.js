@@ -97,7 +97,7 @@ export async function discover({ wd }, { search, fields }) {
 // INT-029: source rows -> blueprint tables -> a staging run -> the rows a target maps from. The target side sees
 // only what the staging run holds. Needs psql (PG* variables) and Python with pyarrow; the work folder holds
 // records and is removed afterwards.
-function buildRun(staged, { runId, source, tables, schemas = 'core', build = fileURLToPath(new URL('../stage/build.sh', import.meta.url)) }) {
+export function buildRun(staged, { runId, source, tables, schemas = 'core', build = fileURLToPath(new URL('../stage/build.sh', import.meta.url)) }) {
   const work = mkdtempSync(`${tmpdir()}/mg-stage-`);
   try {
     writeFileSync(`${work}/load.sql`, stageSql(staged.tables));

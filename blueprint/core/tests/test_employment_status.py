@@ -5,7 +5,7 @@ Same setup as test_core.py. Each scenario uses its own seeded employment so the 
 import hashlib, os, shutil, subprocess, tempfile, uuid
 import pytest
 
-from test_core import CORE, run
+from test_core import CORE, run, seed_base_only
 
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 
@@ -210,7 +210,9 @@ def test_migration_runs_on_an_existing_seed_and_reruns_as_a_no_op():
                 os.remove(os.path.join(tmp, 'core', 'migrations', f))
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}')
         run(os.path.join(tmp, 'core', 'migrate.sh'), '-d', name)
-        run(os.path.join(tmp, 'core', 'seed.sh'), '-d', name)
+        # Only the 209 base people: the HR-023 cases need 0014 and 0020, which this schema does not have yet. The 209
+        # and 203 asserted below therefore still count the base people alone.
+        seed_base_only(name)
         # States the backfill must keep: on leave, terminated with no date, active with a planned termination,
         # terminated with a date.
         q(name, f"""update employment set status = 'on_leave' where id = '{emp(1 + 200)}';

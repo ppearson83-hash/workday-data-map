@@ -51,14 +51,47 @@ test('every tab shows the same row counts as before the view registry', async ({
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'sql', 'check', 'build', 'move', 'platform']);
   for (const id of ids) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
     await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
     await expect(page.locator(`#v-${id}`)).toHaveClass(/\bon\b/);
     await expect(page.locator(`#nav button[data-v="${id}"]`)).toHaveClass(/\bon\b/);
+    // BRAND-001: the section that owns the view is current, and only its pages show in the second row
+    const sec = await page.evaluate(async v => (await import('/design/dist/charts.mjs')).sectionOf(v), id);
+    await expect(page.locator(`#sections button[data-s="${sec}"]`)).toHaveClass(/\bon\b/);
+    await expect(page.locator(`#nav button[data-v="${id}"]`)).toBeVisible();
   }
+});
+
+test('sections: each opens its overview, lists its modules and hides other sections\' pages', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#sections button[data-s="check"]').click();
+  await expect(page).toHaveURL(/#check$/);
+  await expect(page.locator('#v-check .ds-module[data-id="health"]')).toBeVisible();
+  await expect(page.locator('#v-check .ds-module[data-id="health"] a[href="/health"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="tables"]')).toBeHidden();
+  await expect(page.locator('#nav button[data-v="health"]')).toBeVisible();
+  await page.locator('#sections button[data-s="move"]').click();
+  await expect(page.locator('#v-move .ds-module[data-id="migrate"]')).toBeVisible();
+  await page.locator('#sections button[data-s="map"]').click();
+  await expect(page).toHaveURL(/#overview$/);
+  await expect(page.locator('#nav button[data-v="tables"]')).toBeVisible();
+  await expect(page.locator('.ds-site-footer')).toContainText('not affiliated');
+  // tabs that procmap.js and arch.js add themselves sit in their own sections
+  await expect(page.locator('#nav button[data-v="flows"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="arch"]')).toBeHidden();
+});
+
+test('section overviews render without waiting for the data', async ({ page }) => {
+  await page.route('**/data/*.arrow', r => r.abort());
+  await page.route('**/data/*.parquet', r => r.abort());
+  await page.goto('/#platform');
+  await expect(page.locator('#v-platform')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#v-platform .ds-module[data-id="map_mcp"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="arch"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="flows"]')).toBeHidden();
 });
 
 test('a selected table, process, domain and check survive a reload', async ({ page }) => {
@@ -96,4 +129,15 @@ test('a new view needs one file and one registry line: the core adds its tab and
   await expect(page).toHaveURL(/#stubview$/);
   await expect(page.locator('#v-stubview')).toHaveClass(/\bon\b/);
   await expect(page.locator('#v-stubview')).toContainText(/^\d[\d,]* tables$/);
+});
+
+test('operating model: teams grid, function filter and team detail', async ({ page }) => {
+  await openExplorer(page, 'opmodel');
+  await expect(page.locator('#v-opmodel .opm-grid tr').nth(1)).toBeVisible();
+  await page.locator('#v-opmodel .opm-seg button[data-f="Finance"]').click();
+  await expect(page).toHaveURL(/#opmodel\/Finance$/);
+  await expect(page.locator('#v-opmodel .opm-grid')).not.toContainText('Recruiting');
+  await expect(page.locator('#v-opmodel .opm-grid')).toContainText('Ledger and close');
+  await page.goto('/#opmodel/team:ap');
+  await expect(page.locator('#opm-team h2')).toHaveText('Accounts payable');
 });

@@ -65,6 +65,7 @@ for tname, g in df.groupby('table', sort=True):
 T = pd.DataFrame(tabs)
 
 cols = df[['table','column','field','data_type','description','key','dl_eligible','dl_opted']].copy()
+cols['description'] = ''   # MAP-032: Workday's text never reaches data/; pipeline/summaries.py writes our own
 cols['column_domains'] = df.column_domains.map(split)
 cols['ref_tables'] = df.ref_tables.map(split)
 cols['ordinal'] = cols.groupby('table').cumcount()

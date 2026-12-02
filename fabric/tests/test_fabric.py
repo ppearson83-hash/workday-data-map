@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import types
 from pathlib import Path
 
 import duckdb
@@ -33,7 +34,11 @@ MODEL = json.loads((ROOT / 'fabric/out/model.json').read_text())
 # The fixture loads the core seed (209 workers, all placed in the core org tree) and the PSA seed, which adds 60
 # consultants (PSA-...) to the core tables; only its 5 team leads have an assignment (a position in an org).
 CORE_WORKERS, PSA_WORKERS, PSA_PLACED = 209, 60, 5
-WORKERS = CORE_WORKERS + PSA_WORKERS
+# The core seed's HR-023 cases (blueprint/core/seed/cases.json) add 25 people with 27 employments: a rehire and a
+# person with two concurrent jobs have two each. Three of the 27 have no assignment on the as_of date: the leaver's,
+# the rehire's first and the pre-hire's.
+CASE_EMPLOYMENTS, CASE_PLACED, CASE_PEOPLE_PLACED = 27, 24, 23
+WORKERS = CORE_WORKERS + CASE_EMPLOYMENTS + PSA_WORKERS
 
 
 @pytest.fixture(scope='module')
@@ -56,7 +61,11 @@ def test_every_worker_counted_and_headcount_as_of(gold):
     # The Headcount measure's logic, as of the run's as_of date.
     n = gold.execute("""select count(distinct employment_id) from fact_assignment
         where valid_from <= date '2026-12-01' and (valid_to is null or valid_to > date '2026-12-01')""").fetchone()[0]
-    assert n == CORE_WORKERS + PSA_PLACED
+    # It counts employments: the person with two concurrent jobs is in it twice.
+    assert n == CORE_WORKERS + CASE_PLACED + PSA_PLACED
+    people = gold.execute("""select count(distinct w.person_id) from fact_assignment a join dim_worker w using (employment_id)
+        where a.valid_from <= date '2026-12-01' and (a.valid_to is null or a.valid_to > date '2026-12-01')""").fetchone()[0]
+    assert people == CORE_WORKERS + CASE_PEOPLE_PLACED + PSA_PLACED
     assert gold.execute('select count(*) from dim_worker where date_of_birth is null').fetchone()[0] == 0
 
 
@@ -64,9 +73,11 @@ def test_every_worker_counted_and_headcount_as_of(gold):
 def test_row_security_mirrors_the_core_model(gold):
     def seen(email, role):
         return gold.execute('select count(*) from sec_scope where viewer_email = ? and role_code = ?', [email, role]).fetchone()[0]
-    # Everyone sees exactly their own record as employee_self.
-    assert gold.execute("""select count(*) from (select viewer_email from sec_scope where role_code = 'employee_self'
-        group by viewer_email having count(*) <> 1)""").fetchone()[0] == 0
+    # Everyone sees exactly their own employments as employee_self: one each, except the two HR-023 case people who
+    # have two (the rehire and the person with two concurrent jobs).
+    assert gold.execute("""select viewer_email, count(*) from sec_scope where role_code = 'employee_self'
+        group by viewer_email having count(*) <> 1 order by 1""").fetchall() == [
+        ('person221@demo.invalid', 2), ('person222@demo.invalid', 2)]
     # HR admin and payroll (scope all) see everyone.
     assert seen('person2@demo.invalid', 'hr_admin') == WORKERS
     assert seen('person4@demo.invalid', 'payroll_admin') == WORKERS
@@ -74,7 +85,8 @@ def test_row_security_mirrors_the_core_model(gold):
     top = gold.execute("""select lower(p.work_email) from dim_org_unit o join core_assignment a on a.position_id = o.manager_position_id
         join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
         where o.org_type = 'supervisory' and o.parent_org_unit_id is null""").fetchone()[0]
-    assert seen(top, 'manager') == CORE_WORKERS  # the PSA leads sit in the practice's own tree
+    # every core employment with an assignment on the as_of date; the PSA leads sit in the practice's own tree
+    assert seen(top, 'manager') == CORE_WORKERS + CASE_PLACED
     outside = gold.execute("""select count(*) from sec_scope s
         join core_role_assignment r on r.role_code = 'manager'
         join core_assignment ha on ha.position_id = r.position_id and ha.valid_during_to is null
@@ -216,10 +228,7 @@ class FakeApi(deploy.Api):
         self.calls.append((method, url))
         key = (method, url) if (method, url) in self.routes else (method, url.split('?')[0])
         status, body = self.routes[key]
-        r = FakeResp(status, body)
-        if status not in ok:
-            raise SystemExit(f'{method} {deploy.what(url)} -> {status} {deploy.error_code(r)}')
-        return r
+        return deploy.check_status(method, url, FakeResp(status, body), ok)
 
 
 ROLES = f'{deploy.FABRIC}/workspaces/{F_WS}/roleAssignments'
@@ -299,13 +308,37 @@ def test_errors_never_print_ids():
     assert F_WS not in deploy.error_code(FakeResp(400, {'errorCode': f'Bad {F_WS}'}))
 
 
-def test_deploy_order_locks_before_loading():
-    src = (ROOT / 'fabric/deploy.py').read_text()
-    main = src[src.index('def main('):]
-    assert main.index('check_workspace_roles(') < main.index('upload(')
-    assert main.index('lock_lakehouse(api, ws, lh)') < main.index('upload(')
-    assert main.index('lock_lakehouse(api, ws, lh, apply=False)') > main.index('refresh_model(')
-    assert main.rindex('check_workspace_roles(') > main.index('refresh_model(')
+def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
+    """Drive main() with every step faked and check the real call order (M5, replaces a source-text check)."""
+    (tmp_path / 'manifest.json').write_text(json.dumps({'run_id': 'r1', 'schemas': {'core': {
+        'source': 'synthetic:a', 'tables': {'person': {'source': 'synthetic:a'}}}}}))
+    for k, v in {'FABRIC_TENANT_ID': 't', 'FABRIC_CLIENT_ID': 'c', 'FABRIC_CLIENT_SECRET': 's',
+                 'FABRIC_WORKSPACE_ID': F_WS, 'FABRIC_ADMIN_OBJECT_IDS': F_ADMIN}.items():
+        monkeypatch.setenv(k, v)
+    azure = types.ModuleType('azure'); ident = types.ModuleType('azure.identity')
+    ident.ClientSecretCredential = lambda *a: object()
+    monkeypatch.setitem(sys.modules, 'azure', azure); monkeypatch.setitem(sys.modules, 'azure.identity', ident)
+    calls = []
+
+    def rec(name, ret=None):
+        def f(*a, **kw):
+            calls.append(name + ('(verify)' if kw.get('apply') is False else ''))
+            return ret
+        return f
+    for name in ('preflight', 'mask_all_items', 'upload', 'run_notebook', 'refresh_model', 'lock_lakehouse',
+                 'check_model_shares', 'redact_logging'):
+        monkeypatch.setattr(deploy, name, rec(name))
+    monkeypatch.setattr(deploy, 'check_workspace_roles', rec('roles', {F_SP}))
+    monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds: calls.append('publish:' + '+'.join(kinds)))
+    monkeypatch.setattr(deploy, 'item_id', lambda *a: F_LH)
+    monkeypatch.setattr(deploy, 'token_oid', lambda cred: F_SP)
+    monkeypatch.setattr(deploy, 'Api', lambda cred: None)
+    deploy.main(['--staging', str(tmp_path)])
+    calls = [c for c in calls if c != 'redact_logging']
+    assert calls == [
+        'preflight', 'mask_all_items', 'roles', 'publish:Lakehouse+Notebook', 'mask_all_items',
+        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel', 'refresh_model',
+        'lock_lakehouse(verify)', 'roles', 'check_model_shares']
 
 
 def test_app_must_be_exactly_member(capsys):
@@ -361,3 +394,71 @@ def test_publish_errors_are_redacted(monkeypatch):
     with pytest.raises(SystemExit) as e:
         deploy.publish(None, F_WS, ['Lakehouse'])
     assert F_WS not in str(e.value) and F_LH not in str(e.value) and '<id>' in str(e.value)
+
+
+def test_log_tracebacks_are_redacted(capsys):
+    import logging
+    before = logging.getLogRecordFactory()
+    deploy.redact_logging()
+    log = logging.getLogger('fabric_cicd.tb')
+    h = logging.StreamHandler(sys.stdout)
+    log.addHandler(h)
+    try:
+        try:
+            raise RuntimeError(f'GET https://api.fabric.microsoft.com/v1/workspaces/{F_WS}/items failed')
+        except RuntimeError:
+            log.error('boom', exc_info=True, stack_info=True)
+    finally:
+        log.removeHandler(h)
+        logging.setLogRecordFactory(before)
+        logging._fabric_redacting = False
+    out = capsys.readouterr().out
+    assert 'RuntimeError' in out and F_WS not in out and '<id>' in out
+
+
+def test_uncaught_errors_exit_redacted(monkeypatch):
+    def boom(argv=None):
+        raise ConnectionError(f'https://api.fabric.microsoft.com/v1/workspaces/{F_WS}/items timed out')
+    monkeypatch.setattr(deploy, 'main', boom)
+    with pytest.raises(SystemExit) as e:
+        deploy.run([])
+    assert F_WS not in str(e.value.code) and 'ConnectionError' in str(e.value.code)
+
+
+MODEL_USERS = f'{deploy.POWERBI}/groups/{F_WS}/datasets/{F_LH}/users'
+
+
+@pytest.mark.parametrize('users, needle', [
+    ([], None),
+    ([{'identifier': 'admin@example.test', 'principalType': 'User', 'datasetUserAccessRight': 'ReadWriteReshareExplore'},
+      {'identifier': F_SP, 'principalType': 'App', 'datasetUserAccessRight': 'ReadWriteReshareExplore'}], None),
+    ([{'identifier': 'someone@example.test', 'principalType': 'User', 'datasetUserAccessRight': 'Read'}], 'without a checked'),
+    ([{'identifier': F_OTHER, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'}], 'group'),
+    ([{'principalType': 'User', 'datasetUserAccessRight': 'Read'}], 'without a checked'),
+])
+def test_model_shares(users, needle, capsys):
+    api = FakeApi({('GET', MODEL_USERS): (200, {'value': users})})
+    try:
+        deploy.check_model_shares(api, F_WS, F_LH, {'admin@example.test', F_SP})
+        err = None
+    except SystemExit as e:
+        err = str(e)
+    out = capsys.readouterr().out + (err or '')
+    assert (err is None) if needle is None else (needle in err)
+    for x in ('someone@example.test', F_OTHER, F_SP):
+        assert x not in out
+
+
+@pytest.mark.parametrize('status, body', [(403, {'error': {'code': 'Unauthorized'}}), (200, {'nope': 1})])
+def test_model_shares_fail_closed(status, body):
+    api = FakeApi({('GET', MODEL_USERS): (status, body)})
+    with pytest.raises(SystemExit):
+        deploy.check_model_shares(api, F_WS, F_LH, {F_SP})
+
+
+def test_role_check_returns_the_names_the_model_api_uses(capsys):
+    body = {'value': [
+        {'principal': {'id': F_SP, 'type': 'ServicePrincipal', 'servicePrincipalDetails': {'aadAppId': F_OTHER}}, 'role': 'Member'},
+        {'principal': {'id': F_ADMIN, 'type': 'User', 'userDetails': {'userPrincipalName': 'Admin@Example.test'}}, 'role': 'Admin'}]}
+    names = deploy.check_workspace_roles(FakeApi({('GET', ROLES): (200, body)}), F_WS, {F_ADMIN}, F_SP)
+    assert {'admin@example.test', F_OTHER, F_SP, F_ADMIN} <= names
