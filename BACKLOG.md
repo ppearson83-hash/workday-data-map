@@ -4445,7 +4445,7 @@ Personas: cio, cfo, ceo. From wishes: CIO-26. Depends on: INT-021, INT-019, ASM-
 
 ### INT-008 Export the generated design documents to Claude Docs or Word
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Generated functional and technical designs are Markdown files, which customers do not sign off.
 
