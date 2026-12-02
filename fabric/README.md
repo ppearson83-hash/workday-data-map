@@ -36,6 +36,21 @@ staging run (Parquet + manifest)
   row filter: it is the directory, with everything but internal columns hidden.
 - **As of the run**: current assignments and role grants are judged on the run's `as_of` date, so a grant that ends
   after a load still applies until the next load. Reload at least daily where that matters.
+- **The lakehouse is locked (FAB-008, SEC-041)**: `out/onelake_roles.json` holds no OneLake data access role (so no
+  DefaultReader either). Each deploy applies it right after the lakehouse is published and before any data is uploaded,
+  reads the whole set back (every page, 200 only) and fails on any difference, then checks it again at the end.
+- **Workspace roles**: no Viewers and no groups at all, because workspace roles override model security and a group
+  hides who is in it. Above Viewer only the deploy app and the Entra object ids in the `fabric` environment secret
+  `FABRIC_ADMIN_OBJECT_IDS`. Deploy checks this before loading, after the lock and at the end, and prints counts only.
+  Readers will get item-level Read on the Workforce model only (FAB-007), never the lakehouse or its SQL endpoint.
+- **Who holds what** (from the allow-list, counts only): Admin, 1 named admin; Member, the deploy app "Workday Fabric
+  Deploy" (Member because only Admin or Member may manage OneLake security); Viewer, none.
+- **Portal-only settings** (no API to set or read them; re-check after any change to the endpoint):
+  - SQL analytics endpoint data access mode = **User's identity** (OneLake security for tables). Set 2026-12-02.
+    In this mode the endpoint applies OneLake security, so with no roles a non-admin reads no table through SQL.
+  - OneLake security is on for WorkdayLakehouse (Manage OneLake security shows the roles page). Checked 2026-12-02.
+  - Item-level shares on the lakehouse or endpoint: none. Fabric has no non-admin API to list them, so this is a
+    portal audit (Lakehouse > Manage permissions) until FAB-007 adds one.
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.
@@ -54,7 +69,9 @@ A PR that changes `blueprint/core`, the register or `fabric/` must commit the re
 ## Deploy (API only)
 
 Run the `fabric` workflow by hand on main with **deploy** ticked. It needs, in the GitHub environment `fabric`:
-secrets `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID`, `FABRIC_CLIENT_SECRET` and variable `FABRIC_WORKSPACE_ID`.
+secrets `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID`, `FABRIC_CLIENT_SECRET`, `FABRIC_WORKSPACE_ID` and
+`FABRIC_ADMIN_OBJECT_IDS` (comma-separated Entra object ids of the named admins). Logs are public: deploy masks ids and
+prints error codes, never response bodies or URLs with ids.
 One-time setup that has no API for a trial user, so the owner does it: start a Fabric trial, create the workspace on
-the trial capacity, allow service principals to use Fabric APIs (admin portal), and add the app as workspace
-Contributor. `deploy.py` refuses any staging run whose source is not `synthetic:` (SEC-003).
+the trial capacity, allow service principals to use Fabric APIs (admin portal), add the app as workspace Member, and
+switch the lakehouse's SQL analytics endpoint to User's identity access mode (Security > View data access mode). `deploy.py` refuses any staging run whose source is not `synthetic:` (SEC-003).
