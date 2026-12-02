@@ -22,6 +22,10 @@ const get = (row, k) => {
 };
 const isoDate = (v) => isoDateOrdinal(Array.from(pyStr(v)).slice(0, 10).join(''));
 
+const texts = (v) => (Array.isArray(v) ? v : [v])
+  .map((x) => (x !== null && typeof x === 'object' && !Array.isArray(x) ? (Object.hasOwn(x, 'descriptor') ? x.descriptor : null) : x))
+  .filter((x) => typeof x === 'string');
+
 export function matches(row, rule, asOf) {
   if (rule === null || typeof rule !== 'object' || Array.isArray(rule)) throw pyErr('TypeError', 'rule must be an object');
   if (Object.hasOwn(rule, 'all')) return rule.all.every((r) => matches(row, r, asOf));
@@ -35,6 +39,11 @@ export function matches(row, rule, asOf) {
   if (op === 'ne') return !pyEq(v, want);
   if (op === 'in') return pyIn(v, want);
   if (op === 'not_in') return !pyIn(v, want);
+  if (op === 'text_contains' || op === 'text_not_contains') { // a string, or an instance's descriptor (any item of a list)
+    if (typeof want !== 'string' || want === '') throw pyErr('ValueError', 'text_contains needs a non-empty string value');
+    const hit = texts(v).some((t) => t.includes(want));
+    return op === 'text_contains' ? hit : !hit;
+  }
   if (empty) return false;
   if (op === 'gt') return pyFloat(v) > pyFloat(want);
   if (op === 'lt') return pyFloat(v) < pyFloat(want);
