@@ -404,6 +404,7 @@ select pg_temp.uid('person', 214), pg_temp.uid('person', 212), daterange('2026-1
        date '2026-09-28'::timestamptz, id
 from case_event where seed_key = 'delegate:214';
 
+-- HR-017 CATEGORIES BEGIN (seed.sh runs this section alone on a database seeded before 0038)
 -- HR-017: categories of work of equal value (four criteria each) and each job profile's category, from 2015, approved
 -- by person 1. Every active profile then has family, level, grade and category, so hr_job_profiles_incomplete() is empty.
 do $hr017$ begin
@@ -441,6 +442,7 @@ do $hr017$ begin
     from event_log e where e.event_type = 'job_profile.category_changed';
   end if;
 end $hr017$;
+-- HR-017 CATEGORIES END
 
 -- HR-005: post the leave plan's grants that are due for everyone seeded (a daily job does this afterwards).
 do $hr005$ begin

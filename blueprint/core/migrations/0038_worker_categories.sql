@@ -14,8 +14,10 @@
 --   (exclusion constraint), each version with its event.
 -- * hr_worker_category_set(code, name, criteria, effective, dry_run) and
 --   hr_job_profile_category_set(profile, category, effective, dry_run) are the only writers. They need an HR admin
---   (never an agent, who may only preview), write worker_category.changed or job_profile.category_changed, and refuse
---   a date before the open version starts.
+--   (never an agent, who may only preview), write worker_category.changed or job_profile.category_changed through
+--   core_append_event, and refuse a date before the open version starts. approved_by is the HR admin who made the
+--   change: one person defines and approves today; a second approver through the inbox is a follow-up. Changes take
+--   effect today or later: the versions are not bitemporal, so a past date would rewrite what was reported.
 -- * A job profile cannot be made or kept active by a person (or a service job) without job family, management level,
 --   pay grade and a category today. The check runs at commit (a deferred constraint trigger), so a profile and its
 --   category can be created in one transaction, and the refusal names every missing field. Owner seeds and
@@ -24,7 +26,8 @@
 -- * employment_category_as_of(date) gives every employment its job profile and category version on a date, from the
 --   assignment in force (as now known).
 -- Existing active profiles are not changed by this migration: on an upgraded database without categories,
--- hr_job_profiles_incomplete() lists them, which is the finding to fix.
+-- hr_job_profiles_incomplete() lists them, which is the finding to fix. They can still be edited; an edit may not
+-- empty a field that was set, and a profile is activated only when complete.
 
 create table worker_category (
   id bigserial primary key,
@@ -61,10 +64,33 @@ create policy job_profile_category_read on job_profile_category for select to co
 grant select on worker_category, job_profile_category to core_app;
 revoke insert, update, delete, truncate on worker_category, job_profile_category from core_app;
 
+
+comment on column worker_category.id is 'One version of a category.';
+comment on column worker_category.code is 'The category''s code; one version of a code in force at any date.';
+comment on column worker_category.name is 'The category''s name.';
+comment on column worker_category.skills is 'Criterion 1 (EU 2023/970 Art. 4): skills the work needs.';
+comment on column worker_category.effort is 'Criterion 2: mental and physical effort the work needs.';
+comment on column worker_category.responsibility is 'Criterion 3: responsibility the work carries.';
+comment on column worker_category.working_conditions is 'Criterion 4: working conditions.';
+comment on column worker_category.scoring_note is 'How the criteria were scored to place work in this category.';
+comment on column worker_category.approved_by is 'The HR admin who made and approved this version (one person today; see design.md).';
+comment on column worker_category.event_id is 'The worker_category.changed event that made this version.';
+comment on column worker_category.valid_during is 'When this version is in force (business time); closed when a new version starts.';
+comment on column job_profile_category.id is 'One version of a profile''s assignment.';
+comment on column job_profile_category.job_profile_id is 'The job profile.';
+comment on column job_profile_category.category_code is 'The worker_category code the profile belongs to while this version is in force.';
+comment on column job_profile_category.event_id is 'The job_profile.category_changed event that made this version.';
+comment on column job_profile_category.valid_during is 'When this assignment is in force (business time); one per profile at any date.';
+
+insert into sensitivity_register (table_name, class, person_column) values
+  ('worker_category', 'internal', 'approved_by')
+on conflict (table_name) do nothing;
+
 -- ---------------------------------------------------------------------------------------------------------------
--- What an active profile lacks: the names of the missing fields, or an empty array.
+-- What an active profile lacks: the names of the missing fields, or an empty array. Both read functions run with the
+-- caller's rights, so row security on the catalogue applies (nothing for a session with nobody signed in).
 create function hr_job_profile_missing(p_profile uuid, p_on date default current_date) returns text[]
-language sql stable security definer as $$
+language sql stable security invoker as $$
   select array_remove(array[
            case when nullif(btrim(j.job_family), '') is null then 'job family' end,
            case when nullif(btrim(j.management_level), '') is null then 'management level' end,
@@ -78,7 +104,7 @@ $$;
 -- The JA-01 check: active job profiles missing family, management level, grade or a category today.
 create function hr_job_profiles_incomplete(p_on date default current_date)
 returns table (job_profile_id uuid, code text, missing text[])
-language sql stable security definer as $$
+language sql stable security invoker as $$
   select j.id, j.code, hr_job_profile_missing(j.id, p_on) from job_profile j
   where j.active and cardinality(hr_job_profile_missing(j.id, p_on)) > 0
   order by j.code
@@ -98,6 +124,15 @@ begin
     return null;
   end if;
   missing := hr_job_profile_missing(j.id);
+  -- An edit to a profile that stays active is refused only for what the edit itself leaves missing, so a profile
+  -- loaded or upgraded without a category can still be edited (hr_job_profiles_incomplete lists it) but not emptied.
+  -- Inserting or activating needs everything.
+  if tg_op = 'UPDATE' and old.active then
+    missing := array(select m from unnest(missing) m
+                     where (m = 'job family' and nullif(btrim(old.job_family), '') is not null)
+                        or (m = 'management level' and nullif(btrim(old.management_level), '') is not null)
+                        or (m = 'pay grade' and nullif(btrim(old.pay_grade), '') is not null));
+  end if;
   if cardinality(missing) > 0 then
     raise exception 'job profile % cannot be active without: %', j.code, array_to_string(missing, ', ')
       using errcode = 'check_violation', hint = 'set the missing fields and assign a category (hr_job_profile_category_set) in the same transaction';
@@ -134,8 +169,16 @@ declare
   ev bigint;
   nid bigint;
 begin
-  if p_effective is null then
-    raise exception 'give the date the category takes effect' using errcode = 'invalid_parameter_value';
+  if p_effective is null or p_effective < current_date then
+    raise exception 'a category change takes effect today or later (versions are not bitemporal, so the past is not rewritten)'
+      using errcode = 'invalid_parameter_value';
+  end if;
+  if p_code is null or p_code !~ '^[A-Z][A-Z0-9_]{1,30}$' then
+    raise exception 'category code % must be 2 to 31 capital letters, digits or _, starting with a letter', p_code
+      using errcode = 'check_violation';
+  end if;
+  if length(btrim(coalesce(p_name, ''))) not between 2 and 120 then
+    raise exception 'category % needs a name of 2 to 120 characters', p_code using errcode = 'check_violation';
   end if;
   foreach k in array array['skills', 'effort', 'responsibility', 'working_conditions'] loop
     if length(btrim(coalesce(p_criteria ->> k, ''))) < 3 then
@@ -160,11 +203,9 @@ begin
                                 'working_conditions', p_criteria ->> 'working_conditions',
                                 'scoring_note', p_criteria ->> 'scoring_note'));
   end if;
-  insert into event_log (event_type, subject_type, subject_id, effective_date, payload, previous, actor_person_id)
-  values ('worker_category.changed', 'worker_category', null, p_effective,
-          jsonb_build_object('code', p_code, 'name', p_name, 'criteria', p_criteria),
-          case when cur.id is null then null else to_jsonb(cur) - 'event_id' end, me)
-  returning id into ev;
+  ev := core_append_event('worker_category.changed', 'worker_category', null, p_effective,
+                          jsonb_build_object('code', p_code, 'name', p_name, 'criteria', p_criteria),
+                          case when cur.id is null then null else to_jsonb(cur) - 'event_id' end);
   if cur.id is not null then
     update worker_category set valid_during = daterange(lower(valid_during), p_effective) where id = cur.id;
   end if;
@@ -187,8 +228,9 @@ declare
   ev bigint;
   nid bigint;
 begin
-  if p_effective is null then
-    raise exception 'give the date the assignment takes effect' using errcode = 'invalid_parameter_value';
+  if p_effective is null or p_effective < current_date then
+    raise exception 'a category assignment takes effect today or later (versions are not bitemporal, so the past is not rewritten)'
+      using errcode = 'invalid_parameter_value';
   end if;
   select * into prof from job_profile where code = p_profile_code;
   if not found then
@@ -215,12 +257,10 @@ begin
                               'employments_now', (select count(*) from employment_category_as_of(greatest(p_effective, current_date)) x
                                                   where x.job_profile_id = prof.id));
   end if;
-  insert into event_log (event_type, subject_type, subject_id, effective_date, payload, previous, actor_person_id)
-  values ('job_profile.category_changed', 'job_profile', prof.id, p_effective,
-          jsonb_build_object('job_profile', p_profile_code, 'category', p_category),
-          case when cur.id is null then null else jsonb_build_object('category', cur.category_code,
-                                                                     'from', lower(cur.valid_during)) end, me)
-  returning id into ev;
+  ev := core_append_event('job_profile.category_changed', 'job_profile', prof.id, p_effective,
+                          jsonb_build_object('job_profile', p_profile_code, 'category', p_category),
+                          case when cur.id is null then null else jsonb_build_object('category', cur.category_code,
+                                                                                     'from', lower(cur.valid_during)) end);
   if cur.id is not null then
     update job_profile_category set valid_during = daterange(lower(valid_during), p_effective) where id = cur.id;
   end if;

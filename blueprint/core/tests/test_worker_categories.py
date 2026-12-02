@@ -86,6 +86,23 @@ def test_a_load_may_bring_incomplete_profiles_and_the_check_lists_them(t):
     assert t.val('select count(*) from hr_job_profiles_incomplete()') == '0'
 
 
+def test_a_profile_without_a_category_can_be_edited_but_not_emptied_or_activated(t):
+    # As on an upgraded database: an active profile loaded with no category.
+    t.sql("""insert into job_profile (code, title, job_family, management_level, pay_grade)
+             values ('UPG', 'Upgraded role', 'Ops', 'individual_contributor', 'G1')""")
+    assert t.as_(ADMIN, "update job_profile set title = 'Upgraded role 2', pay_grade = pay_grade where code = 'UPG';").returncode == 0
+    r = t.as_(ADMIN, "update job_profile set job_family = null where code = 'UPG';")
+    assert r.returncode and 'cannot be active without: job family' in r.stderr and 'category' not in r.stderr.split('without:')[1].split('\n')[0]
+    t.sql("update job_profile set active = false where code = 'UPG'")
+    r = t.as_(ADMIN, "update job_profile set active = true where code = 'UPG';")
+    assert r.returncode and 'cannot be active without: category' in r.stderr
+
+
+def test_the_checks_show_nothing_to_a_session_with_nobody_signed_in(t):
+    r = t.sql(f"begin; set local role {t.login}; select count(*) from hr_job_profiles_incomplete(); select count(*) from employment_category_as_of(); commit;")
+    assert r.stdout.split() == ['0', '0']
+
+
 def test_one_category_per_profile_at_any_date(t):
     r = t.sql(f"""insert into job_profile_category (job_profile_id, category_code, event_id, valid_during)
                   select id, 'PROF', (select max(id) from event_log), daterange('{TODAY}', null) from job_profile where code = 'SPC'""",
@@ -142,3 +159,15 @@ def test_the_as_of_view_shows_a_reassignment_either_side_of_its_date(t):
     assert t.val(f"select event_type || '|' || (previous ->> 'category') from event_log where id = {out['event_id']}") == 'job_profile.category_changed|OPER'
     r = t.assign(ADMIN, 'SPC', 'GHOST', eff + datetime.timedelta(days=1))
     assert r.returncode and 'not in force' in r.stderr
+
+
+def test_the_past_is_not_rewritten_and_a_preview_checks_what_the_change_would_check(t):
+    yesterday = TODAY - datetime.timedelta(days=1)
+    r = t.assign(ADMIN, 'ENG', 'OPER', yesterday)
+    assert r.returncode and 'today or later' in r.stderr
+    r = t.category(ADMIN, 'PROF', yesterday)
+    assert r.returncode and 'today or later' in r.stderr
+    r = t.category(ADMIN, 'bad code', TODAY, dry=True)
+    assert r.returncode and 'capital letters' in r.stderr
+    r = t.category(ADMIN, 'NEWCAT2', TODAY, dry=True, name='x')
+    assert r.returncode and 'needs a name' in r.stderr
