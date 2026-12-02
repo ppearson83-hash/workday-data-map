@@ -28,7 +28,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 3 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | in_progress | yes |
 | 4 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | yes |
 | 5 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 6 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033, SEC-044, TB-012, INT-035, TH-034 |
+| 6 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033, SEC-044, INT-035, TH-034 |
 | 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
 | 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
 | 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
@@ -248,10 +248,9 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | 1 | TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | P0 | in_progress | yes |
 | 2 | TB-005 Keep a hash-chained ledger of every Tenant Build write and verification | P1 | in_progress | yes |
 | 3 | TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy | P1 | in_progress | waits on TB-004 |
-| 4 | TB-012 Stop keeping copied Workday schema files in the repo for tenant build | P1 | picked | waits on SEC-044 |
-| 5 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
-| 6 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
-| 7 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
+| 4 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
+| 5 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
+| 6 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
 
 ## Module usage and API forecast
 

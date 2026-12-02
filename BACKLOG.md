@@ -5319,7 +5319,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbui
 
 ### TB-012 Stop keeping copied Workday schema files in the repo for tenant build
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status done
 
 **Problem.** tenantbuild/schemas/*.xsd are copied slices of Workday's API schemas. The owner decided copies stay private and the repo holds links and our own field lists.
 
