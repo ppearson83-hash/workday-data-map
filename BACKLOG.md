@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-323 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+324 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3138,6 +3138,22 @@ P1 · value 3 · effort S · explore · status done
 - [ ] The 84 tenant-only rows are either given a name and groups from documentation or listed in the README 'Known gaps' with the reason.
 
 Personas: cfo, ciso, caio, cio. From wishes: . Depends on: MAP-011, SEC-003. Evidence: kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)
+
+### FIN-032 Harden finance approvals: void approvals that do not count, re-route when a role moves mid-flight, and start every document as a draft
+
+P1 · value 3 · effort S · build · status in_progress
+
+**Problem.** The FIN-021 security review (round 3, PR #217) left three gaps. An approval made in the plain inbox by a person the document is for was refused but left the document stuck in submitted. An approver who lost the role after submission kept the task and could still approve. The lifecycle check ran only on update, so the table owner could insert a document that was already approved.
+
+**Outcome.** An approval that does not count (decided by or for a person the document is for, or by someone who no longer held the role on the day) cancels the process and returns the document to draft for fresh routing, with the reason on the workflow event. fin_decide refuses an approver who no longer holds the role. A new document starts as a draft unless a history load (core_loader) brings it in.
+
+**Acceptance criteria**
+
+- [ ] A creator who approves as a delegate through the plain inbox does not leave the document stuck: it returns to draft and the void reason is on the workflow event.
+- [ ] An approver whose role ended after submission is refused by fin_decide, and an approval made by them in the plain inbox returns the document to draft; resubmitting routes it to the new holder.
+- [ ] Inserting a document in any state but draft is refused, except for a history load as core_loader.
+
+Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-021, SEC-009. Evidence: /mnt/project-files/security-reviews/pr217-fin021.md round 3 findings R3-L1, R3-L2, R3-L3
 
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 
