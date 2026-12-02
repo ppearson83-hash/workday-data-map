@@ -1320,7 +1320,7 @@ Personas: caio, ciso, cio. From wishes: CAIO-24, CISO-25. Depends on: SEC-024. E
 
 ### SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** SEC-001 made via_agent the only thing that tells a person from an agent, yet in the core schema actor_person_id, via_agent, decided_by, recorded_at and recorded_during are plain columns the caller fills in, and core_app may insert into event_log and update bp_task and bp_definition directly. A session an agent uses can therefore write an approval with via_agent left empty, back-date an event, decide its own draft, or change the bp_definition input schema that MCP tools are generated from. bp_task has no rule id, so a rule_completed step cannot say which rule decided. Inbox note from the core schema thread: core_app can still set recorded_during and event_log.recorded_at itself. This is the schema slice of SEC-006, brought forward because the grants are on main and AI-002 is about to fix the write contract on top of them. Split with the AI platform area: a migration 0008 for agent columns is being proposed there as AI-028; this item owns the rule that the actor, agent marker and timestamps are set by the server and its conformance tests. The migration number must be agreed with SEC-027.
 
