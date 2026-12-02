@@ -23,7 +23,13 @@
    "operation": "Human_Resources.Submit_Job_Profile",
    "object": "job_profile",
    "tier": "draft_only",
-   "read_back": "Human_Resources.Get_Job_Profiles"
+   "read_back": "Human_Resources.Get_Job_Profiles",
+   "demo_auto_complete": true,
+   "rule": "R-SETUP-002"
   }
- ]
+ ],
+ "demo_tenants": [
+  "7caff83d6888"
+ ],
+ "demo_tenants_note": "Fingerprints of demo or sandbox tenants (sha256 of the tenant name, first 12 hex). Only these may receive a draft_only operation with demo_auto_complete (rule R-SETUP-002). The demo tenant expires 2026-12-08."
 }

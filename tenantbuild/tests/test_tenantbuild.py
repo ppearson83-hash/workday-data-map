@@ -356,3 +356,19 @@ def test_a_draft_only_create_that_is_not_readable_yet_is_awaiting_not_failed(tmp
                                           "data": {"job_profiles": "tests/fixtures/job_profiles_new.csv"}}, out, apply=True)
     s = json.load(open(os.path.join(out, "report.json")))["steps"][0]
     assert s["counts"]["awaiting_process"] == 2 and s["counts"]["not_sent"] == 0 and rc == 0
+
+
+def test_auto_complete_true_only_on_a_listed_demo_tenant(tmp_path):
+    body = job_profile.build({"job_profile_id": "TB_P", "title": "P", "family": "TB_X"}, True)
+    auto = body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>true</wd:Auto_Complete>")
+    demo = sorted(C.demo_tenants())[0]
+    assert C.check_soap("Human_Resources", C.envelope(auto), True, demo) == "write"
+    for fp in (None, "000000000000"):
+        with pytest.raises(C.Refused):
+            C.check_soap("Human_Resources", C.envelope(auto), True, fp)
+    # put_location has no demo_auto_complete, so the demo list never widens it
+    assert not C.auto_complete_allowed("Human_Resources.Put_Location", demo)
+    out = str(tmp_path / "o")
+    runner.run(JobsFake(), {"package": "jobs", "steps": ["job_profiles"], "tenant": demo}, out)
+    reqs = open(os.path.join(out, "job_profiles.requests.xml")).read()
+    assert "<wd:Auto_Complete>true</wd:Auto_Complete>" in reqs and "<wd:Auto_Complete>false</wd:Auto_Complete>" not in reqs

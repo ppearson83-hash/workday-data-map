@@ -18,7 +18,7 @@ Request: {"command": "plan"|"apply", "tenant", "apply"?, "package", "steps"?: [.
 import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
 from . import template as T
-from .client import fault, write_ops
+from .client import auto_complete_allowed, fault, write_ops
 from .xsd import Validator
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -101,6 +101,8 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
                                   "to accept losing them.")
         if item["action"] in ("create", "update"):
             body = adapter.build(v, add_only=item["action"] == "create")
+            if opts.get("_auto_complete"):   # R-SETUP-002: demo tenant only, checked again by the client
+                body = body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>true</wd:Auto_Complete>", 1)
             errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0])
             if errs:
                 item["action"], item["reason"] = "blocked", "request fails Workday's schema: " + "; ".join(errs[:5])
@@ -152,7 +154,9 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
             svc = step["operation"].split(".")[0]
             existing, seen = read_all(client, svc, adapter)
-            items = plan_step(step, rows, existing, seen, adapter, tmpl, req)
+            auto = auto_complete_allowed(step["operation"], req.get("tenant"))
+            items = plan_step(step, rows, existing, seen, adapter, tmpl, {**req, "_auto_complete": auto})
+            srep["auto_complete"] = auto
         except Exception as e:   # recorded in the sealed report; the public log only gets the step and "error"
             srep["result"] = f"error: {type(e).__name__}: {e}"[:500]; ok = False
             print(json.dumps({"step": step["id"], "result": "error"})); continue
@@ -189,7 +193,8 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     back = {}; it["readback_error"] = f"{type(e).__name__}: {e}"[:300]
                 got = back.get(it["key"])
                 absent = "not a valid ID value" in it.get("readback_error", "") or "readback_error" not in it
-                if got is None and absent and ops[step["operation"]].get("tier") == "draft_only" and it["action"] == "create":
+                if got is None and absent and ops[step["operation"]].get("tier") == "draft_only" \
+                        and not srep.get("auto_complete") and it["action"] == "create":
                     # a draft_only create opens a business process (Auto_Complete false): the record appears only once
                     # people finish its steps, so "not there yet" is the expected answer, not a failed write
                     it["awaiting_process"], it["workday_event"] = True, wid
