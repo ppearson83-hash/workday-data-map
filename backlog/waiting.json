@@ -10,12 +10,6 @@
   "link_label": "Repository secrets"
  },
  {
-  "title": "Add the other three companies' settings to the MIGRATE_SETTINGS variable",
-  "note": "The Workday to Business Central migration has loaded one company (ledger, suppliers, customers and open invoices). The other three wait on their per-company settings, which only you can add. The migration thread has the exact values to enter.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/variables/actions",
-  "link_label": "Repository variables"
- },
- {
   "title": "Set the write ledger's two Worker settings: the secret AUDIT_PSEUDONYM_KEY and the text setting AUDIT_READERS",
   "note": "The live tenant endpoint now keeps a ledger of every write (SEC-025). It needs a secret of 32 or more random bytes, which only you can create and paste, and AUDIT_READERS set to your Workday ID so you can read the ledger. Steps are in mcp/LIVE.md under 'Write ledger'."
  }
