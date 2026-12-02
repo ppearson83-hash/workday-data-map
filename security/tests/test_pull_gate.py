@@ -177,7 +177,9 @@ BAD_REQUESTS = [
     ('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45',
      '<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:wd="urn:w"><env:Body><wd:Get_Workers_Request/>'
      '<wd:Put_Location_Request/></env:Body></env:Envelope>'),
-    ('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', '<!DOCTYPE x [<!ENTITY e "y">]><wd:Get_Workers_Request xmlns:wd="urn:w"/>'),
+    ('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', '<!DOCTYPE x [<!ENTITY e "y">]><wd:Get_Workers_Request xmlns:wd="urn:w"/>'),    ('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45',
+     '<wd:Put_User-Based_Security_Group_Assignments_Request xmlns:wd="urn:com.workday/bsvc"/>'),
+    ('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', '<wd:Get_-_Request xmlns:wd="urn:w"/>'),
 ]
 
 
@@ -194,7 +196,10 @@ def test_requests_are_pinned_to_the_tenant_and_to_reads():
     g.read('op:Human_Resources.get_workers', ['worker.number_of_direct_reports'],
            lambda gg: [gg.request('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', soap)])
     in_read(g, lambda gg: gg.request('GET', f'https://{HOST}/ccx/api/wql/v1/{TENANT}/data?query=SELECT+gender+FROM+allWorkers'))
-    assert len(mock.requests) == 2
+    hyphen = ('<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:wd="urn:com.workday/bsvc">'
+              '<env:Body><wd:Get_User-Based_Security_Group_Assignments_Request/></env:Body></env:Envelope>')
+    in_read(g, lambda gg: gg.request('POST', f'https://{HOST}/ccx/service/{TENANT}/Human_Resources/v45', hyphen))
+    assert len(mock.requests) == 3
 
 
 def test_a_read_outside_the_plan_is_refused():
