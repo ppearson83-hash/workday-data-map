@@ -20,7 +20,8 @@ def fill(store):
         if not todo:
             return
         for m in todo:
-            capture.put(store, m["tool"], m["args"], env([{"workdayID": "w1", "validTo": "2026-12-20"}], total=3),
+            # a count call (limit 1) may say 3; a row read gives its whole row set, or a join would refuse it (JoinTruncated)
+            capture.put(store, m["tool"], m["args"], env([{"workdayID": "w1", "validTo": "2026-12-20"}], total=3 if m["args"].get("limit") == 1 else None),
                         captured_at="2026-12-01T00:00:00Z")
     raise AssertionError("plan did not converge")
 
