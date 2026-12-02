@@ -28,6 +28,13 @@ transport:
   frequency: "per pay period"
   file_name_pattern: "..."          # may use {date:YYYYMMDD}, {seq}
 mode: full | delta | full_with_changes
+context:                            # facts the layout can't show; inbound specs name their target here (INT-009)
+  target_operation: Absence_Management.Enter_Time_Off   # one of knowledge/inbound_operations.yaml
+control:                            # inbound only, required: the supplier's own count and total for each file
+  sidecar: "{file}.ctl"             # where they arrive
+  count_key: records                # key holding the row count
+  total_key: total_hours            # key holding the control total
+  total_of: hours                   # detail field the control total sums
 population:
   description: "who is included"
   rules: ["active employees in the pension scheme", "..."]

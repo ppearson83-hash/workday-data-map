@@ -278,3 +278,11 @@ test('MAP-005: coverage tab lists unmapped operations by segment, counts sum to 
   await expect(page.locator('#opworkops')).toContainText('moments_get_journey_categories');
   await expect(page.locator('#opworkops')).toContainText('Weak name match to confirm');
 });
+
+test('MAP-018: SQL example joins an assessment check to its tables and security domains', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlex').selectOption({ label: 'Assessment check to its tables and security domains (ORG-01)' });
+  await expect(page.locator('#sqlout tbody tr').first()).toBeVisible();
+  await expect(page.locator('#sqlout')).toContainText('supervisory_organization');
+  await expect(page.locator('#sqlout')).toContainText('ORG-01');
+});

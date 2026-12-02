@@ -1,0 +1,92 @@
+{
+  "operation": "Absence_Management.Enter_Time_Off",
+  "version": "v45.0",
+  "map_version": "map-adbabb0092",
+  "rows_in": 9,
+  "rows_loaded": 7,
+  "rows_rejected": 2,
+  "requests": 4,
+  "entries": 7,
+  "control_total": {
+    "field": "hours",
+    "file": "54.5",
+    "loaded": "47",
+    "rejected": "7.5",
+    "requests": "47"
+  },
+  "checks": [
+    {
+      "check": "supplier file header and layout match the spec",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    },
+    {
+      "check": "supplier record count = rows in the file",
+      "expected": 9,
+      "actual": 9,
+      "ok": true
+    },
+    {
+      "check": "supplier control total = total hours in the file",
+      "expected": "54.5",
+      "actual": "54.5",
+      "ok": true
+    },
+    {
+      "check": "every hours value is a number, so the totals cover every row",
+      "expected": [],
+      "actual": [],
+      "ok": true
+    },
+    {
+      "check": "at least one request to load",
+      "expected": "> 0",
+      "actual": 4,
+      "ok": true
+    },
+    {
+      "check": "rows in = rows loaded + rows rejected",
+      "expected": 9,
+      "actual": 9,
+      "ok": true
+    },
+    {
+      "check": "rows loaded = entries in the requests",
+      "expected": 7,
+      "actual": 7,
+      "ok": true
+    },
+    {
+      "check": "total of loaded rows = total Requested in the requests",
+      "expected": "47",
+      "actual": "47",
+      "ok": true
+    },
+    {
+      "check": "loaded total + rejected total = file total",
+      "expected": "54.5",
+      "actual": "54.5",
+      "ok": true
+    },
+    {
+      "check": "every request validates against Absence_Management_v45.0_Enter_Time_Off.xsd",
+      "expected": 0,
+      "actual": 0,
+      "ok": true
+    }
+  ],
+  "rejected": [
+    {
+      "row": 5,
+      "reason": "absence_code: code 'STUDY' has no Workday Time_Off_Type_ID in the value map"
+    },
+    {
+      "row": 7,
+      "reason": "absence_code: code 'STUDY' has no Workday Time_Off_Type_ID in the value map"
+    }
+  ],
+  "schema_errors": [],
+  "ready_for_human_step": true,
+  "submitted": false
+}

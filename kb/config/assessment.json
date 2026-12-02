@@ -1,0 +1,19 @@
+{
+ "kb": {
+  "id": "assessment",
+  "name": "Assessment check catalogue",
+  "scope": "assessment",
+  "owner_thread": "Build assessment engine and coverage scorecard",
+  "location": "kb/library/assessment/"
+ },
+ "exclude": [],
+ "files": {
+  "README.md": {
+   "description": "What the check catalogue is, its key columns, and how map_support is computed."
+  },
+  "checks.csv": {
+   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, and their read sources keyed to API operations or typed data sources.",
+   "primary_key": ["check_id"]
+  }
+ }
+}
