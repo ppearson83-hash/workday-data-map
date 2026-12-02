@@ -1357,7 +1357,7 @@ Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19
 
 ### SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status picked
 
 **Problem.** The live explorer loads code from cdn.jsdelivr.net and a DuckDB extension from extensions.duckdb.org, and vercel.json sets cache headers only. A changed third-party script would run on our origin today and, later, next to HR data.
 
@@ -2558,7 +2558,7 @@ Personas: cfo, ceo. From wishes: CFO-05, CFO-15, CFO-17, CEO-19. Depends on: FIN
 
 ### FIN-025 Write down the events that end free hosting, each with the paid plan it forces
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** 'Hosting stays on the free Vercel plan' is recorded as a decision with no end condition. That plan's terms forbid commercial use and its daily deployment limit has already held back our own merges, and the same deployment now serves a signed-in read and write tenant server, which turns a public catalogue site into a service. 'Free to run' should be a claim about the customer's bill, not a constraint on ours. Today only the owner signs in and the tenant is a demo tenant, so this is a rule to write before the first outsider, not an incident.
 
