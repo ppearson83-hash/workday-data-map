@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-331 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+334 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1718,7 +1718,7 @@ P1 · value 4 · effort S · build · status proposed
 - [ ] One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed
 - [ ] The purge also covers the old verbatim versions of data/columns.*, mcp/data/map.json.gz and the kb/snapshot column files (about 12 commits), once MAP-032 and MAP-033 have landed; the owner approves the exact list on the decision card before the force-push
 
-Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035, SEC-044. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
+Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035, SEC-044, TB-012, INT-035, TH-034. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
 
 ### SEC-037 Make the credential scan's 'fake' marker match by prefix only
 
@@ -1807,7 +1807,7 @@ Personas: ciso, chro, employee. From wishes: CISO-02, EMP-09. Depends on: SEC-00
 
 ### SEC-044 Carry out the owner's four rights decisions and close the pending rows in the rights register
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.
 
@@ -1822,6 +1822,7 @@ P1 · value 4 · effort M · build · status picked
 - [ ] Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE
 - [ ] The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so
 - [ ] check_rights.py passes and fails if a pending row returns
+- [ ] Split by Security: schema files in tenant build (TB-012), the engine (INT-035) and tenant values in health packs (TH-034) land in their own modules; kb/samples moves to the private store; api_fields lists count as our own field lists
 
 Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md
 
@@ -4230,6 +4231,23 @@ P1 · value 4 · effort S · safeguard · status proposed
 
 Personas: employee, chro, payroll, ciso. From wishes: EMP-28, HC-D-020, HC-D-032, HC-D-015, HC-D-027. Depends on: TH-016, TH-017, ASM-019. Evidence: backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5)
 
+### TH-034 Move tenant ids and names out of the health check packs
+
+P1 · value 4 · effort S · build · status picked
+
+**Problem.** health/packs/finance_controls.json, integration.json, area_integrations.json and index.mjs hold demo tenant ids and names. The owner decided tenant-derived content stays private.
+
+**Outcome.** The packs hold only our own check definitions. Tenant ids and names come from a private config or a Worker secret at run time.
+
+**Acceptance criteria**
+
+- [ ] No tenant id or tenant name remains in health/packs or index.mjs
+- [ ] Checks read tenant values from a private config or a Worker secret, and the health tests pass with invented values
+- [ ] Security reviews the change and closes the matching rights register row
+- [ ] The removed files are added to the SEC-036 history purge list
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044
+
 ### TH-006 Ship the finance close and controls pack
 
 P1 · value 4 · effort M · build · status done
@@ -4762,6 +4780,23 @@ P1 · value 4 · effort S · build · status proposed
 
 Personas: cio, cfo. From wishes: . Depends on: INT-029, INT-024. Evidence: 
 
+### INT-035 Validate inbound time-off messages without the copied Workday schema file
+
+P1 · value 4 · effort S · build · status picked
+
+**Problem.** engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.
+
+**Outcome.** Inbound validation uses our own field list (api_fields) or a copy fetched at run time, and the engine CI job passes without the file in the repo.
+
+**Acceptance criteria**
+
+- [ ] The copied schema file is removed from the repository
+- [ ] Inbound validation uses api_fields or a fetched copy, and the engine CI job passes without the file
+- [ ] Security reviews the change and closes the matching rights register row
+- [ ] The removed files are added to the SEC-036 history purge list
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044
+
 ### INT-004 Support header and trailer records in the XSLT compiler
 
 P1 · value 4 · effort M · build · status done
@@ -5264,6 +5299,23 @@ P1 · value 4 · effort S · build · status in_progress
 - [ ] Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbuild/tb/runner.py Ledger
+
+### TB-012 Stop keeping copied Workday schema files in the repo for tenant build
+
+P1 · value 4 · effort S · build · status picked
+
+**Problem.** tenantbuild/schemas/*.xsd are copied slices of Workday's API schemas. The owner decided copies stay private and the repo holds links and our own field lists.
+
+**Outcome.** Tenant build gets the schema slice at run time from Workday's public API directory inside the Actions job, or builds requests from our own field lists, and the copied files are out of the repo.
+
+**Acceptance criteria**
+
+- [ ] tenantbuild/schemas/*.xsd are removed from the repository
+- [ ] tb/xsd.py fetches the slice at run time from the public API directory or builds from api_fields, and tenant build tests pass without the files
+- [ ] Security reviews the change and closes the matching rights register row
+- [ ] The removed files are added to the SEC-036 history purge list
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044
 
 ### TB-008 Turn human_only steps into EIB files and guided checklists
 

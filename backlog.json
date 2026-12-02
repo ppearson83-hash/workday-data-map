@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 331,
+  "items": 334,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4972,6 +4972,34 @@
    "recommended": false
   },
   {
+   "id": "INT-035",
+   "title": "Validate inbound time-off messages without the copied Workday schema file",
+   "type": "build",
+   "problem": "engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.",
+   "outcome": "Inbound validation uses our own field list (api_fields) or a copy fetched at run time, and the engine CI job passes without the file in the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The copied schema file is removed from the repository",
+    "Inbound validation uses api_fields or a fetched copy, and the engine CI job passes without the file",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-029",
    "title": "Fail CI when a new module folder, workflow or AI model is missing from the architecture view",
    "type": "build",
@@ -5190,7 +5218,10 @@
     "MAP-032",
     "MAP-033",
     "SEC-035",
-    "SEC-044"
+    "SEC-044",
+    "TB-012",
+    "INT-035",
+    "TH-034"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed",
@@ -5272,6 +5303,34 @@
    ],
    "evidence": "tenantbuild/tb/runner.py Ledger",
    "status": "in_progress",
+   "area": "tenant-build",
+   "recommended": false
+  },
+  {
+   "id": "TB-012",
+   "title": "Stop keeping copied Workday schema files in the repo for tenant build",
+   "type": "build",
+   "problem": "tenantbuild/schemas/*.xsd are copied slices of Workday's API schemas. The owner decided copies stay private and the repo holds links and our own field lists.",
+   "outcome": "Tenant build gets the schema slice at run time from Workday's public API directory inside the Actions job, or builds requests from our own field lists, and the copied files are out of the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tenantbuild/schemas/*.xsd are removed from the repository",
+    "tb/xsd.py fetches the slice at run time from the public API directory or builds from api_fields, and tenant build tests pass without the files",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked",
    "area": "tenant-build",
    "recommended": false
   },
@@ -5417,6 +5476,34 @@
    ],
    "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5)",
    "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-034",
+   "title": "Move tenant ids and names out of the health check packs",
+   "type": "build",
+   "problem": "health/packs/finance_controls.json, integration.json, area_integrations.json and index.mjs hold demo tenant ids and names. The owner decided tenant-derived content stays private.",
+   "outcome": "The packs hold only our own check definitions. Tenant ids and names come from a private config or a Worker secret at run time.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No tenant id or tenant name remains in health/packs or index.mjs",
+    "Checks read tenant values from a private config or a Worker secret, and the health tests pass with invented values",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
@@ -6996,14 +7083,15 @@
     "Published samples are invented data only; tenant-derived files and samples are private and out of the repository",
     "Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE",
     "The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so",
-    "check_rights.py passes and fails if a pending row returns"
+    "check_rights.py passes and fails if a pending row returns",
+    "Split by Security: schema files in tenant build (TB-012), the engine (INT-035) and tenant values in health packs (TH-034) land in their own modules; kb/samples moves to the private store; api_fields lists count as our own field lists"
    ],
    "depends_on": [
     "SEC-019",
     "MAP-032"
    ],
    "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
