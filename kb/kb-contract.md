@@ -1,4 +1,4 @@
-# Knowledge base contract (v1.0)
+# Knowledge base contract (v1.1)
 
 One set of rules that every Workday knowledge base in this project follows (HR, PSA, Finance, and any later one), so that an agent, the explorer or the map MCP server can follow a chain from data to business process to API to security across all of them with no per-KB special cases.
 
@@ -8,7 +8,7 @@ The contract has five parts:
 2. **Manifest**: every KB folder has a generated `kb_manifest.json` that lists each file, its row count, hash, primary key, provenance column and which columns carry which keys. Shape: [`schema/kb_manifest.schema.json`](schema/kb_manifest.schema.json).
 3. **Alias table**: [`bp_aliases.csv`](bp_aliases.csv) maps every BP name or id the KBs used to one canonical `bp_id`, and [`bp_registry.csv`](bp_registry.csv) is the canonical BP list.
 4. **Validator**: `python3 -m kb.validate <kb folder>` checks a KB against all of the above and writes a conformance report.
-5. **Source and confidence**: every published row says where it came from and how sure the map is; chain rows grade their evidence per hop (section 5). Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md). All three conform (0 errors), and CI fails on any error.
+5. **Source and confidence**: every published row says where it came from and how sure the map is; chain rows grade their evidence per hop (section 5). Current reports: [`reports/hr.md`](reports/hr.md), [`reports/psa.md`](reports/psa.md), [`reports/finance.md`](reports/finance.md), and for the two libraries in section 6, [`reports/assessment.md`](reports/assessment.md) and [`reports/integration.md`](reports/integration.md). All five conform (0 errors), and CI fails on any error.
 
 The executable form of the key rules is [`keys.py`](keys.py). If this file and `keys.py` disagree, `keys.py` is what the validator enforces; fix whichever is wrong in the same commit.
 
@@ -73,9 +73,32 @@ An operation that is not in `data/apis.parquet` (a newer REST endpoint, a rename
 
 The exact Workday security group name (`HR Partner`, `Project Manager`). Same format rule as `domain_id`. There is no reference list yet, so the validator checks format only.
 
+### column_ref (contract 1.1)
+
+**Format:** `<table_id>.<column>`, both as the catalog spells them. Regex `[a-z0-9][a-z0-9_]*\.[a-z0-9][a-z0-9_]*`.
+
+**Resolves to:** `data/columns.parquet` (`table_name`, `column_name`). An unresolved column_ref is an error.
+
+| Library | File, row | column_ref |
+|---|---|---|
+| Assessment | `kb/library/assessment/checks.csv`, ORG-01 | `supervisory_organization.supervisory_manager` |
+| Integration | `kb/library/integration/concepts.csv`, `person.legal_first_name` rank 1 | `worker.legal_name_first_name` |
+
+### source_ref (contract 1.1)
+
+A read source that is not an API operation, typed by what it is:
+
+| Form | Meaning |
+|---|---|
+| `wql:<alias>` | A WQL data source by its alias (`wql:allActiveEmployees`), or `wql:any` when any worker data source will do |
+| `report:<name>` | A Workday report, snake_case (`report:period_close`) |
+| `external:<name>` | Something outside Workday (`external:release_notes`) |
+
+Regex `wql:[A-Za-z][A-Za-z0-9_]*|report:[a-z][a-z0-9_]*|external:[a-z][a-z0-9_]*`. There is no reference list for data sources or reports yet, so the validator checks format only. An API operation is never a source_ref: it is an `op_id`, and an operation the API catalog does not list goes in a non-key column (`candidate_ops`) until it does.
+
 ### Typed references
 
-Columns that mix kinds (graph node ids, edge ends) use `<kind>:<canonical id>`, with kind one of `table`, `bp`, `op`, `domain`, `group`, `bo` (business object name), `area`. The part after the colon follows the rule for that kind, so `bp:create_job_requisition` is valid and `bp:Create Job Requisition` is not. Typed references are allowed only in columns the manifest declares as `typed_ref`. An unresolved typed reference has the severity of its kind: `domain:` and `group:` are warnings, `table:`, `bp:` and `op:` errors.
+Columns that mix kinds (graph node ids, edge ends) use `<kind>:<canonical id>`, with kind one of `table`, `bp`, `op`, `domain`, `group`, `column` (1.1), `bo` (business object name), `area`. The part after the colon follows the rule for that kind, so `bp:create_job_requisition` is valid and `bp:Create Job Requisition` is not. Typed references are allowed only in columns the manifest declares as `typed_ref`. An unresolved typed reference has the severity of its kind: `domain:` and `group:` are warnings, `table:`, `bp:` and `op:` errors.
 
 ### Multi-valued cells
 
@@ -117,6 +140,9 @@ Key columns are found by name. These column names are recognised automatically (
 | op_id | `op_id`; multi: `web_service_ops` |
 | domain_id | `domain`, `domain_id`, `security_domain`; multi: `security_domains`, `table_domains`, `column_domains`, `typical_domains` |
 | group_id | `group_name`, `security_group`, `typical_security_group`; multi: the `*_groups` columns, `bp_initiators`, `bp_approvers` |
+| column_ref (1.1) | `column_ref`; multi: `column_refs` |
+| source_ref (1.1) | `data_source`; multi: `data_sources` |
+| op_id, multi (1.1) | `op_ids` |
 | typed_ref | `src`, `dst`, `bo_id` |
 
 For a new KB, prefer these column names (`table_id`, `bp_id`, `op_id`, `domain_id`, `group_name`) so no override is needed.
@@ -209,6 +235,22 @@ The explorer pipeline (`pipeline/processes.py`), the MCP bundle (`mcp/build_bund
 - `data/manifest.json` (`knowledge_bases.<kb>.sha256`) and the MCP bundle (`meta.kb_snapshots`) record the same snapshot hashes.
 
 To take a newer version of a KB: `python3 -m kb.refresh` (or `--check` to see the diff only), then `pipeline/run.sh`, `python3 -m kb.validate --all --report-dir kb/reports`, and commit everything in one pull request.
+
+## 6. Libraries under the contract (MAP-018, contract 1.1)
+
+Two files that are not Workday knowledge bases follow the same rules, so they join to the map with the same keys:
+
+| Library | Folder | Master | Report |
+|---|---|---|---|
+| Assessment check catalogue (62 checks) | `kb/library/assessment/` | `checks.csv` itself | [`reports/assessment.md`](reports/assessment.md) |
+| Integration concept library (127 concepts) | `kb/library/integration/` | `engine/knowledge/concepts.yaml`, flattened by `python3 -m kb.integration_concepts` | [`reports/integration.md`](reports/integration.md) |
+
+`python3 -m kb.validate --all` validates them after the three KBs and adds one section to each report (rules in [`libraries.py`](libraries.py)):
+
+- **Assessment:** per check, how many of its tables and columns resolve, which tables are stubs, how many op_ids resolve, and its other sources; a `map_support` computed from those, next to the hand-written `map_support_stated`, with every disagreement listed (as info, not an error: the two labels answer slightly different questions, and the list is for a person to review). `pipeline/checks.py` publishes the checks with the computed value as `data/assessment_checks.parquet` (`chk` in the explorer's SQL tab).
+- **Integration:** per concept, whether every Workday source column resolves; the count of fully resolved concepts equals the engine's own catalog check (`tests/test_kb_libraries.py`), and concepts with no source in the core catalog are listed with the engine's note.
+
+A manifest says `contract_version` 1.1 only when it declares a 1.1 kind; the HR, PSA and Finance manifests stay 1.0 and their reports are unchanged.
 
 ## Changing the contract
 

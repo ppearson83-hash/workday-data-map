@@ -107,8 +107,9 @@
        "due_at",
        "decided_at",
        "created_at",
-       "rule_id",
-       "rule_version"
+       "on_behalf_of_person_id",
+       "normal_assignee_person_id",
+       "fallback_reason"
       ]
      }
     ]
@@ -282,7 +283,13 @@
        "account_number",
        "routing",
        "currency",
-       "is_default"
+       "is_default",
+       "valid_from",
+       "valid_to",
+       "created_by",
+       "created_at",
+       "approved_by",
+       "approved_at"
       ]
      }
     ]
