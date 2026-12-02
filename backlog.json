@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 225,
+  "items": 226,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1832,7 +1832,7 @@
     "INT-001"
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3938,6 +3938,33 @@
     "INT-014"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-028",
+   "title": "Run the personal-data gate on every sample file before any model call, and export the engine's fictional names",
+   "type": "build",
+   "problem": "SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.",
+   "outcome": "The engine's ingest step calls gate() before any model call and stops on a finding, and engine/ie/testdata.py exports FICTIONAL_NAMES with its safe ranges stated in the docstring, as listed in security/pii/README.md.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A sample file with a planted national insurance number, bank account or real-looking name with a date of birth stops the ingest step before any model call, shown by a test",
+    "The engine examples pass the gate unchanged",
+    "engine/ie/testdata.py exports FICTIONAL_NAMES and its docstring states the safe ranges the gate relies on",
+    "The gate is called in one place that every ingest path goes through"
+   ],
+   "depends_on": [
+    "SEC-022"
+   ],
    "status": "proposed",
    "area": "integration",
    "recommended": false

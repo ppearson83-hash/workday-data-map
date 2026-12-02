@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-225 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+226 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1177,7 +1177,7 @@ Personas: ciso, caio, cio. From wishes: CISO-17, CAIO-21, CIO-21. Depends on: SE
 
 ### SEC-022 Let only synthetic or scrubbed sample files into the integration engine, and generate every example from a seed
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The engine's ingest stage takes a supplier sample file and has an AI agent read it, and suppliers routinely send last month's real file as the sample. The two worked examples are a UK pension contribution file with National Insurance numbers and pay, and SCIM user records, and the engine in draft PR #6 will be published with the repo.
 
@@ -3872,6 +3872,23 @@ P1 · value 4 · effort S · safeguard · status proposed
 - [ ] No apply run that includes a person-related entity is allowed until the scope has a named HR owner's sign-off
 
 Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, SEC-004, INT-014. Evidence: backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004
+
+### INT-028 Run the personal-data gate on every sample file before any model call, and export the engine's fictional names
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.
+
+**Outcome.** The engine's ingest step calls gate() before any model call and stops on a finding, and engine/ie/testdata.py exports FICTIONAL_NAMES with its safe ranges stated in the docstring, as listed in security/pii/README.md.
+
+**Acceptance criteria**
+
+- [ ] A sample file with a planted national insurance number, bank account or real-looking name with a date of birth stops the ingest step before any model call, shown by a test
+- [ ] The engine examples pass the gate unchanged
+- [ ] engine/ie/testdata.py exports FICTIONAL_NAMES and its docstring states the safe ranges the gate relies on
+- [ ] The gate is called in one place that every ingest path goes through
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence: 
 
 ### INT-004 Support header and trailer records in the XSLT compiler
 
