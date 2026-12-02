@@ -1,0 +1,3 @@
+bp_id,bp_name,subdomain,initiating_groups,bp_policy_domain,approving_groups,source,in_docs,in_tenant
+requisition_event,Requisition Event,procurement,Buyer,Process: Requisition,,workday_docs; tenant,True,True
+form_1099_adjustment,,,,,,tenant,False,True

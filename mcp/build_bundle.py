@@ -21,7 +21,7 @@ import duckdb, pandas as pd, json, gzip, hashlib, re, sys, os, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, 'data')
 sys.path.insert(0, ROOT)
-from kb import snapshot, keys  # noqa: E402  snapshot: the one module that knows where the knowledge bases live
+from kb import coverage, snapshot, keys  # noqa: E402  snapshot: the one module that knows where the knowledge bases live
 OUT = os.path.join(ROOT, 'mcp', 'data', 'map.json.gz')
 RANK = {'catalog': 0, 'public_api_directory': 1, 'workday_docs': 2, 'inferred': 3}
 
@@ -256,6 +256,20 @@ for r in fbp.itertuples():
                     groups_source='workday_docs' if split(s.initiating_groups, ' | ') and 'workday_docs' in grp_from else 'inferred',
                     fact_origin=sorted(set(bp_from) | set(grp_from)), in_workday_docs=in_docs(r.source) or s.in_docs == 'True',
                     confidence=None))
+# MAP-023: every role says known or not_known with a reason, so an empty list never reads as "nobody".
+FACT_STATUS = {kb: coverage.process_status(kb, snapshot.kb_dir(kb)) for kb in KB_FILES}
+_raw_ids = {('hr', canon_bp('hr', b['bp_id'] or b['bp_name'])): b['bp_id'] for b in json.load(open(snapshot.path('hr', 'data/business_processes_hr.json')))}
+_raw_ids.update({('psa', canon_bp('psa', r.bp_id)): r.bp_id for r in pbp.itertuples()})
+for b in bps:
+    st = FACT_STATUS[b['kb']].get(_raw_ids.get((b['kb'], b['bp_id']), b['bp_id']), {})
+    gs = {}
+    for role, key in (('initiate', 'initiators'), ('approve', 'approvers'), ('view', 'viewers')):
+        if b[key]:
+            gs[role] = dict(status='known', source=b['groups_source'] or 'inferred')
+        else:
+            reason = st.get(coverage.ROLE_FACT[role], {}).get('reason') or 'no_documentation_source'
+            gs[role] = dict(status='not_known', reason=reason)
+    b['group_status'] = gs
 for b in bps:
     b['id'] = f"{b['kb']}/{b['bp_id']}"
     b['kb_conformant'] = KB_OK[b['kb']]
@@ -414,7 +428,10 @@ B['meta'] = dict(map_version=f'map-{digest}', # Source export date, not today's 
                  kb_validator_errors=KB_ERRORS,
                  legacy_bp_ids=dict(sorted(LEGACY_BP.items())),
                  legacy_bp_ids_by_kb={k: dict(sorted(v.items())) for k, v in LEGACY_BP_KB.items()},
-                 finance_bps_not_in_docs_left_out=len(F_TENANT_ONLY),            # from kb/reports/<kb>.json; rows say kb_conformant  # same values as data/manifest.json knowledge_bases.*.sha256
+                 finance_bps_not_in_docs_left_out=len(F_TENANT_ONLY),
+                 not_known_reasons=[dict(reason=k, text=v) for k, v in coverage.REASONS.items()],  # MAP-023: reasons a business process role says not_known
+                 coverage={kb: {e['fact_type']: dict(with_value=e['rows'], out_of=e['of'], status=e['status'], **({'reason': e['reason']} if e['status'] == 'gap' else {}))
+                                for e in json.load(open(os.path.join(ROOT, 'kb', 'reports', f'{kb}.json'))).get('coverage', [])} for kb in KB_FILES},            # from kb/reports/<kb>.json; rows say kb_conformant  # same values as data/manifest.json knowledge_bases.*.sha256
                  sources=dict(catalog='Workday Data Cloud Core Workday Catalog export (data/*.parquet)',
                               public_api_directory='Workday web service operation catalogue (data/apis.parquet)',
                               workday_docs='Stated in Workday documentation per the HR, PSA and Finance knowledge bases',

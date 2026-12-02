@@ -462,131 +462,51 @@ finance,audit_log,actor_type,internal,Business data with no personal detail beyo
 finance,audit_log,before,bank,Row snapshots can hold bank account changes.,blueprint/finance/schema.sql
 finance,audit_log,after,bank,Row snapshots can hold bank account changes.,blueprint/finance/schema.sql
 finance,audit_log,at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-psa,worker,id,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,company_id,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,org_unit_id,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,manager_id,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,full_name,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,email,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,job_title,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,worker_type,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,location,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,weekly_capacity_hours,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,cost_rate,compensation,Pay or cost of a person.,blueprint/psa/schema.sql
-psa,worker,cost_currency,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,hire_date,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,end_date,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,active,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,bio,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,attributes,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,created_at,employment,Worker record.,blueprint/psa/schema.sql
-psa,worker,updated_at,employment,Worker record.,blueprint/psa/schema.sql
-psa,skill,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,skill,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,skill,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,skill,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,skill,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,skill,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,skill_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,proficiency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,source,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,default_bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,default_cost_rate,internal,"Role rate, not a person's pay.",blueprint/psa/schema.sql
-psa,project_role,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_role,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,owner_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool_member,pool_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool_member,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool_member,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_pool_member,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,billing_email,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,billing_address,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
-psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,close_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,probability,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,owner_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,opportunity,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,line_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,unit,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,unit_price,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,revenue_category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,service_item,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,rate_card_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,service_item_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,unit,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,rate_card_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,contract_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,bill_to_customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,opportunity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,total_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,effective_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,signed_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,po_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,salesperson_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,version,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,terms_text,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer_contract,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,entity_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,entity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,field,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,chunk_no,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,content,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,model,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,embedding,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,ai_embedding,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,project_transaction_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,contract_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,txn_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,quantity,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,unbillable_reason,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,invoice_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,billing_schedule_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,milestone_task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,installment_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,invoice_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_installment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,contract_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,schedule_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,frequency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,retention_pct,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billing_schedule,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_amendment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_amendment,contract_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_amendment,amendment_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -616,159 +536,40 @@ psa,contract_line,status,internal,Business data with no personal detail beyond w
 psa,contract_line,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,contract_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,code,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,contract_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,portfolio,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,manager_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,org_unit_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,billing_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,budget_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,budget_cost,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,budget_revenue,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,health,internal,"Project status (green/amber/red), not health data.",blueprint/psa/schema.sql
-psa,project,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,sort_order,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_phase,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,phase_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,sort_order,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,estimated_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,percent_complete,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,is_milestone,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,is_billable,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,closed_for_time,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,depends_on,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_task,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,resource_request_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,estimated_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,phase_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,version,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,measure,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,labor,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_budget_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,pool_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,cost_rate,internal,"Role rate on a request, not a person's pay.",blueprint/psa/schema.sql
-psa,resource_request,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,to_be_hired,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,requirements,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,required_skills,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,resource_request_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,booking_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,source,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,match_score,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,resource_assignment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_unavailability,id,employment,Worker availability.,blueprint/psa/schema.sql
-psa,worker_unavailability,worker_id,employment,Worker availability.,blueprint/psa/schema.sql
-psa,worker_unavailability,start_date,employment,Worker availability.,blueprint/psa/schema.sql
-psa,worker_unavailability,end_date,employment,Worker availability.,blueprint/psa/schema.sql
-psa,worker_unavailability,hours_per_day,employment,Worker availability.,blueprint/psa/schema.sql
-psa,worker_unavailability,reason,special_category,Free-text reason can reveal health.,blueprint/psa/schema.sql
-psa,worker_unavailability,created_at,employment,Worker availability.,blueprint/psa/schema.sql
-psa,worker_unavailability,updated_at,employment,Worker availability.,blueprint/psa/schema.sql
-psa,timesheet,id,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,worker_id,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,period_start,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,period_end,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,status,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,submitted_at,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,approved_by,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,approved_at,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,created_at,employment,Time.,blueprint/psa/schema.sql
-psa,timesheet,updated_at,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,id,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,timesheet_id,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,worker_id,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,project_id,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,task_id,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,project_role_id,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,work_date,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,hours,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,time_type,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,is_billable,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,status,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,comment,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,source,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,attributes,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,created_at,employment,Time.,blueprint/psa/schema.sql
-psa,time_entry,updated_at,employment,Time.,blueprint/psa/schema.sql
-psa,expense_report,id,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,worker_id,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,company_id,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,report_number,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,report_date,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,currency,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,total_amount,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,status,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,attributes,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,created_at,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,expense_report,updated_at,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,customer,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,billing_email,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,billing_address,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
+psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,contract_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,bill_to_customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,opportunity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,total_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,effective_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,signed_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,po_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,salesperson_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,version,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,terms_text,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer_contract,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,expense_line,id,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,expense_report_id,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,project_id,employment,Worker expenses.,blueprint/psa/schema.sql
@@ -784,57 +585,17 @@ psa,expense_line,memo,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,attributes,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,created_at,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,expense_line,updated_at,employment,Worker expenses.,blueprint/psa/schema.sql
-psa,project_transaction,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,source_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,source_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,txn_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,quantity,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,cost_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,is_billable,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,memo,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,contract_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,schedule_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,frequency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,retention_pct,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_schedule,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,billing_schedule_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,milestone_task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,installment_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,invoice_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billing_installment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,project_transaction_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,contract_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,worker_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,txn_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,quantity,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,unbillable_reason,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,invoice_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,billable_transaction,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,expense_report,id,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,employment_id,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,company_id,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,report_number,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,report_date,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,currency,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,total_amount,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,status,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,attributes,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,created_at,employment,Worker expenses.,blueprint/psa/schema.sql
+psa,expense_report,updated_at,employment,Worker expenses.,blueprint/psa/schema.sql
 psa,invoice,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,invoice,invoice_number,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,invoice,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -867,16 +628,179 @@ psa,invoice_line,tax_code,internal,Business data with no personal detail beyond 
 psa,invoice_line,revenue_category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,invoice_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,invoice_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,contract_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,method,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,total_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,revenue_schedule,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,entity_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,entity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,author_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,body,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,kind,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,note,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,close_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,probability,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,owner_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,opportunity,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,code,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,customer_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,contract_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,portfolio,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,manager_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,org_unit_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,billing_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,budget_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,budget_cost,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,budget_revenue,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,health,internal,"Project status (green/amber/red), not health data.",blueprint/psa/schema.sql
+psa,project,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,phase_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,version,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,measure,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,labor,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_budget_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,sort_order,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_phase,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,default_bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,default_cost_rate,internal,"Role rate, not a person's pay.",blueprint/psa/schema.sql
+psa,project_role,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_role,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,phase_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,description,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,sort_order,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,estimated_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,percent_complete,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,is_milestone,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,is_billable,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,closed_for_time,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,depends_on,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_task,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,source_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,source_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,txn_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,quantity,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,cost_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,is_billable,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,memo,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,rate_card_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,service_item_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,unit,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,rate_card_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,resource_assignment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,resource_request_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,booking_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,source,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,match_score,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_assignment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,owner_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool_member,pool_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool_member,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool_member,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_pool_member,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,pool_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,cost_rate,internal,"Role rate on a request, not a person's pay.",blueprint/psa/schema.sql
+psa,resource_request,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,to_be_hired,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,requirements,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,required_skills,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,revenue_schedule_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -887,31 +811,87 @@ psa,revenue_installment,status,internal,Business data with no personal detail be
 psa,revenue_installment,recognized_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,entity_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,entity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,author_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,body,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,kind,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,note,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,entity_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,entity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,field,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,chunk_no,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,content,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,model,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,embedding,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,ai_embedding,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,entity_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,entity_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,step,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,assignee_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,ai_recommendation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,decided_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,approval_task,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,contract_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,method,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,total_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,status,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,revenue_schedule,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,line_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,unit,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,unit_price,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,revenue_category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,service_item,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,skill,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,skill,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,skill,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,skill,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,skill,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,skill,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,resource_request_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,estimated_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,time_entry,id,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,timesheet_id,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,employment_id,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,project_id,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,task_id,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,project_role_id,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,work_date,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,hours,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,time_type,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,is_billable,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,status,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,comment,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,source,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,attributes,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,created_at,employment,Time.,blueprint/psa/schema.sql
+psa,time_entry,updated_at,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,id,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,employment_id,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,period_start,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,period_end,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,status,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,submitted_at,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,approved_by_person_id,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,approved_at,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,created_at,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet,updated_at,employment,Time.,blueprint/psa/schema.sql
+psa,worker_profile,employment_id,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_profile,weekly_capacity_hours,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_profile,cost_rate,compensation,An individual hourly cost reveals pay.,blueprint/psa/schema.sql
+psa,worker_profile,cost_currency,compensation,Goes with cost_rate.,blueprint/psa/schema.sql
+psa,worker_profile,location,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_profile,bio,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_profile,attributes,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_profile,created_at,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_profile,updated_at,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
+psa,worker_skill,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_skill,skill_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_skill,proficiency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_skill,source,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_skill,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_skill,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_unavailability,id,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_unavailability,employment_id,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_unavailability,start_date,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_unavailability,end_date,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_unavailability,hours_per_day,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_unavailability,reason,special_category,Free-text reason can reveal health.,blueprint/psa/schema.sql
+psa,worker_unavailability,created_at,employment,Worker availability.,blueprint/psa/schema.sql
+psa,worker_unavailability,updated_at,employment,Worker availability.,blueprint/psa/schema.sql

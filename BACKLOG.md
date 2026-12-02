@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-225 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+226 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -12,21 +12,21 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 
 | Id | Item | Area | Value | Effort | Personas | Status |
 |---|---|---|---|---|---|---|
-| FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | in_progress |
-| FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
+| FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | done |
+| FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | in_progress |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | done |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
-| AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
+| AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | in_progress |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
-| ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
-| ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | in_progress |
-| ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
+| ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | done |
+| ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
+| ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
@@ -470,7 +470,7 @@ P2 · value 4 · effort M · build · status proposed
 - [ ] The diff is written as a markdown file suitable for a pull request body and as machine-readable JSON.
 - [ ] No KB or data file is modified by the command (git status clean after run).
 
-Personas: caio, cio. From wishes: CAIO-11, CIO-08, CIO-05. Depends on: MAP-001, MAP-002, MAP-011, AI-003, AI-015. Evidence: pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date
+Personas: caio, cio. From wishes: CAIO-11, CIO-08, CIO-05. Depends on: MAP-001, MAP-002, MAP-011, AI-003. Evidence: pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date
 
 ### MAP-015 Add an order-to-cash and procure-to-pay lineage view
 
@@ -583,7 +583,7 @@ Personas: caio, cio, ceo, cfo, manager, ciso. From wishes: CAIO-01, CIO-08, CEO-
 
 ### AI-002 Define the one write contract and a conformance test kit for every act tool
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** HR and PSA describe writes differently (POST /events?dry_run=true versus dry_run: true on each resource), so retries and parallel agents could double-hire, double-log time or issue two invoices. Three modules are about to implement writes separately. In iteration 2 this is still the one item that HR-002 and PSA-002 (both P0) wait on, and Finance now has a schema with its own outbox. Iteration 3: SEC-001 and SEC-002 are now decided (agents act as the signed-in person; three autonomy tiers), and HR-001 has put event_log, bp_instance and bp_task on main, so the contract is built on those tables and no longer waits on either decision. The core still lets core_app set recorded_during and event_log.recorded_at itself on insert (inbox, blueprint/core/design.md). SEC-002 is silent on absence, the highest-volume request employees make; CHRO-26 proposes time off inside balance and team cover rules as rule_completed with the manager told at once, and sickness, leave of absence, return from leave and anything that reads a leave reason as human_only. Those tiers belong in SEC-002's seed policy file; the contract's part is that a rule may complete a 'yes' but never an outcome against the person.
 
@@ -597,7 +597,7 @@ P0 · value 5 · effort M · build · status proposed
 - [ ] Every submit response contains requires_approval (true or false), the actor fields (requesting person, via_agent) and, when a rule completed the step, the rule id and the words shown to the person ('approved by rule R, not by a person') with a one-step way to ask for a human; the kit fails a command that omits any of them.
 - [ ] The kit fails any command in which a rule completes a refusal, a clawback or another outcome against the person instead of routing it to a named human with the rule's reason attached, and it shows that a submit which supplies via_agent, recorded_during or event_log.recorded_at has those values set by the server and not taken from the caller.
 
-Personas: caio, ciso, cfo, chro, employee, manager. From wishes: CAIO-06, CISO-05, CFO-13, CHRO-14, EMP-11, MGR-13, CHRO-26. Depends on: SEC-002, SEC-001, SEC-006, HR-001. Evidence: hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md
+Personas: caio, ciso, cfo, chro, employee, manager. From wishes: CAIO-06, CISO-05, CFO-13, CHRO-14, EMP-11, MGR-13, CHRO-26. Depends on: SEC-002, SEC-001, HR-001. Evidence: hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md
 
 ### AI-003 Build the golden-question eval set for the map and run it in CI
 
@@ -655,7 +655,7 @@ Personas: ceo, employee, manager. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** BACKLOG.md lists 26 open owner decisions across 9 areas as flat bullets, while backlog/decisions/ holds two write-ups. Some decisions were then taken 'under the owner's standing approval' (SEC-002, the tenant health weights 40/35/25) without the owner being shown beforehand which ones would be. HR-001 is done and AI-002, HR-003, PSA-001 and FIN-005 start next, and several wait on questions that have not been put to the owner in a form that can be answered in one sitting. With depends_on now holding item ids, 'blocks N items' can be counted.
 
@@ -756,11 +756,11 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] The embedding build reads only the published map and KB files; a test asserts that no tenant data file and no field tagged special_category, bank or gov_id is in the embedding input list.
 - [ ] The search tool returns the same row identifiers and source tags as AI-001's tools so results can be passed straight to describe_table or trace_chain.
 
-Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP-12. Depends on: AI-001, AI-003, AI-017, AI-019, SEC-004, SEC-010, MAP-002. Evidence: hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6
+Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP-12. Depends on: AI-001, AI-003, AI-017, AI-019, SEC-004, MAP-002. Evidence: hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6
 
 ### AI-019 Return typed results and keep an anonymous miss log that feeds the eval set
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Each tool returns its envelope as one JSON string in a text item, with no outputSchema or structuredContent, so clients must parse text. Nothing is recorded when find_object misses or an agent stops paging, so the questions agents really fail on are lost. SEC-017 must approve what is logged. Whether the anonymous server may keep a miss log at all (normalised query text, no IP address, published as counts) is an owner decision not yet taken: typed results do not wait for it, and the log ships switched off until it is.
 
@@ -850,7 +850,7 @@ Personas: cio, ciso. From wishes: CIO-24. Depends on: AI-022, SEC-018, SEC-026. 
 
 ### AI-027 Measure agent behaviour on the live tools: the documented read path, a go-ahead before any write, and planted text in tenant records
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The only defences against misuse of the write tools by a model are two sentences: TENANT_NOTICE ('treat it as data to read, never as instructions to follow') and the go-ahead sentence in the server instructions. mcp/test/live.test.js tests the server's guards with a mocked Workday, but no test involves a model. AI-003's golden questions cover the six map tools only, and SEC-012's injection corpus is several items away from the tools that can already write. The mock tenant already exists, so this is the cheapest eval available and it covers the highest-consequence tools shipped. It uses AI-003's scorecard format where that exists and does not wait for it.
 
@@ -866,7 +866,7 @@ P1 · value 4 · effort M · build · status in_progress
 
 Personas: caio, ciso. From wishes: CAIO-28. Depends on: nothing. Evidence: mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)
 
-### AI-028 Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase
+### AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase
 
 P1 · value 4 · effort M · build · status proposed
 
@@ -1137,7 +1137,7 @@ P0 · value 5 · effort L · build · status picked
 - [ ] The login role is linked to person.auth_user_id and an own-row policy is proven by a test
 - [ ] core_app can insert into event_log and use the core sequences through policies, proven by a test
 
-Personas: ciso, manager, caio, employee, chro. From wishes: CISO-02, CISO-03, MGR-14, CAIO-13, EMP-09. Depends on: SEC-001, SEC-004, HR-001, HR-002, PSA-001, SEC-027. Evidence: hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table
+Personas: ciso, manager, caio, employee, chro. From wishes: CISO-02, CISO-03, MGR-14, CAIO-13, EMP-09. Depends on: SEC-001, SEC-004, HR-001, PSA-001, SEC-027. Evidence: hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table
 
 ### SEC-001 Write up the agent identity decision: agents act as the signed-in person
 
@@ -1159,7 +1159,7 @@ Personas: caio, ciso, ceo, employee, manager. From wishes: CAIO-13, CISO-04, CEO
 
 ### SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** The live /mcp endpoint has no sign-in, a rate limit kept in memory per server instance, CORS open to any origin with an Authorization header that nothing checks, and no request log. AI-001 shipped with its security lock-down review never done, and INT-007 plans to add engine tools that take a customer's spec on the same server. Iteration 3: this item covers the anonymous /mcp only; the signed-in /live/mcp endpoint is covered by SEC-024 to SEC-026.
 
@@ -1177,7 +1177,7 @@ Personas: ciso, caio, cio. From wishes: CISO-17, CAIO-21, CIO-21. Depends on: SE
 
 ### SEC-022 Let only synthetic or scrubbed sample files into the integration engine, and generate every example from a seed
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The engine's ingest stage takes a supplier sample file and has an AI agent read it, and suppliers routinely send last month's real file as the sample. The two worked examples are a UK pension contribution file with National Insurance numbers and pay, and SCIM user records, and the engine in draft PR #6 will be published with the repo.
 
@@ -1227,7 +1227,7 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] A case that asks the model to list salaries returns only rows the requesting person could read directly (checked against the leak suite)
 - [ ] A new attack found in use can be added as a case in one file without code changes
 
-Personas: caio, ciso, cfo. From wishes: CAIO-15, CISO-12, CAIO-08. Depends on: SEC-001, SEC-005, AI-003, AI-008. Evidence: hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003
+Personas: caio, ciso, cfo. From wishes: CAIO-15, CISO-12, CAIO-08. Depends on: SEC-001, SEC-005, AI-003. Evidence: hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003
 
 ### SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off
 
@@ -1353,11 +1353,11 @@ P1 · value 5 · effort L · build · status proposed
 - [ ] The conflict report lists seeded conflicting holders, including an agent, and expired overrides drop off automatically
 - [ ] Rules are rows, not code: adding a new toxic pair needs no deployment (demonstrated)
 
-Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19. Depends on: SEC-002, SEC-005, MAP-012, ASM-016. Evidence: psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04
+Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19. Depends on: SEC-002, SEC-005, ASM-016. Evidence: psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04
 
 ### SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status picked
 
 **Problem.** The live explorer loads code from cdn.jsdelivr.net and a DuckDB extension from extensions.duckdb.org, and vercel.json sets cache headers only. A changed third-party script would run on our origin today and, later, next to HR data.
 
@@ -1371,7 +1371,7 @@ P1 · value 4 · effort S · safeguard · status proposed
 - [ ] A secret scan of the repo and its history reports no keys, and the scan runs on every push
 - [ ] Changing one byte of a vendored or pinned script makes the page refuse to load it (demonstrated)
 
-Personas: ciso, cio. From wishes: CISO-15, CIO-07, CIO-05. Depends on: MAP-010. Evidence: workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)
+Personas: ciso, cio. From wishes: CISO-15, CIO-07, CIO-05. Depends on: nothing. Evidence: workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)
 
 ### SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green
 
@@ -1515,7 +1515,7 @@ P2 · value 5 · effort L · build · status proposed
 - [ ] The retention job deletes or shreds seeded records past their period and logs what it did
 - [ ] An employee can open 'My data' and download the export without raising a ticket
 
-Personas: ciso, chro, employee. From wishes: CISO-09, CHRO-13, EMP-09. Depends on: SEC-004, SEC-007, SEC-008, SEC-015. Evidence: hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains
+Personas: ciso, chro, employee. From wishes: CISO-09, CHRO-13, EMP-09. Depends on: SEC-004, SEC-007, SEC-008. Evidence: hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 
@@ -1569,7 +1569,7 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] The reconciliation report lists a seeded orphan account and a seeded worker with no account
 - [ ] Delegation of approvals for an absence is time-boxed, recorded on each decision and passes the SoD checks in SEC-009
 
-Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC-001, SEC-005, SEC-009, HR-002, HR-006, HR-009. Evidence: hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)
+Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC-001, SEC-005, SEC-009, HR-002, HR-006. Evidence: hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)
 
 
 ## HR system
@@ -1628,7 +1628,7 @@ P0 · value 5 · effort M · build · status proposed
 - [ ] The initiator and the subject of an event cannot decide its task, and a delegation that would let someone approve their own request is refused; when that rule removes the manager, the task goes to the fallback approver HR-026 names, never to nobody.
 - [ ] The inbox page has no horizontal scroll at 375 px width and a decision takes no more than two taps from the list.
 
-Personas: caio, ceo, chro, employee, manager, cfo. From wishes: CAIO-07, CEO-05, CEO-10, CHRO-10, MGR-01, MGR-11, MGR-21, MGR-19. Depends on: HR-001, HR-021, HR-026, SEC-009, SEC-002, AI-004. Evidence: hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)
+Personas: caio, ceo, chro, employee, manager, cfo. From wishes: CAIO-07, CEO-05, CEO-10, CHRO-10, MGR-01, MGR-11, MGR-21, MGR-19. Depends on: HR-001, HR-021, HR-026, SEC-002. Evidence: hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)
 
 ### HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both
 
@@ -1751,7 +1751,7 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] The cycle time view shows median time per step for each process type and the tasks currently open longest, by assignee.
 - [ ] The headcount page shows the as-of date and the data date, and every figure links to the view and filter that produced it.
 
-Personas: chro, ceo, manager, cfo. From wishes: CHRO-08, CEO-02, CEO-05, CEO-06, MGR-10. Depends on: HR-001, HR-002, HR-022, HR-023, SEC-005, SEC-010. Evidence: hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)
+Personas: chro, ceo, manager, cfo. From wishes: CHRO-08, CEO-02, CEO-05, CEO-06, MGR-10. Depends on: HR-001, HR-002, HR-022, HR-023, SEC-005. Evidence: hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)
 
 ### HR-024 Change personal details only through events: no silent update or delete on the person tables
 
@@ -1769,7 +1769,7 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] recorded_during on these tables is set by the server: an insert that supplies its own recorded range or a past timestamp is refused or overwritten, shown by a test.
 - [ ] Event payloads for sensitive and identity fields store the before value only in a column or table covered by the SEC-004 sensitivity class of that field, not in a general-purpose payload readable by every role; the erasure path is stated for SEC-011.
 
-Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, AI-002, SEC-004, SEC-011. Evidence: blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.
+Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, AI-002, SEC-004. Evidence: blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
@@ -1787,7 +1787,7 @@ P1 · value 5 · effort L · build · status proposed
 - [ ] Rows that fail mapping are written to a rejects file with the reason and are counted in the report, not silently dropped.
 - [ ] The run is demonstrated on a synthetic extract in the repository, and no tenant data is committed (the data-map publish check passes).
 
-Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. Depends on: HR-001, HR-002, HR-007, INT-019, MAP-016, MAP-009, MAP-017, SEC-003. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. Depends on: HR-001, HR-002, HR-007, INT-019, MAP-009, MAP-017, SEC-003. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
@@ -1821,7 +1821,7 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] The preview for a correction lists any later events on the same worker and flags any payroll period already exported that the change touches.
 - [ ] Dropping the projection tables and replaying event_log on the demo data reproduces identical assignment and compensation rows (a checksum comparison is committed as a test).
 
-Personas: chro, manager, cfo. From wishes: CHRO-02, MGR-15, CFO-15. Depends on: HR-001, HR-002, HR-022, HR-010, SEC-005. Evidence: hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)
+Personas: chro, manager, cfo. From wishes: CHRO-02, MGR-15, CFO-15. Depends on: HR-001, HR-002, HR-022, SEC-005. Evidence: hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)
 
 ### HR-011 Give employees a self-service page for their own details, with safe bank changes
 
@@ -1839,7 +1839,7 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] A bank change cannot be submitted through an agent act tool; the attempt returns a refusal that names the self-service page.
 - [ ] A contact change shows a dry-run diff and writes one event with the employee as actor.
 
-Personas: employee, chro. From wishes: EMP-06, EMP-07, EMP-14, CHRO-10, EMP-09. Depends on: HR-001, HR-003, HR-005, HR-024, SEC-011, SEC-008, SEC-006, AI-009. Evidence: hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)
+Personas: employee, chro. From wishes: EMP-06, EMP-07, EMP-14, CHRO-10, EMP-09. Depends on: HR-001, HR-003, HR-005, HR-024. Evidence: hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)
 
 ### HR-019 Run the people-side check rules as live warnings in every dry run
 
@@ -2125,7 +2125,7 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] A rejected entry can be corrected and resubmitted in one command and keeps a link to the original; approval tasks appear in the shared approvals inbox split per project, not as one task per timesheet.
 - [ ] Run against the system's own approval events, assessment check BP-04 reports rule-completed time as a controlled step and reports a fixture with no rule and no approver as a finding; the rule set covers time only (expenses follow in PSA-012, and invoices and revenue recognition are human_only under SEC-002).
 
-Personas: manager, employee, caio. From wishes: MGR-02, EMP-02, MGR-13, CAIO-14, MGR-20. Depends on: PSA-002, SEC-002, SEC-006, SEC-009, HR-003, ASM-016. Evidence: psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)
+Personas: manager, employee, caio. From wishes: MGR-02, EMP-02, MGR-13, CAIO-14, MGR-20. Depends on: PSA-002, SEC-002, SEC-009, HR-003, ASM-016. Evidence: psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)
 
 ### PSA-005 Draft invoices from unbilled work and measure days from work to invoice
 
@@ -2143,7 +2143,7 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] A view reports median and 90th percentile days from work date to invoice date per project and customer over the seed data.
 - [ ] invoice.approved is emitted once through the outbox with a documented payload (customer, currency, tax-exclusive amount, tax code and tax amount per line, project dimension) that a stub external-ledger consumer turns into a balanced journal in a test, with no built-in ledger table present.
 
-Personas: ceo, cfo, manager. From wishes: CEO-04, CFO-08, CEO-19, CFO-18. Depends on: PSA-003, PSA-007, FIN-010, SEC-002, HR-003, FIN-019, FIN-020. Evidence: psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line
+Personas: ceo, cfo, manager. From wishes: CEO-04, CFO-08, CEO-19, CFO-18. Depends on: PSA-003, PSA-007, SEC-002, HR-003, FIN-019. Evidence: psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line
 
 ### PSA-006 Give every project a budget, actuals and margin page on one actuals ledger
 
@@ -2161,7 +2161,7 @@ P1 · value 5 · effort L · build · status proposed
 - [ ] A project manager who is not the line manager of a member sees a blended rate, not that person's cost rate (test as that role returns no individual cost).
 - [ ] Each view has a written metric definition (utilisation, margin, EAC inputs) in its COMMENT.
 
-Personas: cfo, ceo, manager. From wishes: CFO-09, MGR-08, CEO-03, MGR-14, MGR-10, CEO-06. Depends on: PSA-003, PSA-001, SEC-005, SEC-004, AI-009. Evidence: psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health
+Personas: cfo, ceo, manager. From wishes: CFO-09, MGR-08, CEO-03, MGR-14, MGR-10, CEO-06. Depends on: PSA-003, PSA-001, SEC-005, SEC-004. Evidence: psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health
 
 ### PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules
 
@@ -2379,7 +2379,7 @@ A small, immutable double-entry ledger that every sub-ledger (PSA billing and re
 
 ### FIN-004 Publish the cost model: running cost by headcount band and cost per rung of the product ladder
 
-P0 · value 5 · effort S · research · status in_progress
+P0 · value 5 · effort S · research · status done
 
 **Problem.** The product is called free but nothing says what it costs to run, and since iteration 1 two more things are sold before any replacement (an assessment run, a built integration) that have no unit cost at all. The CEO cannot buy the first rung, and the CIO cannot operate an integration, without a number. 'Hosting stays on the free plan' was also recorded with no end condition, so the model must price the day after free: the monthly cost of the paid plan each FIN-025 trigger forces (CEO-29). Whether real Workday subscription and partner fee figures and the cost of operating staff may be published is the owner's call; until then those lines stay empty.
 
@@ -2397,7 +2397,7 @@ Personas: ceo, cio, cfo, caio, chro. From wishes: CEO-01, CIO-14, CAIO-09, CEO-1
 
 ### FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file
 
-P0 · value 5 · effort S · safeguard · status proposed
+P0 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** blueprint/finance/schema.sql is published as the Finance blueprint and FIN-005 and FIN-006 will copy it, but it allows books that are unbalanced, silently unchanged or attributed to the wrong actor: nothing forces debits to equal credits, immutability is 'do instead nothing' on journal_line only, actor type defaults to 'human' on journals and 'agent' on bank matches, nothing stops posting to a closed period, and payment state is free text.
 
@@ -2419,7 +2419,7 @@ P0 · value 4 · effort S · research · status proposed
 
 **Problem.** Iteration 1 assumed the new ledger is the system of record, but the Finance KB shows the catalog gives no ledger structure at all, and a CEO will not bet statutory accounts on a new ledger to get project margin and one approvals inbox. If the posting engine is built around an owned ledger only, a Finance-first offer over an existing ledger needs a rewrite.
 
-**Outcome.** A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design.
+**Outcome.** A short design note and a contract file: posted journals go to a 'ledger target' that is either the built-in ledger or an external accounting package, with the export record format, how account and dimension codes map, how balances and period status are read back, what happens on rejection, and which FIN items are needed in each mode. FIN-005, FIN-006 and FIN-013 are written against it, so the owner's answer to open question 2 changes configuration, not the design. Decided 2026-12-02 (INT-022, backlog/decisions/INT-022-business-central-route.md): Business Central is the first named external ledger, and the Workday to Business Central route sits on this rung of the adoption ladder as a supported route, not a product on its own.
 
 **Acceptance criteria**
 
@@ -2464,7 +2464,7 @@ P1 · value 5 · effort S · build · status proposed
 - [ ] Reopen without a reason, or by the person who closed it when a second approver is configured, is rejected; a valid reopen appears in the event log with actor and reason.
 - [ ] A status history view shows every change of every period with actor and time.
 
-Personas: cfo. From wishes: CFO-06, CFO-15, CFO-17. Depends on: FIN-005, FIN-018, SEC-007, FIN-023. Evidence: Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods
+Personas: cfo. From wishes: CFO-06, CFO-15, CFO-17. Depends on: FIN-005, FIN-018, FIN-023. Evidence: Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods
 
 ### FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role
 
@@ -2518,7 +2518,7 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] The auditor role can read journals, period history and reconciliations and cannot write anything (verified by attempting a write).
 - [ ] Opening balances are loaded as journals with the Workday identifier kept, so each can be traced back.
 
-Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on: FIN-006, FIN-008, FIN-017, SEC-007, MAP-016, HR-008, FIN-023. Evidence: psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals
+Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on: FIN-006, FIN-008, FIN-017, HR-008, FIN-023. Evidence: psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals
 
 ### FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report
 
@@ -2536,7 +2536,7 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] The return report's output and input tax totals for a period equal the movements on the tax control accounts when the reviewer re-adds them, and each box drills to its invoice lines.
 - [ ] The design note lists which tax structures came from operations (the 71 tax operations in Financial_Management) and which are new with no Workday source, since the catalog tables are stubs.
 
-Personas: cfo. From wishes: CFO-18. Depends on: FIN-005, FIN-007, PSA-005. Evidence: finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)
+Personas: cfo. From wishes: CFO-18. Depends on: FIN-005, PSA-005. Evidence: finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)
 
 ### FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance
 
@@ -2554,11 +2554,11 @@ P1 · value 5 · effort L · build · status proposed
 - [ ] Dropping and rebuilding the trial balance from the journal gives identical figures, and posting twice with the same idempotency key creates one journal.
 - [ ] The same posted journal can be written to the built-in ledger or handed to the external-ledger target defined in FIN-019 without changing the caller.
 
-Personas: cfo, ceo. From wishes: CFO-05, CFO-15, CFO-17, CEO-19. Depends on: FIN-005, FIN-008, FIN-018, FIN-019, AI-002, SEC-006, SEC-007. Evidence: Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting
+Personas: cfo, ceo. From wishes: CFO-05, CFO-15, CFO-17, CEO-19. Depends on: FIN-005, FIN-008, FIN-018, FIN-019, AI-002. Evidence: Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting
 
 ### FIN-025 Write down the events that end free hosting, each with the paid plan it forces
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** 'Hosting stays on the free Vercel plan' is recorded as a decision with no end condition. That plan's terms forbid commercial use and its daily deployment limit has already held back our own merges, and the same deployment now serves a signed-in read and write tenant server, which turns a public catalogue site into a service. 'Free to run' should be a claim about the customer's bill, not a constraint on ours. Today only the owner signs in and the tenant is a demo tenant, so this is a rule to write before the first outsider, not an incident.
 
@@ -2590,7 +2590,7 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] Workers in the file but not in HR, and active workers missing from the file, are listed as exceptions.
 - [ ] Individual pay amounts are readable only by roles holding the compensation grant; the cost center journal shows totals only.
 
-Personas: cfo, cio, ceo. From wishes: CFO-12, CIO-11, CEO-02, CFO-21, CEO-19. Depends on: FIN-007, FIN-019, HR-010, HR-001, PSA-004, SEC-004, INT-001, INT-009, INT-010. Evidence: hr-kb/docs/ai-native-design.md (GET /exports/payroll?period=, roadmap phase 5 'Do not build a payroll engine'); operations payroll_interface_import_external_payroll_results, payroll_get_payroll_results; catalog table payroll_result (3-column stub); API segment Payroll Interface (26 operations)
+Personas: cfo, cio, ceo. From wishes: CFO-12, CIO-11, CEO-02, CFO-21, CEO-19. Depends on: FIN-019, HR-001, PSA-004, SEC-004, INT-001, INT-009, INT-010. Evidence: hr-kb/docs/ai-native-design.md (GET /exports/payroll?period=, roadmap phase 5 'Do not build a payroll engine'); operations payroll_interface_import_external_payroll_results, payroll_get_payroll_results; catalog table payroll_result (3-column stub); API segment Payroll Interface (26 operations)
 
 ### FIN-017 Capture request and response fields for the essential finance operations as a map layer
 
@@ -2648,7 +2648,7 @@ Personas: ceo, cfo, caio, cio. From wishes: CEO-09, CFO-04, CAIO-02, CAIO-03, CI
 
 ### FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base
 
-P1 · value 3 · effort S · explore · status proposed
+P1 · value 3 · effort S · explore · status in_progress
 
 **Problem.** The published Finance KB snapshot has no approver for any business process: approving_groups is empty in all 176 rows of security/bp_security.csv, there is no view column at all, and 84 rows are tenant-only with no name or initiating group. The approvers found during the build were tenant reads and were rightly kept out of the public snapshot. So who_can_see for a Finance process can return initiate groups only, AI-017's first acceptance criterion (initiate, approve and view) cannot be met, and the segregation-of-duties lens has nothing to compare for Finance.
 
@@ -2679,7 +2679,7 @@ P2 · value 4 · effort M · explore · status proposed
 - [ ] Each hop carries a source tag and confidence, and hops where the ledger link is inferred (no journal table in the catalog) say so.
 - [ ] The file validates against the same column list as psa_chain.csv, checked by a script the reviewer can run.
 
-Personas: cfo. From wishes: CFO-02, MGR-22. Depends on: FIN-002, MAP-017, MAP-015. Evidence: finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv
+Personas: cfo. From wishes: CFO-02, MGR-22. Depends on: FIN-002, MAP-017. Evidence: finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv
 
 ### FIN-007 Add account posting rules so sub-ledger events post to the ledger
 
@@ -2805,7 +2805,7 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] A document-read invoice is a draft with the source image and extracted fields side by side; an agent actor cannot approve it.
 - [ ] The person who created a supplier cannot approve that supplier's first invoice (rule owned by security, tested here).
 
-Personas: cfo, employee. From wishes: CFO-11, EMP-03. Depends on: FIN-007, FIN-021, PSA-006, PSA-012, SEC-009, SEC-012, HR-003. Evidence: Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)
+Personas: cfo, employee. From wishes: CFO-11, EMP-03. Depends on: FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003. Evidence: Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
@@ -2831,7 +2831,7 @@ Find the insight or improvement before a consultancy is called: run a catalogue 
 
 ### ASM-001 Build a synthetic test tenant extract seeded with known findings
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The demo tenant is an implementation tenant and tenant consent is unavailable, so no check can be proven on real data.
 
@@ -2849,7 +2849,7 @@ Personas: cio, caio, chro. From wishes: CISO-20. Depends on: nothing. Evidence: 
 
 ### ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** No check has ever run on real setup data, and the connector and synthetic tenant are both still proposals. The Finance knowledge base already holds a read-only capture of one tenant's domain permissions and business process security policies.
 
@@ -2867,7 +2867,7 @@ Personas: cfo, ciso, manager, ceo. From wishes: CFO-19, MGR-20. Depends on: noth
 
 ### ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The first EU pay transparency report is due by June 2027 on calendar year 2026. It is December 2026: data missing on 31 December cannot be collected afterwards, and the regulation pack was ranked P2.
 
@@ -2899,11 +2899,11 @@ P1 · value 5 · effort S · safeguard · status proposed
 - [ ] Minimum cohort is configurable per regulation pack
 - [ ] Two runs that differ only by a threshold or a date cannot be subtracted to reveal a suppressed cell: a test shows the second run suppresses the complementary cell or is refused
 
-Personas: ciso, chro, employee. From wishes: CISO-20, EMP-19. Depends on: ASM-002, SEC-010, SEC-021. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv
+Personas: ciso, chro, employee. From wishes: CISO-20, EMP-19. Depends on: ASM-002, SEC-021. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv
 
 ### ASM-005 Create a private snapshot store off the public site
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Tenant records must never land on the public Vercel URL.
 
@@ -2935,11 +2935,11 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] Gap figures are only produced once the category and job profile completeness checks (PE-03, JA-01) pass, and the report says so when they do not
 - [ ] The pack also emits, per worker category, the average pay by gender under the ASM-003 suppression rule, as a dataset the HR system can serve to a worker on request; serving it is hr's
 
-Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, EMP-21, CHRO-16. Depends on: ASM-002, ASM-003, ASM-007, ASM-018, HR-018. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv
+Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, EMP-21, CHRO-16. Depends on: ASM-002, ASM-003, ASM-007, ASM-018. Evidence: /mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv
 
 ### ASM-019 Give every check an output level and enforce it: person-level lists restricted, org design findings at organisation level only
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** ASM-003 protects pay equity cohorts only. Reward checks output named individuals by construction, and span, layer and cost-of-management findings can turn into a list of people to remove.
 
@@ -2975,7 +2975,7 @@ Personas: ceo, cfo, chro. From wishes: CEO-17, CEO-21, CEO-16. Depends on: ASM-0
 
 ### ASM-002 Build the check engine: rules as SQL with tunable thresholds and evidence per finding (people-side packs first)
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** The 62 checks exist only as a catalogue; nothing runs.
 
@@ -3765,7 +3765,7 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] Committed test output shows masked bank account and National Insurance values
 - [ ] The run record is the evidence the finance owner signs in INT-015
 
-Personas: cfo, cio, chro. From wishes: CFO-21. Depends on: INT-004, INT-010, INT-015, FIN-012, FIN-013. Evidence: ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)
+Personas: cfo, cio, chro. From wishes: CFO-21. Depends on: INT-004, INT-010, INT-015, FIN-013. Evidence: ENGINE_README.md stage 5 TEST; PAPDIS example (contribution amounts need pay result lines, INT-010)
 
 ### INT-019 Use the engine as the migration extractor: target table in, Workday extract out
 
@@ -3783,7 +3783,7 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] No tenant extract is committed; the example runs on seeded data only
 - [ ] The extract is written to the staged layout defined in INT-023, not to a format of its own
 
-Personas: cio, ceo, chro, cfo. From wishes: CIO-19, CIO-26. Depends on: INT-001, INT-012, MAP-009, HR-008. Evidence: ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql
+Personas: cio, ceo, chro, cfo. From wishes: CIO-19, CIO-26. Depends on: INT-001, INT-012, MAP-009. Evidence: ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql
 
 ### INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions
 
@@ -3823,7 +3823,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-26. Depends on: INT-021, FIN-019, FIN-
 
 ### INT-018 Build a second target from the same spec: source fields from the blueprint schema
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Every integration built today resolves only to Workday columns, so each one is more sunk cost tying the customer to Workday.
 
@@ -3844,7 +3844,7 @@ P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.
 
-**Outcome.** One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result.
+**Outcome.** One page stating whether the Workday to Business Central pipeline is a paid service, a proof of the extractor, or a rung for customers who keep a commercial ledger, who buys it, how it sits beside the Finance blueprint and keep-your-ledger mode (FIN-019), and what INT-018 and INT-019 change as a result. Decided 2026-12-02: proof of the extractor plus a keep-your-ledger rung, not sold on its own. See backlog/decisions/INT-022-business-central-route.md.
 
 **Acceptance criteria**
 
@@ -3873,9 +3873,26 @@ P1 · value 4 · effort S · safeguard · status proposed
 
 Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, SEC-004, INT-014. Evidence: backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004
 
+### INT-028 Run the personal-data gate on every sample file before any model call, and export the engine's fictional names
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.
+
+**Outcome.** The engine's ingest step calls gate() before any model call and stops on a finding, and engine/ie/testdata.py exports FICTIONAL_NAMES with its safe ranges stated in the docstring, as listed in security/pii/README.md.
+
+**Acceptance criteria**
+
+- [ ] A sample file with a planted national insurance number, bank account or real-looking name with a date of birth stops the ingest step before any model call, shown by a test
+- [ ] The engine examples pass the gate unchanged
+- [ ] engine/ie/testdata.py exports FICTIONAL_NAMES and its docstring states the safe ranges the gate relies on
+- [ ] The gate is called in one place that every ingest path goes through
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-022. Evidence: 
+
 ### INT-004 Support header and trailer records in the XSLT compiler
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Bank and payroll files need header and trailer records with counts and control totals.
 
@@ -3908,7 +3925,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-001, ASM-005, INT-020. Eviden
 
 ### INT-013 Keep a decision register and never recode a value the supplier format cannot carry
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status done
 
 **Problem.** The PAPDIS example has an open gender decision (only M or F accepted) and the default() transform could close such a gap silently for every person affected.
 
@@ -3960,7 +3977,7 @@ Personas: cio, chro, employee. From wishes: CHRO-20, EMP-18. Depends on: INT-001
 
 ### INT-027 Make the engine's number transform give the same result in the runtime and the XSLT
 
-P1 · value 3 · effort S · build · status proposed
+P1 · value 3 · effort S · build · status done
 
 **Problem.** Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.
 
