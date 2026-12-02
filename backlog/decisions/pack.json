@@ -474,13 +474,11 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "ASM-009",
         "HR-012",
         "HR-017",
         "HR-018"
       ],
       "blocks": [
-        "ASM-009",
         "HR-006",
         "HR-009",
         "HR-010",
@@ -494,7 +492,7 @@
         "HR-019",
         "SEC-016"
       ],
-      "blocks_count": 13
+      "blocks_count": 12
     },
     {
       "key": "security#1",

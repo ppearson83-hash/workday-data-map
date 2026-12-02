@@ -3131,7 +3131,7 @@ Personas: ciso, cio, ceo. From wishes: CHRO-17, CISO-16. Depends on: SEC-003. Ev
 
 ### ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Reporting deadlines are the buying trigger. The first EU pay transparency report is due by June 2027 on calendar year 2026, so the pack has to exist while the 2026 data can still be checked.
 
@@ -3365,7 +3365,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks
 
-P2 · value 3 · effort L · explore · status proposed
+P2 · value 3 · effort L · explore · status in_progress
 
 **Problem.** Process, finance and PSA checks need history, not just current state.
 

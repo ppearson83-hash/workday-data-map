@@ -90,12 +90,12 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 |---|---|---|---|---|
 | 1 | HR-003 Build the unified approvals inbox with dated delegation | P0 | in_progress | yes |
 | 2 | HR-024 Change personal details only through events: no silent update or delete on the person tables | P1 | in_progress | yes |
-| 3 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | yes |
-| 4 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | waits on HR-003, SEC-009 |
-| 5 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on HR-003, AI-004 |
-| 6 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | waits on HR-002, HR-023 |
-| 7 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-002, HR-007, INT-019, MAP-009 |
-| 8 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | waits on ASM-009 |
+| 3 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
+| 4 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | yes |
+| 5 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | waits on HR-003, SEC-009 |
+| 6 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on HR-003, AI-004 |
+| 7 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | waits on HR-002, HR-023 |
+| 8 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-002, HR-007, INT-019, MAP-009 |
 | 9 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | proposed | waits on HR-002 |
 | 10 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-002, HR-003, HR-010 |
 | 11 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | proposed | waits on HR-003, HR-005, HR-024 |
@@ -104,7 +104,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 14 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-002, HR-006, SEC-016 |
 | 15 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-002, HR-004, HR-005, HR-012, INT-017, SEC-010, SEC-008 |
 | 16 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-002, HR-003, HR-017, SEC-010, FIN-014 |
-| 17 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, ASM-009, SEC-010, SEC-008 |
+| 17 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-003, HR-007, SEC-010, SEC-008 |
 | 18 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on HR-024, SEC-010 |
 | 19 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-002, HR-012, HR-017, SEC-011 |
 | 20 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-002, HR-004, HR-007, HR-019 |
@@ -183,10 +183,9 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | in_progress | yes |
+| 1 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | in_progress | yes |
 | 2 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | in_progress | yes |
-| 3 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | yes |
-| 4 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | yes |
+| 3 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | yes |
 
 ## Integration engine
 
