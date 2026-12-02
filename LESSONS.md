@@ -156,12 +156,21 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## Golden-question eval (AI-003)
+- Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
+- Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
+- Give each case the KB row that justifies it and test that the row is still there; otherwise a KB refresh silently turns a golden answer into a wrong one.
+- Node 22's `node --test <dir>/` treats a directory as a module; name the test files.
+
 ## Guarding the live write tools (SEC-024, AI-024)
 - SEC-024 says human_only writes may run on a demo tenant; AI-024 says the build fails if the allow-list holds one. Took the stricter reading: human_only families are refused on every tenant, so hire, termination, pay and similar are done in the Workday UI.
 - Workers are stateless across isolates, so "single use" for preview tokens and idempotency keys is per isolate plus a 10 minute expiry and a request-hash binding. True single use needs KV or a Durable Object.
 - Workday SOAP has a validate-only mode (`Workday_Common_Header/Validate_Only` in the SOAP header); REST does not, so a REST preview sends nothing and PUT/PATCH use a GET read-back instead.
 - Name-based family checks need wide patterns: the catalogue has `Put_Ad_Hoc_Payee` and `Put_Goal_Payout_Band`, which a plain `payment` match misses. Sweep every write op in the catalogue through the gate in a test.
 - Keep the allow-list as a JS module, not JSON: JSON imports need import attributes, which differ between Node 20, Node 22 and the Workers bundler.
+
+## CI gate (SEC-018)
+- Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).
 ## People assessment engine (assessment/, ASM-001/002)
 - WQL `allWorkers` field aliases are not the display names: guessing (primarySupervisoryOrganization, FTE, jobProfile) gives 400 "WQL error". Look each one up with tenant_wql_fields search first.
 - Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
