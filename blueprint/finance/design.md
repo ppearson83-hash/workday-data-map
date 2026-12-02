@@ -92,3 +92,11 @@ The design is in `multi_company.md`: one company per journal, intercompany as li
 - Reversals go through `fin_reverse_intercompany(group, reason)`, which mirrors every journal in the group under a new group. `fin_reverse_journal` refuses intercompany journals, so one side can never be reversed alone.
 - `fin_consolidated_balance(parent_code, year, period, rate_type)` sums the parent's subtree for the parent's period. It translates each company's `base_amount` at the latest rate of that type on or before the period end, and reports intercompany lines whose partner is inside the subtree as `eliminated_net` instead of `net`. A missing rate is an error that names the company; it never falls back to 1.0. The caller needs the role in every company of the subtree.
 - Translation differences are not posted yet. They will be a translation adjustment journal (multi_company.md section 4).
+
+## Finance lineage chain (FIN-003)
+
+`lineage/finance_lineage.csv` traces a document through procure-to-pay (`p2p`), cash application (`cash_app`) and record-to-report (`r2r`), one row per hop. Each row starts with the `psa_chain.csv` columns for the hop's target table, then the hop columns: `flow, step, from_table, via_column, to_table, direction, hop_source, hop_confidence, ledger_link, chain_kb`. `lineage/build.py` writes it, and `build.py --check` fails if the file is stale or a catalog hop has gone from `relationships.csv`.
+- From `supplier_invoice_line` you can follow hops back to the purchase order line, the receipt and the requisition, and forward to the payment application, `supplier_payment` and `settlement_run`.
+- From `customer_payment_for_invoices` you can follow hops through `customer_payment_application` to `customer_invoice_document`, the same `table_id` the PSA chain uses, and on to revenue installments.
+- Every Workday-to-Workday hop is a catalog relationship with confidence `high`. The catalog has no journal table (KG-06), so hops into the ledger end at this blueprint's `journal`, matched on `journal.source_document`, and are marked `hop_source=blueprint, hop_confidence=inferred, ledger_link=inferred`.
+- The requisition is reached at header level (`receipt.requisitions`, `requisition.purchase_orders`). The catalog has no requisition line to purchase order line link.
