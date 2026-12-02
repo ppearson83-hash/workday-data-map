@@ -742,7 +742,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/LIVE.md 'Writes' (any operation in the catalogue; destructiveHint: true; OAuth scope tenant.read tenant.write); mcp/live.js; mcp/test/live.test.js (mockWorkday, 20 tests); backlog/decisions/SEC-002-autonomy-policy.md (human_only list)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-025",

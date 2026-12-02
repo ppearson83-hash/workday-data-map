@@ -16,13 +16,13 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
-| SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
+| SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | picked |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | in_progress |
-| AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | in_progress |
+| AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
@@ -37,7 +37,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | picked |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
-| SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | in_progress |
+| SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | proposed |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
@@ -601,7 +601,7 @@ Personas: caio, cio, ceo, cfo. From wishes: CAIO-08, CAIO-16, CAIO-18. Depends o
 
 ### AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch
 
-P0 · value 5 · effort M · safeguard · status in_progress
+P0 · value 5 · effort M · safeguard · status done
 
 **Problem.** Writes are switched on in production at /live/mcp: tenant_soap_call takes any operation in the catalogue (Put_, Submit_, Hire_Employee) and tenant_rest_write takes POST, PUT, PATCH or DELETE on any resource. The only brakes are a client-side destructiveHint prompt and a sentence in the server instructions, which is prompt-level control. SEC-002, decided the same day, makes hire, termination, pay, bank details, role assignment, journals and payments human_only, and it is enforced nowhere on this path; the write path shipped before the registry (AI-004) and the write contract (AI-002) it was meant to run through. Workday's own security still limits each call to what the signed-in person may do (SEC-001), but an assistant signed in as an employee or a manager can attempt anything that person can. Security has parallel wishes on the policy side (which operations sit in which tier, a read-only sign-in, non-production tenants only); this item is the enforcement in mcp/live.js.
 
@@ -1030,7 +1030,7 @@ Trust is a property of the schema and the tests, not of prompts or promises: eve
 
 ### SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command
 
-P0 · value 5 · effort S · research · status proposed
+P0 · value 5 · effort S · research · status picked
 
 **Problem.** Decided on 2026-12-01 (recommended option, under the owner's standing approval): three tiers, with rules never models completing low-risk steps and a named human deciding anything touching pay, employment, bank details, invoices, revenue, journals or payments. Record: backlog/decisions/SEC-002-autonomy-policy.md. The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding. Iteration 3: the policy as written covers the target system only; the live tenant write tools are held to it by SEC-024, which needs the seed file from this item to cover Workday write operations too.
 
@@ -1084,7 +1084,7 @@ Personas: ciso, cio, ceo. From wishes: CISO-11, CISO-13, CISO-16. Depends on: no
 
 ### SEC-024 Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit
 
-P0 · value 5 · effort M · safeguard · status in_progress
+P0 · value 5 · effort M · safeguard · status done
 
 **Problem.** The live tenant server went on with writes on 2026-12-01: tenant_soap_call takes any of the catalogued operations (Put_, Submit_, Hire_Employee and so on) and tenant_rest_write takes POST, PUT, PATCH and DELETE. The only checks are the Workday user's own security, a client-side prompt from a tool annotation and a sentence in the server instructions; the tenant is whatever WORKDAY_TENANT_URL holds. SEC-002 makes pay, hire, termination, bank details, role assignment, journals and payments human_only, but that policy describes the target system and no tier is applied to these tools. No backlog item covered them. Split with the AI platform area: this item owns the policy (which operations are allowed, their tiers, which tenants may receive a write) and its tests; the tool-side guard in mcp/live.js is being proposed there as AI-024 and should be built once, against this policy.
 
@@ -1102,7 +1102,7 @@ Personas: caio, ceo, cfo, chro, cio, ciso. From wishes: CAIO-23, CEO-25, CFO-23,
 
 ### SEC-001 Write up the agent identity decision: agents act as the signed-in person
 
-P1 · value 5 · effort S · research · status proposed
+P1 · value 5 · effort S · research · status picked
 
 **Problem.** Decided by Phill on 2026-12-01: agents act as the signed-in person, authenticated by OAuth or direct login. The HR and PSA knowledge bases still disagree in text, and two follow-on points are open: how the audit trail tells an agent's action from the person's, and how unattended jobs are identified. The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice. Iteration 3: the decision is recorded, so this is no longer a blocker; the two open points now have their own items (the server-set agent marker in SEC-028, unattended jobs in SEC-029) and what remains here is the knowledge base text and the truth table.
 

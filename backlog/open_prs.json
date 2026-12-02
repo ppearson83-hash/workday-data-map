@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
  },
  {
-  "number": 35,
-  "title": "Guard the live tenant write tools (SEC-024, AI-024)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/35"
- },
- {
   "number": 36,
   "title": "Point docs and e2e at the Cloudflare Worker",
   "state": "Ready for review",

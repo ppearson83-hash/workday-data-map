@@ -336,7 +336,7 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/security/security.md s3 ('Agent allowed to submit' list) and psa-kb/business_processes/ai_native_notes.md; psa-kb/security/bp_security.csv",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -560,7 +560,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/LIVE.md 'Writes' (any operation in the catalogue; destructiveHint: true; OAuth scope tenant.read tenant.write); mcp/live.js; mcp/test/live.test.js (mockWorkday, 20 tests); backlog/decisions/SEC-002-autonomy-policy.md (human_only list)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": true
   },
@@ -1094,7 +1094,7 @@
     "SEC-002"
    ],
    "evidence": "mcp/LIVE.md 'Writes'; mcp/live.js (tenant_soap_call, tenant_rest_write, destructiveHint, INSTRUCTIONS; no check on WORKDAY_TENANT_URL); backlog/decisions/SEC-002-autonomy-policy.md; AI-002 (the write contract for the target system, still proposed)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": true
   },
@@ -1726,7 +1726,7 @@
    ],
    "depends_on": [],
    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
