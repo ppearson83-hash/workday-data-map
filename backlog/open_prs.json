@@ -58,5 +58,17 @@
   "title": "SEC-021: run pay equity as a sealed job",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/182"
+ },
+ {
+  "number": 183,
+  "title": "migrate: employees into Business Central, inside a published people-data scope (INT-030, INT-025)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/183"
+ },
+ {
+  "number": 184,
+  "title": "INT-008: export the design documents to editable Word",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/184"
  }
 ]
