@@ -1311,3 +1311,15 @@ core,hr_event_request,bp_type,internal,Idempotency key of a hire or job change r
 core,hr_event_request,input_hash,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,hr_event_request,bp_instance_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,hr_event_request,created_at,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,event_detail,event_id,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,employment_id,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,table_name,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,row_key,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,class,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,data,compensation,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,id,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,company_id,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,period,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql
