@@ -43,7 +43,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
 
 ## Tenant samples (kb/samples/)
-- Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
+- Demo-tenant example rows live in the private store (`tenant-captures/kb-samples-2026-12-02/`), not the repository (SEC-044); copy them to `kb/samples/` (gitignored) for local use; the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
 - SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
@@ -466,3 +466,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Moving an existing organisation under a new superior, or changing one that has a manager, is a reorganisation: Tenant Build blocks it rather than skip Workday's business process.
 - Pushes from cloud sessions sometimes start no workflow at all. Start stage 1 by hand: `gh api -X POST .../actions/workflows/tenant-build-request.yml/dispatches -f ref=<branch> -f 'inputs[request]=<path>'`. If the push run arrives too, the second run reads "same" and writes nothing.
 - A rerun of stage 1 does not hand its artifact to stage 2 unless the artifact name carries the run attempt (fixed in #301).
+
+## Tenant Build order (TB-013)
+- WQL capture parts are split by field, not by row: join every part on workdayID before reading a field, or later parts overwrite earlier ones with empties.
+- Workday's implementation types carry hard precedence rules ("Precedes Implementation Type", "Type Is Preceded By"); the suites' task order is only advice and suites disagree with each other (HCM loads fiscal schedules first, Financials loads companies first). Treat a looping rule as no rule.
+- The API sometimes needs a different order from Workday's suites: Put_Job_Family_Group names its families, so families load first even though the suites load groups first.

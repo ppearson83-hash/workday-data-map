@@ -103,7 +103,7 @@
     "TB-003"
    ],
    "evidence": "tenantbuild/requests/0003, 0004",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-005",
@@ -122,14 +122,13 @@
    "priority": "P1",
    "acceptance_criteria": [
     "The ledger for an apply chains each record to the one before (test)",
-    "No ledger line holds a record value (test)",
-    "Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user"
+    "No ledger line holds a record value (test)"
    ],
    "depends_on": [
     "TB-002"
    ],
    "evidence": "tenantbuild/tb/runner.py Ledger",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-006",
@@ -180,7 +179,7 @@
     "TB-004"
    ],
    "evidence": "tenantbuild/schemas/Human_Resources.Add_Update_Organization.xsd",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-008",
@@ -282,6 +281,86 @@
    ],
    "evidence": "timeline/seal.sh",
    "status": "proposed"
+  },
+  {
+   "id": "TB-012",
+   "title": "Stop keeping copied Workday schema files in the repo for tenant build",
+   "type": "build",
+   "problem": "tenantbuild/schemas/*.xsd are copied slices of Workday's API schemas. The owner decided copies stay private and the repo holds links and our own field lists.",
+   "outcome": "Tenant build gets the schema slice at run time from Workday's public API directory inside the Actions job, or builds requests from our own field lists, and the copied files are out of the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tenantbuild/schemas/*.xsd are removed from the repository",
+    "tb/xsd.py fetches the slice at run time from the public API directory or builds from api_fields, and tenant build tests pass without the files",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "done"
+  },
+  {
+   "id": "TB-013",
+   "title": "Order tenant build packages from the tenant's own build sequence report",
+   "type": "build",
+   "problem": "Tenant build packages run in an order we worked out by hand. Workday publishes the dependency order in the tenant's Tenant Build Sequence Implementation Type Detail report, so our order can be wrong or incomplete.",
+   "outcome": "The package order is derived from that report, read by API, and the build refuses to run a package before the ones it depends on.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The report is read by API through the pull gate; its content is tenant-derived, so it stays in the private store and only our own ordering rules are committed",
+    "Every package names what it depends on and the runner checks the order before any write",
+    "Differences between our current order and the report are listed for review",
+    "Dry run stays the default and no new tenant configuration is created by this row"
+   ],
+   "depends_on": [
+    "TB-007"
+   ],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "done"
+  },
+  {
+   "id": "TB-014",
+   "title": "Append each Tenant Build run ledger to the Worker's write ledger",
+   "type": "build",
+   "problem": "Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.",
+   "outcome": "Each Tenant Build run appends its ledger to the Worker's write ledger through an authenticated endpoint that only the tenant build workflow on main can call.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user",
+    "The endpoint accepts only the tenant build workflow's GitHub identity token from main, the same pattern as the free-model evals route (AI-039), so no new shared secret is needed; if that cannot work, Security records why before any secret is asked for",
+    "No record value from the tenant appears in the appended entries",
+    "Security reviews the design before build and the change before merge"
+   ],
+   "depends_on": [
+    "TB-005",
+    "SEC-025"
+   ],
+   "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
+   "status": "in_progress"
   }
  ]
 }

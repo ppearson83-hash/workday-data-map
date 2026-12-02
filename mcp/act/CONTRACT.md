@@ -128,7 +128,7 @@ Every error is returned as `{ contract, error: { code, message } }`, and nothing
 | `IDEMPOTENCY_CONFLICT` | The key was already used for a different request. |
 | `EVENT_NOT_FOUND`, `NOT_REQUESTER`, `NOT_RULE_DECISION` | `requestHuman` was called on a missing event, by someone other than the requester, or on an event a rule did not complete. |
 | `CEILING_EXCEEDED` | The plan writes more rows or moves more than the command declares in `security/autonomy/ceilings.csv` (SEC-006). Nothing is written. |
-| `AUTONOMY_OFF` | A kill switch is on for this agent, this command or everything (SEC-006). An agent's refusal is written as an `autonomy.refused` event. |
+| `AUTONOMY_OFF` | A kill switch is on for this agent, this command or everything (SEC-006). A kill switch flipped mid-submit (agent or rule switch) is answered the same way. An agent's refusal is written as an `autonomy.refused` event: the same refusal once a minute, at most 30 a minute per agent (SEC-042). |
 | `AGENT_RATE_LIMIT`, `AGENT_AMOUNT_LIMIT` | The agent is over its writes per hour or amount per day in `security/autonomy/agents.csv` (SEC-006). Also written as `autonomy.refused`. |
 
 ## 6. Worked examples
@@ -278,3 +278,11 @@ The test file shows the kit failing a server that writes a refusal, a response w
 - PSA has no time period table yet, so R-TIME-001's "open period" is checked as a past or current date inside the project's dates.
 - PGlite has no pgvector build, so the reference database loads the HR schema's one embedding column as `real[]`.
 - PGlite runs one transaction at a time, so K06's concurrent case and the serialization retry are not tested against real Postgres concurrency there. The advisory lock and the SERIALIZABLE retry are the Postgres path. A Postgres run of the kit is a follow-up, using the `blueprint-schemas` service.
+
+## Traces and budgets (AI-011)
+
+The tool layer opens a traced run through the model gateway ([trace.mjs](trace.mjs)) and passes its id as
+`session.agent_run_id` (never from the request). The engine checks it is the session's own open run and records it
+on the event, so cost per accepted draft can be read from the trace and the event log. When the model budget is used
+up the gateway refuses model calls with `MODEL_BUDGET_EXCEEDED`; every command here still works when the person calls
+it directly.

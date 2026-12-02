@@ -7,6 +7,16 @@ blueprint_employment,Free-to-run blueprint schema,Employment status (active or t
 blueprint_employment,Free-to-run blueprint schema,Hire date (most recent),hire_date,employment,no
 blueprint_employment,Free-to-run blueprint schema,Original hire date,original_hire_date,employment,no
 blueprint_employment,Free-to-run blueprint schema,Termination or leaving date,termination_date,employment,no
+blueprint_external_ref,Free-to-run blueprint schema,Employee ID or payroll number,external_id,public,no
+blueprint_external_ref,Free-to-run blueprint schema,Internal id,internal_id,public,no
+blueprint_person,Free-to-run blueprint schema,Workday internal ID (WID),id,public,no
+blueprint_person,Free-to-run blueprint schema,Public id,public_id,employment,no
+blueprint_person,Free-to-run blueprint schema,Preferred full name or display name,preferred_name,public,no
+blueprint_person,Free-to-run blueprint schema,Legal name given,legal_name__given,public,no
+blueprint_person,Free-to-run blueprint schema,Legal name family,legal_name__family,public,no
+blueprint_person,Free-to-run blueprint schema,User name or login,work_email,contact,no
+blueprint_person,Free-to-run blueprint schema,Preferred given name,preferred_given_name,public,no
+blueprint_person,Free-to-run blueprint schema,Preferred family name,preferred_family_name,public,no
 census,Group risk insurer salary census (illustrative),Employee ID or payroll number,EmployeeId,employment,no
 census,Group risk insurer salary census (illustrative),Legal last name (surname),Surname,public,no
 census,Group risk insurer salary census (illustrative),Legal first name,Forename,public,no

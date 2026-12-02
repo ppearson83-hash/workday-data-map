@@ -18,6 +18,7 @@ data/process_*.*
 data/process_model.json
 data/processes.*
 data/relationships.*
+data/security_crosswalk.*
 data/security_groups.*
 data/setup_objects.*
 data/sod_matrix.*

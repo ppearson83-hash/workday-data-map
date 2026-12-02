@@ -55,7 +55,7 @@
     {
       "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Tenant Atlas connector (/atlas/mcp)", "backlog": "ai-platform",
       "summary": "One Claude connector over the map, stored tenant history and the live Workday tenant. It answers from the map first, from history for trends, and calls Workday only when live data is needed, always as the signed-in person.",
-      "does": ["Plans each answer (atlas_route): map, history or the cheapest live route, with a call estimate, access level and securing domains", "Every result says where it came from, which APIs it called, how many Workday calls it cost and what limits what the person sees", "Daily counts per source from the read-only snapshot, kept privately on the Worker for trend questions", "OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy", "One command registry (mcp/act/registry) generates each write command's MCP tool definition, request validator and documentation page, with a lint on field count, examples and approval behaviour"],
+      "does": ["Plans each answer (atlas_route): map, history or the cheapest live route, with a call estimate, access level and securing domains", "Every result says where it came from, which APIs it called, how many Workday calls it cost and what limits what the person sees", "Daily counts per source from the read-only snapshot, kept privately on the Worker for trend questions", "OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy", "One command registry (mcp/act/registry) generates each write command's MCP tool definition, request validator and documentation page, with a lint on field count, examples and approval behaviour", "Every agent run is traced in the core (model and version, prompt and tool-schema versions, tool calls with latency and row counts, tokens, cost, outcome; never prompt or response text), and monthly model budgets stop model calls while the commands stay usable without a model"],
       "paths": ["mcp/live.js", "mcp/atlas.js", "mcp/atlas_sources.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/ATLAS.md", "mcp/LIVE.md"],
       "workflows": ["act", "evals", "tenant-daily"],
       "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
@@ -64,7 +64,7 @@
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
       "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
-      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate"],
+      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate", "A tenant's own ids are private settings filled in at run time, never in the packs"],
       "paths": ["health", "backlog/health"],
       "ai": [],
       "docs": "health/README.md"
@@ -107,7 +107,7 @@
     {
       "id": "engine", "layer": "products", "section": "build", "open": [{"label": "See integration types", "href": "#integrations"}], "name": "Integration engine", "backlog": "integration",
       "summary": "Turns a supplier's interface spec into a mapped, tested integration design using the map and knowledge bases.",
-      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs", "Migration extractor: a blueprint table in, a Workday report and a staging run out, byte-identical to the staging writer", "Integration types page: what each kind of integration (EIB, Core Connector, Cloud Connect, Studio) maps to; a tenant's own integrations are inventoried privately"],
+      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs", "Migration extractor: a blueprint table in, a Workday report and a staging run out, byte-identical to the staging writer (employment, person with its jsonb legal name, external_ref)", "Integration types page: what each kind of integration (EIB, Core Connector, Cloud Connect, Studio) maps to; a tenant's own integrations are inventoried privately"],
       "paths": ["engine", "integrations"],
       "workflows": ["engine"],
       "ai": ["engine-pdf-skill"],
@@ -116,7 +116,7 @@
     {
       "id": "tenantbuild", "layer": "products", "section": "build", "name": "Tenant Build", "backlog": "tenant-build",
       "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
-      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked first against Workday's own schema, fetched at run time from Workday's public API directory (no copy in the repo)", "Live today: foundation (locations, location hierarchy, cost centres, supervisory organisations loaded parent first) and jobs (families, groups, profiles)", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "Steps a person must do (SEC-002 human_only) come out as an EIB file (hires) or a guided checklist (security groups, domain policies), then are read back", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
+      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked first against Workday's own schema, fetched at run time from Workday's public API directory (no copy in the repo)", "Live today: foundation (locations, location hierarchy, cost centres, supervisory organisations loaded parent first) and jobs (families, groups, profiles)", "Packages follow Workday's own build order: the tenant's precedence rules (read by API) and implementation suites check the menu, and every deliberate difference is written down with its reason", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "Steps a person must do (SEC-002 human_only) come out as an EIB file (hires) or a guided checklist (security groups, domain policies), then are read back", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
       "paths": ["tenantbuild"],
       "workflows": ["tenant-build-request", "tenant-build"],
       "ai": [],
@@ -161,7 +161,7 @@
     {
       "id": "datamap", "layer": "foundation", "section": "map", "open": [{"label": "Open the map", "href": "#map"}, {"label": "Go underground", "href": "#map/underground"}, {"label": "Browse tables", "href": "#tables"}], "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Column descriptions are our own summaries built from catalog facts (MAP-032); CI fails if Workday's catalog text reaches a published file", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)", "The map's underground: every way data gets in and out of the tables, in five levels by how open the access is (public REST, public SOAP, reports and delivered connectors, custom builds, implementer-only services), each route linked up to the tables it reaches. Public file holds types, operations and catalogue counts only; the implementer-only component list stays private (underground/build.py, underground/routes.json)"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Column descriptions are our own summaries built from catalog facts (MAP-032); CI fails if Workday's catalog text reaches a published file", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Security crosswalk: each Workday security domain to its sensitivity class and the target roles that may read or change it (data/security_crosswalk.parquet, Security tab)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)", "The map's underground: every way data gets in and out of the tables, in five levels by how open the access is (public REST, public SOAP, reports and delivered connectors, custom builds, implementer-only services), each route linked up to the tables it reaches. Public file holds types, operations and catalogue counts only; the implementer-only component list stays private (underground/build.py, underground/routes.json)"],
       "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py", "underground"],
       "workflows": ["pipeline"],
       "ai": [],
@@ -185,6 +185,14 @@
       "docs": "opmodel/README.md"
     },
     {
+      "id": "industry", "layer": "products", "section": "build", "open": [{"label": "Open the industry models", "href": "#industry"}], "name": "Industry models",
+      "summary": "Industry Financial Data Model frameworks in our own words: the eight finance decisions, and per industry the answers, signature accounts, worktag spine, books, recipe cards and accelerators, plus a scorer that rates a tenant FDM against every model.",
+      "does": ["12 industry models and a generic baseline; insurance with P&C, life, health, broker and MGA, and reinsurer sub-sectors", "Each model answers the same eight decisions, from posting grain to close, security and FX", "Signature accounts, worktags, books and signals carry matching rules and the decision they evidence", "industry/score.py rates a private tenant FDM profile: fit per industry and sub-sector, coverage per decision, and what is missing", "Industry models page in Build (#industry); tenant scores stay in the private store"],
+      "paths": ["industry", "industry/build.py", "industry/score.py", "industry/frameworks.json", "explorer/view-industry.js"],
+      "ai": [],
+      "docs": "industry/README.md"
+    },
+    {
       "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
       "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
@@ -193,7 +201,7 @@
       "docs": "staging"
     },
     {
-      "id": "tenant_access", "layer": "foundation", "section": "platform", "name": "Tenant access layer", "backlog": "tenant-health", "status": "in_review", "pr": 203,
+      "id": "tenant_access", "layer": "foundation", "section": "platform", "name": "Tenant access layer", "backlog": "tenant-health",
       "summary": "The one place that holds the read-only rules for reading a Workday system, and the Python path that sends each read through the pull gate with a signed pull record.",
       "does": ["One rules file for WQL, REST GET, SOAP Get_ and report reads, checked by the live MCP and by Python", "Health checks read a Workday system only through it, through the pull gate", "Adoption note for the modules that still have their own client"],
       "paths": ["tenant_access"],
@@ -228,7 +236,7 @@
     {
       "id": "security", "layer": "crosscutting", "section": "platform", "open": [{"label": "See where each control sits", "href": "#arch/security"}], "name": "Security controls", "backlog": "security",
       "summary": "The rules every module follows: agents act as the signed-in person, an autonomy policy per command, a sensitivity class for every column, a gate on every pull from a Workday system, and nothing from a Workday system on the public site.",
-      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0", "Autonomy policy held and enforced by the database: kill switches per agent, command and rule, declared row and amount ceilings, per-agent rate limits", "No secret reaches branch code: secret-holding jobs run on main in a GitHub environment (model evals in model-evals)", "Pull plans add a source field the catalog lacks only as security decided it, with its own domains (source_fields.json; the routed role of a step, SEC-043)"],
+      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0", "Autonomy policy held and enforced by the database: kill switches per agent, command and rule, declared row and amount ceilings, per-agent rate limits that hold at every isolation level, with refusals logged but capped per minute (SEC-042)", "No secret reaches branch code: secret-holding jobs run on main in a GitHub environment (model evals in model-evals)", "Pull plans add a source field the catalog lacks only as security decided it, with its own domains (source_fields.json; the routed role of a step, SEC-043)"],
       "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py", ".github/scripts/handoff.py", "LICENSE", "NOTICE"],
       "ai": [],
       "docs": "security/README.md"
@@ -293,7 +301,9 @@
     { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" },
     { "from": "datamap", "to": "opmodel", "label": "process to security group links, SoD matrix" },
     { "from": "security", "to": "opmodel", "label": "autonomy tiers and toxic pairs" },
-    { "from": "opmodel", "to": "explorer", "label": "Operating model page" }
+    { "from": "opmodel", "to": "explorer", "label": "Operating model page" },
+    { "from": "industry", "to": "explorer", "label": "Industry models page" },
+    { "from": "blueprints", "to": "industry", "label": "finance blueprint chart and worktags as the generic baseline" }
   ],
   "ai": [
     {

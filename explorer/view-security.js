@@ -17,6 +17,16 @@ async function loadDomList() {
     $('#dlist').innerHTML = rows.map(r => `<div class="row" data-g="${esc(r.group_name)}|${esc(r.area)}"><span>${esc(r.group_name)}</span><small>${esc(r.area)}</small></div>`).join('');
     return;
   }
+  if ($('#dkind').value === '__unmapped') {
+    // MAP-012: catalog domains with no row in the crosswalk (the same anti join a reviewer can run in the SQL tab)
+    if (!window.HAS_XWALK) { $('#dcount').textContent = 'The security crosswalk is not in this build'; $('#dlist').innerHTML = ''; return; }
+    const t = `%${$('#dq').value.trim().toLowerCase()}%`;
+    const rows = await q(`select domain, count(distinct table_name)::int t from dom anti join xwalk using (domain) where lower(domain) like ? group by 1 order by t desc, domain`, [t]);
+    const [{n}] = await q(`select count(distinct domain)::int n from dom anti join xwalk using (domain)`);
+    $('#dcount').textContent = `${rows.length} of ${n} domains with no target mapping · SQL: select distinct domain from dom anti join xwalk using (domain)`;
+    $('#dlist').innerHTML = rows.map(r => `<div class="row" data-d="${esc(r.domain)}"><span>${esc(r.domain)}</span><small>${r.t} tables</small></div>`).join('');
+    return;
+  }
   const text = `%${$('#dq').value.trim().toLowerCase()}%`, kind = $('#dkind').value;
   const rows = await q(`select domain, count(distinct table_name) t, count(column_name) c from dom where lower(domain) like ? and (? = '' or kind = ?) group by 1 order by t desc, domain limit 500`, [text, kind, kind]);
   $('#dcount').textContent = `${rows.length} domains`;
@@ -27,7 +37,23 @@ async function openDomain(d) {
      from dom d join tbl t using(table_name) where d.domain = ? group by all order by whole_table desc, max(t.inbound) desc`, [d]);
   const areas = {}; tabs.forEach(r => areas[r.area] = (areas[r.area]||0)+1);
   $('#ddetail').innerHTML = `<h2>${esc(d)}</h2><div class="meta">${tabs.length} tables · ${Object.entries(areas).map(([a,n])=>`<span class="area-dot" style="background:${AREA_COLOR[a]}"></span>${a} ${n}`).join(' &nbsp; ')}</div>
-    <div class="tablewrap">${dataTable(tabs, {table_name: tableLink, secured_columns: v => `<span class="mono">${esc(v||'')}</span>`})}</div>`;
+    ${await targetMapping(d)}
+    <h3>Tables it secures</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink, secured_columns: v => `<span class="mono">${esc(v||'')}</span>`})}</div>`;
+}
+
+// MAP-012: the domain's sensitivity class in the target schema and the roles that may read or change it (SEC-004, SEC-005).
+async function targetMapping(d) {
+  if (!window.HAS_XWALK) return '';
+  const rows = await q(`select kb, sensitivity_class, array_to_string(target_readers, ', ') readers, array_to_string(target_writers, ', ') writers, policy, source, confidence
+    from xwalk where domain = ? order by kb`, [d]);
+  if (!rows.length) return `<h3>Target mapping</h3><p class="desc not-mapped"><strong>No target mapping.</strong> No knowledge base gives this domain a sensitivity class, so the blueprint has no role for it yet. It is on the "Domains with no target mapping" list.</p>`;
+  const flag = r => r.source === 'catalog' ? prov(r.source, r.confidence) : `${prov(r.source, r.confidence)} <span class="desc">inferred, not read from a tenant</span>`;
+  return `<h3>Target mapping</h3>` + rows.map(r => `<div class="kv xwalk" data-kb="${esc(r.kb)}">
+      <div>Knowledge base</div><div>${esc(r.kb.toUpperCase())}</div>
+      <div>Sensitivity class</div><div><span class="pill k">${esc(r.sensitivity_class)}</span> ${flag(r)}</div>
+      <div>Target roles that read it</div><div>${esc(r.readers)} ${flag(r)}</div>
+      <div>Target roles that change it</div><div>${esc(r.writers || 'none')}</div>
+      <div>Proposed policy</div><div>${esc(r.policy)}</div></div>`).join('');
 }
 
 async function openGroup(g, area) {
