@@ -65,9 +65,12 @@ insert into sensitivity_register (table_name, class, person_column) values ('tas
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- An owner session (migrations, seed, area code run by the owner): a superuser or BYPASSRLS login with no token.
+-- A privileged connection that carries a person's token (a server that switches to core_app per request) is that
+-- person, not the owner.
 create function inbox_owner_session() returns boolean language sql stable
 begin atomic
-  select coalesce((select r.rolsuper or r.rolbypassrls from pg_roles r where r.rolname = session_user), false);
+  select core_auth_uid() is null
+     and coalesce((select r.rolsuper or r.rolbypassrls from pg_roles r where r.rolname = session_user), false);
 end;
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -134,6 +137,13 @@ begin
   if v is null then
     raise exception 'inbox_start: no active process definition %', p_bp_type using errcode = 'invalid_parameter_value';
   end if;
+  if p_bp_type = 'leave_request' then
+    raise exception 'inbox_start: leave is requested with leave_submit()' using errcode = 'invalid_parameter_value';
+  end if;
+  -- Only subjects the inbox can trace to a person, so nobody approves a change about themselves under another name.
+  if (p_subject_type is null) <> (p_subject_id is null) or p_subject_type not in ('employment', 'person') then
+    raise exception 'inbox_start: the subject is an employment or a person (or none)' using errcode = 'invalid_parameter_value';
+  end if;
   if p_subject_id is not null and (
        (p_subject_type = 'employment' and not core_can_employment(p_subject_id, 'employment'))
        or (p_subject_type = 'person' and not core_can(p_subject_id, 'internal'))) then
@@ -147,8 +157,11 @@ end $$;
 comment on function inbox_start(text, text, uuid, jsonb, date) is 'HR-003: start a process as the signed-in person (initiator and agent come from the session), then post its tasks with inbox_post_task().';
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Post a task: the documented interface for every area. The caller is the process's initiator (an area function
--- running for them) or an owner session (migrations, tests, area security definer code without a session).
+-- Post a task: the documented interface for every area. An owner session (server-side area code, migrations, tests)
+-- names the assignee, role and audit fields. The process's initiator may post only the steps its definition lists,
+-- and does not choose who approves: a manager approval or review goes to the person HR-026's resolve_approver names,
+-- with the owning role and waiting party from the definition. Steps for any other role (HR, finance) have no
+-- resolution rule yet, so only the area's server code posts them. A to-do the initiator posts goes to themselves.
 create function inbox_post_task(p_instance uuid, p_step_key text, p_step_type text, p_summary text,
                                 p_assignee_person_id uuid default null, p_assignee_role text default null,
                                 p_diff jsonb default null, p_context jsonb default null,
@@ -156,26 +169,59 @@ create function inbox_post_task(p_instance uuid, p_step_key text, p_step_type te
                                 p_due_at timestamptz default null)
 returns uuid language plpgsql volatile security definer as $$
 declare i bp_instance; subj uuid; emp uuid; appr record; assignee uuid := p_assignee_person_id;
-        normal uuid; reason text; new_id uuid;
+        normal uuid; reason text; new_id uuid; st jsonb; owner boolean := inbox_owner_session();
+        a_role text := p_assignee_role; o_role text := p_owning_role; waits text := p_waiting_on;
 begin
   select * into i from bp_instance where id = p_instance for update;
   if not found then
     raise exception 'inbox_post_task: unknown process %', p_instance using errcode = 'invalid_parameter_value';
   end if;
-  if not inbox_owner_session() and (core_person_id() is null or i.initiator_person_id is distinct from core_person_id()) then
+  if not owner and (core_person_id() is null or i.initiator_person_id is distinct from core_person_id()) then
     raise exception 'inbox_post_task: only the process''s initiator can post to it' using errcode = 'insufficient_privilege';
+  end if;
+  if not owner then
+    select x into st from bp_definition d, jsonb_array_elements(d.steps) x
+    where d.bp_type = i.bp_type and d.version = i.bp_version and x ->> 'key' = p_step_key;
+    if st is null or st ->> 'type' is distinct from p_step_type then
+      raise exception 'inbox_post_task: % is not a % step of %', p_step_key, p_step_type, i.bp_type
+        using errcode = 'invalid_parameter_value';
+    end if;
+    if p_step_type in ('approval', 'review') then
+      if coalesce(st ->> 'role', 'manager') <> 'manager' then
+        raise exception 'inbox_post_task: the % step (role %) is posted by the area, not by the requester',
+          p_step_key, st ->> 'role' using errcode = 'insufficient_privilege';
+      end if;
+      emp := case when i.subject_type = 'employment' then i.subject_id
+                  else (select e.id from employment e where e.person_id = coalesce(inbox_subject_person(i.id),
+                          i.initiator_person_id) and e.status in ('active','on_leave') order by e.is_primary desc limit 1) end;
+      if emp is null then
+        raise exception 'inbox_post_task: no employment to find a manager for' using errcode = 'invalid_parameter_value';
+      end if;
+      select * into appr from resolve_approver('manager', emp, i.initiator_person_id) limit 1;
+      assignee := appr.assignee_person_id;
+      normal := appr.normal_assignee_person_id;
+      reason := appr.fallback_reason;
+      a_role := null;
+      o_role := 'manager';
+      waits := 'approver';
+    else
+      assignee := i.initiator_person_id;
+      a_role := null;
+      o_role := coalesce(st ->> 'role', 'initiator');
+      waits := 'employee';
+    end if;
   end if;
   if i.status not in ('draft', 'in_progress') then
     raise exception 'inbox_post_task: process % is %', p_instance, i.status using errcode = 'invalid_parameter_value';
   end if;
-  if assignee is null and p_assignee_role is null then
+  if assignee is null and a_role is null then
     raise exception 'inbox_post_task: name an assignee or a role' using errcode = 'invalid_parameter_value';
   end if;
   -- Nobody approves their own request or a change about themselves: such a task goes to the HR-026 fallback.
   subj := inbox_subject_person(p_instance);
   if p_step_type in ('approval', 'review') and assignee is not null
      and (assignee = i.initiator_person_id or assignee = subj) then
-    normal := assignee;
+    normal := coalesce(normal, assignee);
     reason := case when assignee = subj then 'manager_is_subject' else 'manager_is_initiator' end;
     emp := case when i.subject_type = 'employment' then i.subject_id
                 else (select e.id from employment e where e.person_id = subj and e.status in ('active','on_leave')
@@ -196,8 +242,8 @@ begin
   end if;
   insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary, diff,
                        context, waiting_on, owning_role, due_at, normal_assignee_person_id, fallback_reason)
-  values (p_instance, p_step_key, p_step_type, p_assignee_role, assignee, 'open', p_summary, p_diff, p_context,
-          p_waiting_on, coalesce(p_owning_role, p_assignee_role), p_due_at, normal, reason)
+  values (p_instance, p_step_key, p_step_type, case when assignee is null then a_role end, assignee, 'open', p_summary,
+          p_diff, p_context, waits, coalesce(o_role, a_role), p_due_at, normal, reason)
   returning id into new_id;
   return new_id;
 end $$;
@@ -257,6 +303,9 @@ begin
     raise exception 'inbox_decide: an agent session cannot decide; the person decides it themselves'
       using errcode = 'insufficient_privilege';
   end if;
+  -- Lock the process before its task, the same order everywhere, so two decisions on one process queue rather than
+  -- deadlock.
+  perform 1 from bp_instance where id = (select bp_task.bp_instance_id from bp_task where bp_task.id = p_task) for update;
   select * into t from bp_task where id = p_task for update;
   a := inbox_access(p_task, me);
   -- A task you may not decide looks the same as one that does not exist.
@@ -271,6 +320,9 @@ begin
      or (t.step_type not in ('approval', 'review') and p_decision <> 'done') then
     raise exception 'inbox_decide: % is not a decision for a % step', p_decision, t.step_type
       using errcode = 'invalid_parameter_value';
+  end if;
+  if p_decision = 'sent_back' and i.initiator_person_id is null then
+    raise exception 'inbox_decide: nobody started this process, so it cannot be sent back' using errcode = 'invalid_parameter_value';
   end if;
   if i.bp_type = 'leave_request' and p_decision = 'sent_back' then
     raise exception 'inbox_decide: a leave request is approved or denied, not sent back' using errcode = 'invalid_parameter_value';
@@ -341,16 +393,18 @@ comment on function inbox_decide(uuid, text, text) is 'HR-003: approve, deny or 
 -- Leave decided from the inbox: the same effects as leave_decide (0010), without its own task update.
 create function inbox_leave_decided(p_task uuid, p_decision text, p_event bigint, p_decider uuid) returns void
 language plpgsql volatile security definer as $$
-declare r leave_request; ev bigint;
+declare r leave_request; ev bigint; t bp_task;
 begin
   select * into r from leave_request where bp_task_id = p_task and status = 'submitted' for update;
   if not found then
     return;
   end if;
+  select * into t from bp_task where id = p_task;
   ev := core_insert_event(case p_decision when 'approved' then 'leave.approved' else 'leave.denied' end,
           'leave_request', r.id, current_date,
           jsonb_build_object('decided_by', p_decider, 'decision', p_decision, 'days', r.days, 'start_date', r.start_date,
-                             'end_date', r.end_date, 'bp_task_id', p_task),
+                             'end_date', r.end_date, 'bp_task_id', p_task,
+                             'on_behalf_of', t.decided_for_person_id, 'delegation_id', t.delegation_id),
           null, null, null, r.bp_instance_id, p_event, null, null);
   update leave_request set status = p_decision, decision_event_id = ev where id = r.id;
   if p_decision = 'approved' then
@@ -369,11 +423,17 @@ begin
   if me is null or core_via_agent() is not null then
     raise exception 'inbox_delegate: a signed-in person delegates, not an agent' using errcode = 'insufficient_privilege';
   end if;
-  if p_delegate is null or p_delegate = me or not exists (select 1 from person where id = p_delegate) then
-    raise exception 'inbox_delegate: delegate to another person' using errcode = 'invalid_parameter_value';
+  -- A delegate is a current colleague, for at most a year at a time.
+  if p_delegate is null or p_delegate = me or not exists (select 1 from employment e where e.person_id = p_delegate
+                                                          and e.status in ('active', 'on_leave')) then
+    raise exception 'inbox_delegate: delegate to another current employee' using errcode = 'invalid_parameter_value';
   end if;
   if p_from is null or p_to is null or p_to < p_from then
     raise exception 'inbox_delegate: give a start and an end date, end on or after start' using errcode = 'invalid_parameter_value';
+  end if;
+  if p_to - p_from > 365 or p_to > current_date + 730 then
+    raise exception 'inbox_delegate: a delegation lasts at most a year and starts within the next year'
+      using errcode = 'invalid_parameter_value';
   end if;
   -- Refused when it would hand B a decision on B's own request (or about B) that is waiting for me.
   select t.id into clash from bp_task t join bp_instance i on i.id = t.bp_instance_id

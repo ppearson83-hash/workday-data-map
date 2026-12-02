@@ -35,15 +35,12 @@ class Inbox(W):
         return json.loads(out)
 
     def test_process(self, initiator, subject_emp, assignee, context=None, summary='Change cost centre'):
-        """A non-HR process: starts as its initiator and posts a task through the documented interface."""
+        """A non-HR process: starts as its initiator; the area's server code (an owner session) posts its task."""
         ctx = f"'{json.dumps(context)}'::jsonb" if context else 'null'
-        out = self.ok(initiator, f"""
-with i as (select inbox_start('test_process', 'employment', '{subject_emp}') as id)
-select inbox_post_task(i.id, 'finance_check', 'approval', '{summary}', '{assignee}', 'finance_partner',
-         '[{{"field": "cost_centre", "before": "CC-100", "after": "CC-200"}}]'::jsonb, {ctx}, 'finance_partner',
-         'finance_partner')
-from i;""")
-        return out
+        inst = self.ok(initiator, f"select inbox_start('test_process', 'employment', '{subject_emp}');")
+        return self.val(f"""select inbox_post_task('{inst}', 'finance_check', 'approval', '{summary}', '{assignee}',
+         'finance_partner', '[{{"field": "cost_centre", "before": "CC-100", "after": "CC-200"}}]'::jsonb, {ctx},
+         'finance_partner', 'finance_partner');""")
 
 
 @pytest.fixture(scope='module')
@@ -164,8 +161,8 @@ def test_an_agent_lists_but_never_decides_or_delegates(w):
 
 
 def test_a_context_panel_must_have_label_figures_and_result(w):
-    r = w.as_(43, f"""with i as (select inbox_start('test_process', 'employment', '{emp(43)}') as id)
-select inbox_post_task(i.id, 'x', 'approval', 'x', '{pid(18)}', null, null, '{{"label": "only"}}'::jsonb) from i;""")
+    inst = w.ok(43, f"select inbox_start('test_process', 'employment', '{emp(43)}');")
+    r = w.sql(f"""select inbox_post_task('{inst}', 'x', 'approval', 'x', '{pid(18)}', null, null, '{{"label": "only"}}'::jsonb);""", check=False)
     assert r.returncode and 'bp_task_context_check' in r.stderr
 
 
@@ -192,8 +189,8 @@ def test_core_decide_task_keeps_the_same_rules(w):
 
 def test_bad_diff_or_figures_entries_are_refused(w):
     for diff, ctx in [("'[null]'", 'null'), ('null', """'{"label": "x", "figures": [null], "result": "y"}'""")]:
-        r = w.as_(43, f"""with i as (select inbox_start('test_process', 'employment', '{emp(43)}') as id)
-select inbox_post_task(i.id, 'x', 'approval', 'x', '{pid(18)}', null, {diff}::jsonb, {ctx}::jsonb) from i;""")
+        inst = w.ok(43, f"select inbox_start('test_process', 'employment', '{emp(43)}');")
+        r = w.sql(f"select inbox_post_task('{inst}', 'x', 'approval', 'x', '{pid(18)}', null, {diff}::jsonb, {ctx}::jsonb);", check=False)
         assert r.returncode and ('bp_task_diff_check' in r.stderr or 'bp_task_context_check' in r.stderr), r.stderr
 
 
@@ -203,7 +200,7 @@ def test_steps_follow_the_definition_in_turn(w):
     inst = w.ok(42, f"select inbox_start('two_step', 'employment', '{emp(42)}');")
     t1 = w.ok(42, f"select inbox_post_task('{inst}', 'manager', 'approval', 'First', '{pid(18)}');")
     assert json.loads(w.ok(18, f"select inbox_decide('{t1}', 'approved');"))['process_status'] == 'in_progress'
-    t2 = w.ok(42, f"select inbox_post_task('{inst}', 'finance', 'approval', 'Second', '{pid(19)}');")
+    t2 = w.val(f"select inbox_post_task('{inst}', 'finance', 'approval', 'Second', '{pid(19)}');")
     assert json.loads(w.ok(19, f"select inbox_decide('{t2}', 'approved');"))['process_status'] == 'approved'
 
 
@@ -212,3 +209,43 @@ def test_the_older_decide_function_moves_the_process_too(w):
     w.ok(18, f"select core_decide_task('{task}', 'approved');")
     assert w.val(f"select i.status from bp_instance i join bp_task t on t.bp_instance_id = i.id where t.id = '{task}'") == 'approved'
     assert w.val(f"select payload ->> 'owning_role' from event_log where event_type = 'bp_task.decided' and subject_id = '{task}'") == 'finance_partner'
+
+
+def test_the_initiator_cannot_choose_who_approves(w):
+    # 42 asks for their peer 43; the manager step goes to their manager (18) whatever they pass.
+    inst = w.ok(42, f"select inbox_start('two_step', 'employment', '{emp(42)}');")
+    t = w.ok(42, f"select inbox_post_task('{inst}', 'manager', 'approval', 'Grade G3 to G7', '{pid(43)}', null, null, null, 'system', 'nobody');")
+    row = w.val(f"select assignee_person_id || '|' || owning_role || '|' || waiting_on from bp_task where id = '{t}'")
+    assert row == f"{pid(18)}|manager|approver"
+    # A role step is the area's to post; a to-do goes to the requester; a step the definition does not list is refused.
+    w.sql("""insert into bp_definition (bp_type, version, active, input_schema, steps) values ('role_step', 1, true, '{}',
+      '[{"key": "fin", "type": "approval", "role": "finance_partner"}, {"key": "fix", "type": "todo"}]')""")
+    inst = w.ok(42, f"select inbox_start('role_step', 'employment', '{emp(42)}');")
+    r = w.as_(42, f"select inbox_post_task('{inst}', 'fin', 'approval', 'x', '{pid(43)}');")
+    assert r.returncode and 'posted by the area' in r.stderr
+    t = w.ok(42, f"select inbox_post_task('{inst}', 'fix', 'todo', 'x', '{pid(43)}');")
+    assert w.val(f"select assignee_person_id from bp_task where id = '{t}'") == pid(42)
+    for key, typ in [('other', 'approval'), ('fix', 'approval'), ('fin:resubmit', 'todo')]:
+        r = w.as_(42, f"select inbox_post_task('{inst}', '{key}', '{typ}', 'x', '{pid(43)}');")
+        assert r.returncode and 'is not a' in r.stderr
+
+
+def test_a_privileged_connection_with_a_token_is_not_the_owner(w):
+    inst = w.ok(42, f"select inbox_start('two_step', 'employment', '{emp(42)}');")
+    auth = w.val(f"select auth_user_id from person where id = '{pid(50)}'")
+    r = w.sql(f"""begin; set local request.jwt.claims = '{{"sub": "{auth}"}}';
+      select inbox_post_task('{inst}', 'manager', 'approval', 'x', '{pid(50)}'); commit;""", check=False)
+    assert r.returncode and 'only the process' in r.stderr
+
+
+def test_inbox_start_refuses_untraceable_subjects_and_leave(w):
+    for args in [f"'two_step', 'emp', '{emp(42)}'", f"'two_step', 'employment', null", "'leave_request'"]:
+        r = w.as_(42, f"select inbox_start({args});")
+        assert r.returncode and 'inbox_start' in r.stderr
+
+
+def test_delegation_is_to_a_current_employee_for_at_most_a_year(w):
+    for args in [f"gen_random_uuid(), current_date, current_date + 1", f"'{pid(19)}', current_date, current_date + 400",
+                 f"'{pid(19)}', current_date + 800, current_date + 801"]:
+        r = w.as_(18, f"select inbox_delegate({args});")
+        assert r.returncode and 'inbox_delegate' in r.stderr
