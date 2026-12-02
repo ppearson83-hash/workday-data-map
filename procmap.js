@@ -25,8 +25,10 @@ const showData = {on: false};
 
 /* ------------------------------------------------------------------ setup */
 const CSS = `
-#v-flows{--d-external:#8a5cc2;--d-self:#2f8f6b;--d-line:#0f7c8c;--d-sales:#c2185b;--d-ta:#3f9d4c;--d-hr:#1b6b50;--d-payroll:#6a8f2f;--d-projects:#b5651d;--d-billing:#c0782b;--d-procure:#5160c9;--d-treasury:#2f7fd0;--d-finance:#2f5fd0;--d-it:#5b6b7a;--d-other:#a39e8f;--d-system:#7a7a74}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-flows{--d-external:#b892ea;--d-self:#4fc395;--d-line:#4cc3d3;--d-sales:#f06292;--d-ta:#6fd07b;--d-hr:#9be3c2;--d-payroll:#a7cc5e;--d-projects:#e39a55;--d-billing:#efab63;--d-procure:#8f9bff;--d-treasury:#6fb4ff;--d-finance:#7ea2ff;--d-it:#9fb0c0;--d-other:#8b877b;--d-system:#a3a39c}}
+/* Department colours come from the shared design system (design/, PR #45): one --series-N per function family, assigned in its colour-blind-safe order. Lanes in the same family share a colour; the band label tells them apart. Hex values are fallbacks for pages that don't load design/dist/tokens.css. */
+#v-flows{--d-external:var(--series-5, #ee7fac);--d-self:var(--series-4, #f2a600);--d-line:var(--series-7, #6a4ce2);--d-sales:var(--series-8, #ec4647);--d-ta:var(--series-3, #00b894);--d-hr:var(--series-3, #00b894);--d-payroll:var(--series-3, #00b894);--d-projects:var(--series-2, #f47230);--d-billing:var(--series-6, #008a17);--d-procure:var(--series-1, #257de0);--d-treasury:var(--series-1, #257de0);--d-finance:var(--series-1, #257de0);--d-it:var(--series-muted, #c5ccd5);--d-other:var(--series-muted, #c5ccd5);--d-system:var(--series-muted, #c5ccd5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-flows{--d-external:var(--series-5, #e24d8b);--d-self:var(--series-4, #d28e05);--d-line:var(--series-7, #9887ef);--d-sales:var(--series-8, #eb6263);--d-ta:var(--series-3, #00a888);--d-hr:var(--series-3, #00a888);--d-payroll:var(--series-3, #00a888);--d-projects:var(--series-2, #e76624);--d-billing:var(--series-6, #0aac23);--d-procure:var(--series-1, #338ced);--d-treasury:var(--series-1, #338ced);--d-finance:var(--series-1, #338ced);--d-it:var(--series-muted, #3a4450);--d-other:var(--series-muted, #3a4450);--d-system:var(--series-muted, #3a4450)}}
+:root[data-theme="dark"] #v-flows{--d-external:var(--series-5, #e24d8b);--d-self:var(--series-4, #d28e05);--d-line:var(--series-7, #9887ef);--d-sales:var(--series-8, #eb6263);--d-ta:var(--series-3, #00a888);--d-hr:var(--series-3, #00a888);--d-payroll:var(--series-3, #00a888);--d-projects:var(--series-2, #e76624);--d-billing:var(--series-6, #0aac23);--d-procure:var(--series-1, #338ced);--d-treasury:var(--series-1, #338ced);--d-finance:var(--series-1, #338ced);--d-it:var(--series-muted, #3a4450);--d-other:var(--series-muted, #3a4450);--d-system:var(--series-muted, #3a4450)}
 #v-flows .pm-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 #v-flows .pm-crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
 #v-flows .pm-crumbs a{color:var(--accent);cursor:pointer;text-decoration:none}#v-flows .pm-crumbs span.sep{color:var(--muted)}
@@ -202,7 +204,7 @@ function renderHome(body) {
     const x = PAD + ci * (CW + GAP), y = 14, w = CW + (ci < chains.length - 1 ? 10 : 0), h = 56, n = 14;
     const pts = ci === 0 ? `${x},${y} ${x + w - n},${y} ${x + w},${y + h / 2} ${x + w - n},${y + h} ${x},${y + h}` :
       `${x},${y} ${x + w - n},${y} ${x + w},${y + h / 2} ${x + w - n},${y + h} ${x},${y + h} ${x + n},${y + h / 2}`;
-    const col = {HR: 'var(--hr)', Finance: 'var(--fin)', PSA: 'var(--psa)'}[c.area];
+    const col = {HR: 'var(--domain-hr, var(--hr))', Finance: 'var(--domain-finance, var(--fin))', PSA: 'var(--domain-psa, var(--psa))'}[c.area];
     const pct = c.metrics.steps ? Math.round(100 * c.metrics.auto / c.metrics.steps) : 0;
     return `<g class="node chain" data-l1="${c.id}"><polygon points="${pts}" fill="${col}" opacity=".92"/>
       <text x="${x + (ci ? 22 : 12)}" y="${y + 24}" style="fill:#fff;font-weight:700;font-size:13.5px">${esc(c.name)}</text>
@@ -351,7 +353,7 @@ function swimlane(b, sel) {
     ${(t => `<text style="font-weight:600;font-size:12px">${tspans(t, BAND + 12, i * LH + LH / 2 + 4 - (t.length - 1) * 7)}</text>`)(wrapText(l.name, 21, 3))}
     <line x1="${BAND + HEAD}" y1="${i * LH}" x2="${BAND + HEAD}" y2="${(i + 1) * LH}" stroke="var(--line)"/>`).join('');
   s += bands.map(bd => { const y = bd.i * LH, h = bd.n * LH; return `<rect x="0" y="${y}" width="${BAND}" height="${h}" fill="${dcol(bd.dept)}"/>
-    <text transform="translate(${BAND / 2 + 4},${y + h / 2}) rotate(-90)" text-anchor="middle" style="fill:#fff;font-size:10.5px;font-weight:600">${esc(h >= (deptOf[bd.dept] || '').length * 6.5 ? deptOf[bd.dept] : SHORT[bd.dept] || bd.dept)}</text>`; }).join('');
+    <text transform="translate(${BAND / 2 + 4},${y + h / 2}) rotate(-90)" text-anchor="middle" style="fill:${['self', 'external'].includes(bd.dept) ? 'var(--ink-on-warm, #0b0b0b)' : '#fff'};font-size:10.5px;font-weight:600">${esc(h >= (deptOf[bd.dept] || '').length * 6.5 ? deptOf[bd.dept] : SHORT[bd.dept] || bd.dept)}</text>`; }).join('');
   // start and end events
   const f = b.steps[0], l = b.steps[b.steps.length - 1];
   s += `<circle cx="${X0 - 42}" cy="${cy(f)}" r="13" fill="var(--panel)" stroke="var(--ok)" stroke-width="2"><title>Start event</title></circle>`;
