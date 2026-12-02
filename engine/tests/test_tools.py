@@ -173,3 +173,37 @@ def test_server_process_signs_in_as_the_os_account(tmp_path):
     assert json.loads(p.stdout)['result']['structuredContent']['valid'] is True
     row = json.loads(open(tmp_path / 'audit.jsonl').read())
     assert row['caller'] == mcp_server.os_caller() and row['outcome'] == 'ok'
+
+
+def test_malformed_input_is_logged_and_the_server_keeps_running(session):
+    a = args('scim')
+    msgs = [{'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'resolve', 'arguments': {'spec': a['spec'], 'decisions': 'fields: [1]'}}},
+            {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call', 'params': {'name': 'compile', 'arguments': {'spec': a['spec'], 'decisions': 'fields: 5'}}},
+            {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'check_spec', 'arguments': 'abc'}},
+            {'jsonrpc': '2.0', 'id': 4, 'method': 'tools/call', 'params': {'name': ['x'], 'arguments': {}}},
+            {'jsonrpc': '2.0', 'id': 5, 'method': 'tools/call', 'params': [1]},
+            {'jsonrpc': '2.0', 'id': 6, 'method': 'tools/call', 'params': {'name': 'check_spec', 'arguments': {'spec': a['spec']}}}]
+    out = io.StringIO()
+    mcp_server.serve(session, io.StringIO('\n'.join(json.dumps(m) for m in msgs) + '\n'), out)
+    r = {x['id']: x for x in map(json.loads, out.getvalue().splitlines())}
+    assert sorted(r) == [1, 2, 3, 4, 5, 6]
+    assert all(r[i]['result']['isError'] for i in (1, 2, 3, 4)) and r[5]['error']['code'] == -32602
+    assert r[6]['result']['isError'] is False
+    rows = audit(session)
+    assert [x['outcome'] for x in rows] == ['error', 'error', 'refused', 'refused', 'ok']
+    assert not os.path.exists(session.workspace) or not os.listdir(session.workspace)
+
+
+def test_caller_folders_stay_inside_the_runs_folder_and_never_collide(tmp_path):
+    runs = os.path.realpath(tmp_path / 'runs')
+    seen = set()
+    for who in ('..', '.', 'a+b@x', 'a/b@x', '../../etc', 'x' * 200, 'x' * 201):
+        s = tools.Session(who, str(tmp_path / 'runs'), str(tmp_path / 'audit.jsonl'))
+        assert os.path.dirname(s.workspace) == runs and os.path.basename(s.workspace) not in ('.', '..')
+        seen.add(s.workspace)
+    assert len(seen) == 7
+
+
+def test_initialize_answers_only_a_supported_protocol(session):
+    r = mcp_server.handle(session, {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '1999-01-01'}})
+    assert r['result']['protocolVersion'] == mcp_server.PROTOCOL

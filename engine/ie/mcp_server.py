@@ -15,6 +15,7 @@ import argparse, json, os, pwd, sys
 from . import tools
 
 PROTOCOL = '2025-06-18'
+SUPPORTED = ('2025-06-18', '2025-03-26', '2024-11-05')
 
 
 def os_caller():
@@ -26,9 +27,11 @@ def handle(session, msg):
     mid, method, params = msg.get('id'), msg.get('method'), msg.get('params') or {}
     if mid is None:
         return None
+    if not isinstance(params, dict):
+        return {'jsonrpc': '2.0', 'id': mid, 'error': {'code': -32602, 'message': 'params must be an object'}}
     ok = lambda result: {'jsonrpc': '2.0', 'id': mid, 'result': result}
     if method == 'initialize':
-        return ok({'protocolVersion': params.get('protocolVersion') or PROTOCOL, 'capabilities': {'tools': {}},
+        return ok({'protocolVersion': params.get('protocolVersion') if params.get('protocolVersion') in SUPPORTED else PROTOCOL, 'capabilities': {'tools': {}},
                    'serverInfo': {'name': 'workday-integration-engine', 'version': '1'},
                    'instructions': 'Integration engine tools: check_spec, resolve, pick_pattern, compile, validate_output. '
                                    'Pass the spec as YAML text. Calls are logged against the signed-in OS account.'})
@@ -56,8 +59,13 @@ def serve(session, inp=sys.stdin, out=sys.stdout):
         except ValueError:
             resp = {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'parse error'}}
         else:
-            resp = handle(session, msg) if isinstance(msg, dict) else \
-                {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32600, 'message': 'invalid request'}}
+            if not isinstance(msg, dict):
+                resp = {'jsonrpc': '2.0', 'id': None, 'error': {'code': -32600, 'message': 'invalid request'}}
+            else:
+                try:
+                    resp = handle(session, msg)
+                except Exception as e:  # never let one bad message stop the server
+                    resp = {'jsonrpc': '2.0', 'id': msg.get('id'), 'error': {'code': -32603, 'message': f'internal error: {type(e).__name__}'}}
         if resp is not None:
             out.write(json.dumps(resp, ensure_ascii=False, default=str) + '\n')
             out.flush()

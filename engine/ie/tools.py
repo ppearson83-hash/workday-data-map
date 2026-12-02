@@ -17,7 +17,7 @@ Rules the tools keep:
   - Every call, refused or not, is appended to the audit log with the caller, the tool, a hash of the spec (not the
     spec itself), the outcome and the map_version. Every result carries the map_version (INT-012).
 """
-import datetime, hashlib, json, os, re, uuid
+import datetime, hashlib, json, os, re, shutil, uuid
 import yaml
 from . import build, mapver, pattern, specmodel, validate as validate_mod
 
@@ -56,7 +56,10 @@ def _ready(spec):
 
 
 def _caller_dir(caller):
-    return re.sub(r'[^A-Za-z0-9._-]', '_', caller)[:64] or '_'
+    """One folder per caller: a readable prefix plus a hash of the full identity, so two callers never share a
+    folder and no identity (for example '..') can name a path outside the runs folder."""
+    readable = re.sub(r'[^A-Za-z0-9_-]', '_', caller)[:40]
+    return f"{readable}-{hashlib.sha256(caller.encode('utf-8')).hexdigest()[:16]}"
 
 
 class Session:
@@ -66,7 +69,9 @@ class Session:
         if not isinstance(caller, str) or not caller.strip():
             raise Refused('no signed-in caller: engine tools run only for a signed-in caller')
         self.caller = caller.strip()
-        self.workspace = os.path.join(os.path.abspath(workspace_root), _caller_dir(self.caller))
+        root = os.path.realpath(workspace_root)
+        self.workspace = os.path.join(root, _caller_dir(self.caller))
+        assert os.path.dirname(self.workspace) == root
         self.audit_path = audit_path
 
     # ---- audit -------------------------------------------------------------------------------------------------
@@ -88,10 +93,13 @@ class Session:
 
     def call(self, tool, args=None):
         """Run one tool. Returns its result dict (always with map_version); raises Refused with the reason."""
+        if not isinstance(args, (dict, type(None))):
+            self._audit(str(tool), {}, 'refused', 'arguments must be an object')
+            raise Refused('arguments must be an object')
         args = dict(args or {})
-        fn = TOOLS.get(tool)
+        fn = TOOLS.get(tool) if isinstance(tool, str) else None
         if fn is None:
-            self._audit(tool, args, 'refused', 'unknown tool')
+            self._audit(str(tool), args, 'refused', 'unknown tool')
             raise Refused(f'unknown tool {tool!r}')
         extra = sorted(set(args) - set(fn['schema']))
         if extra:
@@ -105,6 +113,11 @@ class Session:
         except (build.SpecNotReady, build.DecisionMissing) as e:
             self._audit(tool, args, 'refused', str(e).splitlines()[0])
             raise Refused(str(e))
+        except Exception as e:
+            # Malformed input that got past the checks (for example a decisions file of the wrong shape): still
+            # logged, and returned as a refusal so the server keeps running.
+            self._audit(tool, args, 'error', type(e).__name__)
+            raise Refused(f'{tool} failed: {type(e).__name__}: {e}')
         res['map_version'] = mapver.pin()['map_version']
         self._audit(tool, args, 'ok', res.get('run_id'))
         return res
@@ -138,6 +151,7 @@ class Session:
         dec_text = args.get('decisions') or ''
         _yaml(dec_text, 'decisions', required=False)
         _ready(spec)
+        build.resolved_mapping(spec, _yaml(dec_text, 'decisions', required=False), label=spec.get('spec_id', 'spec'))
         run_id = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
         folder = os.path.join(self.workspace, run_id)
         os.makedirs(folder)
@@ -146,7 +160,11 @@ class Session:
         if dec_text:
             with open(os.path.join(folder, 'decisions.yaml'), 'w', encoding='utf-8') as f:
                 f.write(dec_text)
-        r = build.run(folder)
+        try:
+            r = build.run(folder)
+        except BaseException:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
         files = sorted(os.path.relpath(os.path.join(d, n), r['out']) for d, _, ns in os.walk(r['out']) for n in ns)
         return {'run_id': run_id, 'result': {k: v for k, v in r.items() if k != 'out'}, 'out': r['out'], 'files': files}
 
