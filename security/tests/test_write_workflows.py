@@ -4,6 +4,7 @@ A push workflow runs the pushed branch's own copy of the workflow and its code, 
 guard, the write list or demo_tenants and still get the credentials. Stage 1 (tenant-build-request.yml) runs the
 branch with no secrets and hands over the request file only; stage 2 (tenant-build.yml) is a workflow_run, which
 GitHub runs from main's workflow file, and it checks out main.
+This is a tripwire against mistakes: while main is unprotected, whoever can push can also edit this test.
 """
 import importlib.util
 import json
@@ -33,17 +34,24 @@ def test_the_credential_stage_runs_main_code_only():
     on = t.split('\non:', 1)[1].split('\npermissions:', 1)[0]
     assert 'workflow_run:' in on and 'workflows: [tenant-build-request]' in on
     assert not re.search(r'^\s*(push|pull_request|pull_request_target|workflow_dispatch):', on, re.M)
-    assert 'ref: main' in t
-    assert 'head_sha' not in t and 'head_branch }}' not in t and 'github.event.workflow_run.head' not in t.split('steps:', 1)[1]
-    assert 'environment: tenant-write' in t
-    assert "workflow_run.conclusion == 'success'" in t and "head_repository.full_name == github.repository" in t
+    assert len(re.findall(r'^\s+ref: main\b', t, re.M)) == 1 and len(re.findall(r'actions/checkout@', t)) == 1
+    steps = t.split('steps:', 1)[1]
+    for bad in ('head_sha', 'github.event.workflow_run.head', 'pull_requests[', 'toJSON(github', 'git fetch',
+                'git checkout', 'git switch', 'git pull'):
+        assert bad not in steps, f'tenant-build.yml steps must not use {bad}: they would reach the branch'
+    assert re.search(r'^    environment: tenant-write\s*$', t, re.M)
+    cond = t.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
+    for need in ("workflow_run.conclusion == 'success'", "workflow_run.event == 'push'",
+                 "workflow_run.head_branch != 'main'", 'head_repository.full_name == github.repository',
+                 "workflow_run.path == '.github/workflows/tenant-build-request.yml'"):
+        assert need in cond, need
     assert 'tb_request.py handoff' in t
 
 
 def test_no_other_branch_workflow_runs_tenant_build_with_credentials():
     for f in WF.glob('*.yml'):
         t = f.read_text()
-        if 'python3 -m tb ' in t and any(f'secrets.{s}' in t for s in WRITE_SECRETS):
+        if re.search(r'python3?\s+-m\s+tb\b', t) and any(f'secrets.{s}' in t for s in WRITE_SECRETS):
             assert f.name == 'tenant-build.yml', f'{f.name}: Tenant Build with credentials runs only in tenant-build.yml'
 
 
@@ -89,3 +97,28 @@ def test_the_handed_over_request_is_checked(tmp_path):
     (h / 'run.py').write_text('print(1)')
     with pytest.raises(ValueError, match='exactly'):
         m.check(h)
+    d = tmp_path / 'items'
+    d.mkdir()
+    h = _handoff(d, {'command': 'discover', 'tenant': 'a' * 12, 'items': [{'name': '../../x', 'schema': 'Staffing'}]})
+    with pytest.raises(ValueError, match='plain name'):
+        m.check(h)
+
+
+def test_discover_never_writes_outside_its_out_folder(tmp_path):
+    import sys
+    sys.path.insert(0, str(ROOT / 'tenantbuild'))
+    try:
+        from tb import discover
+    finally:
+        sys.path.remove(str(ROOT / 'tenantbuild'))
+
+    class Fake:
+        calls = []
+
+        def schema(self, *a):
+            return b'<x/>'
+    out = tmp_path / 'out'
+    items = discover.run(Fake(), {'items': [{'name': '../escaped', 'schema': 'Staffing'},
+                                            {'name': 'ok', 'schema': 'Staffing'}]}, str(out))
+    assert items[0]['status'] == 'error' and 'bad item name' in items[0]['error']
+    assert not (tmp_path / 'escaped.xml.gz').exists() and (out / 'ok.xml.gz').exists()

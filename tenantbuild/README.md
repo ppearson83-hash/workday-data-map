@@ -30,8 +30,8 @@ credentials. Push a new file under `requests/` on a branch that is not main. Two
 1. `tenant-build-request` runs the branch's code with no credentials: it finds the request, runs the offline tests
    and hands the request file over.
 2. `tenant-build` then runs from main's workflow and main's code (client, `ops.json`, `demo_tenants`, the SEC-002
-   rules) with the credentials, on that request only. So new object code or a new write runs live only after it
-   merges, and a branch can't change the guard. Use the `tenant-build` run's id with `fetch_run.sh`.
+   rules) with the credentials, on that request only. So new object code, new writes, templates, packages and data CSVs
+   are used live only after they merge, and a branch can't change the guard. Use the `tenant-build` run's id with `fetch_run.sh`.
 
 ```json
 {"command": "plan", "tenant": "<fingerprint>", "package": "foundation", "steps": ["locations"]}

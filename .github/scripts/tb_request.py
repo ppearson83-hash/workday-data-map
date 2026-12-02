@@ -34,6 +34,9 @@ def check(handoff):
         raise ValueError('the request must be a JSON object with command discover, plan or apply')
     if not re.fullmatch(r'[0-9a-f]{12}', str(req.get('tenant', ''))):
         raise ValueError('the request needs the tenant fingerprint (12 hex characters)')
+    for it in req.get('items') or []:
+        if not isinstance(it, dict) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', str(it.get('name', ''))):
+            raise ValueError('each item needs a plain name (letters, digits, _ and -)')
     target = d.parent / 'tenantbuild' / 'requests' / name
     if target.exists():
         raise ValueError('a request with this name is already on main, so it has run')
