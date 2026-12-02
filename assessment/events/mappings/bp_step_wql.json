@@ -1,6 +1,7 @@
 {
- "about": "ASM-025: how WQL business process transactions become the engine's bp_step rows (assessment/events/event_extract.py). The source returns one row per business process instance, so the rows are instance level, not step level (see the README). Field aliases are Workday's WQL names for the data source, each checked against the source's field list. stands_for is the pull-plan field a read stands for: a gated pull selects only the fields that have one, plus the row key. Field names only: no tenant value belongs in this file.",
+ "about": "ASM-025: how WQL business process transactions become the engine's bp_step rows (assessment/events/event_extract.py). The source returns one row per business process instance, so the rows are instance level, not step level (see the README). This is the secondary mapping of bp_step, used when a pull read this source: BP-06 (rework per instance) needs it, and BP-02 needs the step-level mapping (bp_step_steps_wql.json). Field aliases are Workday's WQL names for the data source, each checked against the source's field list. stands_for is the pull-plan field a read stands for: a gated pull selects only the fields that have one, plus the row key. Field names only: no tenant value belongs in this file.",
  "table": "bp_step",
+ "secondary": true,
  "grain": "instance",
  "scope": "one row per business process instance of every business process type, not performance reviews only",
  "data_source": "businessProcessTransactions",
