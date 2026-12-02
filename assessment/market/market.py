@@ -150,7 +150,7 @@ def render_md(res):
          "or confirm the job match.",
          f"- **{pl(c['above_market'])} more than {tol:.0%} above it.** You are paying a premium; make sure it buys "
          "something (scarce skills, location) or plan to narrow it at the next review.",
-         f"- **{c['competitive']} job profile{'s' if c['competitive'] != 1 else ''} competitive**, with a range midpoint within {tol:.0%} of the median."]
+         f"- **{c['competitive']} job profile{'s are' if c['competitive'] != 1 else ' is'} competitive**, with a range midpoint within {tol:.0%} of the median."]
     o += [x for x, n in zip(ins, (c["below_market"], c["above_market"], c["competitive"])) if n] or ["- No profile could be compared."]
     if c["no_range"] or c["not_compared"]:
         o.append(f"- **{c['no_range'] + c['not_compared']} matched profiles could not be compared** (no range for the "
