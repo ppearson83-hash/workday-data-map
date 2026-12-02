@@ -76,5 +76,11 @@
   "title": "SEC-039: a 'private' publish decision for raw source exports",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/280"
+ },
+ {
+  "number": 282,
+  "title": "Operating model: private tenant overlay from process step history (OPM-002)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/282"
  }
 ]
