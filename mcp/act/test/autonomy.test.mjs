@@ -1,0 +1,159 @@
+// SEC-006: the autonomy policy enforced by the database (core migration 0024) and by the act engine.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openReferenceDb, uid } from '../db.mjs';
+import { loadPolicy } from '../policy.mjs';
+import { createActServer } from '../engine.mjs';
+import { snapshot, changedTables } from '../kit.mjs';
+import { REFERENCE_COMMANDS } from '../commands/index.mjs';
+import timeOff from '../commands/hr_request_time_off.mjs';
+import hire from '../commands/hr_hire.mjs';
+import journal from '../commands/finance_journal.mjs';
+
+const AGENT = 'sec006-agent';
+
+// Signed-in sessions as core_app with verified claims, as a deployment runs them (SEC-028).
+async function setup() {
+  const db = await openReferenceDb();
+  await db.exec(`update person set auth_user_id = gen_random_uuid() where auth_user_id is null`);
+  const person = async (n) => uid(db, 'person', n);
+  const admin = await person(18);
+  // Give person 18 the security_admin role on the position they hold today.
+  await db.query(`insert into role_assignment (position_id, role_code, scope, valid_during)
+    select a.position_id, 'security_admin', 'all', daterange(current_date - 1, null)
+    from employment e join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+    where e.person_id = $1 limit 1`, [admin]);
+  /** Run sql in one transaction as core_app, signed in as person (through agent when given). Returns rows or throws. */
+  const as = async (pid, sql, params = [], agent = null) => db.transaction(async (tx) => {
+    const sub = (await tx.query(`select auth_user_id from person where id = $1`, [pid])).rows[0].auth_user_id;
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub, ...(agent ? { via_agent: agent } : {}) })]);
+    await tx.exec('set local role core_app');
+    return (await tx.query(sql, params)).rows;
+  });
+  const server = () => createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
+  return { db, person, admin, as, server };
+}
+
+const go = async (s, who, cmd, input, key) => {
+  const d = await s.dryRun(who, { command: cmd.id, input });
+  if (d.error) return d;
+  return s.submit(who, { command: cmd.id, input, dry_run_token: d.dry_run_token, idempotency_key: key });
+};
+
+test('the database holds the policy files: every command, rule and ceiling', async () => {
+  const { db } = await setup();
+  try {
+    const policy = loadPolicy();
+    for (const id of ['hr/hire', 'hr/request_time_off', 'psa/enter_time', 'finance/accounting_journal_event']) {
+      const row = (await db.query(`select tier, rule_id, max_rows from autonomy_command where command_id = $1`, [id])).rows[0];
+      assert.ok(row, id);
+      assert.equal(row.tier, policy.lookup(id).tier, id);
+      assert.ok(row.max_rows > 0, `${id} declares no row ceiling (security/autonomy/ceilings.csv)`);
+    }
+    const r = (await db.query(`select version from autonomy_rule where rule_id = 'R-TOFF-001'`)).rows[0];
+    assert.equal(r.version, policy.lookup('hr/request_time_off').rule.version);
+  } finally { await db.close(); }
+});
+
+test('an agent session cannot approve a human_only step, directly or through the decision function, and the API records each refusal', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    const requester = { person_id: await person(42) };
+    const r = await go(s, requester, hire, hire.conformance.valid, 'sec006-hire-0001');
+    assert.equal(r.status, 'awaiting_approval', JSON.stringify(r));
+    const task = (await db.query(`select id, assignee_person_id from bp_task where id = $1`, [r.task_id])).rows[0];
+    // The approver's own agent, through the one decision function: refused.
+    await assert.rejects(as(task.assignee_person_id, `select core_decide_task($1, 'approved', 'agent tries')`, [task.id], AGENT),
+      /agent session cannot decide/);
+    // A second agent for the requester themselves: refused too (and nobody approves their own request).
+    await assert.rejects(as(requester.person_id, `select core_decide_task($1, 'approved', null)`, [task.id], 'second-agent'), /agent session cannot decide|not.*assigned|own request/);
+    // A direct update: core_app has no UPDATE on bp_task.
+    await assert.rejects(as(task.assignee_person_id, `update bp_task set status = 'approved' where id = $1`, [task.id], AGENT), /permission denied/);
+    assert.equal((await db.query(`select status from bp_task where id = $1`, [task.id])).rows[0].status, 'open');
+
+    // Through the API an agent never submits a human_only step; a refusal by the gate is written to the audit log.
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
+    const before = (await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused'`)).rows[0].n;
+    const refused = await go(s, { person_id: requester.person_id, via_agent: AGENT }, hire, hire.conformance.valid, 'sec006-hire-0002');
+    assert.equal(refused.error?.code, 'AUTONOMY_OFF', JSON.stringify(refused));
+    const ev = (await db.query(`select payload, via_agent from event_log where event_type = 'autonomy.refused' order by id desc limit 1`)).rows[0];
+    assert.equal((await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused'`)).rows[0].n, before + 1);
+    assert.equal(ev.via_agent, AGENT);
+    assert.equal(ev.payload.code, 'AUTONOMY_OFF');
+  } finally { await db.close(); }
+});
+
+test('a rule completion names the rule, version and threshold; the kill switch stops it at once and is audited', async () => {
+  const { db, person, admin, as, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42), via_agent: AGENT };
+    const ok = await go(s, me, timeOff, timeOff.conformance.valid, 'sec006-toff-0001');
+    assert.equal(ok.status, 'completed', JSON.stringify(ok));
+    assert.match(ok.completed_by.statement, /Approved by rule R-TOFF-001, not by a person\. Rule R-TOFF-001 version 1: /);
+    assert.deepEqual(ok.completed_by.ask_for_human.tool, 'act_request_human');
+
+    // Only a security_admin, never an agent, flips the switch; the change is an event.
+    await assert.rejects(as(me.person_id, `select core_set_autonomy_switch('rule', 'R-TOFF-001', true, 'not mine to flip')`), /security_admin/);
+    await assert.rejects(as(admin, `select core_set_autonomy_switch('rule', 'R-TOFF-001', true, 'agent flips')`, [], AGENT), /agent session cannot change/);
+    await as(admin, `select core_set_autonomy_switch('rule', 'R-TOFF-001', true, 'paused while the balance feed is checked')`);
+    const audit = (await db.query(`select event_type, actor_person_id, payload from event_log where event_type like 'autonomy.switch%' order by id`)).rows;
+    assert.ok(audit.some((e) => e.event_type === 'autonomy.switch_set' && e.actor_person_id === admin && e.payload.off === true), JSON.stringify(audit));
+    assert.ok(audit.some((e) => e.event_type === 'autonomy.switch_changed'));
+
+    // The very next request goes to a person, with the switch named.
+    const next = await go(s, me, timeOff, { ...timeOff.conformance.valid, start_date: '2026-03-09', end_date: '2026-03-09' }, 'sec006-toff-0002');
+    assert.equal(next.status, 'awaiting_approval', JSON.stringify(next));
+    assert.ok(next.requires_approval);
+    // And no writer at all, the owner included, can record a rule completion while it is off.
+    const bp = (await db.query(`select bp_instance_id from bp_task where id = $1`, [next.task_id])).rows[0].bp_instance_id;
+    await assert.rejects(db.query(`insert into bp_task (bp_instance_id, step_key, step_type, status, decision, rule_id, rule_version)
+      values ($1, 'rule', 'system', 'approved', 'approved by rule', 'R-TOFF-001', 1)`, [bp]), /kill switch rule:R-TOFF-001/);
+    // A rule that is not in the policy, or at another version, never completes a step.
+    await as(admin, `select core_set_autonomy_switch('rule', 'R-TOFF-001', false, 'feed checked')`);
+    await assert.rejects(db.query(`insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
+      values ($1, 'rule', 'system', 'approved', 'R-MADE-UP', 1)`, [bp]), /not in the autonomy policy/);
+    await assert.rejects(db.query(`insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
+      values ($1, 'rule', 'system', 'approved', 'R-TOFF-001', 99)`, [bp]), /version 1, not 99/);
+    // The switch table is written only through the function, and cannot be truncated.
+    await assert.rejects(as(admin, `insert into autonomy_switch (scope, key, off, reason) values ('all', '*', false, 'x')`), /permission denied/);
+    await assert.rejects(db.exec(`truncate autonomy_switch`), /one by one/);
+  } finally { await db.close(); }
+});
+
+test('a write over its declared row or amount ceiling is refused before anything is written', async () => {
+  const { db, person, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42) };
+    const v = journal.conformance.valid;
+    const many = { ...v, lines: Array.from({ length: 101 }, (_, i) => i % 2 ? { ...v.lines[1], debit: undefined, credit: 1 } : { ...v.lines[0], credit: undefined, debit: 1 }) };
+    // Keep it balanced: 51 debits of 1 and 50 credits of 1 would not balance, so make the last credit 2.
+    many.lines[100] = { ...v.lines[0], credit: undefined, debit: 1 };
+    many.lines[99] = { ...v.lines[1], debit: undefined, credit: 2 };
+    const before = await snapshot(db);
+    const d = await s.dryRun(me, { command: journal.id, input: many });
+    assert.equal(d.error?.code, 'CEILING_EXCEEDED', JSON.stringify(d).slice(0, 400));
+    assert.match(d.error.message, /ceiling is 101/);
+    assert.deepEqual(changedTables(before, await snapshot(db)), []);
+  } finally { await db.close(); }
+});
+
+test('an agent over its hourly ceiling is refused; the ceiling counts only that agent', async () => {
+  const { db, person, server } = await setup();
+  try {
+    const s = server();
+    await db.query(`insert into autonomy_agent_ceiling (agent, max_submits_per_hour, max_amount_per_day) values ($1, 1, 0)`, [AGENT]);
+    const me = { person_id: await person(42), via_agent: AGENT };
+    const first = await go(s, me, timeOff, timeOff.conformance.valid, 'sec006-rate-0001');
+    assert.equal(first.status, 'completed', JSON.stringify(first));
+    const second = await go(s, me, timeOff, { ...timeOff.conformance.valid, start_date: '2026-03-16', end_date: '2026-03-16' }, 'sec006-rate-0002');
+    assert.equal(second.error?.code, 'AGENT_RATE_LIMIT', JSON.stringify(second));
+    const other = await go(s, { ...me, via_agent: 'another-agent' }, timeOff, { ...timeOff.conformance.valid, start_date: '2026-03-16', end_date: '2026-03-16' }, 'sec006-rate-0003');
+    assert.equal(other.status, 'completed', JSON.stringify(other));
+    // A signed-in session cannot pass another agent's name to the gate: the token decides.
+    const usage = (await db.query(`select agent from autonomy_agent_usage order by id`)).rows.map((r) => r.agent);
+    assert.deepEqual(usage, [AGENT, 'another-agent']);
+  } finally { await db.close(); }
+});

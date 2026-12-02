@@ -1,0 +1,5 @@
+command_id,max_rows,max_amount,amount_basis,why
+hr/hire,3,0,no money,One person with one employment and one assignment
+hr/request_time_off,2,0,no money (days within balance),One request and one ledger line
+psa/enter_time,1,2000,billable value of the entry,One time entry; the same cap as R-TIME-001's amount limit
+finance/accounting_journal_event,101,1000000,journal total (debits),One journal with at most 100 lines; human_only so an agent only drafts it
