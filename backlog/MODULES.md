@@ -243,3 +243,18 @@ Owns: `activity/`.
 | 2 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | proposed | yes |
 | 3 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
 | 4 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |
+
+## Tenant build
+
+Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | P0 | in_progress | yes |
+| 2 | TB-005 Keep a hash-chained ledger of every Tenant Build write and verification | P1 | in_progress | yes |
+| 3 | TB-008 Turn human_only steps into EIB files and guided checklists | P1 | proposed | yes |
+| 4 | TB-006 Jobs package: job family groups, job families and job profiles through Put_Job_Family_Group, Put_Job_Family and Put_Job_Profile | P1 | proposed | waits on TB-004 |
+| 5 | TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy | P1 | proposed | waits on TB-004 |
+| 6 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
+| 7 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
+| 8 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
