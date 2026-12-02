@@ -1,0 +1,229 @@
+# People assessment, as of 2026-12-01
+
+134 workers, 19 checks: **6 red, 2 amber**, 11 green, 0 not assessable.
+
+## Key insights
+
+- **Manager or director titles on individual-contributor levels**: 6 of 112. Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong. *Next step:* Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people.
+- **Manager flag that disagrees with the reporting line**: 3 of 134. Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not. *Next step:* Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.
+- **Managers of one**: 3 of 22. A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix. *Next step:* Remove the layer or give the manager a real team.
+- **Worker categories with a gap of 5% or more**: 1 of 5. Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives. *Next step:* For each flagged category, document the objective factors or budget remediation within 6 months.
+- **Pay outside the range (green or red circled)**: 10 of 134. Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show. *Next step:* Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade.
+
+## Scorecard
+
+| Area | 🔴 | 🟠 | 🟢 | ⚪ |
+|---|---|---|---|---|
+| Org design | 1 | 0 | 5 | 0 |
+| Job architecture | 2 | 0 | 2 | 0 |
+| Reward | 2 | 1 | 2 | 0 |
+| Pay equity | 1 | 0 | 2 | 0 |
+| Data quality | 0 | 1 | 0 | 0 |
+
+## Org design
+
+### 🔴 Red: Managers of one
+
+**Found:** 3 of 22. Green is up to 0, amber up to 2.
+
+**Why it matters:** A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.
+
+**What to do:** Remove the layer or give the manager a real team.
+
+*Threshold basis (heuristic):* Common org design practice: a manager of one is a layer without a team
+
+3 people affected; hashed ids are in the restricted results file.
+
+### 🟢 Green: Managers with narrow spans (fewer than 3 direct reports)
+
+**Found:** 13.6% of 22. Green is up to 15.0%, amber up to 30.0%.
+
+*Threshold basis (benchmark):* McKinsey span archetypes (player-coach 3-5); Gallup 2025: 37% of US managers have fewer than 5 reports
+
+7 group(s) hidden to protect individuals.
+
+### 🟢 Green: Managers with wide spans (more than 15 direct reports)
+
+**Found:** 0 of 22. Green is up to 0, amber up to 1.
+
+*Threshold basis (benchmark):* McKinsey: coordinator archetype 15+ only for highly standardised work; Bain best in class 10-15
+
+### 🟢 Green: Layers from the top
+
+**Found:** 4 layers, counting the top role. Green is up to 7, amber up to 8.
+
+*Threshold basis (benchmark):* Bain: best-in-class companies run at most 7 layers; average 8-9
+
+2 group(s) hidden to protect individuals.
+
+### 🟢 Green: Cost of management (manager share of base pay)
+
+**Found:** 24.6% of 134. Green is up to 35.0%, amber up to 50.0%.
+
+*Threshold basis (heuristic):* McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice
+
+### 🟢 Green: Single-person locations
+
+**Found:** 1 of 3. Green is up to 1, amber up to 3.
+
+*Threshold basis (heuristic):* Location strategy practice: control roles need at least two people per hub
+
+2 group(s) hidden to protect individuals.
+
+## Job architecture
+
+### 🔴 Red: Manager or director titles on individual-contributor levels
+
+**Found:** 6 of 112. Green is up to 0, amber up to 5.
+
+**Why it matters:** Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong.
+
+**What to do:** Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people.
+
+*Threshold basis (heuristic):* Leveling practice (paraphrasing point-factor methods): title words should match level
+
+| profile | n |
+|---|---|
+| Regional Sales Manager | 6 |
+
+### 🔴 Red: Manager flag that disagrees with the reporting line
+
+**Found:** 3 of 134. Green is up to 0, amber up to 2.
+
+**Why it matters:** Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not.
+
+**What to do:** Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.
+
+*Threshold basis (heuristic):* Data quality: manager role and supervisory structure must agree for routing and security
+
+3 people affected; hashed ids are in the restricted results file.
+
+### 🟢 Green: Single-incumbent job profiles
+
+**Found:** 16.7% of 6. Green is up to 30.0%, amber up to 40.0%.
+
+*Threshold basis (heuristic):* Job architecture practice: more than 30-40% single-incumbent profiles signals proliferation
+
+### 🟢 Green: One management level spread across several grades
+
+**Found:** 0 of 5. Green is up to 0, amber up to 1.
+
+*Threshold basis (heuristic):* Grading practice: a level should map to one or two grades
+
+2 group(s) hidden to protect individuals.
+
+## Reward
+
+### 🔴 Red: Pay outside the range (green or red circled)
+
+**Found:** 10 of 134. Green is up to 0, amber up to 3.
+
+**Why it matters:** Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show.
+
+**What to do:** Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade.
+
+*Threshold basis (benchmark):* Range practice: pay below min (green circle) or above max (red circle) needs a documented reason
+
+| grade | n | below min | above max |
+|---|---|---|---|
+| G2 | 50 | 0 | 10 |
+| G4 | 25 | 0 | 0 |
+| G3 | 52 | 0 | 0 |
+
+2 group(s) hidden to protect individuals.
+
+### 🔴 Red: Recent hires paid above longer-serving peers
+
+**Found:** 3 of 3. Green is up to 0, amber up to 2.
+
+**Why it matters:** New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.
+
+**What to do:** Review incumbents in the same profile at the next pay review; budget the gap as remediation.
+
+*Threshold basis (benchmark):* Pay compression practice (SHRM)
+
+3 people affected; hashed ids are in the restricted results file.
+
+### 🟠 Amber: Pay off market position (compa-ratio below 0.80 or above 1.20)
+
+**Found:** 7.5% of 134. Green is up to 5.0%, amber up to 15.0%.
+
+**Why it matters:** People far below midpoint are a flight risk; people far above are paying a premium that is hard to justify. Both are where pay review budget goes wrong.
+
+**What to do:** Raise those below 0.80 over one or two cycles; freeze or red-circle those above 1.20 and check their grade.
+
+*Threshold basis (benchmark):* Compa-ratio practice: 0.80-1.20 acceptable band (AIHR; University of Missouri guide)
+
+| grade | n | below 080 | above 120 | avg compa |
+|---|---|---|---|---|
+| G2 | 50 | 0 | 10 | 1.058 |
+| G3 | 52 | 0 | 0 | 1.005 |
+| G4 | 25 | 0 | 0 | 0.976 |
+
+2 group(s) hidden to protect individuals.
+
+### 🟢 Green: Reports paid at or above their manager
+
+**Found:** 0 of 133. Green is up to 0, amber up to 2.
+
+*Threshold basis (benchmark):* Pay compression practice (SHRM): manager typically 10-15% above top report
+
+### 🟢 Green: Pay position out of line with performance
+
+**Found:** 0.0% of 132. Green is up to 10.0%, amber up to 20.0%.
+
+*Threshold basis (heuristic):* Merit matrix practice: increases follow rating x position in range
+
+## Pay equity
+
+### 🔴 Red: Worker categories with a gap of 5% or more
+
+**Found:** 1 of 5. Green is up to 0, amber up to 0.
+
+**Why it matters:** Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives.
+
+**What to do:** For each flagged category, document the objective factors or budget remediation within 6 months.
+
+*Threshold basis (regulation):* EU Directive 2023/970 Art. 10: gap of at least 5% in a category, not justified by objective gender-neutral criteria, triggers a joint pay assessment
+
+| category | n | women | men | median gap | at or over trigger |
+|---|---|---|---|---|---|
+| G2 / G2-Leeds | 28 | 11 | 17 | -0.0127 | False |
+| G2 / G2-London | 20 | 6 | 14 | 0 | False |
+| G3 / G3-Leeds | 18 | 12 | 6 | -0.0025 | False |
+| G3 / G3-London | 33 | 21 | 12 | 0.0015 | False |
+| G4 / G4-Specialist | 10 | 5 | 5 | 0.12 | True |
+
+5 group(s) hidden to protect individuals.
+
+### 🟢 Green: Unadjusted gender pay gap (median, pay per FTE)
+
+**Found:** 4.5% men paid less. Green is up to 5.0%, amber up to 10.0%.
+
+*Threshold basis (regulation):* UK gender pay gap reporting (250+ employees); EU Directive 2023/970 Art. 9 indicators
+
+### 🟢 Green: Unexplained gender gap after grade, level and location
+
+**Found:** 0.6% women paid less. Green is up to 2.0%, amber up to 5.0%.
+
+*Threshold basis (regulation):* Regression method common in pay equity audits; EU 5% trigger; 2-3% internal standard
+
+## Data quality
+
+### 🟠 Amber: Missing fields that pay equity and reward checks need
+
+**Found:** 3.0% of 134. Green is up to 2.0%, amber up to 10.0%.
+
+**Why it matters:** Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.
+
+**What to do:** Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
+
+*Threshold basis (heuristic):* Workday data quality practice; EU reporting needs gender and category for every worker
+
+| field | missing |
+|---|---|
+| no gender | 2 |
+| no grade | 0 |
+| no grade profile (range) | 0 |
+| no current rating | 2 |
+| no compa-ratio | 0 |

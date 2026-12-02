@@ -1,32 +1,285 @@
 """python3 -m pytest engine/tests  (or python3 engine/tests/test_examples.py)
-Rebuilds every example and checks the two build targets agree and the output meets the supplier spec."""
-import json, os, sys
+Rebuilds every example and checks: the two build targets agree, the output meets the supplier spec (CSV, JSON or XML,
+one report shape), every catalog column the spec relies on still exists, and every artefact is pinned to the map version."""
+import copy, gzip, json, os, sys
+from decimal import Decimal
+import yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from ie import build
+from lxml import etree
+from ie import build, catalog, mapver, runtime, testdata, validate, xslt
 
 EX = os.path.join(os.path.dirname(__file__), '..', 'examples')
-# Known, documented spec violations per example: the synthetic 'Not Known Value' row is the agreed Gender exception
-EXPECTED = {'papdis': {('Gender', 'mandatory field is blank')}}
+EXAMPLES = ('papdis', 'scim', 'census')
+# Known, documented spec violations per example. Both come from the synthetic 'Not Known Value' row: a Workday value
+# with no supplier code is sent blank and reported as an exception for HR to correct (PAPDIS Gender, SCIM active).
+EXPECTED = {'papdis': {('Gender', 'mandatory field is blank')},
+            'scim': {('active', 'mandatory field is blank')}}
+_built = {}
+
+
+def built(name):
+    if name not in _built:
+        r = build.run(os.path.join(EX, name))
+        _built[name] = (r, json.load(open(os.path.join(r['out'], 'test', 'test_report.json'))))
+    return _built[name]
 
 
 def check(name):
-    r = build.run(os.path.join(EX, name))
-    t = json.load(open(os.path.join(r['out'], 'test', 'test_report.json')))
+    r, t = built(name)
+    assert not t['catalog_check'], f'{name}: ' + '; '.join(
+        f"field {c['field']} uses {c['column']} ({c['via']}): {c['error']}" for c in t['catalog_check'])
     assert t['runtime_vs_xslt'] in ('identical', 'n/a (no XSLT for this format)'), t
     got = {(i['field'], i['error']) for i in t['validation']['issues']}
-    assert got <= EXPECTED.get(name, set()), got - EXPECTED.get(name, set())
-    return r
+    extra = got - EXPECTED.get(name, set())
+    assert not extra, f'{name}: spec violations ' + '; '.join(f'field {f}: {e}' for f, e in sorted(extra))
+    return r, t
 
 
 def test_papdis():
-    r = check('papdis')
+    r, t = check('papdis')
     assert r['pattern'] == 'eib_outbound' and r['add_ons'] == ['document_transformation']
+    assert t['validation']['format'] == 'csv' and t['validation']['records'] == 6
 
 
 def test_scim():
-    r = check('scim')
+    r, t = check('scim')
     assert r['pattern'] == 'raas_external_pull' and r['summary']['by_kind'] == {'workday': 12}
+    # INT-003: the SCIM JSON output is validated against its spec in the test run
+    assert t['validation']['format'] == 'json' and t['validation']['records'] == 6
+
+
+def test_census():
+    r, t = check('census')
+    assert r['pattern'] == 'eib_outbound' and t['runtime_vs_xslt'] == 'identical'
+    assert t['validation'] == {'format': 'csv', 'status': 'pass', 'records': 6, 'issues': []}
+    lines = open(os.path.join(r['out'], 'test', 'output_runtime.csv'), newline='').read().split('\r\n')[:-1]
+    assert lines[0].startswith('H,') and lines[-1].startswith('T,') and all(l.startswith('D,') for l in lines[1:-1])
+    details = [l.split(',') for l in lines[1:-1]]
+    _, count, total = lines[-1].split(',')
+    assert int(count) == len(details) == 6
+    assert total == f"{sum(Decimal(d[5]) for d in details):.2f}"
+
+
+# ---------------------------------------------------------------- INT-004: header and trailer records
+def census():
+    folder = os.path.join(EX, 'census')
+    spec = yaml.safe_load(open(os.path.join(folder, 'spec.yaml')))
+    mapping = yaml.safe_load(open(os.path.join(folder, 'out', 'mapping.yaml')))
+    params = yaml.safe_load(open(os.path.join(folder, 'decisions.yaml')))['test_parameters']
+    xsl = etree.XSLT(etree.parse(os.path.join(folder, 'out', 'build', 'transform.xslt')))
+    name = build.report_name(spec)
+
+    def both(entries):
+        rt = runtime.render(spec, mapping, entries, params)
+        refs = {r['alias']: r['source'].get('reference', False) for r in mapping['fields'] if r['source']['kind'] == 'workday'}
+        xo = bytes(xsl(etree.fromstring(testdata.to_xml(entries, refs, name).encode()),
+                       **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})).decode()
+        assert xo == rt, 'runtime and XSLT disagree'
+        return rt
+    return spec, mapping, both
+
+
+def trailer(text):
+    return text.split('\r\n')[-2].split(',')
+
+
+def test_changing_a_detail_row_changes_the_trailer_in_both_targets():
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 6, spec=spec)
+    before = trailer(both(entries))
+    entries[2]['annual_salary'] = f"{Decimal(entries[2]['annual_salary']) + Decimal('1000.25'):.2f}"
+    after = trailer(both(entries))
+    assert Decimal(after[2]) - Decimal(before[2]) == Decimal('1000.25') and after[1] == before[1]
+    entries.append(dict(entries[0], employee_id='E99999', annual_salary='50000'))
+    added = trailer(both(entries))
+    assert added[1] == '7' and Decimal(added[2]) - Decimal(after[2]) == Decimal('50000.00')
+
+
+def test_large_file_totals_in_both_targets():
+    # the XSLT sum must not recurse once per row: libxslt stops at depth 3000
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 5000, spec=spec)
+    t = trailer(both(entries))
+    assert t[1] == '5000' and t[2] == f"{sum(Decimal(e['annual_salary']) for e in entries):.2f}"
+
+
+def test_blank_and_unformatted_detail_amounts_total_the_same_in_both_targets():
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 4, spec=spec)
+    entries[0]['annual_salary'], entries[1]['annual_salary'] = '', '42000.1'   # blank skipped; 42000.1 written as 42000.10
+    text = both(entries)
+    assert trailer(text)[2] == f"{sum(Decimal(e['annual_salary']) for e in entries[1:]):.2f}"
+    rep = validate.validate(spec, text)
+    assert {(i['field'], i['error']) for i in rep['issues']} == {('AnnualSalary', 'mandatory field is blank')}
+
+
+def test_validator_catches_a_trailer_that_does_not_match_the_details():
+    spec, mapping, both = census()
+    entries, _ = testdata.generate(mapping, 3, spec=spec)
+    lines = both(entries).split('\r\n')
+    t = lines[-2].split(',')
+    lines[-2] = ','.join([t[0], '4', f"{Decimal(t[2]) + 1:.2f}"])
+    got = {(i['field'], i['error'].split(' does not')[0]) for i in validate.validate(spec, '\r\n'.join(lines))['issues']}
+    assert got == {('RecordCount', '4'), ('TotalAnnualSalary', f"{Decimal(t[2]) + 1:.2f}")}
+
+
+def test_fixed_width_header_and_trailer_agree_in_both_targets():
+    spec, mapping, _ = census()
+    spec = copy.deepcopy(spec)
+    spec['format'] = {'type': 'fixed', 'line_ending': 'crlf'}
+    widths = {'record_type': 1, 'policy_number': 12, 'file_date': 8, 'employee_id': 10, 'surname': 20, 'forename': 15,
+              'date_of_birth': 8, 'annual_salary': 12, 'record_count': 8, 'total_salary': 15}
+    for rec in spec['records']:
+        for f in rec['fields']:
+            f['position'] = {'length': widths[f['id']]}
+            if f['id'] in ('annual_salary', 'record_count', 'total_salary'):
+                f['pad'] = 'zero'
+    entries, refs = testdata.generate(mapping, 5, spec=spec)
+    params = yaml.safe_load(open(os.path.join(EX, 'census', 'decisions.yaml')))['test_parameters']
+    rt = runtime.render(spec, mapping, entries, params)
+    name = build.report_name(spec)
+    xsl = etree.XSLT(etree.fromstring(xslt.compile_xslt(spec, mapping, name).encode()))
+    xo = bytes(xsl(etree.fromstring(testdata.to_xml(entries, refs, name).encode()),
+                   **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})).decode()
+    assert xo == rt
+    lines = rt.split('\r\n')[:-1]
+    assert [len(l) for l in lines] == [21] + [66] * 5 + [24]
+    assert lines[-1][1:9] == '00000005'
+    assert Decimal(lines[-1][9:]) == sum(Decimal(l[54:66]) for l in lines[1:-1])
+
+
+def test_spec_needs_one_detail_record():
+    spec, _, _ = census()
+    spec = copy.deepcopy(spec)
+    spec['records'][1]['occurs'] = 'once'
+    try:
+        runtime.layout(spec)
+        raise AssertionError('expected a failure')
+    except ValueError as e:
+        assert 'exactly one repeating' in str(e)
+
+
+# ---------------------------------------------------------------- INT-012: map version pin
+def bundle_version():
+    with gzip.open(mapver.BUNDLE) as f:
+        return json.load(f)['meta']['map_version']
+
+
+def test_map_version_pinned_in_every_artefact():
+    v = bundle_version()   # what the MCP server reports for this data/ commit (mcp/server.js loadMap().version)
+    assert mapver.pin()['map_version'] == v
+    assert not mapver.pin()['data_files_not_matching_manifest'], 'data/*.parquet differ from data/manifest.json'
+    for name in EXAMPLES:
+        out = built(name)[0]['out']
+        m = yaml.safe_load(open(os.path.join(out, 'mapping.yaml')))
+        assert m['map']['map_version'] == v, name
+        for doc in ('FDD.md', 'TDD.md'):
+            assert v in open(os.path.join(out, doc)).read(), f'{name}/{doc} does not show {v}'
+
+
+def test_renamed_catalog_column_names_field_and_example(monkeypatch):
+    spec = yaml.safe_load(open(os.path.join(EX, 'papdis', 'spec.yaml')))
+    decisions = yaml.safe_load(open(os.path.join(EX, 'papdis', 'decisions.yaml')))
+    concepts = yaml.safe_load(open(os.path.join(build.ENGINE, 'knowledge', 'concepts.yaml')))
+    real = catalog.column.__wrapped__
+    monkeypatch.setattr(catalog, 'column', lambda t, c: None if (t, c) == ('worker', 'employee_id') else real(t, c))
+    missing = build.catalog_check(spec, concepts, decisions)
+    assert missing and all(m['column'] == 'worker.employee_id' for m in missing)
+    field = missing[0]['field']
+    assert any(f['name'] == field for f in spec['records'][0]['fields'])
+    # and the example test fails with the example and field in the message
+    _built['papdis'] = (built('papdis')[0], {**built('papdis')[1], 'catalog_check': missing})
+    try:
+        check('papdis')
+        raise AssertionError('expected a failure')
+    except AssertionError as e:
+        assert 'papdis' in str(e) and field in str(e) and 'worker.employee_id' in str(e), e
+    finally:
+        _built.pop('papdis')
+
+
+# ---------------------------------------------------------------- INT-003: JSON and XML validation
+def scim():
+    spec = yaml.safe_load(open(os.path.join(EX, 'scim', 'spec.yaml')))
+    out = json.load(open(os.path.join(built('scim')[0]['out'], 'test', 'output_runtime.json')))
+    return spec, out
+
+
+def test_json_wrong_field_type_fails_with_field_named():
+    spec, out = scim()
+    bad = copy.deepcopy(out)
+    bad['Resources'][0]['active'] = 'true'                  # string where SCIM says boolean
+    bad['Resources'][1]['externalId'] = 10022               # number where SCIM says string
+    rep = validate.validate(spec, json.dumps(bad))
+    assert rep['status'] == 'fail'
+    got = {(i['row'], i['field'], i['error']) for i in rep['issues']}
+    assert (1, 'active', 'type string, spec says boolean') in got
+    assert (2, 'externalId', 'type integer, spec says string') in got
+
+
+def test_json_missing_mandatory_and_unknown_field():
+    spec, out = scim()
+    bad = copy.deepcopy(out)
+    del bad['Resources'][0]['userName']
+    bad['Resources'][0]['password'] = 'x'                   # not in the spec: also what INT-016 minimisation looks for
+    got = {(i['row'], i['field'], i['error']) for i in validate.validate(spec, json.dumps(bad))['issues']}
+    assert (1, 'userName', 'mandatory field is blank') in got
+    assert (1, 'password', 'field not in spec') in got
+
+
+def test_json_nested_paths_resolve():
+    spec, out = scim()
+    found, v = validate.json_get(out['Resources'][0], 'emails[type=work].value')
+    assert found and '@' in v
+    found, v = validate.json_get(out['Resources'][0], 'urn:ietf:params:scim:schemas:extension:enterprise:2.0:User.manager.value')
+    assert found and v
+
+
+XML_SPEC = {
+    'spec_id': 'xml-test', 'format': {'type': 'xml', 'root': 'Employees', 'line_ending': 'lf'},
+    'records': [{'id': 'emp', 'xml_element': 'Employee', 'fields': [
+        {'id': 'id', 'name': 'EmployeeID', 'seq': 1, 'type': 'string', 'required': 'M', 'max_length': 6},
+        {'id': 'first', 'name': 'FirstName', 'seq': 2, 'xml_path': 'Name/First', 'type': 'string', 'required': 'O'},
+        {'id': 'start', 'name': 'StartDate', 'seq': 3, 'type': 'date', 'format': 'YYYY-MM-DD', 'required': 'M'},
+        {'id': 'hours', 'name': 'Hours', 'seq': 4, 'type': 'decimal', 'required': 'O'},
+        {'id': 'active', 'name': 'Active', 'seq': 5, 'type': 'boolean', 'required': 'M'}]}]}
+XML_MAPPING = {'fields': [{'record': 'emp', 'field_id': f['id'], 'name': f['name'], 'seq': f['seq'], 'type': f['type'],
+                           'required': f['required'], 'alias': f['id'], 'source': {'kind': 'workday'}, 'transform': []}
+                          for f in XML_SPEC['records'][0]['fields']]}
+
+
+def xml_out(**over):
+    e = {'id': 'E1', 'first': "Aisha & Co <O'Neill>", 'start': '2024-01-31', 'hours': '37.5', 'active': 'true', **over}
+    return runtime.render(XML_SPEC, XML_MAPPING, [e])
+
+
+def test_xml_runtime_output_is_valid():
+    rep = validate.validate(XML_SPEC, xml_out())
+    assert rep == {'format': 'xml', 'status': 'pass', 'records': 1, 'issues': []}
+
+
+def test_xml_wrong_field_type_fails_with_field_named():
+    got = {(i['field'], i['error']) for i in validate.validate(XML_SPEC, xml_out(hours='lots', start='31/01/2024', active='yes'))['issues']}
+    assert ("Hours", "'lots' is not a decimal") in got
+    assert ("StartDate", "'31/01/2024' does not match YYYY-MM-DD") in got
+    assert ("Active", "'yes' is not a boolean") in got
+
+
+def test_xml_refuses_entities():
+    evil = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><Employees><Employee><EmployeeID>&e;</EmployeeID></Employee></Employees>'
+    rep = validate.validate(XML_SPEC, evil)
+    # the external entity is never resolved, so no file content can reach the report
+    assert rep['status'] == 'fail' and all('root:' not in json.dumps(i) for i in rep['issues'])
+
+
+def test_report_shape_is_the_same_for_csv_json_and_xml():
+    keys = {'format', 'status', 'records', 'issues'}
+    reps = [built('papdis')[1]['validation'], built('scim')[1]['validation'], validate.validate(XML_SPEC, xml_out())]
+    assert [r['format'] for r in reps] == ['csv', 'json', 'xml']
+    for r in reps:
+        assert set(r) == keys, r
+        assert all(set(i) == {'row', 'field', 'error'} for i in r['issues'])
 
 
 if __name__ == '__main__':
-    test_papdis(); test_scim(); print('ok')
+    sys.exit(__import__('pytest').main([__file__, '-q']))
