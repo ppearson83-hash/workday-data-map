@@ -163,8 +163,12 @@ python3 -m ie build examples/time_off_inbound
 - **Target.** `context.target_operation` names an operation in `knowledge/inbound_operations.yaml`, which lists its
   slots (each with the element path and reference ID type) and the schema it is checked against. Spec fields reach a
   slot by concept, or by `target:` in decisions.yaml for tenant configuration such as Time Off Types.
-- **Schema.** Every request is validated against `knowledge/wsdl/`, the part of Workday's published v45.0 schema the
-  engine can send (element order, types and ID types as published).
+- **Field check (INT-035).** Copied Workday schema files stay private, so the repo holds no XSD. `ie/fieldcheck.py`
+  checks every request against the operation's request fields in `data/api_fields.parquet`: unknown elements,
+  required elements, repeats, value types (date, decimal digits and scale, string length, boolean), reference IDs,
+  the entry order and the ID types from `knowledge/inbound_operations.yaml`. If a schema fetched at run time is
+  placed at the operation's `xsd:` path (`knowledge/wsdl/`, gitignored), the load is also validated against it.
+  Workday validates again on submit, after the preview.
 - **Rejects.** A row with a bad date, a non-positive quantity or a code missing from the value map is rejected with
   its reason and listed in `LOAD.md`. It is never loaded with a guess, and value maps for reference IDs may not have
   `else`.
@@ -210,7 +214,7 @@ byte for byte with the committed examples), and every result carries the `map_ve
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
 | `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
 | `ie/security.py` | Least-privilege security design, sensitivity classes and the build gate for missing controls (SEC-023) |
-| `ie/inbound.py`, `knowledge/inbound_operations.yaml`, `knowledge/wsdl/`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
+| `ie/inbound.py`, `ie/fieldcheck.py`, `knowledge/inbound_operations.yaml`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
 | `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
