@@ -43,13 +43,44 @@ def prepare(template: dict, now: dt.datetime) -> dict:
     since = now - dt.timedelta(hours=template.get("window_hours", 26))
     subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d")}
     out = json.loads(json.dumps(template))
-    for it in out["items"]:
+    # per-account sources need account ids from this run's sign-ons, so they wait for `expand` after the first pass
+    out["deferred"] = [it for it in out["items"] if it.get("per_account")]
+    out["items"] = [it for it in out["items"] if not it.get("per_account")]
+    for it in out["items"] + out["deferred"]:
         for k in ("query", "where", "filter"):
             if k in it:
                 for a, b in subs.items():
                     it[k] = it[k].replace(a, b)
     out["window"] = {"since": subs["{since}"], "until": subs["{until}"]}
     return out
+
+
+# ---------------------------------------------------------------- expand (second pass, per account)
+MAX_ACCOUNTS = 300
+
+
+def accounts_from(bulk: Path, source: str = "sign_ons", field: str = "systemAccount1") -> list[str]:
+    m = json.loads((bulk / "manifest.json").read_text())
+    ids = set()
+    for rec in m["items"]:
+        if rec["name"] == source and rec.get("status") == "ok":
+            for p in rec.get("parts", []):
+                with gzip.open(bulk / p["file"], "rt", encoding="utf-8") as f:
+                    for r in map(json.loads, f):
+                        v = r.get(field)
+                        if isinstance(v, dict) and re.fullmatch(r"[0-9a-f]{32}", v.get("id") or ""):
+                            ids.add(v["id"])
+    return sorted(ids)[:MAX_ACCOUNTS]
+
+
+def expand(request: dict, bulk: Path) -> dict:
+    accts = accounts_from(bulk)
+    items = []
+    for it in request.get("deferred", []):
+        for n, a in enumerate(accts):
+            items.append({**{k: v for k, v in it.items() if k != "per_account"}, "name": f"{it['name']}@{n}",
+                          "query": it["query"].replace("{account_id}", a)})
+    return {"items": items, "window": request.get("window"), "accounts": len(accts)}
 
 
 # ---------------------------------------------------------------- reduce
@@ -79,24 +110,36 @@ def minimise(row: dict, item: dict) -> dict:
     return out
 
 
-def reduce(template: dict, bulk: Path, snap: Path) -> dict:
+def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = ()) -> dict:
     bm = json.loads((bulk / "manifest.json").read_text())
-    by_name = {it["name"]: it for it in template["items"]}
+    by_name = {it["name"]: it for it in template["items"] + template.get("deferred", [])}
     snap.mkdir(parents=True, exist_ok=True)
+    groups: dict[str, list] = {}  # "user_activity@3" (one account) folds into "user_activity"
+    for d in [bulk, *more]:
+        if (d / "manifest.json").exists():
+            for rec in json.loads((d / "manifest.json").read_text())["items"]:
+                groups.setdefault(rec["name"].split("@")[0], []).append((d, rec))
     items = []
-    for rec in bm["items"]:
-        item = by_name.get(rec["name"], {"mode": "full"})
+    for name, recs in groups.items():
+        oks = [r for _, r in recs if r.get("status") == "ok"]
+        rec = {"name": name, "status": "ok" if oks else recs[0][1].get("status"), "captured_at": recs[0][1].get("captured_at"),
+               "error": None if oks else recs[0][1].get("error"),
+               "field_errors": {k: v for _, r in recs for k, v in (r.get("field_errors") or {}).items()}}
+        item = by_name.get(name, {"mode": "full"})
         rows: dict[str, dict] = {}
-        for p in rec.get("parts", []):  # all-field reads come back in column chunks that share workdayID
-            with gzip.open(bulk / p["file"], "rt", encoding="utf-8") as f:
-                for line in f:
-                    r = json.loads(line)
-                    rows.setdefault(_key(r), {}).update(r)
+        for d, r0 in recs:
+            for p in r0.get("parts", []):  # all-field reads come back in column chunks that share workdayID
+                with gzip.open(d / p["file"], "rt", encoding="utf-8") as f:
+                    for line in f:
+                        r = json.loads(line)
+                        rows.setdefault(_key(r), {}).update(r)
         blob = "".join(json.dumps(minimise(rows[k], item), sort_keys=True, ensure_ascii=False) + "\n"
                        for k in sorted(rows)).encode()
         entry = {"name": rec["name"], "status": rec.get("status"), "captured_at": rec.get("captured_at"),
                  "domain": item.get("domain", "other"), "mode": item.get("mode", "full"), "feeds": item.get("feeds", []),
                  "volatile": item.get("volatile", [])}
+        if len(recs) > 1:
+            entry["parts_failed"] = len(recs) - len(oks)  # accounts whose read failed this run
         if rec.get("field_errors"):  # fields this run could not read: never compared, or every row looks changed
             entry["partial_fields"] = sorted(rec["field_errors"])
         if rec.get("status") == "ok":
@@ -296,6 +339,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--now")
     p = sub.add_parser("reduce"); p.add_argument("template"); p.add_argument("bulk"); p.add_argument("snap")
+    p.add_argument("--more", nargs="*", default=[])
+    p = sub.add_parser("expand"); p.add_argument("request"); p.add_argument("bulk"); p.add_argument("out")
     p = sub.add_parser("unseal"); p.add_argument("sealed"); p.add_argument("key"); p.add_argument("dest")
     p = sub.add_parser("ingest"); p.add_argument("store"); p.add_argument("--key", required=True)
     p.add_argument("--repo", default=os.environ.get("REPO", "ppearson83-hash/workday-data-map")); p.add_argument("--keep", action="store_true")
@@ -305,9 +350,12 @@ def main(argv=None):
         now = dt.datetime.fromisoformat(a.now.replace("Z", "+00:00")) if a.now else now_utc()
         Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now), indent=1))
     elif a.cmd == "reduce":
-        m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap))
+        m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap), [Path(x) for x in a.more])
         for it in m["items"]:  # the Actions log is public: names and status only
             print(f"{it['name']}: {it['status']}")
+    elif a.cmd == "expand":
+        r = expand(json.loads(Path(a.request).read_text()), Path(a.bulk))
+        Path(a.out).write_text(json.dumps(r, indent=1))  # no count printed: the log is public
     elif a.cmd == "unseal":
         m = unseal(Path(a.sealed), Path(a.key), Path(a.dest))
         print(f"{a.dest}: {sum(i['status'] == 'ok' for i in m['items'])}/{len(m['items'])} sources ok")

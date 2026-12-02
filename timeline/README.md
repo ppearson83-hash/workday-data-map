@@ -18,7 +18,7 @@ committed or published (SEC-003). This repository is public, so everything that 
 
 ## What is snapshotted
 
-`requests/daily.json` lists 23 sources. Each has a `domain` (security, agents, integration, business_process,
+`requests/daily.json` lists 27 sources. Each has a `domain` (security, agents, integration, business_process,
 finance_setup, people, health, activity), the modules it `feeds`, and a `mode`:
 
 | Mode | Kept | Used for |
@@ -26,6 +26,9 @@ finance_setup, people, health, activity), the modules it `feeds`, and a `mode`:
 | `full` | Every field. Fields whose name looks personal (name, e-mail, phone, address, birth, bank, pay...) are replaced by `h:<sha256 prefix>` | Configuration: groups, domain policies, BP definitions, integrations, certificates, agents, tokens, companies, cost centers, ledger accounts |
 | `hashed` | The key, a hash of the whole row, and only the fields named in `keep` | People and suppliers: change and volume are seen, values are not kept |
 | `events` | Rows inside the run's window (`{since}`/`{until}`, 26 hours so runs overlap), de-duplicated by key | Sign-ons, integration events |
+
+Sources marked `per_account` (user activity, audit trail) are read once per account seen in that run's sign-ons
+(`tl.py expand`, at most 300 accounts) and folded back into one source.
 
 Each source's field list is kept too, so a Workday release that adds or drops a field shows as a `schema` change.
 `volatile` lists fields that move without meaning a change (last sign-on, last activation).

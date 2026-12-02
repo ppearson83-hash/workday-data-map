@@ -18,7 +18,7 @@ jobs:
     # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secrets.
     if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Window
@@ -30,13 +30,25 @@ jobs:
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '45'
         run: python3 capture/bulk.py request.json raw > /dev/null
+      - name: Capture per account
+        # user activity and audit trail are read one account at a time, for the accounts in this run's sign-ons
+        if: always()
+        env:
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+          CAPTURE_BUDGET_MIN: '10'
+        run: |
+          test -f raw/manifest.json || exit 0
+          python3 timeline/tl.py expand request.json raw request2.json
+          python3 capture/bulk.py request2.json raw2 > /dev/null
       - name: Reduce
         if: always()
-        run: test -f raw/manifest.json && python3 timeline/tl.py reduce request.json raw snap
+        run: test -f raw/manifest.json && python3 timeline/tl.py reduce request.json raw snap --more raw2
       - name: Seal
         if: always()
         run: |
-          rm -rf raw
+          rm -rf raw raw2
           mkdir -p sealed && test -f snap/manifest.json && timeline/seal.sh snap sealed/snapshot.cms
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
