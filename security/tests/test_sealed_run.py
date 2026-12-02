@@ -2,7 +2,6 @@
 import copy
 import importlib.util
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -26,7 +25,6 @@ sys.path.insert(0, str(ROOT / 'security' / 'pull_gate'))
 import pull_plan  # noqa: E402
 
 KEY = 'customer-held-person-key-' + 'Q7m2' * 4
-PACK = json.load(open(ROOT / 'assessment' / 'packs' / 'people.json'))
 ROWS, _ = synthetic.build(7)
 AS_OF = '2026-12-01'
 
@@ -36,8 +34,16 @@ def store(tmp_path):
     return tmp_path / 'private-store'
 
 
-def run(store, rows=ROWS, pack=PACK, run_id='r1', ledger='acme-pay-equity', logs=None):
-    return sealed.run(pack, copy.deepcopy(rows), AS_OF, KEY, str(store), ledger, run_id=run_id,
+def deliver(store, rows, name='sealed.tsv'):
+    """The customer seals the extract and drops it in the store's inbox."""
+    root = sealed.store.root(str(store))
+    p = sealed.inbox(root) / name
+    sealed.write_tsv(p, sealed.seal(copy.deepcopy(rows), KEY), list(sealed.SEALED_COLUMNS))
+    return p
+
+
+def run(store, rows=ROWS, run_id='r1', logs=None, pack=None):
+    return sealed.run(deliver(store, rows), AS_OF, str(store), run_id=run_id, pack=pack,
                       log=(logs.append if logs is not None else lambda _: None))
 
 
@@ -45,174 +51,238 @@ def filed(store, sid, name):
     return json.loads((store / sid / name).read_text())
 
 
-# 1. No direct identifier; a keyed hash under the customer's key ------------------------------------------------
-
-def test_the_pay_equity_data_needed_has_no_direct_identifier():
-    p = pull_plan.build_plan(['Pay equity', 'DQ-02'])
-    assert sealed.identifier_fields(p['fields'] + p['tables'] + [u for us in p['unresolved'].values() for u in us]) == []
-    assert not [c for c in sealed.COLUMNS if c not in ('id', 'manager') and sealed.DIRECT_IDENTIFIERS.search(c)]
+def results(store, sid):
+    return {r['id']: r for r in filed(store, sid, 'results.json')['results']}
 
 
-def test_adding_a_direct_identifier_to_data_needed_fails():
-    checks = pull_plan.load_checks()
-    for field in ('worker.legal_name', 'worker.email_address', 'worker.date_of_birth', 'worker.employee_id'):
-        c2 = copy.deepcopy(checks)
-        pe = next(c for c in c2 if c['check_id'] == 'PE-01')
-        pe['data_needed'] += f'; {field}'
-        p = pull_plan.build_plan(['Pay equity'], checks=c2)
-        hit = sealed.identifier_fields(p['fields'] + [u for us in p['unresolved'].values() for u in us])
-        assert hit, field
+# 1. No direct identifier; a keyed hash whose key we never hold --------------------------------------------------
+
+SEALED_REFS = ['PE-01', 'PE-02', 'DQ-02']      # the catalogue rows the sealed checks implement
 
 
-def test_sealed_rows_carry_only_engine_columns_and_a_keyed_hash():
-    rows = [dict(r, legal_name='Ada Example', email='ada@example.invalid', date_of_birth='1990-01-01') for r in ROWS[:3]]
+def _plan_items(checks=None):
+    p = pull_plan.build_plan(SEALED_REFS, checks=checks)
+    cat = pull_plan.default_catalog()
+    whole = [f'{t}.{c}' for t in p['tables'] for c in sorted(cat.cols_of.get(t, ()))]
+    return p['fields'] + whole + [u for us in p['unresolved'].values() for u in us]
+
+
+def test_the_sealed_checks_plan_has_no_direct_identifier():
+    assert sealed.identifier_fields(_plan_items()) == []
+    assert sealed.identifier_fields(sealed.SEALED_COLUMNS) == []
+
+
+@pytest.mark.parametrize('field', ['worker.legal_name', 'worker.email_address', 'worker.date_of_birth', 'worker.employee_id',
+                                   'Employee ID', 'Name', 'DOB', 'worker.birthdate', 'worker.national_identifier',
+                                   'worker.employee_number', 'worker.workday_id', 'worker.mobile'])
+@pytest.mark.parametrize('check', SEALED_REFS)
+def test_adding_a_direct_identifier_to_data_needed_fails(field, check):
+    checks = copy.deepcopy(pull_plan.load_checks())
+    next(c for c in checks if c['check_id'] == check)['data_needed'] += f'; {field}'
+    assert sealed.identifier_fields(_plan_items(checks)), field
+
+
+def test_sealing_keeps_the_allow_list_only_and_hashes_the_id():
+    rows = [dict(r, legal_name='Ada Example', email='ada@example.invalid', manager='W0001') for r in ROWS[:3]]
     out = sealed.seal(rows, KEY)
-    assert all(set(r) <= set(sealed.COLUMNS) for r in out)
+    assert all(set(r) == set(sealed.SEALED_COLUMNS) for r in out)
     assert out[0]['id'] == sealed.person_hash(ROWS[0]['id'], KEY) != sealed.person_hash(ROWS[0]['id'], 'x' * 40)
-    assert out[1]['manager'] == sealed.person_hash(ROWS[1]['manager'], KEY)
     with pytest.raises(sealed.SealedRunError):
         sealed.seal(rows, 'short')
 
 
-def test_the_key_is_never_written(store):
-    sid, _ = run(store)
+def test_our_run_refuses_raw_ids_or_extra_columns_and_still_destroys_the_extract(store):
+    root = sealed.store.root(str(store))
+    p = sealed.inbox(root) / 'raw.tsv'
+    sealed.write_tsv(p, ROWS, list(sealed.SEALED_COLUMNS))            # ids not hashed
+    with pytest.raises(sealed.SealedRunError, match='person hash'):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert not p.exists()
+    p2 = sealed.inbox(root) / 'extra.tsv'
+    sealed.write_tsv(p2, [dict(r, hire_date='2020-01-01') for r in sealed.seal(ROWS, KEY)], list(sealed.SEALED_COLUMNS) + ['hire_date'])
+    with pytest.raises(sealed.SealedRunError, match='allow-list'):
+        sealed.run(p2, AS_OF, str(store), log=lambda _: None)
+    assert not p2.exists()
+
+
+def test_the_run_takes_no_key_and_the_key_is_never_written(store, monkeypatch):
+    import inspect
+    assert 'key' not in inspect.signature(sealed.run).parameters
+    monkeypatch.setenv('WDMAP_PERSON_KEY', KEY)
+    assert sealed.main(['run', str(deliver(store, ROWS)), AS_OF, '--store', str(store)]) == 2
+    monkeypatch.delenv('WDMAP_PERSON_KEY')
+    run(store)
     for f in store.rglob('*'):
         if f.is_file():
             assert KEY not in f.read_text(errors='replace')
 
 
-# 2. The row-level store is gone, and the check is on the run record ---------------------------------------------
+# 2. The row-level extract is gone, checked and recorded; aggregates only --------------------------------------
 
-def test_after_a_run_the_row_store_is_gone_and_the_record_says_when(store):
+def test_after_a_run_the_extract_is_gone_and_the_record_says_when(store):
     sid, rec = run(store)
-    assert rec['row_store']['purged'] and rec['row_store']['present_after_purge'] is False and rec['row_store']['checked_at']
-    assert filed(store, sid, 'run_record.json')['row_store'] == rec['row_store']
-    assert not list(store.glob('sealed-*'))
+    assert rec['status'] == 'released'
+    assert rec['extract']['destroyed'] and rec['extract']['present_after'] is False and rec['extract']['checked_at']
+    assert filed(store, sid, 'run_record.json')['extract'] == rec['extract']
+    assert list((store / '_inbox').iterdir()) == []
     assert sorted(p.name for p in (store / sid).iterdir()) == ['results.json', 'run_record.json', 'snapshot.json']
 
 
 def test_only_aggregates_at_or_above_the_cohort_minimum_remain(store):
     sid, _ = run(store)
-    res = filed(store, sid, 'results.json')
-    assert {r['output_level'] for r in res['results']} <= {'aggregate', 'organisation'}
-    for r in res['results']:
+    res = results(store, sid)
+    assert set(res) == set(sealed.SEALED_CHECKS)
+    for r in res.values():
+        assert r['output_level'] in ('aggregate', 'organisation')
         assert not {'evidence', 'evidence_detail', 'evidence_count'} & set(r)
         for d in r['detail']:
             assert 'n' not in d or d['n'] >= sealed.MIN_COHORT
-    assert any(r.get('suppressed_groups') for r in res['results']), 'the synthetic tenant has small categories'
+    assert res['ASM-PE-02'].get('suppressed_groups'), 'the synthetic tenant has small categories'
 
 
-def test_a_run_that_fails_still_purges(store, monkeypatch):
+def test_a_failed_run_destroys_the_extract_and_files_a_record(store, monkeypatch):
     def boom(*a, **k):
-        assert list(store.glob('sealed-*')), 'the rows are in the short-lived store while the engine runs'
-        raise RuntimeError('engine failed')
+        raise RuntimeError('W0001 broke')
     monkeypatch.setattr(sealed.engine, 'run_pack', boom)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(sealed.SealedRunError) as e:
         run(store)
-    assert not list(store.glob('sealed-*'))
+    assert 'W0001' not in str(e.value) and list((store / '_inbox').iterdir()) == []
+    rec = [json.loads(p.read_text()) for p in store.glob('*/run_record.json')]
+    assert rec and rec[0]['status'] == 'failed' and rec[0]['extract']['destroyed']
 
 
-def test_a_row_store_left_by_a_killed_run_is_removed_next_time(store):
-    sealed.store.root(str(store))
-    stale = store / 'sealed-killed'
-    stale.mkdir()
-    (stale / 'rows.jsonl').write_text('{"id": "x"}\n')
-    logs = []
-    run(store, logs=logs)
-    assert not stale.exists() and any('interrupted run' in line for line in logs)
+def test_a_changed_pack_is_refused():
+    pack = sealed.reviewed_pack()
+    for change in (lambda p: p['checks'].append(dict(p['checks'][0], id='ASM-PE-02b')),
+                   lambda p: p['checks'][2]['params'].update(min_n=10),
+                   lambda p: p['checks'][3].update(detail_sql='SELECT 1 AS n')):
+        p = copy.deepcopy(pack)
+        change(p)
+        with pytest.raises(sealed.SealedRunError):
+            sealed.check_pack(p)
 
 
-def test_a_check_that_shows_people_is_refused():
-    with pytest.raises(sealed.SealedRunError):
-        sealed.pay_equity_pack({**PACK, 'checks': PACK['checks'] + [dict(PACK['checks'][-1], output_level='restricted', pack='pay_equity')]})
+def test_quartiles_are_hidden_when_a_quartile_would_hold_fewer_than_the_cohort(store):
+    small = [r for r in ROWS if r['gender'] == 'F'][:6] + [r for r in ROWS if r['gender'] == 'M'][:6]
+    sid, _ = run(store, rows=small)
+    pe1 = results(store, sid)['ASM-PE-01']
+    assert pe1['metric'] is not None and not any(d['measure'].startswith('women in') for d in pe1['detail'])
 
 
 # 3. Differencing ------------------------------------------------------------------------------------------------
 
-def test_a_rerun_without_one_person_is_withheld_not_subtractable(store):
+def test_a_rerun_without_one_person_is_withheld_whole(store):
     run(store, run_id='r1')
-    one_less = [r for r in ROWS if r['id'] != 'W0010']
-    sid, rec = run(store, rows=one_less, run_id='r2')
-    acted = {a['check'] for a in rec['differencing']['actions']}
-    assert {'ASM-PE-01', 'ASM-PE-03', 'ASM-DQ-01'} <= acted
-    res = {r['id']: r for r in filed(store, sid, 'results.json')['results']}
+    no_gender = next(r['id'] for r in ROWS if not r.get('gender'))
+    sid, rec = run(store, rows=[r for r in ROWS if r['id'] != no_gender], run_id='r2')
+    assert {'ASM-DQ-01'} <= {a['check'] for a in rec['differencing']['actions']}
+    dq = results(store, sid)['ASM-DQ-01']
+    assert dq['withheld'] and dq['metric'] is None and not {'attribution', 'population', 'suppressed_groups'} & set(dq)
+    sid3, rec3 = run(store, rows=[r for r in ROWS if r['id'] != 'W0010'], run_id='r3')
+    res = results(store, sid3)
     for cid in ('ASM-PE-01', 'ASM-PE-03', 'ASM-DQ-01'):
-        assert res[cid]['metric'] is None and res[cid]['detail'] == [] and res[cid]['withheld']
-    assert report.render(filed(store, sid, 'results.json'))
+        assert res[cid]['withheld'], cid
+    assert report.render(filed(store, sid3, 'results.json'))
 
 
-def test_a_rerun_that_moves_one_person_between_categories_merges_both_cells(store):
+def test_a_swap_at_equal_counts_is_withheld(store):
     run(store, run_id='r1')
-    first = filed(store, sorted(p.name for p in store.iterdir() if p.name.startswith('20'))[0], 'results.json')
-    shown = {d['category'] for r in first['results'] if r['id'] == 'ASM-PE-02' for d in r['detail']}
+    swapped = copy.deepcopy(ROWS)
+    w = next(r for r in swapped if r['gender'] == 'F' and r['id'] != 'W0001')
+    w['id'] = 'W9999'                                         # one woman leaves, another joins: counts unchanged
+    sid, rec = run(store, rows=swapped, run_id='r2')
+    res = results(store, sid)
+    assert res['ASM-PE-01']['withheld'] and res['ASM-PE-03']['withheld']
+
+
+def test_a_rerun_that_moves_one_person_merges_both_cells_and_recomputes_the_metric(store):
+    sid1, _ = run(store, run_id='r1')
+    shown = sorted(d['category'] for d in results(store, sid1)['ASM-PE-02']['detail'])
     assert len(shown) >= 2
-    a, b = sorted(shown)[:2]
+    a, b = shown[:2]
     moved = copy.deepcopy(ROWS)
-    w = next(r for r in moved if f"{r['grade']} / {r['grade_profile']}" == a)
+    w = next(r for r in moved if f"{r['grade']} / {r['grade_profile']}" == a and r['gender'] == 'M')
     w['grade'], w['grade_profile'] = b.split(' / ')
     sid, rec = run(store, rows=moved, run_id='r2')
-    merged = {x['cell'] for x in rec['differencing']['actions'] if x['action'] == 'merged'}
-    assert {a, b} <= merged
-    pe2 = next(r for r in filed(store, sid, 'results.json')['results'] if r['id'] == 'ASM-PE-02')
+    assert {a, b} <= {x['cell'] for x in rec['differencing']['actions'] if x['action'] == 'merged'}
+    pe2 = results(store, sid)['ASM-PE-02']
     assert not {a, b} & {d['category'] for d in pe2['detail']}
+    assert pe2['population'] == len(pe2['detail'])
+    assert pe2['metric'] == sum(d['at_or_over_trigger'] for d in pe2['detail'])
 
 
-def test_a_rerun_with_a_changed_threshold_is_refused(store):
+def test_a_new_or_changed_check_against_the_ledger_is_refused(store, monkeypatch):
     run(store, run_id='r1')
-    tuned = copy.deepcopy(PACK)
-    next(c for c in tuned['checks'] if c['id'] == 'ASM-PE-03')['params']['min_n'] = 10
-    with pytest.raises(sealed.SealedRunError, match='changed a parameter'):
-        run(store, pack=tuned, run_id='r2')
-    assert not list(store.glob('sealed-*'))
+    tuned = sealed.reviewed_pack()
+    tuned['checks'][2]['params']['min_n'] = 10
+    monkeypatch.setattr(sealed, 'reviewed_pack', lambda: copy.deepcopy(tuned))   # as if the reviewed file changed
+    with pytest.raises(sealed.SealedRunError, match='differs from released run r1'):
+        run(store, run_id='r2')
+    assert list((store / '_inbox').iterdir()) == []
+
+
+def test_a_deleted_ledger_refuses_the_next_run(store):
+    run(store, run_id='r1')
+    (store / '_ledgers' / 'pay_equity_sealed.json').unlink()
+    with pytest.raises(sealed.SealedRunError, match='not in the ledger'):
+        run(store, rows=[r for r in ROWS if r['id'] != 'W0010'], run_id='r2')
 
 
 def test_an_unchanged_rerun_releases_the_same_figures(store):
     sid1, _ = run(store, run_id='r1')
     sid2, rec = run(store, run_id='r2')
     assert rec['differencing']['actions'] == []
-    strip = lambda s: [{k: v for k, v in r.items()} for r in filed(store, s, 'results.json')['results']]
-    assert strip(sid1) == strip(sid2)
+    assert filed(store, sid1, 'results.json')['results'] == filed(store, sid2, 'results.json')['results']
+
+
+def test_the_ledger_holds_no_person(store):
+    run(store, run_id='r1')
+    text = (store / '_ledgers' / 'pay_equity_sealed.json').read_text()
+    assert sealed.scan_row_values([store / '_ledgers'], ROWS, KEY) == []
+    assert all(len(d) == 4 for d in __import__('re').findall(r'"digest": "([0-9a-f]+)"', text))
 
 
 # 4. No row-level value anywhere after a run ---------------------------------------------------------------------
 
 def test_no_row_level_value_in_the_store_logs_or_prompt(store, tmp_path):
+    rows = copy.deepcopy(ROWS)
+    rows[4]['fte'] = 0.5                      # a part-timer: pay per FTE differs from pay
     logs = []
-    sid, rec = run(store, logs=logs)
+    sid, rec = run(store, rows=rows, logs=logs)
     log = tmp_path / 'run.log'
     log.write_text('\n'.join(logs))
     prompt = tmp_path / 'prompt.md'       # what a model would be shown: the rendered findings
     prompt.write_text(report.render(filed(store, sid, 'results.json')))
-    assert sealed.scan_row_values([store, log, prompt], ROWS, KEY) == []
+    assert sealed.scan_row_values([store, log, prompt], rows, KEY) == []
 
 
 def test_the_scan_finds_a_planted_row_level_value(tmp_path):
-    (tmp_path / 'evidence.json').write_text(json.dumps({'note': f"see {ROWS[3]['id']}"}))
-    (tmp_path / 'debug.log').write_text(f"pay {ROWS[5]['base_pay']:.2f}\n")
-    (tmp_path / 'x.txt').write_text(sealed.person_hash(ROWS[7]['id'], KEY))
-    hits = sealed.scan_row_values([tmp_path], ROWS, KEY)
+    rows = copy.deepcopy(ROWS)
+    rows[5]['fte'] = 0.5
+    (tmp_path / 'evidence.json').write_text(json.dumps({'note': f"see {rows[3]['id']}"}))
+    (tmp_path / 'debug.log').write_text(f"pay per fte {rows[5]['base_pay'] / 0.5:,.2f}\n")
+    (tmp_path / 'x.txt').write_text(sealed.person_hash(rows[7]['id'], KEY))
+    hits = sealed.scan_row_values([tmp_path], rows, KEY)
     assert {(Path(f).name, k) for f, k in hits} >= {('evidence.json', 'worker id'), ('debug.log', 'pay'), ('x.txt', 'person hash')}
 
 
 # 5. DQ-02 and the written exception ----------------------------------------------------------------------------
 
-def test_the_consultant_gets_counts_and_only_customer_hr_gets_the_list():
-    rows = copy.deepcopy(ROWS)
-    for r in rows[:3]:
-        r['gender'] = None
-    s = sealed.seal(rows, KEY)
-    missing = [r['id'] for r in rows if not r.get('gender')]
-    assert len(missing) >= 3
-    c = sealed.missing_gender(s, 'consultant')
-    assert c == {'missing_gender': len(missing), 'population': len(rows)}
-    hr = sealed.missing_gender(s, 'customer_hr')
-    assert sorted(sealed.resolve(hr['person_hashes'], [r['id'] for r in ROWS], KEY)) == sorted(missing)
-    with pytest.raises(sealed.SealedRunError):
-        sealed.missing_gender(s, 'agent')
+def test_the_consultant_gets_counts_and_only_the_customer_side_has_the_list(store, tmp_path):
+    missing = sealed.hr_missing_gender(ROWS)
+    assert missing and all(m.startswith('W') for m in missing)
+    sid, _ = run(store)
+    dq = results(store, sid)['ASM-DQ-01']
+    assert next(d['missing'] for d in dq['detail'] if d['field'] == 'no gender') == len(missing)
+    assert sealed.scan_row_values([store], [r for r in ROWS if r['id'] in missing], KEY) == []
+    hashes = [sealed.person_hash(m, KEY) for m in missing]
+    assert sealed.resolve(hashes, [r['id'] for r in ROWS], KEY) == missing
 
 
-def test_the_sec010_exception_is_written_down():
+def test_the_sec010_exception_lists_exactly_the_sealed_columns():
     text = (ROOT / 'security' / 'sealed_run' / 'README.md').read_text()
-    for s in ['Exception to SEC-010', 'worker.gender', 'worker.rating_most_recent', 'position.total_base_pay_annualized_amount',
-              'PE-01', 'PE-02', 'PE-05', 'DQ-02', 'Purpose']:
-        assert s in text, s
+    section = text.split('## Exception to SEC-010')[1].split('\n## ')[0]
+    listed = set(__import__('re').findall(r'`([a-z_]+\.[a-z_]+)`', section))
+    assert listed == {v for v in sealed.SEALED_COLUMNS.values() if '.' in v and ' ' not in v}
+    for s in ['PE-01', 'PE-02', 'DQ-02', 'Purpose']:
+        assert s in section, s

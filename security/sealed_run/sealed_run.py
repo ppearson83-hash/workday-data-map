@@ -2,26 +2,39 @@
 """SEC-021: run the pay equity pack as a sealed job.
 
 Pay equity needs gender, rating and pay per person, so the rule that keeps special-category data away from the
-tooling (SEC-010) cannot apply to it. This is the narrow exception, and these are its conditions:
+tooling (SEC-010) cannot apply to it. This is the narrow exception, in two halves:
 
-1. **Pseudonymous rows in.** `seal` keeps only the engine's own columns (no name, e-mail, date of birth or employee
-   id) and replaces the worker id and manager id with an HMAC-SHA256 under a person key the customer supplies for the
-   run and keeps. We never store it, so a person hash cannot be turned back into a person by us.
-2. **A short-lived private store.** The sealed rows are written to a 0700 folder inside the private snapshot store
-   (outside any repository, assessment/snapshots/store.py), read back by the engine, and destroyed when the run
-   ends, whether it succeeded or not. The purge is then checked and its result and time go in the run record.
-3. **Suppressed aggregates out.** Only checks at the `aggregate` or `organisation` level may run (no per-person
-   evidence). Every group row kept has at least MIN_COHORT people, and the results are filed in the store.
-4. **Differencing blocked.** Every released run is added to a ledger of aggregates (cells and populations, never
-   people). A rerun that changes a check's parameters (a threshold) is refused. A rerun on a population that differs
-   from a released one by fewer than MIN_COHORT people has its population-level figures withheld, and any cell whose
-   size, women or men differ by fewer than MIN_COHORT has that cell merged into the suppressed count.
+**Customer side** (`seal-extract`, run by the customer with a key only they hold):
+- keeps only the columns the sealed checks need (SEALED_COLUMNS, an allow-list; no name, e-mail, date of birth or
+  employee id) and replaces the worker id with an HMAC-SHA256 under the customer's person key;
+- writes, for the customer's HR role only, the named list of workers missing gender (DQ-02). It never leaves them.
 
-    python3 security/sealed_run/sealed_run.py run extract.tsv 2026-12-01 --store DIR --ledger acme-pay-equity
-        (the person key comes from WDMAP_PERSON_KEY, at least 32 characters, kept by the customer)
+**Our side** (`run`, which never sees the key or a raw id):
+1. Takes the sealed extract from the store's inbox (`<store>/_inbox/`, a private folder outside any repository) and
+   refuses it if any id is not a person hash or any column is outside the allow-list.
+2. Runs only the reviewed pay equity checks (pinned by hash to assessment/packs/people.json), keeps the rows in
+   memory, then overwrites, syncs and deletes the extract, checks that it is gone, and writes the result and the
+   time of that check to the run record, on success and on failure alike.
+3. Releases aggregates only: no per-person evidence, every group of at least MIN_COHORT, and pay quartiles only when
+   each quartile holds at least MIN_COHORT people.
+4. Blocks differencing with one ledger per store (one store per customer), written atomically under a lock before
+   anything is filed, and cross-checked against the filed snapshots so a deleted or reset ledger refuses the run. It
+   holds, per released run, each check's definition hash and, for each population and cell, the counts of people,
+   women and men and a 16-bit digest of who is in it (too short to identify anyone). On a rerun:
+   - a check whose definition changed, or that is new, is refused;
+   - a population whose counts differ by fewer than MIN_COHORT, or whose members changed at equal counts, has its
+     population-level checks withheld (only id, title and a note are kept);
+   - a cell that changed the same way is merged into the suppressed count, and the check's metric is recomputed from
+     the cells left.
+
+    python3 security/sealed_run/sealed_run.py seal-extract raw.tsv sealed.tsv hr_missing_gender.tsv   # customer, with WDMAP_PERSON_KEY
+    python3 security/sealed_run/sealed_run.py run sealed.tsv 2026-12-01 --store DIR                    # us, no key
 """
 import argparse
+import contextlib
+import csv
 import datetime as dt
+import fcntl
 import hashlib
 import hmac
 import importlib.util
@@ -49,13 +62,30 @@ engine = _load('sealed_assessment_engine', ROOT / 'assessment' / 'engine.py')
 store = _load('sealed_snapshot_store', ROOT / 'assessment' / 'snapshots' / 'store.py')
 
 MIN_COHORT = engine.MIN_COHORT
-PACKS = ('pay_equity', 'data_quality')
-COLUMNS = engine.SCHEMA + engine.OPTIONAL
-# Catalog columns that name or identify a person directly. None may be in a pay equity check's data_needed.
+PACK_FILE = ROOT / 'assessment' / 'packs' / 'people.json'
+SEALED_CHECKS = ('ASM-PE-01', 'ASM-PE-02', 'ASM-PE-03', 'ASM-DQ-01')
+# The only columns a sealed extract may hold, and the catalog field each comes from (the SEC-010 exception lists
+# exactly these; a test compares the two).
+SEALED_COLUMNS = {
+    'id': 'person hash (HMAC-SHA256 of the worker id under the customer\'s key)',
+    'gender': 'worker.gender',
+    'base_pay': 'position.total_base_pay_annualized_amount',
+    'fte': 'position.fte',
+    'grade': 'position.compensation_grade',
+    'grade_profile': 'position.compensation_grade_profile',
+    'mlevel': 'position.management_level',
+    'location': 'position.location',
+    'rating': 'worker.rating_most_recent',
+    'compa_ratio': 'position.compa_ratio',
+}
+HASH = re.compile(r'^[0-9a-f]{20}$')
+# Words that name or identify a person directly. Checked case-insensitively on every field, whole table column and
+# unplaced item of the pay equity and DQ-02 plans.
 DIRECT_IDENTIFIERS = re.compile(
-    r'(^|_)(legal_name|preferred_name|first_name|last_name|full_name|name|email|e_mail|email_address|date_of_birth|'
-    r'birth_date|dob|employee_id|worker_id|national_id|social_security|ssn|passport|phone|home_address|'
-    r'username|user_name)($|_)')
+    r'(^|[^a-z])(legal[ _-]?name|preferred[ _-]?name|first[ _-]?name|last[ _-]?name|full[ _-]?name|family[ _-]?name|'
+    r'given[ _-]?name|name|e[ _-]?mail|email[ _-]?address|date[ _-]?of[ _-]?birth|birth[ _-]?date|birthdate|dob|'
+    r'employee[ _-]?(id|number)|worker[ _-]?(id|number)|workday[ _-]?id|national[ _-]?id(entifier)?|social[ _-]?security|'
+    r'ssn|passport|phone|mobile|home[ _-]?address|user[ _-]?name|username)([^a-z]|$)', re.I)
 
 
 class SealedRunError(Exception):
@@ -66,185 +96,35 @@ def person_hash(value, key):
     return hmac.new(key.encode(), str(value).encode(), hashlib.sha256).hexdigest()[:20]
 
 
+def identifier_fields(items):
+    """Fields, columns or items that identify a person directly."""
+    return sorted(i for i in items if DIRECT_IDENTIFIERS.search(str(i).split('.', 1)[-1]))
+
+
+# ---------- customer side ----------
+
 def _key(key):
     if not key or len(key) < 32:
-        raise SealedRunError('the person key (WDMAP_PERSON_KEY) must be at least 32 characters, supplied by the customer')
+        raise SealedRunError('the person key (WDMAP_PERSON_KEY) must be at least 32 characters, made and kept by the customer')
     return key
 
 
 def seal(rows, key):
-    """Engine columns only; worker and manager ids replaced by the customer's keyed hash."""
+    """Customer side: allow-listed columns only, the worker id replaced by the customer's keyed hash."""
     key = _key(key)
     out = []
     for r in rows:
-        x = {k: r.get(k) for k in COLUMNS if k in r}
-        if not x.get('id'):
+        if not r.get('id'):
             raise SealedRunError('every row needs an id to hash')
-        x['id'] = person_hash(x['id'], key)
-        if x.get('manager'):
-            x['manager'] = person_hash(x['manager'], key)
+        x = {k: r.get(k) for k in SEALED_COLUMNS if k != 'id'}
+        x['id'] = person_hash(r['id'], key)
         out.append(x)
     return out
 
 
-def pay_equity_pack(pack):
-    """The pay equity and data quality checks of a people pack, refused if any would show a person."""
-    checks = [c for c in pack['checks'] if c['pack'] in PACKS]
-    bad = [c['id'] for c in checks if c['output_level'] == 'restricted' or c.get('evidence_sql')]
-    if bad:
-        raise SealedRunError(f'a sealed run releases aggregates only; these checks show people: {", ".join(bad)}')
-    return {**pack, 'checks': checks}
-
-
-def identifier_fields(fields):
-    """Plan fields (table.column) that identify a person directly."""
-    return sorted(f for f in fields if DIRECT_IDENTIFIERS.search(f.split('.', 1)[-1]))
-
-
-# ---------- differencing ----------
-
-def _cells(result):
-    out = {}
-    for d in result.get('detail', []):
-        if 'n' in d:
-            label = d.get('category') or d.get('measure') or d.get('field') or json.dumps(
-                {k: v for k, v in d.items() if isinstance(v, str)}, sort_keys=True)
-            out[label] = {k: d[k] for k in ('n', 'women', 'men') if isinstance(d.get(k), (int, float))}
-    return out
-
-
-def _params(chk):
-    return json.dumps(chk.get('params', {}), sort_keys=True)
-
-
-def guard(results, pack, ledger):
-    """Apply the ledger to a new run's results. Returns (results, actions); raises on a parameter change."""
-    actions = []
-    params = {c['id']: _params(c) for c in pack['checks']}
-    # category_gaps counts categories, not people; its people are guarded cell by cell below.
-    by_cell = {c['id'] for c in pack['checks'] if c.get('builtin') == 'category_gaps'}
-    for prior in ledger:
-        changed = [cid for cid, p in params.items() if cid in prior['params'] and prior['params'][cid] != p]
-        if changed:
-            raise SealedRunError(f"refused: {', '.join(changed)} changed a parameter since released run {prior['run_id']}; "
-                                 'a threshold change on the same people can expose a suppressed cell')
-    for r in results:
-        for prior in ledger:
-            p = prior['checks'].get(r['id'])
-            if not p:
-                continue
-            dp = abs((r.get('population') or 0) - (p['population'] or 0))
-            if r['id'] not in by_cell and 0 < dp < MIN_COHORT and r.get('metric') is not None:
-                r.update(metric=None, signed_metric=None, status='not_assessable', withheld=True, detail=[],
-                         note=f"withheld: the population differs from released run {prior['run_id']} by fewer than "
-                              f"{MIN_COHORT} people, so the two could be subtracted")
-                actions.append({'check': r['id'], 'action': 'withheld', 'against': prior['run_id']})
-                break
-            keep = []
-            for d in r.get('detail', []):
-                cell = _cells({'detail': [d]})
-                label, now = next(iter(cell.items())) if cell else (None, None)
-                old = p['cells'].get(label) if label else None
-                if old and any(0 < abs(now.get(k, 0) - old.get(k, 0)) < MIN_COHORT for k in ('n', 'women', 'men')):
-                    r['suppressed_groups'] = r.get('suppressed_groups', 0) + 1
-                    actions.append({'check': r['id'], 'action': 'merged', 'cell': label, 'against': prior['run_id']})
-                    continue
-                keep.append(d)
-            r['detail'] = keep
-    return results, actions
-
-
-def ledger_path(root, name):
-    if not re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,80}', name):
-        raise SealedRunError(f'bad ledger name {name!r}')
-    d = root / '_ledgers'
-    d.mkdir(mode=0o700, exist_ok=True)
-    return d / f'{name}.json'
-
-
-def ledger_entry(run_id, pack, results):
-    return {'run_id': run_id, 'params': {c['id']: _params(c) for c in pack['checks']},
-            'checks': {r['id']: {'population': r.get('population'), 'cells': _cells(r)} for r in results}}
-
-
-# ---------- the run ----------
-
-def _shred(folder):
-    for p in folder.rglob('*'):
-        if p.is_file():
-            with open(p, 'r+b') as f:
-                f.write(b'\0' * p.stat().st_size)
-    shutil.rmtree(folder, ignore_errors=True)
-
-
-def run(pack, rows, as_of, key, store_root, ledger_name, run_id=None, log=None, now=None):
-    """Seal, compute, release aggregates, purge. Returns (snapshot id, run record)."""
-    log = log or (lambda line: print(line, file=sys.stderr))
-    now = now or (lambda: dt.datetime.now(dt.timezone.utc))
-    root = store.root(store_root)
-    pack = pay_equity_pack(pack)
-    run_id = run_id or f"{as_of}-{secrets.token_hex(4)}"
-    lp = ledger_path(root, ledger_name)
-    ledger = json.loads(lp.read_text()) if lp.exists() else []
-    for stale in root.glob('sealed-*'):     # a row store left by a run that was killed part way
-        _shred(stale)
-        log(f'removed a row store left by an interrupted run ({stale.name})')
-    sealed = seal(rows, key)
-    del rows
-    work = Path(tempfile.mkdtemp(prefix='sealed-', dir=root))
-    os.chmod(work, 0o700)
-    try:
-        rows_file = work / 'rows.jsonl'
-        with open(os.open(rows_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f:
-            for r in sealed:
-                f.write(json.dumps(r) + '\n')
-        del sealed
-        res = engine.run_pack(pack, [json.loads(line) for line in rows_file.read_text().splitlines()], as_of,
-                              salt=secrets.token_hex(16))
-    finally:
-        _shred(work)
-        purged_at = now().astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-        present = work.exists()
-    if present:
-        raise SealedRunError(f'the row-level store {work.name} is still present after the purge')
-    results = res['results']
-    for r in results:
-        for k in ('evidence', 'evidence_detail', 'evidence_count', 'annotations', 'beside'):
-            r.pop(k, None)
-        small = [d for d in r.get('detail', []) if 'n' in d and (d['n'] or 0) < MIN_COHORT]
-        if small:
-            raise SealedRunError(f"{r['id']}: a group under {MIN_COHORT} reached the output")
-    results, actions = guard(results, pack, ledger)
-    record = {'run_id': run_id, 'pack': 'pay_equity (sealed)', 'as_of': as_of, 'cohort_min': MIN_COHORT,
-              'population': res['population'], 'checks': [r['id'] for r in results],
-              'row_store': {'purged': True, 'present_after_purge': present, 'checked_at': purged_at},
-              'differencing': {'against': [p['run_id'] for p in ledger], 'actions': actions},
-              'person_key': 'held by the customer; not stored'}
-    out = {'pack': res['pack'], 'as_of': as_of, 'population': res['population'], 'results': results}
-    with tempfile.TemporaryDirectory(dir=root) as t:
-        os.chmod(t, 0o700)
-        (Path(t) / 'results.json').write_text(json.dumps(out, indent=1))
-        (Path(t) / 'run_record.json').write_text(json.dumps(record, indent=1))
-        sid = store.put(root, f'pay equity sealed {run_id}', [Path(t) / 'results.json', Path(t) / 'run_record.json'],
-                        note='SEC-021 sealed run: aggregates only')['id']
-    ledger.append(ledger_entry(run_id, pack, results))
-    lp.write_text(json.dumps(ledger, indent=1))
-    os.chmod(lp, 0o600)
-    log(f"sealed run {run_id}: {len(results)} checks released, row store purged at {purged_at}, "
-        f"{len(actions)} differencing action(s)")
-    return sid, record
-
-
-# ---------- DQ-02: who is missing gender ----------
-
-def missing_gender(sealed_rows, viewer):
-    """The consultant sees how many; only the customer's HR role gets the list, as person hashes it resolves itself."""
-    gaps = [r['id'] for r in sealed_rows if not r.get('gender')]
-    if viewer == 'consultant':
-        return {'missing_gender': len(gaps), 'population': len(sealed_rows)}
-    if viewer == 'customer_hr':
-        return {'missing_gender': len(gaps), 'person_hashes': sorted(gaps)}
-    raise SealedRunError(f'unknown viewer {viewer!r}: consultant (counts) or customer_hr (the list)')
+def hr_missing_gender(rows):
+    """Customer side, for the customer's HR role only: the workers with no gender, by their own ids."""
+    return sorted(str(r['id']) for r in rows if not r.get('gender'))
 
 
 def resolve(hashes, worker_ids, key):
@@ -253,18 +133,305 @@ def resolve(hashes, worker_ids, key):
     return [back.get(h) for h in hashes]
 
 
+def write_tsv(path, rows, columns):
+    with open(path, 'w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=columns, delimiter='\t', extrasaction='ignore')
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: '' if r.get(k) is None else r.get(k) for k in columns})
+
+
+# ---------- our side: the pinned pack ----------
+
+def _definition(chk):
+    return hashlib.sha256(json.dumps(chk, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def reviewed_pack():
+    pack = json.loads(PACK_FILE.read_text())
+    return {**pack, 'checks': [c for c in pack['checks'] if c['id'] in SEALED_CHECKS]}
+
+
+def check_pack(pack):
+    want = {c['id']: _definition(c) for c in reviewed_pack()['checks']}
+    got = {c['id']: _definition(c) for c in pack['checks']}
+    if got != want:
+        raise SealedRunError('the sealed run uses the reviewed pay equity checks only (assessment/packs/people.json); '
+                             f'differs: {", ".join(sorted(set(got) ^ set(want) | {k for k in got if got[k] != want.get(k)}))}')
+    bad = [c['id'] for c in pack['checks'] if c['output_level'] == 'restricted' or c.get('evidence_sql')]
+    if bad:
+        raise SealedRunError(f'a sealed run releases aggregates only; these checks show people: {", ".join(bad)}')
+    return pack
+
+
+def check_extract(rows):
+    extra = sorted({k for r in rows for k in r if k not in SEALED_COLUMNS and r.get(k) not in (None, '')})
+    if extra:
+        raise SealedRunError(f'the sealed extract holds columns outside the allow-list: {", ".join(extra)}')
+    if any(not HASH.match(str(r.get('id', ''))) for r in rows):
+        raise SealedRunError('every id in a sealed extract must be a person hash: seal it on the customer side first')
+    return [{k: r.get(k) for k in SEALED_COLUMNS} for r in rows]
+
+
+# ---------- differencing ----------
+
+def _digest(hashes):
+    """16 bits over who is in a group: tells a change of members at equal counts, too short to identify anyone."""
+    x = 0
+    for h in hashes:
+        x ^= int(hashlib.sha256(h.encode()).hexdigest()[:4], 16)
+    return f'{x:04x}'
+
+
+def _people(rows):
+    ok = [r for r in rows if r['gender'] in ('F', 'M') and (r['pay_fte'] or 0) > 0]
+    return {'n': len(ok), 'women': sum(r['gender'] == 'F' for r in ok), 'men': sum(r['gender'] == 'M' for r in ok),
+            'digest': _digest(r['id'] for r in ok)}
+
+
+def _all(rows):
+    return {'n': len(rows), 'women': sum(r['gender'] == 'F' for r in rows), 'men': sum(r['gender'] == 'M' for r in rows),
+            'digest': _digest(r['id'] for r in rows)}
+
+
+def groups(rows, pack):
+    """Per check: the population it ran on, and per category cell, counts and digest (computed by us, not the engine)."""
+    out = {}
+    for c in pack['checks']:
+        g = {'population': _all(rows) if c['pack'] == 'data_quality' else _people(rows), 'cells': {}}
+        if c.get('builtin') == 'category_gaps':
+            by = c['params']['category']
+            cells = {}
+            for r in rows:
+                if r['gender'] in ('F', 'M') and (r['pay_fte'] or 0) > 0:
+                    cells.setdefault(' / '.join(str(r[k]) for k in by), []).append(r)
+            g['cells'] = {k: _people(v) for k, v in cells.items()}
+        out[c['id']] = g
+    return out
+
+
+def _moved(a, b):
+    """True when subtracting b from a could isolate fewer than MIN_COHORT people."""
+    counts = [abs(a[k] - b[k]) for k in ('n', 'women', 'men')]
+    if any(0 < d < MIN_COHORT for d in counts):
+        return True
+    return not any(counts) and a['digest'] != b['digest']
+
+
+def _withhold(r, note):
+    keep = {k: r[k] for k in ('id', 'pack', 'title', 'catalogue_ref', 'output_level', 'basis', 'question', 'why_it_matters',
+                              'fix_hint', 'green_max', 'amber_max', 'unit') if k in r}
+    return {**keep, 'status': 'not_assessable', 'metric': None, 'detail': [], 'withheld': True, 'note': note}
+
+
+def guard(results, pack, now_groups, ledger):
+    """Apply the ledger to a new run. Returns (results, actions); raises when a check is new or changed."""
+    defs = {c['id']: _definition(c) for c in pack['checks']}
+    for prior in ledger:
+        changed = [cid for cid, d in defs.items() if prior['definitions'].get(cid) != d]
+        if changed or prior.get('cohort_min') != MIN_COHORT:
+            raise SealedRunError(f"refused: {', '.join(changed) or 'the cohort minimum'} differs from released run "
+                                 f"{prior['run_id']}; a changed or new check on the same people can expose a suppressed cell")
+    chk = {c['id']: c for c in pack['checks']}
+    actions, out = [], []
+    for r in results:
+        g = now_groups[r['id']]
+        prior = next((p for p in ledger if _moved(g['population'], p['groups'][r['id']]['population'])), None)
+        if prior and chk[r['id']].get('builtin') != 'category_gaps':
+            out.append(_withhold(r, f"withheld: the people differ from released run {prior['run_id']} by fewer than "
+                                    f"{MIN_COHORT}, so the two could be subtracted"))
+            actions.append({'check': r['id'], 'action': 'withheld', 'against': prior['run_id']})
+            continue
+        if chk[r['id']].get('builtin') == 'category_gaps':
+            merged = set()
+            for label, now in g['cells'].items():
+                for p in ledger:
+                    old = p['groups'][r['id']]['cells'].get(label)
+                    if old and _moved(now, old):
+                        merged.add(label)
+                        actions.append({'check': r['id'], 'action': 'merged', 'cell': label, 'against': p['run_id']})
+                        break
+            if merged:
+                shown = [d for d in r['detail'] if d.get('category') not in merged]
+                hidden = sum(1 for d in r['detail'] if d.get('category') in merged)
+                flagged = sum(1 for d in shown if d.get('at_or_over_trigger'))
+                metric = flagged if shown else None
+                r = {**r, 'detail': shown, 'metric': metric, 'population': len(shown),
+                     'status': engine._status(metric, chk[r['id']]),
+                     'suppressed_groups': r.get('suppressed_groups', 0) + hidden}
+        out.append(r)
+    return out, actions
+
+
+# ---------- the store: inbox, ledger, lock ----------
+
+@contextlib.contextmanager
+def locked(root):
+    with open(root / '.sealed.lock', 'a') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
+def _ledger_file(root):
+    d = root / '_ledgers'
+    d.mkdir(mode=0o700, exist_ok=True)
+    return d / 'pay_equity_sealed.json'
+
+
+def _released(root):
+    out = set()
+    for d in root.iterdir():
+        rec = d / 'run_record.json'
+        if d.is_dir() and rec.exists():
+            j = json.loads(rec.read_text())
+            if j.get('pack') == 'pay_equity (sealed)' and j.get('status') == 'released':
+                out.add(j['run_id'])
+    return out
+
+
+def read_ledger(root):
+    f = _ledger_file(root)
+    ledger = json.loads(f.read_text()) if f.exists() else []
+    missing = _released(root) - {e['run_id'] for e in ledger}
+    if missing:
+        raise SealedRunError(f"refused: released run(s) {', '.join(sorted(missing))} are not in the ledger, which was "
+                             'deleted or reset; restore it before running again')
+    return ledger
+
+
+def write_ledger(root, ledger):
+    f = _ledger_file(root)
+    fd, tmp = tempfile.mkstemp(dir=f.parent, prefix='.ledger-')
+    with os.fdopen(fd, 'w') as out:
+        json.dump(ledger, out, indent=1)
+        out.flush()
+        os.fsync(out.fileno())
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, f)
+
+
+def inbox(root):
+    d = root / '_inbox'
+    d.mkdir(mode=0o700, exist_ok=True)
+    return d
+
+
+def _shred(path):
+    try:
+        size = path.stat().st_size
+        with open(path, 'r+b') as f:
+            f.write(b'\0' * size)
+            f.flush()
+            os.fsync(f.fileno())
+        path.unlink()
+    except FileNotFoundError:
+        pass
+    return not path.exists()
+
+
+def _stamp(now):
+    return now().astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def _file(root, run_id, files):
+    with tempfile.TemporaryDirectory(dir=root) as t:
+        os.chmod(t, 0o700)
+        paths = []
+        for name, body in files.items():
+            (Path(t) / name).write_text(json.dumps(body, indent=1))
+            paths.append(Path(t) / name)
+        return store.put(root, f'pay equity sealed {run_id}', paths, note='SEC-021 sealed run: aggregates only')['id']
+
+
+# ---------- the run ----------
+
+def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=None):
+    """Run the sealed pack on a sealed extract in the store's inbox. Returns (snapshot id, run record).
+    The extract is destroyed whatever happens, and a run record (released, refused or failed) is always filed."""
+    log = log or (lambda line: print(line, file=sys.stderr))
+    now = now or (lambda: dt.datetime.now(dt.timezone.utc))
+    root = store.root(store_root)
+    extract = Path(extract).resolve()
+    if extract.parent != inbox(root).resolve():
+        raise SealedRunError(f'put the sealed extract in {inbox(root)} first: the run destroys it when it ends')
+    run_id = run_id or f"{as_of}-{secrets.token_hex(4)}"
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,60}', run_id):
+        raise SealedRunError('bad run id')
+    record = {'run_id': run_id, 'pack': 'pay_equity (sealed)', 'as_of': as_of, 'cohort_min': MIN_COHORT,
+              'person_key': 'held by the customer; never supplied to this run'}
+    with locked(root):
+        error = None
+        try:
+            pack = check_pack(pack or reviewed_pack())
+            ledger = read_ledger(root)
+            rows = check_extract(engine.read_tsv(extract))
+        except SealedRunError as e:
+            error = e
+        except Exception as e:  # never echo the engine's message: it can carry a person hash
+            error = SealedRunError(f'the extract could not be read ({type(e).__name__})')
+        gone = _shred(extract)
+        record['extract'] = {'destroyed': gone, 'present_after': extract.exists(), 'checked_at': _stamp(now)}
+        if error is None and not gone:
+            error = SealedRunError('the sealed extract is still present after it was destroyed')
+        if error is not None:
+            record.update(status='refused', reason=str(error))
+            sid = _file(root, run_id, {'run_record.json': record})
+            log(f'sealed run {run_id} refused; extract destroyed: {gone}')
+            raise error
+        try:
+            res = engine.run_pack(pack, rows, as_of, salt=secrets.token_hex(16))
+            derived = engine.derive(engine.normalise(rows))
+            del rows
+            now_groups = groups(derived, pack)
+            del derived
+            results = res['results']
+            for r in results:
+                for k in ('evidence', 'evidence_detail', 'evidence_count', 'annotations', 'beside', 'attribution_rows'):
+                    r.pop(k, None)
+                if any('n' in d and (d['n'] or 0) < MIN_COHORT for d in r.get('detail', [])):
+                    raise SealedRunError(f"{r['id']}: a group under {MIN_COHORT} reached the output")
+                if any(str(d.get('measure', '')).startswith('women in') for d in r.get('detail', [])) and \
+                        (r.get('population') or 0) < 4 * MIN_COHORT:  # each pay quartile needs MIN_COHORT people
+                    r['detail'] = [d for d in r['detail'] if not str(d.get('measure', '')).startswith('women in')]
+                    r['note'] = f'pay quartiles hidden: each needs at least {MIN_COHORT} people'
+            results, actions = guard(results, pack, now_groups, ledger)
+        except SealedRunError as e:
+            record.update(status='failed', reason=str(e))
+            _file(root, run_id, {'run_record.json': record})
+            raise
+        except Exception as e:
+            record.update(status='failed', reason=f'the engine stopped ({type(e).__name__})')
+            _file(root, run_id, {'run_record.json': record})
+            raise SealedRunError(record['reason']) from None
+        record.update(status='released', population=res['population'], checks=[r['id'] for r in results],
+                      differencing={'against': [p['run_id'] for p in ledger], 'actions': actions})
+        # The ledger entry goes first: an entry with no snapshot only makes later runs stricter.
+        ledger.append({'run_id': run_id, 'cohort_min': MIN_COHORT,
+                       'definitions': {c['id']: _definition(c) for c in pack['checks']}, 'groups': now_groups})
+        write_ledger(root, ledger)
+        sid = _file(root, run_id, {'results.json': {'pack': res['pack'], 'as_of': as_of, 'population': res['population'], 'results': results},
+                                   'run_record.json': record})
+    log(f"sealed run {run_id}: {len(results)} checks released, extract destroyed at {record['extract']['checked_at']}, "
+        f"{len(actions)} differencing action(s)")
+    return sid, record
+
+
 # ---------- leak scan ----------
 
 def row_values(rows, key=None):
-    """Values that would show a row-level leak: worker ids, their hashes and each person's pay."""
+    """Values that would show a row-level leak: worker ids, their hashes, each person's pay and pay per FTE."""
     vals = set()
     for r in rows:
         vals.add(str(r['id']))
         if key:
             vals.add(person_hash(r['id'], key))
-        pay = engine._num(r.get('base_pay'))
-        if pay and pay >= 1000:
-            vals |= {f'{pay:.2f}', repr(float(pay))} | ({str(int(pay))} if pay == int(pay) else set())
+        pay, fte = engine._num(r.get('base_pay')), engine._num(r.get('fte'))
+        for v in {pay, pay / fte if pay and fte else None} - {None}:
+            if v >= 1000:
+                vals |= {f'{v:.2f}', repr(float(v)), f'{v:,.2f}', f'{v:,.0f}'} | ({str(int(v))} if v == int(v) else set())
     return {v for v in vals if len(v) >= 5}
 
 
@@ -278,23 +445,34 @@ def scan_row_values(paths, rows, key=None):
         for f in files:
             text = f.read_bytes().decode('utf-8', 'replace')
             for v in vals:
-                if re.search(rf'(?<![\w.]){re.escape(v)}(?![\w])', text):
-                    hits.append((str(f), 'worker id' if v in ids else 'person hash' if re.fullmatch(r'[0-9a-f]{20}', v) else 'pay'))
+                if re.search(rf'(?<![\w.,]){re.escape(v)}(?![\w]|[.,]\d)', text):
+                    hits.append((str(f), 'worker id' if v in ids else 'person hash' if HASH.match(v) else 'pay'))
     return hits
 
 
 def main(argv):
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', choices=['run'])
-    ap.add_argument('extract')
-    ap.add_argument('as_of')
-    ap.add_argument('--store', help='private store folder (default $WDMAP_SNAPSHOT_DIR)')
-    ap.add_argument('--ledger', required=True)
-    ap.add_argument('--pack', default=str(ROOT / 'assessment' / 'packs' / 'people.json'))
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    s = sub.add_parser('seal-extract', help='customer side: seal a raw extract with WDMAP_PERSON_KEY')
+    s.add_argument('raw')
+    s.add_argument('sealed')
+    s.add_argument('hr_list', help="the named list of workers missing gender, for the customer's HR role only")
+    r = sub.add_parser('run', help='our side: run the sealed pack on a sealed extract in the store inbox')
+    r.add_argument('extract')
+    r.add_argument('as_of')
+    r.add_argument('--store', help='private store folder (default $WDMAP_SNAPSHOT_DIR)')
     a = ap.parse_args(argv)
-    key = os.environ.get('WDMAP_PERSON_KEY', '')
-    sid, record = run(json.load(open(a.pack)), engine.read_tsv(a.extract), a.as_of, key, a.store, a.ledger)
-    print(f'filed snapshot {sid}; row store purged at {record["row_store"]["checked_at"]}')
+    if a.cmd == 'seal-extract':
+        raw = engine.read_tsv(a.raw)
+        write_tsv(a.sealed, seal(raw, os.environ.get('WDMAP_PERSON_KEY', '')), list(SEALED_COLUMNS))
+        Path(a.hr_list).write_text('worker_id\n' + ''.join(f'{w}\n' for w in hr_missing_gender(raw)))
+        print(f'sealed {len(raw)} rows; {len(hr_missing_gender(raw))} missing gender are listed for HR in {a.hr_list}')
+        return 0
+    if os.environ.get('WDMAP_PERSON_KEY'):
+        print('refused: the person key is the customer\'s; unset WDMAP_PERSON_KEY before a sealed run', file=sys.stderr)
+        return 2
+    sid, record = run(a.extract, a.as_of, a.store)
+    print(f'filed snapshot {sid}; extract destroyed at {record["extract"]["checked_at"]}')
     return 0
 
 

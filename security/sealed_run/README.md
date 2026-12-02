@@ -1,7 +1,7 @@
 # Pay equity as a sealed job (SEC-021)
 
 Pay equity needs each person's gender, rating and pay, so the rule that walls special-category data off from the
-tooling (SEC-010) cannot apply to it. This is the one written exception, and the conditions it runs under.
+tooling (SEC-010) cannot apply to it. This is the one written exception and the conditions it runs under.
 `sealed_run.py` holds them in code, and `security/tests/test_sealed_run.py` tests each one on the synthetic tenant
 (ASM-001).
 
@@ -9,44 +9,47 @@ tooling (SEC-010) cannot apply to it. This is the one written exception, and the
 
 | | |
 |---|---|
-| **Fields** | `worker.gender`, `worker.reporting_gender`, `worker.rating_most_recent`, `position.total_base_pay_annualized_amount`, `position.fte`, and the grouping fields the checks control for: `position.compensation_grade`, `position.job_profile`, `position.location`, `position.earliest_hire_date`, `position.time_in_position`, `position.compensation_range_minimum`/`maximum`, `job_profile.compensation_grade`, `job_profile.job_family`, `job_profile.job_level`, `worker.cost_center`, `worker.job_profile` (the Pay equity pack and DQ-02 of the check catalogue, `python3 security/pull_gate/pull_plan.py "Pay equity" DQ-02 --json`) |
-| **Checks** | PE-01 unadjusted gap, PE-02 category gaps and the adjusted gap, PE-03 equal value, PE-04 pay range transparency, PE-05 outliers to remediate, DQ-02 workers missing gender |
-| **Purpose** | The gender pay gap figures employers must publish (UK gender pay gap reporting; EU Directive 2023/970 Art. 9) and the 5% category trigger for a joint pay assessment (Art. 10), with the data gaps that stop them being reported |
-| **Not covered** | Names, e-mail, date of birth, employee id or any other direct identifier; bank, government id and health data; any use other than this pack |
+| **Fields** | `worker.gender`, `position.total_base_pay_annualized_amount`, `position.fte`, `position.compensation_grade`, `position.compensation_grade_profile`, `position.management_level`, `position.location`, `worker.rating_most_recent`, `position.compa_ratio`, and a person hash in place of the worker id. These are the only columns a sealed extract may hold (`SEALED_COLUMNS`); a test checks this list against the code. |
+| **Checks** | PE-01 the unadjusted gap (ASM-PE-01), PE-02 gaps by worker category and the gap after grade, level and location (ASM-PE-02, ASM-PE-03), DQ-02 the fields those checks need that are missing (ASM-DQ-01) |
+| **Purpose** | The gender pay gap figures employers must publish (UK gender pay gap reporting; EU Directive 2023/970 Art. 9), the 5% category trigger for a joint pay assessment (Art. 10), and the data gaps that stop them being reported |
+| **Not covered** | Names, e-mail, date of birth, employee id or any other direct identifier; the manager, hire date and every other column; bank, government id and health data; checks that name people (outliers to remediate, PE-05) |
 
-PE-05 (outliers to remediate) names people by nature, so it is not part of the sealed run. It runs only in the
-customer's own environment, with the customer's key, and its output goes to the customer's HR role alone.
+## Two halves
 
-## The conditions
+**The customer** seals the extract with a person key they make and keep:
+`WDMAP_PERSON_KEY=... python3 security/sealed_run/sealed_run.py seal-extract raw.tsv sealed.tsv hr_missing_gender.tsv`.
+Only the allow-listed columns are kept, and the worker id becomes an HMAC-SHA256 under that key. The named list of
+workers missing gender (DQ-02) goes to the customer's HR role in `hr_missing_gender.tsv` and never leaves them. The
+customer drops `sealed.tsv` into the store's inbox (`<store>/_inbox/`).
 
-1. **Pseudonymous rows in.** `seal` keeps only the engine's columns and replaces the worker and manager ids with an
-   HMAC-SHA256 under a person key the customer supplies for the run (`WDMAP_PERSON_KEY`) and keeps. We never store
-   it. A test fails if a direct identifier is added to the pack's `data_needed`.
-2. **A short-lived private store.** The sealed rows sit in a 0700 folder inside the private snapshot store (outside
-   any repository; `assessment/snapshots/store.py`) only while the engine runs. They are overwritten and deleted
-   when the run ends, whether it succeeded or failed, and a row store left by a killed run is removed at the start
-   of the next one. The run record holds the purge check and its time (`row_store.checked_at`,
-   `present_after_purge: false`).
-3. **Suppressed aggregates out.** Only `aggregate` and `organisation` checks run, and no per-person evidence is kept.
-   A group under the cohort minimum (5) stops the run. `results.json` and `run_record.json` are filed in the store.
-4. **Differencing blocked.** Each released run adds its aggregates (cell sizes and populations, never people) to a
-   ledger per customer and pack. On a rerun:
-   - a changed parameter (a threshold) is refused;
-   - a population that differs by 1 to 4 people has its population-level figures withheld (shown as not
-     assessable, `withheld: true`);
-   - a cell whose size, women or men differ by 1 to 4 is merged into the suppressed count.
-5. **Nothing row-level left behind.** `scan_row_values` looks for any worker id, person hash or individual pay in
-   the store, the logs and the rendered findings (what a model is shown). The test runs it after a seeded run and
-   expects nothing.
+**We** run `python3 security/sealed_run/sealed_run.py run <store>/_inbox/sealed.tsv 2026-12-01 --store <store>`,
+which refuses to start while `WDMAP_PERSON_KEY` is set and never takes a key:
 
-**DQ-02.** The consultant gets the count of workers missing gender (`missing_gender(rows, 'consultant')`). Only
-the customer's HR role gets the list, as person hashes that it turns back into its own worker ids with the key it
-holds (`resolve`).
+1. **Pseudonymous rows in.** An extract with an id that is not a person hash, or a column outside the allow-list,
+   is refused. A test fails when a direct identifier is added to the `data_needed` of PE-01 or DQ-02. The test
+   matches names in any case or spacing, and expands every whole table the plan reads into its columns.
+2. **The extract is destroyed.** The rows are kept in memory. The extract is overwritten, synced and deleted whether
+   the run is released, refused or fails. The run record then holds the check that it is gone and its time
+   (`extract.destroyed`, `present_after: false`, `checked_at`). Overwriting does not reach old blocks on
+   copy-on-write disks or SSDs, so the store belongs on an encrypted volume.
+3. **Aggregates only.** The four reviewed checks run, pinned by hash to `assessment/packs/people.json`. No
+   per-person evidence is kept, and any group under the cohort minimum (5) stops the run. Pay quartile shares appear
+   only when each quartile holds at least 5 people. `results.json` and `run_record.json` are filed in the store.
+4. **Differencing blocked.** The store has one ledger (one store per customer), written atomically under a lock
+   before anything is filed. For each released run it holds:
+   - each check's definition hash;
+   - for each population and category cell, the counts of people, women and men;
+   - a 16-bit digest of who is in each population and cell. It is too short to identify anyone, and long enough
+     to tell when the people changed.
 
-**Limits.** The ledger compares sizes, not membership: a rerun where one person leaves a cell and another joins
-it keeps every size the same and is not caught. Keep reruns of the sealed pack to the reporting cycle (ASM-012) and
-not ad hoc. Pack changes go through review like code, as the engine notes.
+   A released snapshot missing from the ledger (a deleted or reset ledger) refuses the run. On a rerun:
+   - a new or changed check is refused;
+   - a population whose counts differ by 1 to 4, or whose people changed at equal counts, has its checks withheld
+     (only the id, title and a note are kept);
+   - a cell that changed the same way is merged into the suppressed count, and the check's figure is recomputed
+     from the cells left.
+5. **Nothing row-level left behind.** After a seeded run, `scan_row_values` looks for worker ids, person hashes,
+   pay and pay per FTE in the store, the ledger, the logs and the rendered findings (what a model is shown).
 
-```
-WDMAP_PERSON_KEY=... python3 security/sealed_run/sealed_run.py run extract.tsv 2026-12-01 --store ~/wdmap-private --ledger acme-pay-equity
-```
+**Limits.** The 16-bit digest misses a change of people 1 time in 65,536. A change that keeps the counts and the
+digest is released. Keep reruns of the sealed pack to the reporting cycle (ASM-012).
