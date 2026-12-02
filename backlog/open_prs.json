@@ -60,9 +60,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
-  "number": 133,
-  "title": "TH-003: first scored Tenant Health snapshot from the offline capture",
+  "number": 135,
+  "title": "PSA-013: pre-fill timesheets and list missing time",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/135"
+ },
+ {
+  "number": 136,
+  "title": "ASM-022: price each finding as a range with a stay, fix or leave verdict",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/133"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/136"
  }
 ]
