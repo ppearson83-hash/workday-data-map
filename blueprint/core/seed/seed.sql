@@ -404,4 +404,11 @@ select pg_temp.uid('person', 214), pg_temp.uid('person', 212), daterange('2026-1
        date '2026-09-28'::timestamptz, id
 from case_event where seed_key = 'delegate:214';
 
+-- HR-005: post the leave plan's grants that are due for everyone seeded (a daily job does this afterwards).
+do $hr005$ begin
+  if to_regprocedure('leave_accrue(date, uuid)') is not null then
+    execute 'select leave_accrue()';
+  end if;
+end $hr005$;
+
 commit;

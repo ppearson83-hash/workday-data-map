@@ -1323,3 +1323,10 @@ core,payroll_export,period,internal,Which payroll periods were exported.,bluepri
 core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,leave_plan,entitlement_days,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,accrual,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,carryover_max,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,carryover_expiry_months,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,starts_on,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_ledger,note,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_request,cancel_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
