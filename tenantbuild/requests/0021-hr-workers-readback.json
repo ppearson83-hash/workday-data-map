@@ -1,0 +1,1 @@
+{"note": "TB-008: read back the demo workers (EIB step, read only). Before the EIB is loaded every row should read as missing.", "command": "plan", "tenant": "7caff83d6888", "package": "hr_core", "steps": ["workers"]}
