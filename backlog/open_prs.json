@@ -94,5 +94,11 @@
   "title": "HR-005: time off on a ledger with projection, team overlap and cancel (core 0030)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/297"
+ },
+ {
+  "number": 298,
+  "title": "SEC-029: service accounts for unattended jobs (core 0028)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/298"
  }
 ]
