@@ -5,6 +5,7 @@ activity/sources.json, each with "rows". Real captures are tenant data and stay 
 (/mnt/project-files/tenant-captures/...). This module never fetches; it only reads a capture.
 
     python -m activity.build <capture.json> --out <dir>    # writes model.json and activity.html
+    python -m activity.build <private store> --out <dir>    # every daily snapshot in <store>/daily/snapshots (ACT-003)
 
 Output for a real capture must go outside the repo (SEC-003); only the synthetic fixture may be written inside it.
 """
@@ -166,7 +167,65 @@ def timeline(cap: dict, account: str, ambiguous: frozenset = frozenset()) -> lis
                        "detail": " ".join(filter(None, [f"by agent {agent}" if agent else "",
                                                         f"by {', '.join(sorted(starters))} on their behalf" if who not in starters and starters else "",
                                                         f"on behalf of {on_behalf}" if on_behalf and on_behalf != who else ""]))})
+    login = account.split(" / ", 1)[0]
+    ev += user_activity_events(cap, login)
+    ev += audit_trail_events(cap, account)
+    for r in rows(cap, "revokedTokens"):
+        t = parse_token(r)
+        if t["account"] == account and r.get("revoked_seen_at"):
+            ev.append({"at": r["revoked_seen_at"], "kind": "grant", "source": "refresh_tokens", "title": f"{t['api_client']} access removed",
+                       "detail": "Refresh token gone since the previous snapshot (revoked or expired)"})
     ev.sort(key=lambda e: e["at"], reverse=True)
+    return ev
+
+
+# Workday UI plumbing that shows up in User Activity on every page load. Kept out of the timeline as single events;
+# they are counted in the session summary instead.
+NOISE = re.compile(r"\((GET|POST|PUT|PATCH|DELETE)\)|\(Web Service\)$|^\w+/\S*count$")
+INTERNAL = re.compile(r"\(Internal OMS\)$|^N/A:")
+
+
+def user_activity_events(cap: dict, login: str) -> list[dict]:
+    """userActivity rows for one login: every WRITE as its own event, the rest folded into one event per session."""
+    ev, sessions = [], {}
+    for r in rows(cap, "userActivity"):
+        if _d(r.get("systemAccount")) != login or not r.get("requestTime"):
+            continue
+        task = _d(r.get("task")) or ""
+        if r.get("activityCategory") == "WRITE":
+            ev.append({"at": r["requestTime"], "kind": "change", "source": "user_activity", "title": f"Changed data: {task}",
+                       "detail": "User activity log" + (f", {_d(r['deviceType'])}" if r.get("deviceType") else "")})
+            continue
+        sid = r.get("sessionID") or r["requestTime"][:13]
+        s = sessions.setdefault(sid, {"first": r["requestTime"], "n": 0, "tasks": Counter()})
+        s["first"] = min(s["first"], r["requestTime"]); s["n"] += 1
+        if not NOISE.search(task):
+            s["tasks"][task] += 1
+    for sid, s in sessions.items():
+        top = ", ".join(t for t, _ in s["tasks"].most_common(4))
+        ev.append({"at": s["first"], "kind": "activity", "source": "user_activity", "title": f"Session: {s['n']} requests",
+                   "detail": f"Tasks opened: {top}" if top else "Only page and API plumbing calls"})
+    return ev
+
+
+def audit_trail_events(cap: dict, account: str) -> list[dict]:
+    """Audit trail (processed transactions) for one account, without Workday's internal background tasks."""
+    ev = []
+    for r in rows(cap, "auditTrail"):
+        if _d(r.get("systemAccount")) != account or not r.get("entryMoment1"):
+            continue
+        task = _d(r.get("securedTaskExecuted"))
+        if not task or INTERNAL.search(task):
+            continue
+        cu = r.get("classesUpdated") or []
+        cu = cu if isinstance(cu, list) else [cu]
+        classes = [c for c in (_d(c) for c in cu) if c and c != "Processed Transaction"]
+        if task.startswith("Submit OAuth 2.0 Consent"):
+            ev.append({"at": r["entryMoment1"], "kind": "grant", "source": "audit_trail", "title": "Consented to an API client acting as them",
+                       "detail": task})
+        else:
+            ev.append({"at": r["entryMoment1"], "kind": "change", "source": "audit_trail", "title": task,
+                       "detail": ("Updated " + ", ".join(classes[:5]) + (f" and {len(classes) - 5} more" if len(classes) > 5 else "")) if classes else "Audit trail"})
     return ev
 
 
@@ -205,7 +264,9 @@ def findings(inv: list[dict], deleg: dict) -> list[dict]:
 def model(cap: dict) -> dict:
     inv = agent_inventory(cap)
     deleg = delegated_access(cap)
-    accounts = sorted({a["account"] for a in deleg["accounts"]} | {t["account"] for t in deleg["tokens"] if not is_delivered_client(t["api_client"])})
+    revoked = {parse_token(r)["account"] for r in rows(cap, "revokedTokens")}
+    accounts = sorted(({a["account"] for a in deleg["accounts"]} | {t["account"] for t in deleg["tokens"] if not is_delivered_client(t["api_client"])}
+                       | {a for a in revoked if a}))
     names = Counter(person_name(a) for a in accounts)
     ambiguous = frozenset(n for n, c in names.items() if c > 1)
     return {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")),
@@ -230,7 +291,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("capture"); ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
-    cap = json.loads(Path(args.capture).read_text())
+    src_path = Path(args.capture)
+    if src_path.is_dir():
+        from activity.ledger import capture_from_store
+        cap = capture_from_store(src_path)
+    else:
+        cap = json.loads(src_path.read_text())
     out = Path(args.out)
     src = Path(args.capture).resolve()
     guard_out(out, cap, from_fixture=(ROOT / "activity/fixtures") in src.parents)

@@ -2,7 +2,7 @@
  {
   "number": 114,
   "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
@@ -30,33 +30,51 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 132,
-  "title": "TH-018: run each capture request once",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
- },
- {
-  "number": 142,
-  "title": "FIN-008: fiscal period status and hard period locks",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/142"
- },
- {
-  "number": 144,
-  "title": "PSA-020: point PSA customers at the shared core party",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
- },
- {
-  "number": 146,
-  "title": "ASM-021: project span, team annotations and who can fix each gap",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/146"
- },
- {
   "number": 147,
   "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
+ },
+ {
+  "number": 149,
+  "title": "Ask the explorer's SQL tab in plain English (AI-032)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/149"
+ },
+ {
+  "number": 151,
+  "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
+ },
+ {
+  "number": 152,
+  "title": "ASM-014: guided interview that skips checks and reorders findings",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/152"
+ },
+ {
+  "number": 153,
+  "title": "SEC-020: gate every tenant pull",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/153"
+ },
+ {
+  "number": 154,
+  "title": "Tenant timeline: usage and API activity sources for the usage module",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/154"
+ },
+ {
+  "number": 155,
+  "title": "FIN-006: posting engine first slice, manual journals to trial balance",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/155"
+ },
+ {
+  "number": 156,
+  "title": "TH-033: health checks by area, area agents, coverage 43% to 71%",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  }
 ]

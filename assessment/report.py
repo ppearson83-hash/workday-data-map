@@ -5,7 +5,9 @@ usage: report.py results.json > report.md   (see report_html.py for the visual p
 Every red or amber finding says what we found, why it matters and what to do."""
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "interview"))
 import library  # noqa: E402
+import interview  # noqa: E402
 
 ICON = {"red": "🔴 Red", "amber": "🟠 Amber", "green": "🟢 Green", "not_assessable": "⚪ Not assessable"}
 PACKS = {"org_design": "Org design", "job_architecture": "Job architecture", "reward": "Reward",
@@ -86,6 +88,27 @@ def annotated_list(res):
             f"({', '.join(x['findings']) or 'matches no current finding'})" for x in a]
 
 
+def top_findings(res, n=5):
+    """Key insights: reds first by default; with interview answers, severity times the answers' weights, so a
+    weighted amber can outrank a red."""
+    ranked = interview.rank(res)
+    if res.get("interview"):
+        return ranked[:n]
+    return [x for x in ranked if x["status"] == "red"][:n] or ranked[:n]
+
+
+def interview_lines(res):
+    """What the interview changed: answers that reorder the key insights, and every check it skipped."""
+    iv = res.get("interview")
+    if not iv:
+        return []
+    o = ["", f"Key insights are ranked by severity and the interview answers (questions {iv['version']}, "
+              f"{len(iv['answers'])} of 10 answered)."]
+    o += [f"- {w['question']} {w['answer']}: {w['why']}" for w in iv["why"] if w["why"] not in ("No change.", "No change to the ranking.")]
+    o += [f"- Skipped {c}: {why}" for c, why in iv["skipped"].items()]
+    return o
+
+
 def ordered(rs):
     return sorted(rs, key=lambda r: (RANK.index(r["status"]), r["pack"], r["id"]))
 
@@ -97,9 +120,10 @@ def render(res):
     out = [f"# People assessment, as of {res['as_of']}", "",
            f"{res['population']} workers, {len(rs)} checks: **{count['red']} red, {count['amber']} amber**, "
            f"{count['green']} green, {count['not_assessable']} not assessable.", "", "## Key insights", ""]
-    for r in [x for x in act if x["status"] == "red"][:5] or act[:5]:
+    for r in top_findings(res):
         side = " " + fairness(r)[0] if r.get("beside") else ""
         out.append(f"- **{r['title']}**: {headline(r)}.{side} {r['why_it_matters']} *Next step:* {r['fix_hint']}")
+    out += interview_lines(res)
     out += ["", "## Scorecard", "", "| Area | 🔴 | 🟠 | 🟢 | ⚪ |", "|---|---|---|---|---|"]
     for p, name in PACKS.items():
         c = [r for r in rs if r["pack"] == p]

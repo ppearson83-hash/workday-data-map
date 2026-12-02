@@ -265,7 +265,7 @@
     },
     "dimensions": [
       {
-        "code": "COSTCENTER",
+        "type": "cost_center",
         "name": "Cost Center",
         "source": {
           "kind": "wql",
@@ -394,7 +394,7 @@
         ]
       },
       {
-        "dst": "dim:COSTCENTER",
+        "dst": "dim:cost_center",
         "src": "cf_RPTLRVJournalLineCostCenterRefID",
         "ops": [
           [

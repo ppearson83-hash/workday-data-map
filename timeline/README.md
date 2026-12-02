@@ -18,7 +18,7 @@ committed or published (SEC-003). This repository is public, so everything that 
 
 ## What is snapshotted
 
-`requests/daily.json` lists 27 sources. Each has a `domain` (security, agents, integration, business_process,
+`requests/daily.json` lists 36 sources (monthly ones carry `days_of_month`). Each has a `domain` (security, agents, integration, business_process,
 finance_setup, people, health, activity), the modules it `feeds`, and a `mode`:
 
 | Mode | Kept | Used for |
