@@ -826,6 +826,12 @@
   ],
   "earlier": [
     {
+      "record": "CONN-001-connection-credentials.md",
+      "title": "CONN-001: stored tenant connection credentials",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval"
+    },
+    {
       "record": "SEC-001-agent-identity.md",
       "title": "SEC-001: agent identity model",
       "taken_on": "2026-12-01",
