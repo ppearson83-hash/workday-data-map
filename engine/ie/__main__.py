@@ -2,6 +2,7 @@
 python3 -m ie ingest <supplier sample>      (PII gate before any model reads it; see ie/ingest.py)
 python3 -m ie convert-all                   (rebuild ingest/out/*.spec.yaml from ingest/conversions.yaml; INT-002)
 python3 -m ie check-spec <spec.yaml> ...    (Interface Spec Model checks; lists fields marked unsure)
+python3 -m ie export <integration folder>   (FDD, TDD, disclosure record and staff sheet as editable .docx; INT-008)
 python3 -m ie signoff <integration folder>  (write signoff.yaml for the current mapping, for the owners to sign; INT-015)"""
 import json, sys
 from . import build
@@ -28,6 +29,11 @@ if __name__ == '__main__':
             for r, f, why in specmodel.unsure(s):
                 print(f'  ? {r}.{f}: {why}')
         sys.exit(1 if bad else 0)
+    if len(sys.argv) >= 3 and sys.argv[1] == 'export':
+        from . import export
+        for f in sys.argv[2:]:
+            print('\n'.join(export.export(f)))
+        sys.exit(0)
     if len(sys.argv) == 3 and sys.argv[1] == 'signoff':
         from . import signoff
         doc = signoff.request(sys.argv[2])
