@@ -1,5 +1,5 @@
 {
- "about": "TH-020: the read-only rules for the four tenant read tools, one copy for every path to a Workday tenant. tenant/access.py (Python) and tenant/rules.mjs (mcp/live.js, the health page) both check calls against this file; read_rules.mjs is generated from it by `python3 tenant/access.py build`. Patterns use only ASCII classes ([0-9], [ \\t\\r\\n]) so Python and JavaScript read them the same way; Python anchors a final $ at the very end, as JavaScript does.",
+ "about": "TH-020: the read-only rules for the four tenant read tools, one copy for every path to a Workday tenant. tenant_access/access.py (Python) and tenant_access/rules.mjs (mcp/live.js, the health page) both check calls against this file; read_rules.mjs is generated from it by `python3 tenant_access/access.py build`. Patterns use only ASCII classes ([0-9], [ \\t\\r\\n]) so Python and JavaScript read them the same way; Python anchors a final $ at the very end, as JavaScript does.",
  "version": 1,
  "segment": {"pattern": "^[A-Za-z0-9_.~-]+$", "flags": ""},
  "params": {"key": {"pattern": "^[A-Za-z0-9_.!-]{1,80}$", "flags": ""}, "max_keys": 20, "max_value": 500,

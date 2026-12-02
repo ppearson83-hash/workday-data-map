@@ -16,7 +16,7 @@
 // named in WRITE_TENANTS, never while LIVE_WRITES=off, and only as preview -> confirmed submit. Every call runs as the
 // signed-in Workday user (SEC-001) and each write is audited with that person's name. This server writes the SOAP
 // envelope and request root itself. See mcp/LIVE.md.
-import { checkRead, RuleError, READ_TOOLS as SHARED_READ_TOOLS } from '../tenant/rules.mjs';
+import { checkRead, RuleError, READ_TOOLS as SHARED_READ_TOOLS } from '../tenant_access/rules.mjs';
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { TOOLS as MAP_TOOLS, callTool, loadMap, rateLimited, RATE_LIMIT } from './server.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from './write_allowlist.js';
@@ -319,7 +319,7 @@ const rowOf = (rec, i) => ({ id: String(rec?.id ?? rec?.workdayID ?? rec?.WID ??
 async function liveCall(name, a, ctx) {
   const tool = LIVE_TOOLS.find(t => t.name === name);
   validate(tool, a);
-  // The read-only rules of the four read tools are shared with every other path to a tenant (tenant/, TH-020).
+  // The read-only rules of the four read tools are shared with every other path to a tenant (tenant_access/, TH-020).
   if (SHARED_READ.has(name)) { try { checkRead(name, a); } catch (e) { if (e instanceof RuleError) throw new ToolError(e.message); throw e; } }
   const { cfg } = ctx, T = cfg.tenant, S = cfg.svc;
   const offset = name === 'tenant_info' ? 0 : readCursor(name, a);

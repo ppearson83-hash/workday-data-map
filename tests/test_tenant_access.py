@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "health"))
-from tenant import access  # noqa: E402
+from tenant_access import access  # noqa: E402
 import capture  # noqa: E402
 import extract  # noqa: E402
 import synthetic_pull  # noqa: E402
@@ -16,7 +16,7 @@ import pull_gate as gatemod  # noqa: E402  (on the path through tenant.access)
 import pull_record as recordmod  # noqa: E402
 import pull_scan as scanmod  # noqa: E402
 
-CASES = json.loads((ROOT / "tenant" / "read_rule_cases.json").read_text())
+CASES = json.loads((ROOT / "tenant_access" / "read_rule_cases.json").read_text())
 HOST, TENANT = "wd2-impl-services1.workday.com", "acme_dev"
 KEY = "k" * 40
 TOKEN = "tok-" + "Q7x9" * 8  # an access token value the run must never write down
@@ -191,15 +191,15 @@ def test_the_health_runner_has_no_other_path_to_a_tenant():
         for n, line in enumerate(Path(f).read_text().splitlines(), 1):
             if JS_NETWORK.search(line) and not (rel in JS_ALLOWED and JS_ALLOWED[rel].search(line)):
                 bad.append(f"{rel}:{n}: {line.strip()}")
-    assert not bad, "health code may reach a tenant only through tenant/access.py or mcp/live.js:\n" + "\n".join(bad)
+    assert not bad, "health code may reach a tenant only through tenant_access/access.py or mcp/live.js:\n" + "\n".join(bad)
     # the Worker's health runs use the live MCP's read tools, which check the shared rules
     srv = (ROOT / "health" / "server.mjs").read_text()
     assert "healthReadTool" in srv and "from '../mcp/live.js'" in srv
-    assert "from '../tenant/rules.mjs'" in (ROOT / "mcp" / "live.js").read_text()
+    assert "from '../tenant_access/rules.mjs'" in (ROOT / "mcp" / "live.js").read_text()
 
 
 def test_no_credential_shape_in_the_access_layer_or_the_health_code():
-    hits = scanmod.scan([str(ROOT / "tenant"), str(ROOT / "health")])
+    hits = scanmod.scan([str(ROOT / "tenant_access"), str(ROOT / "health")])
     assert not hits, hits
 
 

@@ -50,13 +50,13 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 ## Live, through the one tenant access layer (`live.py`, TH-020)
 
 `python3 health/live.py run run.json granted.csv <store> --log <file>` reads every pack check from a tenant through
-`tenant/access.py`. Each call is checked against the shared read-only rules (`tenant/read_rules.json`, the same file
+`tenant_access/access.py`. Each call is checked against the shared read-only rules (`tenant_access/read_rules.json`, the same file
 the live MCP checks) and sent through security's pull gate. The gate pins the named tenant, checks every request and
 signs one pull record, which goes to `<store>/pull_records/`. Each answer is kept in the store as a recorded call, so
 the snapshot and the area findings come from the same replay as every other run. A read the run's plan does not cover
 is not sent, and its check is `skipped`. Credentials come from the environment only (`WDPULL_*`, and
 `WDPULL_RECORD_KEY` for the record). `tests/test_tenant_access.py` fails if code under `health/` reaches a tenant any
-other way. Who else reads a tenant, and what each must change to use the layer: `tenant/ADOPTION.md`.
+other way. Who else reads a tenant, and what each must change to use the layer: `tenant_access/ADOPTION.md`.
 
 ## A customer's pull (`extract.py`, TH-004)
 

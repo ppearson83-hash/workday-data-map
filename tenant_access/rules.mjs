@@ -1,5 +1,5 @@
-// TH-020: the read-only rules for the four tenant read tools, from tenant/read_rules.json (generated into
-// read_rules.mjs). tenant/access.py checks the same file in Python, so every path to a tenant applies one set of rules.
+// TH-020: the read-only rules for the four tenant read tools, from tenant_access/read_rules.json (generated into
+// read_rules.mjs). tenant_access/access.py checks the same file in Python, so every path to a tenant applies one set of rules.
 // checkRead throws a RuleError with the rule's message; mcp/live.js turns it into its ToolError.
 import RULES from './read_rules.mjs';
 

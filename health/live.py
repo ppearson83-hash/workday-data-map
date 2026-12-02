@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the health packs against a tenant through the one tenant access layer (TH-020). Stdlib only.
 
-Every tenant call goes through `tenant/access.py`: the shared read-only rules, then security's pull gate (SEC-020),
+Every tenant call goes through `tenant_access/access.py`: the shared read-only rules, then security's pull gate (SEC-020),
 which pins the one named tenant, checks every request and signs the pull record. Each answer is kept in the private
 capture store as a recorded call (`capture.py put`), so the scored snapshot and the area findings are built from the
 store by the same replay as every other run, and the run can be scored again offline.
@@ -23,7 +23,7 @@ sys.path.insert(0, ROOT)
 import capture  # noqa: E402
 import extract  # noqa: E402
 import snapshot  # noqa: E402
-from tenant import access  # noqa: E402
+from tenant_access import access  # noqa: E402
 
 
 def recording(store, reader, captured_at):

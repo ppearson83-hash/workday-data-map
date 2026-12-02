@@ -1,5 +1,5 @@
 {
- "about": "TH-020: the read-only cases every path to a tenant must agree on. tests/test_tenant_access.py runs them against tenant/access.py and mcp/test/tenant_rules.test.js against tenant/rules.mjs (the live MCP calls the same checkRead after its own argument schema check). A third item on an allowed case is a note: catalogue_only means the live MCP still refuses it, because the operation is not in the map's catalogue.",
+ "about": "TH-020: the read-only cases every path to a tenant must agree on. tests/test_tenant_access.py runs them against tenant_access/access.py and mcp/test/tenant_rules.test.js against tenant_access/rules.mjs (the live MCP calls the same checkRead after its own argument schema check). A third item on an allowed case is a note: catalogue_only means the live MCP still refuses it, because the operation is not in the map's catalogue.",
  "allowed": [
   ["tenant_wql_query", {"query": "SELECT worker, businessTitle FROM allActiveEmployees"}],
   ["tenant_wql_query", {"query": "  select workdayID from allWorkdayAccounts where isImplementer = true", "limit": 50}],
