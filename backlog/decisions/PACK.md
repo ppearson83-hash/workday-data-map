@@ -59,7 +59,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Live write tools while the guard is built (ai-platform#2)
-- **Blocks 32** (2 directly: AI-025, SEC-026)
+- **Blocks 31** (1 directly: SEC-026)
 - **Default**: Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.
