@@ -5723,6 +5723,8 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] The owner gets the list of GitHub secrets that can then be deleted
 - [ ] The broker refuses a connection that holds a person's token; it serves service-account connections only
 - [ ] The owner has confirmed the CONN-001 connection credentials decision before this is built
+- [ ] Owner decision 2026-12-02: stored service-account logins are for read-only unattended jobs only, each with a named owner and every use logged; the broker refuses a write with one
+- [ ] The connections page is protected by the project's own free lock, not Cloudflare Zero Trust (owner decision 2026-12-02: no payment card)
 
 Personas: cio, ciso. From wishes: . Depends on: CONN-001, SEC-034. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
 
