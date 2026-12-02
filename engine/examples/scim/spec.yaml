@@ -1,5 +1,5 @@
 # Second example, written straight from the public standard to prove the engine is format-agnostic:
-# same code, different spec, no decisions file -> JSON over HTTPS, a different pattern, runtime-only build.
+# same code, different spec, no field decisions (decisions.yaml holds only security controls) -> JSON over HTTPS, a different pattern, runtime-only build.
 spec_id: scim-2.0-user
 supplier:
   name: "SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)"

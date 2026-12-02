@@ -24,10 +24,12 @@ transport:
   file_name_pattern: CENSUS_{employer_id}_{file_date}.csv
 security:
   issg: ISSG_INT_SALARY_CENSUS_HDT_Outbound
+  group: constrained
   domains:
+  - Public Reporting Items
+  - 'Worker Data: Worker ID'
+  - 'Worker Data: All Positions'
   - 'Person Data: Date of Birth'
   - 'Person Data: Gender'
-  - Public Reporting Items
-  - 'Worker Data: All Positions'
-  - 'Worker Data: Current Staffing Information'
+  summary: security/summary.json
 runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)

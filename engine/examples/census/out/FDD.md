@@ -65,14 +65,17 @@ Decisions already taken (from `decisions.yaml`):
 - `file_date`: Prompt on the report (as-of date)
 
 ## 7. Data protection
-The file carries personal data to a third party. Fields and the Workday security domains that guard them:
-- **Person Data: Date of Birth**: DateOfBirth
-- **Person Data: Gender**: Gender
-- **Public Reporting Items**: Surname, Forename
-- **Worker Data: All Positions**: AnnualSalary
-- **Worker Data: Current Staffing Information**: EmployeeId
+The file carries personal data to a third party (Group risk insurer salary census (illustrative)). What it sends, by sensitivity class (SEC-004):
+- **public**: Forename, RecordType, Surname
+- **internal**: FileDate, PolicyNumber, RecordCount
+- **employment**: AnnualSalary, EmployeeId, TotalAnnualSalary
+- **special_category**: DateOfBirth, Gender
 
-Agree lawful basis, retention and the supplier's data processing terms before go-live. Transport must be encrypted (sftp).
+Workday domains that guard them (Get only): Public Reporting Items, Worker Data: Worker ID, Worker Data: All Positions, Person Data: Date of Birth, Person Data: Gender.
+Transport: sftp with pgp payload encryption (key owner: Benefits systems lead (holds the insurer's public key)).
+The machine-readable summary is `out/security/summary.json`.
+
+Agree lawful basis, retention and the supplier's data processing terms before go-live.
 
 ## 8. Error handling (functional)
 - Workers missing a mandatory value are reported on the integration event with the field name; the file is still sent for everyone else unless the supplier rejects partial files.

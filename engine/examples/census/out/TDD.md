@@ -38,7 +38,7 @@ Alternatives considered: **Custom report as RaaS web service (REST/SOAP) pulled 
 | Component | Name | Built from |
 |---|---|---|
 | Integration System User | `ISU_INT_SALARY_CENSUS_HDT_Outbound` | manual (tenant) |
-| Integration System Security Group (unconstrained) | `ISSG_INT_SALARY_CENSUS_HDT_Outbound` | `out/TDD.md` section 6 |
+| Integration System Security Group (constrained) | `ISSG_INT_SALARY_CENSUS_HDT_Outbound` | `out/TDD.md` section 6, `out/security/summary.json` |
 | Custom report, web-service enabled | `INT_SALARY_CENSUS_HDT_Outbound` | `out/build/report_definition.yaml` |
 | Document transformation (XSLT 1.0) | `INT_SALARY_CENSUS_HDT_Outbound_XSLT` | `out/build/transform.xslt` |
 | Integration system (eib_outbound) | `INT_SALARY_CENSUS_HDT_Outbound` | `out/build/integration.yaml` |
@@ -83,17 +83,28 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 Format **csv**, delimiter `,`, quote `"` (only when needed, inner quotes doubled), header row False, encoding utf-8, line ending crlf. One record per once.
 
 ## 6. Security
-ISSG `ISSG_INT_SALARY_CENSUS_HDT_Outbound` needs **Get** on these domains (one domain per field chosen from the catalog; confirm in the tenant's domain policy):
+ISSG `ISSG_INT_SALARY_CENSUS_HDT_Outbound` (constrained, scoped to Organisations whose workers are covered by this group life policy) needs **Get** only, on the smallest domain set that covers the fields sent. Domain classes come from the SEC-004 crosswalk (inferred, not read from a tenant); confirm each domain in the tenant's policy before go-live.
 
-| Domain | Fields |
-|---|---|
-| Person Data: Date of Birth | DateOfBirth |
-| Person Data: Gender | Gender |
-| Public Reporting Items | Surname, Forename |
-| Worker Data: All Positions | AnnualSalary |
-| Worker Data: Current Staffing Information | EmployeeId |
+| Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
+|---|---|---|---|---|
+| Public Reporting Items | public | Surname, Forename | 618 | 309.0 ⚠ |
+| Worker Data: Worker ID | employment | EmployeeId | 1 | 1.0 |
+| Worker Data: All Positions | employment | AnnualSalary | 479 | 479.0 ⚠ |
+| Person Data: Date of Birth | special_category | DateOfBirth | 3 | 3.0 |
+| Person Data: Gender | special_category | Gender | 4 | 4.0 |
 
-ISU: password expiry off, UI sessions disabled. Transport credentials and PGP keys held in the integration's attachments / credential store, never in the repo.
+- ⚠ Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+
+Classes sent: **public** (3), **internal** (3), **employment** (3), **special_category** (2). Highest: **special_category**.
+
+Transport: sftp, payload encrypted with pgp, key owner Benefits systems lead (holds the insurer's public key). Keys and credentials live in the tenant's credential store, never in the repository.
+
+Owners: integration HRIS integration lead; data Head of Reward.
+
+| Exception setting | Reason | Rotation | Owner |
+|---|---|---|---|
+| ISU password expiry off | Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI | Rotate the ISU password every 90 days and when anyone who knew it leaves | HRIS integration lead |
 
 ## 7. Change detection
 None native. Approximate with report prompts on 'Last Updated' / effective-date calculated fields and a launch parameter for the last run date; accept that terminations, deletes and retro changes may be missed. Use a Core Connector, PECI or Studio when the spec demands a true change file. json and fixed formats require custom XSLT.
