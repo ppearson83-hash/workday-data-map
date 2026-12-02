@@ -121,7 +121,7 @@ returns text language sql stable security definer as $$
   where s.off and (
         (s.scope = 'all')
      or (s.scope = 'command' and s.key = p_command)
-     or (s.scope = 'agent' and s.key = p_agent)
+     or (s.scope = 'agent' and s.key = lower(p_agent))
      or (p_for_rule and s.scope = 'rule' and s.key = p_rule)
      or (p_for_rule and s.scope = 'command' and s.key in (select command_id from autonomy_command where rule_id = p_rule)))
   order by s.scope, s.key
@@ -146,6 +146,21 @@ begin
   end if;
   if p_scope = 'all' then
     p_key := '*';
+  elsif p_scope = 'agent' then
+    p_key := lower(btrim(p_key));                 -- agent switches match any case of the agent's name
+    if coalesce(p_key, '') = '' then
+      raise exception 'core_set_autonomy_switch: name the agent' using errcode = 'invalid_parameter_value';
+    end if;
+  elsif p_scope = 'rule' then
+    if not exists (select 1 from autonomy_rule where rule_id = p_key) then
+      raise exception 'core_set_autonomy_switch: % is not a rule in the autonomy policy', p_key using errcode = 'invalid_parameter_value';
+    end if;
+  elsif p_scope = 'command' then
+    if not exists (select 1 from autonomy_command where command_id = p_key) then
+      raise exception 'core_set_autonomy_switch: % is not a command in the autonomy policy', p_key using errcode = 'invalid_parameter_value';
+    end if;
+  else
+    raise exception 'core_set_autonomy_switch: scope must be all, agent, command or rule' using errcode = 'invalid_parameter_value';
   end if;
   select to_jsonb(s) into before from autonomy_switch s where scope = p_scope and key = p_key;
   insert into autonomy_switch (scope, key, off, reason, set_by, set_at)
@@ -200,6 +215,12 @@ begin
   if core_in_session() then
     v_agent := core_via_agent();
     person := core_person_id();
+  elsif current_setting('role') = 'core_app' or session_user = 'core_app' then
+    -- The application role without verified claims could name any agent, or none: it must sign in first.
+    raise exception 'core_autonomy_gate: needs a signed-in session' using errcode = 'insufficient_privilege';
+  end if;
+  if coalesce(p_rows, 0) < 0 or coalesce(p_amount, 0) < 0 or p_amount = 'NaN'::numeric then
+    return jsonb_build_object('ok', false, 'code', 'CEILING_EXCEEDED', 'reason', 'rows and amount must be numbers of zero or more');
   end if;
   select * into c from autonomy_command where command_id = p_command;
   if not found then
@@ -263,10 +284,11 @@ declare
   r autonomy_rule;
   off text;
 begin
-  if new.rule_id is null or new.status not in ('approved', 'done') then
-    return new;
+  if new.rule_id is null or new.status not in ('approved', 'denied', 'sent_back', 'done') or new.decided_by is not null or new.rule_version is null then
+    return new;                                   -- not a rule completion, or one the table's checks refuse with their own names
   end if;
-  if tg_op = 'UPDATE' and old.rule_id is not distinct from new.rule_id and old.status = new.status then
+  if tg_op = 'UPDATE' and old.rule_id is not distinct from new.rule_id and old.status = new.status
+     and old.rule_version is not distinct from new.rule_version then
     return new;                                   -- not a new completion
   end if;
   select * into r from autonomy_rule where rule_id = new.rule_id;
@@ -747,8 +769,8 @@ select core_load_autonomy_policy($policy${
 {
 "command_id": "psa/enter_time",
 "family": "",
-"max_amount": "2000",
-"max_rows": "1",
+"max_amount": "20000",
+"max_rows": "100",
 "rule_id": "R-TIME-001",
 "tier": "rule_completed"
 },

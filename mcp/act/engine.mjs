@@ -153,7 +153,8 @@ export function createActServer({ db, policy, commands, env = process.env }) {
     }
     // SEC-006: the database's gate. The command must be in the policy, its declared ceilings hold, and for an agent
     // the kill switches and the agent's own ceilings hold. It also says whether a kill switch stops the rule.
-    const amount = Number(cmd.amount ? cmd.amount(plan, input) : 0) || 0;
+    const amount = cmd.amount ? Number(cmd.amount(plan, input)) : 0;
+    if (!Number.isFinite(amount) || amount < 0) throw new ActError('INPUT_INVALID', `${cmd.id}: the amount is not a number of zero or more`);
     const gate = (await tx.query(`select core_autonomy_gate($1, $2, $3, $4, $5, $6) as g`,
       [cmd.policy_id ?? cmd.id, plan.changes.length, amount, actor.via_agent, actor.person_id, record])).rows[0].g;
     if (!gate.ok) throw new ActError(gate.code, gate.reason);
@@ -218,7 +219,8 @@ export function createActServer({ db, policy, commands, env = process.env }) {
 
   // An agent refused by the gate leaves a trace: the refusal rolled back its own transaction, so it is written here.
   async function audited(session, req, e) {
-    if (!GATE_CODES.has(e.code) || !session?.via_agent || !session?.person_id) return e;
+    // Only a refusal of a real command is kept: a made-up command name is not written to the permanent log.
+    if (!GATE_CODES.has(e.code) || !byId.has(req?.command) || !session?.via_agent || !session?.person_id) return e;
     await db.query(
       `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,

@@ -116,6 +116,19 @@ test('a rule completion names the rule, version and threshold; the kill switch s
       values ($1, 'rule', 'system', 'approved', 'R-MADE-UP', 1)`, [bp]), /not in the autonomy policy/);
     await assert.rejects(db.query(`insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
       values ($1, 'rule', 'system', 'approved', 'R-TOFF-001', 99)`, [bp]), /version 1, not 99/);
+    // A mistyped switch is refused rather than stored doing nothing; agent switches match any case of the name.
+    await assert.rejects(as(admin, `select core_set_autonomy_switch('rule', 'r-toff-001', true, 'typo')`), /not a rule in the autonomy policy/);
+    await assert.rejects(as(admin, `select core_set_autonomy_switch('command', 'hr/request-time-off', true, 'typo')`), /not a command/);
+    await assert.rejects(as(admin, `select core_set_autonomy_switch('agnet', 'x', true, 'typo')`), /scope must be/);
+    await as(admin, `select core_set_autonomy_switch('agent', 'SEC006-Agent', true, 'case')`);
+    const g = await as(me.person_id, `select core_autonomy_gate('hr/request_time_off', 1, 0) as g`, [], AGENT);
+    assert.equal(g[0].g.code, 'AUTONOMY_OFF', JSON.stringify(g));
+    await as(admin, `select core_set_autonomy_switch('agent', 'sec006-agent', false, 'case checked')`);
+    // The gate takes no negative amounts, and the application role must sign in before it may ask.
+    const neg = await as(me.person_id, `select core_autonomy_gate('psa/enter_time', 1, -5000) as g`, [], AGENT);
+    assert.equal(neg[0].g.ok, false);
+    await assert.rejects(db.transaction(async (tx) => { await tx.exec('set local role core_app');
+      await tx.query(`select core_autonomy_gate('hr/request_time_off', 1, 0, 'victim-agent')`); }), /needs a signed-in session/);
     // The switch table is written only through the function, and cannot be truncated.
     await assert.rejects(as(admin, `insert into autonomy_switch (scope, key, off, reason) values ('all', '*', false, 'x')`), /permission denied/);
     await assert.rejects(db.exec(`truncate autonomy_switch`), /one by one/);
