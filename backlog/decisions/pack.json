@@ -256,8 +256,7 @@
       "record": null,
       "direct": [
         "HR-003",
-        "HR-005",
-        "HR-021"
+        "HR-005"
       ],
       "blocks": [
         "AI-004",
@@ -299,7 +298,6 @@
         "HR-016",
         "HR-018",
         "HR-019",
-        "HR-021",
         "HR-025",
         "INT-011",
         "INT-017",
@@ -339,7 +337,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 78
+      "blocks_count": 77
     },
     {
       "key": "ai-platform#3",
