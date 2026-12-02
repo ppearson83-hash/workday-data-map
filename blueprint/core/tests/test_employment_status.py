@@ -418,3 +418,17 @@ update employment set status = 'terminated' where id = '{emp(n)}';""")
         assert worker_current(db, n) == 'pre_hire|-'
         assert last(db, f"select status || '|' || (hire_date = current_date + 33) from worker_as_of(current_date + 40) "
                         f"where employment_id = '{emp(n)}';") == 'pre_hire|true'
+
+
+def test_the_termination_date_is_the_last_day_employed(db):
+    # Workday's meaning (blueprint/hr/business-processes.md): terminated from the day after.
+    q(db, f"update employment set termination_date = current_date where id = '{emp(127)}';")
+    assert last(db, f"select status from employment where id = '{emp(127)}';") == 'active'
+    assert last(db, f"select status from worker_as_of(current_date) where employment_id = '{emp(127)}';") == 'active'
+    assert last(db, f"select status from worker_as_of(current_date + 1) where employment_id = '{emp(127)}';") == 'terminated'
+    # A past termination entered with the wrong date, moved later by a plain write: employed again until then.
+    q(db, f"update employment set termination_date = current_date - 3 where id = '{emp(128)}';")
+    assert worker_current(db, 128) == f"terminated|{last(db, 'select current_date - 3;')}"
+    q(db, f"update employment set termination_date = current_date + 28 where id = '{emp(128)}';")
+    assert worker_current(db, 128) == f"active|{last(db, 'select current_date + 28;')}"
+    assert last(db, f"select status from worker_as_of(current_date + 29) where employment_id = '{emp(128)}';") == 'terminated'
