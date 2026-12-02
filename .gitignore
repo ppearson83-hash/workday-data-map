@@ -19,3 +19,6 @@ capture/out/
 /pipeline/source/*
 !/pipeline/source/SOURCES.json
 *.xlsx
+
+# TB-008: real customer files for the offline CLI go here, never committed
+/tenantbuild/local/

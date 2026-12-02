@@ -163,8 +163,11 @@ def test_catalogue_is_a_dag_and_ready_steps_have_templates_and_demo_data():
         assert set(p["depends_on"]) <= ids
         for s in p["steps"]:
             assert s["method"] in ("api", "eib", "guided", "delivered") and s["status"] in ("ready", "next", "planned")
-            if s["status"] == "ready":
+            if s["status"] == "ready" and s["method"] == "api":
                 assert s["operation"] in C.write_ops()
+            if s["status"] == "ready" and s["method"] == "eib":   # a person loads it: Tenant Build may never send it
+                assert s["operation"] not in C.write_ops()
+            if s["status"] == "ready" and (s["method"] != "guided" or s.get("template")):
                 T.load(s["template"]); assert os.path.exists(os.path.join(HERE, s["demo"]))
         assert p["report_pack"] is None or p["report_pack"] in cat["report_packs"]
     order, done = [], set()
@@ -179,7 +182,9 @@ def test_demo_data_is_fictional():
         for s in p["steps"]:
             if s.get("demo") and os.path.exists(os.path.join(HERE, s["demo"])):
                 rows, rejects = T.read(T.load(s["template"]), open(os.path.join(HERE, s["demo"])).read())
-                assert not rejects and all(r["values"][T.load(s["template"])["key"]].startswith("TB_") for r in rows)
+                # the last key part (the record's own name) is a TB_ code or a "TB " name; a domain name is Workday's
+                keys = [T.row_key(T.load(s["template"]), r["values"]).split(" | ")[-1] for r in rows]
+                assert not rejects and rows and all(re.match(r"TB[_ ]", k) for k in keys)
 
 
 def test_requests_name_a_fingerprint_never_a_tenant():
