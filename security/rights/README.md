@@ -59,7 +59,11 @@ warning, not a failure, so CI does not go red on a calendar day.
 - The raw Workday exports `pipeline/source/workday_core_catalog.xlsx` and `workday_api_operations.csv` are in the
   public repository, and the right to redistribute them is not confirmed (`S-CATALOG`, `S-MCP-TOOLS`). SEC-035 moves
   them to the private store, not published; the history purge is SEC-036.
-- Pending rights decisions: verbatim catalog descriptions in data/ (`S-CATALOG`), Workday schema slices
+- Catalog descriptions (MAP-032): the published data carries our own column summaries built from names and keys
+  (`pipeline/summaries.py`); `pipeline/catalog_text.py` and `tests/test_catalog_text.py` fail CI if a catalog sentence
+  reaches a published file (checked against `pipeline/catalog_text_hashes.txt`, digests only). Workday's text stays in
+  the private store. The KB snapshots in the repository (`F-KB-SNAPSHOT`) still copy those descriptions.
+- Pending rights decisions: catalog descriptions in the KB snapshots (`F-KB-SNAPSHOT`), Workday schema slices
   (`F-WORKDAY-SCHEMAS`), demo tenant data and its derived files (`S-TENANT`, `F-TENANT-DERIVED`, `F-TENANT-SAMPLES`;
   the 2026-12-02 public decision settled privacy, not redistribution), and the third-party schema repositories
   (`S-GH-3P`).

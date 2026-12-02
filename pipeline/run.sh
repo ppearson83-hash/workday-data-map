@@ -29,6 +29,10 @@ elif [ "$state" = 3 ]; then
 else
   exit 1
 fi
+# MAP-032: Workday's catalog descriptions never reach data/. Keep a private copy beside the exports for the local
+# viewer, then describe every column in our own words from the catalog facts (idempotent on the committed file).
+if [ "$state" = 0 ]; then "$PY" pipeline/summaries.py originals "$SRC/workday_core_catalog.xlsx" "$SRC/catalog_descriptions.json"; fi
+"$PY" pipeline/summaries.py apply data
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data
 # MCP server bundle (mcp/data/map.json.gz): reads tables, columns, relationships, domains, apis and the snapshot

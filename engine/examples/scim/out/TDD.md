@@ -1,6 +1,6 @@
 # Technical Design: SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint) interface
 
-Integration `INT_SCIM_2_0_USER_Outbound` · spec `scim-2.0-user` · map `map-afa96ce69a` (catalog export 2026-12-01) · DRAFT
+Integration `INT_SCIM_2_0_USER_Outbound` · spec `scim-2.0-user` · map `map-fafa4771a8` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.
