@@ -175,4 +175,10 @@ on one journal each refuse that journal, and a refused journal stops the period.
 run are then mapped (account map, dimension map, document numbering) exactly as on the direct route, so both
 routes give Business Central the same accounts, dates, documents, dimensions and amounts. Line memos have no
 blueprint column: they are counted in `cannot_map` and not sent. Lines with no amount are counted in
-`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`.
+
+`open-items --via staging` does it for unpaid invoices: each planned item becomes a blueprint `document`
+(`supplier_invoice` or `customer_invoice`, state `posted`) against its `party`, and Business Central is posted
+from the documents read back. The blueprint has no open-amount column, so the amount still open is staged as
+the document total; the original invoice total and payments already made are not migrated, and the report says
+so under `cannot_map`. A party is staged here by number only; its name arrives with the master data step. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.

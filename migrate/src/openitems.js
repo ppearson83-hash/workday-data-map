@@ -47,13 +47,15 @@ async function postedDocs(bc, docs) {
   return found;
 }
 
-export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } = {}) {
+export async function openItems({ bc, wd }, cfg, { apply = false, extra = {}, via, runId, stage } = {}) {
+  if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
+  if (via === 'staging' && !stage) stage = (await import('./run.js')).openItemsThroughStaging;
   const o = cfg.open_items;
   if (!o?.kinds?.length) throw new Error('no open items are configured (open_items.kinds)');
   await bc.useCompany();
   const params = { ...(cfg.params || {}), ...extra };
   const accounts = await extract(wd, cfg.setup.accounts.source, params);
-  const report = { mode: apply ? 'apply' : 'dry_run', kinds: [] };
+  const report = { mode: apply ? 'apply' : 'dry_run', ...(via === 'staging' ? { via } : {}), kinds: [] };
   const all = [], tables = [], creates = [];
   for (const kind of o.kinds) {
     const step = { kind: kind.id };
@@ -63,7 +65,14 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
     const partyRows = await extract(wd, kind.parties.source, params);
     const parties = new Map(partyRows.filter(r => !blank(getPath(r, kind.parties.id)) && !blank(getPath(r, kind.parties.number))).map(r => [String(getPath(r, kind.parties.id)), code(getPath(r, kind.parties.number), 20)]));
     const rows = await extract(wd, kind.source, params);
-    const { lines, rejects, newParties } = planOpenItems(kind, rows, parties, control[0], cfg.history?.doc_prefix);
+    const planned = planOpenItems(kind, rows, parties, control[0], cfg.history?.doc_prefix);
+    const { rejects, newParties } = planned; let { lines } = planned;
+    // via staging: the planned items become blueprint documents, and the target posts what the staging run holds.
+    if (via === 'staging' && !Object.keys(rejects).length) {
+      const st = stage(kind, lines, { currency: params.base_currency || cfg.history?.base_currency, names: newParties, control: control[0], runId: runId || `run-${new Date().toISOString().slice(0, 10)}` });
+      step.staging = st.info; lines = st.lines;
+      for (const [k, v] of Object.entries(st.info.stage_rejects || {})) rejects[`staging_${k}`] = v;
+    }
     const inBc = new Set((await bc.list(kind.bc_resource, { select: 'number' })).map(p => p.number));
     const create = [...newParties].filter(([n]) => !inBc.has(n));
     creates.push(...create.map(([number, displayName]) => ({ resource: kind.bc_resource, number, displayName })));

@@ -612,3 +612,54 @@ test('staging path: history numbers documents as the direct route does and never
   const noChart = await history({ bc: bc2, wd: { wql: async q => (/FROM ledgerAccounts/.test(q) ? [{ accountName: 'No id' }] : rows) } }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
   assert.deepEqual([noChart.status, noChart.stopped_at, other.writes().length], ['stopped', 'chart_of_accounts', 0]);
 });
+
+test('staging path: open items go through the blueprint document table and post the same lines', async () => {
+  const { openItems } = await import('../src/openitems.js');
+  const { stageOpenItems, readOpenItems, stageSql, stableId } = await import('../src/stage.js');
+  const inv = (n, wid, open, signed) => ({ n, p: { id: wid, descriptor: "O'Payee" }, d: '2026-03-31', open: { value: open }, s: signed });
+  const kind = (id, type, sign, resource, account, rows) => ({ id, account_type: type, sign, bc_resource: resource, control_account_name: account,
+    group_table: { id: 93, name: 'Vendor Posting Group', account_field: 'Payables Account' }, party_table: { id: 23, name: 'Vendor', group_field: 'Vendor Posting Group' },
+    parties: { source: { kind: 'inline', rows: [{ wid: 'w1', no: 'P-1' }] }, id: 'wid', number: 'no' }, source: { kind: 'inline', rows },
+    fields: { party: 'p.id', party_name: 'p.descriptor', document: 'n', date: 'd', amount: 'open', signed_amount: 's' } });
+  const make = () => ({ history: { base_currency: 'USD' }, setup: { accounts: { source: { kind: 'inline', rows: [{ identifier: '2000', accountName: 'Accounts Payable' }, { identifier: '1200', accountName: 'Receivable' }] } } },
+    open_items: { package_code: 'WDOPEN', posting_group: 'WD', journal_code: 'WDOPEN', kinds: [
+      kind('payables', 'Vendor', -1, 'vendors', 'Accounts Payable', [inv('SINV-1', 'w1', '100', '100'), inv('SINV-2', 'w9', '50.5', '-50.5')]),
+      kind('receivables', 'Customer', 1, 'customers', 'Receivable', [inv('CINV-1', 'w1', '70', '70')])] } });
+  const fakeTarget = () => { const db = { vendors: [{ number: 'P-1' }], customers: [{ number: 'P-1' }], gl: [], lines: [], posted: [], writes: 0 };
+    return { db, bc: { sleep: async () => {}, useCompany: async () => {}, co: () => 'x', request: async () => { db.writes++; return {}; }, remove: async () => { db.writes++; },
+      list: async (r, o = {}) => r === 'vendors' ? db.vendors : r === 'customers' ? db.customers : r === 'generalLedgerEntries' ? db.gl.filter(e => o.filter.includes(`'${e.documentNumber}'`))
+        : r === 'configurationPackages' ? [{ importStatus: 'Completed', applyStatus: 'Completed', numberOfErrors: 0, numberOfTables: 4 }] : db.lines,
+      findByKey: async () => ({ id: 'j1' }), create: async (r, body) => { db.writes++; if (db[r]) db[r].push(body); return { id: 'p1', ...body }; },
+      batch: async ops => { for (const op of ops) { db.writes++; if (op.method === 'POST') db.lines.push(op.body); } return ops.map(() => ({})); },
+      action: async (_r, _id, name) => { db.writes++; if (name !== 'post') return; db.posted.push(...db.lines);
+        for (const l of db.lines) for (const amt of [l.amount, -l.amount]) db.gl.push({ documentNumber: l.documentNumber, accountNumber: l.balancingAccountNumber, debitAmount: amt > 0 ? amt : 0, creditAmount: amt < 0 ? -amt : 0 });
+        db.lines = []; } } }; };
+  // The hand-over without the database: staged tables in the shape the staging run returns them.
+  let staged = 0;
+  const stage = (k, lines, opt) => { staged++; const s = stageOpenItems(k, lines, opt); return { lines: Object.keys(s.rejects).length ? [] : readOpenItems({ 'finance.document': s.tables.document.map(d => ({ ...d, total: `${d.total}00` })), 'core.party': s.tables.party }, k, opt.control), info: { stage_rejects: s.rejects, cannot_map: s.cannot_map, tables: {} } }; };
+  const a = fakeTarget(), b = fakeTarget();
+  const direct = await openItems({ bc: a.bc, wd: {} }, make(), { apply: true });
+  const dry = await openItems({ bc: b.bc, wd: {} }, make(), { via: 'staging', stage });
+  assert.deepEqual([dry.via, dry.status, b.db.writes, staged], ['staging', 'would_post', 0, 2]);
+  assert.ok(!JSON.stringify(dry).includes('Payee'));
+  const viaStaging = await openItems({ bc: b.bc, wd: {} }, make(), { via: 'staging', stage, apply: true });
+  assert.deepEqual([viaStaging.status, viaStaging.posted], [direct.status, direct.posted]);
+  // Both routes post the same documents to the same parties for the same amounts (a credit note keeps its sign).
+  const posted = db => db.posted.map(l => [l.documentNumber, l.accountType, l.accountNumber, l.amount, l.balancingAccountNumber, l.postingDate]).sort();
+  assert.deepEqual(posted(b.db), posted(a.db));
+  assert.deepEqual(posted(b.db).map(l => l[3]), [70, -100, 50.5]);
+  // What is staged: one document per open item with the open amount, its party by number, stable ids.
+  const k = make().open_items.kinds[0];
+  const s = stageOpenItems(k, [{ accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -10000 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -1 },
+    { accountNumber: 'P-1', postingDate: '31/03/2026', documentNumber: 'SINV-3', amountCents: -1 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-4', amountCents: 0 }], { currency: 'usd', names: new Map([['P-1', "O'Payee"]]) });
+  assert.deepEqual(s.rejects, { duplicate_document: 1, bad_date: 1, zero_open_amount: 1 });
+  assert.deepEqual(s.tables.document, [{ id: stableId('document:supplier_invoice', 'SINV-1'), doc_type: 'supplier_invoice', company_id: stableId('company', 'source'), party_id: stableId('party:supplier', 'P-1'), number: 'SINV-1', doc_date: '2026-03-31', currency: 'USD', total: '-100.00', state: 'posted', created_by_type: 'integration', created_at: '1970-01-01T00:00:00Z' }]);
+  assert.match(stageSql(s.tables), /'O''Payee'/);
+  assert.deepEqual(stageOpenItems({ account_type: 'Bank' }, [], { currency: 'USD' }).rejects, { unknown_open_item_kind: 1 });
+  // A refused item stops before anything is written; a mistyped route stops too.
+  const c = fakeTarget();
+  const refuse = (kd, lines, opt) => ({ lines: [], info: { stage_rejects: { bad_date: 1 }, cannot_map: [], tables: {} } });
+  const stopped = await openItems({ bc: c.bc, wd: {} }, make(), { via: 'staging', stage: refuse, apply: true });
+  assert.deepEqual([stopped.status, stopped.kinds[0].status, stopped.kinds[0].rejects, c.db.writes], ['stopped', 'rejected', { staging_bad_date: 1 }, 0]);
+  await assert.rejects(openItems({ bc: c.bc, wd: {} }, make(), { via: 'stage' }), e => e.code === 'unknown_route');
+});
