@@ -1,5 +1,6 @@
 // Golden-question eval for the map MCP (AI-003): case loading, MCP clients, id extraction and scoring.
-// No npm dependencies. Model mode (run.mjs --model) loads @anthropic-ai/sdk from evals/node_modules on demand.
+// No npm dependencies. Model mode (run.mjs --model) uses evals/model_client.mjs: the free Workers AI model
+// (--model workers-ai, AI-039), or Claude through @anthropic-ai/sdk from evals/node_modules when a key is given.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -171,10 +172,8 @@ export function parseAnswer(text) {
 }
 
 export async function runModel(client, cases, { model = 'claude-opus-5-5', effort = 'medium', maxTurns = 8, log = () => {} } = {}) {
-  let Anthropic;
-  try { ({ default: Anthropic } = await import('@anthropic-ai/sdk')); }
-  catch { throw new Error('Model mode needs the Anthropic SDK: run "npm install --prefix evals" first.'); }
-  const anthropic = new Anthropic();
+  const { modelClient } = await import('./model_client.mjs'); // Claude (own key) or the free Workers AI model (AI-039)
+  const anthropic = await modelClient(model);
   const tools = (await client.listTools()).map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
   const results = [];
   for (const c of cases) {
@@ -259,4 +258,12 @@ export function scorecardMarkdown(s) {
     for (const r of failed) lines.push(`| ${r.id} | ${r.missing.join(', ').replace(/\|/g, '\\|')} | ${r.errors.join('; ').replace(/\|/g, '\\|').slice(0, 200)} |`);
   } else lines.push('All cases passed.');
   return lines.join('\n') + '\n';
+}
+
+// AI-039: a fixed-size subset that changes with the seed (the date in CI), so runs on the free model stay inside its
+// daily allowance and still cover every case over a few days. Deterministic for a given seed.
+export function sampleCases(cases, n, seed = '') {
+  if (!n || n >= cases.length) return cases;
+  const h = s => { let x = 2166136261; for (const ch of s) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; };
+  return [...cases].sort((a, b) => h(seed + a.id) - h(seed + b.id) || (a.id < b.id ? -1 : 1)).slice(0, n);
 }

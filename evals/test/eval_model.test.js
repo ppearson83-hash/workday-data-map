@@ -1,0 +1,140 @@
+// AI-039: the free-model path for the live evals. The Worker endpoint accepts only a GitHub OIDC token from the evals
+// workflow on main; the client turns Anthropic-style turns into the proxy's and back. No network: a local RSA key
+// stands in for GitHub's, and a fake AI binding for Workers AI.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, createSign } from 'node:crypto';
+import { handleEvalModel, verifyGithubOidc, resetJwksCache, EVAL_AUDIENCE, EVAL_REPOSITORY, EVAL_WORKFLOW, DEFAULT_EVAL_MODEL } from '../proxy/eval_model.mjs';
+import { toWorkersAi, fromWorkersAi, workersAiClient, isWorkersAiModel, ModelUnavailable } from '../model_client.mjs';
+import { sampleCases } from '../lib.mjs';
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
+const b64u = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
+const NOW = Date.UTC(2026, 11, 2, 12);
+function token(over = {}, header = {}) {
+  const t = Math.floor(NOW / 1000);
+  const claims = { iss: 'https://token.actions.githubusercontent.com', aud: EVAL_AUDIENCE, exp: t + 300, nbf: t - 5,
+    repository: EVAL_REPOSITORY, ref: 'refs/heads/main', workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/main`, ...over };
+  const h = b64u({ alg: 'RS256', typ: 'JWT', kid: 'k1', ...header }), p = b64u(claims);
+  const sig = createSign('RSA-SHA256').update(`${h}.${p}`).sign(privateKey).toString('base64url');
+  return `${h}.${p}.${sig}`;
+}
+const jwksFetch = async (url) => {
+  assert.equal(url, 'https://token.actions.githubusercontent.com/.well-known/jwks');
+  return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+};
+
+test('a token from the evals workflow on main is accepted', async () => {
+  resetJwksCache();
+  const c = await verifyGithubOidc(token(), { fetchImpl: jwksFetch, now: NOW });
+  assert.equal(c.repository, EVAL_REPOSITORY);
+});
+
+test('every other token is refused', async () => {
+  const cases = {
+    'another branch': token({ ref: 'refs/heads/feature', workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/feature` }),
+    'a pull request': token({ ref: 'refs/pull/1/merge' }),
+    'another workflow': token({ workflow_ref: `${EVAL_REPOSITORY}/.github/workflows/pipeline.yml@refs/heads/main` }),
+    'another repository': token({ repository: 'someone/fork' }),
+    'another audience': token({ aud: 'sts.amazonaws.com' }),
+    'expired': token({ exp: Math.floor(NOW / 1000) - 1 }),
+    'another issuer': token({ iss: 'https://example.com' }),
+    'alg none': token({}, { alg: 'none' }),
+    'unknown key': token({}, { kid: 'nope' }),
+  };
+  for (const [what, t] of Object.entries(cases)) {
+    resetJwksCache();
+    await assert.rejects(verifyGithubOidc(t, { fetchImpl: jwksFetch, now: NOW }), undefined, what);
+  }
+  // A forged signature: the right claims signed by another key.
+  const other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+  const [h, p] = token().split('.');
+  const forged = `${h}.${p}.${createSign('RSA-SHA256').update(`${h}.${p}`).sign(other).toString('base64url')}`;
+  await assert.rejects(verifyGithubOidc(forged, { fetchImpl: jwksFetch, now: NOW }), /signature/);
+});
+
+function fakeAi(out) {
+  const calls = [];
+  return { calls, run: async (model, input) => { calls.push({ model, input }); if (out instanceof Error) throw out; return out; } };
+}
+const req = (body, auth = `Bearer ${token()}`) => ({ method: 'POST', body: JSON.stringify(body), headers: { authorization: auth } });
+
+test('the endpoint runs an allowed model and passes tool calls back', async () => {
+  resetJwksCache();
+  const AI = fakeAi({ response: '', tool_calls: [{ name: 'find_object', arguments: { query: 'worker' } }], usage: { prompt_tokens: 10, completion_tokens: 3 } });
+  const out = await handleEvalModel(req({ messages: [{ role: 'user', content: 'hi' }], tools: [{ name: 'find_object', parameters: { type: 'object' } }], max_tokens: 99999 }),
+    { AI }, jwksFetch, NOW);
+  assert.equal(out.status, 200);
+  const body = JSON.parse(out.body);
+  assert.deepEqual(body.tool_calls, [{ name: 'find_object', arguments: { query: 'worker' } }]);
+  assert.equal(AI.calls[0].model, DEFAULT_EVAL_MODEL);
+  assert.equal(AI.calls[0].input.max_tokens, 2048); // capped
+  assert.ok(!JSON.stringify(out.log).includes('hi'));   // no prompt in the log
+});
+
+test('the endpoint refuses without a valid token, another model, or bad input', async () => {
+  resetJwksCache();
+  const AI = fakeAi({ response: 'x' });
+  assert.equal((await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }, ''), { AI }, jwksFetch, NOW)).status, 401);
+  assert.equal((await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }, `Bearer ${token({ ref: 'refs/heads/x' })}`), { AI }, jwksFetch, NOW)).status, 401);
+  assert.equal((await handleEvalModel(req({ model: '@cf/openai/gpt-oss-120b', messages: [{ role: 'user', content: 'x' }] }), { AI }, jwksFetch, NOW)).status, 400);
+  assert.equal((await handleEvalModel(req({ messages: [{ role: 'root', content: 'x' }] }), { AI }, jwksFetch, NOW)).status, 400);
+  assert.equal((await handleEvalModel({ method: 'GET', headers: {} }, { AI }, jwksFetch, NOW)).status, 405);
+  assert.equal(AI.calls.length, 0);
+  // The free allowance used up: 503, which the runners report as skipped.
+  const out = await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), { AI: fakeAi(new Error('daily limit')) }, jwksFetch, NOW);
+  assert.equal(out.status, 503);
+});
+
+test('the client converts Anthropic-style turns and answers', async () => {
+  const w = toWorkersAi({ system: 'S', tools: [{ name: 't', description: 'd', input_schema: { type: 'object' } }], messages: [
+    { role: 'user', content: 'q' },
+    { role: 'assistant', content: [{ type: 'text', text: 'looking' }, { type: 'tool_use', id: 'a1', name: 't', input: { x: 1 } }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a1', content: 'rows', is_error: false }] },
+  ] });
+  assert.deepEqual(w.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
+  assert.match(w.messages[2].content, /\[called t with \{"x":1\}\]/);
+  assert.match(w.messages[3].content, /result of a1\]\nrows/);
+  assert.deepEqual(w.tools, [{ name: 't', description: 'd', parameters: { type: 'object' } }]);
+  const m = fromWorkersAi({ response: 'ok', tool_calls: [{ name: 't', arguments: { y: 2 } }], usage: { prompt_tokens: 5, completion_tokens: 2 } }, 'M');
+  assert.equal(m.stop_reason, 'tool_use');
+  assert.deepEqual(m.content.map((b) => b.type), ['text', 'tool_use']);
+  assert.equal(fromWorkersAi({ response: 'done' }, 'M').stop_reason, 'end_turn');
+  assert.ok(isWorkersAiModel('workers-ai') && isWorkersAiModel('@cf/meta/x') && !isWorkersAiModel('claude-opus-5-5'));
+});
+
+test('the client sends the OIDC token and treats 503 as skipped', async () => {
+  const seen = [];
+  const fetchImpl = async (url, init) => {
+    seen.push({ url, init });
+    if (url.startsWith('https://oidc.example/')) return new Response(JSON.stringify({ value: 'tok' }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true, response: 'fine', tool_calls: [] }), { status: 200 });
+  };
+  const env = { ...process.env };
+  process.env.ACTIONS_ID_TOKEN_REQUEST_URL = 'https://oidc.example/token?x=1'; process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = 'req';
+  try {
+    const c = workersAiClient({ url: 'https://site.example/api/eval-model', fetchImpl });
+    const r = await c.messages.create({ model: 'workers-ai', max_tokens: 16000, system: 's', tools: [], messages: [{ role: 'user', content: 'q' }] });
+    assert.equal(r.content[0].text, 'fine');
+    assert.match(seen[0].url, /audience=tenant-atlas-evals/);
+    assert.equal(seen[1].init.headers.authorization, 'Bearer tok');
+    assert.equal(JSON.parse(seen[1].init.body).max_tokens, 2048);
+    const down = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{}', { status: 503 }) });
+    await assert.rejects(down.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] }), ModelUnavailable);
+  } finally {
+    process.env.ACTIONS_ID_TOKEN_REQUEST_URL = env.ACTIONS_ID_TOKEN_REQUEST_URL; process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+    if (env.ACTIONS_ID_TOKEN_REQUEST_URL === undefined) delete process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+    if (env.ACTIONS_ID_TOKEN_REQUEST_TOKEN === undefined) delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  }
+});
+
+test('a dated sample is fixed for a seed, changes with it and covers the suite', () => {
+  const cases = Array.from({ length: 30 }, (_, i) => ({ id: `C-${i}` }));
+  assert.deepEqual(sampleCases(cases, 5, 'a'), sampleCases(cases, 5, 'a'));
+  assert.notDeepEqual(sampleCases(cases, 5, 'a').map((c) => c.id), sampleCases(cases, 5, 'b').map((c) => c.id));
+  assert.equal(sampleCases(cases, 0, 'a').length, 30);
+  const seen = new Set();
+  for (let d = 0; d < 40; d++) sampleCases(cases, 5, `day${d}`).forEach((c) => seen.add(c.id));
+  assert.equal(seen.size, 30);
+});

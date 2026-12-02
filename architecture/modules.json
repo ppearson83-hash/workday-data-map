@@ -46,10 +46,10 @@
     {
       "id": "map_mcp", "layer": "surfaces", "section": "platform", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
-      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)"],
+      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)", "Scored daily on the free Workers AI model through an endpoint only the evals workflow on main can call (AI-039)"],
       "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
       "workflows": ["evals"],
-      "ai": ["evals-claude", "mcp-clients"],
+      "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
       "docs": "mcp/README.md"
     },
     {
@@ -58,7 +58,7 @@
       "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
       "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/LIVE.md"],
       "workflows": ["act", "evals"],
-      "ai": ["evals-claude", "mcp-clients"],
+      "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],
       "docs": "mcp/LIVE.md"
     },
     {
@@ -321,6 +321,16 @@
       "phase": "CI, optional",
       "evidence": [
         { "file": ".github/workflows/evals.yml", "match": "node evals/live/run.mjs --quiet --model claude-opus-5-5" }
+      ]
+    },
+    {
+      "id": "evals-workers-ai", "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "provider": "Cloudflare Workers AI",
+      "where": "Evals: golden map questions, the live-tool behaviour pack and plain-English SQL (AI-039)", "when": "Daily on a dated sample sized for the free allowance, on main pushes that change the live tools while no ANTHROPIC_API_KEY exists, and on a manual run with --model workers-ai; scores reported, not gating",
+      "config": "No secret: /api/eval-model accepts only the evals workflow on main by its GitHub OIDC token; EVAL_MODELS lists the allowed models",
+      "phase": "CI",
+      "evidence": [
+        { "file": "evals/proxy/eval_model.mjs", "match": "export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast'" },
+        { "file": ".github/workflows/evals.yml", "match": "node evals/run.mjs --quiet --model workers-ai" }
       ]
     },
     {
