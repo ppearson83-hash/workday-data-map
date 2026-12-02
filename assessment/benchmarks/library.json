@@ -650,11 +650,11 @@
     "ASM-EV-FIN-03"
    ],
    "type": "benchmark",
-   "citation": "APQC Open Standards Benchmarking (2017): top performers close in 4.8 days or fewer; the median is about 6",
+   "citation": "APQC Open Standards Benchmarking, days to complete the monthly close: top quartile 4.8 days or fewer, median about 6.4",
    "note": "average calendar days from period end to period close",
    "thresholds": {
     "green_max": 4.8,
-    "amber_max": 6
+    "amber_max": 6.4
    },
    "population": {
     "org_size_min": null,
@@ -670,11 +670,11 @@
     "ASM-EV-FIN-15"
    ],
    "type": "heuristic",
-   "citation": "More than 5% of manual journals posted after their period end, or any into a closed prior period (close controls review)",
-   "note": "share of manual journals posted after their period end",
+   "citation": "Any manual journal into a closed prior period is an exception (close controls review practice); up to 2% is amber while reopen approvals are put in place",
+   "note": "share of manual journals posted after their period had closed",
    "thresholds": {
-    "green_max": 0.05,
-    "amber_max": 0.1
+    "green_max": 0,
+    "amber_max": 0.02
    },
    "population": {
     "org_size_min": null,
@@ -690,14 +690,11 @@
     "ASM-EV-PSA-01"
    ],
    "type": "benchmark",
-   "citation": "Service Performance Insight PS Maturity Benchmark 2025-26: average billable utilisation about 66%, target 70-75%",
+   "citation": "Service Performance Insight PS Maturity Benchmark, as recorded in the check catalogue: average billable utilisation about 66%, target 70-75%",
    "note": "non-billable share of recorded hours (1 minus billable utilisation)",
    "thresholds": {
     "green_max": 0.3,
-    "amber_max": 0.34,
-    "sql_literals": [
-     3
-    ]
+    "amber_max": 0.34
    },
    "population": {
     "org_size_min": null,
@@ -713,8 +710,8 @@
     "ASM-EV-PSA-03"
    ],
    "type": "benchmark",
-   "citation": "Service Performance Insight: revenue leakage of 3-5% of billable revenue is typical; above 5% is high",
-   "note": "share of billable hours not billed more than 30 days after the work",
+   "citation": "Revenue leakage band of 3-5% as recorded in the check catalogue (SPI and a vendor claim); measured here in hours, not revenue",
+   "note": "share of billable hours more than 30 days old that are still not billed",
    "thresholds": {
     "green_max": 0.03,
     "amber_max": 0.05,

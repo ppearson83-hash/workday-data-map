@@ -43,7 +43,7 @@ def test_the_extract_records_who_each_step_waited_on():
 def test_open_steps_age_to_the_run_date():
     rows = synthetic.build()[0]
     step = {"process": "Hire", "instance": "H-1", "step": "Manager approval", "step_order": 1, "waiting_on": "manager",
-            "absent_no_delegate": 0, "started": "2026-11-01", "completed": "", "outcome": "open"}
+            "approver": "m-1", "absent_no_delegate": 0, "started": "2026-11-01", "completed": "", "outcome": "open"}
     extra = {"bp_step": [dict(step, instance=f"H-{i}") for i in range(6)]}
     assert _run(extra, rows)["ASM-EV-BP-02"]["metric"] == 1.0  # open for 30 days at the run date
 
@@ -94,3 +94,70 @@ def test_every_event_check_names_its_catalogue_row_and_history_need():
     for c in PACK["checks"]:
         assert c["catalogue_ref"] in cat, c["id"]
         assert len(c["why_it_matters"]) > 40 and len(c["fix_hint"]) > 20
+
+
+# ---------- review fixes ----------
+
+def test_a_step_one_person_handles_is_never_shown_on_its_own():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    for r in extra["bp_step"]:
+        if r["waiting_on"] == "hr_partner":
+            r["approver"] = "hr_partner-only"  # one HR partner handles every HR step
+    bp02 = _run(extra, rows)["ASM-EV-BP-02"]
+    assert not any(d["waiting_on"] == "hr_partner" for d in bp02["detail"])
+    assert all(d["n"] >= engine.MIN_COHORT for d in bp02["detail"])
+
+
+def test_text_values_from_a_csv_give_the_same_results():
+    rows = synthetic.build()[0]
+    extra, expected = synthetic_events.build(rows, AS_OF)
+    as_text = {t: [{k: str(v) for k, v in r.items()} for r in rs] for t, rs in extra.items()}
+    a, b = _run(extra, rows), _run(as_text, rows)
+    assert {k: b[k]["metric"] for k in expected} == {k: a[k]["metric"] for k in expected}
+
+
+def test_timestamps_read_as_dates():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    base = _run(extra, rows)["ASM-EV-FIN-15"]["metric"]
+    for j in extra["journal"]:
+        j["posted"] = j["posted"] + "T09:00:00"
+    assert _run(extra, rows)["ASM-EV-FIN-15"]["metric"] == base
+
+
+def test_bad_flags_duplicate_periods_and_orphan_journals_are_refused():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    bad = copy.deepcopy(extra)
+    bad["time_block"][0]["billable"] = "yes"
+    with pytest.raises(ValueError, match="0 or 1"):
+        _run(bad, rows)
+    dup = copy.deepcopy(extra)
+    dup["period_close"].append(dict(dup["period_close"][0]))
+    with pytest.raises(ValueError, match="once"):
+        _run(dup, rows)
+    orphan = copy.deepcopy(extra)
+    orphan["journal"].append({"journal": "MJ-X", "period": "1999-01", "posted": "1999-02-01", "source": "manual"})
+    with pytest.raises(ValueError, match="period_close"):
+        _run(orphan, rows)
+    leak = copy.deepcopy(extra)
+    leak["bp_step"][0]["approver"] = rows[3]["id"]
+    with pytest.raises(ValueError, match="pseudonymous"):
+        _run(leak, rows)
+
+
+def test_leakage_is_measured_against_hours_old_enough_to_bill():
+    rows = synthetic.build()[0]
+    tb = [{"worker": w["id"], "project": "P", "work_date": d, "hours": 8, "billable": 1, "billed": b}
+          for w in rows[:6] for d, b in (("2026-09-01", 0), ("2026-09-02", 1), ("2026-11-28", 0))]
+    assert _run({"time_block": tb}, rows)["ASM-EV-PSA-03"]["metric"] == 0.5  # recent unbilled hours are not leakage yet
+
+
+def test_journals_during_close_are_context_not_findings():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    r = _run(extra, rows)["ASM-EV-FIN-15"]
+    by = {d["measure"]: d["value"] for d in r["detail"]}
+    assert by["manual journals into a period already closed"] == 1
+    assert by["manual journals posted during close (after period end, before close)"] > 1

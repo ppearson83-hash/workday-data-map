@@ -7,7 +7,7 @@ check in packs/events.json to the status it must report. Every finding is plante
   more than a week in 3 of 5 instances, and a third of those waits had the approver on leave with no delegate;
 - BP-06: one "Change Job" in four is sent back;
 - FIN-03: close takes 5 to 6 days (amber against the APQC median of about 6 and top quartile of 4.8);
-- FIN-15: about 8% of manual journals land after period end, one of them into a closed period;
+- FIN-15: one manual journal in 120 is posted into a closed period (others land during close, which is normal);
 - PSA-01: about 60% billable utilisation overall, about 40% in one practice (red against SPI's 66% average);
 - PSA-03: billable hours left unbilled for more than 30 days on one project.
 No real names or ids: workers come from synthetic.build().
@@ -42,8 +42,10 @@ def bp_history(as_of):
                 done = t + datetime.timedelta(days=days)
                 open_ = done > end
                 outcome = "open" if open_ else ("sent_back" if reworked and order == 2 else "approved")
+                pool = {"manager": 8, "hr_partner": 6, "finance_partner": 5}.get(who)
+                approver = f"{who}-{i % pool}" if pool else f"{who}-{proc[:3]}-{i}"  # pseudonymous keys, not worker ids
                 rows.append({"process": proc, "instance": f"{proc[:3].upper()}-{i:03d}", "step": step, "step_order": order,
-                             "waiting_on": who, "absent_no_delegate": absent, "started": _d(t),
+                             "waiting_on": who, "approver": approver, "absent_no_delegate": absent, "started": _d(t),
                              "completed": "" if open_ else _d(done), "outcome": outcome})
                 t = done
     return rows

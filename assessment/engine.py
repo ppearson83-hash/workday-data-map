@@ -50,7 +50,8 @@ ANNOTATION_KINDS = {"task_based": "task-based team (work is standardised, so a w
                     "player_coach": "player-coach (the lead does the team's work as well as leading it)",
                     "interim": "interim structure (temporary while a change completes)"}
 LEVELS = ("organisation", "aggregate", "restricted")
-FORBIDDEN_DETAIL = {"id", "manager", "base_pay", "pay_fte", "compa_ratio", "penetration", "hire_date", "rating"}
+FORBIDDEN_DETAIL = {"id", "manager", "base_pay", "pay_fte", "compa_ratio", "penetration", "hire_date", "rating",
+                    "worker", "approver"}
 # Special-category data (UK GDPR Art. 9 and the like). They may group an aggregate; they never describe one person.
 SPECIAL_CATEGORY = {"gender", "female", "sex", "ethnicity", "race", "religion", "belief", "disability", "health",
                     "sexual_orientation", "gender_identity", "trade_union", "union_membership", "political_opinion",
@@ -136,16 +137,39 @@ def load(rows):
 
 # Event and transaction layer (ASM-011): history the people extract cannot hold. Each table's columns, in order.
 # bp_step: one row per step of a business process instance; waiting_on is who the step waited on (manager,
-# hr_partner, finance_partner, employee, other); absent_no_delegate = 1 when that person was on approved absence with
-# no delegate while it waited; completed is blank while the step is open; outcome is approved, sent_back, rescinded,
-# corrected, cancelled or open.
+# hr_partner, finance_partner, employee, other); approver is a pseudonymous key for the person it waited on (never a
+# worker id), so a group can be counted in people; absent_no_delegate = 1 when that person was on approved absence
+# with no delegate while it waited; completed is blank while the step is open; outcome is approved, sent_back,
+# rescinded, corrected, cancelled or open.
 EXTRA = {
-    "bp_step": ["process", "instance", "step", "step_order", "waiting_on", "absent_no_delegate", "started", "completed", "outcome"],
+    "bp_step": ["process", "instance", "step", "step_order", "waiting_on", "approver", "absent_no_delegate", "started",
+                "completed", "outcome"],
     "period_close": ["period", "period_end", "closed"],
     "journal": ["journal", "period", "posted", "source"],
     "time_block": ["worker", "project", "work_date", "hours", "billable", "billed"],
 }
 WAITING_ON = {"manager", "hr_partner", "finance_partner", "employee", "other"}
+EXTRA_FLAGS = {"absent_no_delegate", "billable", "billed"}
+EXTRA_NUMBERS = {"step_order", "hours"}
+EXTRA_DATES = {"started", "completed", "period_end", "closed", "posted", "work_date"}
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
+def _extra_value(table, col, v):
+    """Types the value so SQL compares like with like, whatever the extract's format (CSV gives text)."""
+    if v is None or v == "":
+        return None
+    if col in EXTRA_FLAGS:
+        if str(v).strip() not in ("0", "1"):
+            raise ValueError(f"{table}.{col} must be 0 or 1, not {v!r}")
+        return int(str(v).strip())
+    if col in EXTRA_NUMBERS:
+        return float(v)
+    if col in EXTRA_DATES:
+        if not _DATE.match(str(v)):
+            raise ValueError(f"{table}.{col} must be a date (YYYY-MM-DD), not {v!r}")
+        return str(v)[:10]
+    return str(v)
 
 
 def load_extra(db, extra, as_of):
@@ -164,7 +188,14 @@ def load_extra(db, extra, as_of):
             if name == "bp_step" and r.get("waiting_on") not in WAITING_ON:
                 raise ValueError(f"bp_step: waiting_on must be one of {sorted(WAITING_ON)}")
         db.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(cols))})",
-                       [[None if r.get(c) == "" else r.get(c) for c in cols] for r in rows])
+                       [[_extra_value(name, c, r.get(c)) for c in cols] for r in rows])
+    ids = {r[0] for r in db.execute("SELECT id FROM worker")}
+    if ids & {r[0] for r in db.execute("SELECT approver FROM bp_step")}:
+        raise ValueError("bp_step.approver must be a pseudonymous key, not a worker id")
+    if db.execute("SELECT COUNT(*) - COUNT(DISTINCT period) FROM period_close").fetchone()[0]:
+        raise ValueError("period_close: each period must appear once")
+    if db.execute("SELECT COUNT(*) FROM journal WHERE period NOT IN (SELECT period FROM period_close)").fetchone()[0]:
+        raise ValueError("journal: every journal's period must be in period_close")
     return db
 
 
