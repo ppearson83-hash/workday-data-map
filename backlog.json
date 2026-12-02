@@ -5576,7 +5576,7 @@
     "SEC-028"
    ],
    "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
