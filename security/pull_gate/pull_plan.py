@@ -136,32 +136,52 @@ def parse_data_needed(text, cat):
     return fields, tables, unresolved
 
 
+WQL_FROM = re.compile(r'(?is)\bfrom\s+([A-Za-z_][A-Za-z0-9_]*)')
+SOURCE = re.compile(r'^(wql|op|report|rest):[A-Za-z0-9][A-Za-z0-9_.:/-]{0,110}$')   # within pull_record.NAME, no '..'
+GET_OP = re.compile(r'^[A-Za-z][A-Za-z0-9_]*\.get_[A-Za-z][A-Za-z_-]*$', re.I)
+
+
+def wql_froms(query):
+    """The data sources a WQL query reads: FROM names outside string literals and comments (the gate uses this too)."""
+    q = re.sub(r"'(?:[^']|'')*'|\"[^\"]*\"", "''", query or '')
+    q = re.sub(r'--[^\n]*|/\*.*?\*/', ' ', q, flags=re.S)
+    return WQL_FROM.findall(q)
+
+
+def valid_source(s):
+    """A source the gate can read: a name the pull record holds, no '..', and an op: source only a Get_ operation."""
+    return bool(SOURCE.match(s)) and '..' not in s and (not s.startswith('op:') or bool(GET_OP.match(s[3:])))
+
+
 def load_health(packs_dir=HEALTH_PACKS):
-    """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack)."""
+    """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack). Every query
+    of a check counts (population, failing, join and any other)."""
     out = {}
     for f in sorted(Path(packs_dir).glob('*.json')):
         d = json.loads(f.read_text())
         if not isinstance(d, dict) or not d.get('checks') or d.get('pack') == 'example':
             continue
-        out[d['pack']] = [{'id': c['id'], 'sources': sorted({s for k in ('population', 'failing')
-                                                              for s in _query_sources(c.get(k))})}
-                          for c in d['checks']]
+        out[d['pack']] = [{'id': c['id'], 'sources': sorted(set(_query_sources(c)))} for c in d['checks']]
     return out
 
 
-def _query_sources(q):
-    if not isinstance(q, dict):
+def _query_sources(node):
+    """Every source the queries anywhere inside a check read."""
+    if isinstance(node, list):
+        return [s for x in node for s in _query_sources(x)]
+    if not isinstance(node, dict):
         return []
-    a, tool = q.get('args') or {}, q.get('tool')
+    out = [s for k, v in node.items() if k != 'args' for s in _query_sources(v)]
+    a, tool = node.get('args') or {}, node.get('tool')
     if tool == 'tenant_wql_query':
-        return [f'wql:{m}' for m in re.findall(r'\bFROM\s+([A-Za-z][A-Za-z0-9_]*)', a.get('query', ''), re.I)]
-    if tool == 'tenant_soap_get':
-        return [f"op:{'.'.join(x for x in (a.get('service'), a.get('operation')) if x)}"]
-    if tool == 'tenant_run_report':
-        return [f"report:{a.get('report', '')}"]
-    if tool == 'tenant_rest_get':
-        return [f"rest:{a.get('path', '').lstrip('/')}"]
-    return []
+        out += [f'wql:{m}' for m in wql_froms(a.get('query', ''))]
+    elif tool == 'tenant_soap_get':
+        out.append(f"op:{a.get('service', '')}.{a.get('operation', '')}")
+    elif tool == 'tenant_run_report':
+        out.append(f"report:{a.get('report', '')}")
+    elif tool == 'tenant_rest_get':
+        out.append(f"rest:{str(a.get('path', '')).lstrip('/')}")
+    return out
 
 
 def health_tables(data=DATA):
@@ -170,16 +190,27 @@ def health_tables(data=DATA):
         f"select id, tables from read_parquet('{data / 'health_checks.parquet'}')").fetchall()}
 
 
+
+
 def op_domains(paths=OPERATIONS):
-    """{operation id, lower case: (security domain or '', hint)} from the KB snapshots."""
-    out = {}
+    """{operation id, lower case: (frozenset of domains, any one of which secures the read, hint)} from the KB
+    snapshots. Only read operations (kind get, read_only True) give domains; a cell lists alternatives split by '|'.
+    Self-service domains are dropped, and a business process domain (Process: ...) only stands when no other
+    alternative does. The plan still grants only Get and View on it. Rows that disagree give no domain."""
+    out, seen = {}, {}
     for f in paths:
         with open(f, newline='', encoding='utf-8') as fh:
             for r in csv.DictReader(fh):
-                d, h = (r.get('security_domain') or '').strip(), (r.get('security_domain_hint') or '').strip()
-                old = out.get(r['op_id'].lower(), ('', ''))
-                out[r['op_id'].lower()] = (d or old[0], h or old[1])
-    return out
+                k = r['op_id'].lower()
+                read = r.get('kind') == 'get' and str(r.get('read_only')).lower() == 'true'
+                ds = [d for d in _refs(r.get('security_domain')) if read and not NOT_FOR_INTEGRATION.match(d)]
+                ds = frozenset([d for d in ds if not d.startswith('Process:')] or ds)
+                h = (r.get('security_domain_hint') or '').strip()
+                old = out.get(k, (frozenset(), ''))
+                if ds and old[0] and ds != old[0]:
+                    seen[k] = True
+                out[k] = (ds or old[0], h or old[1])
+    return {k: ((frozenset(), v[1]) if seen.get(k) else v) for k, v in out.items()}
 
 
 def _refs(cell):
@@ -228,12 +259,27 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
             unresolved[c['check_id']] = u
         sources |= set(_refs(c['data_sources'])) | {f'op:{o}' for o in _refs(c['op_ids'])}
     htables = health_tables() if htables is None and want_health else (htables or {})
+    not_read, bad_sources = {}, {}
     for hid, (_, hc) in sorted(want_health.items()):
-        sources |= set(hc['sources'])
         named = htables.get(hid, [])
+        if not [t for t in named if cat.has(t)]:
+            # Nothing in the map says what this check reads, so the notice could not name it: none of its sources
+            # enter the plan and it is not run.
+            not_read[hid] = 'the map records no catalog table for this check'
+            continue
         tables |= {t for t in named if cat.has(t)} - {tt for tt, _ in fields}
-        if [t for t in named if not cat.has(t)] or not named:
-            unresolved[hid] = [t for t in named if not cat.has(t)] or ['no tables recorded for this health check']
+        if [t for t in named if not cat.has(t)]:
+            unresolved[hid] = [t for t in named if not cat.has(t)]
+        for s in hc['sources']:
+            if valid_source(s):
+                sources.add(s)
+            else:
+                bad_sources.setdefault(hid, []).append(s)
+    for c in rows:   # the same rule for the assessment catalogue's own sources
+        for s in set(_refs(c['data_sources'])) | {f'op:{o}' for o in _refs(c['op_ids'])}:
+            if s in sources and not valid_source(s):
+                sources.discard(s)
+                bad_sources.setdefault(c['check_id'], []).append(s)
     # Each item (a field, or a whole table named without a field) needs one of its domains.
     needs = {f'{t}.{c}': set(cat.domains(t, c)) for t, c in fields}
     needs.update({t: set(cat.domains(t)) for t in tables})
@@ -244,12 +290,13 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
     ops = op_domains() if ops is None else ops
     unknown, hints = [], {}
     for s in sorted(sources):
-        if s.startswith('op:') and ops.get(s[3:].lower(), ('', ''))[0]:
-            needs[s] = {ops[s[3:].lower()][0]}
+        ds, hint = ops.get(s[3:].lower(), (frozenset(), '')) if s.startswith('op:') else (frozenset(), '')
+        if ds:
+            needs[s] = set(ds)
         elif s.startswith(('op:', 'report:', 'rest:')):
             unknown.append(s)
-            if s.startswith('op:') and ops.get(s[3:].lower(), ('', ''))[1]:
-                hints[s] = ops[s[3:].lower()][1]
+            if hint:
+                hints[s] = hint
     domains = _cover({k: v for k, v in needs.items() if v})
     plan = {
         'packs': sorted({c['pack'] for c in rows} | {HEALTH_PREFIX + p for p, _ in want_health.values()}),
@@ -257,8 +304,12 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
         'domains': [{'domain': d, 'permissions': list(READ_PERMISSIONS)} for d in domains],
         'fields': sorted(f'{t}.{c}' for t, c in fields), 'tables': sorted(tables),
         'sources': sorted(sources), 'unresolved': unresolved, 'no_domain_in_catalog': no_domain, 'fallback': fallback,
-        'source_domain_unknown': unknown, 'source_domain_hints': hints,
     }
+    # Keys added by SEC-033 appear only when they hold something, so the hash of an assessment-only plan is unchanged.
+    for k, v in (('source_domain_unknown', unknown), ('source_domain_hints', hints), ('not_read', not_read),
+                 ('invalid_sources', bad_sources)):
+        if v:
+            plan[k] = v
     assert_read_only(plan)
     plan['plan_sha256'] = plan_hash(plan)
     return plan

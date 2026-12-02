@@ -79,7 +79,15 @@ def source_covers(plan, checks=None, cat=None):
     by_id = {c['check_id']: c for c in checks}
     allowed = set(plan['fields']) | set(plan['tables'])
     out = {s: set() for s in plan['sources']}
+    health = {c['id']: c for cs in planmod.load_health().values() for c in cs}
+    htables = planmod.health_tables() if any(cid not in by_id for cid in plan['checks']) else {}
     for cid in plan['checks']:
+        if cid not in by_id:   # a tenant health check (SEC-033): its sources stand for the catalog tables it names
+            if cid in health and cid not in plan.get('not_read', {}):
+                for s in health[cid]['sources']:
+                    if s in out:
+                        out[s] |= set(htables.get(cid, [])) & allowed
+            continue
         c = by_id[cid]
         text = c['data_needed']
         same = re.fullmatch(r'\s*as ([A-Z]+-\d+)\s*', text or '')

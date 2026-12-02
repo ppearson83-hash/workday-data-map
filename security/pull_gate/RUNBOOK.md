@@ -14,14 +14,22 @@ integration user, for one named tenant, through the gate.
 1. **Choose the packs** and print the domain list: `python3 security/pull_gate/pull_plan.py --list-packs`, then
    `python3 security/pull_gate/pull_plan.py "Org design" "Pay equity"`. Tenant health packs are chosen the same way as
    `health:<pack>` (for example `health:people_data`, or a single `HC-D-014`); each check adds the tables it names and
-   the WQL sources, SOAP operations and reports its queries read. Each domain is granted **Get** (integration
+   the WQL sources, SOAP operations and reports its queries read (every query, joins included). A health check grants
+   whole tables (the health catalogue names tables, not fields), so the notice says "every field of"; choose single
+   checks where a pack reaches a table such as settlement accounts that the assessment does not need. A check the map
+   places in no catalog table is listed in `not_read` and none of its sources enter the plan; a source the gate cannot
+   read (not a Get_ operation, a name with spaces or `..`) is listed in `invalid_sources`. Each domain is granted **Get** (integration
    permission) and **View** (report/task permission) only. `--json` also gives the fields, the WQL data sources and
    reports, and what the catalog cannot place (`unresolved`, `no_domain_in_catalog`). A WQL data source is secured
    by a domain of its own in the tenant: name it in the run file's `data_source_domains`
    (`[{"domain": "...", "source": "wql:allWorkers"}]`), so the gate allows it and the staff notice lists it. A SOAP
    operation (`op:Service.Get_X`) adds its own domain when the KB records one (`kb/snapshot/*/apis/operations.csv`);
    every other operation, report and REST source is listed in `source_domain_unknown` (with the KB's
-   `source_domain_hints` where it has one). Look each up in the tenant (View Security for Securable Item) and name it in
+   `source_domain_hints` where it has one). Only read operations in the KB give a domain; a `Process:` domain is used
+   only when the KB lists nothing else. Every request in a read must be that read's own source (the WQL FROM, the
+   SOAP service and operation, the report name, the REST path), so a domain named for one source covers that read
+   only. The gate does not compare the columns a query selects with the read's covers: the read list is reviewed
+   with the notice. Look each up in the tenant (View Security for Securable Item) and name it in
    `data_source_domains` the same way, for example `{"domain": "...", "source": "op:Integrations.Get_Business_Process_Delegations"}`.
 2. **Create the integration user and its security group** in the tenant (integration system security group,
    unconstrained), with exactly those domains (the gate refuses one more, and one fewer, so a cut-off export is caught), and an API client for it. The customer owns and keeps both. We hold no
