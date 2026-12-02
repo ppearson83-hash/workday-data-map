@@ -90,9 +90,9 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-022 Make employment status, hire date and termination date answerable as-of and as-known | P1 | in_progress | yes |
-| 2 | HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes | P1 | in_progress | yes |
-| 3 | HR-003 Build the unified approvals inbox with dated delegation | P0 | proposed | yes |
+| 1 | HR-003 Build the unified approvals inbox with dated delegation | P0 | in_progress | yes |
+| 2 | HR-022 Make employment status, hire date and termination date answerable as-of and as-known | P1 | in_progress | yes |
+| 3 | HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes | P1 | in_progress | yes |
 | 4 | HR-024 Change personal details only through events: no silent update or delete on the person tables | P1 | proposed | yes |
 | 5 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | waits on HR-003, HR-022, SEC-009 |
 | 6 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on HR-003, AI-004 |
