@@ -160,6 +160,36 @@ def test_spec_needs_one_detail_record():
         assert 'exactly one repeating' in str(e)
 
 
+# ---------------------------------------------------------------- INT-027: one rounding rule in both targets
+NUM_SPEC = {'spec_id': 'num-test', 'format': {'type': 'csv', 'delimiter': ',', 'line_ending': 'lf'},
+            'records': [{'id': 'r', 'fields': [{'id': f'd{d}', 'name': f'D{d}', 'seq': i, 'type': 'decimal'}
+                                               for i, d in enumerate((0, 2, 3), 1)]}]}
+NUM_MAPPING = {'fields': [{'record': 'r', 'field_id': f'd{d}', 'name': f'D{d}', 'seq': i, 'type': 'decimal', 'required': 'O',
+                           'alias': 'amount', 'source': {'kind': 'workday'}, 'transform': [{'op': 'number', 'decimals': d}]}
+                          for i, d in enumerate((0, 2, 3), 1)]}
+NUM_VALUES = ['0.005', '0.015', '0.025', '0.0005', '0.0015', '2.5', '0.5', '1.005', '-0.005', '-0.015', '-0.025', '-2.5',
+              '-0.5', '-0.004', '-0.0005', '123456.785', '+5', ' +5 ', '+-5', '++5', '5.', '.5', '-.5', '1e3', '1,000',
+              'NaN', 'inf', '', ' ', '-', '+', '0', '-0', '99999999.9995']
+
+
+def test_number_rounding_is_identical_in_both_targets():
+    name = 'NUM'
+    entries = [{'amount': v} for v in NUM_VALUES]
+    rt = runtime.render(NUM_SPEC, NUM_MAPPING, entries)
+    xsl = etree.XSLT(etree.fromstring(xslt.compile_xslt(NUM_SPEC, NUM_MAPPING, name).encode()))
+    xml = testdata.to_xml(entries, {'amount': False}, name)
+    xo = bytes(xsl(etree.fromstring(xml.encode()))).decode()
+    # RaaS omits empty values, so '' and ' ' arrive as a missing element; both give blank either way
+    assert xo == rt, [(v, a, b) for v, a, b in zip(NUM_VALUES, rt.splitlines(), xo.splitlines()) if a != b]
+    got = dict(zip(NUM_VALUES, rt.splitlines()))
+    assert got['0.015'] == '0,0.02,0.015' and got['-0.015'] == '0,-0.01,-0.015' and got['-0.005'] == '0,0.00,-0.005'
+    assert got['2.5'].split(',')[0] == '3' and got['-2.5'].split(',')[0] == '-2'     # half up, towards +infinity
+    assert got['+5'] == got[' +5 '] == '5,5.00,5.000'                             # one leading '+' is ignored
+    assert got['-0'] == '0,0.00,0.000'                                             # never a negative zero
+    for bad in ('+-5', '++5', '1e3', '1,000', 'NaN', 'inf', '-', '+'):
+        assert got[bad] == ',,', bad                                               # not a number: blank in both
+
+
 # ---------------------------------------------------------------- INT-013: decision register
 def register_with(tmp_path, change):
     reg = yaml.safe_load(open(decisions.REGISTER))

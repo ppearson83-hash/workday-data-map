@@ -59,6 +59,12 @@ stops naming the field. Every interface with the same code set reuses the entry 
 decision DEC-001 with no `decisions.yaml` line). Each run's `test_report.json` lists people affected per decision
 (counts only), and the FDD lists every decision with owner, reason and date.
 
+**Number rounding (INT-027).** The `number` op rounds half up (towards +infinity) on the double value:
+`floor(x * 10^d + 0.5) / 10^d`, so 0.015 gives 0.02 and -0.015 gives -0.01. One leading `+` and surrounding spaces
+are ignored. Anything that is not a plain decimal (`1e3`, `1,000`, `NaN`, `+-5`) gives blank. The runtime
+(`transforms.number`) and the XSLT do the same double arithmetic, so their files are byte-identical; values whose
+decimal text sits exactly on a half (1.005) round by their double value (1.00), in both.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.

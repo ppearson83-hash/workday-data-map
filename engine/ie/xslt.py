@@ -61,9 +61,14 @@ def ops_xml(row, ind):
             expr = parts[0] if len(parts) == 1 else f"concat({', '.join(parts)})"
             out.append(f'<xsl:variable name="{n}"><xsl:if test="string({p}) != \'\'"><xsl:value-of select="{a(expr)}"/></xsl:if></xsl:variable>')
         elif op == 'number':
-            pic = '0' + ('.' + '0' * int(o['decimals']) if int(o['decimals']) else '')
-            out.append(f'<xsl:variable name="{n}"><xsl:if test="string(number({p})) != \'NaN\'">'
-                       f'<xsl:value-of select="format-number(number({p}), \'{pic}\')"/></xsl:if></xsl:variable>')
+            # INT-027: same rule as transforms.number: drop one leading '+', then floor(x * 10^d + 0.5) div 10^d
+            dd = int(o['decimals'])
+            pic = '0' + ('.' + '0' * dd if dd else '')
+            sc = '1' + '0' * dd
+            s_ = f'normalize-space({p})'
+            t_ = f"concat(substring({s_}, 2, string-length({s_}) * number(starts-with({s_}, '+'))), substring({s_}, 1, string-length({s_}) * number(not(starts-with({s_}, '+')))))"
+            out.append(f'<xsl:variable name="{n}"><xsl:variable name="t{i}" select="{a(t_)}"/><xsl:if test="{a(f"string(number($t{i})) != 'NaN' and string-length(translate($t{i}, '0123456789', '')) < string-length($t{i}) and contains('|.|-|-.||', concat('|', translate($t{i}, '0123456789', ''), '|')) and (starts-with($t{i}, '-') or not(contains($t{i}, '-'))) and not(starts-with({s_}, '+-'))")}">'
+                       f'<xsl:value-of select="format-number(floor(number($t{i}) * {sc} + 0.5) div {sc}, \'{pic}\')"/></xsl:if></xsl:variable>')
         else:
             raise ValueError(op)
     last = f'$v{len(row["transform"])}'

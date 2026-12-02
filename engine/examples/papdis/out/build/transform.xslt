@@ -272,7 +272,7 @@
       <!-- 36 EmployerContributionsAmount <- Payroll Results (Completed) -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:employer_contributions_amount/@wd:Descriptor | wd:employer_contributions_amount[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>
+          <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:if test="string(number($t1)) != 'NaN' and string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-'))"><xsl:value-of select="format-number(floor(number($t1) * 100 + 0.5) div 100, '0.00')"/></xsl:if></xsl:variable>
           <xsl:variable name="v2"><xsl:choose><xsl:when test="string($v1) = ''"><xsl:value-of select="'0.00'"/></xsl:when><xsl:otherwise><xsl:value-of select="$v1"/></xsl:otherwise></xsl:choose></xsl:variable>
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
@@ -280,7 +280,7 @@
       <!-- 37 EmployeeContributionsAmount <- Payroll Results (Completed) -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:employee_contributions_amount/@wd:Descriptor | wd:employee_contributions_amount[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>
+          <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:if test="string(number($t1)) != 'NaN' and string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-'))"><xsl:value-of select="format-number(floor(number($t1) * 100 + 0.5) div 100, '0.00')"/></xsl:if></xsl:variable>
           <xsl:variable name="v2"><xsl:choose><xsl:when test="string($v1) = ''"><xsl:value-of select="'0.00'"/></xsl:when><xsl:otherwise><xsl:value-of select="$v1"/></xsl:otherwise></xsl:choose></xsl:variable>
           <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
@@ -288,7 +288,7 @@
       <!-- 38 AdditionalVoluntaryContributionsAmount <- Payroll Results (Completed) -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:additional_voluntary_contributions_amount/@wd:Descriptor | wd:additional_voluntary_contributions_amount[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>
+          <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:if test="string(number($t1)) != 'NaN' and string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-'))"><xsl:value-of select="format-number(floor(number($t1) * 100 + 0.5) div 100, '0.00')"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
@@ -301,7 +301,7 @@
       <!-- 40 PensionableEarningsAmount <- Payroll Results (Completed) -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:pensionable_earnings_amount/@wd:Descriptor | wd:pensionable_earnings_amount[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>
+          <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:if test="string(number($t1)) != 'NaN' and string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-'))"><xsl:value-of select="format-number(floor(number($t1) * 100 + 0.5) div 100, '0.00')"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
@@ -326,7 +326,7 @@
       <!-- 44 TotalGrossQualifyingEarningsAmount <- Payroll Results (Completed) -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:total_gross_qualifying_earnings_amount/@wd:Descriptor | wd:total_gross_qualifying_earnings_amount[not(@wd:Descriptor)])[1])"/>
-          <xsl:variable name="v1"><xsl:if test="string(number($v0)) != 'NaN'"><xsl:value-of select="format-number(number($v0), '0.00')"/></xsl:if></xsl:variable>
+          <xsl:variable name="v1"><xsl:variable name="t1" select="concat(substring(normalize-space($v0), 2, string-length(normalize-space($v0)) * number(starts-with(normalize-space($v0), '+'))), substring(normalize-space($v0), 1, string-length(normalize-space($v0)) * number(not(starts-with(normalize-space($v0), '+')))))"/><xsl:if test="string(number($t1)) != 'NaN' and string-length(translate($t1, '0123456789', '')) &lt; string-length($t1) and contains('|.|-|-.||', concat('|', translate($t1, '0123456789', ''), '|')) and (starts-with($t1, '-') or not(contains($t1, '-'))) and not(starts-with(normalize-space($v0), '+-'))"><xsl:value-of select="format-number(floor(number($t1) * 100 + 0.5) div 100, '0.00')"/></xsl:if></xsl:variable>
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
