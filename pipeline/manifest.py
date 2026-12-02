@@ -13,7 +13,7 @@ from kb import snapshot  # noqa: E402
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
-CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/blueprint.py',
+CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/blueprint.py',
         'pipeline/health_checks.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
         'requirements.lock']
 
@@ -76,6 +76,7 @@ for t in sorted(f[:-8] for f in os.listdir(data) if f.endswith('.parquet')):
     outputs[f'{t}.parquet'] = dict(rows=pq.ParquetFile(pqf).metadata.num_rows, sha256=sha(pqf))
     outputs[f'{t}.arrow'] = dict(rows=arrow_rows(arf), sha256=sha(arf))
 outputs['blueprint.json'] = dict(sha256=sha(f'{data}/blueprint.json'))
+outputs['process_model.json'] = dict(sha256=sha(f'{data}/process_model.json'))
 
 manifest = dict(
     manifest_version=1,
