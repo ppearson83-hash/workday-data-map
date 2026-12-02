@@ -74,7 +74,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read | P1 | proposed | yes |
+| 3 | AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read | P1 | in_progress | yes |
 | 4 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002, FIN-006 |
 | 5 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
 | 6 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-005 |
@@ -129,10 +129,10 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 |---|---|---|---|---|
 | 1 | FIN-018 Close the control holes in the published Finance schema with a test suite that runs against the file | P0 | in_progress | yes |
 | 2 | FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | P0 | in_progress | yes |
-| 3 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | in_progress | yes |
-| 4 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
-| 5 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | proposed | yes |
-| 6 | FIN-001 Score the Finance knowledge base against a written question set | P1 | proposed | yes |
+| 3 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | in_progress | yes |
+| 4 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | in_progress | yes |
+| 5 | FIN-001 Score the Finance knowledge base against a written question set | P1 | in_progress | yes |
+| 6 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
 | 7 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | proposed | waits on FIN-018, FIN-019 |
 | 8 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008, FIN-018, FIN-019 |
 | 9 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-018, FIN-023 |
@@ -258,7 +258,7 @@ Owns: `activity/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | proposed | yes |
+| 1 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | in_progress | yes |
 | 2 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | proposed | yes |
 | 3 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
 | 4 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |

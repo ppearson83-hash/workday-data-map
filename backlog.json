@@ -1511,7 +1511,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/data_model/tables.csv (684 rows; columns column_count, is_stub, confidence, source; no verdict column; no journal, journal_line or payroll_result row); finance-kb/apis/op_table_map.csv (186 KB tables have at least one operation); finance-kb/README.md key finding 1 and Known gaps (op to table mapping hits a catalog table for about 31% of operations)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -3845,7 +3845,7 @@
     "ACT-001"
    ],
    "evidence": "activity/README.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "agents-activity",
    "recommended": false
   },
@@ -4691,7 +4691,7 @@
     "SEC-025"
    ],
    "evidence": "mcp/live.js audited() (one console.log JSON line per write); mcp/LIVE.md ('a session hash that groups calls within one sign-in hour but does not name a person', 'Nothing is stored server-side'); backlog/decisions/SEC-001-agent-identity.md open point 1 (via_agent); blueprint/core/migrations/0005_events_and_processes.sql (event_log)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5811,7 +5811,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/README.md (Finance spine, Key findings, Known gaps); finance-kb/index.json join_keys; kb/reports/finance.md (0 errors); kb/kb-contract.md v1.0. No file in finance-kb/ or the repo contains a question set (searched for 'question' and 'competency').",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
