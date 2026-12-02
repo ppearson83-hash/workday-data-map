@@ -1,0 +1,110 @@
+{
+ "note": "USE-001 research run 2: monthly Workday Usage Metrics for 12 months, WQL/RaaS usage per day, 18 months of integration events, agent invocations. GET only.",
+ "items": [
+  {
+   "name": "usage_metrics_202512",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2025-12-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202601",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-01-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202602",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-02-28\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202603",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-03-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202604",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-04-30\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202605",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-05-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202606",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-06-30\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202607",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-07-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202608",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-08-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202609",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-09-30\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202610",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-10-31\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_metrics_202611",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-11-30\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_wql_raas_daily",
+   "source": "WQLRaaSUsage_Daily",
+   "fields": "*",
+   "filter": "startDate = \"2026-06-01\", endDate = \"2026-12-01\""
+  },
+  {
+   "name": "usage_integration_events_12m",
+   "query": "SELECT workdayID, integrationSystem, actualStartDateAndTime, ranAsSystemUser, itemsProcessed, rowCount, eventType, integrationEventStatus, processType, submittedByWorkerOrAccount FROM allIntegrationEvents WHERE actualStartDateAndTime >= \"2025-06-01T00:00:00Z\"",
+   "page": 5000
+  },
+  {
+   "name": "usage_agent_sessions_by_day",
+   "source": "countOfAgentSessionsByDay",
+   "fields": "*"
+  },
+  {
+   "name": "usage_agent_users_by_skill",
+   "source": "allAgentSkillInvocationsByUniqueUser",
+   "fields": "*"
+  }
+ ]
+}
