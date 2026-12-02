@@ -181,7 +181,7 @@ def _query_sources(node):
         out.append(f"report:{a.get('report', '')}")
     elif tool == 'tenant_rest_get':   # the tool's arguments are service, version and resource (the gate's rest: name)
         if a.get('service'):
-            out.append(f"rest:{a.get('service')}/{a.get('version', '')}/{str(a.get('resource', '')).lstrip('/')}")
+            out.append(f"rest:{a.get('service')}/{a.get('version', '')}/{str(a.get('resource', '')).strip('/')}")
         else:
             out.append(f"rest:{str(a.get('path', '')).lstrip('/')}")
     return out

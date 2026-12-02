@@ -26,6 +26,11 @@ def _tenantbuild(req):
 
 def _capture(req):
     _items(req, required=True)
+    for it in req['items']:
+        # bulk.py builds customreport2/<tenant>/<owner>/<report> from this, so it must stay one owner and one report.
+        if 'report' in it and not re.fullmatch(r'[A-Za-z0-9_.-]{1,80}/[A-Za-z0-9_-]{1,120}', str(it['report'])) \
+                or '..' in str(it.get('report', '')):
+            raise ValueError('a report must be <owner>/<report name> (letters, digits, _ . -)')
 
 
 def _migrate(req):

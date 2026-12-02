@@ -55,15 +55,24 @@ PAIRS = [('tenant-build-request.yml', 'tenant-build.yml', 'tenant-build-request'
          ('migrate.yml', 'migrate-run.yml', 'migrate', 'migrate')]
 
 
+WORKFLOWS = sorted(list(WF.glob('*.yml')) + list(WF.glob('*.yaml')))
+
+
 def jobs(t):
     """{job name: job text} for a workflow file."""
     body = t.split('\njobs:\n', 1)[1]
-    parts = re.split(r'^  ([A-Za-z0-9_-]+):\s*$', body, flags=re.M)
+    parts = re.split(r'^  ([A-Za-z0-9_-]+):[ \t]*(?:#.*)?$', body, flags=re.M)
     return dict(zip(parts[1::2], parts[2::2]))
 
 
 def triggers(t):
-    return t.split('\non:', 1)[1].split('\npermissions:', 1)[0]
+    """The text of the on: block, the short forms (on: push, on: [push]) included."""
+    m = re.search(r'^(?:on|"on"|\'on\'):(.*(?:\n(?:[ \t].*|\s*))*)', t, re.M)
+    return m.group(1) if m else ''
+
+
+def on_branch_code(t):
+    return bool(re.search(r'\b(push|pull_request|pull_request_target)\b', triggers(t)))
 
 
 @pytest.mark.parametrize('stage1,stage2,name,kind', PAIRS)
@@ -74,14 +83,15 @@ def test_each_branch_stage_holds_no_secret_and_each_credential_stage_runs_main(s
     assert 'path: handoff/' in t1 and 'cp "$file" handoff/request.json' in t1
     on = triggers(t2)
     assert 'workflow_run:' in on and f'workflows: [{name}]' in on
-    assert not re.search(r'^\s*(push|pull_request|pull_request_target|workflow_dispatch|schedule|workflow_call):', on, re.M)
-    assert len(re.findall(r'^\s+ref: main\b', t2, re.M)) == 1 and len(re.findall(r'actions/checkout@', t2)) == 1
-    steps = t2.split('steps:', 1)[1]
+    assert not re.search(r'\b(push|pull_request|pull_request_target|workflow_dispatch|schedule|workflow_call)\b', on)
+    assert len(re.findall(r'^\s+ref: main\b', t2, re.M)) == len(re.findall(r'actions/checkout@', t2)) == 1
+    steps = ''.join(jt.split('steps:', 1)[1] for jt in jobs(t2).values())
     for bad in ('head_sha', 'github.event.workflow_run.head', 'pull_requests[', 'toJSON(github', 'git fetch',
                 'git checkout', 'git switch', 'git pull'):
         assert bad not in steps, f'{stage2} steps must not use {bad}: they would reach the branch'
     for job, jt in jobs(t2).items():
-        assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), f'{stage2} {job}: environment tenant-write'
+        if 'secrets.' in jt:
+            assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), f'{stage2} {job}: environment tenant-write'
         cond = jt.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
         for need in ("workflow_run.conclusion == 'success'", "workflow_run.event == 'push'",
                      "workflow_run.head_branch != 'main'", 'head_repository.full_name == github.repository',
@@ -92,21 +102,26 @@ def test_each_branch_stage_holds_no_secret_and_each_credential_stage_runs_main(s
 
 def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_environment():
     holders = set()
-    for f in WF.glob('*.yml'):
+    for f in WORKFLOWS:
         t = f.read_text()
+        assert not re.search(r'secrets\[|toJSON\(\s*secrets|secrets:\s*inherit', t), f'{f.name}: name each secret'
+        assert not re.search(r'\$\{\{[^}]*secrets\.', t.split('\njobs:\n', 1)[0]), f'{f.name}: no secret at workflow level'
         for job, jt in jobs(t).items():
             if any(f'secrets.{s}' in jt for s in CRED_SECRETS):
                 holders.add(f.name)
                 assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), \
                     f'{f.name} {job} holds tenant credentials outside the tenant-write environment'
-                assert not re.search(r'^\s*(push|pull_request|pull_request_target):', triggers(t), re.M), \
+                assert not on_branch_code(t), \
                     f'{f.name} holds tenant credentials on a push or pull request (branch code)'
+    assert on_branch_code('name: x\non: [push]\njobs:\n') and on_branch_code('on: push\njobs:\n')
     assert holders == {'tenant-build.yml', 'capture.yml', 'migrate-run.yml', 'migrate-sync.yml', 'tenant-daily.yml'}
 
 
 @pytest.mark.parametrize('kind,good,bad', [
     ('capture', {'items': [{'name': 'bp_2021', 'source': 'x', 'fields': '*'}]},
-     [({'items': []}, 'list of items'), ({'items': [{'name': '../x'}]}, 'plain name'), ([1], 'JSON object')]),
+     [({'items': []}, 'list of items'), ({'items': [{'name': '../x'}]}, 'plain name'), ([1], 'JSON object'),
+      ({'items': [{'name': 'r', 'report': 'owner/../../x'}]}, 'report'),
+      ({'items': [{'name': 'r', 'report': 'owner/a/b'}]}, 'report')]),
     ('migrate', {'command': 'masters', 'args': {'entities': 'vendor', 'apply': True}},
      [({'command': 'rm -rf'}, 'command'), ({'args': {}}, 'command'), ({'command': 'check', 'args': [1]}, 'args')]),
 ])

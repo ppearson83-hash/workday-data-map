@@ -35,7 +35,11 @@ Main's runner then applies every rule. `security/tests/test_write_workflows.py` 
 - another workflow starts holding them.
 
 A capture or migrate result now belongs to the stage 2 run: `capture/fetch_artifact.sh` and
-`migrate/tools/fetch_run.sh` take the `capture` or `migrate-run` run id.
+`migrate/tools/fetch_run.sh` take the `capture` or `migrate-run` run id. Those runs are listed under main (a
+`workflow_run` runs on the default branch); find yours with
+`gh api "repos/OWNER/REPO/actions/workflows/migrate-run.yml/runs?per_page=5" --jq '.workflow_runs[]|[.id,.created_at,.conclusion]'`.
+Only the newest pending run of a queue is kept: migrate requests share one queue across branches (no two loads
+write at once), so push one request and the next once it has started.
 
 ## What it holds only with
 
@@ -50,7 +54,7 @@ pusher.
 Until this step is done, the credentials are repository secrets, and any branch workflow could read them directly.
 In **Settings, Environments, tenant-write** (GitHub creates it on the first stage 2 run, or create it by hand):
 
-1. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
+1. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main` (ref type Branch).
 2. Add the secrets `MIGRATE_SETTINGS`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN` and
    `BC_CLIENT_SECRET` there.
 3. Delete the four repository-level copies (Settings, Secrets and variables, Actions). All five workflows above

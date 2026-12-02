@@ -13,15 +13,39 @@ permissions:
   contents: read
   actions: read      # to download the request handed over by stage 1
 jobs:
-  run-request:
+  # Most migrate runs (any push of migrate code) hand nothing over. This job, with no secrets and no environment,
+  # looks for a handover first, so the credential job (and its deployment and queue slot) starts only for a request.
+  find:
     if: >-
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/migrate.yml'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.dl.outcome }}
+    steps:
+      - id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: migrate-request
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+  run-request:
+    needs: find
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/migrate.yml' &&
+      needs.find.outputs.found == 'success'
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     environment: tenant-write
     # One run at a time across all branches (shared with migrate-sync), so two loads can never write the same batch.
+    # GitHub keeps only the newest pending run of a group: push one request, and the next once it has started.
     concurrency:
       group: migrate-run
       cancel-in-progress: false
