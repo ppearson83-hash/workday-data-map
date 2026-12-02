@@ -527,5 +527,7 @@
         "Assign security roles and hold HR data"
       ]
     ]
-  }
+  },
+ "_role_codes_comment": "OPM-004: the event shaper's fixed role codes (waiting_on) and the team each means, used only when a role name matches no group above or alias.",
+ "role_codes": {"manager": "people_managers", "hr_partner": "hrbp", "finance_partner": "fpa", "employee": "employee_self"}
 }

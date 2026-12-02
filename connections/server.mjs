@@ -29,7 +29,10 @@ export const BIND_COOKIE = 'wdmap_cbind';
 const BODY_MAX = 16_000;
 const COOKIE_ATTRS = 'HttpOnly; Secure; SameSite=Lax';
 const CLEAR_BIND = `${BIND_COOKIE}=; Path=/oauth/workday; Max-Age=0; ${COOKIE_ATTRS}`;
-export const SECURITY_HEADERS = Object.freeze({ 'Cache-Control': 'no-store', Pragma: 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' });
+// Referrer-Policy is same-origin, NOT no-referrer: with no-referrer, browsers send `Origin: null` on the page's own form
+// POSTs (Fetch spec, serializing a request origin), and the Origin check below would refuse every change. same-origin
+// still sends nothing to any other site (Workday, GitHub).
+export const SECURITY_HEADERS = Object.freeze({ 'Cache-Control': 'no-store', Pragma: 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' });
 const CLIENT_ID = /^[A-Za-z0-9_.~-]{1,200}$/;
 const USERNAME = /^[A-Za-z0-9_.@+-]{1,128}$/;
 const LABEL = /^[\p{L}\p{N} _.,()&/-]{1,80}$/u;

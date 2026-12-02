@@ -128,3 +128,24 @@ The design is in `multi_company.md`: one company per journal, intercompany as li
 - **Vacancy report**: `fin_approval_vacancies(on_date)` lists dimension values with a routed role and no active holder (vacant, inactive or ambiguous), with where their approvals go instead. Each company's values show only to people with a finance role in that company.
 - **Agents** cannot submit or decide (SEC-002). Submitting needs `finance_accountant` or `finance_controller` for the document's company.
 - **Expense reports**: R-EXP-001 (rule-completed expense reports) has no path here yet. Expense reports are approved by people like the other types.
+
+## Gaps closed by design (FIN-029, FIN-030, FIN-031)
+
+The Finance knowledge base had three gaps that more Workday research cannot close. Each is now a design decision in the
+blueprint. The KB question scores cite the blueprint object (`blueprint:` and `default_approver:` items in
+`kb_quality/build.py`) and the answer source is `inference`, never Workday.
+
+- **Cash position (FIN-029, KG-07).** Workday's catalog has no bank balance table, so nothing is migrated.
+  `fin_bank_balance(as_of)` and `v_bank_account_balance` derive it per bank account:
+  - The statement balance is the sum of statement lines up to the date. Load the opening balance as the first line.
+  - The book balance is the sum of posted lines on the bank's ledger account in its currency.
+  - A difference or an unmatched line is what reconciliation works through.
+- **Consolidation eliminations (FIN-030, KG-06).** `elimination_rule` and `intercompany_transaction` are catalog stubs.
+  The blueprint needs neither: `fin_consolidated_balance` (FIN-028) eliminates intercompany lines whose partner sits
+  inside the consolidated subtree, so no elimination setup is migrated.
+- **Approvers Workday does not document (FIN-031, KG-05).** For the processes the KB lists with no documented approver
+  (211 of 268), `approval_defaults.csv` gives a default approving role, matched on the process id. For example,
+  stopping or voiding a payment goes to `finance_controller`. Each row says it is a blueprint default, not Workday's.
+  An area replaces a default by writing its own policy in `approval_policy`. The inbox already refuses a self-approval
+  (HR-003). A tenant read of the business process policy would say what a customer actually uses, and it stays private
+  (SEC-003).
