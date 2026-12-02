@@ -266,12 +266,13 @@ def test_signed_in_person_reads_no_rows(db, signed_in, table):
 
 def test_signed_in_person_cannot_write_person_data(db, signed_in):
     role, me = signed_in
+    # HR-024: personal details change only through the commands, so direct writes are refused outright.
     err = db.error(f"set role {role}; insert into person_statutory (person_id, legal_sex) values (gen_random_uuid(), 'x')")
-    assert 'row-level security' in err
+    assert 'permission denied' in err
     err = db.error(f"""set role {role}; insert into person_special_category (person_id, category, value, purpose)
       values (gen_random_uuid(), 'ethnicity', '"x"', 'equality_monitoring')""")
-    assert 'row-level security' in err
-    assert db.val(f"set role {role}; update person set preferred_name = 'x' returning id") == ''
+    assert 'permission denied' in err
+    assert 'permission denied' in db.error(f"set role {role}; update person set preferred_name = 'x' returning id")
 
 
 def test_reference_tables_stay_readable(db, signed_in):

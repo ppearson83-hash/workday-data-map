@@ -18,6 +18,9 @@ while IFS=, read -r name expected || [ -n "$name" ]; do
   case "$name" in
     supervisory_levels)
       sql="select max(c.depth) + 1 from org_closure c join org_unit a on a.id = c.ancestor_id and a.org_type = 'supervisory' and a.parent_id is null" ;;
+    event_log)
+      # Changes to personal details write their own events (HR-024, migration 0022); count the seed's own.
+      sql="select count(*) from event_log where event_type <> 'person.detail.changed'" ;;
     *) sql="select count(*) from $name" ;;
   esac
   got="$("${PSQL[@]}" -A -t -c "$sql")"
