@@ -4476,7 +4476,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-029. Evidence:
 
 ### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
 
-P2 · value 3 · effort M · explore · status proposed
+P2 · value 3 · effort M · explore · status in_progress
 
 **Problem.** These concepts are not in the core catalog, so payroll and benefits specs cannot be resolved fully.
 
