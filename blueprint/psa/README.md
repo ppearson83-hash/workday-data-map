@@ -11,8 +11,8 @@ The PSA module's schema on the shared core (blueprint/core). Owned by the PSA ap
 | `seed.sh`, `seed/` | Rerunnable demo consulting practice: 60 consultants, 5 customers, 20 projects, 8 weeks of time, 54 open timesheet approvals in the core inbox. `seed/expected_counts.csv` holds the counts |
 | `queries/consultant_rates.sql` | Consultant to assignment to project to contract line to rate card line: bill rate, cost rate and margin |
 | `ownership.csv`, `ownership.md`, `fk_targets.csv` | Which PSA tables PSA owns, which moved to the core, and where every foreign key points (PSA-017) |
+| `security/sensitivity/register.csv` (psa rows) | The SEC-004 class of every PSA column; PSA keeps its rows current when its columns change |
 | `crosswalk.csv` | Each PSA table and the Workday table(s) it replaces; every id is in kb/snapshot/psa/data_model/tables.csv (`gap` rows have none) |
-| `sensitivity.csv` | One of the eight SEC-004 classes for every PSA column, with the reason, for the SEC-004 register to absorb |
 | `check_ownership.py`, `load_check.md` | The check behind all of the above, and its committed output |
 
 ```

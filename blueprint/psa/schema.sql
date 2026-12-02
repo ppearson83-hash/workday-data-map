@@ -14,7 +14,7 @@
 --     rates numeric(18,4); `attributes jsonb` instead of Workday's worktag/custom columns.
 --   * Embeddings live in ONE side table (ai_embedding); columns worth embedding are marked  -- EMBED: ...
 --   * Every table comment names the Workday table_id(s) it replaces (crosswalk.csv); each column's sensitivity
---     class is in sensitivity.csv; table ownership is in ownership.csv.
+--     class is in security/sensitivity/register.csv (SEC-004); table ownership is in ownership.csv.
 -- =====================================================================
 
 -- ===== migrations/0001_core_slice.sql =====

@@ -16,14 +16,14 @@ Static checks
   - schema.sql is what build_schema.py makes from migrations/;
   - crosswalk.csv has a row for every PSA table, and every Workday table id in it is in the PSA knowledge base
     (kb/snapshot/psa/data_model/tables.csv);
-  - sensitivity.csv uses only the eight SEC-004 classes.
+  - the PSA rows of security/sensitivity/register.csv (SEC-004) use only the eight classes.
 With --load
   - every statement loads (ON_ERROR_STOP), so no PSA statement fails with "already exists";
   - every PSA table created by schema.sql is in the psa schema; none is left in public; shared-core rows resolve
     to a core table outside psa;
   - fk_targets.csv has exactly one row per foreign key on a psa table, with the same current target, and names
     the target each key will point to;
-  - every psa table has a COMMENT and every psa column exactly one sensitivity.csv row;
+  - every psa table has a COMMENT and every psa column exactly one row in security/sensitivity/register.csv;
   - migrations apply once (a second run applies 0), the seed is rerunnable with the counts in
     seed/expected_counts.csv, company, org_unit, event_log, worker, customer and approval_task each have one
     definition at most, and the rate query returns a bill rate and a cost rate for consultant PSA-0001.
@@ -41,6 +41,13 @@ STATUSES = {'psa-owned', 'shared-core', 'dropped'}
 AREAS = {'psa', 'core', 'hr', 'finance'}
 CLASSES = {'public', 'internal', 'contact', 'employment', 'compensation', 'bank', 'special_category', 'gov_id'}
 KB_TABLES = os.path.join(ROOT, 'kb', 'snapshot', 'psa', 'data_model', 'tables.csv')
+REGISTER = os.path.join(ROOT, 'security', 'sensitivity', 'register.csv')
+
+
+def psa_register():
+    """PSA rows of the SEC-004 sensitivity register (owned by the Security module; PSA keeps its rows current)."""
+    with open(REGISTER, newline='') as f:
+        return [r for r in csv.DictReader(f) if r['area'] == 'psa']
 
 
 def read_csv(name):
@@ -96,8 +103,8 @@ def static_check(schema_sql):
             errs.append(f'crosswalk.csv: Workday table {r["workday_table_id"]} ({r["psa_table"]}) is not in the PSA knowledge base')
         if not r['workday_table_id'] and r['relation'] != 'gap':
             errs.append(f'crosswalk.csv: {r["psa_table"]} has no Workday table, so its relation must be gap')
-    errs += [f'sensitivity.csv: {r["table"]}.{r["column"]} has class {r["sensitivity_class"]!r}, not one of the eight SEC-004 classes'
-             for r in read_csv('sensitivity.csv') if r['sensitivity_class'] not in CLASSES]
+    errs += [f'register.csv: psa.{r["table"]}.{r["column"]} has class {r["sensitivity_class"]!r}, not one of the eight SEC-004 classes'
+             for r in psa_register() if r['sensitivity_class'] not in CLASSES]
     return rows, errs
 
 
@@ -184,10 +191,10 @@ def load_check(rows, schema_dir, out_md):
         cols = {tuple(l.split('|')) for l in sql("select c.relname, a.attname from pg_attribute a join pg_class c on c.oid = a.attrelid "
                                                  "where c.relnamespace = 'psa'::regnamespace and c.relkind = 'r' "
                                                  "and a.attnum > 0 and not a.attisdropped") if l}
-        sens = [(r['table'], r['column']) for r in read_csv('sensitivity.csv')]
-        errs += [f'sensitivity.csv has no class for psa.{t}.{c}' for t, c in sorted(cols - set(sens))]
-        errs += [f'sensitivity.csv lists psa.{t}.{c}, which does not exist' for t, c in sorted(set(sens) - cols)]
-        errs += [f'sensitivity.csv lists psa.{t}.{c} more than once' for t, c in sorted({x for x in sens if sens.count(x) > 1})]
+        sens = [(r['table'], r['column']) for r in psa_register()]
+        errs += [f'security/sensitivity/register.csv has no class for psa.{t}.{c}' for t, c in sorted(cols - set(sens))]
+        errs += [f'security/sensitivity/register.csv lists psa.{t}.{c}, which does not exist' for t, c in sorted(set(sens) - cols)]
+        errs += [f'security/sensitivity/register.csv lists psa.{t}.{c} more than once' for t, c in sorted({x for x in sens if sens.count(x) > 1})]
 
         no_rls = [l for l in sql("select c.relname from pg_class c where c.relnamespace = 'psa'::regnamespace "
                                  "and c.relkind = 'r' and not c.relrowsecurity") if l]
@@ -214,7 +221,7 @@ def load_check(rows, schema_dir, out_md):
                 'One empty Postgres: the shared core, then `blueprint/hr`, `blueprint/finance` and `blueprint/psa` '
                 '`schema.sql` in that order, with `ON_ERROR_STOP` so any "already exists" error stops the run. '
                 'Then `information_schema` and `pg_constraint` are compared with `ownership.csv`, `fk_targets.csv` and '
-                '`sensitivity.csv`.\n\n'
+                'the PSA rows of `security/sensitivity/register.csv`.\n\n'
                 '```\n' + '\n'.join(log) + '\n```\n\n'
                 '## 2. Migrations and the demo practice\n\n'
                 'A second empty Postgres: core migrations and the core demo organisation, then the PSA migrations and the '
