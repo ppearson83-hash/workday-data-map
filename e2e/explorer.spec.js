@@ -171,8 +171,18 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
   // a process becomes a transit line
   await page.evaluate(() => { location.hash = 'map/hire'; });
   await expect(page.locator('#mpanel')).toContainText('Transit line');
+  // search also reaches columns, security groups and domains
+  for (const [text, kind] of [['legal_name', 'Column'], ['administrator', 'Security group'], ['worker data', 'Domain']]) {
+    await page.locator('#mq').fill(text);
+    await expect(page.locator('#mres .mr .mk', { hasText: kind }).first()).toBeVisible();
+  }
+  await page.locator('#mq').fill('');
   // switch to the universe view
   await page.locator('#mlayout button[data-l="galaxy"]').click();
   await expect.poll(async () => (await state()).layout).toBe('galaxy');
   await expect(page.locator('#mcrumbs')).toContainText('Universe');
+  // back on the street plan, the transit line sits on its stops (no stale universe positions)
+  await page.locator('#mlayout button[data-l="city"]').click();
+  const ok = await page.evaluate(async () => (await import('./map.js')).routeOnStops());
+  expect(ok).toBe(true);
 });

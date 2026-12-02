@@ -48,6 +48,8 @@ const S = {
 
 export const mapState = () => ({ tables: S.tables.length, layout: S.layout, sel: S.sel?.name || null, focus: S.focus?.label || null, columns: !!S.columns, k: S.cam.k });
 
+export const routeOnStops = () => (S.focus?.route || []).every((t) => { const c = center(t); return c.x >= t.r.x && c.x <= t.r.x + t.r.w && c.y >= t.r.y && c.y <= t.r.y + t.r.h; });
+
 export function openMap(q, arg) {
   if (!S.ready) S.ready = init(q);
   S.ready.then(() => { resize(); if (arg) goTo(arg); });
@@ -56,7 +58,7 @@ export function openMap(q, arg) {
 async function init(q) {
   S.q = q;
   readTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTheme(); S.dirty = true; });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTheme(); legend(); S.dirty = true; });
   buildDom();
   const [tables, edges, apiCount, procCount, procs, ptab, groups] = await Promise.all([
     q(`select table_name, business_object, area, subarea, n_columns::int n_columns, n_domains::int n_domains, inbound::int inbound, outbound::int outbound from tbl`),
@@ -155,16 +157,16 @@ function cityLayout(weight) {
   const ds = S.districts.map((d) => ({ d, w: d.w }));
   squarify(ds, 0, 0, W, H);
   for (const { d, r } of ds) {
-    d.r = inset(r, 18); d.shape = 'rect';
+    d.r = inset(r, 18); d.shape = 'rect'; d.c = undefined;
     const inner = { x: d.r.x + 10, y: d.r.y + 40, w: d.r.w - 20, h: d.r.h - 50 };
     const ss = d.subs.map((s) => ({ s, w: s.w }));
     squarify(ss, inner.x, inner.y, inner.w, inner.h);
     for (const { s, r: sr } of ss) {
-      s.r = inset(sr, 5); s.shape = 'rect';
+      s.r = inset(sr, 5); s.shape = 'rect'; s.c = undefined;
       const si = { x: s.r.x + 3, y: s.r.y + 17, w: s.r.w - 6, h: s.r.h - 20 };
       const ts = s.tables.map((t) => ({ t, w: weight(t) }));
       squarify(ts, si.x, si.y, Math.max(1, si.w), Math.max(1, si.h));
-      for (const { t, r: tr } of ts) { t.r = inset(tr, Math.min(1.2, tr.w * 0.08, tr.h * 0.08)); t.shape = 'rect'; }
+      for (const { t, r: tr } of ts) { t.r = inset(tr, Math.min(1.2, tr.w * 0.08, tr.h * 0.08)); t.shape = 'rect'; t.c = undefined; t.rad = undefined; }
     }
   }
 }
@@ -276,11 +278,11 @@ function insight() {
       const none = core.filter((t) => !t.procs);
       return [`${none.length} of ${core.length} tables outside Student (${pct(none.length, core.length)}) are not touched by any of the ${S.procs.length} mapped business processes.`,
         'Data that no process owns has no approval chain, so nobody is accountable for its changes in the blueprint.',
-        'Check the biggest red blocks first: either map the process that maintains them or mark them as setup data.'];
+        'Check the biggest grey blocks first: either map the process that maintains them or mark them as setup data.'];
     }
     case 'sec': {
       const none = core.filter((t) => !t.n_domains);
-      return [`${none.length} tables outside Student (${pct(none.length, core.length)}) are not secured by any domain in the catalog.`,
+      return [`${none.length} of ${core.length} tables outside Student (${pct(none.length, core.length)}) ${none.length === 1 ? 'is' : 'are'} not secured by any domain in the catalog.`,
         'Without a domain there is no rule for who may read the table, so a rebuild would expose it to everyone or no one.',
         'Look up which domain secures each one in the tenant before copying its data anywhere.'];
     }
@@ -728,7 +730,7 @@ function neighbourhood(t) {
 function roads(ctx) {
   if (!S.roads) return;
   const t = S.sel || (S.cam.k > 1.2 ? S.hover : null);
-  if (!t || t._grid) return; // inside a building, only the hovered room's link is drawn
+  if (!t || (t._grid && t.r.w * S.cam.k > 170)) return; // inside a building, only the hovered room's link is drawn
   const c = center(t);
   ctx.lineCap = 'round';
   for (const [list, dir] of [[S.out.get(t.name) || [], 1], [S.inn.get(t.name) || [], -1]]) {
