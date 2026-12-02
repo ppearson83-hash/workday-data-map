@@ -2761,7 +2761,7 @@
     "AI-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.7 (time_off_plan, time_off_request, time_off_ledger; balance = sum(ledger)); hr-kb/docs/business-processes.md Request Time Off and Correct Time Off; roadmap phase 1",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -6318,7 +6318,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },

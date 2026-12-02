@@ -94,23 +94,22 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | in_progress | yes |
+| 1 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | picked | waits on AI-004 |
 | 2 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | yes |
 | 3 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
-| 4 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on AI-004 |
-| 5 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007, INT-019 |
-| 6 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
-| 7 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | proposed | waits on HR-005 |
-| 8 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | waits on HR-017 |
-| 9 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-004, HR-005, HR-012, SEC-014, MAP-016 |
-| 10 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
-| 11 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-004, HR-005, HR-012, INT-017, SEC-010, SEC-008 |
-| 12 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-017, SEC-010, FIN-014 |
-| 13 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-007, SEC-010, SEC-008 |
-| 14 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on SEC-010 |
-| 15 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, HR-017, SEC-011 |
-| 16 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-004, HR-007, HR-019 |
-| 17 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
+| 4 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007, INT-019 |
+| 5 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
+| 6 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | proposed | waits on HR-005 |
+| 7 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | waits on HR-017 |
+| 8 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-005, HR-012, SEC-014, MAP-016 |
+| 9 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
+| 10 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-005, HR-012, INT-017, SEC-010, SEC-008 |
+| 11 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on HR-017, SEC-010, FIN-014 |
+| 12 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-017, HR-012, HR-011, HR-007, SEC-010, SEC-008 |
+| 13 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on SEC-010 |
+| 14 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, HR-017, SEC-011 |
+| 15 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-007, HR-019 |
+| 16 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
 
 ## Finance app
 

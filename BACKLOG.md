@@ -2253,7 +2253,7 @@ Personas: chro, manager, ceo. From wishes: CHRO-01, MGR-03, MGR-04, MGR-15. Depe
 
 ### HR-005 Run time off on a ledger: request, approve, balance and projection
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status picked
 
 **Problem.** Employees cannot check how a balance was reached and managers approve leave without seeing who else is off. The roadmap's phase 1 exit test is one real team running leave in the system. HR-021 ships the first slice (one plan, request and approve); this item adds accruals, carryover, projection and team overlap. Needs the AI-004 command registry for the request_time_off and time_off_balance tools. PSA-011 (booking and forecast collision check for time off) consumes this item.
 
@@ -2342,7 +2342,7 @@ Personas: chro, manager, caio. From wishes: CHRO-28, MGR-27. Depends on: HR-001,
 
 ### HR-004 Make correct and rescind one-step actions with an as-known timeline
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** A mis-heard date or name must cost a minute, not a wrong payslip; in Workday retro-dated fixes are a specialist ticket. Auditors and payroll also ask what the record said at the time. Needs SEC-005 bp_policy correct and rescind rights; employment dates become correctable without rewriting the past through HR-022.
 
