@@ -6,6 +6,8 @@ test('architecture tab draws every module and explains a selected one', async ({
   await page.goto('/#arch');
   await expect(page.locator('#v-arch')).toBeVisible();
   await expect(page.locator('#nav button[data-v="arch"]')).toHaveClass(/\bon\b/);
+  // The tab fetches modules.json and draws after it loads: wait for the diagram before counting (count() does not wait).
+  await expect(page.locator('#v-arch .ar-node').nth(20)).toBeAttached();
   const n = await page.locator('#v-arch .ar-node').count();
   expect(n).toBeGreaterThan(20);
   await expect(page.locator('#ar-edges path[marker-end]').first()).toBeAttached();

@@ -6,7 +6,7 @@ import pytest
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from tb import client as C, runner, template as T            # noqa: E402
+from tb import client as C, runner, schemas, template as T   # noqa: E402
 from tb.objects import location                               # noqa: E402
 from tb.xsd import Validator                                  # noqa: E402
 
@@ -133,7 +133,7 @@ def test_client_refuses_writes_off_the_list_and_writes_in_preview():
 
 
 def test_built_request_matches_workday_schema_and_validator_catches_order():
-    v = Validator(open(os.path.join(HERE, "schemas", "Human_Resources.Put_Location.xsd")).read())
+    v = Validator(schemas.load("Human_Resources.Put_Location"))
     vals = {"location_id": "X", "name": "X", "usage": ["BUSINESS SITE"], "type": "Local_Office", "hours": "Standard_Hours_40",
             "time_zone": "US/Central", "locale": "en_US", "currency": "USD", "address_line_1": "a", "address_line_2": "b",
             "city": "c", "region": "TX", "postal_code": "1", "country": "US", "inactive": False}
@@ -263,7 +263,7 @@ def test_report_is_written_when_the_tenant_read_fails(tmp_path):
 
 
 def test_validator_rejects_elements_outside_the_workday_namespace():
-    v = Validator(open(os.path.join(HERE, "schemas", "Human_Resources.Put_Location.xsd")).read())
+    v = Validator(schemas.load("Human_Resources.Put_Location"))
     el = ET.fromstring('<wd:Put_Location_Request xmlns:wd="urn:com.workday/bsvc" xmlns:z="urn:x"><wd:Location_Data>'
                        '<wd:Location_Name>X</wd:Location_Name><z:Inactive>1</z:Inactive></wd:Location_Data></wd:Put_Location_Request>')
     assert v.validate(el)
@@ -318,7 +318,7 @@ def test_job_requests_match_workday_schema():
         (job_family_group, "Put_Job_Family_Group", {"job_family_group_id": "TB_G", "name": "G", "families": ["TB_X", "TB_Y"]}),
         (job_profile, "Submit_Job_Profile", {"job_profile_id": "TB_P", "title": "P", "family": "TB_X",
                                               "management_level": "6_Manager", "job_category": "Direct_Labor", "public_job": True})):
-        xsd = Validator(open(os.path.join(HERE, "schemas", f"Human_Resources.{op}.xsd")).read())
+        xsd = Validator(schemas.load(f"Human_Resources.{op}"))
         for add_only in (True, False):
             body = mod.build(v, add_only)
             assert xsd.validate(ET.fromstring(f'<x xmlns:wd="{location.WD}">{body}</x>')[0]) == [], (op, add_only)

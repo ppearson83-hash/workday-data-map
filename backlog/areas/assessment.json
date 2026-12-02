@@ -853,7 +853,7 @@
     "ASM-023"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-026",
@@ -934,6 +934,30 @@
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
    "status": "proposed"
+  },
+  {
+   "id": "ASM-029",
+   "title": "Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt",
+   "type": "build",
+   "problem": "The FIN-03 assessment check cannot be scored: the ledger period status source has no rows on the demo tenant and no period end field. The read-only capture shows periodCloses and fiscalPeriods (which has fiscalPeriodEndDate) exist, but periodCloses needs a company prompt.",
+   "outcome": "FIN-03 reports days to close per period from periodCloses joined to fiscalPeriods, with the company prompt passed safely through the pull gate.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull template passes the company prompt through the gate without free text.",
+    "FIN-03 gives a figure on the demo tenant or says exactly why it cannot.",
+    "The check's why, who can fix and what to do are filled in.",
+    "No tenant data leaves the private store."
+   ],
+   "depends_on": [
+    "ASM-025"
+   ],
+   "status": "in_progress"
   }
  ]
 }

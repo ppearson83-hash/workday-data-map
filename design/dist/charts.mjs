@@ -422,14 +422,63 @@ export function checkRowNode(doc, opts) {
 // "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
 export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
 export const SECTIONS = [
-  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'security', 'coverage', 'sql'] },
+  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'security', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
-  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint'] },
+  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
 ];
 /** The section an explorer view belongs to, or '' for a view no section claims (it then shows in every section). */
 export const sectionOf = (view) => SECTIONS.find((s) => s.views.includes(view))?.id || '';
+
+// NAV-001: what each page is for, in one line, so the section menus, the "Find a page" box and the All pages index
+// can say it. Keys are explorer views (#<id>) or site paths. `keys` are extra words people search with.
+// `extras` are the things people look for that live inside a page (a map layer, a private sign-in page).
+export const PAGES = {
+  overview: { label: 'Overview', blurb: 'The data map in numbers, with what to look at first.', keys: 'home start summary' },
+  map: { label: 'Data map', blurb: 'Every table as a street plan or a galaxy, with processes as transit lines.', keys: 'street plan galaxy universe city visual' },
+  tables: { label: 'Tables', blurb: 'All 1,250 tables and their columns, relationships and APIs.', keys: 'columns fields schema catalogue' },
+  processes: { label: 'Processes', blurb: 'Business processes by lifecycle stage, with the tables they touch.', keys: 'business process bp lifecycle steps approvals' },
+  flows: { label: 'Process map', blurb: 'One process drawn end to end: steps, approvals and data.', keys: 'flow diagram swimlane' },
+  cards: { label: 'Task cards', blurb: 'One printable card per everyday manager task: steps, who approves and what you are asked for.', keys: 'manager task card print approve move team pay timesheet requisition staff' },
+  security: { label: 'Security', blurb: 'Security domains and groups, and who can see which tables.', keys: 'domains groups access permissions sod' },
+  integrations: { label: 'Integration types', blurb: 'Each kind of Workday integration, how to spot it and what it maps to.', keys: 'eib core connector cloud connect studio interfaces' },
+  coverage: { label: 'Coverage', blurb: 'How much of the catalogue the knowledge bases explain, and the gaps.', keys: 'gaps knowledge base completeness' },
+  sql: { label: 'SQL', blurb: 'Query the map in SQL, or ask in plain English.', keys: 'query duckdb ask question plain english nl2sql' },
+  check: { label: 'Overview', blurb: 'What Check does: read a tenant and say what is healthy and risky.', keys: '' },
+  health: { label: 'Health checks', blurb: 'The catalogue of checks a tenant health run makes.', keys: 'checks assessment audit controls' },
+  build: { label: 'Overview', blurb: 'What Build does: blueprints for a free-to-run replacement.', keys: '' },
+  blueprint: { label: 'Blueprint', blurb: 'The HR, Finance and PSA target schema built from the map.', keys: 'schema target core design replacement' },
+  opmodel: { label: 'Operating model', blurb: 'Which teams and agents run each process, and how much is automated.', keys: 'teams tom target operating model roles raci agents automation' },
+  industry: { label: 'Industry models', blurb: 'Which financial data model fits each industry: eight decisions, signature accounts, worktags and recipe cards.', keys: 'industry fdm financial data model insurance banking saas worktags accounts recipes accelerators' },
+  move: { label: 'Overview', blurb: 'What Move does: leave Workday with your data and processes.', keys: 'migrate migration' },
+  platform: { label: 'Overview', blurb: 'How the pieces fit, how agents connect and how sign-in works.', keys: '' },
+  arch: { label: 'Architecture', blurb: 'Every module, how they connect and which AI models they use.', keys: 'modules diagram ai models system design' },
+};
+export const EXTRAS = [
+  { section: 'map', label: 'Underground', href: '/#map/underground', blurb: 'The map layer under the streets: APIs, connectors and services by access level.', keys: 'apis connectors access levels implementer layer' },
+  { section: 'check', label: 'Run checks on your tenant', href: '/health', blurb: 'Sign in and check a tenant. Results stay private to you.', keys: 'tenant health sign in private', private: true },
+  { section: 'platform', label: 'Tenant connections', href: '/connections', blurb: 'Connect a Workday tenant for the live tools.', keys: 'connect sign in oauth credentials', private: true },
+  { section: 'platform', label: 'Design system', href: '/design/dist/example.html', blurb: 'Colours, type, charts and components every page uses.', keys: 'brand style tokens components' },
+];
+/** Every page and extra, grouped by section, in menu order: [{ section, label, href, blurb, keys, private }]. */
+export function siteIndex({ base = '' } = {}) {
+  const out = [];
+  for (const s of SECTIONS) {
+    for (const v of s.views) out.push({ section: s.id, view: v, href: `${base}/#${v}`, ...PAGES[v], label: PAGES[v]?.label || v });
+    for (const x of EXTRAS) if (x.section === s.id) out.push({ ...x, href: base + x.href });
+  }
+  return out;
+}
+/** The drop-down under one section: its job, then each page with one line on what it is for. Links only, no script. */
+export function sectionMenu(sectionId, { base = '', tag = 'div', id = '' } = {}) {
+  const s = SECTIONS.find((x) => x.id === sectionId);
+  if (!s) return '';
+  const items = siteIndex({ base }).filter((p) => p.section === sectionId).map((p) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''}>`
+    + `<span class="ds-menu__label">${esc(p.label)}${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}</span>`
+    + `<span class="ds-menu__blurb">${esc(p.blurb || '')}</span></a></li>`).join('');
+  return `<${tag} class="ds-menu"${id ? ` id="${esc(id)}"` : ''} data-menu="${esc(s.id)}"><p class="ds-menu__job">${esc(s.job)}</p><ul>${items}</ul></${tag}>`;
+}
 
 /** The brand mark: a 3 by 3 grid of points with one route through it. Colours come from CSS (.ds-mark). */
 export function brandMark({ size = 22 } = {}) {
@@ -448,7 +497,8 @@ export function brandMark({ size = 22 } = {}) {
  */
 export function siteHeader({ section = '', page = '', base = '', toggle = true } = {}) {
   const sec = SECTIONS.find((s) => s.id === section);
-  const links = SECTIONS.map((s) => `<a class="ds-sec ds-sec--${s.id}" href="${esc(base + s.href)}"${s.id === section ? ' aria-current="true"' : ''}>${esc(s.label)}</a>`).join('');
+  // NAV-001: each section shows its pages in a drop-down on hover or keyboard focus (CSS only, so CSP-safe).
+  const links = SECTIONS.map((s) => `<span class="ds-secwrap"><a class="ds-sec ds-sec--${s.id}" href="${esc(base + s.href)}"${s.id === section ? ' aria-current="true"' : ''}>${esc(s.label)}</a>${sectionMenu(s.id, { base })}</span>`).join('');
   const crumb = sec && page ? `<span class="ds-crumb"><a href="${esc(base + sec.href)}">${esc(sec.label)}</a><span aria-hidden="true">/</span>${esc(page)}</span>` : '';
   return `<header class="ds-topbar"><div class="ds-topbar__inner">`
     + `<a class="ds-brand" href="${esc(base + '/#overview')}">${brandMark()}<span>${esc(BRAND.name)}</span></a>${crumb}`
@@ -458,7 +508,7 @@ export function siteHeader({ section = '', page = '', base = '', toggle = true }
 }
 
 /** The footer every page ends with: what this is, and that it is independent of Workday. */
-export function siteFooter() {
-  return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)}</p>`
+export function siteFooter({ base = '' } = {}) {
+  return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)} <a href="${esc(base + '/#sitemap')}">All pages</a></p>`
     + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer's tenant data.</p></footer>`;
 }

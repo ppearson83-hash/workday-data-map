@@ -22,3 +22,11 @@ capture/out/
 
 # TB-008: real customer files for the offline CLI go here, never committed
 /tenantbuild/local/
+# Demo-tenant sample rows are private (SEC-044); copy them from the private store for `npm run local`.
+/kb/samples/
+
+# INT-035: Workday schema slices stay private. A schema fetched at run time for the extra check lives here, never committed.
+engine/knowledge/wsdl/
+
+# INT-019: staging runs from engine example builds (person_id columns, row counts); test/test_report.json records their sha256
+engine/examples/*/out/staging/

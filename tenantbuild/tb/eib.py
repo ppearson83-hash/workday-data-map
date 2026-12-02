@@ -13,7 +13,7 @@ Workday's own EIB spreadsheet is generated in the tenant (Create EIB, then Gener
 the same idea: a header block (rows 1-5) over one data row per record from row 6, with the Spreadsheet Key in column A.
 Row 5 carries each field's element path, so a person can check every column against the tenant's own template before
 loading. request_xml() builds the matching SOAP request for each row, and the tests check it against Workday's schema
-(tenantbuild/schemas/<Service>.<Operation>.xsd), so a wrong path or order fails offline.
+(fetched from Workday's public API directory by tb/schemas.py), so a wrong path or order fails before anyone loads it.
 """
 import datetime, io, os
 from xml.sax.saxutils import escape

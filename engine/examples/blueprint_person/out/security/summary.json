@@ -1,0 +1,180 @@
+{
+  "integration": "INT_BLUEPRINT_CORE_PERSON_Outbound",
+  "spec": "blueprint-core-person",
+  "direction": "outbound",
+  "recipient": "Free-to-run blueprint schema",
+  "issg_name": "ISSG_INT_BLUEPRINT_CORE_PERSON_Outbound",
+  "group": {
+    "type": "unconstrained",
+    "reason": "The whole company leaves Workday, so every worker record is in the migration scope"
+  },
+  "domains": [
+    {
+      "domain": "Public Reporting Items",
+      "permission": "Get",
+      "fields": [
+        "id",
+        "preferred_name",
+        "legal_name__given",
+        "legal_name__family",
+        "preferred_given_name",
+        "preferred_family_name"
+      ],
+      "class": "public",
+      "class_from": "crosswalk",
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 103.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Worker Data: Worker ID",
+      "permission": "Get",
+      "fields": [
+        "public_id"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 1,
+      "columns_per_mapped_field": 1.0
+    },
+    {
+      "domain": "Person Data: Work Email",
+      "permission": "Get",
+      "fields": [
+        "work_email"
+      ],
+      "class": "contact",
+      "class_from": "crosswalk",
+      "exposes_columns": 9,
+      "columns_per_mapped_field": 9.0
+    }
+  ],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "id",
+      "legal_name__family",
+      "legal_name__given",
+      "preferred_family_name",
+      "preferred_given_name",
+      "preferred_name"
+    ],
+    "internal": [
+      "auth_user_id",
+      "created_at",
+      "event_id"
+    ],
+    "employment": [
+      "public_id"
+    ],
+    "contact": [
+      "work_email"
+    ]
+  },
+  "highest_class": "contact",
+  "fields": [
+    {
+      "record": "detail",
+      "field_id": "id",
+      "name": "id",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "public_id",
+      "name": "public_id",
+      "source": "workday",
+      "domain": "Worker Data: Worker ID",
+      "class": "employment"
+    },
+    {
+      "record": "detail",
+      "field_id": "preferred_name",
+      "name": "preferred_name",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "legal_name__given",
+      "name": "legal_name__given",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "legal_name__family",
+      "name": "legal_name__family",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "work_email",
+      "name": "work_email",
+      "source": "workday",
+      "domain": "Person Data: Work Email",
+      "class": "contact"
+    },
+    {
+      "record": "detail",
+      "field_id": "auth_user_id",
+      "name": "auth_user_id",
+      "source": "unmapped",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "detail",
+      "field_id": "created_at",
+      "name": "created_at",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "detail",
+      "field_id": "preferred_given_name",
+      "name": "preferred_given_name",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "preferred_family_name",
+      "name": "preferred_family_name",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "event_id",
+      "name": "event_id",
+      "source": "unmapped",
+      "domain": null,
+      "class": "internal"
+    }
+  ],
+  "transport": {
+    "method": "https_api",
+    "credential_owner": "Migration lead (holds the run's Workday API client)",
+    "key_owner": "Migration lead"
+  },
+  "exceptions": [],
+  "owners": {
+    "integration_owner": "Migration lead",
+    "data_owner": "HR data owner (client)"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [
+    "Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+  ],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

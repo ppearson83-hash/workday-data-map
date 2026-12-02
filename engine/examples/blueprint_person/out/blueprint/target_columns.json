@@ -1,0 +1,167 @@
+{
+  "table": "core.person",
+  "columns": [
+    {
+      "column": "id",
+      "class": "derived",
+      "concept": "worker.workday_id",
+      "workday": "worker.workday_id",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": "Derived key: the worker's WID written as a uuid, so a rerun gives the same id and core.employment.person_id (same WID) points at it. core.external_ref keeps the WID itself."
+    },
+    {
+      "column": "public_id",
+      "class": "sourced",
+      "concept": null,
+      "workday": "worker.employee_id",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": "The person's public number: the Workday Employee ID, so people recognise it."
+    },
+    {
+      "column": "preferred_name",
+      "class": "sourced",
+      "concept": "person.preferred_full_name",
+      "workday": "worker.preferred_full_name",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": "The name the person goes by, as one string."
+    },
+    {
+      "column": "legal_name__given",
+      "class": "sourced",
+      "concept": null,
+      "workday": "worker.legal_name_first_name",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": null
+    },
+    {
+      "column": "legal_name__family",
+      "class": "sourced",
+      "concept": null,
+      "workday": "worker.legal_name_last_name",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": null
+    },
+    {
+      "column": "work_email",
+      "class": "sourced",
+      "concept": "identity.user_name",
+      "workday": "worker.email_primary_work",
+      "value": null,
+      "transform": [
+        "trim",
+        "lower"
+      ],
+      "note": null
+    },
+    {
+      "column": "auth_user_id",
+      "class": "no_workday_source",
+      "concept": null,
+      "workday": null,
+      "value": null,
+      "transform": [],
+      "note": "The identity provider's user id: set when the person first signs in to the new system, nothing in Workday feeds it."
+    },
+    {
+      "column": "created_at",
+      "class": "constant",
+      "concept": null,
+      "workday": null,
+      "value": null,
+      "transform": [
+        "date"
+      ],
+      "note": "When the migration run loads the row; one value per run, so a rerun of the same extract gives the same bytes."
+    },
+    {
+      "column": "preferred_given_name",
+      "class": "sourced",
+      "concept": null,
+      "workday": "worker.preferred_name_first_name",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": null
+    },
+    {
+      "column": "preferred_family_name",
+      "class": "sourced",
+      "concept": null,
+      "workday": "worker.preferred_name_last_name",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": null
+    },
+    {
+      "column": "event_id",
+      "class": "no_workday_source",
+      "concept": null,
+      "workday": null,
+      "value": null,
+      "transform": [],
+      "note": "The event that made these values (HR-024): written by the new system's own event log, blank on a migration load."
+    }
+  ],
+  "target_schema_mapping": {
+    "file": "kb/snapshot/hr/data/target_schema_mapping.csv",
+    "mapping_rows": [
+      {
+        "workday_table_or_object": "worker",
+        "target_table": "person + employment + assignment + org_assignment + compensation (+ person_contact/person_identity/person_sensitive/bank_account)",
+        "transform_rule": "Split: personal fields->person/satellites by column_domains (Person Data: ID->person_identity, Home Address->person_contact, Ethnicity/Disability->person_sensitive); staffing fields->assignment as of cutover; keep WID in external_ref",
+        "phase": "1"
+      },
+      {
+        "workday_table_or_object": "person",
+        "target_table": "person",
+        "transform_rule": "Create one person per worker/pre_hire/candidate; dedupe on legal name+DOB+national id+email",
+        "phase": "1"
+      },
+      {
+        "workday_table_or_object": "pre_hire",
+        "target_table": "person + employment(status=pre_hire)",
+        "transform_rule": "Match to existing person; employment.status='pre_hire'; link worker via employment.id",
+        "phase": "1"
+      },
+      {
+        "workday_table_or_object": "candidate",
+        "target_table": "person + application",
+        "transform_rule": "Upsert person by email; one application per job_application",
+        "phase": "3"
+      },
+      {
+        "workday_table_or_object": "dependent",
+        "target_table": "person + person_relationship",
+        "transform_rule": "Create person + relationship(type=dependent)",
+        "phase": "4"
+      }
+    ],
+    "engine_reads": [
+      "worker"
+    ],
+    "differences": [
+      "kb/snapshot/hr/data/target_schema_mapping.csv feeds person from candidate; the engine reads no column of it for person",
+      "kb/snapshot/hr/data/target_schema_mapping.csv feeds person from dependent; the engine reads no column of it for person",
+      "kb/snapshot/hr/data/target_schema_mapping.csv feeds person from person; the engine reads no column of it for person",
+      "kb/snapshot/hr/data/target_schema_mapping.csv feeds person from pre_hire; the engine reads no column of it for person"
+    ]
+  }
+}

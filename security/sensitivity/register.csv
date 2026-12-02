@@ -201,16 +201,16 @@ hr,person_bank_account,iban,bank,Bank account detail.,blueprint/hr/schema.sql
 hr,person_bank_account,sort_code,bank,Bank account detail.,blueprint/hr/schema.sql
 hr,person_bank_account,account_no,bank,Bank account detail.,blueprint/hr/schema.sql
 hr,person_bank_account,valid_during,bank,Worker bank accounts.,blueprint/hr/schema.sql
-hr,compensation,id,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,employment_id,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,component,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,amount,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,currency,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,frequency,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,pay_grade,compensation,Pay or cost of a person.,blueprint/hr/schema.sql
-hr,compensation,valid_during,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,recorded_during,compensation,Pay components.,blueprint/hr/schema.sql
-hr,compensation,event_id,compensation,Pay components.,blueprint/hr/schema.sql
+core,compensation,id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,employment_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,component,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,amount,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,currency,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,frequency,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,pay_grade,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,valid_during,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,recorded_during,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,compensation,event_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 hr,time_off_plan,code,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
 hr,time_off_plan,name,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
 hr,time_off_plan,unit,internal,Business data with no personal detail beyond work identity.,blueprint/hr/schema.sql
@@ -1035,6 +1035,7 @@ core,sod_rule,duty_b,internal,"Segregation-of-duties rules, overrides and agent 
 core,sod_rule,description,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
 core,sod_rule,active,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
 core,sod_rule,created_at,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
+core,sod_rule,cooling_off_days,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009, SEC-038); a number of days, no personal data.",blueprint/core/migrations/0029_sod_time_separation.sql
 core,sod_override,id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
 core,sod_override,rule_code,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
 core,sod_override,person_id,internal,"Segregation-of-duties rules, overrides and agent grants (SEC-009); work identity and a business reason only, no personal data.",blueprint/core/migrations/0021_segregation_of_duties.sql
@@ -1293,4 +1294,83 @@ finance,fin_document_approval,document_id,internal,Business data with no persona
 finance,fin_document_approval,bp_instance_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,fin_document_approval,routed_hash,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,fin_document_approval,submitted_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+core,hr_event_writing,xact,internal,Transaction marker while hr_event starts a process; holds no data.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,pay_grade,code,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
+core,pay_grade,currency,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
+core,pay_grade,frequency,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
+core,pay_grade,min_amount,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
+core,pay_grade,mid_amount,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
+core,pay_grade,max_amount,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
+core,bp_action_policy,bp_type,internal,Which roles may start a process.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,bp_action_policy,action,internal,Which roles may start a process.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,bp_action_policy,role_code,internal,Which roles may start a process.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_setting,key,internal,Threshold for a dry-run warning.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_setting,value,internal,Threshold for a dry-run warning.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_request,initiator_person_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_request,idempotency_key,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_request,bp_type,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_request,input_hash,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_request,bp_instance_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,hr_event_request,created_at,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,service_account,name,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,purpose,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,owner_person_id,internal,"The person who answers for the job: a person id, no other personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,login_role,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,commands,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,tables,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,max_rows,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,max_amount,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,expires_on,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,rotate_secret_by,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,built_in,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,last_used_at,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,created_at,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,event_detail,event_id,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,employment_id,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,table_name,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,row_key,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,class,employment,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,event_detail,data,compensation,What a staffing event set in the projections; pay rows are compensation class and filtered by row class.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,id,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,company_id,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,period,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,agent_run,model_version,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,process,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,case_ref,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,outcome,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,latency_ms,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,tool_call_count,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,started_at,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,completed_at,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,run_id,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,seq,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,tool,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,latency_ms,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,row_count,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,ok,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,error_code,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,recorded_at,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,id,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,scope,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,person_id,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,monthly_limit,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,currency,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,note,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,set_at,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,leave_plan,entitlement_days,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,accrual,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,carryover_max,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,carryover_expiry_months,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_plan,starts_on,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_ledger,note,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_request,cancel_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,leave_ledger,event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,autonomy_agent_counter,agent,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,agent_run,paid,internal,"Agent run metadata: whether the model is priced (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
+core,model_budget,allow_free,internal,"Model-spend budget configuration set by the owner (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
 finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql

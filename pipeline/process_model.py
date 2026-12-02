@@ -59,9 +59,16 @@ L2MAP = {
   ('PSA','Project Costing'):('p2pr','Cost projects',5), ('PSA','Projects Grants'):('p2pr','Manage grants',6),
   ('Finance','Assets'):('a2r','Register and maintain assets',1),
   ('Finance','Gl Accounting'):('r2r','Account and close',1), ('Finance','Budgets'):('p2perf','Budget and check',1),
+  ('HR','Offboarding'):('h2r','Offboard',10), ('Finance','Revenue Recognition'):('q2c','Recognise revenue',4),
 }
+# MAP-008 review: processes whose KB subarea or type name puts them in the wrong lifecycle stage
+BP_SUBAREA = {'offboarding': 'Offboarding', 'create_project': 'Projects', 'project_budget_event': 'Projects',
+              'recognize_revenue': 'Revenue Recognition', 'revenue_recognition_schedule_event': 'Revenue Recognition',
+              'revenue_recognition_installment_event': 'Revenue Recognition',
+              'customer_contract_asset_liability_reclass_journal_event': 'Revenue Recognition',
+              'supplier_lease_contract_cancellation_event': 'Ap Suppliers'}
 # Finance BPs listed only by their Workday-delivered type name have no subarea: place them by name
-NAME_RULES = [(r'asset|lease', 'Assets'), (r'budget|forecast|\bplan', 'Budgets'), (r'expense|procurement card|spend authorization', 'Expenses'),
+NAME_RULES = [(r'\basset|\blease\b', 'Assets'), (r'budget|forecast|\bplan', 'Budgets'), (r'expense|procurement card|spend authorization', 'Expenses'),
               (r'requisition|purchase|receipt|receiving|procure|catalog|sourcing|rfq|bid', 'Procurement'),
               (r'supplier|1099|vendor', 'Ap Suppliers'), (r'customer|billing|revenue|sales|dunning|collection|credit', 'Ar Customers'),
               (r'bank|payment|settlement|cash|deposit|remittance|investment|debt|treasury', 'Banking Settlement')]
@@ -253,7 +260,7 @@ def l5(bp, s, tabs, ops):
 
 bps, edges = {}, []
 for r in P.sort_values(['area', 'subarea', 'name']).itertuples():
-    sub = r.subarea or (infer_subarea(r.name) if r.area == 'Finance' else '')
+    sub = BP_SUBAREA.get(r.bp_id) or r.subarea or (infer_subarea(r.name) if r.area == 'Finance' else '')
     l1, l2n, _ = L2MAP.get((r.area, sub), ({'HR': 'h2r', 'PSA': 'p2pr'}.get(r.area, 'r2r'), sub or 'Other', 99))
     steps, prov = build_steps(r, l1)
     tabs = sorted(ptab.get(r.bp_id, []))

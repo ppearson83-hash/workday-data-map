@@ -10,23 +10,11 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### One API and event style (ai-platform#3)
-- **Blocks 62** (3 directly: AI-004, AI-005, HR-002)
-- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
-
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 45** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
-
-### Integration engine: product or migration tool (integration#1)
-- **Blocks 35** (1 directly: INT-019)
-- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Revenue recognition in the first PSA release (psa#1)
 - **Blocks 34** (3 directly: PSA-005, PSA-007, PSA-008)
@@ -46,17 +34,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
-### First HR slice (hr#1)
-- **Blocks 14** (1 directly: HR-005)
-- **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The order of HR items can change at any refresh.
-
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 12** (3 directly: HR-012, HR-017, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
+
+### One API and event style (ai-platform#3)
+- **Blocks 9** (1 directly: AI-005)
+- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)
@@ -153,6 +141,18 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
+
+### First HR slice (hr#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The order of HR items can change at any refresh.
+
+### Integration engine: product or migration tool (integration#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Legal sign-off to publish Workday-derived material (security#2)
 - **Blocks 0** (0 directly: none)

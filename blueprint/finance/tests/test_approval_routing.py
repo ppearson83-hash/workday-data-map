@@ -90,7 +90,7 @@ def db():
                 values ('{p}', '{p}', 'W-AR-{i}', 'employee', 'active', '2020-01-01');
               insert into position (id, public_id, status) values ('{p}', 'POS-AR-{i}', 'filled');
               with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                         values ('worker.hired', 'employment', '{p}', 'fin_test') returning id)
+                         values ('worker.hired', 'employment', '{p}', 'seed') returning id)
               insert into assignment (employment_id, position_id, valid_during, event_id)
                 select '{p}', '{p}', daterange('2020-01-01', null), id from e;""")
         d.run(f"""
@@ -250,7 +250,7 @@ def test_the_person_a_document_is_for_never_approves_it(db, doc_type):
             assert set(tasks(db, claim3)) == {'ctrl'}
             # The claimant is the process's subject: even as ctrl's delegate they cannot decide it.
             db.run(f"""with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                                  values ('task.delegated', 'person', '{pid('ctrl')}', 'fin_test') returning id)
+                                  values ('task.delegated', 'person', '{pid('ctrl')}', 'seed') returning id)
                        insert into task_delegation (delegator_person_id, delegate_person_id, valid_during, event_id)
                        select '{pid('ctrl')}', '{pid('claimant')}', daterange(current_date, current_date + 5), id from e""")
             r = db.decide('claimant', tasks(db, claim3)['ctrl']['id'], check=False)
@@ -378,7 +378,7 @@ def test_an_agent_learns_nothing_from_fin_decide(db):
 
 def delegate(db, delegator, to):
     db.run(f"""with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                          values ('task.delegated', 'person', '{pid(delegator)}', 'fin_test') returning id)
+                          values ('task.delegated', 'person', '{pid(delegator)}', 'seed') returning id)
                insert into task_delegation (delegator_person_id, delegate_person_id, valid_during, event_id)
                select '{pid(delegator)}', '{pid(to)}', daterange(current_date, current_date + 5), id from e""")
 

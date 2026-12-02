@@ -1,0 +1,29 @@
+integration: INT_BLUEPRINT_CORE_EXTERNAL_REF_Outbound
+spec: blueprint-core-external-ref
+pattern: raas_external_pull
+add_ons: []
+source:
+  raas_report: INT_BLUEPRINT_CORE_EXTERNAL_REF_Outbound
+  format: json
+launch_parameters: []
+output:
+  format:
+    type: csv
+    delimiter: ','
+    quote: '"'
+    header_row: false
+    encoding: utf-8
+    line_ending: lf
+  file_name_pattern: core/external_ref.parquet
+transport:
+  method: https_api
+  frequency: once per migration run
+  file_name_pattern: core/external_ref.parquet
+security:
+  issg: ISSG_INT_BLUEPRINT_CORE_EXTERNAL_REF_Outbound
+  group: unconstrained
+  domains:
+  - Public Reporting Items
+  summary: security/summary.json
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)

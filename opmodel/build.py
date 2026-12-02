@@ -1,0 +1,252 @@
+"""Operating model layer (OPM-001): teams, overlaps, RACI, segregation of duties and agent slots on the process map.
+
+Reads the published map (data/processes.parquet, data/sod_matrix.parquet, data/process_steps.parquet), the autonomy
+policy (security/autonomy/commands.csv) and the hand-kept team list (opmodel/teams.json). Writes
+opmodel/operating_model.json, which the explorer's Operating model page (explorer/view-opmodel.js) shows.
+
+Every link keeps where it came from: `docs` (Workday documentation) or `inferred` (a knowledge base inferred it).
+Nothing here is read from a tenant, so nothing is tenant-verified; the page says so.
+
+    python3 opmodel/build.py            # rebuild
+    python3 opmodel/build.py --check    # fail if the committed file is stale (CI, tests/test_opmodel.py)
+"""
+import csv
+import json
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+
+import duckdb
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+OUT = os.path.join(ROOT, 'opmodel', 'operating_model.json')
+RANK = {'docs': 2, 'inferred': 1}
+# A team counts in a RACI letter when it holds at least this share of that area's links of that kind.
+SHARE = 0.2
+
+
+def norm(g):
+    """Group text from the knowledge bases to the names teams.json uses: drop notes in brackets, split 'A / B', 'A or B'."""
+    g = g.strip()
+    if g.startswith('(') and g.endswith(')'):  # a placeholder such as "(launched by Hire)"
+        return [g[1:-1]]
+    g = re.sub(r'\s*\([^()]*\)', '', g).strip()
+    return [p.strip() for p in re.split(r'\s+/\s+|\s+or\s+', g) if p.strip()]
+
+
+def load():
+    con = duckdb.connect()
+    d = lambda t: os.path.join(ROOT, 'data', t + '.parquet')
+    procs = con.sql(f"select bp_id, name, area, subarea, initiators, approvers, source from '{d('processes')}'").fetchall()
+    sod = con.sql(f"""select bp_id, bp_name, area, initiating_groups, approving_groups, both_groups, conflict,
+                      initiate_source, approve_source, money_event from '{d('sod_matrix')}'""").fetchall()
+    steps = con.sql(f"""select bp_id, step_type, "group", source from '{d('process_steps')}'""").fetchall()
+    with open(os.path.join(ROOT, 'security/autonomy/commands.csv'), newline='') as f:
+        tiers = {r['bp_id']: r['tier'] for r in csv.DictReader(f)}
+    return procs, sod, steps, tiers
+
+
+def build(with_links=False):
+    cfg = json.load(open(os.path.join(ROOT, 'opmodel/teams.json')))
+    procs, sod, steps, autonomy = load()
+    g2t = {}
+    for t in cfg['teams']:
+        for g in t['groups']:
+            assert g.lower() not in g2t, f'{g} is in two teams'
+            g2t[g.lower()] = t['id']
+    ignore = {x.lower() for x in cfg['ignore']}
+    teams = {t['id']: t for t in cfg['teams']}
+    unmapped = Counter()
+
+    def to_teams(text, sep):
+        out = []
+        for raw in (text or '').split(sep):
+            for g in norm(raw.strip()) if raw.strip() else []:
+                k = g.lower()
+                if k in ignore:
+                    continue
+                if k in g2t:
+                    out.append(g2t[k])
+                else:
+                    unmapped[g] += 1
+        return out
+
+    # 1. Process areas.
+    A = cfg['areas']
+    rules = [(re.compile(rx), key) for rx, key in A['name_rules']]
+    bp = {}
+    for bp_id, name, area, sub, ini, app, src in procs:
+        key, how = f'{area}|{sub}', 'catalogue'
+        if not sub:
+            key = next((k for rx, k in rules if rx.search(name)), f'{area}|')
+            how = 'inferred'
+        bp[bp_id] = {'name': name, 'function': area, 'key': key, 'area_source': how}
+    for bp_id, name, area, *_ in sod:
+        if bp_id not in bp:
+            key = next((k for rx, k in rules if rx.search(name)), f'{area}|')
+            bp[bp_id] = {'name': name, 'function': area, 'key': key, 'area_source': 'inferred'}
+    for b in bp.values():
+        b['area'] = A['labels'].get(b['key']) or f"Other {b['function'].lower()}"
+        b['stream'] = A['streams'].get(b['area'], 'Other')
+
+    # 2. Links: (bp, team, role) -> best source. Roles: initiates, approves, consulted (review / to-do steps), informed.
+    links = {}
+
+    def add(bp_id, team, role, src):
+        k = (bp_id, team, role)
+        if RANK.get(src, 0) > RANK.get(links.get(k), 0):
+            links[k] = src
+
+    src_of = lambda s: 'docs' if s in ('docs', 'workday_docs', 'catalog') else 'inferred'
+    # The SoD matrix records the source of each side (FIN-024 approvers are inferred from group descriptions even
+    # where the process itself is documented), so its side source wins over the process row's overall source.
+    # A process can have one row per knowledge base: keep the better-ranked source of each side.
+    side_src = {}
+    best = lambda a, b: a if RANK.get(src_of(a), 0) >= RANK.get(src_of(b), 0) or not b else b
+    for r in sod:
+        si, sa = side_src.get(r[0], ('', ''))
+        side_src[r[0]] = (best(si, r[7]) if si else r[7], best(sa, r[8]) if sa else r[8])
+    for bp_id, name, area, sub, ini, app, src in procs:
+        si, sa = side_src.get(bp_id, ('', ''))
+        for t in to_teams(ini, ';'):
+            add(bp_id, t, 'initiates', src_of(si or src))
+        for t in to_teams(app, ';'):
+            add(bp_id, t, 'approves', src_of(sa or src))
+    sod_by = {}
+    for bp_id, name, area, ig, ag, both, conflict, isrc, asrc, money in sod:
+        # Several rows per process (one per knowledge base): a flag set in any row holds.
+        pb, pc, pm = sod_by.get(bp_id, ('', '', 'no'))
+        sod_by[bp_id] = (pb or both, 'yes' if 'yes' in (pc, conflict) else (pc or conflict), 'yes' if 'yes' in (pm, money) else money)
+        for t in to_teams(ig, '|'):
+            add(bp_id, t, 'initiates', src_of(isrc or 'inferred'))
+        for t in to_teams(ag, '|'):
+            add(bp_id, t, 'approves', src_of(asrc or 'inferred'))
+    step_role = {'review': 'consulted', 'to-do': 'consulted', 'notification': 'informed'}
+    for bp_id, stype, grp, src in steps:
+        if stype in step_role:
+            for t in to_teams(grp, ';'):
+                add(bp_id, t, step_role[stype], src_of(src))
+
+    # 3. Heat: team x area.
+    heat = defaultdict(lambda: Counter())
+    for (bp_id, team, role), src in links.items():
+        heat[(team, bp[bp_id]['area'])][role] += 1
+        heat[(team, bp[bp_id]['area'])]['inferred' if src == 'inferred' else 'docs'] += 1
+    area_n = Counter(b['area'] for b in bp.values())
+    areas = []
+    for name, n in sorted(area_n.items()):
+        bps = [b for b in bp.values() if b['area'] == name]
+        areas.append({'area': name, 'stream': bps[0]['stream'], 'functions': sorted({b['function'] for b in bps}),
+                      'processes': n, 'area_inferred': sum(b['area_source'] == 'inferred' for b in bps)})
+
+    # 4. RACI per area.
+    raci = []
+    for a in areas:
+        by_role = defaultdict(Counter)
+        srcs = Counter()
+        for (bp_id, team, role), src in links.items():
+            if bp[bp_id]['area'] == a['area']:
+                by_role[role][team] += 1
+                srcs[src] += 1
+
+        def top(role, share=SHARE):
+            c = by_role[role]
+            tot = sum(c.values())
+            return [t for t, n in c.most_common() if tot and n / tot >= share]
+        R, Acc = top('initiates'), top('approves')
+        C = [t for t in top('consulted', 0) + [t for t in by_role['approves'] if t not in Acc] if t not in R + Acc]
+        I = [t for t in top('informed', 0) if t not in R + Acc + C]
+        raci.append({'area': a['area'], 'stream': a['stream'], 'R': R, 'A': Acc, 'C': sorted(set(C), key=C.index), 'I': I,
+                     'links': sum(srcs.values()), 'inferred_share': round(srcs['inferred'] / max(1, sum(srcs.values())), 2)})
+
+    # 5. Overlaps: teams that act on the same processes.
+    by_bp = defaultdict(lambda: defaultdict(set))
+    for (bp_id, team, role) in links:
+        by_bp[bp_id][team].add(role)
+    pair = defaultdict(lambda: {'processes': 0, 'handoffs': 0, 'areas': Counter()})
+    for bp_id, tm in by_bp.items():
+        ts = sorted(tm)
+        for i, x in enumerate(ts):
+            for y in ts[i + 1:]:
+                p = pair[(x, y)]
+                p['processes'] += 1
+                p['areas'][bp[bp_id]['area']] += 1
+                # A hand-off: one team starts, the other approves.
+                if ('initiates' in tm[x] and 'approves' in tm[y]) or ('initiates' in tm[y] and 'approves' in tm[x]):
+                    p['handoffs'] += 1
+    overlaps = [{'a': x, 'b': y, 'processes': p['processes'], 'handoffs': p['handoffs'],
+                 'areas': [k for k, _ in sorted(p['areas'].items(), key=lambda kv: (-kv[1], kv[0]))[:4]]}
+                for (x, y), p in sorted(pair.items(), key=lambda kv: (-kv[1]['processes'], kv[0]))]
+
+    # 6. Segregation of duties.
+    same_team = []
+    for bp_id, tm in sorted(by_bp.items()):
+        both = sorted(t for t, roles in tm.items() if {'initiates', 'approves'} <= roles)
+        if not both:
+            continue
+        sb = sod_by.get(bp_id, ('', '', 'no'))
+        same_team.append({'bp_id': bp_id, 'process': bp[bp_id]['name'], 'area': bp[bp_id]['area'], 'teams': both,
+                          'same_group': sb[1] == 'yes', 'money_event': sb[2] == 'yes',
+                          'source': 'inferred' if any(links[(bp_id, t, r)] == 'inferred' for t in both for r in ('initiates', 'approves')) else 'docs'})
+    S = cfg['sod_pairs']
+    toxic = []
+    for code, da, db, label in S['rules']:
+        ta, tb = S['duties'][da], S['duties'][db]
+        toxic.append({'rule': code, 'label': label, 'duty_a': da, 'duty_b': db, 'teams_a': ta, 'teams_b': tb,
+                      'same_team': sorted(set(ta) & set(tb)), 'source': 'inferred'})
+
+    # 7. Teams with their footprint and agent slots (autonomy tier of each process the team starts).
+    out_teams = []
+    for t in cfg['teams']:
+        mine = {(b, r) for (b, tm, r) in links if tm == t['id']}
+        ini = sorted({b for b, r in mine if r == 'initiates'})
+        app = sorted({b for b, r in mine if r == 'approves'})
+        tiers = Counter(autonomy.get(b, 'no_policy') for b in ini)
+        foot = Counter(bp[b]['area'] for b, _ in mine)
+        out_teams.append({**{k: t[k] for k in ('id', 'name', 'function', 'tier')}, 'groups': t['groups'],
+                          'processes': len({b for b, _ in mine}), 'initiates': len(ini), 'approves': len(app),
+                          'areas': [k for k, _ in sorted(foot.items(), key=lambda kv: (-kv[1], kv[0]))],
+                          'agent': {'draft_only': tiers['draft_only'], 'human_only': tiers['human_only'],
+                                    'rule_completed': tiers['rule_completed'], 'no_policy': tiers['no_policy']}})
+
+    total_links = len(links)
+    out = {
+        '_comment': 'Generated by opmodel/build.py from data/ and opmodel/teams.json. Do not edit.',
+        'basis': {'processes': len(bp), 'links': total_links,
+                  'inferred_links': sum(1 for s in links.values() if s == 'inferred'),
+                  'areas_inferred': sum(b['area_source'] == 'inferred' for b in bp.values()),
+                  'links_verified_live': 0,
+                  'note': 'Teams group delivered Workday security groups by role. Links come from Workday documentation or are inferred by the knowledge bases; none is verified against a tenant.'},
+        'tiers': cfg['tiers'],
+        'teams': out_teams,
+        'areas': areas,
+        'heat': [{'team': tm, 'area': ar, 'initiates': c['initiates'], 'approves': c['approves'],
+                  'consulted': c['consulted'], 'informed': c['informed'], 'inferred': c['inferred']}
+                 for (tm, ar), c in sorted(heat.items())],
+        'raci': raci,
+        'overlaps': overlaps,
+        'sod': {'same_team': same_team, 'toxic_pairs': toxic},
+        'unmapped': sorted(unmapped),
+    }
+    if with_links:  # for opmodel/overlay.py only; never written to the published file
+        out['processes'] = [{'bp_id': k, 'name': v['name'], 'area': v['area']} for k, v in sorted(bp.items())]
+        out['links'] = [{'bp_id': b, 'team': t, 'role': r, 'source': s} for (b, t, r), s in sorted(links.items())]
+    return out
+
+
+def main():
+    text = json.dumps(build(), indent=1, ensure_ascii=False) + '\n'
+    if '--check' in sys.argv:
+        cur = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else ''
+        if cur != text:
+            sys.exit('opmodel/operating_model.json is stale: run python3 opmodel/build.py')
+        return
+    open(OUT, 'w', encoding='utf-8').write(text)
+    m = json.loads(text)
+    print(f"{len(m['teams'])} teams, {m['basis']['processes']} processes, {m['basis']['links']} links, "
+          f"{len(m['overlaps'])} team pairs, {len(m['sod']['same_team'])} same-team start and approve, unmapped {m['unmapped']}")
+
+
+if __name__ == '__main__':
+    main()

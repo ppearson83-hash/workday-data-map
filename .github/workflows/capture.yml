@@ -20,7 +20,7 @@ concurrency:
 jobs:
   capture:
     if: >-
-      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.path == '.github/workflows/capture-request.yml'
     runs-on: ubuntu-24.04
@@ -44,7 +44,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: capture-request
+          name: capture-request-${{ github.event.workflow_run.run_attempt }}
           path: handoff
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}

@@ -5,8 +5,10 @@
 
 Each <store_dir> is one pull (extract/*.jsonl, reads.json, pull_record.json). A gated pull makes one WQL read, so the
 business process read and the ledger period read arrive as two pulls: name both and their tables are run together.
-An extract is matched to a table's mapping (assessment/events/mappings/) by the data source its read list names, or
-by a file called extract/<data source>.jsonl or extract/<table>.jsonl. Everything is written under the FIRST store:
+An extract is matched to a mapping (assessment/events/mappings/) by the data source its read list names, or by a
+file called extract/<data source>.jsonl, or extract/<table>.jsonl for the table's primary mapping. A table with two
+mappings (step-level and instance-level business process rows, say) is shaped with the mapping of the source that
+was read; two extracts for one table are refused. Everything is written under the FIRST store:
 
     events/<table>.tsv           the shaped tables (tenant data; approvers and instances are salted keys)
     events/approver_salt         the private salt of those keys (mode 0600)
@@ -20,8 +22,9 @@ by a file called extract/<data source>.jsonl or extract/<table>.jsonl. Everythin
     snapshot/<id>-pullN/         the same three files of each further pull, in a snapshot folder of its own
 
 The run date is the day the latest of the named pulls finished (its signed record), so every table is aged to one
-date; with no record, today. On instance-level business process rows BP-02 is written as not assessable, with the
-reason (event_extract.qualify).
+date; with no record, today. What the rows cannot support is written as not assessable, with the reason
+(event_extract.qualify): BP-02 on instance-level business process rows, BP-06 on step-level ones, FIN-03 when the
+source read has no period end.
 
 If the first store holds shaped/people.tsv (run_local.py), its workers are loaded beside the tables, and no worker id
 may appear in any table. It makes no network request and prints file names and fixed words, never a number or a
@@ -52,22 +55,30 @@ def _base(data_source):
 
 
 def find_extracts(store, mappings):
-    """({table: extract file}, the tables whose read had a WHERE window) for one pull store."""
-    by_source = {_base(m['data_source']): t for t, m in mappings.items()}
+    """({table: (extract file, the mapping of the source it was read from)}, the tables whose read had a WHERE
+    window) for one pull store. mappings: every mapping (event_extract.load_all)."""
+    by_source = {_base(m['data_source']): m for m in mappings}
     folder, found, windowed = store / 'extract', {}, set()
+
+    def add(m, p):
+        if m['table'] in found and found[m['table']][0] != p:
+            raise Refused(f"two extracts for {m['table']}: name each pull once")
+        found[m['table']] = (p, m)
+
     reads = store / 'reads.json'
     if reads.is_file():
         for r in json.loads(reads.read_text()).get('reads', []):
             froms = cx.planmod.wql_froms(r.get('query') or '') if not r.get('skip') else []
             p = folder / cx.extract_name(r.get('source', ''))
             if len(froms) == 1 and froms[0] in by_source and p.is_file():
-                found[by_source[froms[0]]] = p
+                add(by_source[froms[0]], p)
                 if re.search(r'(?i)\swhere\s', r['query']):
-                    windowed.add(by_source[froms[0]])
-    for source, table in by_source.items():
-        for name in (source, table):
-            if table not in found and (folder / f'{name}.jsonl').is_file():
-                found[table] = folder / f'{name}.jsonl'
+                    windowed.add(by_source[froms[0]]['table'])
+    for source, m in by_source.items():
+        for name in ((source,) if m.get('secondary') else (source, m['table'])):
+            p = folder / f'{name}.jsonl'
+            if p.is_file() and not (m['table'] in found and found[m['table']][1] is m):
+                add(m, p)
     return found, windowed
 
 
@@ -107,15 +118,16 @@ def run(store_dirs, mappings_dir=None, today=None):
     store; status)."""
     stores = [run_local.private_dir(s) for s in store_dirs]
     store = stores[0]
-    mappings = evx.load_mappings(mappings_dir or evx.MAPPINGS)
+    every = evx.load_all(mappings_dir or evx.MAPPINGS)
+    mappings = {m['table']: m for m in every if not m.get('secondary')}      # the primary one, unless a pull read another
     files, windowed, origin = {}, set(), {}
     for s in stores:
-        found, win = find_extracts(s, mappings)
+        found, win = find_extracts(s, every)
         windowed |= win
-        for table, p in found.items():
+        for table, (p, m) in found.items():
             if table in files:
                 raise Refused(f'two extracts for {table}: name each pull once')
-            files[table], origin[table] = p, s
+            files[table], origin[table], mappings[table] = p, s, m
     if not files:
         raise Refused('no event extract in the store: the pull read none of the sources the event mappings name')
     people = store / 'shaped' / 'people.tsv'

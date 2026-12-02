@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -28,13 +29,20 @@ AS_OF = '2026-12-01'
 TODAY = dt.date(2026, 12, 1)
 NOW = dt.datetime(2026, 12, 1, 9, 0, tzinfo=dt.timezone.utc)
 PACK = json.loads((ROOT / 'assessment/packs/events.json').read_text())
-MAPPINGS = evx.load_mappings()
+PRIMARY = evx.load_mappings()          # bp_step at step level (event records); period_close with no period end field
+# The instance-level shaper and the status-history shaper are tested with the secondary bp_step mapping and with a
+# period end named for the ledger source. That source has no such field (it is a prompt): the name stands in for a
+# source that has one, so the shaper stays tested until a fiscal period source is joined.
+MAPPINGS = copy.deepcopy(PRIMARY)
+MAPPINGS['bp_step'] = evx.load_mapping(evx.MAPPINGS / 'bp_step_wql.json')
+MAPPINGS['period_close']['fields']['period_end']['field'] = 'fiscalPeriodEndDate'
+CLOSES = {**PRIMARY, 'period_close': evx.load_mapping(evx.MAPPINGS / 'period_close_closes_wql.json')}
 SALT = 'ab' * 32
 NAME, COMMENT, AMOUNT = 'Jane Example', 'Please approve before Friday', '98765.43'
 HOST, TENANT, CLIENT = 'acme-services1.myworkday.com', 'acme_demo7', 'TestClientIdNotReal01'
 ENV = {'MIGRATE_SETTINGS': json.dumps({'WORKDAY_SERVICES_HOST': HOST, 'WORKDAY_TENANT_URL': f'https://impl.myworkday.com/{TENANT}',
                                        'WORKDAY_CLIENT_ID': CLIENT}),
-       'WORKDAY_MIGRATE_CLIENT_SECRET': 'test-not-real-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'test-not-real-refresh-token-0001',
+       'WORKDAY_MIGRATE_CLIENT_SECRET': 'notreal-test-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'notreal-test-refresh-token-0001',
        'GITHUB_ACTIONS': 'true', 'GITHUB_WORKFLOW': 'assessment-pull', 'GITHUB_EVENT_NAME': 'workflow_run'}
 
 
@@ -116,7 +124,76 @@ def close_pages(workers):
     return rows
 
 
+ROLE_LABEL = {'manager': 'Manager', 'hr_partner': 'HR Partner', 'finance_partner': 'Finance Partner', 'employee': 'Employee As Self'}
+STATUS = {'approved': 'Successfully Completed', 'sent_back': 'Sent Back', 'open': 'Awaiting Action'}
+
+
+def _who(approver, ids):
+    """A synthetic approver key as one worker id: the same key, the same person."""
+    kind, _, n = approver.rpartition('-')
+    base = {'manager': 0, 'hr_partner': 10, 'finance_partner': 20}.get(kind)
+    return ids[base + int(n)] if base is not None else ids[30 + int(n)]
+
+
+@pytest.fixture(scope='module')
+def step_pages(workers):
+    """One WQL row per event record, as businessProcessSteps (Business Process Event Records) returns them: the
+    synthetic step history with the field names of that source, the person who acted in one of three person fields,
+    and the things that must not load (names in the transaction label, comments, cycle times) planted in every row.
+    Then the records nobody waited on, and the ones that cannot be measured."""
+    steps, _ = synthetic_events.build(workers, AS_OF)
+    ids = [w['id'] for w in workers]
+    rows = []
+    for n, s in enumerate(steps['bp_step']):
+        who = person(_who(s['approver'], ids))
+        r = {'workdayID': f'er{n:05d}', 'step': label(s['step']), 'stepType': label('To Do' if s['waiting_on'] == 'employee' else 'Approval'),
+             'businessProcessName': label(s['process']), 'createdOn': s['started'] + 'T08:00:00.000Z',
+             'status': label(STATUS[s['outcome']]), 'statusAsText': STATUS[s['outcome']],
+             'businessProcessTransaction': {'descriptor': f"{s['process']}: {NAME}", 'id': f"txn-{s['instance']}"},
+             'process': {'descriptor': f"{s['process']}: {NAME}", 'id': f"evt-{s['instance']}"},
+             'order1': str(s['step_order']) if s['process'] != 'Hire' else 'abc'[s['step_order'] - 1],
+             'awaitingRoles': [label(ROLE_LABEL[s['waiting_on']])], 'comments': [label(COMMENT)], 'lastComment': COMMENT,
+             'cycleTime': 12, 'hoursAwaitingActionByCurrentAssignees': 30, 'dueDate': '2026-12-24'}
+        if s['completed']:
+            r['completedOn'] = s['completed'] + 'T17:30:00.000Z'
+            r['completedBy' if n % 2 else 'assignedToWorker'] = who if n % 2 else [who]
+        else:
+            r['awaitingPersons'] = [who]
+        rows.append(r)
+    for i in range(12):                   # still awaiting one of six managers: half for three weeks, half for three days
+        rows.append({'workdayID': f'open{i:03d}', 'step': label('Manager approval'), 'stepType': label('Approval'),
+                     'businessProcessName': label('Hire'), 'createdOn': '2026-11-10T09:00:00.000Z' if i % 2 else '2026-11-28T09:00:00.000Z',
+                     'status': label('Awaiting Action'), 'awaitingRoles': [label('Manager')], 'awaitingPersons': [person(ids[i % 6])],
+                     'businessProcessTransaction': {'descriptor': f'Hire: {NAME}', 'id': f'txn-open-{i}'}, 'order1': 'a'})
+    base = {'businessProcessName': label('Hire'), 'createdOn': '2026-10-01T08:00:00Z', 'completedOn': '2026-10-01T08:00:01Z'}
+    rows += [dict(base, workdayID='er-auto1', stepType=label('Initiation'), status=label('Successfully Completed')),      # nobody waited
+             dict(base, workdayID='er-auto2', stepType=label('Service'), status=label('Successfully Completed')),
+             dict(base, workdayID='er-skip1', stepType=label('Approval'), status=label('Not Required')),                 # a status not listed
+             dict(base, workdayID='er-skip2', stepType=label('Approval'), status=label('Skipped')),
+             {'workdayID': 'er-ended', 'stepType': label('Approval'), 'createdOn': '2026-10-01', 'status': label('Canceled')},   # no end date
+             {'workdayID': 'er-nostart', 'stepType': label('Approval'), 'status': label('Awaiting Action')},
+             dict(rows[5]), {'stepType': label('Approval'), 'createdOn': '2026-10-01'}]                                 # a repeat, and no id
+    return rows
+
+
+@pytest.fixture(scope='module')
+def closes_pages(workers):
+    """Period close events as periodCloses returns them: a fiscal period, a company, a status, the completion and the
+    expected completion. No period end: the source has none."""
+    rows = []
+    for n, c in enumerate(synthetic_events.build(workers, AS_OF)[0]['period_close']):
+        expected = dt.date.fromisoformat(c['period_end']) + dt.timedelta(days=5)
+        rows.append({'fiscalPeriod': label(c['period']), 'company': label('Company One'), 'status': 'Complete',
+                     'periodCloseType': label('Month End'), 'dateAndTimeCompleted': c['closed'] + 'T18:00:00.000Z',
+                     'dateAndTimeInitiated': c['period_end'] + 'T08:00:00.000Z', 'expectedCompletionDate': expected.isoformat(),
+                     'numberOfStepsComplete': 14, 'totalSteps': 14, 'workersThatCompletedMostRecentStep': person('W0007')})
+    rows.append({'fiscalPeriod': label('2026-12'), 'company': label('Company One'), 'status': 'In Progress',
+                 'periodCloseType': label('Month End'), 'expectedCompletionDate': '2027-01-05'})
+    return rows
+
+
 GATED = ('workdayID', 'dateAndTimeInitiated', 'dateAndTimeCompleted', 'transactionStatus')
+STEP_GATED = ['workdayID', 'createdOn', 'completedOn', 'status', 'step', 'stepType', 'businessProcessName', 'awaitingRoles']
 
 
 def gated(rows):
@@ -138,6 +215,36 @@ def _run(tables, workers, observed=None):
 def test_a_mapping_outside_the_shape_is_refused(tmp_path):
     assert set(MAPPINGS) == {'bp_step', 'period_close', 'journal'} and set(evx.GAPS) == {'time_block'}
     assert set(evx.ROLES) | set(evx.GAPS) == set(engine.EXTRA)
+    every = evx.load_all()
+    assert sorted((m['table'], m.get('shape') or '', bool(m.get('secondary'))) for m in every) == [
+        ('bp_step', '', True), ('bp_step', 'step', False), ('journal', '', False), ('period_close', '', False),
+        ('period_close', 'close', True)], 'step-level rows are the primary bp_step mapping; instances are the fallback'
+    assert PRIMARY['bp_step']['data_source'] == 'businessProcessSteps' and PRIMARY['bp_step']['where_field'] == 'createdOn'
+    for m in every:                        # no period end is named anywhere: the sources read so far have none
+        if m['table'] == 'period_close':
+            assert m['fields']['period_end']['field'] is None
+    steps = json.loads((evx.MAPPINGS / 'bp_step_steps_wql.json').read_text())
+    for breakit in (lambda m: m.update(shape='instance'), lambda m: m['fields'].update(awaiting_step={'field': 'x'}),
+                    lambda m: m['fields'].pop('created'), lambda m: m['prompts'].append(['company', 'any']),
+                    lambda m: m['prompts'].append(['a b', 'run_value']), lambda m: m.pop('since_days'),
+                    lambda m: m.update(data_source='businessProcessSteps(a=b)'), lambda m: m.update(secondary='yes'),
+                    lambda m: m.update(automated_step_types=['', 5])):
+        bad = copy.deepcopy(steps)
+        breakit(bad)
+        f = tmp_path / 's.json'
+        f.write_text(json.dumps(bad))
+        with pytest.raises(ValueError):
+            evx.load_mapping(f)
+    for name, change in (('two primaries', lambda m: m.pop('secondary')), ('one source twice', lambda m: m.update(data_source='businessProcessSteps'))):
+        d = tmp_path / name.replace(' ', '_')
+        d.mkdir()
+        for q in evx.MAPPINGS.glob('*.json'):
+            m = json.loads(q.read_text())
+            if q.name == 'bp_step_wql.json':
+                change(m)
+            (d / q.name).write_text(json.dumps(m))
+        with pytest.raises(ValueError):
+            evx.load_all(d)
     base = json.loads((evx.MAPPINGS / 'bp_step_wql.json').read_text())
     breaks = [lambda m: m.update(table='payroll'), lambda m: m.update(table='time_block'),
               lambda m: m['fields'].update(amount={'field': 'proposedPay'}),          # an input the shape does not know
@@ -157,12 +264,12 @@ def test_a_mapping_outside_the_shape_is_refused(tmp_path):
 
 
 def test_a_gated_read_selects_only_fields_the_plan_names(workers):
-    for name, table, want in (('demo-events-bp', 'bp_step', ['workdayID', 'dateAndTimeInitiated', 'dateAndTimeCompleted', 'transactionStatus']),
-                              ('demo-events-close', 'period_close', ['ledgerPeriod', 'ledgerPeriodStatus', 'lastUpdateDate', 'fiscalPeriodEndDate'])):
+    for name, file, want in (('demo-events-bp', 'bp_step_steps_wql.json', STEP_GATED),
+                             ('demo-events-bp-instances', 'bp_step_wql.json', list(GATED))):
         t = dp.load_template(name)
         assert t['kind'] == 'events' and t['run']['tenant'] == {'host': None, 'name': None} and t['run']['run_id'] is None
-        m = MAPPINGS[table]
-        assert t['mapping'] == f'{table}_wql.json'
+        assert t['mapping'] == file
+        m = evx.load_mapping(evx.MAPPINGS / file)
         plan = cx.planmod.build_plan(t['run']['packs'])
         pf = set(plan['fields'])
         assert evx.outside_plan(m, pf) == []
@@ -171,8 +278,29 @@ def test_a_gated_read_selects_only_fields_the_plan_names(workers):
         assert '*' not in q and cx.wql_fields(q) == want and cx.planmod.wql_froms(q) == [m['data_source']]
         assert m['read_source'] in cx.source_covers(plan)
         for role, spec in m['fields'].items():                     # no person field is ever in a gated query
-            if evx.ROLES[table][role][0] == 'persons':
+            if evx.roles(m)[role][0] == 'persons':
                 assert spec.get('field') not in want
+    # the step read: the source's two prompts and a window on the day the record was created (never dateAndTimeInitiated)
+    sm = PRIMARY['bp_step']
+    pf = set(cx.planmod.build_plan(['BP-02'])['fields'])
+    assert {'event_record.step', 'event_record.created_on', 'event_record.completed_on', 'event_record.status'} <= pf
+    q = evx.query(sm, pf, TODAY)
+    assert q == ('SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName, awaitingRoles FROM businessProcessSteps('
+                 'eventRecordStartMoment = "2026-09-02T00:00:00Z", eventRecordEndMoment = "2026-12-02T00:00:00Z") '
+                 'WHERE createdOn >= "2026-09-02"')
+    assert 'dateAndTimeInitiated' not in json.dumps(sm) and 'businessProcessTransaction' not in q
+    # SEC-043: the awaiting roles are read, never a person field
+    assert 'awaitingRoles' in q and not any(f in q for f in ('awaitingPersons', 'assignedToWorker', 'completedBy'))
+    st = evx.scope(sm, pf, TODAY)
+    assert st[0] == ('Workday data source businessProcessSteps: one row per business process event record (a step) of every '
+                     'business process type, not performance reviews only.')
+    assert st[1].startswith('Fields selected, and no others: workdayID (the row key') and st[1].endswith(
+        'createdOn, completedOn, status, step, stepType, businessProcessName, awaitingRoles.')
+    assert st[2] == sm['fields']['awaiting_roles']['notice'] and 'not who holds them' in st[2]
+    assert st[3:] == ['Filtered on createdOn (not selected): rows on or after 2026-09-02 only.',
+                      'Prompted with eventRecordStartMoment and eventRecordEndMoment (not selected): records last updated from '
+                      '2026-09-02 to the day of the read only.']
+    assert evx.outside_plan(sm, set()) == ['created', 'status']
     assert evx.query(MAPPINGS['bp_step'], set(), TODAY).endswith(' WHERE dateInitiated >= "2025-12-01"')
     bp = evx.scope(MAPPINGS['bp_step'], set(cx.planmod.build_plan(['BP-02', 'BP-06'])['fields']), TODAY)
     assert bp[0] == ('Workday data source businessProcessTransactions: one row per business process instance of every business '
@@ -184,6 +312,24 @@ def test_a_gated_read_selects_only_fields_the_plan_names(workers):
     # with no plan field for the dates, the needed inputs cannot be read and the pull is refused before it starts
     assert evx.outside_plan(MAPPINGS['bp_step'], set()) == ['initiated', 'status']
     assert not list(dp.TEMPLATES.glob('*journal*')) and not list(dp.TEMPLATES.glob('*time*')), 'no template for a table the plan cannot name'
+    # neither period close source has a period end field, so no template can read FIN-03 today
+    close = dp.load_template('demo-events-close')
+    assert evx.outside_plan(PRIMARY['period_close'], set(cx.planmod.build_plan(close['run']['packs'])['fields'])) == ['period_end']
+    assert not [t for t in dp.TEMPLATES.glob('*.json') if 'period_close_closes' in t.read_text()], 'no gated template for periodCloses'
+
+
+def test_a_prompt_that_is_a_tenant_value_is_supplied_by_the_run_never_by_a_file():
+    m = CLOSES['period_close']
+    assert m['prompts'] == [['company', 'run_value']]
+    with pytest.raises(evx.Refused, match='needs a value for its prompt company'):
+        evx.query(m)
+    for bad in ('Company One', 'ab' * 16 + '") OR x = ("', 'AB' * 16, ''):
+        with pytest.raises(evx.Refused):
+            evx.query(m, values={'company': bad})
+    q = evx.query(m, values={'company': 'ab' * 16})
+    assert q == ('SELECT fiscalPeriod, status, dateAndTimeCompleted, expectedCompletionDate, company, periodCloseType '
+                 f'FROM periodCloses(company = "{"ab" * 16}")')
+    assert cx.planmod.wql_froms(q) == ['periodCloses'] and 'WHERE' not in q
 
 
 # ---------------------------------------------------------------- shaping ----------------------------------------
@@ -285,6 +431,211 @@ def test_bp_step_is_instance_level_and_says_so(bp_pages, close_pages, workers):
     assert {r['process'] for r in t2['bp_step']} == {evx.NO_PROCESS}
     assert {(r['step'], r['waiting_on'], r['approver']) for r in t2['bp_step'] if not r['completed']} == {(evx.AWAITING, 'other', None)}
     assert {r['role'] for r in evx.limits(o2, MAPPINGS)[0]['roles'] if r['state'] == 'not in the extract'} >= {'process', 'awaiting_persons'}
+
+
+# ---------------------------------------------------------------- step level (event records) --------------------
+
+def test_event_records_become_step_rows_and_bp_02_gets_its_figure(step_pages, workers):
+    """The synthetic step history, dressed as event records and shaped back, is the same table: the same steps,
+    dates, owners and outcomes, so BP-02 reports what the engine reports on the history itself."""
+    synth, expected = synthetic_events.build(workers, AS_OF)
+    tables, observed = evx.shape({'bp_step': step_pages}, PRIMARY, SALT, worker_ids={w['id'] for w in workers})
+    rows, o = tables['bp_step'], observed['bp_step']
+    assert all(list(r) == engine.EXTRA['bp_step'] for r in rows)
+    assert (o['grain'], o['instance_only'], o['step_gap'], o['approver_read']) == ('step', False, None, True)
+    rd = o['reader']
+    assert rd.dropped == {'automated_step_type': 2, 'status_not_in_the_mapping': 2, 'ended_with_no_end_date': 1, 'no_start': 1,
+                          'repeated_id': 1, 'no_id': 1} and rd.kept == {}
+    first, waiting = rows[:len(synth['bp_step'])], rows[len(synth['bp_step']):]
+    cols = ('process', 'step', 'waiting_on', 'started', 'completed', 'outcome')
+    assert [tuple(r[c] for c in cols) for r in first] == [tuple(x[c] for c in cols) for x in synth['bp_step']]
+    # one key per person and one per transaction, the same wherever the person sits (awaiting, assigned, completed by)
+    for col in ('approver', 'instance'):
+        pairs = {(x[col], r[col]) for x, r in zip(synth['bp_step'], first)}
+        assert len(pairs) == len({a for a, _ in pairs}) == len({b for _, b in pairs})
+    assert all(re.fullmatch(r'a-[0-9a-f]{20}', r['approver']) and re.fullmatch(r'i-[0-9a-f]{20}', r['instance']) for r in rows)
+    # the order is a number only where the source gives one (Workday often gives letters), and absence is never made up
+    assert {r['step_order'] for r in first if r['process'] == 'Hire'} == {None}
+    assert [r['step_order'] for r in first if r['process'] != 'Hire'] == [x['step_order'] for x in synth['bp_step'] if x['process'] != 'Hire']
+    assert {r['absent_no_delegate'] for r in rows} == {0}
+    assert len(waiting) == 12 and {(r['completed'], r['outcome'], r['waiting_on']) for r in waiting} == {('', 'open', 'manager')}
+    res = _run(tables, workers, observed)
+    bp02, bp06 = res[evx.BP02], res[evx.BP06]
+    direct = _run({'bp_step': synth['bp_step'] + [dict(r, approver=f'manager-{n % 6}', instance=f'o{n}') for n, r in enumerate(waiting)]}, workers)[evx.BP02]
+    assert bp02['metric'] == pytest.approx(direct['metric']) and bp02['status'] == direct['status'] == expected[evx.BP02] == 'red'
+    assert bp02['note'] == evx.STEP_NOTE, 'the approvers were read and there was no date window'
+    assert [{k: v for k, v in d.items() if k != 'days_absent_no_delegate'} for d in bp02['detail']] == [
+        {k: v for k, v in d.items() if k != 'days_absent_no_delegate'} for d in direct['detail']]
+    assert bp02['detail'] and all(d['n'] >= engine.MIN_COHORT and d['days_absent_no_delegate'] == 0 for d in bp02['detail'])
+    # the share of instances reworked is not taken from step rows: the source hides send-backs unless asked
+    assert (bp06['status'], bp06['metric'], bp06['detail'], bp06['note']) == ('not_assessable', None, [], evx.STEP_NO_REWORK)
+    assert res['ASM-EV-FIN-03']['status'] == 'not_assessable'
+    windowed = {r['id']: r for r in evx.qualify(engine.run_pack(PACK, workers, AS_OF, 's', extra=tables), observed, {'bp_step'})['results']}
+    assert windowed[evx.BP02]['note'] == f'{evx.STEP_NOTE}; {evx.WINDOW_NOTE}'
+    md = evx.limits_markdown(evx.limits(observed, PRIMARY))
+    assert 'Read from `businessProcessSteps`' in md and 'Step level: one row per event record' in md and 'Instance level' not in md
+    assert 'absent_no_delegate is 0 on every row' in md and '| awaiting_persons (person: compared or keyed, never written) |' in md
+    by = {e['table']: e for e in evx.limits(observed, PRIMARY)}
+    assert {'comments', 'lastComment', 'cycleTime', 'process', 'dueDate', 'statusAsText'} <= set(by['bp_step']['not_loaded_fields'])
+
+
+def test_step_rows_say_what_they_could_not_read(step_pages, workers):
+    # a gated pull reads no person or transaction: every step is still a row and nobody is keyed. Since SEC-043 it
+    # reads the awaiting roles, so the owner is the same fixed code a full read gives
+    gated_rows = [{k: v for k, v in r.items() if k in STEP_GATED} for r in step_pages]
+    tables, observed = evx.shape({'bp_step': gated_rows}, PRIMARY, SALT)
+    rows, o = tables['bp_step'], observed['bp_step']
+    assert (o['step_gap'], o['approver_read']) == (None, False)
+    assert {r['approver'] for r in rows} == {None}
+    full_rows = evx.shape({'bp_step': step_pages}, PRIMARY, SALT)[0]['bp_step']
+    assert [r['waiting_on'] for r in rows] == [r['waiting_on'] for r in full_rows]
+    # without the roles the step type decides, as before
+    no_roles = evx.shape({'bp_step': [{k: v for k, v in r.items() if k != 'awaitingRoles'} for r in gated_rows]},
+                         PRIMARY, SALT)[0]['bp_step']
+    assert {r['waiting_on'] for r in no_roles} == {'other'}
+    assert len({r['instance'] for r in rows}) == len(rows), 'no transaction read: each record is its own instance'
+    res = _run(tables, workers, observed)
+    full = _run(*[x for x in [evx.shape({'bp_step': step_pages}, PRIMARY, SALT)[0]]], workers)[evx.BP02]
+    assert res[evx.BP02]['metric'] == pytest.approx(full['metric']) and res[evx.BP02]['status'] == 'red'
+    assert res[evx.BP02]['note'] == f'{evx.STEP_NOTE}; {evx.NO_APPROVER_NOTE}' and res[evx.BP02]['detail'] == []
+    assert res[evx.BP06]['status'] == 'not_assessable'
+    # without the completion dates every record would age to the run date; without step and type a row is no step
+    for drop, what in ((('completedOn',), 'completion dates were'), (('step', 'stepType'), 'step and its type were')):
+        t, ob = evx.shape({'bp_step': [{k: v for k, v in r.items() if k not in drop} for r in step_pages]}, PRIMARY, SALT)
+        if 'bp_step' in t:
+            assert ob['bp_step']['step_gap'] == evx.STEP_GAP.format(what=what)
+            got = _run(t, workers, ob)[evx.BP02]
+            assert (got['status'], got['metric'], got['note']) == ('not_assessable', None, ob['bp_step']['step_gap'])
+    assert 'bp_step' in evx.shape({'bp_step': [{k: v for k, v in r.items() if k != 'step'} for r in step_pages]}, PRIMARY, SALT)[0]
+
+    def one(**over):
+        r = {'workdayID': 'x1', 'stepType': label('Approval'), 'createdOn': '2026-11-01T08:00:00Z', 'completedOn': '2026-11-03T08:00:00Z',
+             'status': label('Successfully Completed'), **over}
+        t, ob = evx.shape({'bp_step': [r]}, PRIMARY, SALT)
+        return (t.get('bp_step') or [None])[0], ob['bp_step']
+    row, _ = one()
+    assert (row['step'], row['process'], row['waiting_on'], row['started'], row['completed'], row['outcome']) == (
+        'Approval', evx.NO_PROCESS, 'other', '2026-11-01', '2026-11-03', 'approved')
+    # statuses are matched exactly, on the instance label or the plain text; nothing unlisted is assumed
+    for status, want in (('Awaiting Action', None), (' successfully  COMPLETED ', 'approved'), ('Denied', 'cancelled'), ('Sent Back', 'sent_back'),
+                         ('Not Successfully Completed', None), ('Awaiting Action by Manager', None), ('Not Required', None)):
+        row, ob = one(status=status)
+        assert (row['outcome'] if row else None) == (want if status != 'Awaiting Action' else 'open'), status
+    assert one(status=label('Awaiting Action'), completedOn=None)[0]['completed'] == ''
+    assert one(status=label('Canceled'), completedOn=None)[1]['reason'] == 'no row of the extract could be shaped'
+    assert one(createdOn='01/11/2026')[1]['reason'].startswith('a value arrived but none could be read')
+    assert one(completedOn='2026-10-30')[0]['completed'] == '2026-11-01', 'never a negative wait'
+    # who a step waits on: the awaiting roles first, by the mapping's words; then the step type; otherwise other
+    for roles, want in ((['Manager'], 'manager'), (['HR Partner'], 'hr_partner'), (['Cost Center Manager'], 'finance_partner'),
+                        (['Employee As Self'], 'employee'), (['Recruiter'], 'other'), ([], 'other')):
+        assert one(awaitingRoles=[label(x) for x in roles])[0]['waiting_on'] == want, roles
+    assert one(stepType=label('Approval by Manager'))[0]['waiting_on'] == 'manager'
+    # SEC-043: a role that was read but matches no word is 'other', even when the step type would match; the raw
+    # label (here an org and a person's name) reaches no field of the row
+    raw = 'Northwind EMEA Close Committee (Jo Bloggs)'
+    row = one(awaitingRoles=[label(raw)], stepType=label('Approval by Manager'))[0]
+    assert row['waiting_on'] == 'other' and not any(w in json.dumps(row) for w in ('Northwind', 'Close Committee', 'Bloggs'))
+    assert one(step=label('Finance step b - Approval'))[0]['waiting_on'] == 'other', 'the step label names a definition, not a role'
+    # several awaiting people get no key (n counts people, never sets); the order of the fields is awaiting, assigned, completed by
+    a = one(awaitingPersons=[person('W0001'), person('W0002')], completedBy=person('W0009'))[0]['approver']
+    assert a is None and one(assignedToWorker=[person('W0003')], completedBy=person('W0009'))[0]['approver'] == evx.key(SALT, 'W0003')
+    assert one(order1='2')[0]['step_order'] == 2 and one(order1='b')[0]['step_order'] is None and one(order1='1.5')[0]['step_order'] == 1.5
+
+
+def test_no_person_survives_a_step_row(step_pages, workers, tmp_path):
+    ids = {w['id'] for w in workers}
+    tables, observed = evx.shape({'bp_step': step_pages}, PRIMARY, SALT, worker_ids=ids)
+    evx.write_table('bp_step', tables['bp_step'], tmp_path / 'bp_step.tsv')
+    text = (tmp_path / 'bp_step.tsv').read_text() + json.dumps(tables) + json.dumps(evx.limits(observed, PRIMARY))
+    text += evx.limits_markdown(evx.limits(observed, PRIMARY))
+    cells = set(re.split(r'[\t\n" ]', text))
+    assert not ids & cells and not {r.get('workdayID') for r in step_pages} & cells
+    for planted in (NAME, COMMENT, 'txn-', 'evt-', 'Employee As Self', 'HR Partner"'):
+        assert planted not in text, planted
+    one = step_pages[1]
+    # a step or process label that holds a person seen in a person field, or a worker id, refuses the whole table
+    for bad in (dict(one, step=label(f'Approval by {NAME}')), dict(one, businessProcessName=label(f'Hire: {NAME}')),
+                dict(one, step=label(f"Approval by {sorted(ids)[3]}")), dict(one, step=None, stepType=label(sorted(ids)[4]))):
+        with pytest.raises(evx.Refused, match='survived shaping'):
+            evx.shape({'bp_step': [bad]}, PRIMARY, SALT, worker_ids=ids)
+    # a step named by free text is not a label: it is not taken at all
+    t, _ = evx.shape({'bp_step': [dict(one, step=f'Approval by {NAME}', businessProcessName='Hire for someone')]}, PRIMARY, SALT)
+    assert (t['bp_step'][0]['step'], t['bp_step'][0]['process']) == ('Approval', evx.NO_PROCESS)
+
+
+# ---------------------------------------------------------------- period close events ----------------------------
+
+def test_the_period_close_source_has_no_period_end_so_fin_03_has_no_figure(closes_pages, workers, tmp_path):
+    tables, observed = evx.shape({'period_close': closes_pages}, CLOSES, SALT)
+    o = observed['period_close']
+    assert tables == {} and (o['state'], o['grain'], o['reason']) == ('not shaped', 'close', evx.NO_PERIOD_END)
+    fin03 = _run(tables, workers, observed)[evx.FIN03]
+    assert (fin03['status'], fin03['metric'], fin03['detail'], fin03['note']) == ('not_assessable', None, [], evx.NO_PERIOD_END)
+    text = run_events.render({'as_of': AS_OF, 'results': [fin03]}, {'period_close': 'not shaped'})
+    assert f'Could not assess: {evx.NO_PERIOD_END}.' in text
+    # what the source holds is counted for the private detail file only, and never becomes a figure of the check
+    ctx = evx.detail(observed, tables)['period_close']['context']
+    assert ctx == {'period_close_events': 13, 'complete': 12, 'not_complete': 1, 'complete_after_the_expected_date': 6,
+                   'average_days_from_expected_completion_to_completion': 0.5}
+    entries = evx.limits(observed, CLOSES)
+    md = evx.limits_markdown(entries) + json.dumps(entries)
+    assert 'Read from `periodCloses`' in md and 'has no period end date' in md and 'context' in md
+    assert not re.search(r'\d{2,}', re.sub(r'(BP|FIN)-\d+', '', md)), 'no count, date or id in the limits report'
+    assert NAME not in md and 'Company One' not in md
+    by = {r['role']: r for r in next(e for e in entries if e['table'] == 'period_close')['roles']}
+    assert by['period_end']['state'] == 'not named in the mapping' and by['expected']['state'] == 'read'
+    # the expected completion date is never used as the period end, whatever a mapping says about other fields
+    assert not any('expectedCompletionDate' == spec.get('field') for m in evx.load_all() for r, spec in m['fields'].items() if r == 'period_end')
+    # the day a source with a period end is mapped, the same shaper gives rows, and FIN-03 its figure
+    named = copy.deepcopy(CLOSES)
+    named['period_close']['fields']['period_end']['field'] = 'periodEndDate'
+    ends = {c['period']: c['period_end'] for c in synthetic_events.build(workers, AS_OF)[0]['period_close']}
+    with_end = [dict(r, periodEndDate=ends.get(r['fiscalPeriod']['descriptor'], '2026-12-31')) for r in closes_pages]
+    t, ob = evx.shape({'period_close': with_end}, named, SALT)
+    rows = {r['period']: r for r in t['period_close']}
+    assert len(rows) == 13 and rows['Company One / Month End / 2026-12'] == {'period': 'Company One / Month End / 2026-12',
+                                                                           'period_end': '2026-12-31', 'closed': ''}
+    got = _run(t, workers, ob)[evx.FIN03]
+    assert got['status'] == 'amber' and 5 <= got['metric'] <= 6
+    # the ledger status source has no period end either: the same reason on the check
+    t2, o2 = evx.shape({'period_close': [{'ledgerPeriod': label('P1'), 'ledgerPeriodStatus': label('Closed'), 'lastUpdateDate': '2026-02-04'}]},
+                       PRIMARY, SALT)
+    assert t2 == {} and o2['period_close']['reason'] == evx.NO_PERIOD_END and o2['period_close']['reader'] is None
+    assert _run(t2, workers, o2)[evx.FIN03]['note'] == evx.NO_PERIOD_END
+
+
+def test_the_runner_shapes_each_pull_with_the_mapping_of_the_source_it_read(tmp_path, step_pages, bp_pages, closes_pages, capsys):
+    s = _store(tmp_path, 'steps', {'businessProcessSteps.jsonl': step_pages})
+    s2 = _store(tmp_path, 'closes', {'periodCloses.jsonl': closes_pages})
+    assert run_events.main([str(s), str(s2)]) == 0
+    out = capsys.readouterr().out
+    assert {'bp_step: shaped', 'period_close: not shaped', 'journal: not read', 'events pack: ok'} <= set(out.strip().split('\n'))
+    assert not re.search(r'\d{2,}', re.sub(r'snapshot/\S+', '', out)), 'no count in the log'
+    res = {r['id']: r for r in json.loads((s / 'results' / 'events.json').read_text())['results']}
+    assert res[evx.BP02]['status'] == 'red' and res[evx.BP02]['note'] == evx.STEP_NOTE
+    assert res[evx.BP06]['note'] == evx.STEP_NO_REWORK and res[evx.FIN03]['note'] == evx.NO_PERIOD_END
+    assert not (s / 'events' / 'period_close.tsv').exists()
+    detail = json.loads((s / 'events_detail.json').read_text())
+    assert detail['period_close']['context']['period_close_events'] == 13 and detail['bp_step']['rows'] > 0
+    limits = (s / 'events_limits.md').read_text() + (s / 'events_limits.json').read_text()
+    assert 'businessProcessSteps' in limits and 'periodCloses' in limits
+    assert not re.search(r'\d{2,}', re.sub(r'(BP|FIN)-\d+', '', limits)), 'no count, date or id in the limits report'
+    report_md = (s / 'results' / 'events_report.md').read_text()
+    assert f'Could not assess: {evx.NO_PERIOD_END}.' in report_md and f'**Read this figure with care:** {evx.STEP_NOTE}.' in report_md
+    # a file named for the table is read with the table's primary mapping: the step-level one
+    by_table = _store(tmp_path, 'by-table', {'bp_step.jsonl': step_pages})
+    assert run_events.run([by_table])[1]['tables']['bp_step'] == 'shaped'
+    assert json.loads((by_table / 'events_limits.json').read_text())['tables'][0]['data_source'] == 'businessProcessSteps'
+    # the instance source still works on its own, with its own mapping; both sources for one table are refused
+    inst = _store(tmp_path, 'inst', {'businessProcessTransactions.jsonl': bp_pages})
+    assert run_events.run([inst])[1]['tables']['bp_step'] == 'shaped'
+    assert json.loads((inst / 'events_limits.json').read_text())['tables'][0]['data_source'] == 'businessProcessTransactions'
+    both = _store(tmp_path, 'both', {'businessProcessTransactions.jsonl': bp_pages, 'businessProcessSteps.jsonl': step_pages})
+    with pytest.raises(run_events.Refused, match='two extracts for bp_step'):
+        run_events.run([both])
+    with pytest.raises(run_events.Refused, match='two extracts for bp_step'):
+        run_events.run([_store(tmp_path, 'a', {'businessProcessSteps.jsonl': step_pages}),
+                        _store(tmp_path, 'b', {'businessProcessTransactions.jsonl': bp_pages})])
 
 
 def test_no_worker_id_name_comment_or_amount_survives(bp_pages, close_pages, workers, tmp_path):
@@ -462,7 +813,21 @@ def _store(tmp_path, name, files):
     return s
 
 
-def test_the_runner_writes_only_under_the_store_and_prints_names_not_numbers(tmp_path, bp_pages, close_pages, workers, capsys):
+@pytest.fixture
+def with_a_period_end(tmp_path, monkeypatch):
+    """The mappings folder with a period end named for the ledger source (see MAPPINGS above)."""
+    d = tmp_path / 'mappings'
+    d.mkdir()
+    for q in evx.MAPPINGS.glob('*.json'):
+        m = json.loads(q.read_text())
+        if q.name == 'period_close_wql.json':
+            m['fields']['period_end']['field'] = 'fiscalPeriodEndDate'
+        (d / q.name).write_text(json.dumps(m))
+    monkeypatch.setattr(evx, 'MAPPINGS', d)
+
+
+def test_the_runner_writes_only_under_the_store_and_prints_names_not_numbers(tmp_path, bp_pages, close_pages, workers, capsys,
+                                                                             with_a_period_end):
     s = _store(tmp_path, 'bp', {'businessProcessTransactions.jsonl': bp_pages})
     s2 = _store(tmp_path, 'close', {'period_close.jsonl': close_pages})
     before = set(tmp_path.rglob('*'))
@@ -535,14 +900,19 @@ def test_the_runner_refuses_any_path_git_tracks_and_a_store_with_no_event_extrac
 
 # ---------------------------------------------------------------- the gated pull (stage 2) -----------------------
 
-@pytest.mark.parametrize('template,table,check', [('demo-events-bp', 'bp_step', 'ASM-EV-BP-06'),
+@pytest.mark.parametrize('template,table,check', [('demo-events-bp', 'steps', 'ASM-EV-BP-02'),
+                                                  ('demo-events-bp-instances', 'bp_step', 'ASM-EV-BP-06'),
                                                   ('demo-events-close', 'period_close', 'ASM-EV-FIN-03')])
-def test_an_event_request_runs_through_the_gate_with_one_read_only_get(tmp_path, bp_pages, close_pages, template, table, check):
+def test_an_event_request_runs_through_the_gate_with_one_read_only_get(tmp_path, bp_pages, close_pages, step_pages, template, table,
+                                                                       check, request):
+    if table == 'period_close':
+        request.getfixturevalue('with_a_period_end')
     t = dp.load_template(template)
-    m = MAPPINGS[table]
+    m = evx.load_mapping(evx.MAPPINGS / t['mapping'])
     pf = set(cx.planmod.build_plan(t['run']['packs'])['fields'])
     want = evx.fields(m, pf)
-    pages = bp_pages if table == 'bp_step' else close_pages
+    pages = {'steps': step_pages, 'bp_step': bp_pages, 'period_close': close_pages}[table]
+    table = 'bp_step' if table == 'steps' else table
     answer = [{k: v for k, v in r.items() if k in want} for r in pages]      # the tenant returns only what was selected
     d = tmp_path / 'replay'
     d.mkdir()
@@ -575,7 +945,23 @@ def test_an_event_request_runs_through_the_gate_with_one_read_only_get(tmp_path,
     assert rec['notice_sha256'] == cfg['notice']['notice_sha256']
     report_md = (out / 'results' / 'events_report.md').read_text()
     assert report_md.startswith('# Process, close and services (events pack)') and 'People assessment' not in report_md
-    if table == 'bp_step':
+    if template == 'demo-events-bp':
+        assert 'business process event record (a step) of every business process type' in notice and 'workdayID (the row key' in notice
+        assert 'Filtered on createdOn (not selected): rows on or after 2026-09-02 only.' in notice
+        assert 'Prompted with eventRecordStartMoment and eventRecordEndMoment (not selected)' in notice
+        # SEC-043: the notice names the role field, as organisation data, and says it is not who holds the role
+        assert 'The names of the roles or security groups a step is waiting on (awaitingRoles), not who holds them.' in notice
+        org = notice.split('## What is read about the organisation', 1)[1].split('##', 1)[0]
+        assert 'Awaiting Roles (`event_record.awaiting_roles`)' in org
+        q = [parse_qs(urlparse(u).query)['query'][0] for meth, u in tr.requests if meth == 'GET'][0]
+        assert q.startswith('SELECT workdayID, createdOn, completedOn, status, step, stepType, businessProcessName, awaitingRoles FROM businessProcessSteps(')
+        # step-level rows give BP-02 its figure; the share of instances reworked needs the transaction source
+        assert res[evx.BP02]['status'] in ('green', 'amber', 'red') and evx.STEP_NOTE in res[evx.BP02]['note']
+        assert evx.NO_APPROVER_NOTE in res[evx.BP02]['note'] and evx.WINDOW_NOTE in res[evx.BP02]['note']
+        assert (res[evx.BP06]['status'], res[evx.BP06]['metric'], res[evx.BP06]['note']) == ('not_assessable', None, evx.STEP_NO_REWORK)
+        tsv = (out / 'events' / 'bp_step.tsv').read_text()
+        assert NAME not in tsv and 'Manager approval' in tsv and '\ta-' not in tsv, 'no approver is keyed: no person field was read'
+    elif table == 'bp_step':
         assert 'every business process type, not performance reviews only' in notice
         assert 'workdayID (the row key' in notice and 'Filtered on dateInitiated (not selected): rows on or after 2025-12-01 only.' in notice
         # the four fields give end-to-end durations only: BP-02 is not given a colour, and the window is stated
@@ -586,6 +972,16 @@ def test_an_event_request_runs_through_the_gate_with_one_read_only_get(tmp_path,
     for f in (f'events/{table}.tsv', 'events_limits.md', 'notice.md', 'what-we-read.md', 'pull_record.json'):
         assert (out / f).is_file(), f
     assert not (out / 'shaped').exists(), 'an event pull does not run the people pack'
+
+
+def test_the_close_template_is_refused_before_any_read_because_no_source_has_a_period_end(tmp_path):
+    tr = cx.ReplayTransport(tmp_path)
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-events-close', 'reason': 'test'}, '0003-close.json', out, env=ENV, transport=tr,
+                        today=TODAY, now=lambda: NOW)
+    assert code == 1 and said[-1] == 'REFUSED: the data source has no field for: period_end; nothing is read'
+    assert tr.requests == [], 'not even the token call'
+    assert not (out / 'extract').exists() and not (out / 'events').exists() and not (out / 'results').exists()
 
 
 def test_the_read_scope_is_checked_and_a_run_file_without_one_gets_the_notice_it_always_got():
@@ -602,3 +998,77 @@ def test_the_read_scope_is_checked_and_a_run_file_without_one_gets_the_notice_it
         with pytest.raises(gate.PullRefused, match='read_scope'):
             gate.load_config(dict(cfg, read_scope=bad))
     assert gate.load_config(dict(cfg, read_scope=['One sentence.']))['read_scope'] == ['One sentence.']
+
+
+# ---------------------------------------------------------------- the capture request (0021) ---------------------
+
+def test_the_capture_request_reads_only_mapped_fields_and_holds_no_tenant_id():
+    sys.path.insert(0, str(ROOT / '.github' / 'scripts'))
+    import handoff
+    path = ROOT / 'capture' / 'requests' / '0021-asm025-event-rows.json'
+    text = path.read_text()
+    req = json.loads(text)
+    handoff._capture(req)
+    assert not re.search(r'\b[0-9a-f]{32}\b|myworkday|\*"\s*,\s*"where', text), 'no instance id and no host in the request'
+    items = {it['name']: it for it in req['items']}
+    steps, closes = PRIMARY['bp_step'], CLOSES['period_close']
+    for name in ('bp_steps_created_on', 'bp_steps_created_on_prompted'):       # the mapped fields, by name, and the createdOn window
+        q = items[name]['query']
+        assert cx.wql_fields(q) == evx.fields(steps) and cx.planmod.wql_froms(q) == ['businessProcessSteps']
+        assert q.endswith(' WHERE createdOn >= "2026-11-01"') and 'dateAndTimeInitiated' not in q and '*' not in q
+    assert [a for a, _ in steps['prompts']] == re.findall(r'(\w+) = "2026', items['bp_steps_created_on_prompted']['query'].split(' WHERE ')[0])
+    assert 'period_closes' not in items and 'prompt_from' not in text, 'period closes wait for a later request'
+    assert items['asm025_fiscal_sources_describe']['describe'] == ['fiscalPeriods', 'companies'] and items['fiscal_periods']['source'] == 'fiscalPeriods'
+
+
+
+def test_a_set_of_people_is_never_one_approver_key_and_sent_back_steps_do_not_age(workers):
+    """Review fixes: n counts people, so a record awaiting several people has no approver key; a sent-back record with
+    no completion date has ended and is not aged to the run date."""
+    ids = [w['id'] for w in workers]
+    base = {'businessProcessName': label('Hire'), 'stepType': label('Approval'), 'createdOn': '2026-11-02T08:00:00Z'}
+    rows = [dict(base, workdayID='pair', step=label('Approval by Manager'), status=label('Awaiting Action'),
+                 awaitingPersons=[person(ids[0]), person(ids[1])]),
+            dict(base, workdayID='one', step=label('Approval by Manager'), status=label('Awaiting Action'),
+                 awaitingPersons=[person(ids[2])]),
+            dict(base, workdayID='back', step=label('Approval by Manager'), status=label('Sent Back'))]
+    tables, observed = evx.shape({'bp_step': rows}, PRIMARY, SALT, worker_ids=set(ids))
+    got = {r['instance']: r for r in tables['bp_step']}
+    assert len(got) == 2, 'the sent-back record with no end date is dropped, not aged'
+    approvers = sorted(r['approver'] is None for r in got.values())
+    assert approvers == [False, True], 'one person gets a key; a pair gets none'
+
+
+def test_a_role_label_read_by_a_gated_pull_reaches_no_output(tmp_path, step_pages):
+    # SEC-043 review F4: plant distinctive role labels, run the gated BP-02 pull end to end, and scan every file it
+    # wrote and every line it printed. Only the private raw extract (and its frozen snapshot copy) may hold them.
+    planted = ['Zqxalpha Close Committee', 'Vorpal Payroll Approvers', 'Kestrel Benefits Desk']
+    t = dp.load_template('demo-events-bp')
+    m = evx.load_mapping(evx.MAPPINGS / t['mapping'])
+    pf = set(cx.planmod.build_plan(t['run']['packs'])['fields'])
+    want = evx.fields(m, pf)
+    assert 'awaitingRoles' in want
+    answer = [dict({k: v for k, v in r.items() if k in want}, awaitingRoles=[label(planted[i % 3])])
+              for i, r in enumerate(step_pages)]
+    d = tmp_path / 'replay'
+    d.mkdir()
+    url = cx.wql_url(HOST, TENANT, evx.query(m, pf, TODAY), 0)
+    (d / (cx.replay_key('GET', url) + '.json')).write_text(json.dumps({'total': len(answer), 'data': answer}))
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-events-bp', 'reason': 'test'}, '0002-demo-events-bp.json', out, env=ENV,
+                        transport=cx.ReplayTransport(d), today=TODAY, now=lambda: NOW)
+    assert code == 0, said
+    words = [p.split()[0] for p in planted]                       # made-up words no output holds otherwise
+    for line in said:
+        assert not any(w in line for w in words), line
+    raw, scanned = [], 0
+    for p in sorted(x for x in out.rglob('*') if x.is_file()):
+        text = p.read_bytes().decode('utf-8', 'replace')
+        hit = any(w in text for w in words)
+        if p.name.startswith('wql_any') and p.suffix == '.jsonl':
+            raw.append(p)
+            assert hit and (p.stat().st_mode & 0o077) == 0, 'the raw extract is private'
+            continue
+        scanned += 1
+        assert not hit, f'{p.relative_to(out)} holds a role label'
+    assert raw and scanned >= 8, (raw, scanned)

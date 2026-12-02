@@ -1,0 +1,24 @@
+{
+ "object": "organization",
+ "title": "Organisations",
+ "about": "One row per organisation: supervisory organisations (the teams people sit in), cost centres and the location hierarchy. Each row names its superior, and Tenant Build loads parents before children. A child whose superior is neither in the file nor already in the tenant is rejected with the reason.",
+ "operation": "Human_Resources.Add_Update_Organization",
+ "read": "Human_Resources.Get_Organizations",
+ "key": "org_id",
+ "columns": [
+  {"name": "org_id", "label": "Organisation ID", "required": true, "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "help": "Your code for the organisation. It becomes the Workday Organization_Reference_ID and is how a rerun finds it again.", "example": "TB_SUP_ENG"},
+  {"name": "name", "label": "Name", "required": true, "max": 100, "example": "TB Engineering"},
+  {"name": "type", "label": "Type", "required": true, "values": {"Supervisory": "Supervisory", "Cost centre": "Cost_Center", "Location hierarchy": "Location_Hierarchy"}, "help": "What kind of organisation. Each step loads one type (the location_hierarchy, cost_centers or supervisory_orgs step), and a superior must be the same type as its child.", "example": "Supervisory"},
+  {"name": "subtype", "label": "Subtype", "required": true, "values": {"Top level": "Top_Level", "Department": "Department", "Division": "Division", "Function": "Function", "Cost centre": "Cost_Center", "Region": "Region", "Global region": "Global_Region", "Geographic division": "Geographic_Division", "Area": "Area"}, "ref": "Organization_Subtype_ID", "help": "The subtype, as Workday names it in this tenant. A value that is not in the list is sent as written.", "example": "Department"},
+  {"name": "superior", "label": "Superior", "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "ref": "Organization_Reference_ID", "help": "The organisation ID of the parent. Leave empty for a top-level organisation.", "example": "TB_SUP_TOP"},
+  {"name": "code", "label": "Code", "max": 50, "help": "A short code shown with the name, for example a cost centre number.", "example": ""},
+  {"name": "location", "label": "Primary location", "max": 50, "ref": "Location_ID", "help": "Supervisory organisations only: the location people in the team usually work at, as its location ID.", "example": "TB_LON"},
+  {"name": "staffing_model", "label": "Staffing model", "values": {"Job management": "Job_Management", "Position management": "Position_Management"}, "help": "Supervisory organisations only, and only when one is created: whether people are hired into jobs or into positions. Workday never lets it change later. Empty means Job management for a supervisory organisation.", "example": "Job management"},
+  {"name": "availability_date", "label": "Available from", "type": "date", "default": "2000-01-01", "help": "The first day the organisation can be used.", "example": "2000-01-01"}
+ ],
+ "notes": [
+  "An existing organisation is changed only when the request lists its ID in update_existing, never when it has a manager, and never moved to a new superior: those are reorganisations people make in Workday.",
+  "Organisations are created with no manager. Managers are role assignments, which are human_only under SEC-002, so a person assigns them in Workday; the read-back reports an organisation that has one.",
+  "Add_Update_Organization sends only the fields in this template. Visibility is always Everyone."
+ ]
+}
