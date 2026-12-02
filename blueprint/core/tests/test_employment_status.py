@@ -379,3 +379,29 @@ rollback;""")
     # A termination before the hire date is refused.
     r = q(db, f"update employment set termination_date = hire_date - 200 where id = '{emp(123)}';", check=False)
     assert r.returncode and 'is before the hire date' in r.stderr
+
+
+def test_process_functions_mixed_with_plain_writes(db):
+    plus = lambda n: last(db, f'select current_date + {n};')
+    # Terminated now with a later leaving date, then the date corrected by the process: still terminated.
+    q(db, f"update employment set status = 'terminated', termination_date = current_date + 30 where id = '{emp(124)}';")
+    ev = event(db, 124, 'worker.termination_corrected', plus(45))
+    q(db, f"select employment_correct_termination('{emp(124)}', current_date + 45, {ev});")
+    assert worker_current(db, 124) == f'terminated|{plus(45)}'
+    # The same leaver terminated again by an integration, then rescinded: active, with nothing left behind.
+    q(db, f"update employment set status = 'terminated', termination_date = current_date + 30 where id = '{emp(125)}';")
+    ev = event(db, 125, 'worker.terminated', plus(30))
+    q(db, f"select employment_terminate('{emp(125)}', current_date + 30, {ev});")
+    ev = event(db, 125, 'worker.terminated', plus(40))
+    q(db, f"select employment_terminate('{emp(125)}', current_date + 40, {ev});")
+    assert worker_current(db, 125) == f'terminated|{plus(40)}'
+    ev = event(db, 125, 'worker.termination_rescinded', plus(40))
+    q(db, f"select employment_rescind_termination('{emp(125)}', {ev});")
+    assert worker_current(db, 125) == 'active|-'
+    assert last(db, f"select status from worker_as_of(current_date + 60) where employment_id = '{emp(125)}';") == 'active'
+
+
+def test_random_mixes_of_process_functions_and_plain_writes(db):
+    script = open(os.path.join(os.path.dirname(__file__), 'fuzz_employment_status_mixed.sql')).read()
+    out = q(db, script).stdout.strip().splitlines()
+    assert out[0] == '0', '\n'.join(out)

@@ -1022,12 +1022,23 @@ core,approval_setting,value,internal,"Approval routing setting, no personal data
 core,manager_source_exception,employment_id,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
 core,manager_source_exception,reason,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
 core,manager_source_exception,recorded_at,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,load_batch,id,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,run_by,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,run_by_person_id,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,source,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,db_login,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,started_at,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,finished_at,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,rows_written,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,event_log,load_batch_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,assignment,load_batch_id,employment,Job assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,org_assignment,load_batch_id,employment,Organisation assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,employment_status,leave_start,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,leave_return,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,employment_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,status,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,termination_date,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
-core,employment_status,leave_start,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
-core,employment_status,leave_return,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,valid_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,recorded_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,event_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql

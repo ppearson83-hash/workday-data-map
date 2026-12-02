@@ -217,6 +217,12 @@ begin
     return employment_terminate(p_employment_id, p_from, p_event_id);
   end if;
   perform employment_status_lock(p_employment_id, p_event_id, p_from);
+  select lower(s.valid_during) into until from employment_status s where s.employment_id = p_employment_id
+    and upper_inf(s.recorded_during) and upper_inf(s.valid_during) and s.status = 'terminated';
+  if until <= p_from then
+    raise exception 'employment % is terminated from %: rescind or correct the termination first', p_employment_id, until
+      using errcode = 'invalid_parameter_value';
+  end if;
   select min(lower(s.valid_during)) into until from employment_status s
   where s.employment_id = p_employment_id and upper_inf(s.recorded_during) and lower(s.valid_during) > p_from;
   new_id := employment_status_put(p_employment_id, p_status, p_from, until, p_event_id, null,
@@ -233,7 +239,13 @@ returns bigint language plpgsql volatile security definer as $$
 declare new_id bigint;
 begin
   perform employment_status_lock(p_employment_id, p_event_id, p_termination_date);
-  new_id := employment_status_put(p_employment_id, 'terminated', p_termination_date, null, p_event_id, p_termination_date);
+  if exists (select 1 from employment_status s where s.employment_id = p_employment_id and upper_inf(s.recorded_during)
+             and upper_inf(s.valid_during) and s.status = 'terminated') then
+    -- Already terminated (or planned): this is a change of date, not a second termination.
+    new_id := employment_status_correct_core(p_employment_id, p_termination_date, p_event_id);
+  else
+    new_id := employment_status_put(p_employment_id, 'terminated', p_termination_date, null, p_event_id, p_termination_date);
+  end if;
   perform employment_status_refresh(p_employment_id);
   return new_id;
 end $$;
@@ -247,7 +259,13 @@ begin
   if term.id is null then
     raise exception 'employment % has no termination to change', p_employment_id using errcode = 'invalid_parameter_value';
   end if;
-  before := employment_status_on(p_employment_id, lower(term.valid_during) - 1);
+  -- The termination is the whole run of terminated versions that ends open (it can be split, e.g. terminated ahead
+  -- of its date and then terminated again on the date): term spans from the run's start.
+  loop
+    before := employment_status_on(p_employment_id, lower(term.valid_during) - 1);
+    exit when before.id is null or before.status <> 'terminated';
+    term.valid_during := daterange(lower(before.valid_during), null);
+  end loop;
   if before.id is null then
     before.status := 'active';                    -- terminated from its first day (a no-show): return to active
   end if;
@@ -260,6 +278,12 @@ returns bigint language plpgsql volatile security definer as $$
 declare x record;
 begin
   x := employment_status_last_termination(p_employment_id);
+  if lower((x.term).valid_during) < coalesce((x.term).termination_date, lower((x.term).valid_during))
+     or (x.term).termination_date is null then
+    -- Terminated ahead of its date (or with no date): it stays terminated from the same start, with the new date.
+    return employment_status_put(p_employment_id, 'terminated', least(lower((x.term).valid_during), p_new_date), null,
+                                 p_event_id, p_new_date);
+  end if;
   if p_new_date > lower((x.term).valid_during) then
     perform employment_status_put(p_employment_id, (x.before).status, lower((x.term).valid_during), p_new_date,
                                   (x.before).event_id, null, (x.before).leave_start, (x.before).leave_return);
