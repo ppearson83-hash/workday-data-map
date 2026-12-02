@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
  },
  {
-  "number": 81,
-  "title": "Record lessons from making the repo public",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/81"
- },
- {
   "number": 82,
   "title": "PSA-010: worker-owned skills profile that staffing can read and explain",
   "state": "Ready for review",
@@ -54,15 +48,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/88"
  },
  {
-  "number": 90,
-  "title": "Import customer market pay data (ASM-013)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/90"
- },
- {
   "number": 91,
   "title": "Move the explorer onto the shared design system (AI-030 adoption)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/91"
+ },
+ {
+  "number": 92,
+  "title": "TH-016: govern the health catalogue (map validation, share limits, id and version lock, sourced thresholds)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/92"
  }
 ]
