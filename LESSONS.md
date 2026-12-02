@@ -186,7 +186,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
 ## First leave slice (HR-021)
-- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Use `SET search_path FROM CURRENT`: it keeps the creation-time path wherever the migration runs, and a caller still cannot redirect it.
+- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Pin it with `execute format('alter function ... set search_path = %I, pg_temp', current_schema())` so it follows the schema the migration runs in (not `SET search_path FROM CURRENT`, which leaves pg_temp searched first; see HR-026).
 - Rows a migration inserts count toward `blueprint/core/seed/expected_counts.csv` (bp_definition went from 1 to 2), so a migration that adds reference rows must update that file.
 - `psql -A -t` prints booleans from expressions as `true`/`false` when concatenated to text, not `t`/`f`.
 - With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
@@ -320,6 +320,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
+- SEC-028: read the session from the token claims (`core_auth_uid()`), not from `current_user`, when stamping audit columns. A security definer function runs as the owner, so a check on current_user would let every area function write any actor or time it was given.
+- A volatile function in a WHERE clause (`where id = core_append_event(...)`) runs per scanned row, and its own insert isn't visible to the statement. Call it first (`select set_config('t.id', f()::text, true)`), then read the row in a second statement.
 ## Write ledger (SEC-025)
 - An audit record that must exist before a write goes in before the send, and a failed store stops the send. Recording the outcome afterwards is best effort, so the "sending" record is the one to trust.
 - Workers Logs keep 3 days and can be switched off, so they are not an audit trail. A SQLite Durable Object with no update or delete method, triggers that refuse both, and a hash chain is append-only enough on the free plan.
@@ -332,6 +334,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workday operation names can contain hyphens (get_user-based_security_group_assignments, form_i-9, w-4). A word pattern of letters and underscores cuts them in half and the check then passes over them.
 - Bumping catalogue_version changes the expected outputs in tests/fixtures/health/score_cases.json (7 cases use the real catalogue): regenerate with UPDATE_HEALTH_FIXTURES=1 and check that only the version moved.
 - Test a governance rule with a change that breaks only that rule. Retiring checks to thin a pillar also raised the severity-5 share past its limit.
+
+## Manager resolution (HR-026)
+- In plpgsql, `select * into rec from f()` leaves a record variable unassigned when no row comes back, and reading a field then fails. Select into scalar variables when "no row" is a normal answer (a vacant seat).
+- A worker who holds their own org's manager position is managed by the parent org's manager. Treat that skip as the normal case, not a fallback, or every team lead's approvals report a false reason.
+- Core migration PRs race main all day: each merge of main needs pipeline/run.sh, the engine examples, `blueprint/psa/check_ownership.py --load` and `security/sensitivity/check_register.py` rerun, so script the rebuild rather than hand-resolving generated files.
+- `SET search_path FROM CURRENT` on a SECURITY DEFINER function is not safe: the saved path omits `pg_temp`, and Postgres then searches temporary tables first, so a caller's `create temp table approval_setting` redirected approvals. Pin `search_path = <schema>, pg_temp` (pg_temp last), as `org_closure_rebuild()` does. A fresh reviewer found this; the unit tests did not.
+
 
 ## Capturing the demo tenant before it expires (TH-018)
 - Record and replay need one key per call: sha256 of the canonical `{"tool","args"}` with the runner's rendered args (limit and cursor included). Store the runner's args, not the transport's: health/server.mjs turns `limit` into `count` for tenant_soap_get, which rejects `limit`.
@@ -359,3 +368,5 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - userActivity is mostly page and API plumbing, so fold it per session. Never select instancesUpdated from the audit trail without a narrow filter: one row can list hundreds of instances.
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+## SECURITY DEFINER search path (2026-12-02)
+- `SET search_path FROM CURRENT` on a SECURITY DEFINER function leaves pg_temp first, so a caller's temp table can shadow a core table. Pin the schema and put pg_temp last, and test the attack. Found in review of the leave functions (migration 0010), fixed in 0011.

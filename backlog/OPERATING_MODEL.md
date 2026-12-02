@@ -71,7 +71,7 @@ Decided by the owner on 2026-12-01: delivery is split into modules so about eigh
 
 - `backlog/modules.json` lists the modules, the folders each owns and which backlog items belong to it. `backlog/MODULES.md` is the generated queue per module, in build order.
 - One build thread per module at a time. A thread edits only its module's folders. A change in another module's folder goes in its own pull request that the owning module's thread reviews.
-- The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests.
+- The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests. Ask the Platform thread for a number before writing a core migration; never claim one yourself, because two threads claimed 0014 on 2 December 2026. Register at that date: 0012 SEC-028, 0013 FIN-023, 0014 HR-022, 0015 HR-027, next free 0016.
 - `backlog/` belongs to the backlog thread. Build threads report status by message and never edit area files.
 - Keep every module's queue moving (owner, 2026-12-02: "keep pushing everything through", up to about eight build threads). When a module's item merges, its thread takes the next row in `backlog/MODULES.md` that is proposed and ready, starts it, and tells the backlog thread, which marks it. It does not wait to be sent a pick.
 
@@ -89,4 +89,5 @@ Set by the owner on 2026-12-01: "really nice visuals on everything" and "insight
 - A pull request that changes the Parquet files the integration engine reads (columns, tables, apis) or the map version must also rebuild the engine examples (`cd engine && python -m ie build examples/papdis examples/scim`) and commit `engine/examples/*/out`, or the `engine` CI job fails.
 - Any new column in `blueprint/core/migrations` or `blueprint/{hr,finance,psa}/schema.sql` needs a row in `security/sensitivity/register.csv`, or CI fails naming the column. Run `python security/sensitivity/check_register.py` before pushing.
 - Any new anonymous tool on `/mcp` must pass `anonToolViolations()` in `mcp/server.js` once SEC-017 merges: read-only, string inputs of at most 100 characters, no objects or files.
+- Every `SECURITY DEFINER` function in the core or a blueprint schema pins its search path to the schema it needs with `pg_temp` last. Never use `SET search_path FROM CURRENT`: it leaves `pg_temp` searched first, so a caller's temporary table can shadow a core table. Migration 0010's leave functions had this; 0011 fixes them and carries a test for the attack.
 - When `main` goes red, the module that owns the failing files fixes it. Other threads wait and do not fix it in parallel.
