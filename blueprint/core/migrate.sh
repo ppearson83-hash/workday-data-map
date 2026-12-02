@@ -37,5 +37,5 @@ done
 echo "core migrations: $applied applied, $(ls "$DIR"/[0-9]*.sql | wc -l) in total"
 # SEC-006: the autonomy policy from security/autonomy, applied on every run (it replaces itself, keeps kill switches).
 for f in "$(dirname "$DIR")"/policy/*.sql; do
-  [ -f "$f" ] && "${PSQL[@]}" -f "$f"
+  if [ -f "$f" ]; then "${PSQL[@]}" -f "$f" >/dev/null; fi
 done
