@@ -1,0 +1,160 @@
+{
+ "note": "USE-001 research: Workday usage, licensing, API activity and AI usage sources. Describe (required parameters, filters) then read the parameterless ones. GET only.",
+ "items": [
+  {
+   "name": "usage_describe",
+   "describe": [
+    "workdayUsageMetrics",
+    "workdayUsageMetricsHistorical",
+    "allAppUsageMetricsForDataSource",
+    "derivedAppUsageMetrics",
+    "WQLRaaSUsage_Daily",
+    "PCCActivityMonthlyTotalAPICount",
+    "APIActivityReportTop10IPAddresses",
+    "APIActivityReportTop10APIRequests",
+    "APIActivityReport_Top10APINames",
+    "allFunctionalAreas",
+    "tenantSetup",
+    "allFeatureToggles",
+    "featureToggleByName",
+    "indexedReportRunHistory",
+    "backgroundProcesses",
+    "allIntegrationEventsInDateRange",
+    "countOfAllAgentSessionsByDay",
+    "countOfAgentSessionsByDay",
+    "allAgentSkillInvocationsBySkill",
+    "allAgentSkillInvocationsByUniqueUser",
+    "agentInputOutputDetails",
+    "agentMonitoring",
+    "AIAuditLogs",
+    "allValidRetirements",
+    "adoptionItemActivities",
+    "allAdoptionItemsHistorical",
+    "helpDaaSMetrics",
+    "allAnalyticMetricValues",
+    "allSubscriptions",
+    "allWebServiceOperations",
+    "publicWebServices",
+    "transactionLogForSubscriptions",
+    "allSystemAccountSignons",
+    "driveMetrics_Admin",
+    "workbookDataSource",
+    "knoweledgeBaseArticleMetrics",
+    "careerHubAndOpportunityMarketplaceActivityData",
+    "allUnidentifiedSignons",
+    "usageBasedTransactions"
+   ]
+  },
+  {
+   "name": "usage_p_c_c_activity_monthly_total_a_p_i_count",
+   "source": "PCCActivityMonthlyTotalAPICount",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_a_p_i_activity_report_top10_a_p_i_requests",
+   "source": "APIActivityReportTop10APIRequests",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_a_p_i_activity_report_top10_a_p_i_names",
+   "source": "APIActivityReport_Top10APINames",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_a_p_i_activity_report_top10_i_p_addresses",
+   "source": "APIActivityReportTop10IPAddresses",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_w_q_l_raa_s_usage_daily",
+   "source": "WQLRaaSUsage_Daily",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_all_functional_areas",
+   "source": "allFunctionalAreas",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_tenant_setup",
+   "source": "tenantSetup",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_all_adoption_items_historical",
+   "source": "allAdoptionItemsHistorical",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_adoption_item_activities",
+   "source": "adoptionItemActivities",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_all_valid_retirements",
+   "source": "allValidRetirements",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_count_of_all_agent_sessions_by_day",
+   "source": "countOfAllAgentSessionsByDay",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_all_agent_skill_invocations_by_skill",
+   "source": "allAgentSkillInvocationsBySkill",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_derived_app_usage_metrics",
+   "source": "derivedAppUsageMetrics",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_all_app_usage_metrics_for_data_source",
+   "source": "allAppUsageMetricsForDataSource",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_help_daa_s_metrics",
+   "source": "helpDaaSMetrics",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_workbook_data_source",
+   "source": "workbookDataSource",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "usage_report_runs",
+   "source": "indexedReportRunHistory",
+   "fields": "*",
+   "chunk": 20,
+   "page": 2000
+  },
+  {
+   "name": "usage_signons_180d",
+   "query": "SELECT workdayID, sign_OnTime, systemAccount1, authenticationType, requestOriginator, failedSignOn FROM allSystemAccountSignons(dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = \"2026-05-01T00:00:00Z\", toMoment = \"2026-12-02T10:00:00Z\")"
+  },
+  {
+   "name": "usage_bp_volumes",
+   "query": "SELECT workdayID, businessProcessType, dateAndTimeInitiated, automaticallyInitiated, initiatingAgent FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"2023-01-01T00:00:00Z\""
+  }
+ ]
+}

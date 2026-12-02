@@ -479,7 +479,7 @@ export default {
   {
    "name": "proc_api",
    "about": "one web service operation a business process uses",
-   "rows": 154,
+   "rows": 172,
    "columns": [
     {
      "name": "bp_id",
@@ -783,7 +783,7 @@ export default {
   {
    "name": "chain",
    "about": "one hop chain table -> business process -> operation -> security domains, with evidence",
-   "rows": 2606,
+   "rows": 2639,
    "columns": [
     {
      "name": "id",

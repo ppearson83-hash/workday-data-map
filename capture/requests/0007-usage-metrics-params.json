@@ -1,0 +1,70 @@
+{
+ "note": "USE-001 research run 3: Workday Usage Metrics date and multi-instance parameter forms. GET only.",
+ "items": [
+  {
+   "name": "usage_metrics_first_202611",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-11-01\"",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  },
+  {
+   "name": "usage_metrics_first_202610",
+   "source": "workdayUsageMetrics",
+   "fields": "*",
+   "filter": "metricDate = \"2026-10-01\"",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  },
+  {
+   "name": "usage_metrics_hist_a",
+   "source": "workdayUsageMetricsHistorical",
+   "fields": "*",
+   "filter": "toMetricDate = \"2026-11-30\", metricSelection = (\"a43e8ddfd4264a0f8a5d8bde0a7c2cec\", \"f9d760be24ea443b92117d86d7621a8a\", \"0b948b4c098345d8914c9f2ec958882b\", \"df06e96e7d66400bb56923039844cac8\", \"bc5be01d809b43acbb4e582d40aecdaf\", \"be9e1186dac746749cf75647ae03f433\", \"8dc3fedfb49b4456b7c99cf4168d4062\", \"9feb6787b93e4633a74751145d6dbbed\", \"673fa7717b62485fb520d0936d4910b7\", \"04a52c24278742ad90533a4a73e2f5ee\")",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  },
+  {
+   "name": "usage_metrics_hist_b",
+   "source": "workdayUsageMetricsHistorical",
+   "fields": "*",
+   "filter": "toMetricDate = \"2026-11-30\", metricSelection = \"a43e8ddfd4264a0f8a5d8bde0a7c2cec\"",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  },
+  {
+   "name": "usage_wql_raas_daily_2",
+   "source": "WQLRaaSUsage_Daily",
+   "fields": "*",
+   "filter": "startDate = \"2026-11-01\", endDate = \"2026-12-01\"",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  },
+  {
+   "name": "usage_agent_sessions_30d",
+   "source": "countOfAllAgentSessionsByDay",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ]
+  }
+ ]
+}

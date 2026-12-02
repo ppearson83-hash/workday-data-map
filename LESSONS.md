@@ -417,16 +417,17 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Hiding a small count in one place is not enough. The same count shows up beside annotations, in per-finding notes and in summary lines, so run every count through one helper.
 - Interview answers and annotations must change the ranking, never a metric or a status. Store them with the results, and list everything they skip, so nothing disappears quietly.
 
+## Module usage and API forecast (USE, 2026-12-02)
+
+- Search the tenant's own data source catalog (`wql/v1/dataSources`, saved in the 2026-12-01 bulk store) before the docs: it turned up Workday's API Activity Report (`PCCActivityMonthlyTotalAPICount`) and Workday Usage Metrics, which no doc search had named.
+- A WQL source with required prompts answers "Parms are required" only per field, so the capture item still reads "ok" with 0 rows. Describe the source first (`describe` items in capture/bulk.py return `requiredParameters`), then pass them as `source(param = "value")`.
+- A multi-instance prompt took a single quoted id; a parenthesised list of ids was refused.
+- businessProcessTransactions with all 370 fields times out; five named fields return 60,000 rows in one run.
+- "Empty in the demo" is not "blocked": the API Activity Report, Usage Metrics and agent sessions run fine but have no rows in a demo tenant.
+
 ## Growing the health catalogue by area (TH-033, 2026-12-02)
 - Coverage is severity-weighted over the whole catalogue, so a new check that cannot run lowers it. Research every area, but admit only checks that replay from the capture store; keep the rest in backlog/health/proposals/ until a source exists.
 - Give each research agent a fixed proposal prefix (P-SEC-01...) and assign HC ids yourself at acceptance. Agents then never collide on ids, and a separate dedupe pass caught 11 proposals that repeated existing checks.
 - Several "unrunnable" checks were blocked by the runner, not the data: comparing two instance lists in one row (shares_id_with) made the severity-5 segregation-of-duties check run; ordering date-time stamps against a date made change-window checks run.
 - A check whose population is 0 is green by arithmetic. Read "0 of 0" as "nothing to test" (demo tenants have no hires, no fixed-term staff), not as a pass.
 - Area sub-scores use the same pillar weights as the tenant score, so an area with one untested config check can show low coverage even when most of its data checks ran.
-=======
-## SEC-012 red-team corpus
-- Test injection defences with an agent that obeys the planted text, not with a model. Then the result is deterministic and can gate a deploy. Measure model behaviour separately (AI-027).
-- Look for the planted text using its longest run with no quotes, backslashes or <>&. JSON escaping hides a needle that has quotes in it.
-- A case whose planted text never reached the agent proves nothing, so count it as a failure ("unseen").
-- Map names and labels are shown unlabelled. Lint them for instruction-like text rather than labelling every field.
->>>>>>> origin/main
