@@ -29,7 +29,7 @@
   }
  },
  "$defs": {
-  "kind": {"enum": ["table_id", "bp_id", "op_id", "domain_id", "group_id", "typed_ref"]},
+  "kind": {"enum": ["table_id", "bp_id", "op_id", "domain_id", "group_id", "column_ref", "source_ref", "typed_ref"]},
   "key": {
    "type": "object",
    "required": ["column", "kind", "multi"],

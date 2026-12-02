@@ -1,0 +1,99 @@
+{
+ "$schema": "https://github.com/ppearson83-hash/workday-data-map/blob/main/kb/schema/kb_manifest.schema.json",
+ "contract_version": "1.1",
+ "kb": {
+  "id": "integration",
+  "name": "Integration concept library",
+  "scope": "integration",
+  "owner_thread": "Validate integration engine output",
+  "location": "kb/library/integration/",
+  "excluded_dirs": []
+ },
+ "files": [
+  {
+   "path": "README.md",
+   "format": "md",
+   "description": "What the concept library is and how this keyed copy is made from engine/knowledge/concepts.yaml.",
+   "bytes": 1071,
+   "sha256": "d8a3722d3acbfbc23dd2f852fdc9b98906450a5deb9479f8e815d18ef7fae34c",
+   "lines": 15,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "concepts.csv",
+   "format": "csv",
+   "description": "One row per concept and Workday source (best first), keyed to catalog table, column and API operation; rank 0 means the concept has no Workday source in the core catalog.",
+   "bytes": 91684,
+   "sha256": "3ab23fdf6a7f05eda13081063a05764c2460e86a6d8958c00c377c9e24e6fc89",
+   "lines": 227,
+   "rows": 226,
+   "records_path": null,
+   "columns": [
+    "concept_id",
+    "label",
+    "group",
+    "type",
+    "rank",
+    "table_id",
+    "column_ref",
+    "op_id",
+    "ws_operation",
+    "raas_field",
+    "ws_path",
+    "confidence",
+    "synonyms",
+    "notes",
+    "source"
+   ],
+   "primary_key": [
+    "concept_id",
+    "rank"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "column_ref",
+     "kind": "column_ref",
+     "multi": false
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "source.json",
+   "format": "json",
+   "description": "sha256 of engine/knowledge/concepts.yaml at the time concepts.csv was generated.",
+   "bytes": 212,
+   "sha256": "42da671605c9460fcede8d17d4cb3c54149af1ae2c2f5e96a3633ed10a92fa57",
+   "lines": 7,
+   "rows": null,
+   "records_path": null,
+   "columns": [
+    "concepts",
+    "master",
+    "regenerate",
+    "rows",
+    "sha256"
+   ],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  }
+ ]
+}

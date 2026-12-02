@@ -1,0 +1,7 @@
+{
+ "master": "engine/knowledge/concepts.yaml",
+ "sha256": "e11b80242d9e9fba4b1d9f42cca7ca567d164ebaf092b44c5371b6cac0930d26",
+ "concepts": 127,
+ "rows": 226,
+ "regenerate": "python3 -m kb.integration_concepts"
+}
