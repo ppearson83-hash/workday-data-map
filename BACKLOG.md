@@ -15,7 +15,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | FIN-004 | Publish the cost model: running cost by headcount band and cost per rung of the product ladder | Finance system | 5 | S | ceo, cio, cfo, caio, chro | in_progress |
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
-| PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | in_progress |
+| PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
@@ -34,7 +34,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | in_progress |
-| PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
+| PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | picked |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | in_progress |
@@ -2019,7 +2019,7 @@ A consultant logs time in a sentence, and that one approved entry flows through 
 
 ### PSA-017 Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance
 
-P0 · value 5 · effort S · safeguard · status in_progress
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** Three blueprint schemas now sit in the repo and none has ever been executed. blueprint/psa/schema.sql redefines event_log and org_unit (also in HR) and company (also in Finance), keeps its own worker and customer where HR has person and employment and Finance has party, and has approval_task, note, ai_embedding and no outbox. HR-001 cannot fix the shared core without knowing which of these PSA gives up. Since iteration 3 the shared core exists (HR-001 done), and blueprint/core/design.md already names the core table that replaces PSA's company, org_unit, worker, event_log and approval_task; the ownership file must agree with that table and only customer, note, ai_embedding and the outbox remain to be decided.
 
@@ -2036,7 +2036,7 @@ Personas: cio, caio, ceo. From wishes: CIO-17, CIO-01. Depends on: nothing. Evid
 
 ### PSA-001 Stand up the PSA core schema slice with a seeded demo practice
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status picked
 
 **Problem.** Nothing in PSA can be built or verified until projects, contracts, rate cards, assignments and time tables exist on the shared core. blueprint/psa/schema.sql (41 tables) is now published but has never been executed, and it defines its own company, org_unit, worker, customer and event_log that collide with the HR and Finance blueprints. HR-001 is now on main (blueprint/core/migrations), and blueprint/core/design.md gives the next step for this item: point worker at person and employment, write PSA events and approvals to event_log and bp_task, and use org_type values team, practice and business_unit.
 

@@ -291,7 +291,7 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/psa/schema.sql (41 tables), blueprint/hr/schema.sql (35), blueprint/finance/schema.sql (30); name collisions event_log, org_unit (PSA and HR), company (PSA and Finance); pipeline/blueprint.py only renders the SQL",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": true
   },
@@ -987,7 +987,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
-   "status": "proposed",
+   "status": "picked",
    "area": "psa",
    "recommended": false
   },

@@ -8,7 +8,7 @@
  {
   "number": 29,
   "title": "Show demo-tenant example rows in the local explorer only",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
  },
  {
@@ -72,12 +72,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
  },
  {
-  "number": 42,
-  "title": "PSA-017: PSA table ownership; PSA loads in its own schema beside HR and Finance",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/42"
- },
- {
   "number": 43,
   "title": "Show what the map doesn't know: coverage matrix and not_known reasons (MAP-023)",
   "state": "Draft",
@@ -86,7 +80,13 @@
  {
   "number": 44,
   "title": "Map tab: zoom the data map from districts down to columns (MAP-026)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/44"
+ },
+ {
+  "number": 45,
+  "title": "Shared design system: tokens, charts, insight pattern (AI-030)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
  }
 ]
