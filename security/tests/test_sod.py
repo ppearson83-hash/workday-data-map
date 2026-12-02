@@ -146,7 +146,7 @@ def test_a_toxic_pair_is_refused_without_an_override_that_covers_it(db):
     refused(role(22, 'hr_partner'), 'roles_and_hr_data')
     # An override approved by someone else, for at most 90 days, allows a role that ends with it.
     refused(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
-            f"('bank_and_payroll', {uid('person', 20)}, 'cover', {uid('person', 20)}, daterange(current_date, current_date + 10))", 'check')
+            f"('bank_and_payroll', {uid('person', 20)}, 'cover', {uid('person', 20)}, daterange(current_date, current_date + 10))", 'someone other than')
     refused(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
             f"('bank_and_payroll', {uid('person', 20)}, 'cover', {uid('person', 2)}, daterange(current_date, current_date + 120))", 'check')
     q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
@@ -166,10 +166,7 @@ def test_the_report_lists_seeded_holders_including_an_agent_and_drops_expired_ov
     assert rows == sorted([f"agent payroll-export bank_and_payroll {d(13)}",
                            f"person {p(201)} rate_card_and_invoice {d(25)}",
                            f"person {p(203)} roles_and_hr_data none"])
-    # Person 205's override and the roles it allowed ended ten days ago: not listed. Expiring an override now
-    # takes its holder's mitigation off the report the same day, with no job.
-    q(f"update sod_override set valid_during = daterange(current_date - 30, current_date) where id = {uid('sod_override', 1)}")
-    assert q(f"select coalesce(override_until::text, 'none') from v_sod_conflict where person_id = {uid('person', 201)}") == 'none'
+    # Person 205's override and the roles it allowed ended ten days ago: not listed.
     # An agent cannot be granted a toxic pair without an override either.
     q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code) values ('invoice-bot', {uid('person', 204)}, 'create_rate_card')")
     refused(f"insert into sod_agent_duty (agent, owner_person_id, duty_code) values ('invoice-bot', {uid('person', 204)}, 'approve_invoice')",
@@ -196,5 +193,100 @@ def test_a_new_toxic_pair_is_rows_not_a_deployment(db):
 
 @db_test
 def test_rules_and_the_report_are_deny_by_default(db):
-    for t in ('sod_rule', 'sod_override', 'sod_agent_duty', 'v_sod_conflict'):
+    # (v_sod_conflict: test_the_security_admin_sees_the_report_and_nobody_else_does.)
+    for t in ('sod_rule', 'sod_override', 'sod_agent_duty', 'sod_audit'):
         assert q(f"set role core_app; select count(*) from {t}") == '0', t
+
+
+def session(n, sql):
+    """Run sql as person n signed in through the app role (core_app with token claims), and commit."""
+    auth = q(f"update person set auth_user_id = coalesce(auth_user_id, gen_random_uuid()) where id = {uid('person', n)} returning auth_user_id").split('\n')[0]
+    return psql(f"""begin; set local role core_app; set local request.jwt.claims = '{{"sub": "{auth}"}}';
+{sql};
+commit;""")
+
+
+# --- Review fixes (Security thread, PR #178) ----------------------------------------------------------------------
+
+@db_test
+def test_moving_a_person_into_a_position_with_roles_is_checked(db):
+    # H1: position 42 is left vacant, then given both roles of a pair: nobody holds it, so both grants pass. The
+    # person who moves in is checked.
+    move = lambda n, pos: f"update assignment set position_id = {uid('position', pos)} " \
+                          f"where employment_id = (select id from employment where person_id = {uid('person', n)})"
+    q(move(42, 43))
+    q(role(42, 'billing_admin'))
+    q(role(42, 'invoice_approver'))
+    refused(move(41, 42), 'rate_card_and_invoice')
+    # An override does not help while the stay in the position is open-ended.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 41)}, 'Cover', {uid('person', 2)}, daterange(current_date, current_date + 5))")
+    refused(move(41, 42), 'needs a logged override')
+
+
+@db_test
+def test_payroll_reads_bank_details_but_does_not_change_them(db):
+    assert q("select access from role_class_grant where role_code = 'payroll_admin' and class = 'bank'") == 'read'
+    assert q("select count(*) from sod_role_duty where role_code = 'payroll_admin' and duty_code = 'change_bank_details'") == '0'
+    assert q("select count(*) from sod_role_duty where role_code = 'hr_admin' and duty_code = 'change_bank_details'") == '1'
+
+
+@db_test
+def test_an_override_is_approved_by_the_signed_in_person_never_the_beneficiary_and_every_change_is_audited(db):
+    # H2: a security admin (person 50, given the role while the rule is off) cannot approve an override for themselves,
+    # whatever approver they type, and every change they make to the rules is in the audit.
+    q("update sod_rule set active = false where code = 'roles_and_hr_data'")
+    q(role(50, 'security_admin'))
+    q("update sod_rule set active = true where code = 'roles_and_hr_data'")
+    r = session(50, f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+                    f"('bank_and_payroll', {uid('person', 50)}, 'self', {uid('person', 2)}, daterange(current_date, current_date + 5))")
+    assert r.returncode != 0 and 'someone other than' in r.stderr, r.stderr
+    r = session(50, f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+                    f"('bank_and_payroll', {uid('person', 51)}, 'cover', {uid('person', 2)}, daterange(current_date, current_date + 5))")
+    assert r.returncode == 0, r.stderr
+    assert q(f"select approved_by_person_id from sod_override where person_id = {uid('person', 51)}") == q(f"select {uid('person', 50)}")
+    r = session(50, "update sod_rule set active = false where code = 'rate_card_and_invoice'")
+    assert r.returncode == 0, r.stderr
+    assert q(f"select count(*) from sod_audit where table_name = 'sod_rule' and op = 'UPDATE' "
+             f"and actor_person_id = {uid('person', 50)} and new_row ->> 'active' = 'false'") == '1'
+    q("update sod_rule set active = true where code = 'rate_card_and_invoice'")
+    refused("delete from sod_audit", 'append-only')
+
+
+@db_test
+def test_the_security_admin_sees_the_report_and_nobody_else_does(db):
+    # H3: the report joins row-level secured people and positions; it reads as the owner, for security_admin only.
+    q("update sod_rule set active = false where code = 'roles_and_hr_data'")
+    q(role(52, 'security_admin'))
+    q("update sod_rule set active = true where code = 'roles_and_hr_data'")
+    r = session(52, "select count(*) from v_sod_conflict")
+    assert r.returncode == 0 and int(r.stdout.split()[-1]) >= 3, r.stderr + r.stdout
+    r = session(53, "select count(*) from v_sod_conflict")
+    assert r.returncode == 0 and r.stdout.split()[-1] == '0', r.stderr + r.stdout
+
+
+@db_test
+def test_two_concurrent_grants_cannot_both_complete_a_pair(db):
+    # M1: both grants target position 60; the second waits for the first and then sees it.
+    import time
+    a = subprocess.Popen(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c',
+                          f"begin; {role(60, 'billing_admin')}; select pg_sleep(2); commit;"],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.7)
+    b = psql(role(60, 'invoice_approver'))
+    a.wait(30)
+    assert a.returncode == 0, a.stderr.read()
+    assert b.returncode != 0 and 'rate_card_and_invoice' in b.stderr, b.stderr
+    assert q(f"select count(*) from role_assignment where position_id = {uid('position', 60)}") == '1'
+
+
+@db_test
+def test_an_override_cannot_be_removed_while_the_roles_it_covers_remain(db):
+    # M2: person 201's seeded roles run to the override's end; deleting or shortening it is refused.
+    refused(f"delete from sod_override where id = {uid('sod_override', 1)}", 'removing or shortening')
+    refused(f"update sod_override set valid_during = daterange(current_date - 5, current_date + 1) where id = {uid('sod_override', 1)}",
+            'removing or shortening')
+    refused(f"delete from sod_override where id = {uid('sod_override', 2)}", 'end the grant first')
+    # Once the roles end, the override can go.
+    q(f"update role_assignment set valid_during = daterange(current_date - 5, current_date) where id = {uid('sod_role', 2)}")
+    q(f"delete from sod_override where id = {uid('sod_override', 1)}")

@@ -36,22 +36,31 @@ their own event. It shows where that rule is the only control.
 
 - **Self-approval**: approving a `bp_task` is refused when the person deciding, or the person they act for
   (`on_behalf_of_person_id`, delegation), started the process.
-- **Toxic pairs**: a `role_assignment` that gives someone both duties of an active pair is refused unless an override
-  for that person and rule covers the whole assignment. The assignment must therefore end by the override's end, so
-  when the override expires the role has gone too. Agent grants are checked the same way.
+- **Toxic pairs**: giving someone both duties of an active pair is refused, whether by a `role_assignment` on their
+  position or by an `assignment` that moves them into a position carrying roles (a vacant position can be given
+  roles; whoever moves in is checked). It passes only when an override for that person and rule covers every date
+  they would hold both, so the roles must end by the override's end. Agent grants are checked the same way. Checks
+  for one person or position take a transaction advisory lock, so two concurrent grants cannot both pass.
+- **Overrides**: the approver is the signed-in person (stamped from the session), never the beneficiary or an
+  agent's owner. An override cannot be deleted or shortened while the roles it covers still conflict from today on.
+- **Audit**: every change to the five tables goes to `sod_audit` (append-only), with the signed-in person and agent.
 - **Report**: `v_sod_conflict` lists every person or agent holding both duties of an active pair today, through which
-  roles or grants, and the override that allows it. A pair added later shows existing holders straight away.
+  roles or grants, and the override that allows it. A pair added later shows existing holders straight away. It
+  reads through a security definer function (the people and positions it joins are row-level secured) and returns
+  rows only to a `security_admin` session or the database owner.
+- **Payroll and bank**: `payroll_admin` now reads bank details but no longer changes them (its bank grant moves from
+  write to read), so changing bank details and running payroll sit with different people.
 - **Rules are rows**: a new pair is an insert into `sod_duty`, `sod_role_duty` and `sod_rule`; switching one off is an
   update. The test adds a pair and shows the next role assignment refused, with no migration.
-- All five tables have row-level security: only `security_admin` reads or changes them.
+- All six tables have row-level security: only `security_admin` reads or changes the rules and reads the audit.
 
 Demo: `security/sod/seed.sql` (after `blueprint/core/seed.sh`) seeds a small-team override, a pair added after the
 roles were given, an agent under an override, and an expired override that no longer shows.
 
-## Open for the Security thread
+## Review (Security thread, PR #178)
 
-- `payroll_admin` holds bank write in 0009 but carries only `run_payroll` here, so the role alone is not a toxic pair.
-  Decide whether payroll keeps bank write.
-- Moving a person into a position that already carries roles (`assignment`) is not checked; the report still lists it.
-- Commands are checked where they write: decisions through `bp_task`, roles through `role_assignment`. The act layer
-  does not pre-check yet, so a refused decision surfaces as a database error.
+Fixed with a test each: H1 (move into a position with roles), H2 (override approver is the session, audit), H3
+(report as owner, security_admin only), M1 (advisory lock), M2 (override removal), and payroll bank write.
+
+Left for the backlog: the act layer does not pre-check (a refused decision or grant surfaces as a database error),
+and the review's other medium and low items.
