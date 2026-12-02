@@ -41,7 +41,9 @@ warning, not a failure, so CI does not go red on a calendar day.
 - a file (tracked, or new and not ignored) that matches a `withdraw` row, or a published file that holds the name of
   a withdrawn tenant export. Cell-level scanning of the published output for tenant data is SEC-003's
   `pipeline/scan_public.py`;
-- a row whose patterns do not compile;
+- a CSV or JSON file anywhere whose source column names a Workday source but that only `F-OURS` covers (add it to
+  `F-WORKDAY-DERIVED`, `F-WORKDAY-SCHEMAS` or a row of its own);
+- a row whose patterns do not compile, or a missing duckdb (needed to scan the published parquet files);
 - an open row (pending, unknown, or terms not confirmed) without an owner and a review date;
 - a row cleared for commercial use, or a README or NOTICE that drops "not cleared for commercial use", before the
   sign-off.

@@ -1,5 +1,5 @@
-# F-DATA: the published data products built from the knowledge bases by pipeline/run.sh (one glob per line, sorted).
-# A new data product built the same way adds its line here; one built from another source needs its own row.
+# F-DATA: the published data products built by pipeline/run.sh from the knowledge bases and api_fields/ (one glob per line,
+# sorted). A new product built the same way adds its line here; one built from another source needs its own row.
 data/api_fields.*
 data/apis.*
 data/assessment_checks.*

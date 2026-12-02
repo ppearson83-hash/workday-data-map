@@ -186,3 +186,40 @@ def test_a_withdrawn_export_name_inside_the_map_fails(tmp_path):
     rows = [r for r in cr.load() if r['id'] in ('F-OURS', 'S-OURS', 'F-MAP', 'F-TENANT-RAW')]
     bad = cr.check(root=root, rows=rows, files=[], kb={}, signoff={'name': 'x', 'date': '2026-12-02'})
     assert any('map.json.gz' in b and 'tenant_domain_permissions' in b for b in bad), bad
+
+
+def test_a_workday_derived_file_only_the_catch_all_covers_fails(base, tmp_path):
+    root = tmp_path
+    (root / 'pipeline' / 'source').mkdir(parents=True)
+    (root / 'pipeline' / 'source' / 'SOURCES.json').write_text('{}')
+    (root / 'pipeline' / 'publish.json').write_text(json.dumps({'files': []}))
+    (root / 'newmod').mkdir()
+    (root / 'newmod' / 'fields.csv').write_text('field,source\nx,public_api_directory\n')
+    (root / 'newmod' / 'notes.csv').write_text('field,source\nx,inferred\n')
+    rows = [r for r in cr.load() if r['kind'] == 'source' or r['id'] == 'F-OURS']
+    bad = cr.check(root=root, rows=rows, files=['newmod/fields.csv', 'newmod/notes.csv'], kb={},
+                   signoff={'name': 'x', 'date': '2026-12-02'})
+    assert any('newmod/fields.csv' in b and 'Workday sources' in b for b in bad), bad
+    assert not any('newmod/notes.csv' in b for b in bad), bad
+
+
+def test_the_open_licence_exemption_needs_the_whole_terms_field(base):
+    rows = [dict(r, terms='not an Apache License 2.0 grant') if r['id'] == 'F-SITE' else r for r in base['rows']]
+    assert any('F-SITE' in b and 'before the legal sign-off' in b for b in run(base, rows=rows))
+
+
+def test_a_comment_after_a_glob_is_ignored(tmp_path):
+    (tmp_path / 'security' / 'rights').mkdir(parents=True)
+    (tmp_path / 'security' / 'rights' / 'list.txt').write_text('# header\ndata/a.*   # the a product\n')
+    assert cr.patterns({'patterns': '@list.txt'}, tmp_path) == ['data/a.*']
+
+
+def test_a_missing_duckdb_is_reported(monkeypatch, tmp_path):
+    import builtins
+    real = builtins.__import__
+    monkeypatch.setattr(builtins, '__import__',
+                        lambda n, *a, **k: (_ for _ in ()).throw(ImportError(n)) if n == 'duckdb' else real(n, *a, **k))
+    (tmp_path / 'data').mkdir()
+    (tmp_path / 'data' / 'x.parquet').write_text('x')
+    with pytest.raises(RuntimeError, match='duckdb is needed'):
+        cr.kb_sources(tmp_path)

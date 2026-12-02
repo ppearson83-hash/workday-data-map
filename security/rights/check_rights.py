@@ -13,13 +13,14 @@ Checks:
   parquet files (`source`, `sources`, `answer_source`, `link_origin`, `source_note`, `*_source` for bp, approve,
   initiate and view), JSON `source` and `sources` values, and the host of every link in a CSV, MD, JSON, parquet or
   text file. A KB that cites a course manual needs the S-EDU row;
+- a CSV or JSON file anywhere whose source column names a Workday source is covered by a row other than F-OURS;
 - no file matches a row whose decision is `withdraw`, and no stem of a withdrawn file name appears inside
   mcp/data/map.json.gz or a published data/ file (cell-level scanning for tenant data is SEC-003's
   pipeline/scan_public.py);
 - every row has a known decision and its patterns compile; `pending` and `unknown` rows name an owner and a review
   date (a review date in the past is reported as a warning);
 - until signoff.json names a person and a date, no row is cleared for commercial use unless its `terms` are an open
-  source licence (our own Apache 2.0 work, MIT, BSD), and the README and the NOTICE say 'not cleared for commercial use';
+  source licence as the whole field (our own Apache 2.0 work, MIT, BSD), and the README and the NOTICE say 'not cleared for commercial use';
 - the LICENSE is the Apache License 2.0 (the owner's choice for the project's own work, 2026-12-02).
 """
 import csv
@@ -40,7 +41,9 @@ COMMERCIAL = {'cleared', 'not-cleared', 'unknown'}
 CATCH_ALL = 'F-OURS'
 NOT_CLEARED = 'not cleared for commercial use'
 # A row may be cleared before the sign-off only when its terms are an open source licence.
-OPEN_LICENCE = re.compile(r'\b(Apache License 2\.0|MIT licen[cs]e|BSD licen[cs]e)\b')
+OPEN_LICENCE = re.compile(r'(Ours: )?(Apache License 2\.0|MIT licen[cs]e|BSD licen[cs]e)')   # the whole terms field
+# Workday-derived data in a file only the catch-all covers needs a row: these source rows are not Workday's.
+NOT_WORKDAY = {'S-OURS', 'S-WEB-LINKS', 'S-CITATIONS'}
 SOURCE_COLS = re.compile(r'^(sources?|answer_source|link_origin|source_note|(bp|approve|approving|initiate|view)_source)$',
                          re.I)
 URL = re.compile(r'https?://([^\s,;"\'<>|)\]}`]+)')
@@ -62,16 +65,24 @@ def patterns(row, root=ROOT):
     for p in row['patterns'].split(';'):
         p = p.strip()
         if p.startswith('@'):
-            lines = (root / 'security' / 'rights' / p[1:]).read_text(encoding='utf-8').splitlines()
-            out += [x.strip() for x in lines if x.strip() and not x.lstrip().startswith('#')]
+            out += _pattern_file(str(root / 'security' / 'rights' / p[1:]))
         elif p:
             out.append(p)
     return out
 
 
 @lru_cache(maxsize=None)
+def _pattern_file(path):
+    """One glob per line; '#' starts a comment, on its own line or after a glob."""
+    lines = Path(path).read_text(encoding='utf-8').splitlines()
+    return [x.split('#', 1)[0].strip() for x in lines if x.split('#', 1)[0].strip()]
+
+
+@lru_cache(maxsize=None)
 def _glob_re(pattern):
-    """Glob to regex: `**/` is any number of folders, `**` anything, `*` and `?` stay inside one folder."""
+    """Glob to regex: `**/` is any number of folders, `**` anything, `*` and `?` stay inside one folder.
+
+    Brackets are literal (no `[abc]` classes), unlike fnmatch."""
     out, i = '', 0
     while i < len(pattern):
         if pattern.startswith('**/', i):
@@ -150,11 +161,11 @@ def _walk_json(o, add):
 
 
 def _parquet_cells(f):
-    """(column, value) for the source columns and link-bearing cells of a parquet file; empty without duckdb."""
+    """(column, value) for the source columns and link-bearing cells of a parquet file."""
     try:
         import duckdb
     except ImportError:
-        return []
+        raise RuntimeError('duckdb is needed to scan the published parquet files (pip install duckdb)')
     con = duckdb.connect()
     cols = [c[0] for c in con.execute(f"describe select * from read_parquet('{f}')").fetchall()
             if c[1] == 'VARCHAR']
@@ -210,6 +221,26 @@ def kb_sources(root=ROOT):
     return found
 
 
+def file_sources(root, p):
+    """Source tokens named in the source columns of one CSV or JSON file."""
+    toks = set()
+    text = (root / p).read_text(encoding='utf-8', errors='ignore')
+    if p.endswith('.csv'):
+        try:
+            for r in csv.DictReader(text.splitlines()):
+                for k, v in r.items():
+                    if k and isinstance(v, str) and SOURCE_COLS.match(k.strip()):
+                        toks.update(source_tokens(v))
+        except csv.Error:
+            pass
+    else:
+        try:
+            _walk_json(json.loads(text), toks.add)
+        except ValueError:
+            pass
+    return toks
+
+
 def suggest(p):
     """The exact change that registers a new published file."""
     stem = PurePosixPath(p).stem
@@ -247,10 +278,7 @@ def _published_text(root, p):
     if f.suffix == '.gz':
         return gzip.decompress(f.read_bytes()).decode('utf-8', errors='ignore')
     if f.suffix == '.parquet':
-        try:
-            import duckdb
-        except ImportError:
-            return ''
+        import duckdb   # _parquet_cells has already reported a missing duckdb
         return ' '.join(c[0] for c in duckdb.sql(f"describe select * from read_parquet('{f}')").fetchall())
     if f.suffix in ('.json', '.csv', '.txt'):
         return f.read_text(encoding='utf-8', errors='ignore')
@@ -318,7 +346,21 @@ def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, w
         if not any(r['id'] != CATCH_ALL and any(matches(f'pipeline/source/{n}', g) for g in patterns(r, root))
                    for r in frows):
             bad.append(f'pipeline/source/{n}: SOURCES.json names it but no register row covers it')
-    kb = kb if kb is not None else kb_sources(root)
+    workday = [r for r in srows if r['id'] not in NOT_WORKDAY]
+    for p in files:
+        if not p.endswith(('.csv', '.json')) or p.startswith(SKIP + ('tests/',)) or not (root / p).is_file():
+            continue
+        if [r['id'] for r in rows_for(p, frows, root)] != [CATCH_ALL]:
+            continue
+        wd = sorted(t for t in file_sources(root, p) if any(re.search(r['patterns'], t) for r in workday))
+        if wd:
+            bad.append(f"{p}: names Workday sources ({', '.join(wd[:3])}) but only {CATCH_ALL} covers it; add it to "
+                       f"F-WORKDAY-DERIVED (facts from Workday sources), F-WORKDAY-SCHEMAS (copied schemas) or its own row")
+    try:
+        kb = kb if kb is not None else kb_sources(root)
+    except RuntimeError as e:
+        bad.append(str(e))
+        kb = {}
     for token, where in sorted(kb.items()):
         if not any(re.search(r['patterns'], token) for r in srows):
             bad.append(f'{where}: the source {token!r} has no source row in the register '
@@ -326,7 +368,7 @@ def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, w
     signoff = signoff if signoff is not None else json.loads((root / 'security' / 'rights' / 'signoff.json').read_text())
     if not (signoff.get('name') and signoff.get('date')):
         for r in rows:
-            if r['commercial_use'] == 'cleared' and not OPEN_LICENCE.search(r['terms']):
+            if r['commercial_use'] == 'cleared' and not OPEN_LICENCE.fullmatch(r['terms'].strip()):
                 bad.append(f"{r['id']}: cleared for commercial use before the legal sign-off "
                            f"(only rows whose terms are an open source licence may be)")
         for doc in ('README.md', 'NOTICE'):

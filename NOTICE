@@ -11,7 +11,8 @@ security/rights/register.csv:
   copied verbatim;
 - the knowledge base snapshots (kb/snapshot/) where they restate Workday's public web service schemas, documentation
   or course material;
-- Workday web service schema slices copied as published (tenantbuild/schemas/ and engine/knowledge/wsdl/);
+- Workday web service schema slices copied as published or flattened field by field (tenantbuild/schemas/,
+  engine/knowledge/wsdl/ and the field lists in api_fields/);
 - reads of a Workday demo tenant: kb/samples/, health/packs/ ids observed in the tenant, and the request and run
   records in capture/requests/, migrate/requests/ and tenantbuild/requests/.
 Those parts remain under Workday's own terms. Workday is a trademark of Workday, Inc.
