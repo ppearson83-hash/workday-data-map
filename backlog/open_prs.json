@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
  },
  {
-  "number": 237,
-  "title": "USE-006: read the daily snapshots into the usage capture",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/237"
- },
- {
   "number": 239,
   "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
   "state": "Draft",
