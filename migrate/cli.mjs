@@ -8,7 +8,7 @@
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
 import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync } from './src/run.js';
 import { openItems } from './src/openitems.js';
@@ -24,7 +24,7 @@ function parse(argv) {
 }
 
 export async function run(command, args, env = process.env) {
-  // MIGRATE_SETTINGS is optional JSON of non-secret settings; explicit environment variables win.
+  // MIGRATE_SETTINGS is optional JSON of the tenant settings (a secret in GitHub Actions); explicit environment variables win.
   if (env.MIGRATE_SETTINGS) env = { ...JSON.parse(env.MIGRATE_SETTINGS), ...env };
   const write = args.apply === true || args.apply === 'true';
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
@@ -45,9 +45,20 @@ export async function run(command, args, env = process.env) {
   }
 }
 
+// Reports of counts, statuses and codes are safe to print. inspect, discover and anything run with detail or
+// samples carry tenant records (names, field lists, amounts): when MIGRATE_SEAL_DIR is set (it is in GitHub
+// Actions, whose logs are public) they go to a file there for sealing, and only the status is printed.
+export function emit(command, args, r, env = process.env) {
+  const tenantData = ['inspect', 'discover'].includes(command) || args.detail || args.samples;
+  if (!tenantData || !env.MIGRATE_SEAL_DIR) return r;
+  mkdirSync(env.MIGRATE_SEAL_DIR, { recursive: true });
+  writeFileSync(`${env.MIGRATE_SEAL_DIR}/result.json`, JSON.stringify(r, null, 2));
+  return { status: r.status, sealed: true };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   let { command, args } = parse(process.argv.slice(2));
   if (command === 'request') { const req = JSON.parse(readFileSync(args._, 'utf8')); command = req.command; args = req.args || {}; }
-  run(command, args).then(r => { console.log(JSON.stringify(r, null, 2)); if (r.status && !['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) process.exitCode = 2; })
+  run(command, args).then(r => { console.log(JSON.stringify(emit(command, args, r), null, 2)); if (r.status && !['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) process.exitCode = 2; })
     .catch(e => { console.error(`failed: ${e.message}`); process.exitCode = 1; });
 }

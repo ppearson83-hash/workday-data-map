@@ -378,3 +378,15 @@ test('data dictionary: every loaded field has a row, and dropped or renamed blue
     'alter table a drop column name;\nalter table a rename column x to z;\ndrop table b;' ] });
   assert.deepEqual([...cols].sort(), ['core.a.id', 'core.a.y', 'core.a.z']);
 });
+
+test('results with tenant records are written for sealing, not printed, when a seal folder is set', async () => {
+  const { emit } = await import('../cli.mjs');
+  const { mkdtempSync, readFileSync: rf } = await import('node:fs');
+  const dir = mkdtempSync('/tmp/mg-seal-');
+  const r = { status: 'ok', accounts: [{ name: 'Cash' }] };
+  assert.deepEqual(emit('inspect', {}, r, { MIGRATE_SEAL_DIR: dir }), { status: 'ok', sealed: true });
+  assert.deepEqual(JSON.parse(rf(`${dir}/result.json`, 'utf8')), r);
+  assert.deepEqual(emit('history', { detail: true }, r, { MIGRATE_SEAL_DIR: dir }), { status: 'ok', sealed: true });
+  assert.equal(emit('history', {}, r, { MIGRATE_SEAL_DIR: dir }), r);
+  assert.equal(emit('inspect', {}, r, {}), r);
+});

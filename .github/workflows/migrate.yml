@@ -68,9 +68,18 @@ jobs:
         if: steps.req.outputs.file != ''
         env:
           REQUEST_FILE: ${{ steps.req.outputs.file }}
-          # One repository variable holding the non-secret settings as JSON (tenant ids, hosts, names).
-          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}  # a secret is masked in the job log; the variable is printed
+          # One repository SECRET holding the tenant settings as JSON (tenant ids, hosts, names). It must not be a
+          # variable: the repository is public and a variable is printed in the step header of the job log.
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+          # Results that carry tenant records are written here and sealed, never printed.
+          MIGRATE_SEAL_DIR: ${{ github.workspace }}/out
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
         run: node migrate/cli.mjs request "$REQUEST_FILE"
+      - name: Seal
+        if: always() && steps.req.outputs.file != ''
+        run: |
+          test -d out || exit 0
+          mkdir -p sealed && timeline/seal.sh out sealed/result.cms
+          echo "MG-SEALED-BEGIN"; base64 -w 4000 sealed/result.cms; echo "MG-SEALED-END"

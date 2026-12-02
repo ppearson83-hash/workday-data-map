@@ -56,13 +56,20 @@ In GitHub Actions, push a new file under `migrate/requests/` to run one command 
 ## Settings
 
 Secrets: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
-Non-secret settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`:
+Tenant settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`. In GitHub Actions
+`MIGRATE_SETTINGS` must be a repository secret, never a variable: the repository is public and a variable is
+printed in every job log. The settings are:
 `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY_NAME`, `MIGRATE_ALLOWED_ENVIRONMENTS`,
 `MIGRATE_WRITE_ENABLED`, `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_MIGRATE_CLIENT_ID`.
 
 `MIGRATE_PARAMS` (a JSON object, inside `MIGRATE_SETTINGS` or on its own) carries tenant-specific run
 parameters that the config refers to as `{name}`: `company` and `posted_status` are Workday instance ids
 used by the journal line query. They stay out of the repo.
+
+Public logs: reports print counts, statuses and codes only. `inspect`, `discover` and any run with `detail` or
+`samples` return tenant records, so in Actions (`MIGRATE_SEAL_DIR` set) the result is written to a file, sealed
+with `timeline/seal.sh` and printed as base64; `migrate/tools/fetch_run.sh <run_id> <dir>` opens it with the
+private key from the private store.
 
 Journal lines come from WQL `journalLines(dataSourceFilter=journalLinesForBusinessView)`; without a data
 source filter that source returns a WQL error. Operational journals have no journal number, so documents
