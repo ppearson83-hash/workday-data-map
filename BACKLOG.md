@@ -84,7 +84,7 @@ P0 · value 5 · effort M · build · status done
 - [ ] In a fresh virtualenv, `pip install -r` the lock file then `pipeline/run.sh` completes with no other setup, and every package in the lock file has an exact version.
 - [ ] data/manifest.json exists and lists a sha256 for both files in pipeline/source/ and a row count for each of the 5 Parquet files; counts match `select count(*)` run by the reviewer in DuckDB.
 - [ ] The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 3,362 operations in apis.parquet (4,571 in the Workday catalogue minus 1,209 in the Core Implementation Service and student segments, with the reconciliation asserted), every relationships.from_table exists in tables, Parquet and Arrow row counts equal.
-- [ ] Deleting one row from the operations export (private store, SEC-035) and rerunning with PIPELINE_SOURCE_DIR makes the tests fail with a message naming the broken count.
+- [ ] Deleting one row from pipeline/source/workday_api_operations.csv and rerunning makes the tests fail with a message naming the broken count.
 - [ ] A CI workflow file is in the repo and its latest run on the default branch is green; a pull request that changes data/ without changing manifest.json is red.
 
 Personas: cio, caio. From wishes: CIO-05, CAIO-11. Depends on: nothing. Evidence: pipeline/run.sh, pipeline/build.py (positional column rename, RULES/OVERRIDES), LESSONS.md invariants; repo has one commit, no tests, no CI
