@@ -52,5 +52,11 @@
   "title": "Tenant Build: R-SETUP-002 follow-ups (kill switch, cross-check, ledger, expiry)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/181"
+ },
+ {
+  "number": 182,
+  "title": "SEC-021: run pay equity as a sealed job",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/182"
  }
 ]
