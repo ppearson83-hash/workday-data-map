@@ -4,9 +4,13 @@
   "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
-  "title": "Lock the tenant-write environment to main and move the three tenant secrets into it",
-  "note": "Tenant build now takes its credentials from a GitHub environment called tenant-write. In Settings, Environments, tenant-write: limit deployment branches to main, then add MIGRATE_SETTINGS, WORKDAY_MIGRATE_CLIENT_SECRET and WORKDAY_REFRESH_TOKEN there (you paste the values; Claude never handles them). Optional but worth it: protect main with a ruleset that requires a reviewed pull request, because until then anyone who can push can still change main. Steps are in security/workflows/README.md.",
+  "title": "Lock the tenant-write environment to main, move the four tenant secrets into it, then delete the repository copies",
+  "note": "Every job that holds tenant credentials now runs main's code in a GitHub environment called tenant-write (SEC-032 and SEC-034 are merged). In Settings, Environments, tenant-write: limit deployment branches to main (ref type Branch), then add MIGRATE_SETTINGS, WORKDAY_MIGRATE_CLIENT_SECRET, WORKDAY_REFRESH_TOKEN and BC_CLIENT_SECRET there (you paste the values; Claude never handles them). Once they are in the environment, delete the four repository-level copies under Secrets and variables, Actions. Nothing breaks before you do this; it closes the gap where a branch push could read the credentials. Optional but worth it: protect main with a ruleset that requires a reviewed pull request. Steps are in security/workflows/README.md.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
+ },
+ {
+  "title": "Decide whether the raw Workday exports can stay in the public repo, and record a legal sign-off",
+  "note": "The repo is public and pipeline/source/ holds raw Workday exports (the catalog spreadsheet and the MCP tool list). The right to redistribute them is not confirmed, so Security's rights register (SEC-019, pull request 214) marks them pending for legal, with a review date of 16 December 2026. Your call: confirm you have the right to publish them, or tell Claude to move them out of the public repo and keep only the derived data. Either way the sign-off is recorded in security/rights/signoff.json. Our own work is under Apache 2.0, as you chose."
  },
  {
   "title": "Re-paste the Fabric client secret: the saved one is the secret's ID, not its value",

@@ -150,7 +150,7 @@ Still to do: the disclosure record and staff sheet from the integration engine's
 
 ## Through staging (INT-029)
 
-`masters --via staging` takes the hub route for entities that have one (employees first): Workday rows become rows
+`masters --via staging` takes the hub route for every master entity (employees, currencies, customers, suppliers): Workday rows become rows
 of the blueprint tables (`src/stage.js`, ids derived from the source key, so the same rows always give the same staged files),
 `stage/build.sh` loads them into a throwaway Postgres with the core migrations and writes a staging run with
 `staging/writer.py` (contract in `staging/README.md`), `stage/export.py` checks each file against the manifest,
@@ -159,4 +159,20 @@ report adds the run id, the row count and sha256 of each staged table, and a `ca
 the blueprint has no column for. It needs `psql` (PG* variables) and the Python packages in `requirements.lock`.
 A row the stager cannot stage (no id, no active flag, an unreadable date, a work email already used by another
 worker) is counted as a `staging_` reject and stops a real load, as a rejected row does on the direct route. Job
-title has no blueprint column, so the staged route does not send it. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+title has no blueprint column, so the staged route does not send it. Currencies stage to `currency`
+(ISO 4217 codes only: any other code is refused, never shortened), and customers and suppliers stage to `party`
+with the matching role and their Workday key in `external_ref`; each entity is staged on its own run, so a
+supplier seen in both supplier sources is the same party both times. The staged route is stricter than the direct
+one where the blueprint is: a party or currency with no name is refused (`no_party_name`, `no_currency_name`). The rows read back from the run must equal the rows
+staged, or the run stops with `staging_readback_mismatch`. A route other than `staging` or `direct` stops with
+`unknown_route`.
+
+`history --via staging` does the same for the ledger: each period's journals are staged into the blueprint's own
+ledger tables (`journal`, `journal_line`, with the chart in `ledger_account`, a `company`, its fiscal year and
+the period), so the hub's ledger rules run on them before Business Central sees anything: a journal that does
+not balance, an account missing from the chart or of an unknown type, a date outside the period or two dates
+on one journal each refuse that journal, and a refused journal stops the period. The lines read back from the
+run are then mapped (account map, dimension map, document numbering) exactly as on the direct route, so both
+routes give Business Central the same accounts, dates, documents, dimensions and amounts. Line memos have no
+blueprint column: they are counted in `cannot_map` and not sent. Lines with no amount are counted in
+`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.

@@ -93,7 +93,9 @@ async function openProcess(bp) {
   if (!p) { $('#pdetail').innerHTML = `<p>Unknown process ${esc(bp)}</p>`; return; }
   const steps = await q(`select step_name, step_type, "group", source, confidence from proc_step where bp_id = ? order by length(step_order), step_order`, [bp]);
   const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area, any_value(pt.source) source, any_value(pt.confidence) confidence, max(t.inbound) inbound from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by pt.table_name, t.business_object, t.area order by max(t.inbound) desc nulls last, pt.table_name`, [bp]);
-  const apis = await q(`select op_id, source, confidence from proc_api where bp_id = ? order by op_id`, [bp]);
+  const apis = await q(window.HAS_FIELDS
+    ? `select pa.op_id, any_value(pa.source) source, any_value(pa.confidence) confidence, count(f.field_path)::int n_fields from proc_api pa left join fld f on f.op_id = pa.op_id where pa.bp_id = ? group by pa.op_id order by pa.op_id`
+    : `select op_id, source, confidence, 0 n_fields from proc_api where bp_id = ? order by op_id`, [bp]);
   const doms = await q(`select distinct unnest(domain_ids) d from chain where bp_id = ? order by d`, [bp]);
   const targets = window.HAS_TARGETS ? await q(`select tm.table_name, tm.target_table, tm.target_detail, tm.relation, tm.source_file
       from target_map tm join (select table_name, max(inbound) inbound, bool_or(access in ('create','update')) writes from proc_tbl left join tbl using(table_name) where bp_id = ? group by 1) pt using(table_name)
@@ -186,8 +188,18 @@ async function openProcess(bp) {
     <h3>Security domains (${doms.length})</h3><div class="p-doms">${doms.map(d => `<a class="pill" href="#security/${encodeURIComponent(d.d)}">${esc(d.d)}</a>`).join('') || '<span class="desc">Not mapped</span>'}</div>
     <p class="desc">Domains are the catalog's domains for the tables this process touches, so they show what data it reads or changes, not which domain secures the process itself.</p>
     <h3>Tables touched (${tabs.length})</h3><div class="tablewrap p-tables">${dataTable(withProv(tabs.map(({ inbound, ...r }) => r)), {...RAW_SOURCE, table_name: tableLink})}</div>
-    <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}${prov(a.source, a.confidence)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
+    <h3>API operations (${apis.length})</h3><div>${apis.map(a => a.n_fields
+      ? `<button class="pill k mono opf" data-op="${esc(a.op_id)}" title="Show its request and response fields">${esc(a.op_id)} · ${a.n_fields} fields${prov(a.source, a.confidence)}</button>`
+      : `<span class="pill k mono">${esc(a.op_id)}${prov(a.source, a.confidence)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>
+    <div id="opfields"></div>`;
+  $('#pdetail').querySelectorAll('.opf').forEach(b => b.addEventListener('click', () => showOpFields(b.dataset.op)));
 }
 
+// MAP-019: the fields an operation sends and returns, from Workday's published schema (not a tenant's configuration).
+async function showOpFields(op) {
+  const rows = await q(`select direction, field_path, kind, xsd_type, required, version from fld where op_id = ? and kind in ('value', 'reference') and depth <= 5 order by direction desc, field_path limit 400`, [op]);
+  const [{n}] = await q(`select count(*)::int n from fld where op_id = ?`, [op]);
+  $('#opfields').innerHTML = `<h3 class="mono">${esc(op)}</h3><p class="desc">${n} fields in Workday's published ${esc(rows[0]?.version || '')} schema; values and references up to five levels deep shown, responses first. They describe the published interface, not what a given tenant has configured. Query <span class="mono">fld</span> in the SQL tab for all of them.</p><div class="tablewrap">${dataTable(rows, {field_path: v => `<span class="mono">${esc(v)}</span>`, required: v => v ? 'yes' : ''})}</div>`;
+}
 registerView({ id: 'processes', init: initProcesses,
   route: arg => { if (!arg) return; if (['HR','Finance','PSA'].includes(arg)) { $('#parea').value = arg; loadProcList(); } else openProcess(arg); } });

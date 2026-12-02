@@ -32,6 +32,10 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/checks.py data
 # SEC-009: segregation-of-duties conflict matrix (groups that can both start and approve each PSA, HR and Finance BP)
 "$PY" security/sod/build_matrix.py data
+# MAP-019: request and response fields of the essential migration operations (Finance KB + api_fields/)
+"$PY" pipeline/api_fields.py data
+# MAP-009: what would feed each target column in a migration (web service field, Data Lake, RaaS, or nothing)
+"$PY" pipeline/migration_coverage.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # Schema the explorer's plain-English SQL box sends to the model (AI-032): names, types, allowed values, no rows
