@@ -103,9 +103,10 @@ def test_tampered_cache_is_fetched_again(one_op, tmp_path):
 
 
 def test_cache_inside_the_repo_is_refused(monkeypatch):
-    monkeypatch.setenv("TB_SCHEMA_CACHE", os.path.join(HERE, "schemas"))
-    with pytest.raises(schemas.SchemaUnavailable, match="outside the repository"):
-        schemas.cache_dir()
+    for d in (os.path.join(HERE, "schemas"), os.path.dirname(HERE)):   # inside the repo, or the repo root itself
+        monkeypatch.setenv("TB_SCHEMA_CACHE", d)
+        with pytest.raises(schemas.SchemaUnavailable, match="outside the repository"):
+            schemas.cache_dir()
 
 
 def test_unknown_host_and_network_failure(one_op, monkeypatch):

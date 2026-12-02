@@ -25,7 +25,8 @@ def catalogue():
 
 def cache_dir():
     d = os.environ.get("TB_SCHEMA_CACHE") or os.path.join(os.path.expanduser("~"), ".cache", "tenantbuild-schemas")
-    if os.path.realpath(d).startswith(os.path.realpath(os.path.dirname(HERE)) + os.sep):
+    r, root = os.path.realpath(d), os.path.realpath(os.path.dirname(HERE))
+    if r == root or r.startswith(root + os.sep):
         raise SchemaUnavailable("the schema cache must sit outside the repository")
     return d
 
