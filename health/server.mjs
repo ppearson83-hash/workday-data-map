@@ -7,7 +7,7 @@
 //                         {run, checks: [ids]} -> runs those checks in order through the four read tools only, within
 //                                                BATCH.calls Workday calls, and returns {as_of, results, remaining, ...};
 //                                                the browser sends `remaining` next.
-//   POST /health/score    {run, results: {id: {status}}, history} -> {meta, score, moved, checks}: scores the statuses
+//   POST /health/score    {run, results: {id: {status}}, history} -> {meta, score, moved, trend, checks}: scores the statuses
 //                         with score.mjs against the trimmed catalogue, no Workday call. The browser builds the snapshot
 //                         from meta plus the results it collected. History comes from the browser (statuses only) and
 //                         is never stored here: the private store is TH-011.
@@ -37,6 +37,9 @@ export const BATCH = { calls: 45, maxChecks: 15, softMs: 20_000, deadlineMs: 30_
 export const RUN_LIMIT = { runs: 4, requests: 40, windowMs: 10 * 60_000 };
 export const RUN_TTL_S = 600;
 const HISTORY_MAX = 12, BODY_MAX = 200_000, PAGE = 200;
+/** Optional catalogue fields passed through to the page with each check (the insight text: why a check matters, who it hits, what to do). */
+const CHECK_TEXT = ['domain', 'why_it_matters', 'business_risk', 'affected', 'next_step', 'source', 'impact_area'];
+const VERSION_RE = /^[\w.-]{1,20}$/;
 
 export const loadPacks = () => PACKS;
 export const loadCatalogue = () => CATALOGUE;
@@ -117,7 +120,10 @@ export function parseHistory(h) {
     const results = parseStatuses(s.results);
     if (!results) return null;
     const str = (v, n) => (typeof v === 'string' && v.length <= n ? v : null);
-    out.push({ run_id: str(s.run_id, 64), extracted_at: str(s.extracted_at, 40), results });
+    const snap = { run_id: str(s.run_id, 64), extracted_at: str(s.extracted_at, 40), results };
+    // versions the snapshot was taken under (optional): only used to mark restated points on the trend
+    for (const k of ['catalogue_version', 'scoring_version']) if (typeof s[k] === 'string' && VERSION_RE.test(s[k])) snap[k] = s[k];
+    out.push(snap);
   }
   return out;
 }
@@ -174,8 +180,22 @@ export function scoreRun(run, results, history, { packs = PACKS, catalogue = CAT
   const scored = score(scoredChecks, snapshot, history);
   scored.catalogue_reach = { runnable: scoredChecks.length, total: catalogue.checks.length };
   const moved = history.length ? explain(scoredChecks, history[history.length - 1], snapshot, history.slice(0, -1)) : null;
-  const checks = Object.fromEntries(catalogue.checks.map((c) => [c.id, { title: c.title, pillar: c.pillar, severity: c.severity, fix_hint: c.fix_hint || null }]));
-  return { meta, score: scored, moved, checks };
+  // Trend for the chart: every snapshot the browser kept, scored under today's catalogue and scoring version, so a
+  // changed catalogue never shows up as a fall in health (SCORE.md). A point whose own versions differ is `restated`.
+  const point = (snap, sc) => ({ run_id: snap.run_id ?? null, extracted_at: snap.extracted_at ?? null, score: sc.score, uncapped: sc.uncapped, cap: sc.cap, coverage: sc.coverage, band: sc.band,
+    pillars: Object.fromEntries(Object.entries(sc.pillars).map(([k, v]) => [k, v.score])),
+    restated: (!!snap.catalogue_version && snap.catalogue_version !== meta.catalogue_version) || (!!snap.scoring_version && snap.scoring_version !== SCORING_VERSION) });
+  const trend = [...history.map((h, i) => point(h, score(scoredChecks, h, history.slice(0, i)))), point(snapshot, scored)];
+  // What the page shows next to a result: catalogue text (definitions, never tenant data) and, for runnable checks,
+  // the threshold rule of the pack. Queries stay on the server.
+  const checks = Object.fromEntries(catalogue.checks.map((c) => {
+    const o = { title: c.title, pillar: c.pillar, severity: c.severity, fix_hint: c.fix_hint || null };
+    for (const k of CHECK_TEXT) if (c[k] !== undefined && c[k] !== null && c[k] !== '') o[k] = c[k];
+    const r = runnable.get(c.id)?.chk;
+    if (r) o.rule = { metric: r.metric ?? null, green_max: r.green_max ?? null, amber_max: r.amber_max ?? null };
+    return [c.id, o];
+  }));
+  return { meta, score: scored, moved, trend, checks };
 }
 
 function readBody(req) {
