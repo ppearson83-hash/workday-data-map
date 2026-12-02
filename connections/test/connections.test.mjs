@@ -2,7 +2,6 @@
 // and that no secret ever comes back out in a page, a redirect or a log line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { sealCreds, openCreds, keyId } from '../seal.mjs';
 import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
@@ -32,7 +31,45 @@ function jwt(claims, { kid = 'k1', key = privateKey } = {}) {
   return `${head}.${body}.${sig}`;
 }
 
+// The registry runs on the Durable Object's SQLite. Node 22's built-in node:sqlite runs the same SQL here; on an
+// older Node (CI's pipeline job pins 20) the tests run against MemoryStore, which keeps the same contract, so every
+// test still runs. The SQL itself is then checked wherever node:sqlite exists (locally and on Node 22 jobs).
+let DatabaseSync = null; const FORCE_MEMORY = process.env.CONN_TEST_MEMORY === '1';
+try { ({ DatabaseSync } = await import('node:sqlite')); } catch { /* older Node */ }
+
+class MemoryStore {
+  constructor() { this.rows = new Map(); this.hist = []; this.used = new Map(); this.seq = 0; }
+  now() { return new Date().toISOString(); }
+  pub(r) { const { creds, ...o } = r; return { ...o, has_creds: creds != null }; }
+  log(conn, action, by, note = null) { this.hist.push({ seq: ++this.seq, at: this.now(), conn, action, by: by ?? null, note }); this.hist = this.hist.slice(-200); }
+  list() { return [...this.rows.values()].sort((a, b) => (a.label + a.id).localeCompare(b.label + b.id)).map((r) => this.pub(r)); }
+  get(id) { const r = this.rows.get(id); return r ? { ...r } : null; }
+  upsert(row, by) {
+    const old = this.rows.get(row.id), t = this.now();
+    const creds = row.creds === undefined ? old?.creds ?? null : row.creds;
+    const base = old || { created_at: t, is_default: this.rows.size === 0, last_test_at: null, last_test_note: null };
+    const { note, ...fields } = row;
+    this.rows.set(row.id, { ...base, ...fields, settings: row.settings ?? null, creds, updated_at: t, updated_by: by ?? null });
+    this.log(row.id, old ? 'updated' : 'added', by, note ?? null);
+    return this.pub(this.rows.get(row.id));
+  }
+  setCreds(id, binding, creds, status, by, action = 'credentials_set', expect = undefined) {
+    const r = this.rows.get(id);
+    if (!r || ['method', 'tenant', 'ui_host', 'services_host'].some((k) => r[k] !== binding[k])) return false;
+    if (expect !== undefined && r.creds !== expect) return false;
+    Object.assign(r, { creds, status, updated_at: this.now(), updated_by: by ?? null });
+    this.log(id, action, by);
+    return true;
+  }
+  recordTest(id, status, note, by) { const r = this.rows.get(id); if (!r) return false; Object.assign(r, { status, last_test_at: this.now(), last_test_note: String(note || '').slice(0, 300) }); this.log(id, status === 'ready' ? 'test_passed' : 'test_failed', by); return true; }
+  setDefault(id, by) { if (!this.rows.has(id)) return false; for (const r of this.rows.values()) r.is_default = r.id === id; this.log(id, 'made_default', by); return true; }
+  remove(id, by) { if (!this.rows.delete(id)) return false; this.log(id, 'deleted', by); return true; }
+  claimState(h, exp) { const t = Math.floor(Date.now() / 1000); for (const [k, e] of this.used) if (e < t) this.used.delete(k); if (this.used.has(h)) return false; this.used.set(h, exp); return true; }
+  history(limit = 30) { return this.hist.slice(-limit).reverse().map(({ seq, ...h }) => h); }
+}
+
 function sqlStore() {
+  if (!DatabaseSync || FORCE_MEMORY) return new MemoryStore();
   const db = new DatabaseSync(':memory:');
   return new ConnectionsCore((q, ...args) => {
     const st = db.prepare(q);

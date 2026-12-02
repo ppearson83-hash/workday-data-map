@@ -1,6 +1,6 @@
 # CONN-001: stored tenant connection credentials
 
-**Taken under standing approval on 2026-12-02**, following Phill's request for a tenant picker with an Authorise button
+**Decided on 2026-12-02 under Phill's standing approval, reviewed by the Security thread**, following Phill's request for a tenant picker with an Authorise button
 and direct login. The Security thread reviewed it on PR #227. This record squares the stored credentials with SEC-001
 (agent identity) and SEC-020 (tenant pull gate).
 
