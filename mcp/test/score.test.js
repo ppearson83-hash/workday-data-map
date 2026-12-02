@@ -115,3 +115,14 @@ test('scoring stays cheap: the 87-check catalogue with 12 runs of history scores
   const each = (performance.now() - t0) / 20;
   assert.ok(each < 10, `score() took ${each.toFixed(2)} ms`);
 });
+
+test('parameter set: per_company is capped in size and key length', () => {
+  const base = () => ({ materiality: { overall: 1 }, currency: 'GBP', set_by: 'controller', set_at: '2026-12-01' });
+  const fill = (n, key = (i) => `C${i}`) => Object.fromEntries(Array.from({ length: n }, (_, i) => [key(i), 1]));
+  const ok = base(); ok.materiality.per_company = fill(200);
+  assert.equal(Object.keys(checkParameterSet(ok).materiality.per_company).length, 200);
+  const many = base(); many.materiality.per_company = fill(201);
+  assert.throws(() => checkParameterSet(many), /at most 200/);
+  const long = base(); long.materiality.per_company = { ['x'.repeat(65)]: 1 };
+  assert.throws(() => checkParameterSet(long), /up to 64/);
+});

@@ -291,6 +291,10 @@ def explain(catalogue, prev_snap, cur_snap, history=(), config=None):
 
 # ---- parameter sets, run records and restatement -------------------------------------------------------------
 
+PER_COMPANY_MAX = 200
+COMPANY_KEY_MAX = 64
+
+
 def check_parameter_set(p):
     """The parameter set a run used: {"materiality": {"overall", "per_company": {company: amount}}, "currency",
     "set_by", "set_at"}. Returns a clean copy; ValueError when malformed."""
@@ -304,6 +308,8 @@ def check_parameter_set(p):
     per = m.get("per_company", {})
     if not isinstance(per, dict) or not all(_text(k) and _num(v) and v >= 0 for k, v in per.items()):
         bad("materiality.per_company must map company to a number >= 0")
+    if len(per) > PER_COMPANY_MAX or any(len(k) > COMPANY_KEY_MAX for k in per):
+        bad(f"materiality.per_company allows at most {PER_COMPANY_MAX} companies with names up to {COMPANY_KEY_MAX} characters")
     if not isinstance(p.get("currency"), str) or not CURRENCY_RE.fullmatch(p["currency"]):
         bad("currency must be a three-letter code")
     if not _text(p.get("set_by")) or len(p["set_by"]) > 120:

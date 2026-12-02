@@ -421,7 +421,7 @@ const SCRIPT = String.raw`
       if (scored && i === bi) li.setAttribute('aria-current', 'true');
       bl.appendChild(li);
     });
-    $('gaugenote').textContent = !scored ? 'Coverage is ' + pct(s.coverage) + ' of the runnable checks, by weight. A score needs 60%, so no number is shown.'
+    $('gaugenote').textContent = !scored ? 'Coverage is ' + Math.min(59, Math.floor(s.coverage * 100)) + '% of the runnable checks, by weight. A score needs 60%, so no number is shown.'
       : s.cap && s.uncapped > s.score ? 'Dashed mark: the cap at ' + s.cap + '. Outline pointer: the uncapped score, ' + s.uncapped + '.' : '';
     $('gaugenote').hidden = !$('gaugenote').textContent;
   }
@@ -927,7 +927,7 @@ const SCRIPT = String.raw`
         setStatus('Scoring ' + Object.keys(results).length + ' checks.');
         var ordered = {};
         plan.checks.forEach(function (id) { if (results[id]) ordered[id] = results[id]; });
-        return post('/health/score', { run: plan.run, results: statusOnly({ results: ordered }, true).results, history: hist.map(statusOnly) })
+        return post('/health/score', { run: plan.run, results: statusOnly({ results: ordered }, true).results, history: hist.map(function (h) { return statusOnly(h); }) })
           .then(function (sc) {
             var snap = {};
             Object.keys(sc.meta).forEach(function (k) { snap[k] = sc.meta[k]; });

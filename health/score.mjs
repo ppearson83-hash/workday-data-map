@@ -236,6 +236,8 @@ export function explain(catalogue, prevSnap, curSnap, history = [], config = nul
 
 /** The parameter set a run used: {materiality: {overall, per_company: {company: amount}}, currency, set_by, set_at}.
  *  Returns a clean copy; ValueError when malformed. */
+export const PER_COMPANY_MAX = 200;
+export const COMPANY_KEY_MAX = 64;
 export function checkParameterSet(p) {
   const bad = (what) => { throw pyErr('ValueError', `parameter set: ${what}`); };
   if (!isDict(p)) bad('must be an object');
@@ -243,6 +245,7 @@ export function checkParameterSet(p) {
   if (!isDict(m) || !isNum(m.overall) || m.overall < 0) bad('materiality.overall must be a number >= 0');
   const per = m.per_company === undefined ? {} : m.per_company;
   if (!isDict(per) || !Object.entries(per).every(([k, v]) => isText(k) && isNum(v) && v >= 0)) bad('materiality.per_company must map company to a number >= 0');
+  if (Object.keys(per).length > PER_COMPANY_MAX || Object.keys(per).some((k) => [...k].length > COMPANY_KEY_MAX)) bad(`materiality.per_company allows at most ${PER_COMPANY_MAX} companies with names up to ${COMPANY_KEY_MAX} characters`);
   if (typeof p.currency !== 'string' || !CURRENCY_RE.test(p.currency)) bad('currency must be a three-letter code');
   if (!isText(p.set_by) || p.set_by.length > 120) bad('set_by must say who set it');
   if (typeof p.set_at !== 'string' || !SET_AT_RE.test(p.set_at)) bad('set_at must be an ISO date or date-time');

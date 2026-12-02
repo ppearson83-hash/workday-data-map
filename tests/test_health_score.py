@@ -306,3 +306,15 @@ def test_ac8_records_store_the_parameter_set_and_explain_refuses_until_restated(
                 dict(r("@p1"), materiality={"overall": True}), dict(r("@p1"), materiality={"overall": 1, "per_company": {"UK01": "x"}})):
         with pytest.raises(ValueError):
             hs.run_record(cat, r({"$all": "green", "$of": "@small"}), bad)
+
+
+def test_parameter_set_limits_per_company_size():
+    base = {"materiality": {"overall": 1}, "currency": "GBP", "set_by": "controller", "set_at": "2026-12-01"}
+    ok = copy.deepcopy(base); ok["materiality"]["per_company"] = {f"C{i}": 1 for i in range(hs.PER_COMPANY_MAX)}
+    assert len(hs.check_parameter_set(ok)["materiality"]["per_company"]) == hs.PER_COMPANY_MAX
+    many = copy.deepcopy(base); many["materiality"]["per_company"] = {f"C{i}": 1 for i in range(hs.PER_COMPANY_MAX + 1)}
+    with pytest.raises(ValueError):
+        hs.check_parameter_set(many)
+    long_key = copy.deepcopy(base); long_key["materiality"]["per_company"] = {"x" * (hs.COMPANY_KEY_MAX + 1): 1}
+    with pytest.raises(ValueError):
+        hs.check_parameter_set(long_key)

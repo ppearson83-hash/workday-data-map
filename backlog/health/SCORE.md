@@ -106,4 +106,7 @@ sentence (`disclaimer`).
 - The live page scores only the checks a pack can run. Severity-5 checks no pack runs yet do not cap; the page lists
   them as "Critical checks we can't run yet" (`catalogue_reach.top_severity_not_runnable`) so the score is not read
   as covering them. Scoring them as not tested would cap every run at 669 until packs cover them.
+- Parameter sets are API-only for now: `/health/score` accepts `parameters`, but the page has no form to set them, so
+  live runs carry `parameter_set: null`. A parameter set holds at most 200 per-company entries with names up to 64
+  characters, to keep scoring inside the Worker's CPU budget.
 - Whether amber should earn partial credit proportional to the metric rather than a flat 0.5.
