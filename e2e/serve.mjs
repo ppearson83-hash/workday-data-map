@@ -1,7 +1,7 @@
 // Local stand-in for the Vercel deployment, used by the Playwright smoke tests on pull requests:
 // serves the repo root as static files and routes /mcp and /api/mcp to the same handler Vercel runs.
 import http from 'node:http';
-import { createReadStream, statSync, existsSync } from 'node:fs';
+import { createReadStream, statSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import handler from '../api/mcp.js';
@@ -13,6 +13,21 @@ const PORT = Number(process.env.PORT || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.css': 'text/css', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.parquet': 'application/octet-stream',
   '.arrow': 'application/vnd.apache.arrow.stream', '.gz': 'application/gzip', '.csv': 'text/csv' };
+
+// SEC-013: apply the '/*' rules of public/_headers (written by pipeline/publish.mjs from publish.json), as Cloudflare does, so the tests run under the real Content-Security-Policy.
+const HEADERS = {};
+{
+  const f = existsSync(path.join(ROOT, '_headers')) ? path.join(ROOT, '_headers') : path.join(REPO, '_headers');
+  if (existsSync(f)) {
+    let on = false;
+    for (const line of readFileSync(f, 'utf8').split('\n')) {
+      if (!line.trim() || line.trim().startsWith('#')) continue;
+      if (!/^\s/.test(line)) { on = line.trim() === '/*'; continue; }
+      const i = line.indexOf(':');
+      if (on && i > 0) HEADERS[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+    }
+  }
+}
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
@@ -27,7 +42,7 @@ http.createServer(async (req, res) => {
   if (!st || !st.isFile()) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('not found'); }
   // DuckDB-WASM reads Parquet with HTTP range requests.
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
-  const headers = { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'accept-ranges': 'bytes' };
+  const headers = { ...HEADERS, 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'accept-ranges': 'bytes' };
   if (range) {
     let start = range[1] === '' ? Math.max(0, st.size - Number(range[2])) : Number(range[1]);
     let end = range[1] !== '' && range[2] !== '' ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;

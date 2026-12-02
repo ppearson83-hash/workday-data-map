@@ -25,7 +25,7 @@ def test_pack_is_well_formed():
     assert len(ids) == len(set(ids))
     for c in PACK["checks"]:
         assert c["output_level"] in engine.LEVELS
-        assert c["basis"]["type"] in ("benchmark", "regulation", "heuristic") and c["basis"]["source"]
+        assert c["basis"]["type"] in ("benchmark", "regulation", "framework", "practice", "heuristic") and c["basis"]["source"]
         assert c["green_max"] <= c["amber_max"]
         assert len(c.get("why_it_matters", "")) > 40 and len(c.get("fix_hint", "")) > 20  # every finding says why and what to do
         assert ("builtin" in c) != ("metric_sql" in c)

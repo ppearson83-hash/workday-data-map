@@ -1,0 +1,41 @@
+name: act-contract
+# The one write contract for act tools (AI-002). Runs the conformance kit on the four reference commands (hire,
+# enter_time, a journal draft and rule-completed time off) against the PGlite reference database built from the
+# shared core, the HR, PSA and Finance schemas and the SEC-002 autonomy policy, and the tests that show the kit
+# fails broken commands. Any change to those inputs reruns it, so a schema or policy change that breaks a command
+# fails here.
+on:
+  push:
+    branches: [main]
+    paths: ['mcp/act/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
+            'security/autonomy/**', '.github/workflows/act.yml']
+  pull_request:
+    paths: ['mcp/act/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
+            'security/autonomy/**', '.github/workflows/act.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install PGlite from the lock file
+        run: npm ci --prefix mcp/act
+      - name: Conformance kit on the reference commands (report in the job summary)
+        run: node mcp/act/kit.mjs --out mcp/act/out
+      - name: The kit fails broken commands and servers; engine details
+        if: always()
+        run: node --test mcp/act/test/act.test.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: act-conformance
+          path: mcp/act/out/
+          if-no-files-found: ignore
