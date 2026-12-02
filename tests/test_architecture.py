@@ -101,3 +101,28 @@ def test_published():
     for f in ('architecture/arch.js', 'architecture/modules.json'):
         assert f in pub['files'], f'{f} must be in the publish allow-list'
     assert 'architecture/arch.js' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+
+
+def test_page_names_every_folder_workflow_and_model():
+    """MAP-029: a new top-level folder, workflow or AI model must be added to architecture/modules.json in the same PR."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('check_coverage', os.path.join(ROOT, '.github', 'scripts', 'check_architecture.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    found = mod.problems()
+    assert not found, 'architecture/modules.json is missing:\n' + '\n'.join(found)
+
+
+def test_coverage_check_names_the_entry_to_add(tmp_path):
+    import importlib.util, shutil
+    spec = importlib.util.spec_from_file_location('check_coverage', os.path.join(ROOT, '.github', 'scripts', 'check_architecture.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    os.makedirs(tmp_path / 'architecture'); os.makedirs(tmp_path / '.github' / 'workflows')
+    shutil.copy(os.path.join(ROOT, 'architecture', 'modules.json'), tmp_path / 'architecture' / 'modules.json')
+    (tmp_path / 'newmod').mkdir(); (tmp_path / 'newmod' / 'x.py').write_text("MODEL = 'claude-opus-9-9'\n")
+    (tmp_path / '.github' / 'workflows' / 'newflow.yml').write_text('name: x\n')
+    found = '\n'.join(mod.problems(str(tmp_path)))
+    assert 'add "newmod" to the "paths"' in found
+    assert 'add "newflow" to the "workflows"' in found
+    assert 'model claude-opus-9-9 is named in newmod/x.py' in found

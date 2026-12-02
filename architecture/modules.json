@@ -29,8 +29,8 @@
     {
       "id": "explorer", "layer": "surfaces", "name": "Explorer site", "backlog": "data-map",
       "summary": "The static site you are on. DuckDB runs in the browser over the published Parquet and Arrow files, so nothing is queried on a server.",
-      "does": ["Every page uses the shared design system (tokens, charts, insights)"],
-      "paths": ["index.html", "app.js", "map.js", "procmap.js", "design", "architecture"],
+      "does": ["Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
+      "paths": ["index.html", "app.js", "explorer", "map.js", "procmap.js", "design", "architecture", "local"],
       "workflows": ["e2e"],
       "docs": "README.md"
     },
@@ -73,7 +73,7 @@
       "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
       "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
       "paths": ["capture", "timeline"],
-      "workflows": ["capture", "tenant-daily"],
+      "workflows": ["capture", "capture-request", "tenant-daily"],
       "ai": [],
       "docs": "timeline/README.md"
     },
@@ -99,7 +99,7 @@
       "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
       "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Runs from request files in Actions, never on main"],
       "paths": ["tenantbuild"],
-      "workflows": ["tenant-build"],
+      "workflows": ["tenant-build", "tenant-build-request"],
       "ai": [],
       "docs": "tenantbuild/README.md"
     },
@@ -124,7 +124,7 @@
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. It moves onto the shared staging contract when that lands.",
       "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
-      "workflows": ["migrate", "migrate-sync"],
+      "workflows": ["migrate", "migrate-sync", "migrate-run"],
       "ai": [],
       "docs": "migrate/README.md"
     },
@@ -133,14 +133,15 @@
       "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
       "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main"],
       "paths": ["fabric"],
+      "workflows": ["fabric"],
       "ai": [],
       "docs": "fabric"
     },
     {
       "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine"],
-      "paths": ["pipeline", "data", "kb"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: what the essential migration operations send and return, from the published schemas (api_fields/)"],
+      "paths": ["pipeline", "data", "kb", "api_fields"],
       "workflows": ["pipeline"],
       "ai": [],
       "docs": "kb/kb-contract.md"
@@ -198,9 +199,9 @@
     {
       "id": "platform", "layer": "crosscutting", "name": "Hosting and CI", "backlog": "ai-platform",
       "summary": "One Cloudflare Worker on the free plan serves the static site, /mcp, /live/mcp and /health. GitHub Actions runs every check and deploys from main only when all of them pass.",
-      "does": ["Static files are served without invoking the Worker", "Pull requests never see deploy or system secrets", "Weekly report of Actions use against its budget"],
-      "paths": ["worker/index.js", "wrangler.jsonc", "pipeline/publish.mjs", ".github/workflows", "docs/HOSTING.md"],
-      "workflows": ["deploy-cloudflare", "pipeline", "backlog-light", "actions-usage"],
+      "does": ["Static files are served without invoking the Worker", "Pull requests never see deploy or system secrets", "Weekly report of Actions use against its budget", "A fast check fails any PR that adds a folder, workflow or AI model without updating this page"],
+      "paths": ["worker/index.js", "wrangler.jsonc", "api", "pipeline/publish.mjs", ".github/workflows", "docs/HOSTING.md"],
+      "workflows": ["deploy-cloudflare", "pipeline", "backlog-light", "actions-usage", "architecture"],
       "ai": ["build-agents"],
       "docs": "docs/HOSTING.md"
     }
