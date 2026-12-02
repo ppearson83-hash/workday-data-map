@@ -1,9 +1,10 @@
 """INT-018: the same spec builds against the blueprint schema and gives the same output as the Workday build on
 equivalent synthetic data. The database test needs Postgres (PGHOST set, a user that can create databases, the
 btree_gist and pgcrypto extensions) and is skipped without it; CI runs it with a Postgres service."""
-import json, os, subprocess, uuid
+import json, os, subprocess, sys, uuid
 import pytest, yaml
-from ie import blueprint, runtime
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+from ie import blueprint, runtime  # noqa: E402
 
 ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(ENGINE)
