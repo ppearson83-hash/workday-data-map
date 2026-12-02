@@ -138,7 +138,7 @@ ${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation
 <p class="cn-meta">For <b>Authorise</b>, register an API client in the tenant (Register API Client, Authorization Code Grant, refresh tokens on) with redirect URI <code>${esc(callback)}</code>. For <b>refresh token</b>, use an API Client for Integrations and its refresh token. For <b>direct login</b>, use an Integration System User; it is used for SOAP and reports only. An Authorise token is the signed-in person's and is for interactive use only; jobs may use only the two service-account kinds, which need an owner of record and their grant. Every owner listed for this site sees and can change every connection.</p>
 ${connForm(form, null, workerClient)}</section>
 <section class="ds-section ds-stack"><h2 class="ds-title">Recent changes</h2>${hist}</section>
-</main>${siteFooter()}</body></html>`;
+</main>${siteFooter({ local: true })}</body></html>`;
 }
 
 export function messagePage(title, msg, nonce) {

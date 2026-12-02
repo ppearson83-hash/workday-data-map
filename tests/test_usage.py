@@ -106,7 +106,7 @@ def test_page_renders(m):
     assert not __import__("re").search(r"#[0-9a-fA-F]{3,6}\b", page.EXTRA_CSS)  # design tokens only, no hex colours
     # AI-036: the shared header and footer, with links to the public site (the page is opened from a file)
     assert h.count('class="ds-topbar"') == 1 and h.count('class="ds-site-footer"') == 1 and "Module usage" in h
-    assert 'href="https://workday-data-map.wdmap.workers.dev/#check"' in h and "never a customer's tenant data" not in h
+    assert 'href="https://workday-data-map.wdmap.workers.dev/#check"' in h and "never a customer" not in h
 
 
 def test_page_rejects_insight_without_why(m):
