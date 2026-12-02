@@ -250,3 +250,64 @@ values ('worker.hired', 'employment', '{emp(208)}', '2020-01-01', '2099-01-01', 
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_every_plain_update_between_states_succeeds_and_both_views_agree(db):
+    # 4 statuses x 3 hire dates x 4 termination dates = 48 states. Each is inserted, then updated to every state
+    # (2,304 updates, each in its own subtransaction). None may fail, and today worker_current and worker_as_of must
+    # say the same status and termination date, which must be the row's.
+    out = q(db, """
+create temp table fuzz_fail (msg text);
+do $$
+<<fuzz>>
+declare a record; b record; n int := 0; pid uuid; id uuid; wc record; wa record; m text;
+begin
+  select person_id into pid from employment limit 1;
+  for a in select s, h, t from unnest(array['pre_hire','active','on_leave','terminated']) s,
+             unnest(array[null, current_date - 60, current_date + 60]::date[]) h,
+             unnest(array[null, current_date - 30, current_date, current_date + 30]::date[]) t loop
+    for b in select s, h, t from unnest(array['pre_hire','active','on_leave','terminated']) s,
+               unnest(array[null, current_date - 60, current_date + 60]::date[]) h,
+               unnest(array[null, current_date - 30, current_date, current_date + 30]::date[]) t loop
+      n := n + 1;
+      id := md5('fuzz:' || n)::uuid;
+      m := null;
+      begin
+        insert into employment (id, person_id, worker_number, worker_type, status, hire_date, termination_date, is_primary)
+        values (id, pid, 'F' || n, 'employee', a.s, a.h, a.t, false);
+        update employment set status = b.s, hire_date = b.h, termination_date = b.t where employment.id = fuzz.id;
+        select status, termination_date into wc from worker_current where worker_current.id = fuzz.id;
+        select status, termination_date into wa from worker_as_of() w where w.employment_id = fuzz.id;
+        if (wc.status, wc.termination_date) is distinct from (wa.status, wa.termination_date) or wc.termination_date is distinct from b.t then
+          m := format('%s -> %s: current %s, as_of %s', a, b, wc, wa);
+        end if;
+        raise exception 'rollback' using errcode = 'P0001';  -- undo this case; m survives
+      exception when sqlstate 'P0001' then
+        if m is not null then insert into fuzz_fail values (m); end if;
+                when others then insert into fuzz_fail values (format('%s -> %s: %s', a, b, sqlerrm));
+      end;
+    end loop;
+  end loop;
+end fuzz $$;
+select (select count(*) from fuzz_fail) || E'\\n' || coalesce((select string_agg(msg, E'\\n') from (select msg from fuzz_fail limit 10) f), '');
+""").stdout.strip()
+    assert out.split('\n')[0] in ('', '0'), out
+
+
+def test_no_show_fixed_term_and_moved_hire_date(db):
+    # A no-show (terminated on the hire date) can be rescinded.
+    q(db, f"update employment set status = 'terminated', termination_date = hire_date where id = '{emp(114)}';")
+    q(db, f"update employment set status = 'active', termination_date = null where id = '{emp(114)}';")
+    assert worker_current(db, 114) == 'active|-'
+    # A fixed-term pre-hire keeps its end date in history from the start.
+    q(db, f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, termination_date, is_primary)
+select '{emp(9006)}', person_id, 'W09006', 'employee', 'pre_hire', current_date + 30, current_date + 395, false
+from employment where id = '{emp(115)}';""")
+    assert last(db, f"select status || '|' || (termination_date = current_date + 395) from worker_as_of(current_date + 400) "
+                    f"where employment_id = '{emp(9006)}';") == 'terminated|true'
+    # After a corrected termination, the hire date can still move past the old termination date.
+    q(db, f"update employment set termination_date = current_date + 60 where id = '{emp(9006)}';")
+    q(db, f"update employment set termination_date = current_date + 120 where id = '{emp(9006)}';")
+    q(db, f"update employment set hire_date = current_date + 90 where id = '{emp(9006)}';")
+    assert last(db, f"select status || '|' || (hire_date = current_date + 90) from worker_as_of(current_date + 100) "
+                    f"where employment_id = '{emp(9006)}';") == 'pre_hire|true'

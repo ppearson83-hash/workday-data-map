@@ -115,7 +115,7 @@ end;
 --   active      [hire, T)            then terminated [T, )    when a termination date T is set (past or planned)
 --   on_leave    active [hire, L), on leave [L, T), terminated [T, )   with L = today or hire, T as above
 --   terminated  active [hire, S), terminated [S, ) with S = the earlier of T and today (or hire); the version keeps T
---   pre_hire    pre_hire [hire, )
+--   pre_hire    pre_hire [hire, T)   then terminated [T, )    (a fixed-term hire)
 create function employment_status_seed(e employment, p_today date)
 returns void language plpgsql volatile security definer as $$
 declare h date := e.hire_date; t date := e.termination_date; l date := greatest(p_today, e.hire_date); s date; ol date;
@@ -123,14 +123,11 @@ begin
   if h is null or exists (select 1 from employment_status where employment_id = e.id) then
     return;                                       -- no start date to hang history on: the columns stay the answer
   end if;
-  if e.status = 'pre_hire' then
-    insert into employment_status (employment_id, status, valid_during) values (e.id, 'pre_hire', daterange(h, null));
-    return;
-  end if;
   s := case when e.status = 'terminated' then least(coalesce(t, l), l) else t end;
   ol := case when e.status = 'on_leave' then least(l, coalesce(s, l)) end;
   if coalesce(ol, s) is null or coalesce(ol, s) > h then
-    insert into employment_status (employment_id, status, valid_during) values (e.id, 'active', daterange(h, coalesce(ol, s)));
+    insert into employment_status (employment_id, status, valid_during)
+    values (e.id, case when e.status = 'pre_hire' then 'pre_hire' else 'active' end, daterange(h, coalesce(ol, s)));
   end if;
   if ol is not null and (s is null or s > ol) then
     insert into employment_status (employment_id, status, valid_during) values (e.id, 'on_leave', daterange(ol, s));
@@ -214,8 +211,7 @@ begin
   end if;
   before := employment_status_on(p_employment_id, lower(term.valid_during) - 1);
   if before.id is null then
-    raise exception 'employment % has no status before its termination to return to', p_employment_id
-      using errcode = 'invalid_parameter_value';
+    before.status := 'active';                    -- terminated from its first day (a no-show): return to active
   end if;
 end $$;
 
@@ -265,26 +261,32 @@ end $$;
 -- recorded now. It runs only after employment's row-level security allowed the write. When the row already agrees
 -- with history (the process functions above refresh it that way) nothing happens.
 create function employment_status_follow() returns trigger language plpgsql security definer as $$
-declare today employment_status; term employment_status; first employment_status; d date := current_date; nxt date;
+declare today employment_status; term employment_status; first employment_status; d date := current_date; nxt date; st date;
 begin
   if tg_op = 'INSERT' or not exists (select 1 from employment_status where employment_id = new.id) then
     perform employment_status_seed(new, d);
     return null;
   end if;
-  -- A new hire date moves the start of the first version (when that version began on the old hire date).
+  -- A new hire date moves the start of history: later, and what lay before it is dropped (the employment had not
+  -- begun); earlier, and the first version starts sooner.
   if new.hire_date is distinct from old.hire_date and new.hire_date is not null then
     select * into first from employment_status s where s.employment_id = new.id and upper_inf(s.recorded_during)
     order by lower(s.valid_during) limit 1;
-    if lower(first.valid_during) = old.hire_date then
-      if not upper_inf(first.valid_during) and new.hire_date >= upper(first.valid_during) then
-        raise exception 'hire date % is on or after the first status change of employment %; correct that change first',
-          new.hire_date, new.id using errcode = 'invalid_parameter_value';
-      end if;
+    if new.hire_date > lower(first.valid_during) then
+      for first in select * from employment_status s where s.employment_id = new.id and upper_inf(s.recorded_during)
+                     and lower(s.valid_during) < new.hire_date order by lower(s.valid_during) loop
+        update employment_status set recorded_during = tstzrange(lower(recorded_during), now()) where id = first.id;
+        if upper_inf(first.valid_during) or upper(first.valid_during) > new.hire_date then
+          insert into employment_status (employment_id, status, termination_date, leave_start, leave_return, valid_during, event_id)
+          values (new.id, first.status, first.termination_date, first.leave_start, first.leave_return,
+                  daterange(new.hire_date, upper(first.valid_during)), first.event_id);
+        end if;
+      end loop;
+    elsif new.hire_date < lower(first.valid_during) then
       update employment_status set recorded_during = tstzrange(lower(recorded_during), now()) where id = first.id;
-      insert into employment_status (employment_id, status, termination_date, leave_start, leave_return,
-                                     valid_during, recorded_during, event_id)
+      insert into employment_status (employment_id, status, termination_date, leave_start, leave_return, valid_during, event_id)
       values (new.id, first.status, first.termination_date, first.leave_start, first.leave_return,
-              daterange(new.hire_date, upper(first.valid_during)), tstzrange(now(), null), first.event_id);
+              daterange(new.hire_date, upper(first.valid_during)), first.event_id);
     end if;
   end if;
   select * into term from employment_status s where s.employment_id = new.id and upper_inf(s.recorded_during)
@@ -320,13 +322,16 @@ begin
         perform employment_status_put(new.id, 'terminated', d, null, null, new.termination_date);
       end if;
     else
-      select min(lower(s.valid_during)) into nxt from employment_status s
-      where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > greatest(d, lower(today.valid_during));
-      perform employment_status_put(new.id, new.status,
-        -- Hired: from the hire date, over the pre-hire version. A change ahead of the first version starts with it.
-        case when today.status = 'pre_hire' and new.hire_date is not null then new.hire_date
-             else greatest(d, lower(today.valid_during)) end,
-        nxt, null, null, case when new.status = 'on_leave' then greatest(d, lower(today.valid_during)) end);
+      -- Hired: from the hire date, over the pre-hire version. A change ahead of the first version starts with it.
+      st := case when today.status = 'pre_hire' and new.hire_date is not null then new.hire_date
+                 else greatest(d, lower(today.valid_during)) end;
+      -- The termination only moves with the termination date: a status never runs over it.
+      if term.id is null or st < lower(term.valid_during) then
+        select min(lower(s.valid_during)) into nxt from employment_status s
+        where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > st;
+        perform employment_status_put(new.id, new.status, st, nxt, null, null,
+                                      case when new.status = 'on_leave' then st end);
+      end if;
     end if;
   end if;
   return null;
@@ -344,7 +349,8 @@ begin atomic
 end;
 
 -- worker_as_of now answers status, hire date and termination date as-of and as-known too. The hire date is the start
--- of the first version and the termination date that of the open-ended termination, both as known at p_known_at. An
+-- of the first version and the termination date that of the open-ended termination, both as known at p_known_at.
+-- Before the first version (a date before the hire) the status is today's column, as worker_current says. An
 -- employment with no history (no hire date, or nothing recorded yet at p_known_at) falls back to today's columns.
 create or replace function worker_as_of(p_on date default current_date, p_known_at timestamptz default now())
 returns table (employment_id uuid, person_id uuid, worker_number text, worker_type text, status text,
@@ -355,7 +361,7 @@ language sql stable
 begin atomic
   select e.id, e.person_id, e.worker_number, e.worker_type,
          case when h.first_day is null then e.status
-              else coalesce(s.status, case when p_on < h.first_day then 'pre_hire' end) end,
+              else coalesce(s.status, e.status) end,
          coalesce(h.first_day, e.hire_date),
          case when h.first_day is null then e.termination_date else h.term_date end,
          e.is_primary,
