@@ -1,0 +1,28 @@
+# INT-009: Workday web service operations an inbound (supplier -> Workday) spec can load into.
+# Each slot is one value in the request. A spec field reaches a slot by its concept, or by `target:` in decisions.yaml
+# when the value is tenant configuration with no catalog concept (for example a Time Off Type ID).
+#   per:      request (one per group_by value) or entry (one per supplier row)
+#   id_type:  the Workday reference ID type the value is sent as (the published schema's enumeration)
+#   value:    decimal | date | string, checked before the request is built
+Absence_Management.Enter_Time_Off:
+  service: Absence_Management
+  operation: Enter_Time_Off
+  version: v45.0
+  xsd: knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd
+  request: Enter_Time_Off_Request
+  group_by: worker_id            # one request per worker, holding that worker's rows as entries
+  control_total: quantity        # the slot whose sum must match the supplier's control total
+  business_process: Request Time Off
+  slots:
+    worker_id:     {concept: worker.employee_id, per: request, path: Enter_Time_Off_Data/Worker_Reference/ID, id_type: Employee_ID, value: string, required: true}
+    date:          {concept: time.absence_start_date, per: entry, path: Enter_Time_Off_Entry_Data/Date, value: date, required: true}
+    quantity:      {concept: time.time_off_units, per: entry, path: Enter_Time_Off_Entry_Data/Requested, value: decimal, required: true}
+    time_off_type: {per: entry, path: Enter_Time_Off_Entry_Data/Time_Off_Type_Reference/ID, id_type: Time_Off_Type_ID, value: string, required: true,
+                    note: "Time Off Types are tenant configuration, not in the core catalog. The supplier's codes reach them through a value map in decisions.yaml; a code with no map entry rejects its row."}
+    comment:       {per: entry, path: Enter_Time_Off_Entry_Data/Comment, value: string}
+  # Element order inside Enter_Time_Off_Entry_Data, as the schema requires.
+  entry_order: [Date, Requested, Time_Off_Type_Reference, Comment]
+  security_note: >-
+    The integration system user needs the Absence Management web service and permission to initiate the Request
+    Time Off business process for the workers in the file. Confirm the exact domain and business process policy in the
+    tenant before the first load; doc-inferred security has been wrong before.

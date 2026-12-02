@@ -133,6 +133,15 @@ class Session:
         spec = _yaml(args.get('spec'), 'spec')
         decisions = _yaml(args.get('decisions'), 'decisions', required=False)
         _ready(spec)
+        if spec.get('direction') == 'inbound':
+            from . import inbound
+            try:
+                name, op = inbound.operation(spec)
+                binding = inbound.bind(spec, op, decisions)
+            except inbound.LoadRefused as e:
+                raise Refused(str(e))
+            return {'operation': name, 'binding': {slot: {'field': fid, 'path': op['slots'][slot]['path'], 'transform': ops}
+                                                   for slot, (fid, ops) in binding.items()}}
         mapping, _ = build.resolved_mapping(spec, decisions, label=spec.get('spec_id', 'spec'))
         from . import resolve as resolve_mod
         return {'mapping': mapping, 'summary': resolve_mod.summary(mapping)}
@@ -151,7 +160,14 @@ class Session:
         dec_text = args.get('decisions') or ''
         _yaml(dec_text, 'decisions', required=False)
         _ready(spec)
-        build.resolved_mapping(spec, _yaml(dec_text, 'decisions', required=False), label=spec.get('spec_id', 'spec'))
+        if spec.get('direction') == 'inbound':
+            from . import inbound
+            try:
+                inbound.bind(spec, inbound.operation(spec)[1], _yaml(dec_text, 'decisions', required=False))
+            except inbound.LoadRefused as e:
+                raise Refused(str(e))
+        else:
+            build.resolved_mapping(spec, _yaml(dec_text, 'decisions', required=False), label=spec.get('spec_id', 'spec'))
         run_id = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
         folder = os.path.join(self.workspace, run_id)
         os.makedirs(folder)
