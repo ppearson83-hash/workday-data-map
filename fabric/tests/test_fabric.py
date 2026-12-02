@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import types
 from pathlib import Path
 
 import duckdb
@@ -216,10 +217,7 @@ class FakeApi(deploy.Api):
         self.calls.append((method, url))
         key = (method, url) if (method, url) in self.routes else (method, url.split('?')[0])
         status, body = self.routes[key]
-        r = FakeResp(status, body)
-        if status not in ok:
-            raise SystemExit(f'{method} {deploy.what(url)} -> {status} {deploy.error_code(r)}')
-        return r
+        return deploy.check_status(method, url, FakeResp(status, body), ok)
 
 
 ROLES = f'{deploy.FABRIC}/workspaces/{F_WS}/roleAssignments'
@@ -299,13 +297,37 @@ def test_errors_never_print_ids():
     assert F_WS not in deploy.error_code(FakeResp(400, {'errorCode': f'Bad {F_WS}'}))
 
 
-def test_deploy_order_locks_before_loading():
-    src = (ROOT / 'fabric/deploy.py').read_text()
-    main = src[src.index('def main('):]
-    assert main.index('check_workspace_roles(') < main.index('upload(')
-    assert main.index('lock_lakehouse(api, ws, lh)') < main.index('upload(')
-    assert main.index('lock_lakehouse(api, ws, lh, apply=False)') > main.index('refresh_model(')
-    assert main.rindex('check_workspace_roles(') > main.index('refresh_model(')
+def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
+    """Drive main() with every step faked and check the real call order (M5, replaces a source-text check)."""
+    (tmp_path / 'manifest.json').write_text(json.dumps({'run_id': 'r1', 'schemas': {'core': {
+        'source': 'synthetic:a', 'tables': {'person': {'source': 'synthetic:a'}}}}}))
+    for k, v in {'FABRIC_TENANT_ID': 't', 'FABRIC_CLIENT_ID': 'c', 'FABRIC_CLIENT_SECRET': 's',
+                 'FABRIC_WORKSPACE_ID': F_WS, 'FABRIC_ADMIN_OBJECT_IDS': F_ADMIN}.items():
+        monkeypatch.setenv(k, v)
+    azure = types.ModuleType('azure'); ident = types.ModuleType('azure.identity')
+    ident.ClientSecretCredential = lambda *a: object()
+    monkeypatch.setitem(sys.modules, 'azure', azure); monkeypatch.setitem(sys.modules, 'azure.identity', ident)
+    calls = []
+
+    def rec(name, ret=None):
+        def f(*a, **kw):
+            calls.append(name + ('(verify)' if kw.get('apply') is False else ''))
+            return ret
+        return f
+    for name in ('preflight', 'mask_all_items', 'upload', 'run_notebook', 'refresh_model', 'lock_lakehouse',
+                 'check_model_shares', 'redact_logging'):
+        monkeypatch.setattr(deploy, name, rec(name))
+    monkeypatch.setattr(deploy, 'check_workspace_roles', rec('roles', {F_SP}))
+    monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds: calls.append('publish:' + '+'.join(kinds)))
+    monkeypatch.setattr(deploy, 'item_id', lambda *a: F_LH)
+    monkeypatch.setattr(deploy, 'token_oid', lambda cred: F_SP)
+    monkeypatch.setattr(deploy, 'Api', lambda cred: None)
+    deploy.main(['--staging', str(tmp_path)])
+    calls = [c for c in calls if c != 'redact_logging']
+    assert calls == [
+        'preflight', 'mask_all_items', 'roles', 'publish:Lakehouse+Notebook', 'mask_all_items',
+        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel', 'refresh_model',
+        'lock_lakehouse(verify)', 'roles', 'check_model_shares']
 
 
 def test_app_must_be_exactly_member(capsys):
@@ -390,3 +412,42 @@ def test_uncaught_errors_exit_redacted(monkeypatch):
     with pytest.raises(SystemExit) as e:
         deploy.run([])
     assert F_WS not in str(e.value.code) and 'ConnectionError' in str(e.value.code)
+
+
+MODEL_USERS = f'{deploy.POWERBI}/groups/{F_WS}/datasets/{F_LH}/users'
+
+
+@pytest.mark.parametrize('users, needle', [
+    ([], None),
+    ([{'identifier': 'admin@example.test', 'principalType': 'User', 'datasetUserAccessRight': 'ReadWriteReshareExplore'},
+      {'identifier': F_SP, 'principalType': 'App', 'datasetUserAccessRight': 'ReadWriteReshareExplore'}], None),
+    ([{'identifier': 'someone@example.test', 'principalType': 'User', 'datasetUserAccessRight': 'Read'}], 'without a checked'),
+    ([{'identifier': F_OTHER, 'principalType': 'Group', 'datasetUserAccessRight': 'Read'}], 'group'),
+    ([{'principalType': 'User', 'datasetUserAccessRight': 'Read'}], 'without a checked'),
+])
+def test_model_shares(users, needle, capsys):
+    api = FakeApi({('GET', MODEL_USERS): (200, {'value': users})})
+    try:
+        deploy.check_model_shares(api, F_WS, F_LH, {'admin@example.test', F_SP})
+        err = None
+    except SystemExit as e:
+        err = str(e)
+    out = capsys.readouterr().out + (err or '')
+    assert (err is None) if needle is None else (needle in err)
+    for x in ('someone@example.test', F_OTHER, F_SP):
+        assert x not in out
+
+
+@pytest.mark.parametrize('status, body', [(403, {'error': {'code': 'Unauthorized'}}), (200, {'nope': 1})])
+def test_model_shares_fail_closed(status, body):
+    api = FakeApi({('GET', MODEL_USERS): (status, body)})
+    with pytest.raises(SystemExit):
+        deploy.check_model_shares(api, F_WS, F_LH, {F_SP})
+
+
+def test_role_check_returns_the_names_the_model_api_uses(capsys):
+    body = {'value': [
+        {'principal': {'id': F_SP, 'type': 'ServicePrincipal', 'servicePrincipalDetails': {'aadAppId': F_OTHER}}, 'role': 'Member'},
+        {'principal': {'id': F_ADMIN, 'type': 'User', 'userDetails': {'userPrincipalName': 'Admin@Example.test'}}, 'role': 'Admin'}]}
+    names = deploy.check_workspace_roles(FakeApi({('GET', ROLES): (200, body)}), F_WS, {F_ADMIN}, F_SP)
+    assert {'admin@example.test', F_OTHER, F_SP, F_ADMIN} <= names

@@ -180,7 +180,7 @@
     "TB-004"
    ],
    "evidence": "tenantbuild/schemas/Human_Resources.Add_Update_Organization.xsd",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TB-008",
@@ -205,7 +205,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "TB-009",

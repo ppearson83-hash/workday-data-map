@@ -458,21 +458,57 @@ def test_state_moves_only_along_the_lifecycle_even_for_the_owner(db):
 
 # ---- FIN-032: security review round 3 -------------------------------------------------------------------------------
 
-def test_an_approver_who_lost_the_role_mid_flight_cannot_approve(db):
+def end_role(db, name, code):
+    db.run(f"""update role_assignment set valid_during = daterange(lower(valid_during), current_date)
+                where position_id = '{pid(name)}' and segment->>'dimension_value_id' = (select id::text from dimension_value where code = '{code}')""")
+
+
+def test_an_approver_who_lost_the_role_mid_flight_reroutes_instead_of_deciding(db):
     db.run(f"{cost_center('CC-MOVE')} {holds('m200b', 'cost_center_manager', 'CC-MOVE')}")
     doc = document(db, [(17, [('cost_center', 'CC-MOVE', 1)])])
     db.submit('sub', doc)
     task = tasks(db, doc)['m200b']['id']
-    db.run(f"""update role_assignment set valid_during = daterange(lower(valid_during), current_date)
-                where position_id = '{pid('m200b')}' and segment->>'dimension_value_id' = (select id::text from dimension_value where code = 'CC-MOVE');
-               {holds('m100', 'cost_center_manager', 'CC-MOVE', "daterange(current_date, null)")}""")
-    r = db.decide('m200b', task, check=False)
-    assert r.returncode != 0 and 'no longer holds the role' in r.stderr
-    # Through the plain inbox, the approval does not count and the document goes back to draft for rerouting.
+    end_role(db, 'm200b', 'CC-MOVE')
+    db.run(holds('m100', 'cost_center_manager', 'CC-MOVE', "daterange(current_date, null)"))
+    # Any decision, a send-back included, reroutes: no decision is taken and the document goes back to draft.
+    out = json.loads(db.decide('m200b', task, 'sent_back').stdout.strip())
+    assert out['decided'] is False and out['document_state'] == 'draft' and out['process_status'] == 'cancelled'
+    assert db.run(f"select action from workflow_event where document_id = '{doc}' order by id desc limit 1") == 'reroute'
+    db.submit('sub', doc)
+    assert {k for k, v in tasks(db, doc).items() if v['status'] == 'open'} == {'m100'}
+
+
+def test_a_plain_inbox_approval_after_losing_the_role_is_voided(db):
+    db.run(f"{cost_center('CC-MOVE2')} {holds('m200b', 'cost_center_manager', 'CC-MOVE2')}")
+    doc = document(db, [(18, [('cost_center', 'CC-MOVE2', 1)])])
+    db.submit('sub', doc)
+    task = tasks(db, doc)['m200b']['id']
+    end_role(db, 'm200b', 'CC-MOVE2')
     db.as_person('m200b', f"select inbox_decide('{task}', 'approved')")
     assert db.as_person('m200b', f"select fin_sync_document_approval('{doc}')").stdout.strip() == 'draft'
+    assert tasks(db, doc)['m200b']['status'] == 'cancelled'   # a voided approval is not left marked approved
+
+
+def test_keeping_one_of_two_values_does_not_cover_the_one_that_moved(db):
+    db.run(f"{cost_center('CC-KEEP')} {cost_center('CC-LOSE')} "
+           f"{holds('m200b', 'cost_center_manager', 'CC-KEEP')} {holds('m200b', 'cost_center_manager', 'CC-LOSE')}")
+    doc = document(db, [(19, [('cost_center', 'CC-KEEP', 1)]), (20, [('cost_center', 'CC-LOSE', 1)])])
     db.submit('sub', doc)
-    assert set(tasks(db, doc)) == {'m100'}
+    task = tasks(db, doc)['m200b']['id']
+    end_role(db, 'm200b', 'CC-LOSE')
+    db.run(holds('mp2', 'cost_center_manager', 'CC-LOSE', "daterange(current_date, null)"))
+    out = json.loads(db.decide('m200b', task).stdout.strip())
+    assert out['decided'] is False and out['document_state'] == 'draft'
+    db.submit('sub', doc)
+    assert {k for k, v in tasks(db, doc).items() if v['status'] == 'open'} == {'m200b', 'mp2'}
+
+
+def test_a_stranger_learns_nothing_about_a_task(db):
+    doc = document(db, [(21, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    who, task = next(iter(tasks(db, doc).items()))
+    r = db.decide('mp1' if who != 'mp1' else 'mp2', task['id'], check=False)
+    assert r.returncode != 0 and 'no open task' in r.stderr
 
 
 def test_a_new_document_starts_as_a_draft(db):
@@ -480,3 +516,11 @@ def test_a_new_document_starts_as_a_draft(db):
         r = db.run(f"""insert into document (doc_type, company_id, doc_date, currency, total, created_by_type, state)
                        values ('supplier_invoice', '{CO}', current_date, 'USD', 1, 'human', '{state}')""", check=False)
         assert r.returncode != 0 and 'starts as draft' in r.stderr
+
+
+def test_approval_dates_are_utc_days_whatever_the_caller_time_zone(db):
+    unpinned = db.run("""select string_agg(p.proname, ',') from pg_proc p
+                          where p.proname in ('fin_submit_for_approval', 'fin_decide', 'fin_sync_document_approval_core',
+                                              'fin_task_still_routed', 'fin_void_approvals')
+                            and not ('TimeZone=UTC' = any (coalesce(p.proconfig, '{}')))""")
+    assert unpinned == ''
