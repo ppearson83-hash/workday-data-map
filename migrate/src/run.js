@@ -9,6 +9,7 @@ import { reconcilePeriod, reconcileCounts } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
+import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
 
 export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
@@ -20,6 +21,10 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
   }
   // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
   cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
+  // INT-025: worker data moves only inside the published people scope.
+  cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
+  const outside = scopeProblems(cfg, cfg.people_scope, loadRegister());
+  if (outside.length) throw new Error(`people scope: ${outside.join('; ')}`);
   return cfg;
 }
 
@@ -69,10 +74,17 @@ export async function discover({ wd }, { search, fields }) {
     out.searches[term] = ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) }));
   }
   // Field lists and data source filters for named sources (ids from a search), still metadata only.
-  for (const id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
+  for (let id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
     out.fields ||= {}; out.filters ||= {};
-    try { out.fields[id] = (await wd.wqlFields(id)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
-    try { out.filters[id] = (await wd.wqlFilters(id)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
+    // A source can be named by its alias: it is looked up by exact alias, so no tenant id needs to sit in a request file.
+    let realId = id;
+    if (!/^[0-9a-f]{32}$/.test(id)) {
+      let hit; try { hit = (await wd.wqlDataSources(id)).find(d => d.alias === id); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; continue; }
+      if (!hit) { out.fields[id] = { error: 'no data source with this alias' }; continue; }
+      realId = hit.id;
+    }
+    try { out.fields[id] = (await wd.wqlFields(realId)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
+    try { out.filters[id] = (await wd.wqlFilters(realId)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
   }
   return out;
 }
@@ -82,6 +94,8 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
+    // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
+    if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
     // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.
