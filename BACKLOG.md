@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-243 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+244 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -48,6 +48,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
+| TH-032 | Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December | Tenant health | 3 | S | cio, ciso | in_progress |
 
 ## Decisions needed from the owner
 
@@ -2304,7 +2305,7 @@ Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, H
 
 ### PSA-018 Publish the project-side reporting line: who approves time and staffing for whom
 
-P1 · value 3 · effort S · research · status in_progress
+P1 · value 3 · effort S · research · status done
 
 **Problem.** The assessment's span and cost-of-management checks (ORG-01, ORG-04) read only the supervisory organisation, so a project manager with 5 direct reports and 14 project members is reported as a narrow span. The 'unless task-based' exception in the check has no data source, and the PSA knowledge base holds it.
 
@@ -2374,7 +2375,7 @@ Personas: employee, manager, cfo. From wishes: EMP-03, MGR-02, EMP-02. Depends o
 
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Invoices wait on late timesheets and project managers spend Fridays sending reminders. Calendar-derived entries need a calendar connector from the AI platform, which has no backlog item yet; the assignments-only draft and the missing-time list do not wait for it.
 
@@ -3009,7 +3010,7 @@ Personas: employee, chro, ceo, manager, ciso. From wishes: EMP-19, CHRO-22, CEO-
 
 ### ASM-022 Price each finding as a range and give a stay, fix or leave verdict
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The fix plan and the maturity score put no money on a finding and do not say whether fixing it needs the customer to leave Workday, which is the question a board asks.
 
@@ -3138,7 +3139,7 @@ Personas: cio, chro, manager. From wishes: CHRO-22, MGR-19, CEO-17. Depends on: 
 
 ### ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations
 
-P1 · value 4 · effort L · explore · status in_progress
+P1 · value 4 · effort L · explore · status done
 
 **Problem.** 916 of 1,250 catalog tables are id-only stubs, so configuration checks have nothing to read.
 
@@ -3330,6 +3331,23 @@ P0 · value 5 · effort M · build · status done
 - [ ] The importer issues no write, and a report that cannot be read returns status error (not red) with the reason
 
 Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-C-027, HC-C-028, HC-C-029, HC-C-030, HC-D-013, HC-I-019, HC-I-020. Depends on: ASM-016, TH-001. Evidence: /mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)
+
+### TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December
+
+P0 · value 3 · effort S · build · status in_progress
+
+**Problem.** The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.
+
+**Outcome.** The private capture store holds businessProcessTransactions for the tenant's history, read in date or type slices, so HC-D-012 and HC-D-021 replay offline after the tenant is gone.
+
+**Acceptance criteria**
+
+- [ ] The source's required filters are read from the WQL dataSourceFilters call and recorded in the capture request
+- [ ] The capture runs in date or type slices with read-only calls only, and a manifest is written per slice so a timed-out slice does not lose the rest
+- [ ] The capture list shows HC-D-012 and HC-D-021 as captured, or names the slices that could not be read and why
+- [ ] All output stays in the private store and nothing tenant-derived is committed to the public repository
+
+Personas: cio, ciso. From wishes: . Depends on: TH-018. Evidence: Tenant capture thread, request 0004 timing out on the first page, 2026-12-02
 
 ### TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold
 
