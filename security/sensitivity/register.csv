@@ -997,7 +997,6 @@ core,manager_source_exception,recorded_at,employment,Why a worker's recorded man
 core,employment_status,id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,employment_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,status,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
-core,employment_status,hire_date,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,termination_date,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,leave_start,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,leave_return,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
