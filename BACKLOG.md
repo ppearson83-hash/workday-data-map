@@ -1410,7 +1410,7 @@ Personas: ciso, cio. From wishes: CISO-18, CIO-21. Depends on: SEC-003. Evidence
 
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The engine's generated design creates an unconstrained integration security group with one domain per field 'to confirm in the tenant', turns password expiry off, sends a payroll file over SFTP and mentions encryption keys only as something held in a credential store; several fields show domain 'None'. Nobody reviews generated output line by line, so these defaults will be copied into every integration.
 
@@ -1913,7 +1913,7 @@ Personas: chro, employee, manager, cio. From wishes: CHRO-05, EMP-08, MGR-03, MG
 
 ### HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes
 
-P1 · value 3 · effort S · build · status proposed
+P1 · value 3 · effort S · build · status in_progress
 
 **Problem.** With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.
 
