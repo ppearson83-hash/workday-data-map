@@ -424,7 +424,7 @@ export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, 
 export const SECTIONS = [
   { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'security', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
-  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel'] },
+  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
 ];
@@ -449,6 +449,7 @@ export const PAGES = {
   build: { label: 'Overview', blurb: 'What Build does: blueprints for a free-to-run replacement.', keys: '' },
   blueprint: { label: 'Blueprint', blurb: 'The HR, Finance and PSA target schema built from the map.', keys: 'schema target core design replacement' },
   opmodel: { label: 'Operating model', blurb: 'Which teams and agents run each process, and how much is automated.', keys: 'teams tom target operating model roles raci agents automation' },
+  industry: { label: 'Industry models', blurb: 'Which financial data model fits each industry: eight decisions, signature accounts, worktags and recipe cards.', keys: 'industry fdm financial data model insurance banking saas worktags accounts recipes accelerators' },
   move: { label: 'Overview', blurb: 'What Move does: leave Workday with your data and processes.', keys: 'migrate migration' },
   platform: { label: 'Overview', blurb: 'How the pieces fit, how agents connect and how sign-in works.', keys: '' },
   arch: { label: 'Architecture', blurb: 'Every module, how they connect and which AI models they use.', keys: 'modules diagram ai models system design' },
