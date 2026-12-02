@@ -13,8 +13,8 @@ SCIM = os.path.join(ENGINE, 'examples', 'scim')
 # Synthetic people (fictional names, example.com). Two managers plus workers in each state.
 PEOPLE = [
     # worker_number, given, family, status, title, department, cost centre, manager
-    ('E10001', 'Grace', 'Okafor', 'active', 'Head of Finance', 'Finance', 'CC100 Finance', None),
-    ('E10002', 'Liam', 'Byrne', 'active', 'People Director', 'People Team', 'CC200 People', 'E10001'),
+    ('E10001', 'Emma', 'Okafor', 'active', 'Head of Finance', 'Finance', 'CC100 Finance', None),
+    ('E10002', 'Liam', 'Brown', 'active', 'People Director', 'People Team', 'CC200 People', 'E10001'),
     ('E10021', 'Aisha', "O'Neill", 'active', 'Analyst', 'Finance', 'CC100 Finance', 'E10001'),
     ('E10022', 'Tom', 'Patel', 'terminated', 'Payroll Manager', 'People Team', 'CC200 People', 'E10002'),
     ('E10023', 'Siobhán', 'Smith-Jones', 'on_leave', 'Consultant', 'Delivery', 'CC300 Delivery', 'E10001'),
@@ -61,7 +61,7 @@ def blueprint_inserts():
     emp = {num: f'00000000-0000-0000-0003-{i:012d}' for i, (num, *_) in enumerate(PEOPLE)}
     for i, (num, given, family, status, title, dept, cc, mgr) in enumerate(PEOPLE):
         pid = f'00000000-0000-0000-0004-{i:012d}'
-        legal = {'given': given, 'family': family, **({'middle': 'Rose'} if i == 4 else {})}
+        legal = {'given': given, 'family': family, **({'middle': 'Zoë'} if i == 4 else {})}
         sql.append(f"insert into person (id, public_id, preferred_name, legal_name, work_email) values ('{pid}', 'P-{i:06d}', "
                    f"{q(given + ' ' + family)}, {q(json.dumps(legal))}::jsonb, 'person{i}@example.com');")
         sql.append(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
@@ -143,7 +143,7 @@ def test_every_binding_runs_against_the_schema(db):
     rows = {r['worker.employee_id']: r for r in blueprint.extract(blueprint.all_bindings_sql(), '-d', db)}
     assert set(rows) == {p[0] for p in PEOPLE}
     r = rows['E10023']
-    assert (r['person.legal_first_name'], r['person.legal_middle_name'], r['person.legal_last_name']) == ('Siobhán', 'Rose', 'Smith-Jones')
+    assert (r['person.legal_first_name'], r['person.legal_middle_name'], r['person.legal_last_name']) == ('Siobhán', 'Zoë', 'Smith-Jones')
     assert (r['person.date_of_birth'], r['person.gender'], r['person.national_insurance_number']) == ('1990-02-03', 'Female', 'QQ123456C')
     assert (r['worker.hire_date'], r['identity.active'], r['job.manager_id']) == ('2024-01-05', 'true', 'E10001')
     assert rows['E10001']['identity.active'] == 'true' and 'person.gender' not in rows['E10001']
