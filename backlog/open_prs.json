@@ -52,5 +52,11 @@
   "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0017)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
+ },
+ {
+  "number": 197,
+  "title": "ASM-009: regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/197"
  }
 ]
