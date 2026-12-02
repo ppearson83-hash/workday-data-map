@@ -13,3 +13,4 @@ import './view-industry.js';
 import './view-integrations.js';
 import './view-sql.js';
 import './view-hubs.js';
+import './nav.js';

@@ -60,8 +60,9 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform']);
-  for (const id of ids) {
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
+  // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below
+  for (const id of ids.filter(v => v !== 'sitemap')) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
     await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
@@ -161,4 +162,67 @@ test('industry models: decisions, a model and an insurance sub-sector', async ({
   await page.goto('/#industry/insurance/pc');
   await expect(page.locator('#ind-detail h2')).toHaveText('P&C carrier');
   await expect(page.locator('#v-industry')).toContainText('Annual statement line');
+});
+
+// NAV-001: three ways to find a page. A section's drop-down lists its pages with what each is for, "Find a page"
+// (press /) searches pages, map layers, modules and tables, and #sitemap lists everything.
+test('navigation: section menus, find a page and all pages', async ({ page }) => {
+  await openExplorer(page);
+  // Hovering Build shows its pages, including the operating model, without leaving the page
+  await page.locator('#sections button[data-s="build"]').hover();
+  const menu = page.locator('#menu-build');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('a[data-v="opmodel"]')).toContainText('Operating model');
+  await menu.locator('a[data-v="opmodel"]').click();
+  await expect(page).toHaveURL(/#opmodel$/);
+  await expect(page.locator('#sections button[data-s="build"]')).toHaveClass(/\bon\b/);
+  // Find a page: "/" opens it, typing narrows it, Enter opens the first hit
+  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('/');
+  await expect(page.locator('#find')).toBeVisible();
+  await page.keyboard.type('underground');
+  await expect(page.locator('#findlist a.sel')).toContainText('Underground');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#map\/underground$/);
+  await expect(page.locator('#find')).toBeHidden();
+  // table names are searchable once the data has loaded
+  await page.keyboard.press('Control+k');
+  await page.locator('#findq').fill('integration types');
+  await expect(page.locator('#findlist a').first()).toHaveAttribute('href', '#integrations');
+  await page.locator('#findq').fill('worker');
+  await expect(page.locator('#findlist a[href="#tables/worker"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#find')).toBeHidden();
+  // All pages lists every section and is linked from the footer
+  await page.locator('.ds-site-footer a[href="#sitemap"]').click();
+  await expect(page.locator('#v-sitemap .ds-module')).toHaveCount(5);
+  await expect(page.locator('#v-sitemap a[href="#opmodel"]')).toBeVisible();
+  await expect(page.locator('#v-sitemap a[href="/health"]')).toBeVisible();
+});
+
+test('navigation on a phone: one Menu button lists every section and page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page);
+  await expect(page.locator('#sections')).toBeHidden();
+  await page.locator('#findbtn').click();
+  await expect(page.locator('#findlist .find-sec')).toHaveCount(5);
+  await page.locator('#findlist a[data-v="opmodel"]').click();
+  await expect(page).toHaveURL(/#opmodel$/);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow).toBe(false);
+});
+
+test('navigation by keyboard: a section menu opens on focus, ArrowDown enters it, Escape closes it', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#sections button[data-s="build"]').click();          // a mouse click leaves no menu open
+  await page.mouse.move(5, 600);
+  await expect(page.locator('#menu-build')).toBeHidden();
+  await page.locator('#sections button[data-s="map"]').focus();
+  await page.keyboard.press('Tab');                                          // Tab goes to the next section, not into the menu
+  await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#menu-check a').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sections button[data-s="check"]')).toBeFocused();
+  await expect(page.locator('#menu-check')).toBeHidden();
 });

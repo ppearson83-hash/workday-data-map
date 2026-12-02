@@ -35,6 +35,7 @@
     "explorer": [
       "core.js",
       "views.js",
+      "nav.js",
       "view-*.js"
     ],
     "vendor/duckdb": [

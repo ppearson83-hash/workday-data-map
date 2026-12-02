@@ -20,7 +20,7 @@ The list lives in one place, `SECTIONS` in `design/src/charts.mjs`, and every pa
 
 | Section | The job | Opens on | Pages and modules in it |
 |---|---|---|---|
-| **Map** | Understand Workday | `#overview` | Overview, Map, Tables, Processes, Process map, Security, Coverage, SQL. Module: data map and knowledge bases |
+| **Map** | Understand Workday | `#overview` | Overview, Data map (with its Underground layer), Tables, Processes, Process map, Security, Integration types, Coverage, SQL. Module: data map and knowledge bases |
 | **Check** | Assess a tenant | `#check` | Overview, Health checks, private `/health`. Modules: tenant health, capture and snapshots, people assessment, usage and API forecast, agents and activity |
 | **Build** | Blueprint a replacement | `#build` | Overview, Blueprint, Operating model. Modules: HR, Finance and PSA blueprints, operating model, integration engine, tenant build |
 | **Move** | Migrate off Workday | `#move` | Overview. Modules: Business Central migration, Microsoft Fabric, staging contract |
@@ -37,8 +37,13 @@ Rules:
 4. **URLs never break.** Every page keeps its `#<id>` hash. New sections add pages; they never rename old ones.
 5. **Private pages say so.** Pages behind a sign-in (`/health`, `/connections`) use the same header with their section
    current and a breadcrumb, and say in the eyebrow that they are private.
-6. **Six pages per section at most** in row two, Map excepted (eight). When a section needs a seventh, split it or fold
+6. **Six pages per section at most** in row two, Map excepted (nine). When a section needs a seventh, split it or fold
    two pages into one with in-page tabs.
+7. **Every page can be found three ways** (NAV-001): the section's drop-down (hover or focus a section; each page
+   with one line on what it is for), **Find a page** (press `/` or Ctrl+K; on phones it is the **Menu** button) and
+   **All pages** (`#sitemap`, linked from every footer). All three read `SECTIONS`, `PAGES` and `EXTRAS` in
+   `design/src/charts.mjs`, so a new page needs a one-line `PAGES` entry. Things people look for inside a page
+   (a map layer, a private sign-in page) go in `EXTRAS` with a deep link.
 
 ## 3. Look
 
@@ -74,7 +79,7 @@ Page titles use `ds-title`; the eyebrow above names the section (or "Private" fo
 ## 5. Adding a page or a module
 
 1. Choose its section by the job. If none fits, the module is probably two modules.
-2. Explorer page: one `explorer/view-<id>.js` (docs/EXPLORER.md), then add its id to that section's `views` in
+2. Explorer page: one `explorer/view-<id>.js` (docs/EXPLORER.md), then add its id to that section's `views` and a one-line `PAGES` entry in
    `design/src/charts.mjs` and run `node design/build.mjs` and `node backlog/status/sync_design.mjs`.
 3. Module: add its entry to `architecture/modules.json` with `"section"` and, if it has a page on this site, `"open"`
    links (`#view` or `/path` only).

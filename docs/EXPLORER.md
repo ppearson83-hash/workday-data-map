@@ -31,6 +31,8 @@ Each tab is a **view**: one file in `explorer/` that registers itself with the c
 2. Add `import './view-<id>.js';` to `explorer/views.js`.
 3. Add its id to one section's `views` in `SECTIONS` (`design/src/charts.mjs`), then `node design/build.mjs`.
    Until it is in a section, its tab shows in every section. Sections and naming: docs/BRAND.md.
+4. Add one line to `PAGES` in the same file: its tab name and what it is for. The section drop-down, Find a page
+   and All pages (`explorer/nav.js`) all read it, and the tab takes its name from it.
 
 Nothing else changes: the core creates the nav button and the `<section>` when `index.html` has none. The publish
 allow-list (`pipeline/publish.json`) already covers `explorer/view-*.js`.
