@@ -69,6 +69,12 @@
       "docs": "health/README.md"
     },
     {
+      "id": "connections", "layer": "surfaces", "name": "Tenant connections (/connections)", "backlog": "tenant-connections",
+      "summary": "The owner-only page for choosing which Workday systems this deployment can reach, and how each one signs in.",
+      "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by Cloudflare Access plus an owner list, and has a Test connection check for each system"],
+      "paths": ["connections"], "ai": [], "docs": "connections/README.md"
+    },
+    {
       "id": "capture", "layer": "products", "name": "Capture, snapshots and change ledger", "backlog": "tenant-health",
       "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
       "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
@@ -216,6 +222,8 @@
     { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
+    { "from": "users", "to": "connections", "label": "owner only, behind Cloudflare Access" },
+    { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
     { "from": "health", "to": "wd_system", "label": "read-only checks" },
     { "from": "capture", "to": "wd_system", "label": "GET-only reads" },
     { "from": "capture", "to": "private_store", "label": "sealed snapshots" },
