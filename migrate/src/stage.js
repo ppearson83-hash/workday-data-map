@@ -99,7 +99,7 @@ function party(rows, { role, object, id, name }) {
   return { tables, rejects, cannot_map: [] };
 }
 
-const ORDER = ['currency', 'company', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'external_ref'];
+const ORDER = ['currency', 'company', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'external_ref', 'bp_definition'];
 export function stageSql(tables) {
   const out = ['begin;'];
   for (const t of ORDER) for (const row of tables[t] || []) {

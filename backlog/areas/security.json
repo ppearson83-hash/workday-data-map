@@ -236,7 +236,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-007",
@@ -1311,7 +1311,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-041",

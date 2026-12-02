@@ -35,9 +35,9 @@
    "depends_on": ["foundation"],
    "report_pack": "security_reports",
    "steps": [
-    {"id": "security_groups", "object": "security_group", "method": "guided", "status": "planned"},
-    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "status": "planned"},
-    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "planned"}
+    {"id": "security_groups", "object": "security_group", "method": "guided", "template": "security_group", "demo": "demo/security/security_groups.csv", "status": "ready"},
+    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "template": "domain_security_policy", "demo": "demo/security/domain_policies.csv", "status": "ready"},
+    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "ready"}
    ]
   },
   {
@@ -58,7 +58,7 @@
    "report_pack": "hr_reports",
    "steps": [
     {"id": "positions", "object": "position", "method": "eib", "operation": "Staffing.Create_Position", "status": "planned"},
-    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "status": "planned"}
+    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "template": "worker", "demo": "demo/hr_core/workers.csv", "status": "ready"}
    ]
   },
   {
