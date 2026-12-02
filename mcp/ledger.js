@@ -1,6 +1,6 @@
 // Write ledger (SEC-025): one append-only record per live tenant write, outside the runtime logs.
 //
-// The store is a Cloudflare Durable Object with its own SQLite database (worker/ledger.js, binding WRITE_LEDGER).
+// The store is a Cloudflare Durable Object with its own SQLite database (worker/index.js, binding WRITE_LEDGER).
 // The Worker reaches it only through append() and find(): there is no method that changes or deletes a record, and
 // the table's triggers refuse UPDATE and DELETE as well. Every record carries the hash of the one before it, so a
 // record removed or changed out of band (by someone with the Cloudflare account) breaks the chain that verify() checks.

@@ -5,7 +5,7 @@
 | [Autonomy policy (SEC-002)](autonomy-policy.md): what an agent may do with each command | `autonomy/` (policy.json, commands.csv, rules.csv, workday_write_ops.csv) |
 | [Sensitivity register (SEC-004)](sensitivity/README.md): one class for every target column, Workday domains mapped to classes | `sensitivity/` (register.csv, domain_classes.csv) |
 | [Real people out of sample files (SEC-022)](pii/README.md): the check every sample passes before a model reads it | `pii/detect.py`, `pii/engine_clearances.json` |
-| [Write ledger (SEC-025)](../mcp/LIVE.md#write-ledger-sec-025): an append-only record of every live tenant write, by pseudonymous person and agent | `mcp/ledger.js`, `worker/ledger.js`, `tests/test_write_ledger.py` |
+| [Write ledger (SEC-025)](../mcp/LIVE.md#write-ledger-sec-025): an append-only record of every live tenant write, by pseudonymous person and agent | `mcp/ledger.js`, `worker/index.js`, `tests/test_write_ledger.py` |
 | [Agent identity (SEC-001)](agent-identity.md): agents act as the signed-in person | `identity/truth_table.csv` |
 
 Checks: `python security/check_policy.py`, `python security/sensitivity/check_register.py`, `python security/pii/detect.py check FILE` (and `python -m pytest security`). CI runs it on every push.

@@ -11,7 +11,23 @@ import { callTool, handleHttp, loadMapFromGzip, clientKey, sharedLimited } from 
 import { handleLive, config } from '../mcp/live.js';
 import { handleHealth } from '../health/server.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
-export { WriteLedger } from './ledger.js'; // SEC-025 write ledger (Durable Object class)
+import { DurableObject } from 'cloudflare:workers';
+import { LedgerCore } from '../mcp/ledger.js';
+
+// Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
+// Its only methods are append, find and verify (mcp/ledger.js); nothing here can change or delete a record, and the
+// SQLite triggers refuse UPDATE and DELETE too. One object per tenant (idFromName('tenant:<name>')). It lives in this
+// file because the publish boundary allows one file in worker/.
+export class WriteLedger extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new LedgerCore((q, ...args) => sql.exec(q, ...args).toArray());
+  }
+  async append(record) { return this.core.append(record); }
+  async find(filter) { return this.core.find(filter); }
+  async verify() { return this.core.verify(); }
+}
 
 // Global scope counts against the 1 s startup limit, not the 10 ms per-request CPU limit: load the map and warm the
 // search code here so the first find_object on a fresh isolate isn't paying for JIT compilation.
