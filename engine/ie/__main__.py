@@ -37,5 +37,9 @@ if __name__ == '__main__':
             sys.exit(str(e))
         print(json.dumps(r, indent=2, default=str))
         bad += [f"{folder}: field {c['field']} uses {c['column']} ({c['via']}): {c['error']}" for c in r['catalog_check']]
+    from . import disclosure   # INT-014: one register per folder of integrations, rebuilt with every build
+    import os
+    for root in sorted({os.path.dirname(os.path.abspath(os.path.normpath(f))) for f in sys.argv[2:]}):
+        disclosure.write_register(root)
     if bad:
         sys.exit('Catalog columns missing:\n' + '\n'.join(bad))
