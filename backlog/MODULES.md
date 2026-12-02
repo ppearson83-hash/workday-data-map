@@ -76,7 +76,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002, PSA-002, FIN-006 |
+| 3 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on HR-002, FIN-006 |
 | 4 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-004 |
 | 5 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-005 |
 | 6 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017, MAP-018 |
@@ -159,22 +159,21 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | P0 | in_progress | yes |
-| 2 | PSA-018 Publish the project-side reporting line: who approves time and staffing for whom | P1 | proposed | yes |
-| 3 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-002, PSA-004 |
-| 4 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on PSA-002, SEC-009, HR-003 |
-| 5 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003, FIN-019 |
-| 6 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003, SEC-004 |
-| 7 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-003 |
-| 8 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
-| 9 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
-| 10 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006, HR-003 |
+| 1 | PSA-018 Publish the project-side reporting line: who approves time and staffing for whom | P1 | in_progress | yes |
+| 2 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
+| 3 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on SEC-009, HR-003 |
+| 4 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003, FIN-019 |
+| 5 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003, SEC-004 |
+| 6 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-003 |
+| 7 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
+| 8 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
+| 9 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006, HR-003 |
+| 10 | PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted | P2 | proposed | yes |
 | 11 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-006, FIN-007, FIN-008 |
 | 12 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
 | 13 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011, SEC-012 |
-| 14 | PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted | P2 | proposed | waits on PSA-002 |
-| 15 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007, SEC-012 |
-| 16 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
+| 14 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007, SEC-012 |
+| 15 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
 
 ## Tenant health
 

@@ -1027,7 +1027,7 @@
     "SEC-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -5847,7 +5847,7 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
