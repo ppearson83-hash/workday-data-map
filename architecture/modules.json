@@ -53,13 +53,13 @@
       "docs": "mcp/README.md"
     },
     {
-      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
-      "summary": "The sign-in-protected twin of the map MCP. Adds read tools (WQL, REST, SOAP Get, custom reports) and write tools, always acting as the signed-in person.",
-      "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
-      "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/LIVE.md"],
-      "workflows": ["act", "evals"],
+      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Tenant Atlas connector (/atlas/mcp)", "backlog": "ai-platform",
+      "summary": "One Claude connector over the map, stored tenant history and the live Workday tenant. It answers from the map first, from history for trends, and calls Workday only when live data is needed, always as the signed-in person.",
+      "does": ["Plans each answer (atlas_route): map, history or the cheapest live route, with a call estimate, access level and securing domains", "Every result says where it came from, which APIs it called, how many Workday calls it cost and what limits what the person sees", "Daily counts per source from the read-only snapshot, kept privately on the Worker for trend questions", "OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
+      "paths": ["mcp/live.js", "mcp/atlas.js", "mcp/atlas_sources.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/ATLAS.md", "mcp/LIVE.md"],
+      "workflows": ["act", "evals", "tenant-daily"],
       "ai": ["evals-claude", "mcp-clients"],
-      "docs": "mcp/LIVE.md"
+      "docs": "mcp/ATLAS.md"
     },
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
@@ -265,6 +265,7 @@
     { "from": "nl2sql", "to": "ai_providers", "label": "schema and question only" },
     { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
+    { "from": "capture", "to": "live_mcp", "label": "daily counts for history (signed)" },
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
     { "from": "users", "to": "connections", "label": "owner only: GitHub sign-in (or Cloudflare Access)" },
     { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },

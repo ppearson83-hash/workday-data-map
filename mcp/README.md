@@ -5,6 +5,7 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 - **URL:** `https://workday-data-map.wdmap.workers.dev/mcp` (also `/api/mcp`). Transport: Streamable HTTP, stateless, JSON responses. No sign-in (the map holds catalog metadata only, no tenant records).
 - **Add it to Claude Code:** `claude mcp add --transport http workday-map https://workday-data-map.wdmap.workers.dev/mcp`
 - **Add it on claude.ai:** Settings, Connectors, Add custom connector, paste the URL.
+- **Tenant Atlas:** the sign-in-protected connector at `/atlas/mcp` puts this map, stored tenant history and the live tenant behind one URL, map first ([ATLAS.md](ATLAS.md)).
 - **Live tenant data:** a sign-in-protected twin at `/live/mcp` adds seven read tools (WQL, REST GET, SOAP `Get_`, custom reports) and two write tools (any catalogue SOAP operation, REST POST/PUT/PATCH/DELETE) over the Workday demo tenant, acting as the signed-in user. See [LIVE.md](LIVE.md).
 
 ## Tools
