@@ -245,6 +245,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
     <div class="note" id="covbanner"><strong>What has not been read from a Workday system.</strong> Every table here comes from the Workday catalog. HR and PSA security group mappings and business process step flows are inferred from Workday documentation; nothing in them was read from a live system. Finance holds a separate count of business process rows read from read-only reports in a demo system, shown below and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
     <div id="covareas" class="covgrid" aria-label="Coverage by area"></div>
     <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
+    <div id="covmig" aria-label="Migration field coverage"></div>
     <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
       <select id="covarea" aria-label="Area"><option value="">All areas</option></select>
       <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
