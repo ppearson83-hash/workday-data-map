@@ -119,7 +119,6 @@ test('the generated validators enforce what the registry declares', () => {
   const jok = byId('finance/accounting_journal_event').examples[0].input;
   assert.deepEqual(j(jok), []);
   assert.deepEqual(j({ ...jok, lines: [jok.lines[0]] }), ['input.lines needs at least 2 items']);
-  assert.deepEqual(j({ ...jok, lines: Array(101).fill(jok.lines[0]) }), ['input.lines takes at most 100 items']);
   assert.deepEqual(j({ ...jok, lines: [{ ...jok.lines[0], debit: -1, bank: 'x' }, jok.lines[1]] }),
     ['input.lines[0].bank is not a field of this command', 'input.lines[0].debit must be at least 0']);
   assert.deepEqual(j({ ...jok, lines: [{ debit: 1 }, 'x'] }), ['input.lines[0].account_code is required', 'input.lines[1] must be an object']);

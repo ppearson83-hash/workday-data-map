@@ -14,7 +14,7 @@
     { "name": "company_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the company, such as DEMO-UK." },
     { "name": "accounting_date", "type": "date", "required": true, "description": "The date the journal is accounted on (YYYY-MM-DD); it must fall in a fiscal period." },
     { "name": "memo", "type": "string", "max_length": 500, "description": "What the journal is for." },
-    { "name": "lines", "type": "array", "required": true, "min_items": 2, "max_items": 100, "description": "The journal lines; debits must equal credits.",
+    { "name": "lines", "type": "array", "required": true, "min_items": 2, "description": "The journal lines; debits must equal credits. At most 100 lines: the SEC-006 row ceiling (security/autonomy/ceilings.csv) enforces it.",
       "items": [
         { "name": "account_code", "type": "string", "required": true, "max_length": 40, "description": "Ledger account code, such as 6100." },
         { "name": "debit", "type": "number", "minimum": 0, "description": "Debit amount in the company currency." },

@@ -38,9 +38,8 @@
               },
               "lines": {
                 "type": "array",
-                "description": "The journal lines; debits must equal credits.",
+                "description": "The journal lines; debits must equal credits. At most 100 lines: the SEC-006 row ceiling (security/autonomy/ceilings.csv) enforces it.",
                 "minItems": 2,
-                "maxItems": 100,
                 "items": {
                   "type": "object",
                   "properties": {

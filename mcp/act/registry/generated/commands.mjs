@@ -3,7 +3,7 @@
 
 export const REGISTRY = {
   "finance/accounting_journal_event": {
-    input_schema: {"type":"object","required":["company_code","accounting_date","lines"],"properties":{"company_code":{"type":"string","maxLength":40},"accounting_date":{"type":"date"},"memo":{"type":"string","maxLength":500},"lines":{"type":"array","minItems":2,"maxItems":100,"items":{"type":"object","required":["account_code"],"properties":{"account_code":{"type":"string","maxLength":40},"debit":{"type":"number","minimum":0},"credit":{"type":"number","minimum":0},"memo":{"type":"string","maxLength":500}}}}}},
+    input_schema: {"type":"object","required":["company_code","accounting_date","lines"],"properties":{"company_code":{"type":"string","maxLength":40},"accounting_date":{"type":"date"},"memo":{"type":"string","maxLength":500},"lines":{"type":"array","minItems":2,"items":{"type":"object","required":["account_code"],"properties":{"account_code":{"type":"string","maxLength":40},"debit":{"type":"number","minimum":0},"credit":{"type":"number","minimum":0},"memo":{"type":"string","maxLength":500}}}}}},
     validate: (input) => {
     const e = [];
     if (!input || typeof input !== 'object' || Array.isArray(input)) { e.push(`input must be an object`); } else {
@@ -26,7 +26,6 @@ export const REGISTRY = {
         if (!Array.isArray(input["lines"])) e.push(`input.lines must be an array`);
         else {
           if (input["lines"].length < 2) e.push(`input.lines needs at least 2 items`);
-          if (input["lines"].length > 100) e.push(`input.lines takes at most 100 items`);
           input["lines"].forEach((x1, i1) => {
           if (!x1 || typeof x1 !== 'object' || Array.isArray(x1)) { e.push(`input.lines[${i1}] must be an object`); } else {
             if (x1["account_code"] === undefined || x1["account_code"] === null || x1["account_code"] === '') e.push(`input.lines[${i1}].account_code is required`);

@@ -8,10 +8,10 @@ name: act-contract
 on:
   push:
     branches: [main]
-    paths: ['mcp/act/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
+    paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
             'security/autonomy/**', '.github/workflows/act.yml']
   pull_request:
-    paths: ['mcp/act/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
+    paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
             'security/autonomy/**', '.github/workflows/act.yml']
   workflow_dispatch:
 
@@ -39,6 +39,15 @@ jobs:
       - name: Registry generator, lint and registry commands through the kit (AI-004)
         if: always()
         run: node --test mcp/act/registry/test/registry.test.mjs
+      - name: Autonomy policy, ceilings and agent gates (SEC-006)
+        if: always()
+        run: node --test mcp/act/test/autonomy.test.mjs
+      - name: Agent run traces and model budgets (AI-011)
+        if: always()
+        run: node --test mcp/act/test/trace.test.mjs
+      - name: Cost per accepted draft by process for the demo company (AI-011, job summary)
+        if: always()
+        run: mkdir -p mcp/act/out && node mcp/act/trace_demo.mjs --out mcp/act/out/cost_per_accepted_draft.md && cat mcp/act/out/cost_per_accepted_draft.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
