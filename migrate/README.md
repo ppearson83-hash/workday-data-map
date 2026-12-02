@@ -51,13 +51,16 @@ node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
 node --test migrate/test/migrate.test.js
 ```
 
-In GitHub Actions, push a new file under `migrate/requests/` to run one command (workflow `migrate`).
+In GitHub Actions, push a new file under `migrate/requests/` on a working branch to run one command. The `migrate`
+workflow (the branch's code, no secrets) hands the request file to `migrate-run`, which runs main's pipeline code with
+the credentials from the environment `tenant-write` (SEC-034), so new pipeline code runs live only after it merges.
+The result is in the `migrate-run` run (listed under main in Actions): `migrate/tools/fetch_run.sh <its run id> <dir>`.
 
 ## Settings
 
-Secrets: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
+Secrets, in the `tenant-write` environment: `BC_CLIENT_SECRET`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN`.
 Tenant settings, as environment variables or as one JSON value in `MIGRATE_SETTINGS`. In GitHub Actions
-`MIGRATE_SETTINGS` must be a repository secret, never a variable: the repository is public and a variable is
+`MIGRATE_SETTINGS` must be a secret (in the `tenant-write` environment), never a variable: the repository is public and a variable is
 printed in every job log. The settings are:
 `BC_TENANT_ID`, `BC_CLIENT_ID`, `BC_ENVIRONMENT`, `BC_COMPANY_NAME`, `MIGRATE_ALLOWED_ENVIRONMENTS`,
 `MIGRATE_WRITE_ENABLED`, `WORKDAY_TENANT_URL`, `WORKDAY_SERVICES_HOST`, `WORKDAY_MIGRATE_CLIENT_ID`.
