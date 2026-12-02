@@ -6,9 +6,7 @@ create extension if not exists vector;      -- pgvector
 -- 3.1 to 3.5 (reference data, person and satellites, org_unit and org_closure, job_profile, position, employment,
 -- assignment, org_assignment) are the shared core: blueprint/core/migrations, applied before this file (HR-001).
 
--- A person's own pay account. Finance's bank_account is a company's account; Finance party_bank_account is the
--- counterparty equivalent (FIN-005 decides whether worker payees use this table or party_bank_account).
-create table person_bank_account (id uuid primary key default gen_random_uuid(), person_id uuid references person, iban text, sort_code text, account_no text, valid_during daterange not null); -- class: bank
+-- A person's own pay account (class: bank): person_bank_account is in the shared core (SEC-030, migration 0036).
 
 -- 3.6 Compensation (class: compensation): pay_grade and compensation are in the shared core (HR-002, migration 0026).
 

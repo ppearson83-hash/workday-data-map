@@ -195,12 +195,12 @@ core,org_assignment,org_type,employment,Organisation assignment history.,bluepri
 core,org_assignment,valid_during,employment,Organisation assignment history.,blueprint/core/migrations/0005_events_and_processes.sql
 core,org_assignment,recorded_during,employment,Organisation assignment history.,blueprint/core/migrations/0005_events_and_processes.sql
 core,org_assignment,event_id,employment,Organisation assignment history.,blueprint/core/migrations/0005_events_and_processes.sql
-hr,person_bank_account,id,bank,Worker bank accounts.,blueprint/hr/schema.sql
-hr,person_bank_account,person_id,bank,Worker bank accounts.,blueprint/hr/schema.sql
-hr,person_bank_account,iban,bank,Bank account detail.,blueprint/hr/schema.sql
-hr,person_bank_account,sort_code,bank,Bank account detail.,blueprint/hr/schema.sql
-hr,person_bank_account,account_no,bank,Bank account detail.,blueprint/hr/schema.sql
-hr,person_bank_account,valid_during,bank,Worker bank accounts.,blueprint/hr/schema.sql
+core,person_bank_account,id,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account,person_id,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account,iban,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account,sort_code,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account,account_no,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
+core,person_bank_account,valid_during,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0036_access_segment_bank.sql
 core,compensation,id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,compensation,employment_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,compensation,component,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql

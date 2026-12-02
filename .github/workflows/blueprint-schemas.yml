@@ -57,7 +57,8 @@ jobs:
         with:
           name: core-access-leak-report
           path: ${{ runner.temp }}/leak-report/
-          if-no-files-found: error
+          # SEC-030: a missing report is an error only when the tests ran; a job that failed earlier reports one error.
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'ignore' }}
       - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
         run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
