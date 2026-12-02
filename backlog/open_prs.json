@@ -1,11 +1,5 @@
 [
  {
-  "number": 22,
-  "title": "Workday to Business Central pipeline: core library, CLI and tests",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
- },
- {
   "number": 29,
   "title": "Show demo-tenant example rows in the local explorer only",
   "state": "Ready for review",
