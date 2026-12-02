@@ -7,11 +7,14 @@
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
+//   node migrate/cli.mjs verify [--entities employee] [--person <name hash>]   (read only: field by field, source against target)
+//   node migrate/cli.mjs name-hash --name "Given Family"                     (local only; prints the hash a verify request takes)
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
 import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync } from './src/run.js';
 import { openItems } from './src/openitems.js';
+import { verify, nameHash } from './src/verify.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -30,6 +33,7 @@ export async function run(command, args, env = process.env) {
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
   const loadConfig = () => { const cfg = readConfig(); cfg.params = { ...(cfg.params || {}), ...runParams }; return cfg; };
+  if (command === 'name-hash') return { status: 'ok', person: nameHash(args.name || '') };
   const c = clients(env, { write });
   switch (command) {
     case 'check': return check(c);
@@ -40,6 +44,7 @@ export async function run(command, args, env = process.env) {
     case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+    case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
     default: throw new Error(`unknown command "${command}"`);
   }

@@ -48,6 +48,7 @@ node migrate/cli.mjs masters                      # dry run
 node migrate/cli.mjs masters --apply
 node migrate/cli.mjs history --from 2020-01 --to 2020-01 --apply
 node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
+node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
 node --test migrate/test/migrate.test.js
 ```
 
@@ -187,6 +188,18 @@ A date that is not a real calendar day is refused at staging. A request file ask
 Staged files are byte for byte the same for the same source rows on one database; `staging/writer.py` sorts by the
 database's own text ordering, so two databases with different locales can order rows differently and give
 different sha256 values for the same rows. Compare hashes only between runs built on the same kind of database.
+
+## Checking a load field by field (INT-030)
+
+`verify` reads the source rows and the target's records and compares them field by field. It writes nothing.
+For each entity (employees unless `--entities` says otherwise) the report counts records in the source, in the
+target, missing, equal on every field, with a difference, and held only by the target, then per field how many
+are the same, different, or not a field the target returns. It passes only when nothing is missing or different.
+
+To ask "is this person there?", pass `--person` with a hash of their name, never the name: a request file is
+public. `node migrate/cli.mjs name-hash --name "Given Family"` prints the hash on your own machine (lower case,
+single spaces, sha256). The report then says whether that name is in the source, in the target, on the same
+record, and equal on every field. No name, number or field value appears in the report.
 
 ## Target adapters (INT-029)
 
