@@ -6,6 +6,8 @@
 //   /api/nl2sql                           plain-English question -> one read-only SQL for the explorer (nl2sql/server.mjs)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
+//   /connections, /connections/*          owner-only Tenant connections page behind Cloudflare Access (connections/server.mjs);
+//                                         its Authorise sign-in also returns on /oauth/workday/callback
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
 import mapGz from '../mcp/data/map.json.gz';
 import { callTool, handleHttp, loadMapFromGzip, clientKey, sharedLimited } from '../mcp/server.js';
@@ -16,6 +18,8 @@ import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { LedgerCore } from '../mcp/ledger.js';
 import { SessionCore } from '../mcp/sessions.js';
+import { ConnectionsCore } from '../connections/store.mjs';
+import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
 // Its only methods are append, find and verify (mcp/ledger.js); nothing here can change or delete a record, and the
@@ -46,6 +50,25 @@ export class LiveSessions extends DurableObject {
   async check(sid) { return this.core.check(sid); }
   async revoke(sid, by) { return this.core.revoke(sid, by); }
   async list(filter) { return this.core.list(filter); }
+}
+
+// Durable Object behind the TENANT_CONNECTIONS binding (CONN-001): the registry of Workday tenants this deployment can
+// connect to (connections/store.mjs). One object, idFromName('registry'). Each row's secrets are one sealed blob
+// (connections/seal.mjs) that this object cannot open; list() leaves the blob out.
+export class TenantConnections extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new ConnectionsCore((q, ...args) => sql.exec(q, ...args).toArray());
+  }
+  async list() { return this.core.list(); }
+  async get(id) { return this.core.get(id); }
+  async upsert(row, by) { return this.core.upsert(row, by); }
+  async setCreds(id, binding, creds, status, by, action) { return this.core.setCreds(id, binding, creds, status, by, action); }
+  async recordTest(id, status, note, by) { return this.core.recordTest(id, status, note, by); }
+  async setDefault(id, by) { return this.core.setDefault(id, by); }
+  async remove(id, by) { return this.core.remove(id, by); }
+  async history(limit) { return this.core.history(limit); }
 }
 
 // Global scope counts against the 1 s startup limit, not the 10 ms per-request CPU limit: load the map and warm the
@@ -126,12 +149,19 @@ export default {
         const out = await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
         return send(out, request.method);
       }
+      if (p === '/connections' || p === '/connections/' || p.startsWith('/connections/')) {
+        const out = await handleConnections({ method: request.method, path: p, query: Object.fromEntries(url.searchParams), body: await readBody(request, 16_000), headers: Object.fromEntries(request.headers), ip }, cfgEnv);
+        return send(out, request.method);
+      }
       const route = liveRoute(p);
       if (route) {
         const query = Object.fromEntries(url.searchParams);
         const headers = Object.fromEntries(request.headers);
         const cfg = config(cfgEnv);
-        const out = route === 'callback' && isHealthState(cfg, query.state)
+        const ccfg = route === 'callback' ? connectionsConfig(cfgEnv) : null;
+        const out = route === 'callback' && isConnectionsState(ccfg, query.state)
+          ? await connectionsCallback({ query, headers, ip }, ccfg)
+          : route === 'callback' && isHealthState(cfg, query.state)
           ? await healthCallback({ query, headers, ip }, cfg)
           : await handleLive({ method: request.method, route, query, body: await readBody(request), headers, ip }, cfgEnv);
         return send(out, request.method);

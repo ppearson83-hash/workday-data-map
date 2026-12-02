@@ -1,0 +1,343 @@
+// CONN-001 tests: sealing, Cloudflare Access checks, the registry, the page and every action, the Authorise round trip,
+// and that no secret ever comes back out in a page, a redirect or a log line.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { generateKeyPairSync, createSign } from 'node:crypto';
+import { sealCreds, openCreds } from '../seal.mjs';
+import { verifyAccess, _setAccessFetch, _resetJwks } from '../access.mjs';
+import { ConnectionsCore } from '../store.mjs';
+import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback, BIND_COOKIE } from '../server.mjs';
+import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
+import { _resetRateLimit } from '../../mcp/server.js';
+
+const SEAL = 'k'.repeat(40);
+const TEAM = 'wdmap.cloudflareaccess.com';
+const AUD = 'a'.repeat(64);
+const BASE = 'https://workday-data-map.wdmap.workers.dev';
+const OWNER = 'owner@example.com';
+const SECRETS = { client_secret: 'CS-very-secret-1', refresh_token: 'RT-very-secret-2', password: 'PW-very-secret-3', rotated: 'RT-rotated-secret-4', code: 'WD-code-5', access: 'AT-access-6' };
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256' };
+const other = generateKeyPairSync('rsa', { modulusLength: 2048 });
+function jwt(claims, { kid = 'k1', key = privateKey } = {}) {
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const head = enc({ alg: 'RS256', kid, typ: 'JWT' });
+  const now = Math.floor(Date.now() / 1000);
+  const body = enc({ iss: `https://${TEAM}`, aud: [AUD], email: OWNER, exp: now + 600, iat: now, nbf: now, ...claims });
+  const sig = createSign('RSA-SHA256').update(`${head}.${body}`).sign(key).toString('base64url');
+  return `${head}.${body}.${sig}`;
+}
+
+function sqlStore() {
+  const db = new DatabaseSync(':memory:');
+  return new ConnectionsCore((q, ...args) => {
+    const st = db.prepare(q);
+    return /^\s*(SELECT|WITH)/i.test(q) ? st.all(...args) : (st.run(...args), []);
+  });
+}
+
+const workdayCalls = [];
+let workdayHandler = null;
+function setup({ envExtra = {} } = {}) {
+  _resetRateLimit(); _resetJwks(); workdayCalls.length = 0;
+  _setAccessFetch(async (url) => { assert.equal(url, `https://${TEAM}/cdn-cgi/access/certs`); return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 }); });
+  _setWorkdayFetch(async (url, init = {}) => { workdayCalls.push({ url: String(url), init }); return workdayHandler(String(url), init); });
+  const store = sqlStore();
+  const env = { LIVE_SEALING_KEY: SEAL, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, CONNECTIONS_OWNERS: `${OWNER}, other@example.com`, PUBLIC_BASE_URL: BASE, TENANT_CONNECTIONS: store, ...envExtra };
+  const cfg = connectionsConfig(env);
+  return { store, env, cfg, call: (method, path, { body, query = {}, headers = {}, token = jwt({}) } = {}) => handleConnections({ method, path, query, body, ip: '1.2.3.4', headers: { 'cf-access-jwt-assertion': token, ...(method === 'POST' ? { origin: BASE, 'content-type': 'application/x-www-form-urlencoded' } : {}), ...headers } }, { __cfg: cfg }) };
+}
+const formToken = (html) => html.match(/name="form" value="([^"]+)"/)[1];
+const post = async (t, path, fields) => {
+  const page = await t.call('GET', '/connections');
+  return t.call('POST', path, { body: new URLSearchParams({ form: formToken(page.body), ...fields }).toString() });
+};
+const location = (r) => new URL(r.headers.Location, BASE);
+const noSecrets = (text) => { for (const v of Object.values(SECRETS)) assert.ok(!String(text).includes(v), `leaked ${v}`); };
+
+const DEMO = { label: 'Demo tenant', env_kind: 'demo', ui_host: 'impl.wd119.myworkday.com', services_host: 'impl-services1.wd119.myworkday.com', tenant: 'demo_t1' };
+
+function tokenOk({ refresh = SECRETS.refresh_token } = {}) {
+  return new Response(JSON.stringify({ access_token: SECRETS.access, refresh_token: refresh, expires_in: 3600 }), { status: 200 });
+}
+
+// ---------------------------------------------------------------- sealing
+test('sealed credentials open only for the same connection, method, tenant and hosts', () => {
+  const b = { id: 'c_000000000001', method: 'refresh_token', tenant: 't', ui_host: 'a.myworkday.com', services_host: 'b.myworkday.com' };
+  const blob = sealCreds(SEAL, b, { refresh_token: 'x' });
+  assert.deepEqual(openCreds(SEAL, b, blob), { refresh_token: 'x' });
+  for (const k of Object.keys(b)) assert.equal(openCreds(SEAL, { ...b, [k]: b[k] + 'z' }, blob), null, k);
+  assert.equal(openCreds('j'.repeat(40), b, blob), null);
+  assert.equal(openCreds(SEAL, b, blob.slice(0, -2) + 'AA'), null);
+  assert.ok(!blob.includes('refresh_token'));
+});
+
+// ---------------------------------------------------------------- access
+test('Access: a valid owner token passes; everything else fails closed', async () => {
+  const t = setup();
+  const cfg = t.cfg.access;
+  assert.deepEqual(await verifyAccess({ 'cf-access-jwt-assertion': jwt({}) }, cfg), { email: OWNER });
+  assert.deepEqual(await verifyAccess({ 'cf-access-jwt-assertion': jwt({ email: 'OWNER@example.com' }) }, cfg), { email: OWNER });
+  const bad = [
+    [{}, 'no_access_token'],
+    [{ 'cf-access-jwt-assertion': jwt({ email: 'stranger@example.com' }) }, 'not_an_owner'],
+    [{ 'cf-access-jwt-assertion': jwt({ aud: ['b'.repeat(64)] }) }, 'bad_audience'],
+    [{ 'cf-access-jwt-assertion': jwt({ iss: 'https://evil.cloudflareaccess.com' }) }, 'bad_issuer'],
+    [{ 'cf-access-jwt-assertion': jwt({ exp: Math.floor(Date.now() / 1000) - 3600 }) }, 'expired'],
+    [{ 'cf-access-jwt-assertion': jwt({}, { key: other.privateKey }) }, 'bad_signature'],
+    [{ 'cf-access-jwt-assertion': jwt({}, { kid: 'nope' }) }, 'unknown_key'],
+    [{ 'cf-access-jwt-assertion': 'a.b.c' }, 'bad_token'],
+  ];
+  for (const [h, code] of bad) assert.equal((await verifyAccess(h, cfg)).error, code);
+  const none = Buffer.from(JSON.stringify({ alg: 'none', kid: 'k1' })).toString('base64url') + '.' + jwt({}).split('.')[1] + '.';
+  assert.equal((await verifyAccess({ 'cf-access-jwt-assertion': none }, cfg)).error, 'bad_alg');
+  assert.equal((await verifyAccess({ 'cf-access-jwt-assertion': jwt({}) }, { ...cfg, owners: new Set() })).error, 'access_not_configured');
+});
+
+test('the page answers 503 naming the missing settings, and 403 without Access', async () => {
+  const r = await handleConnections({ method: 'GET', path: '/connections', headers: {} }, { LIVE_SEALING_KEY: 'short' });
+  assert.equal(r.status, 503);
+  for (const k of ['LIVE_SEALING_KEY', 'ACCESS_TEAM_DOMAIN', 'ACCESS_AUD', 'CONNECTIONS_OWNERS', 'TENANT_CONNECTIONS']) assert.match(r.body, new RegExp(k));
+  const t = setup();
+  assert.equal((await t.call('GET', '/connections', { token: '' })).status, 403);
+  assert.equal((await t.call('GET', '/connections', { token: jwt({ email: 'x@example.com' }) })).status, 403);
+  const ok = await t.call('GET', '/connections');
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers['Content-Security-Policy'], /default-src 'none'/);
+  assert.match(ok.headers['Content-Security-Policy'], /form-action 'self'/);
+  assert.equal(ok.headers['Cache-Control'], 'no-store');
+  assert.ok(!/<script/i.test(ok.body));
+});
+
+test('a sealing key equal to the Workday client secret is refused', () => {
+  const c = connectionsConfig({ LIVE_SEALING_KEY: SEAL, WORKDAY_CLIENT_SECRET: SEAL });
+  assert.ok(c.problems.includes('LIVE_SEALING_KEY'));
+});
+
+// ---------------------------------------------------------------- POST guards
+test('POSTs need this site\'s Origin and a fresh form token for the same owner', async () => {
+  const t = setup();
+  const page = await t.call('GET', '/connections');
+  const body = new URLSearchParams({ form: formToken(page.body), ...DEMO, method: 'isu_password', username: 'isu', password: SECRETS.password }).toString();
+  assert.equal((await t.call('POST', '/connections/save', { body, headers: { origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await t.call('POST', '/connections/save', { body, headers: { origin: '' } })).status, 403);
+  const other = await t.call('POST', '/connections/save', { body, token: jwt({ email: 'other@example.com' }) });
+  assert.equal(location(other).searchParams.get('m'), 'form_expired');
+  const noForm = await t.call('POST', '/connections/save', { body: new URLSearchParams({ ...DEMO }).toString() });
+  assert.equal(location(noForm).searchParams.get('m'), 'form_expired');
+  assert.equal(t.store.list().length, 0);
+});
+
+// ---------------------------------------------------------------- direct login (ISU)
+test('direct login: saved sealed, probed with WS-Security on the tenant\'s own host, never shown', async () => {
+  const t = setup();
+  workdayHandler = async () => new Response('<env:Envelope><env:Body><wd:Get_Server_Timestamp_Response/></env:Body></env:Envelope>', { status: 200 });
+  const r = await post(t, '/connections/save', { ...DEMO, method: 'isu_password', username: 'ISU_Map', password: SECRETS.password });
+  assert.equal(r.status, 303);
+  assert.equal(location(r).searchParams.get('m'), 'saved_tested');
+  noSecrets(r.headers.Location);
+  assert.equal(workdayCalls.length, 1);
+  assert.equal(workdayCalls[0].url, 'https://impl-services1.wd119.myworkday.com/ccx/service/demo_t1/Integrations/v45.0');
+  assert.match(workdayCalls[0].init.body, /<wsse:Username>ISU_Map@demo_t1<\/wsse:Username>/);
+  const [c] = t.store.list();
+  assert.equal(c.status, 'ready');
+  assert.equal(c.has_creds, true);
+  assert.ok(!('creds' in c));
+  const raw = t.store.get(c.id).creds;
+  assert.ok(raw.startsWith('c1.') && !raw.includes(SECRETS.password));
+  const page = await t.call('GET', '/connections');
+  noSecrets(page.body);
+  assert.match(page.body, /stored \(encrypted\)/);
+  // a bad password is reported as such
+  workdayHandler = async () => new Response('<faultcode>SOAP-ENV:Client.authenticationError</faultcode><faultstring>invalid username or password</faultstring>', { status: 500 });
+  const tr = await post(t, '/connections/test', { id: c.id });
+  assert.equal(location(tr).searchParams.get('m'), 'test_failed');
+  assert.equal(t.store.list()[0].status, 'failing');
+  assert.match(t.store.list()[0].last_test_note, /refused the user name or password/);
+});
+
+test('soap envelope escapes the user name and password', () => {
+  const x = soapEnvelope('a<b', 'p&"<>', 't', '<x/>');
+  assert.match(x, /a&lt;b@t/);
+  assert.match(x, /p&amp;&quot;&lt;&gt;/);
+});
+
+// ---------------------------------------------------------------- refresh token
+test('refresh token: tested on save, a rotated token is stored, and Workday errors stay short codes', async () => {
+  const t = setup();
+  workdayHandler = async (url, init) => {
+    if (url.endsWith('/token')) {
+      assert.equal(init.headers.Authorization, 'Basic ' + Buffer.from(`cid-1:${SECRETS.client_secret}`).toString('base64'));
+      assert.match(init.body, new RegExp(`refresh_token=${SECRETS.refresh_token}`));
+      return tokenOk({ refresh: SECRETS.rotated });
+    }
+    assert.equal(url, 'https://impl-services1.wd119.myworkday.com/ccx/api/common/v1/demo_t1/workers/me');
+    return new Response('{"id":"x"}', { status: 200 });
+  };
+  const r = await post(t, '/connections/save', { ...DEMO, method: 'refresh_token', client_id: 'cid-1', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  assert.equal(location(r).searchParams.get('m'), 'saved_tested');
+  const c = t.store.get(t.store.list()[0].id);
+  assert.equal(openCreds(SEAL, c, c.creds).refresh_token, SECRETS.rotated);
+  assert.equal(c.status, 'ready');
+  workdayHandler = async () => new Response(JSON.stringify({ error: 'invalid_grant', error_description: `echo ${SECRETS.refresh_token}` }), { status: 400 });
+  const tr = await post(t, '/connections/test', { id: c.id });
+  assert.equal(location(tr).searchParams.get('m'), 'test_failed');
+  noSecrets(t.store.list()[0].last_test_note);
+  assert.match(t.store.list()[0].last_test_note, /refused the refresh token/);
+});
+
+test('editing keeps secrets only while the tenant, hosts and method stay the same', async () => {
+  const t = setup();
+  workdayHandler = async (url) => (url.endsWith('/token') ? tokenOk() : new Response('{}', { status: 200 }));
+  await post(t, '/connections/save', { ...DEMO, method: 'refresh_token', client_id: 'cid-1', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  const id = t.store.list()[0].id;
+  await post(t, '/connections/save', { id, ...DEMO, label: 'Renamed', method: 'refresh_token', client_id: 'cid-1' });
+  let c = t.store.get(id);
+  assert.equal(c.label, 'Renamed');
+  assert.equal(openCreds(SEAL, c, c.creds).client_secret, SECRETS.client_secret);
+  // a different API client drops the old secret and token
+  await post(t, '/connections/save', { id, ...DEMO, method: 'refresh_token', client_id: 'cid-2' });
+  c = t.store.get(id);
+  assert.equal(c.creds, null);
+  assert.equal(c.status, 'needs_credentials');
+  await post(t, '/connections/save', { id, ...DEMO, method: 'refresh_token', client_id: 'cid-2', client_secret: SECRETS.client_secret, refresh_token: SECRETS.refresh_token });
+  // pointing the connection at another host drops every stored secret: they never follow it
+  workdayCalls.length = 0;
+  const r = await post(t, '/connections/save', { id, ...DEMO, services_host: 'attacker.workday.com', method: 'refresh_token', client_id: 'cid-2' });
+  assert.equal(location(r).searchParams.get('m'), 'saved');
+  c = t.store.get(id);
+  assert.equal(c.creds, null);
+  assert.equal(workdayCalls.length, 0);
+  assert.ok(t.store.history().some((h) => h.note === 'binding changed: secrets cleared'));
+});
+
+test('inputs are checked: hosts must be Workday hosts, names and secrets are bounded', async () => {
+  const t = setup();
+  const bad = [
+    [{ ui_host: 'evil.example.com' }, 'bad_host'], [{ services_host: 'x.myworkday.com.evil.io' }, 'bad_host'],
+    [{ ui_host: 'user@impl.myworkday.com' }, 'bad_host'], [{ tenant: '../x' }, 'bad_tenant'], [{ label: '<script>' }, 'bad_label'],
+    [{ env_kind: 'prod' }, 'bad_kind'], [{ method: 'magic' }, 'bad_method'],
+    [{ method: 'isu_password', username: 'a b' }, 'bad_username'], [{ method: 'isu_password', username: 'u', password: 'a\nb' }, 'bad_secret'],
+  ];
+  for (const [over, code] of bad) {
+    const r = await post(t, '/connections/save', { ...DEMO, method: 'isu_password', ...over });
+    assert.equal(location(r).searchParams.get('m'), code, JSON.stringify(over));
+  }
+  assert.equal(t.store.list().length, 0);
+  assert.ok(HOST.test('wd5-impl-services1.myworkday.com'));
+  assert.equal(suggestServicesHost('impl.wd119.myworkday.com'), 'impl-services1.wd119.myworkday.com');
+});
+
+// ---------------------------------------------------------------- Authorise
+test('Authorise: redirect to the tenant\'s sign-in, bound to the browser; callback stores the refresh token sealed', async () => {
+  const t = setup();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret, pkce: 'on' });
+  const [c] = t.store.list();
+  assert.equal(c.status, 'needs_authorise');
+  const page = await t.call('GET', '/connections');
+  assert.match(page.headers['Content-Security-Policy'], /form-action 'self' https:\/\/impl\.wd119\.myworkday\.com/);
+  const a = await post(t, '/connections/authorise', { id: c.id });
+  assert.equal(a.status, 303);
+  const loc = new URL(a.headers.Location);
+  assert.equal(loc.origin + loc.pathname, 'https://impl.wd119.myworkday.com/demo_t1/authorize');
+  assert.equal(loc.searchParams.get('client_id'), 'cid-1');
+  assert.equal(loc.searchParams.get('redirect_uri'), `${BASE}/oauth/workday/callback`);
+  assert.equal(loc.searchParams.get('code_challenge_method'), 'S256');
+  noSecrets(a.headers.Location);
+  const state = loc.searchParams.get('state');
+  const nonce = a.headers['Set-Cookie'][0].match(new RegExp(`${BIND_COOKIE}=([^;]+)`))[1];
+  assert.match(a.headers['Set-Cookie'][0], /HttpOnly; Secure; SameSite=Lax/);
+  assert.ok(isConnectionsState(t.cfg, state));
+  assert.ok(!isConnectionsState(t.cfg, 'x' + state));
+  // another browser (no bind cookie) cannot finish it
+  const stolen = await connectionsCallback({ query: { state, code: SECRETS.code }, headers: {}, ip: '9.9.9.9' }, t.cfg);
+  assert.equal(stolen.status, 400);
+  assert.equal(workdayCalls.length, 0);
+  workdayHandler = async (url, init) => {
+    assert.equal(url, 'https://impl-services1.wd119.myworkday.com/ccx/oauth2/demo_t1/token');
+    const p = new URLSearchParams(init.body);
+    assert.equal(p.get('grant_type'), 'authorization_code');
+    assert.equal(p.get('code'), SECRETS.code);
+    assert.equal(p.get('redirect_uri'), `${BASE}/oauth/workday/callback`);
+    assert.ok(p.get('code_verifier')?.length >= 43);
+    return tokenOk();
+  };
+  const cb = await connectionsCallback({ query: { state, code: SECRETS.code }, headers: { cookie: `${BIND_COOKIE}=${nonce}` }, ip: '1.2.3.4' }, t.cfg);
+  assert.equal(cb.status, 303);
+  assert.equal(location(cb).searchParams.get('m'), 'authorised');
+  noSecrets(JSON.stringify(cb));
+  const stored = t.store.get(c.id);
+  assert.equal(stored.status, 'ready');
+  assert.equal(openCreds(SEAL, stored, stored.creds).refresh_token, SECRETS.refresh_token);
+  assert.equal(openCreds(SEAL, stored, stored.creds).client_secret, SECRETS.client_secret);
+  noSecrets((await t.call('GET', '/connections')).body);
+});
+
+test('Authorise: a connection edited during sign-in, or a token without a refresh token, stores nothing', async () => {
+  const t = setup();
+  await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret });
+  const id = t.store.list()[0].id;
+  const start = async () => {
+    const a = await post(t, '/connections/authorise', { id });
+    return { state: new URL(a.headers.Location).searchParams.get('state'), cookie: `${BIND_COOKIE}=${a.headers['Set-Cookie'][0].match(new RegExp(`${BIND_COOKIE}=([^;]+)`))[1]}` };
+  };
+  workdayHandler = async () => tokenOk({ refresh: null });
+  let s = await start();
+  let cb = await connectionsCallback({ query: { state: s.state, code: 'c' }, headers: { cookie: s.cookie } }, t.cfg);
+  assert.equal(location(cb).searchParams.get('m'), 'no_refresh_token');
+  s = await start();
+  await post(t, '/connections/save', { id, ...DEMO, tenant: 'other_t', method: 'oauth_code', client_id: 'cid-1', client_secret: SECRETS.client_secret });
+  workdayHandler = async () => tokenOk();
+  cb = await connectionsCallback({ query: { state: s.state, code: 'c' }, headers: { cookie: s.cookie } }, t.cfg);
+  assert.equal(location(cb).searchParams.get('m'), 'changed_during_sign_in');
+  const c = t.store.get(id);
+  assert.equal(openCreds(SEAL, c, c.creds).refresh_token, undefined);
+});
+
+test('the site\'s own API client works only for its own tenant and hosts', async () => {
+  const t = setup({ envExtra: { WORKDAY_TENANT_URL: 'https://impl.wd119.myworkday.com/demo_t1', WORKDAY_SERVICES_HOST: 'impl-services1.wd119.myworkday.com', WORKDAY_CLIENT_ID: 'site-client', WORKDAY_CLIENT_SECRET: SECRETS.client_secret } });
+  const bad = await post(t, '/connections/save', { ...DEMO, tenant: 'other_t', method: 'oauth_code', worker_client: 'on' });
+  assert.equal(location(bad).searchParams.get('m'), 'worker_client_mismatch');
+  const ok = await post(t, '/connections/save', { ...DEMO, method: 'oauth_code', worker_client: 'on' });
+  assert.equal(location(ok).searchParams.get('m'), 'saved_authorise');
+  const a = await post(t, '/connections/authorise', { id: t.store.list()[0].id });
+  assert.equal(new URL(a.headers.Location).searchParams.get('client_id'), 'site-client');
+  assert.equal(new URL(a.headers.Location).searchParams.get('code_challenge'), null);
+  noSecrets((await t.call('GET', '/connections')).body);
+});
+
+// ---------------------------------------------------------------- default, delete, history
+test('default and delete; delete needs the tenant name typed; history records who, never values', async () => {
+  const t = setup();
+  workdayHandler = async () => new Response('<ok/>', { status: 200 });
+  await post(t, '/connections/save', { ...DEMO, method: 'isu_password', username: 'u1', password: SECRETS.password });
+  await post(t, '/connections/save', { ...DEMO, label: 'Second', tenant: 'demo_t2', method: 'isu_password', username: 'u2', password: SECRETS.password });
+  const [a, b] = t.store.list();
+  assert.equal(t.store.list().filter((c) => c.is_default).length, 1);
+  await post(t, '/connections/default', { id: b.id });
+  assert.equal(t.store.list().find((c) => c.is_default).id, b.id);
+  const no = await post(t, '/connections/delete', { id: a.id, confirm: 'wrong' });
+  assert.equal(location(no).searchParams.get('m'), 'delete_confirm');
+  const yes = await post(t, '/connections/delete', { id: a.id, confirm: a.tenant });
+  assert.equal(location(yes).searchParams.get('m'), 'deleted');
+  assert.equal(t.store.list().length, 1);
+  const h = t.store.history();
+  assert.ok(h.some((x) => x.action === 'deleted' && x.by === OWNER));
+  noSecrets(JSON.stringify(h));
+});
+
+test('log lines carry an owner pseudonym, never an email or a secret', async () => {
+  const t = setup();
+  const lines = [];
+  const orig = console.log;
+  console.log = (x) => lines.push(String(x));
+  try {
+    workdayHandler = async () => new Response('<ok/>', { status: 200 });
+    await post(t, '/connections/save', { ...DEMO, method: 'isu_password', username: 'u1', password: SECRETS.password });
+    await t.call('GET', '/connections', { token: jwt({ email: 'stranger@example.com' }) });
+  } finally { console.log = orig; }
+  assert.ok(lines.length >= 2);
+  for (const l of lines) { noSecrets(l); assert.ok(!l.includes('@example.com'), l); }
+});

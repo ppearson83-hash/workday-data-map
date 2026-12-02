@@ -88,6 +88,14 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
      random bytes, pasted by the owner) and text `AUDIT_READERS` (the owner's Workday ID) are set here. See
      mcp/LIVE.md "Write ledger".
 
+## Tenant connections (/connections, CONN-001)
+
+The owner-only page where tenants and their sign-in (Authorise, refresh token, or an Integration System User) are
+set up. It sits behind a Cloudflare Access application for the path `/connections` only, and the Worker checks
+Access's signed header and an owner list itself. It needs the Worker variables `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` and
+`CONNECTIONS_OWNERS`, the existing `LIVE_SEALING_KEY`, and the `TENANT_CONNECTIONS` Durable Object, which the deploy
+creates. Without them it answers 503. Setup steps and the security model: [connections/README.md](../connections/README.md).
+
 ## Deploying SEC-026 (separate sealing key, sessions) the first time
 
 1. Before or right after the deploy, add the Worker Secret `LIVE_SEALING_KEY` (step 5 above). Order does not
