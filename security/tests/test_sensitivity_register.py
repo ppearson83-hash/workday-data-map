@@ -39,7 +39,10 @@ def test_double_tags_and_stale_rows_fail(tmp_path):
 
 def test_key_classes_hold():
     reg = {(r['area'], r['table'], r['column']): r['sensitivity_class'] for r in cr.read(cr.HERE / 'register.csv')}
-    assert reg[('core', 'person_sensitive', 'ethnicity')] == 'special_category'
+    assert reg[('core', 'person_special_category', 'value')] == 'special_category'
+    assert reg[('core', 'person_statutory', 'date_of_birth')] == 'statutory'
+    assert reg[('core', 'person_statutory', 'legal_sex')] == 'statutory'
+    assert ('core', 'person_sensitive', 'ethnicity') not in reg
     assert reg[('hr', 'person_bank_account', 'iban')] == 'bank'
     assert reg[('finance', 'party_bank_account', 'account_number')] == 'bank'
     assert reg[('hr', 'compensation', 'amount')] == 'compensation'
@@ -57,3 +60,8 @@ alter table t rename column c to d; alter table t drop column b, add column e in
 create table u as select 1; create table v (like t); create temp table w (x int);""", cols)
     assert cols['t'] == ['id', 'pay rate', 'd', 'e']
     assert cols['u'][0].startswith('?create_table_as') and cols['v'][0].startswith('?like') and 'w' not in cols
+    C.columns_in('create table gone (a int); create table gone2 (b int); drop table if exists gone, gone2 cascade;', cols)
+    assert 'gone' not in cols and 'gone2' not in cols and 't' in cols
+    C.columns_in('''create function f() returns void language sql as $$ select 1; drop table t; $$;
+do $body$ begin drop table if exists t; end $body$; drop table archive.t;''', cols)
+    assert cols['t'] == ['id', 'pay rate', 'd', 'e'], 'a drop inside a body, or of another schema\'s table, keeps t'

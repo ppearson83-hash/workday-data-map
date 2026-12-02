@@ -280,7 +280,7 @@ begin
         select status, termination_date into wa from worker_as_of() w where w.employment_id = fuzz.id;
         select status into e from employment where employment.id = fuzz.id;
         if (wc.status, wc.termination_date) is distinct from (wa.status, wa.termination_date) or wc.termination_date is distinct from b.t
-           or (wc.status = 'terminated') <> (e.status = 'terminated') then
+           or wc.status is distinct from e.status then
           m := format('%s -> %s: current %s, as_of %s', a, b, wc, wa);
         end if;
         raise exception 'rollback' using errcode = 'P0001';  -- undo this case; m survives
@@ -432,3 +432,14 @@ def test_the_termination_date_is_the_last_day_employed(db):
     q(db, f"update employment set termination_date = current_date + 28 where id = '{emp(128)}';")
     assert worker_current(db, 128) == f"active|{last(db, 'select current_date + 28;')}"
     assert last(db, f"select status from worker_as_of(current_date + 29) where employment_id = '{emp(128)}';") == 'terminated'
+
+
+def test_a_no_show_reversed_then_hired_stays_active(db):
+    q(db, f"""insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
+select '{emp(9009)}', person_id, 'W09009', 'employee', 'pre_hire', current_date - 1, false from employment where id = '{emp(129)}';
+update employment set status = 'terminated' where id = '{emp(9009)}';
+update employment set status = 'pre_hire' where id = '{emp(9009)}';
+update employment set status = 'active' where id = '{emp(9009)}';
+select employment_status_daily();""")
+    assert worker_current(db, 9009) == 'active|-'
+    assert last(db, f"select status from employment where id = '{emp(9009)}';") == 'active'

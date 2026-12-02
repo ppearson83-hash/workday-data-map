@@ -33,7 +33,7 @@ begin
         select status, termination_date into wa from worker_as_of() w where w.employment_id = f.id;
         select status, termination_date into e from employment x where x.id = f.id;
         if (wc.status, wc.termination_date) is distinct from (wa.status, wa.termination_date)
-           or (wc.status = 'terminated') <> (e.status = 'terminated')
+           or wc.status is distinct from e.status
            or (e.termination_date is null and e.status <> 'terminated' and exists (select 1 from employment_status s where s.employment_id = f.id
                 and upper_inf(s.recorded_during) and s.status = 'terminated' and lower(s.valid_during) > current_date)) then
           m := format('%s%s: current %s as_of %s row %s', id, log, wc, wa, e);

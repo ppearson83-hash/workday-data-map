@@ -25,7 +25,15 @@ import library  # noqa: E402
 MIN_COHORT = 5
 SCHEMA = ["id", "manager", "org", "mlevel", "profile", "family", "is_manager", "grade", "grade_profile",
           "compa_ratio", "penetration", "base_pay", "fte", "gender", "hire_date", "location", "rating"]
-NUMERIC = {"mlevel", "is_manager", "compa_ratio", "penetration", "base_pay", "fte", "rating"}
+# Optional project-side fields (ASM-021, definitions from PSA-018, blueprint/psa/project_span/definition.txt):
+# project_span = distinct people on active customer projects the worker manages; combined_span = distinct people in
+# direct reports or project members, counted once. combined_span is never estimated: span + project_span would count
+# a report who is also a project member twice and so hide narrow spans. Blank stays unknown (never 0).
+OPTIONAL = ["project_span", "combined_span"]
+NUMERIC = {"mlevel", "is_manager", "compa_ratio", "penetration", "base_pay", "fte", "rating", "project_span", "combined_span"}
+ANNOTATION_KINDS = {"task_based": "task-based team (work is standardised, so a wide span is by design)",
+                    "player_coach": "player-coach (the lead does the team's work as well as leading it)",
+                    "interim": "interim structure (temporary while a change completes)"}
 LEVELS = ("organisation", "aggregate", "restricted")
 FORBIDDEN_DETAIL = {"id", "manager", "base_pay", "pay_fte", "compa_ratio", "penetration", "hire_date", "rating"}
 GENDER = {"f": "F", "female": "F", "woman": "F", "w": "F", "m": "M", "male": "M", "man": "M"}
@@ -44,7 +52,7 @@ def normalise(rows):
     """Rows (dicts with SCHEMA keys, strings allowed) -> clean dicts; numbers as float or None, blanks as None."""
     out = []
     for r in rows:
-        x = {k: (_num(r.get(k)) if k in NUMERIC else (r.get(k) or None)) for k in SCHEMA}
+        x = {k: (_num(r.get(k)) if k in NUMERIC else (r.get(k) or None)) for k in SCHEMA + OPTIONAL}
         if x["id"] is None:
             raise ValueError("every row needs an id")
         if x["gender"]:
@@ -82,6 +90,13 @@ def derive(rows):
 
     for r in rows:
         r["span"] = reports.get(r["id"], 0)
+        for k in OPTIONAL:
+            r[k] = None if r.get(k) is None else int(r[k])
+        c, p = r.get("combined_span"), r.get("project_span")
+        # only the lower bound holds on any extract: span counts reports present in the extract, so a filtered extract
+        # can show a span below the true one and the upper bound span + project_span would reject valid rows
+        if c is not None and (c < r["span"] or (p is not None and c < p)):
+            raise ValueError(f"{r['id']}: combined_span {c} is below max(span, project_span)")
         r["layer"] = layer(r)
         r["top"] = 1 if r["layer"] == 1 else 0
         r["female"] = None if r["gender"] not in ("F", "M") else (1 if r["gender"] == "F" else 0)
@@ -91,9 +106,9 @@ def derive(rows):
 
 def load(rows):
     db = sqlite3.connect(":memory:")
-    cols = SCHEMA + ["span", "layer", "top", "female", "pay_fte"]
+    cols = SCHEMA + OPTIONAL + ["span", "layer", "top", "female", "pay_fte"]
     db.execute(f"CREATE TABLE worker ({', '.join(cols)})")
-    db.executemany(f"INSERT INTO worker VALUES ({', '.join('?' * len(cols))})", [[r[c] for c in cols] for r in rows])
+    db.executemany(f"INSERT INTO worker VALUES ({', '.join('?' * len(cols))})", [[r.get(c) for c in cols] for r in rows])
     db.row_factory = sqlite3.Row
     return db
 
@@ -217,9 +232,54 @@ def _status(metric, chk):
 RISKY_SQL = re.compile(r"group_concat|\b(min|max)\s*\(\s*[\w.]*(base_pay|pay_fte)", re.I)
 
 
-def run_check(db, chk, as_of, salt=None):
+NO_PROJECT_SPAN = ("This extract has no project span, so people are counted as managers on line reports only: a "
+                   "project manager with few line reports reads as narrow, and one with none is not counted at all. "
+                   "Catalogue ORG-01 and ORG-04 name the project-side source (PSA-018).")
+
+
+def annotations_digest(anns):
+    """Fingerprint of the loaded annotations, so the team sheets and the results can be shown to use the same ones."""
+    return hashlib.sha256(json.dumps(anns, sort_keys=True).encode()).hexdigest()[:16] if anns else None
+
+
+def load_annotations(annotations, rows, as_of):
+    """Team annotations (ASM-021): [{team: manager id, kind, reason, author, date}]. An annotation explains a team's
+    finding; it never changes a metric or a status, and every one is listed in the results so none hides a finding."""
+    ids = {r["id"] for r in rows}
+    out = {}
+    for a in annotations or []:
+        miss = [k for k in ("team", "kind", "reason", "author", "date") if not str(a.get(k) or "").strip()]
+        if miss:
+            raise ValueError(f"annotation {a.get('team')!r} needs {', '.join(miss)}")
+        if a["kind"] not in ANNOTATION_KINDS:
+            raise ValueError(f"annotation kind must be one of {sorted(ANNOTATION_KINDS)}, not {a['kind']!r}")
+        import datetime
+        if datetime.date.fromisoformat(a["date"]).isoformat() > as_of:
+            raise ValueError(f"annotation for {a['team']!r} is dated {a['date']}, after the snapshot {as_of}")
+        if a["team"] not in ids:
+            raise ValueError(f"annotation team {a['team']!r} is not in the extract")
+        lead = next(r for r in rows if r["id"] == a["team"])
+        if not (lead.get("span") or lead.get("project_span")):
+            raise ValueError(f"annotation team {a['team']!r} leads nobody (no line or project span)")
+        text = f"{a['author']} {a['reason']}"
+        if any(re.search(rf"\b{re.escape(i)}\b", text) for i in ids):
+            raise ValueError(f"annotation for {a['team']!r}: author and reason may not name a worker id; give the author as a role")
+        if len(a["reason"].strip()) < 15:
+            raise ValueError(f"annotation for {a['team']!r} needs a reason of at least 15 characters")
+        if a["team"] in out:
+            raise ValueError(f"team {a['team']!r} has more than one annotation")
+        out[a["team"]] = {k: a[k].strip() for k in ("team", "kind", "reason", "author", "date")}
+    return out
+
+
+def _attribution():
+    p = pathlib.Path(__file__).resolve().parent / "attribution" / "roles.json"
+    return json.loads(p.read_text(encoding="utf-8"))["entries"] if p.exists() else {}
+
+
+def run_check(db, chk, as_of, salt=None, annotations=None):
     salt = salt or secrets.token_hex(16)
-    for k in ("metric_sql", "detail_sql"):
+    for k in ("metric_sql", "detail_sql", "beside_sql"):
         if chk.get(k) and RISKY_SQL.search(chk[k]):
             raise ValueError(f"{chk['id']}: {k} lists members or one person's pay")
     level = chk["output_level"]
@@ -237,7 +297,9 @@ def run_check(db, chk, as_of, salt=None):
         if chk.get("detail_sql"):
             out["detail"] = [dict(r) for r in db.execute(chk["detail_sql"])]
         if chk.get("evidence_sql"):
-            out["evidence_ids"] = [r[0] for r in db.execute(chk["evidence_sql"])]
+            ev = [dict(r) for r in db.execute(chk["evidence_sql"])]
+            out["evidence_ids"] = [r["id"] for r in ev]
+            out["evidence_rows"] = ev
     metric = out.get("metric")
     if isinstance(metric, float):
         metric = round(metric, 4)
@@ -260,22 +322,55 @@ def run_check(db, chk, as_of, salt=None):
     res.update(metric=metric, population=out.get("population"), status=_status(metric, chk), detail=detail)
     if level == "restricted":
         res["evidence"] = evidence
+        extra = [{k: v for k, v in r.items() if k != "id"} for r in out.get("evidence_rows", [])]
+        if any(extra):  # e.g. span and project span beside each hashed manager (ASM-021)
+            res["evidence_detail"] = sorted(({"worker": _hash(r["id"], salt), **x} for r, x in zip(out["evidence_rows"], extra)),
+                                            key=lambda d: d["worker"])
     elif evidence:
         res["evidence_count"] = len(evidence)  # ids are never shown above restricted level
     if out.get("signed_metric") is not None:
         res["signed_metric"] = out["signed_metric"]
     if out.get("note"):
         res["note"] = out["note"]
+    if chk.get("beside_sql"):  # project span beside line span (ASM-021)
+        if db.execute("SELECT COUNT(project_span) FROM worker").fetchone()[0]:
+            res["beside"] = [dict(r) for r in db.execute(chk["beside_sql"]) if r["value"] is not None]
+        else:
+            res["beside_note"] = NO_PROJECT_SPAN
+    if annotations:
+        hit = sorted(set(out.get("evidence_ids", [])) & set(annotations))
+        if hit:
+            res["annotations"] = [dict({k: v for k, v in annotations[t].items() if k != "team"},
+                                       **({"team": _hash(t, salt)} if level == "restricted" else {}))
+                                  for t in hit]
+            res["annotated"] = len(hit)  # still counted in the metric: an annotation explains, it never excuses
+            res["_teams"] = hit  # popped by run_pack
+    if chk.get("attribute_fields"):  # who can fix each gap (ASM-021), from the map's chain
+        roles = _attribution()
+        res["attribution"] = [dict({"field": d["field"], "missing": d.get("missing")}, **roles.get(d["field"], {
+            "roles": [], "basis": "unknown", "note": "no map row names who can edit this field"}))
+            for d in detail if "field" in d and (d.get("missing") or 0) > 0]
     return res
 
 
-def run_pack(pack, rows, as_of, salt=None):
+def run_pack(pack, rows, as_of, salt=None, annotations=None):
     """salt keys the evidence hashes. Leave it out for a fresh random salt per run (hashes match within one run
-    only); keep it privately if restricted evidence must be traced back to workers later."""
-    db = load(derive(normalise(rows)))
+    only); keep it privately if restricted evidence must be traced back to workers later. annotations: see
+    load_annotations."""
+    rows = derive(normalise(rows))
+    anns = load_annotations(annotations, rows, as_of)
+    db = load(rows)
     salt = salt or secrets.token_hex(16)
     res = {"pack": pack["pack"], "as_of": as_of, "population": len(rows),
-           "results": [run_check(db, c, as_of, salt) for c in pack["checks"]]}
+           "results": [run_check(db, c, as_of, salt, anns) for c in pack["checks"]]}
+    found = defaultdict(list)
+    for r in res["results"]:
+        for t in r.pop("_teams", []):
+            found[t].append(r["id"])
+    if anns:  # every annotation is listed, matched to a finding or not, so none can hide one unnoticed
+        res["annotated_teams"] = sorted((dict({k: v for k, v in a.items() if k != "team"}, findings=found.get(t, []))
+                                         for t, a in anns.items()), key=lambda a: (a["date"], a["kind"], a["reason"]))
+    res["annotations_digest"] = annotations_digest(anns)
     return library.annotate(res, library.load(), org_size=len(rows))  # ASM-007: version, citation, size fit
 
 
@@ -287,7 +382,8 @@ def read_tsv(path):
 
 
 if __name__ == "__main__":
-    # usage: engine.py packs/people.json extract.tsv [as_of]
+    # usage: engine.py packs/people.json extract.tsv [as_of] [annotations.json]
     pack = json.load(open(sys.argv[1]))
     as_of = sys.argv[3] if len(sys.argv) > 3 else "2026-12-01"
-    json.dump(run_pack(pack, read_tsv(sys.argv[2]), as_of), sys.stdout, indent=1)
+    anns = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else None
+    json.dump(run_pack(pack, read_tsv(sys.argv[2]), as_of, annotations=anns), sys.stdout, indent=1)

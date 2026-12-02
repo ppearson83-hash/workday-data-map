@@ -131,9 +131,9 @@ end;
 -- T is the termination date, the last day employed (Workday's meaning; see blueprint/hr/business-processes.md):
 -- terminated runs from T + 1.
 --   active      [hire, T+1)          then terminated [T+1, )  when a termination date T is set (past or planned)
---   on_leave    active [hire, L), on leave [L, T), terminated [T, )   with L = today or hire, T as above
---   terminated  active [hire, S), terminated [S, ) with S = the earlier of T and today (or hire); the version keeps T
---   pre_hire    pre_hire [hire, T)   then terminated [T, )    (a fixed-term hire)
+--   on_leave    active [hire, L), on leave [L, T+1), terminated [T+1, )   with L = today or hire
+--   terminated  active [hire, S), terminated [S, ) with S = the earlier of T+1 and today (or hire); the version keeps T
+--   pre_hire    pre_hire [hire, T+1) then terminated [T+1, )  (a fixed-term hire)
 create function employment_status_seed(e employment, p_today date)
 returns void language plpgsql volatile security definer as $$
 declare h date := e.hire_date; t date := e.termination_date; l date := greatest(p_today, e.hire_date); s date; ol date;
@@ -240,7 +240,8 @@ begin
 end $$;
 comment on function employment_status_set(uuid, text, date, bigint, date) is 'HR-022: from p_from the employment has p_status, until its next later version. Closes what it replaces; never rewrites history.';
 
--- Terminate from a date (the last day worked is the day before). Replaces everything from that date on.
+-- Terminate with a termination date, the last day employed: terminated from the day after. Replaces everything from
+-- then on.
 create function employment_terminate(p_employment_id uuid, p_termination_date date, p_event_id bigint)
 returns bigint language plpgsql volatile security definer as $$
 declare new_id bigint;
@@ -407,7 +408,7 @@ begin
       end if;
     else
       -- Hired: from the hire date, over the pre-hire version. A change ahead of the first version starts with it.
-      st := case when today.status = 'pre_hire' and new.hire_date is not null then new.hire_date
+      st := case when today.status = 'pre_hire' and new.hire_date >= lower(today.valid_during) then new.hire_date
                  else greatest(d, lower(today.valid_during)) end;
       -- The termination only moves with the termination date: a status never runs over it. Writing a status over a
       -- termination already in effect would leave the column (which access control reads) and history apart.
@@ -420,10 +421,16 @@ begin
         raise exception 'employment % is terminated from %: clear or move termination_date to make it %',
           new.id, coalesce(term.termination_date, lower(term.valid_during)), new.status using errcode = 'invalid_parameter_value';
       elsif term.id is null or st < lower(term.valid_during) then
+        -- Up to the next later change; a hire also replaces any later pre_hire version.
         select min(lower(s.valid_during)) into nxt from employment_status s
-        where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > st;
+        where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > st
+          and not (today.status = 'pre_hire' and s.status = 'pre_hire');
         perform employment_status_put(new.id, new.status, st, nxt, null, null,
                                       case when new.status = 'on_leave' then st end);
+      else
+        -- The status would start on or after a planned termination: that needs the date moved or cleared.
+        raise exception 'employment % is terminated from %: clear or move termination_date to make it %',
+          new.id, lower(term.valid_during), new.status using errcode = 'invalid_parameter_value';
       end if;
     end if;
   end if;
