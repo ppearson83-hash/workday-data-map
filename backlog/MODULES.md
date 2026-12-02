@@ -26,10 +26,10 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 |---|---|---|---|---|
 | 1 | SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation | P1 | in_progress | yes |
 | 2 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | in_progress | yes |
-| 3 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
-| 4 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | yes |
-| 5 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
-| 6 | SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing | P1 | proposed | yes |
+| 3 | SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing | P1 | in_progress | yes |
+| 4 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
+| 5 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | yes |
+| 6 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
 | 7 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | proposed | waits on SEC-026 |
 | 8 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020 |
 | 9 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
@@ -138,7 +138,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | 9 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-018, FIN-023 |
 | 10 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
 | 11 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
-| 12 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on FIN-019, PSA-004, INT-009, INT-010 |
+| 12 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on FIN-019, PSA-004, INT-010 |
 | 13 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
 | 14 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
 | 15 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
@@ -229,17 +229,16 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-009 Support the inbound direction: supplier to Workday | P2 | in_progress | yes |
-| 2 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | yes |
-| 3 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-023 |
-| 4 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
-| 5 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
-| 6 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
-| 7 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
-| 8 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 9 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 10 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
-| 11 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 1 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | proposed | yes |
+| 2 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | waits on SEC-023 |
+| 3 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
+| 4 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
+| 5 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
+| 6 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
+| 7 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
+| 8 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 9 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 10 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 

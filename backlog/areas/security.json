@@ -809,7 +809,7 @@
     "INT-003"
    ],
    "evidence": "integration-engine/PAPDIS_TDD.md section 6 (ISSG_INT_PAPDIS_1_1_Outbound, unconstrained; 'one domain per field chosen from the catalog; confirm in the tenant's domain policy'; 'ISU: password expiry off'; PGP keys held in a credential store); data/domains.parquet and the who_can_see MCP tool",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-024",

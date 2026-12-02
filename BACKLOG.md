@@ -1410,7 +1410,7 @@ Personas: ciso, cio. From wishes: CISO-18, CIO-21. Depends on: SEC-003. Evidence
 
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The engine's generated design creates an unconstrained integration security group with one domain per field 'to confirm in the tenant', turns password expiry off, sends a payroll file over SFTP and mentions encryption keys only as something held in a credential store; several fields show domain 'None'. Nobody reviews generated output line by line, so these defaults will be copied into every integration.
 
@@ -4207,7 +4207,7 @@ Personas: manager, employee, chro, cfo. From wishes: MGR-28. Depends on: INT-021
 
 ### INT-009 Support the inbound direction: supplier to Workday
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The engine only builds outbound integrations.
 

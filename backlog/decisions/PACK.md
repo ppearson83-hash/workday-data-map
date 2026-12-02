@@ -76,17 +76,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
-### Integration engine: product or migration tool (integration#1)
-- **Blocks 46** (2 directly: INT-009, INT-019)
-- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The engine stays general; only priorities change.
-
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 43** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
+
+### Integration engine: product or migration tool (integration#1)
+- **Blocks 35** (1 directly: INT-019)
+- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Live write tools while the guard is built (ai-platform#2)
 - **Blocks 32** (2 directly: AI-025, SEC-026)
