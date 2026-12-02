@@ -1217,7 +1217,8 @@
    "depends_on": [
     "MAP-032",
     "MAP-033",
-    "SEC-035"
+    "SEC-035",
+    "SEC-044"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed"
@@ -1396,6 +1397,36 @@
    ],
    "evidence": "opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02",
    "status": "done"
+  },
+  {
+   "id": "SEC-044",
+   "title": "Carry out the owner's four rights decisions and close the pending rows in the rights register",
+   "type": "build",
+   "problem": "The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.",
+   "outcome": "The register records the four decisions and no row is pending: catalog wording rewritten in our own words, copied API schema slices replaced by links and our own field lists with the copies private, only invented sample data published with tenant-derived files private, and only openly licensed third-party repositories kept, with credit.",
+   "personas": [
+    "ciso",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "security/rights/register.csv records each decision with the owner decision date, and no row is left pending",
+    "Catalog wording: MAP-032 and MAP-033 are the rewrite; table, field and operation names stay because they are facts",
+    "Copied Workday schema slices are replaced by links and our own field lists; the copies move to the private store and join the SEC-036 history purge list",
+    "Published samples are invented data only; tenant-derived files and samples are private and out of the repository",
+    "Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE",
+    "The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so",
+    "check_rights.py passes and fails if a pending row returns"
+   ],
+   "depends_on": [
+    "SEC-019",
+    "MAP-032"
+   ],
+   "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
+   "status": "picked"
   }
  ]
 }

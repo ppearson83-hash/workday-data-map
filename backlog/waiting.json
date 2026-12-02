@@ -18,11 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/variables/actions"
  },
  {
-  "title": "Rights to publish: legal sign-off and four decisions on Workday-derived content",
-  "note": "The rights register is built (SEC-019). Our own work is Apache 2.0. Workday-derived parts stay 'not cleared for commercial use' until a person with legal authority fills in security/rights/signoff.json. Four decisions are yours: the verbatim catalog descriptions, the copied schema slices, redistribution of the demo tenant data, and the third-party schema repos. Update after the raw exports moved to the private store: the public site still publishes the 3,362 operation names with their flags, and the catalog descriptions word for word. Security recommends keeping the names (they are facts) and replacing the verbatim descriptions with our own summaries. That is queued as MAP-032 and will go ahead on the recommendation unless you say otherwise.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/blob/main/security/rights/README.md"
- },
- {
   "title": "Lock the fabric, cloudflare and tenant-write environments to main, with a required reviewer",
   "note": "The repository is public and main is not protected, so a main-only condition written in a workflow file can be edited on a branch. The environment rule is the real control. In GitHub, Settings, Environments, open each of fabric, cloudflare and tenant-write and set Deployment branches to main only, and add yourself as required reviewer.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
