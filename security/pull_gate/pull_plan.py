@@ -94,20 +94,48 @@ def default_catalog():
     return _CATALOG[0]
 
 
+# A source field about a person never enters a plan this way, whatever its entry says (SEC-043 review F2).
+PERSON_COLUMN = re.compile(r'(person|worker|employee|assigned|completed_by|approver|initiator|manager|delegate|'
+                           r'subject|candidate|contact|user)')
+
+
+def _strings(v):
+    return isinstance(v, list) and bool(v) and all(isinstance(x, str) and x.strip() for x in v)
+
+
 def load_source_fields(path=SOURCE_FIELDS):
     """SEC-043: fields a data source returns that the catalog lacks, each decided by security for named checks.
-    Only organisation fields of a table the catalog holds are taken; anything else is refused, not skipped."""
+    Only organisation fields are taken, with their checks and domains as non-empty lists of names; anything else is
+    refused, not skipped. build_plan refuses an entry for a column the catalog already holds or a check it lacks."""
     if not Path(path).is_file():
         return []
     out = []
     for e in json.loads(Path(path).read_text(encoding='utf-8'))['fields']:
-        t, _, c = e['field'].partition('.')
-        if not (IDENT.fullmatch(t) and IDENT.fullmatch(c)) or e.get('personal') is not False or not e.get('checks') \
-                or not e.get('domains'):
-            raise ValueError(f"source_fields.json: {e['field']} needs table.column, personal false, its checks and "
-                             'its domains (never the whole table\'s: that would widen the grant)')
+        name = str(e.get('field', '')) if isinstance(e, dict) else ''
+        t, _, c = name.partition('.')
+        if not (IDENT.fullmatch(t) and IDENT.fullmatch(c)) or e.get('personal') is not False \
+                or not _strings(e.get('checks')) or not _strings(e.get('domains')) \
+                or not isinstance(e.get('label', ''), str):
+            raise ValueError(f"source_fields.json: {name or e!r} needs table.column, personal false, its checks and "
+                             'its domains as lists (never the whole table\'s domains: that would widen the grant)')
+        if PERSON_COLUMN.search(c):
+            raise ValueError(f'source_fields.json: {name} names a person; a person field never enters a plan this way')
         out.append(dict(e, table=t, column=c))
     return out
+
+
+def check_source_fields(extra, cat, checks):
+    """Refuse an entry the catalog already covers (its domains and label would override the catalog's), one for a
+    table the catalog lacks, or one naming a check the catalogue does not hold."""
+    ids = {c['check_id'] for c in checks}
+    for e in extra:
+        if not cat.has(e['table']):
+            raise ValueError(f"source_fields.json: {e['field']}: the catalog holds no table {e['table']}")
+        if cat.has(e['table'], e['column']):
+            raise ValueError(f"source_fields.json: {e['field']} is in the catalog; its catalog domains apply")
+        unknown = sorted(set(e['checks']) - ids)
+        if unknown:
+            raise ValueError(f"source_fields.json: {e['field']} names checks the catalogue lacks: {', '.join(unknown)}")
 
 
 def parse_data_needed(text, cat):
@@ -240,8 +268,10 @@ def _refs(cell):
 def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=None, extra=None):
     """selected: pack names (case and punctuation ignored), check ids, `health:<pack>` or health check ids."""
     checks = checks or load_checks()
-    extra = load_source_fields() if extra is None else extra
     cat = cat or default_catalog()
+    extra = load_source_fields() if extra is None else extra
+    check_source_fields(extra, cat, checks)
+    added = {}                                                # field -> its domains, only where an entry added it
     by_pack = {slug(p): p for p in packs(checks)}
     hpacks = load_health() if health is None else health
     hcs = {c['id']: (p, c) for p, cs in hpacks.items() for c in cs}
@@ -276,9 +306,8 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
                 f.add((tt, cc))
         for e in extra:                                       # SEC-043: a source field security added for this check
             if c['check_id'] in e['checks']:
-                if not cat.has(e['table']):
-                    raise ValueError(f"source_fields.json: {e['field']}: the catalog holds no table {e['table']}")
                 f.add((e['table'], e['column']))
+                added[f"{e['table']}.{e['column']}"] = set(e['domains'])
         fields |= f
         tables |= t - {tt for tt, _ in f}
         if u:
@@ -309,9 +338,7 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
     # Each item (a field, or a whole table named without a field) needs one of its domains.
     needs = {f'{t}.{c}': set(cat.domains(t, c)) for t, c in fields}
     needs.update({t: set(cat.domains(t)) for t in tables})
-    for e in extra:                                           # SEC-043: its own domains, not the table's
-        if f"{e['table']}.{e['column']}" in needs:
-            needs[f"{e['table']}.{e['column']}"] = set(e['domains'])
+    needs.update(added)                                       # SEC-043: its own domains, never the table's
     no_domain = sorted(k for k, v in needs.items() if not v)
     fallback = sorted(k for k, v in needs.items() if v and all(NOT_FOR_INTEGRATION.match(d) for d in v))
     needs = {k: ({d for d in v if not NOT_FOR_INTEGRATION.match(d)} or v) for k, v in needs.items()}

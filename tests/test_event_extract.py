@@ -1037,3 +1037,38 @@ def test_a_set_of_people_is_never_one_approver_key_and_sent_back_steps_do_not_ag
     assert len(got) == 2, 'the sent-back record with no end date is dropped, not aged'
     approvers = sorted(r['approver'] is None for r in got.values())
     assert approvers == [False, True], 'one person gets a key; a pair gets none'
+
+
+def test_a_role_label_read_by_a_gated_pull_reaches_no_output(tmp_path, step_pages):
+    # SEC-043 review F4: plant distinctive role labels, run the gated BP-02 pull end to end, and scan every file it
+    # wrote and every line it printed. Only the private raw extract (and its frozen snapshot copy) may hold them.
+    planted = ['Zqxalpha Close Committee', 'Vorpal Payroll Approvers', 'Kestrel Benefits Desk']
+    t = dp.load_template('demo-events-bp')
+    m = evx.load_mapping(evx.MAPPINGS / t['mapping'])
+    pf = set(cx.planmod.build_plan(t['run']['packs'])['fields'])
+    want = evx.fields(m, pf)
+    assert 'awaitingRoles' in want
+    answer = [dict({k: v for k, v in r.items() if k in want}, awaitingRoles=[label(planted[i % 3])])
+              for i, r in enumerate(step_pages)]
+    d = tmp_path / 'replay'
+    d.mkdir()
+    url = cx.wql_url(HOST, TENANT, evx.query(m, pf, TODAY), 0)
+    (d / (cx.replay_key('GET', url) + '.json')).write_text(json.dumps({'total': len(answer), 'data': answer}))
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-events-bp', 'reason': 'test'}, '0002-demo-events-bp.json', out, env=ENV,
+                        transport=cx.ReplayTransport(d), today=TODAY, now=lambda: NOW)
+    assert code == 0, said
+    words = [p.split()[0] for p in planted]                       # made-up words no output holds otherwise
+    for line in said:
+        assert not any(w in line for w in words), line
+    raw, scanned = [], 0
+    for p in sorted(x for x in out.rglob('*') if x.is_file()):
+        text = p.read_bytes().decode('utf-8', 'replace')
+        hit = any(w in text for w in words)
+        if p.name.startswith('wql_any') and p.suffix == '.jsonl':
+            raw.append(p)
+            assert hit and (p.stat().st_mode & 0o077) == 0, 'the raw extract is private'
+            continue
+        scanned += 1
+        assert not hit, f'{p.relative_to(out)} holds a role label'
+    assert raw and scanned >= 8, (raw, scanned)
