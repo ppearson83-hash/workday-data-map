@@ -23,9 +23,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Window
         run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json
+      - name: Mask tenant settings
+        # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}
+        run: python3 .github/scripts/mask_settings.py
       - name: Capture
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}  # a secret is masked in the job log; the variable is printed
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '40'
@@ -34,7 +39,7 @@ jobs:
         # user activity and audit trail are read one account at a time, for the accounts in this run's sign-ons
         if: ${{ !cancelled() }}
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}  # a secret is masked in the job log; the variable is printed
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '10'
