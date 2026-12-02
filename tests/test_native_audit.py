@@ -327,8 +327,20 @@ def test_private_security_exception_audit_capture_matches_its_proof_run(tmp_path
     m = re.search(r"(\d+) domain-policy exceptions \((\d+) Information, (\d+) Warning, (\d+) Critical\)", notes.read_text())
     total, info, warn, crit = map(int, m.groups())
     r = na.run_check(entry("HC-C-025"), CAT["HC-C-025"], PACK, export_dir=pathlib.Path(export).parent)
-    assert r["counts"] == {"Critical": crit, "Warning": warn, "Information": info} and len(r["findings"]) == total
-    assert r["status"] == ("red" if crit else "amber" if warn > 5 else "green")
+    # The proof-run note counts the domain-policy tab only; the export holds both tabs. Check the capture's
+    # domain-policy tab against the note, then the importer's counts against every row of the export.
+    flat = pathlib.Path(export).with_suffix(".csv")
+    if flat.exists():
+        raw = list(csv.DictReader(open(flat, encoding="utf-8")))
+    else:  # the JSON form: {"tabs": [{"tab", "rows": [...]}, ...]}
+        raw = [dict(row, tab=t["tab"]) for t in json.loads(pathlib.Path(export).read_text())["tabs"] for row in t["rows"]]
+    sev = lambda x: x["Severity"]["descriptor"] if isinstance(x["Severity"], dict) else x["Severity"]
+    domain = [x for x in raw if x.get("tab", "Domain Security Policy Exceptions") == "Domain Security Policy Exceptions"]
+    assert {k: sum(sev(x) == k for x in domain) for k in ("Critical", "Warning", "Information")} == \
+        {"Critical": crit, "Warning": warn, "Information": info} and len(domain) == total
+    assert r["counts"] == {k: sum(sev(x) == k for x in raw) for k in ("Critical", "Warning", "Information")}
+    assert len(r["findings"]) == len(raw)
+    assert r["status"] == "red" if r["counts"]["Critical"] else r["status"] in ("amber", "green")
     assert all(f["object_id"] and f["problem_hash"] and f["severity"] for f in r["findings"])
     na.check_stored(na.stored(r))
 

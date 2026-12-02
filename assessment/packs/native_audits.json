@@ -25,6 +25,7 @@
    "Reference ID"
   ],
   "object": [
+   "A Problem Exists With",
    "Object with Problem",
    "Object",
    "Policy",
@@ -47,13 +48,15 @@
    "Exception",
    "Message",
    "Result",
-   "Summary"
+   "Summary",
+   "Problem/Solution"
   ],
   "solution": [
    "Solution",
    "Recommended Solution",
    "Recommendation",
-   "Resolution"
+   "Resolution",
+   "Problem/Solution"
   ]
  },
  "checks": [
