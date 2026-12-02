@@ -56,6 +56,9 @@ class Validator:
 
     def validate(self, el):
         """Errors for element `el` (an ET element in the wd namespace) against its global declaration."""
+        foreign = sorted({x.tag for x in el.iter() if not x.tag.startswith(f"{{{WD}}}")})
+        if foreign:
+            return [f"elements outside the Workday namespace: {foreign}"]
         name = el.tag.split("}")[1]
         if name not in self.els:
             return [f"{name}: not a declared element"]

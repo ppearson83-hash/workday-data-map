@@ -49,10 +49,14 @@ def envelope(body_xml):
 def root_operation(xml_text):
     """The SOAP body's root element name without _Request, e.g. Put_Location. Parsed, never pattern-matched."""
     root = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)
-    body = root.find(f"{{{ENV_NS}}}Body")
-    kids = list(body) if body is not None else []
+    if root.tag != f"{{{ENV_NS}}}Envelope" or len(root) != 1 or root[0].tag != f"{{{ENV_NS}}}Body":
+        raise Refused("SOAP envelope must hold exactly one Body and no Header")
+    kids = list(root[0])
     if len(kids) != 1 or not kids[0].tag.startswith(f"{{{WD}}}") or not kids[0].tag.endswith("_Request"):
         raise Refused("SOAP body must hold exactly one wd:*_Request element")
+    for el in kids[0].iter():   # no second request or envelope smuggled inside the first
+        if el is not kids[0] and (el.tag.endswith("_Request") or el.tag.startswith(f"{{{ENV_NS}}}")):
+            raise Refused("SOAP request must not contain another request or envelope element")
     return kids[0].tag[len(WD) + 2:-len("_Request")]
 
 

@@ -13,7 +13,7 @@ Every write appends a hash-chained line to ledger.jsonl (no record values, only 
 A second run of the same file plans nothing but 'same' and writes nothing.
 
 Request: {"command": "plan"|"apply", "tenant", "apply"?, "package", "steps"?: [...], "max_writes"?: 25,
-          "allow_contact_replace"?: false}
+          "allow_unowned_replace"?: false}
 """
 import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
@@ -92,10 +92,11 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
             item["action"] = "update" if d else "same"
             if d:
                 item["changes"] = d
-            if d and have.get("_unowned_contact") and not opts.get("allow_contact_replace"):
+            if d and have.get("_unowned") and not opts.get("allow_unowned_replace"):
                 item["action"] = "blocked"
-                item["reason"] = (f"Put_Location replaces Contact_Data, and this location also has {have['_unowned_contact']} "
-                                  "that the template does not carry. Rerun with allow_contact_replace to accept losing them.")
+                item["reason"] = (f"An update sends the whole record, and this {tmpl['object']} also holds {sorted(have['_unowned'])} "
+                                  "that the template does not carry, so they would be cleared. Rerun with allow_unowned_replace "
+                                  "to accept losing them.")
         if item["action"] in ("create", "update"):
             body = adapter.build(v, add_only=item["action"] == "create")
             errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0])
@@ -107,6 +108,14 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
     return out
 
 
+def data_path(rel):
+    """A data file named by a request must sit inside tenantbuild/."""
+    p = os.path.realpath(os.path.join(HERE, rel))
+    if not p.startswith(os.path.realpath(HERE) + os.sep):
+        raise ValueError("data path must stay inside tenantbuild/")
+    return p
+
+
 def run(client, req, out, apply=False):
     os.makedirs(out, exist_ok=True)
     pkg = package(req["package"])
@@ -114,7 +123,18 @@ def run(client, req, out, apply=False):
     ledger = Ledger(os.path.join(out, "ledger.jsonl"))
     budget = int(req.get("max_writes", 25))
     report = {"command": "apply" if apply else "plan", "package": pkg["id"], "started": now(), "steps": []}
+    ok = False
+    try:
+        ok = _steps(client, req, out, apply, pkg, ops, ledger, budget, report)
+    finally:   # report.json is written even when a step raises, so the sealed output says what happened
+        report["finished"], report["calls"], report["ok"] = now(), client.calls, bool(ok) and "aborted" not in report
+        json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=1, default=sorted)
+    return 0 if report["ok"] else 1
+
+
+def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
     ok = True
+    report["aborted"] = True
     for step in pkg["steps"]:
         if req.get("steps") and step["id"] not in req["steps"]:
             continue
@@ -124,22 +144,34 @@ def run(client, req, out, apply=False):
             srep["result"] = "skipped: not an api step that is ready"; continue
         if step["operation"] not in ops:
             srep["result"] = "refused: operation not on ops.json"; ok = False; continue
-        tmpl = T.load(step["template"])
-        adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
-        rows, rejects = T.read(tmpl, open(os.path.join(HERE, req.get("data", {}).get(step["id"], step["demo"]))).read())
-        svc = step["operation"].split(".")[0]
-        existing, seen = read_all(client, svc, adapter)
-        items = plan_step(step, rows, existing, seen, adapter, tmpl, req)
+        try:
+            tmpl = T.load(step["template"])
+            adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
+            rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
+            svc = step["operation"].split(".")[0]
+            existing, seen = read_all(client, svc, adapter)
+            items = plan_step(step, rows, existing, seen, adapter, tmpl, req)
+        except Exception as e:   # recorded in the sealed report; the public log only gets the step and "error"
+            srep["result"] = f"error: {type(e).__name__}: {e}"[:500]; ok = False
+            print(json.dumps({"step": step["id"], "result": "error"})); continue
         srep.update(rows=len(rows), rejected=rejects, tenant_records_before=len(existing))
+        if rejects:
+            ok = False
+        stopped = None
         for it in items:
             if it["action"] in ("create", "update") and apply:
+                if stopped:
+                    it["action"], it["reason"] = "not_sent", f"the step stopped after {stopped}"; continue
                 if budget <= 0:
                     it["action"], it["reason"] = "blocked", "write budget for this run is spent (max_writes)"; continue
                 budget -= 1
                 rsha = hashlib.sha256(it["request"].encode()).hexdigest()
                 ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha)
-                status, body = client.soap(svc, it["request"])
-                f = fault(body) if status != 200 else None
+                try:
+                    status, body = client.soap(svc, it["request"])
+                except Exception as e:   # a timeout may or may not have written: stop, and let the next run re-read
+                    status, body = "error", str(e).encode()
+                f = (fault(body) if status != "error" else body.decode()[:300]) if status != 200 else None
                 wid = None
                 if status == 200:
                     x = ET.fromstring(body).find(f".//{{{WD}}}ID")
@@ -148,17 +180,20 @@ def run(client, req, out, apply=False):
                 ledger.add(event="sent" if status == 200 else "failed", operation=step["operation"], key=it["key"],
                            request_sha256=rsha, outcome=status, workday_ref=wid)
                 if status != 200:
-                    ok = False; continue
-                back, _ = read_all(client, svc, adapter, ids=[it["key"]])   # read back every write
+                    ok = False; stopped = f"{it['key']} failed"; continue
+                try:
+                    back, _ = read_all(client, svc, adapter, ids=[it["key"]])   # read back every write
+                except Exception as e:
+                    back = {}; it["readback_error"] = f"{type(e).__name__}: {e}"[:300]
                 got = back.get(it["key"]) or {}
                 mism = diff(it["want"], {k: got.get(k) for k in it["want"]})
                 it["verified"] = not mism
                 if mism:
-                    it["readback_mismatch"] = mism; ok = False
+                    it["readback_mismatch"] = mism; ok = False; stopped = f"{it['key']} did not verify"
                 ledger.add(event="verified" if not mism else "verify_failed", operation=step["operation"], key=it["key"],
                            fields_checked=len(it["want"]), mismatched=sorted(mism))
         srep["items"] = [{k: v for k, v in it.items() if k not in ("request",)} for it in items]
-        srep["counts"] = {a: sum(1 for i in items if i["action"] == a) for a in ("create", "update", "same", "blocked")}
+        srep["counts"] = {a: sum(1 for i in items if i["action"] == a) for a in ("create", "update", "same", "blocked", "not_sent")}
         if apply:
             srep["counts"]["verified"] = sum(1 for i in items if i.get("verified"))
         # requests go next to the plan so a person can read exactly what would be (or was) sent
@@ -167,6 +202,5 @@ def run(client, req, out, apply=False):
         print(json.dumps({"step": step["id"], **srep["counts"], "rejected": len(rejects)}))
         if any(i["action"] == "blocked" for i in items):
             ok = False
-    report["finished"], report["calls"], report["ok"] = now(), client.calls, ok
-    json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=1, default=sorted)
-    return 0 if ok else 1
+    del report["aborted"]
+    return ok

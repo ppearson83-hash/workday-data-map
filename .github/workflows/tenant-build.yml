@@ -20,11 +20,26 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+      # The newest request file added anywhere in this push (not only its last commit). Its name must match the pattern,
+      # so a crafted file name can never reach a shell command.
       - id: req
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
-          file=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'tenantbuild/requests/*.json' | sort | tail -n 1)
+          base="$BEFORE"; git cat-file -e "$base^{commit}" 2>/dev/null || base=HEAD~1
+          file=$(git diff --name-only --diff-filter=A "$base" HEAD -- 'tenantbuild/requests/*.json' | sort | tail -n 1)
+          if [ -n "$file" ] && ! printf '%s' "$file" | grep -Eq '^tenantbuild/requests/[0-9]{4}-[a-z0-9-]+\.json$'; then
+            echo "refused: bad request file name"; exit 1; fi
           echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: $file"
+      # The guard code and write list are tested before any credential is used.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: steps.req.outputs.file != ''
+        with:
+          python-version: '3.13'
+      - name: Offline tests
+        if: steps.req.outputs.file != ''
+        run: pip install -q --require-hashes -r requirements.lock && python3 -m pytest -q tenantbuild/tests -p no:cacheprovider
       - name: Run
         if: steps.req.outputs.file != ''
         working-directory: tenantbuild
@@ -32,7 +47,8 @@ jobs:
           MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
-        run: python3 -m tb "../${{ steps.req.outputs.file }}" ../out
+          REQ: ${{ steps.req.outputs.file }}
+        run: python3 -m tb "../$REQ" ../out
       - name: Seal
         if: always() && steps.req.outputs.file != ''
         run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms

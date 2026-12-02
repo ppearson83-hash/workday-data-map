@@ -42,8 +42,11 @@ cd tenantbuild && python3 -m tb.cli check location my.csv  # validate a filled C
 ## Rules
 
 - Preview before every write; the plan lists create, update, same, blocked and rejected rows with reasons.
-- A create is sent with `Add_Only=true`. An update that would drop data the template does not carry (for a location,
-  any email or phone, because Put_Location replaces Contact_Data) is blocked unless the run allows it.
+- A create is sent with `Add_Only=true`. An update that would clear data the template does not carry (for a location:
+  email, phone, coordinates, superior location, hierarchy, extra address parts, because Put_Location sends the whole
+  record and replaces Contact_Data) is blocked unless the run sets `allow_unowned_replace`.
+- A failed write or a read-back that does not match stops the step; later rows are not sent.
+- The workflow runs the offline tests before any tenant call, and the public log gets only statuses and counts.
 - Writes are never retried. A rerun re-reads the tenant and re-plans, so a second run of the same file writes nothing.
 - Every write is read back and compared field by field; a mismatch fails the run.
 - Pay, invoice, payment, hire, compensation, security group and role assignment writes are `human_only` (SEC-002):

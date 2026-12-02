@@ -23,7 +23,7 @@
   {"name": "inactive", "label": "Inactive", "type": "bool", "default": "no", "example": "no"}
  ],
  "notes": [
-  "Put_Location replaces the whole Contact_Data block. This template owns the address only, so the plan refuses to update a location that has email or phone data unless the run allows it (allow_contact_replace), and says what would be lost.",
+  "Put_Location sends the whole location and replaces the whole Contact_Data block. The plan refuses to update a location that holds anything this template does not carry (email, phone, coordinates, a superior location, a hierarchy, extra address parts) unless the run allows it (allow_unowned_replace), and says what would be lost.",
   "Records are created with Add_Only=true, so a create can never overwrite a location someone made by hand in between the plan and the write."
  ]
 }

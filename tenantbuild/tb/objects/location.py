@@ -10,6 +10,10 @@ from xml.sax.saxutils import escape
 WD = "urn:com.workday/bsvc"
 W = lambda t: f"{{{WD}}}{t}"
 VERSION = "v45.0"
+# Location_Data children build() sends, and ones Workday fills in itself (never sent, never lost)
+SENT = {"Location_ID", "Location_Name", "Location_Usage_Reference", "Location_Type_Reference", "Inactive",
+        "Time_Profile_Reference", "Locale_Reference", "Time_Zone_Reference", "Default_Currency_Reference", "Contact_Data"}
+SYSTEM = {"Integration_ID_Data", "Effective_Date"}
 OWNED = ["name", "usage", "type", "hours", "time_zone", "locale", "currency", "address_line_1", "address_line_2",
          "city", "region", "postal_code", "country", "inactive"]
 
@@ -107,10 +111,19 @@ def parse(xml_bytes):
             "country": _id(addr, W("Country_Reference"), "ISO_3166-1_Alpha-2_Code"),
             "inactive": _text(d, W("Inactive")) in ("1", "true"),
         }
-        # Contact items this template does not own: Put_Location would drop them (LESSONS: Put_Location replaces Contact_Data)
+        # Contact items this template does not carry: Put_Location replaces Contact_Data (LESSONS.md), so they would be lost
         other = {k: len(contact.findall(W(k))) for k in ("Phone_Data", "Email_Address_Data", "Web_Address_Data", "Instant_Messenger_Data")} if contact is not None else {}
         other["Address_Data"] = max(0, len(contact.findall(W("Address_Data"))) - 1) if contact is not None else 0
-        rec["_unowned_contact"] = {k: n for k, n in other.items() if n}
+        if addr is not None:
+            for k in ("Submunicipality_Data", "Subregion_Data", "Country_City_Reference"):
+                other[k] = len(addr.findall(W(k)))
+            other["Address_Line_Data (line 3+)"] = sum(1 for t in lines if t not in ("ADDRESS_LINE_1", "ADDRESS_LINE_2"))
+        # Location fields this template does not send: an update would clear them, so the plan blocks it
+        for child in d:
+            local = child.tag.split("}")[1]
+            if local not in SENT and local not in SYSTEM:
+                other[local] = other.get(local, 0) + 1
+        rec["_unowned"] = {k: n for k, n in other.items() if n}
         for field, id_type in (("type", "Location_Type_ID"), ("hours", "Time_Profile_ID"), ("time_zone", "Time_Zone_ID"),
                                ("locale", "Locale_ID"), ("currency", "Currency_ID"), ("country", "ISO_3166-1_Alpha-2_Code")):
             if rec[field]:

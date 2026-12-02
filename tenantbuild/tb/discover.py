@@ -6,7 +6,7 @@ A request item is one of
 Output: <out>/<name>.xml.gz per item and <out>/manifest.json (status, bytes, fault text, sha256).
 The output holds tenant records, so the workflow seals it before upload and it is never committed.
 """
-import gzip, hashlib, json, os
+import gzip, hashlib, json, os, re
 from .client import Refused, fault
 
 
@@ -27,17 +27,17 @@ def run(client, req, out):
                     from .xsd import subset
                     blob = subset(blob, it["elements"]).encode()
             else:
-                if not it["get"].startswith("Get_"):
+                if not re.fullmatch(r"Get_[A-Za-z_]+", it["get"]):
                     raise Refused("discover only reads")
                 status, blob = client.soap(it["service"], get_body(it["get"], it.get("count", 5), 1, it.get("criteria", "")))
             rec.update(status=status, bytes=len(blob), sha256=hashlib.sha256(blob).hexdigest())
             if status != 200:
-                rec["fault"] = fault(blob)
+                rec["fault"] = fault(blob)   # sealed in manifest.json only; the log gets the status
             with gzip.open(os.path.join(out, it["name"] + ".xml.gz"), "wb") as f:
                 f.write(blob)
         except Exception as e:  # one item failing never stops the rest
             rec.update(status="error", error=f"{type(e).__name__}: {str(e)[:300]}")
         items.append(rec)
-        print(json.dumps({k: v for k, v in rec.items() if k != "sha256"}))
+        print(json.dumps({"name": rec["name"], "status": rec["status"], "bytes": rec.get("bytes")}))
     json.dump({"command": "discover", "calls": client.calls, "items": items}, open(os.path.join(out, "manifest.json"), "w"), indent=1)
     return items
