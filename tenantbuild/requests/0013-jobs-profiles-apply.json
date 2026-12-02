@@ -1,0 +1,9 @@
+{
+ "note": "TB-006 apply: the 4 fictional job profiles, now with Auto_Complete true on this demo tenant only (rule R-SETUP-002). Families and groups were loaded and verified by 0011. The draft event 0011 left was canceled in the tenant.",
+ "command": "apply",
+ "apply": true,
+ "tenant": "7caff83d6888",
+ "package": "jobs",
+ "steps": ["job_profiles"],
+ "max_writes": 4
+}

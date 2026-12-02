@@ -1,0 +1,120 @@
+{
+ "pack": "area_security_access",
+ "title": "Security and access (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-C-015",
+   "title": "Custom role-based security groups that are unconstrained and hold domain permissions",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allSecurityGroups WHERE workday_Owned = false AND inactive = false AND assignableRole is not empty"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allSecurityGroups WHERE workday_Owned = false AND inactive = false AND assignableRole is not empty AND context_Type = \"Unconstrained\" AND domainsGrantedToSecurityGroup is not empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "allSecurityGroups: assignableRole (the role that feeds the group, so the group is assigned per organisation), context_Type (text, Workday's own value \"Unconstrained\"). A role-based group that is unconstrained is assigned on one organisation but sees every organisation, which is the catalogue's 'unconstrained group doing organisation-scoped work'. Stand-in limits: the group name is not read, and which domains it holds (the catalogue's red rule is Modify on Worker Data: Compensation or Person Data) is not tested because a WHERE cannot look inside the domain list; any domain permission counts. Not yet sent to a live tenant."
+  },
+  {
+   "id": "HC-C-048",
+   "title": "Enabled human accounts with no sign-on in 90 days",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID, timeOfMostRecentSignOn FROM allWorkdayAccounts WHERE isIntegrationUser = false AND isAgentSystemUser = false AND accountDisabledOrExpired = false"
+    }
+   },
+   "fail_when": {
+    "any": [
+     {
+      "field": "timeOfMostRecentSignOn",
+      "op": "empty"
+     },
+     {
+      "field": "timeOfMostRecentSignOn",
+      "op": "older_than_days",
+      "value": 90
+     }
+    ]
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.1,
+   "evidence_field": "workdayID",
+   "notes": "Same shape as HC-I-008 (which does this for integration system users). timeOfMostRecentSignOn is absent when the account never signed on. Implementer accounts are in the population on purpose. No sign-on value leaves the runner beyond the date used by the rule."
+  },
+  {
+   "id": "HC-C-049",
+   "title": "Enabled accounts with no worker that are not integration, implementer or agent accounts",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND isImplementer = false AND isAgentSystemUser = false AND accountDisabledOrExpired = false AND worker is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "worker is tested for emptiness only. Tenants that give accounts to people who are not workers (supplier contacts, service centre representatives, students, retirees) will see those here; exclude them by their own source before trusting a red."
+  },
+  {
+   "id": "HC-C-050",
+   "title": "Enabled implementer accounts with no expiry date",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false AND accountExpirationDate is empty"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "accountExpirationDate is tested for emptiness only."
+  },
+  {
+   "id": "HC-C-051",
+   "title": "Enabled human accounts exempt from password expiration",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = false AND accountDisabledOrExpired = false AND exemptFromPasswordExpiration = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "Boolean tests only. Agent system users are in the population;"
+  }
+ ]
+}

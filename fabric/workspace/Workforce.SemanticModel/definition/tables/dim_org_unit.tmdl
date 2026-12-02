@@ -1,0 +1,85 @@
+/// dim_org_unit (gold). 49 rows in the run this was built from.
+table dim_org_unit
+	lineageTag: ce8152ea-d96c-5c6b-88e9-409e2dd0fd81
+
+	/// Org unit key. Class: internal. Source: core.org_unit.id.
+	column org_unit_id
+		dataType: string
+		isHidden
+		lineageTag: e7595dd9-cbb5-578a-9425-8670072cd19f
+		summarizeBy: none
+		sourceColumn: org_unit_id
+
+		annotation SensitivityClass = internal
+
+	/// supervisory or cost_center. Class: internal. Source: core.org_unit.org_type.
+	column org_type
+		dataType: string
+		lineageTag: 217aef2e-c01e-5f9f-adab-ec8ea9c58380
+		summarizeBy: none
+		sourceColumn: org_type
+
+		annotation SensitivityClass = internal
+
+	/// Org reference code. Class: internal. Source: core.org_unit.code.
+	column org_code
+		dataType: string
+		lineageTag: 3553f0aa-c083-5b4f-af7c-90fcfa377b8a
+		summarizeBy: none
+		sourceColumn: org_code
+
+		annotation SensitivityClass = internal
+
+	/// Org name. Class: internal. Source: core.org_unit.name.
+	column org_name
+		dataType: string
+		lineageTag: 27c6d082-b673-50f8-86b7-57149db710db
+		summarizeBy: none
+		sourceColumn: org_name
+
+		annotation SensitivityClass = internal
+
+	/// Company the org belongs to. Class: internal. Source: core.org_unit.company_id.
+	column company_id
+		dataType: string
+		isHidden
+		lineageTag: 4dd10e96-ec3e-5e44-b953-678e5624f94a
+		summarizeBy: none
+		sourceColumn: company_id
+
+		annotation SensitivityClass = internal
+
+	/// Parent org. Class: internal. Source: core.org_unit.parent_id.
+	column parent_org_unit_id
+		dataType: string
+		isHidden
+		lineageTag: 09857f75-1efd-5231-95a0-7b8ee26b3cfc
+		summarizeBy: none
+		sourceColumn: parent_org_unit_id
+
+		annotation SensitivityClass = internal
+
+	/// Position that manages the org. Class: internal. Source: core.org_unit.manager_position_id.
+	column manager_position_id
+		dataType: string
+		isHidden
+		lineageTag: 915c4085-d2d3-5303-b10e-525eab9a124f
+		summarizeBy: none
+		sourceColumn: manager_position_id
+
+		annotation SensitivityClass = internal
+
+	/// Levels below the top of the org tree (0 = top). Class: internal. Source: core.org_closure.depth.
+	column org_depth
+		dataType: int64
+		lineageTag: ba7b327a-9fbc-5093-a23d-81576b2f2cc4
+		summarizeBy: none
+		sourceColumn: org_depth
+
+		annotation SensitivityClass = internal
+
+	partition dim_org_unit = entity
+		mode: directLake
+		source
+			entityName: dim_org_unit
+			expressionSource: 'DirectLake - WorkdayLakehouse'
