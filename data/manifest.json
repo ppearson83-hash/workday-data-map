@@ -15,9 +15,9 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "2383816d2b051fe7564c629f384c84a50697dfc7ddaca13dcde41cee8d7d51d4",
+      "sha256": "42a702bb7d43dc7e36710cbaca97a42abf5063fa60f80f26ba1af02a00ec7c3d",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "506288279930df8d5c35571fdf0a805374b50dbc6821101b1d6ee492a2854dd2",
+      "manifest_sha256": "6a56a1b753c6c14f68c22373ad8e1a08cf947d9d27d196cb6e9b3767aac9bc40",
       "files": 21,
       "contract_version": "1.0"
     },
@@ -38,16 +38,16 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "ab7a23c0cf827c852e85b20fd656e1531c582801266892d815c3ee5fa7a27e8b",
+      "sha256": "a89ecd5ad4abafe3a9c4cdb141fd259972d0ed67c528688c96c5fbf52ebee70a",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
-      "sha256": "41ec3dd980d862f03915a31a908b1079fad1321abad8b93026fc34fb0ad4e779",
+      "sha256": "7c0148890ea0b23f15833f86696c756109f5a2cc738f2d829cf9211274466f35",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
   "pipeline": {
-    "code_sha256": "2fae1a8bb731d1d02fa6044da9cf4222443934433127207246662b9e84cc3864",
+    "code_sha256": "82aab5ca782774c786e11067e1f59d0ed638cf7c9f8e7161d811d58712477113",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -122,12 +122,12 @@
       "sha256": "72ac696deb8a1c4ff0218250c30449a851e7ac2cba2d9348cd60de8973238df8"
     },
     "processes.parquet": {
-      "rows": 240,
-      "sha256": "b72e7c6c15028684ea62d1225d19749c45a23553899f7ee8987e9f442cbd64af"
+      "rows": 322,
+      "sha256": "2f9e69408ea2bf89790c91361920c9d4b01d37148f8ae772dabc68fd01d1f018"
     },
     "processes.arrow": {
-      "rows": 240,
-      "sha256": "43c14079bc770d069780d245f808d4dca3ed8d028754a7b78ad450aaca4b0a62"
+      "rows": 322,
+      "sha256": "a1a4a2d341fd2b377475a6eb44850a2c65c339e15120bd1da5e458bed138e139"
     },
     "relationships.parquet": {
       "rows": 14195,
@@ -154,7 +154,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "f02966c6ed979faaad269746897a3a3faddb6c89b45fb4d16a51bdaf611fdcdd"
+      "sha256": "2e50e2541f50cf01c9b0f915e764f1ff5363ec7a5ea2a3dc97f7626b1d8c6a00"
     }
   }
 }

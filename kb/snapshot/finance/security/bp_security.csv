@@ -175,3 +175,95 @@ supplier_request_event,Supplier Request Event,ap_suppliers,Employee as Self-Serv
 tax_declaration_netting_transaction_event,,,,,,tenant,False,True
 transaction_match_write_off_event,,,,,,tenant,False,True
 update_supplier_items_event,,,,,,tenant,False,True
+accounting_center_batch_initiation_event,Accounting Center Batch Initiation Event,,,,,tenant,False,True
+accounting_center_cancel_batch_event,Accounting Center Cancel Batch Event,,,,,tenant,False,True
+accounting_center_detailed_accounting_event,Accounting Center Detailed Accounting Event,,,,,tenant,False,True
+accounting_center_detailed_journal_approval_event,Accounting Center Detailed Journal Approval Event,,,,,tenant,False,True
+accounting_center_detailed_journal_batch_initiation_event,Accounting Center Detailed Journal Batch Initiation Event,,,,,tenant,False,True
+accounting_center_enrichment_event,Accounting Center Enrichment Event,,,,,tenant,False,True
+accounting_center_summarization_event,Accounting Center Summarization Event,,,,,tenant,False,True
+ad_hoc_bank_transaction_template_event,Ad Hoc Bank Transaction Template Event,,,,,tenant,False,True
+ad_hoc_payment_intercompany_event,Ad Hoc Payment Intercompany Event,,,,,tenant,False,True
+ad_hoc_payment_template_event,Ad Hoc Payment Template Event,,,,,tenant,False,True
+ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,,,,,tenant,False,True
+alternate_supplier_contract_event,Alternate Supplier Contract Event,,,,,tenant,False,True
+asset_adjust_in_service_date_event,Asset Adjust In Service Date Event,,,,,tenant,False,True
+asset_intercompany_transfer_in_event,Asset Intercompany Transfer In Event,,,,,tenant,False,True
+asset_intercompany_transfer_out_event,Asset Intercompany Transfer Out Event,,,,,tenant,False,True
+asset_reinstatement_event,Asset Reinstatement Event,,,,,tenant,False,True
+asset_share_event,Asset Share Event,,,,,tenant,False,True
+award_billing_schedule_event,Award Billing Schedule Event,,,,,tenant,False,True
+bank_account_signatories_event,Bank Account Signatories Event,,,,,tenant,False,True
+bank_account_transfer_for_settlement_intercompany_event,Bank Account Transfer for Settlement Intercompany Event,,,,,tenant,False,True
+bank_account_transfer_for_settlement_template_event,Bank Account Transfer for Settlement Template Event,,,,,tenant,False,True
+bank_account_transfer_template_event,Bank Account Transfer Template Event,,,,,tenant,False,True
+bank_statement_event,Bank Statement Event,,,,,tenant,False,True
+carve_in_carve_out_or_foreign_currency_adjustment_journal_event,Carve In Carve Out or Foreign Currency Adjustment Journal Event,,,,,tenant,False,True
+cash_balance_check_event,Cash Balance Check Event,,,,,tenant,False,True
+cash_forecast_event_2_0,Cash Forecast Event 2.0,,,,,tenant,False,True
+cash_forecast_intercompany_event_2_0,Cash Forecast Intercompany Event 2.0,,,,,tenant,False,True
+cash_forecast_report_event,Cash Forecast Report Event,,,,,tenant,False,True
+catalog_load,Catalog Load,,,,,tenant,False,True
+consolidation_data_journal_creation_event,Consolidation Data Journal Creation Event,,,,,tenant,False,True
+contract_rate_sheet_event,Contract Rate Sheet Event,,,,,tenant,False,True
+convert_opportunity_project_to_project,Convert Opportunity Project to Project,,,,,tenant,False,True
+create_project_hierarchy,Create Project Hierarchy,,,,,tenant,False,True
+customer_banking_change_event,Customer Banking Change Event,,,,,tenant,False,True
+customer_contract_alternate_event,Customer Contract Alternate Event,,,,,tenant,False,True
+customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,,,,,tenant,False,True
+customer_credit_change_event,Customer Credit Change Event,,,,,tenant,False,True
+customer_invoice_proposal_event,Customer Invoice Proposal Event,,,,,tenant,False,True
+customer_payment_change_event,Customer Payment Change Event,,,,,tenant,False,True
+customer_summary_change_event,Customer Summary Change Event,,,,,tenant,False,True
+edit_project,Edit Project,,,,,tenant,False,True
+escheatment_item_event,Escheatment Item Event,,,,,tenant,False,True
+express_settlement_run_event,Express Settlement Run Event,,,,,tenant,False,True
+intercompany_customer_contract_event,Intercompany Customer Contract Event,,,,,tenant,False,True
+intraday_bank_statement_event,Intraday Bank Statement Event,,,,,tenant,False,True
+inventory_adjustment_event,Inventory Adjustment Event,,,,,tenant,False,True
+inventory_change_base_uom_request,Inventory Change Base UOM Request,,,,,tenant,False,True
+inventory_cost_adjustment_event,Inventory Cost Adjustment Event,,,,,tenant,False,True
+inventory_count_event,Inventory Count Event,,,,,tenant,False,True
+inventory_label_event,Inventory Label Event,,,,,tenant,False,True
+inventory_move_event,Inventory Move Event,,,,,tenant,False,True
+inventory_par_count_event,Inventory Par Count Event,,,,,tenant,False,True
+inventory_par_removal,Inventory Par Removal,,,,,tenant,False,True
+inventory_pick_list_event,Inventory Pick List Event,,,,,tenant,False,True
+inventory_put_away_adjustment_event,Inventory Put-Away Adjustment Event,,,,,tenant,False,True
+inventory_put_away_event,Inventory Put-Away Event,,,,,tenant,False,True
+inventory_quick_issue_event,Inventory Quick Issue Event,,,,,tenant,False,True
+inventory_receipt_put_away_event,Inventory Receipt Put-Away Event,,,,,tenant,False,True
+inventory_return_event,Inventory Return Event,,,,,tenant,False,True
+inventory_return_to_supplier_event,Inventory Return to Supplier Event,,,,,tenant,False,True
+inventory_shipment_event,Inventory Shipment Event,,,,,tenant,False,True
+inventory_stock_request_event,Inventory Stock Request Event,,,,,tenant,False,True
+inventory_stock_request_work_area_event,Inventory Stock Request Work Area Event,,,,,tenant,False,True
+order_from_supplier_connection_event,Order-From Supplier Connection Event,,,,,tenant,False,True
+outsourced_payment_release_event,Outsourced Payment Release Event,,,,,tenant,False,True
+payment_return_event,Payment Return Event,,,,,tenant,False,True
+payment_return_statement_event,Payment Return Statement Event,,,,,tenant,False,True
+percent_complete_project_event,Percent Complete Project Event,,,,,tenant,False,True
+period_close_notification_event,Period Close Notification Event,,,,,tenant,False,True
+planning_event,Planning Event,,,,,tenant,False,True
+prenote_run_event,Prenote Run Event,,,,,tenant,False,True
+project_resource_plan_line,Project Resource Plan Line,,,,,tenant,False,True
+project_transaction_adjustment_event,Project Transaction Adjustment Event,,,,,tenant,False,True
+prospective_supplier_request_event,Prospective Supplier Request Event,,,,,tenant,False,True
+quick_issue,Quick Issue,,,,,tenant,False,True
+remit_to_supplier_connection_event,Remit-To Supplier Connection Event,,,,,tenant,False,True
+remittance_release_event,Remittance Release Event,,,,,tenant,False,True
+revenue_recognition_installment_event,Revenue Recognition Installment Event,,,,,tenant,False,True
+review_bank_statement_line,Review Bank Statement Line,,,,,tenant,False,True
+review_payment_acknowledgement,Review Payment Acknowledgement,,,,,tenant,False,True
+settlement_run_cancel_event,Settlement Run Cancel Event,,,,,tenant,False,True
+stop_item_event,Stop Item Event,,,,,tenant,False,True
+supplier_alternate_name_change_event,Supplier Alternate Name Change Event,,,,,tenant,False,True
+supplier_classification_change_event,Supplier Classification Change Event,,,,,tenant,False,True
+supplier_contact_info_change_event,Supplier Contact Info Change Event,,,,,tenant,False,True
+supplier_contract_invoice_schedule_event,Supplier Contract Invoice Schedule Event,,,,,tenant,False,True
+supplier_contract_purchase_order_schedule_event,Supplier Contract Purchase Order Schedule Event,,,,,tenant,False,True
+supplier_lease_contract_cancellation_event,Supplier Lease Contract Cancellation Event,,,,,tenant,False,True
+supplier_settlement_bank_account_change_event,Supplier Settlement Bank Account Change Event,,,,,tenant,False,True
+tax_declaration_event,Tax Declaration Event,,,,,tenant,False,True
+verify_capital_project_expense,Verify Capital Project Expense,,,,,tenant,False,True
+verify_project_labor_cost_summarization,Verify Project Labor Cost Summarization,,,,,tenant,False,True

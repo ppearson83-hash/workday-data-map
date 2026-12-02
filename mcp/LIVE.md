@@ -2,6 +2,15 @@
 
 `https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant. Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
+## Hosting decision and its end conditions (FIN-025)
+
+This endpoint runs on the Cloudflare Workers Free plan, deployed from `main` only after CI passes (SEC-018).
+That is allowed **only until one of these happens**: someone other than the owner signs in here, the first
+commercial use, the first real personal data, a Workers Free limit is hit in normal use (100,000 requests a
+day, 10 ms CPU, 50 subrequests), or the GitHub Actions minutes run out. Each event forces a named paid plan
+before it is allowed. The full table, with clauses, prices and who decides, is in
+[backlog/decisions/FIN-025-hosting-end-conditions.md](../backlog/decisions/FIN-025-hosting-end-conditions.md).
+
 ## How sign-in works
 
 ```

@@ -126,15 +126,17 @@ def earlier_records():
             continue
         text = f.read_text()
         title = text.splitlines()[0].lstrip("# ").strip()
-        m = re.search(r"\*\*Decided ([^*]+)\*\*", text)
+        m = re.search(r"\*\*((?:Decided|Written|Signed off)[^*]+)\*\*", text)
         if not m:
-            raise PackError(f"{f.name}: no '**Decided ...**' line saying when and by whom")
+            raise PackError(f"{f.name}: no bold '**Decided ...**' or '**Signed off ...**' line saying when and by whom")
         line = m.group(1)
         date = DATE_RE.search(line)
         if not date:
             raise PackError(f"{f.name}: the Decided line has no date")
         by = "standing approval" if "standing approval" in line else "owner"
-        out.append({"record": f.name, "title": title, "taken_on": date.group(0), "taken_by": by})
+        signed = re.search(r"(?:Decided|Signed off)[^0-9]*(\d{4}-\d{2}-\d{2})", line)
+        date = signed or date
+        out.append({"record": f.name, "title": title, "taken_on": date.group(1) if signed else date.group(0), "taken_by": by})
     return out
 
 

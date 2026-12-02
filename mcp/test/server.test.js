@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { TOOLS, callTool, handleRpc, handleHttp, loadMap, SIZE_LIMIT_BYTES, RATE_LIMIT, _resetRateLimit } from '../server.js';
+import { TOOLS, callTool, handleRpc, handleHttp, loadMap, SIZE_LIMIT_BYTES, RATE_LIMIT, _resetRateLimit, anonToolViolations, ANON_RULE, clientKey, sharedLimited } from '../server.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SOURCES = ['catalog', 'public_api_directory', 'workday_docs', 'inferred'];
@@ -266,6 +266,108 @@ test('over the rate limit gets HTTP 429 and a JSON-RPC error, not data', () => {
   for (let i = 0; i < RATE_LIMIT.requests; i++) handleHttp({ method: 'POST', body, ip: 'victim' });
   for (let i = 0; i < 10050 && i < RATE_LIMIT.globalRequests - RATE_LIMIT.requests - 1; i++) handleHttp({ method: 'POST', body: '{}', ip: `rot-${i}` });
   assert.equal(handleHttp({ method: 'POST', body, ip: 'victim' }).status, 429);
+  _resetRateLimit();
+});
+
+// ---------------------------------------------------------------- SEC-017: the anonymous endpoint stays public metadata only
+test('anonymous tools: read-only, no files, documents, objects or free text over 100 characters', () => {
+  assert.deepEqual(anonToolViolations(TOOLS), []);
+  // A dummy tool that takes a document is refused, which shows the rule bites.
+  const spec = { name: 'spec', annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    inputSchema: { type: 'object', additionalProperties: false, properties: { spec: { type: 'string', maxLength: 50000 } } } };
+  const errs = anonToolViolations([spec]);
+  assert.ok(errs.some(e => /spec\.spec: free text must have maxLength <= 100/.test(e)), errs.join('\n'));
+  assert.ok(errs.some(e => /spec\.spec: argument name suggests/.test(e)), errs.join('\n'));
+  const bad = (props, ann = {}) => anonToolViolations([{ name: 'x', annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, ...ann }, inputSchema: { type: 'object', additionalProperties: false, properties: props } }]);
+  assert.ok(bad({ q: { type: 'string', maxLength: 101 } }).length);                 // long free text
+  assert.ok(bad({ q: { type: 'string' } }).length);                                  // uncapped free text
+  assert.ok(bad({ q: { type: 'object' } }).length);                                  // object
+  assert.ok(bad({ q: { type: 'array', items: { type: 'string' } } }).length);        // open list
+  assert.ok(bad({ file: { type: 'string', maxLength: 10 } }).length);                // file by name
+  assert.ok(bad({}, { readOnlyHint: false }).length);                                // not read-only
+  assert.ok(bad({}, { destructiveHint: true }).length);
+  assert.ok(bad({}, { openWorldHint: true }).length);                                // reaches past the map
+  assert.deepEqual(bad({ q: { type: 'string', maxLength: 100 }, k: { type: 'string', enum: ['a'] }, n: { type: 'integer' } }), []);
+  // and the server enforces the cap, not only the schema
+  const r = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'x'.repeat(ANON_RULE.maxStringLength + 1) } } });
+  assert.equal(r.result.isError, true);
+});
+
+test('anonymous server reads only mcp/data/map.json.gz', () => {
+  const src = readFileSync(path.join(ROOT, 'mcp/server.js'), 'utf8');
+  const code = src.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+  // every module the file names, in any import or export form
+  const mods = [...code.matchAll(/\b(?:from|import)\s*\(?\s*['"`]([^'"`]+)['"`]/g)].map(x => x[1]);
+  assert.deepEqual([...new Set(mods)].sort(), ['node:crypto', 'node:fs', 'node:path', 'node:url', 'node:zlib']);
+  // node:fs gives exactly readFileSync, used once, on the map
+  const fsImports = [...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]node:fs['"]/g)].map(x => x[1].trim());
+  assert.deepEqual(fsImports, ['readFileSync']);
+  assert.doesNotMatch(code, /import\s+\*\s+as|import\s+\w+\s*,?\s*(\{[^}]*\})?\s*from\s*['"]node:fs/, 'no namespace or default import of node:fs');
+  assert.equal((code.match(/readFileSync/g) || []).length, 2, 'imported once, called once');
+  assert.match(code, /readFileSync\(f\)/); assert.match(code, /path\.join\(here, 'data', 'map\.json\.gz'\)/);
+  for (const banned of [/\bfetch\b/, /\bprocess\.\w|\bprocess\s*\[/, /\bglobalThis\b/, /\bimport\s*\(/, /\brequire\b/, /\beval\b/, /\bFunction\s*\(/,
+    /\b(open|read|stat|exists|readdir|lstat|access)Sync\b/, /\bpromises\b/, /createReadStream|writeFile|appendFile/, /XMLHttpRequest|WebSocket|EventSource|\bnet\.|\bhttps?\./])
+    assert.doesNotMatch(code, banned, `server.js must not use ${banned}`);
+  assert.equal(ANON_RULE.source, 'mcp/data/map.json.gz');
+});
+
+test('the anonymous endpoint offers only tools: other MCP methods are refused', () => {
+  const init = handleRpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
+  assert.deepEqual(Object.keys(init.result.capabilities), ['tools']);
+  for (const method of ['resources/list', 'resources/read', 'resources/templates/list', 'prompts/list', 'prompts/get', 'completion/complete', 'logging/setLevel', 'sampling/createMessage'])
+    assert.equal(handleRpc({ jsonrpc: '2.0', id: 2, method, params: { uri: 'file:///etc/passwd', name: 'x' } }).error.code, -32601, method);
+  const src = readFileSync(path.join(ROOT, 'mcp/server.js'), 'utf8');
+  assert.deepEqual([...src.matchAll(/^\s*case '([^']+)':/gm)].map(x => x[1]).filter(c => c.includes('/') || ['initialize', 'ping'].includes(c)).sort(), ['initialize', 'ping', 'tools/call', 'tools/list']);
+});
+
+test('a forged x-forwarded-for does not change the client key', () => {
+  assert.equal(clientKey({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }, 'cloudflare'), '203.0.113.7');
+  assert.equal(clientKey(new Headers({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }), 'cloudflare'), '203.0.113.7');
+  assert.equal(clientKey({ 'x-forwarded-for': '198.51.100.1' }, 'cloudflare'), 'unknown');
+  assert.equal(clientKey({ 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.1' }, 'vercel'), '203.0.113.7');
+  assert.equal(clientKey({ 'x-forwarded-for': '198.51.100.1' }, 'vercel'), 'unknown');
+  // each forged value lands in the same bucket
+  _resetRateLimit();
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' });
+  let last;
+  for (let i = 0; i <= RATE_LIMIT.requests; i++) last = handleHttp({ method: 'POST', body, ip: clientKey({ 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-for': `10.0.0.${i}` }, 'cloudflare') });
+  assert.equal(last.status, 429);
+  _resetRateLimit();
+  // both entry points use clientKey and never read x-forwarded-for themselves
+  for (const f of ['worker/index.js', 'api/mcp.js']) {
+    const src = readFileSync(path.join(ROOT, f), 'utf8');
+    assert.match(src, /clientKey\((request\.headers|req\.headers), '(cloudflare|vercel)'\)/, f);
+    assert.doesNotMatch(src, /headers(\.get\(|\[)'x-forwarded-for'/i, f);
+  }
+});
+
+test('shared limiter: a refusal from either binding gives 429; a missing or broken binding falls back', async () => {
+  const lim = ok => ({ calls: [], async limit(a) { this.calls.push(a); return { success: ok }; } });
+  const c = lim(true), all = lim(true);
+  assert.equal(await sharedLimited({ MCP_RATE_CLIENT: c, MCP_RATE_ALL: all }, '203.0.113.7'), false);
+  assert.deepEqual(c.calls, [{ key: '203.0.113.7' }]); assert.deepEqual(all.calls, [{ key: 'all' }]);
+  assert.equal(await sharedLimited({ MCP_RATE_CLIENT: lim(false), MCP_RATE_ALL: lim(true) }, 'k'), true);
+  assert.equal(await sharedLimited({ MCP_RATE_CLIENT: lim(true), MCP_RATE_ALL: lim(false) }, 'k'), true);
+  assert.equal(await sharedLimited({}, 'k'), false);
+  assert.equal(await sharedLimited({ MCP_RATE_CLIENT: { limit() { throw new Error('x'); } } }, 'k'), false);
+  _resetRateLimit();
+  const r = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'ping' }), ip: 'k', limited: true });
+  assert.equal(r.status, 429); assert.equal(JSON.parse(r.body).id, 4);
+});
+
+test('CORS does not invite credentials, and the log line holds no address, arguments or query text', () => {
+  const o = handleHttp({ method: 'OPTIONS', ip: 'x' });
+  assert.doesNotMatch(o.headers['Access-Control-Allow-Headers'], /authorization|cookie/i);
+  assert.equal(o.headers['Access-Control-Allow-Credentials'], undefined);
+  _resetRateLimit();
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'secret phrase' } } });
+  const r = handleHttp({ method: 'POST', body, ip: '203.0.113.7' });
+  assert.deepEqual(r.log, { event: 'map_mcp', http: 'POST', rpc: 'tools/call', tool: 'find_object', status: 200 });
+  assert.equal(handleHttp({ method: 'SECRETPHRASE', ip: 'x' }).log.http, 'other');
+  const odd = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'my secret phrase' } }), ip: '203.0.113.7' });
+  assert.equal(odd.log.tool, 'unknown');
+  assert.equal(handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'my secret phrase' }), ip: '203.0.113.7' }).log.rpc, 'other');
+  for (const x of [r, odd]) assert.doesNotMatch(JSON.stringify(x.log), /203\.0\.113|secret/);
   _resetRateLimit();
 });
 

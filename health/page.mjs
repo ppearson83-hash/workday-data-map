@@ -233,6 +233,7 @@ const BODY = String.raw`
   <ul class="bands" id="bands"></ul>
   <p class="small muted" id="gaugenote"></p>
   <div id="facts" class="facts"></div>
+  <p class="small muted" id="disclaimer"></p>
  </div>
  <div class="card" id="riskcard">
   <div class="eyebrow">Insights</div>
@@ -254,6 +255,11 @@ const BODY = String.raw`
 <section><div class="cols3" id="pillars"></div></section>
 
 <section class="cols2">
+ <div class="card" id="ntcard"><h2>What was not tested</h2><p class="lede">A check that did not run is not a pass. These checks are outside the score.</p><div id="nottested"></div></div>
+ <div class="card" id="fwcard"><h2>By framework</h2><p class="lede">How the checks a pack can run came out in this run, by the framework they give evidence for.</p><div id="frameworks"></div></div>
+</section>
+
+<section class="cols2">
  <div class="card"><h2>Trend</h2><p class="lede">Score of each snapshot kept in this browser, scored under today's catalogue.</p>
   <div class="chart" id="trend"></div><div class="legend" id="trendkey"></div><div id="trendtable"></div></div>
  <div class="card" id="movedcard"><h2>What moved since the last run</h2><p class="lede" id="movedlede"></p><div id="moved"></div></div>
@@ -272,10 +278,10 @@ const BODY = String.raw`
  <div class="chips" id="fstatus" role="group" aria-label="Filter by status"></div>
  <div class="small muted" id="fcount" role="status"></div>
  <div id="rows"></div>
- <p class="muted small" id="checksnote">Error and skipped checks are not scored; they lower coverage. Evidence is kept as hashed ids only.</p>
+ <p class="muted small" id="checksnote">Error and skipped checks are not scored; they lower coverage, and a severity-5 check that was not tested caps the score at 669. Evidence is kept as hashed ids only.</p>
 </section>
 </div>
-<footer>Scores run from 300 to 850. Poor 300 to 579, Fair 580 to 669, Good 670 to 739, Very good 740 to 799, Exceptional 800 to 850. Nothing on this page is stored on the server.</footer>
+<footer>Scores run from 300 to 850. Poor 300 to 579, Fair 580 to 669, Good 670 to 739, Very good 740 to 799, Exceptional 800 to 850. Nothing on this page is stored on the server. The score is a diagnostic of the checks that ran. It is not an audit opinion.</footer>
 </main>`;
 
 const SCRIPT = String.raw`
@@ -325,11 +331,17 @@ const SCRIPT = String.raw`
   function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = String(text); return e; }
   function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object' && x.results && typeof x.results === 'object'; }) : []; } catch (e) { return []; } }
   function saveHist(h) { try { localStorage.setItem(KEY, JSON.stringify(h.slice(-MAX))); } catch (e) { /* private window or blocked storage: history just is not kept */ } }
-  function statusOnly(s) {
-    var r = {}; Object.keys(s.results || {}).forEach(function (k) { r[k] = { status: s.results[k].status }; });
+  // What goes to /health/score: statuses, a result's error class name (the reason it was not tested, this run only)
+  // and each snapshot's versions and parameter set, so runs under different parameter sets are not compared.
+  function statusOnly(s, withDetail) {
+    var r = {}; Object.keys(s.results || {}).forEach(function (k) {
+      var x = s.results[k]; r[k] = { status: x.status };
+      if (withDetail && typeof x.detail === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(x.detail)) r[k].detail = x.detail;
+    });
     var o = { run_id: s.run_id, extracted_at: s.extracted_at, results: r };
     if (s.catalogue_version) o.catalogue_version = s.catalogue_version;
     if (s.scoring_version) o.scoring_version = s.scoring_version;
+    if (s.parameter_set) o.parameter_set = s.parameter_set;
     return o;
   }
   function setStatus(t) { $('status').textContent = t; }
@@ -386,7 +398,7 @@ const SCRIPT = String.raw`
     return sv('polygon', { 'class': cls, points: tip[0].toFixed(1) + ',' + tip[1].toFixed(1) + ' ' + (bx + nx).toFixed(1) + ',' + (by + ny).toFixed(1) + ' ' + (bx - nx).toFixed(1) + ',' + (by - ny).toFixed(1) });
   }
   function renderGauge(s) {
-    var scored = s.score !== null, shown = scored ? s.score : s.uncapped, bi = s.coverage > 0 ? bandOf(shown) : -1;
+    var scored = s.score !== null, shown = s.score, bi = scored ? bandOf(shown) : -1;
     var label = scored ? 'Health score ' + s.score + ' out of 850, band ' + s.band + (s.cap ? ', capped at ' + s.cap : '') : 'Not scored: coverage ' + pct(s.coverage) + ' is under 60%';
     var g = sv('svg', { 'class': 'gauge', viewBox: '0 0 300 178', role: 'img', 'aria-label': label });
     BANDS.forEach(function (b, i) { g.appendChild(sv('path', { 'class': 'g-seg k' + (i + 1) + (scored && i === bi ? '' : ' dim'), d: arcPath(b[0], b[1], G.r, 0.7) })); });
@@ -395,12 +407,12 @@ const SCRIPT = String.raw`
       g.appendChild(sv('text', { 'class': 'g-tick', x: (v === 300 ? G.cx - G.r - 9 : v === 850 ? G.cx + G.r + 9 : p[0]).toFixed(1), y: (v === 300 || v === 850 ? G.cy + 16 : p[1] + 3).toFixed(1), 'text-anchor': anchor }, v));
     });
     if (s.cap) { var c0 = pt(s.cap, G.r - 13), c1 = pt(s.cap, G.r + 13); g.appendChild(sv('line', { 'class': 'g-cap', x1: c0[0].toFixed(1), y1: c0[1].toFixed(1), x2: c1[0].toFixed(1), y2: c1[1].toFixed(1) })); }
-    if (s.coverage > 0) {
-      if (scored && s.cap && s.uncapped > s.score) g.appendChild(pointer(s.uncapped, 'g-ghost'));
-      g.appendChild(pointer(shown, scored ? 'g-ptr' : 'g-ghost'));
+    if (scored) { // a run that is not scored shows its coverage, never a number or a pointer
+      if (s.cap && s.uncapped > s.score) g.appendChild(pointer(s.uncapped, 'g-ghost'));
+      g.appendChild(pointer(shown, 'g-ptr'));
     }
-    g.appendChild(sv('text', { 'class': 'g-num', x: G.cx, y: G.cy - 14, 'text-anchor': 'middle' }, scored ? s.score : '--'));
-    g.appendChild(sv('text', { 'class': 'g-band', x: G.cx, y: G.cy + 10, 'text-anchor': 'middle' }, scored ? s.band : 'Not scored'));
+    g.appendChild(sv('text', { 'class': 'g-num', x: G.cx, y: G.cy - 14, 'text-anchor': 'middle' }, scored ? s.score : pct(s.coverage)));
+    g.appendChild(sv('text', { 'class': 'g-band', x: G.cx, y: G.cy + 10, 'text-anchor': 'middle' }, scored ? s.band : 'coverage · not scored'));
     var box = $('gauge'); box.replaceChildren(); box.appendChild(g);
     var bl = $('bands'); bl.replaceChildren();
     BANDS.forEach(function (b, i) {
@@ -409,13 +421,22 @@ const SCRIPT = String.raw`
       if (scored && i === bi) li.setAttribute('aria-current', 'true');
       bl.appendChild(li);
     });
-    $('gaugenote').textContent = !scored ? 'The outline pointer shows where the checks that did run would put the score (' + s.uncapped + ').'
+    $('gaugenote').textContent = !scored ? 'Coverage is ' + Math.min(59, Math.floor(s.coverage * 100)) + '% of the runnable checks, by weight. A score needs 60%, so no number is shown.'
       : s.cap && s.uncapped > s.score ? 'Dashed mark: the cap at ' + s.cap + '. Outline pointer: the uncapped score, ' + s.uncapped + '.' : '';
     $('gaugenote').hidden = !$('gaugenote').textContent;
   }
 
   /* ---------- insights ---------- */
   function capFor(n) { return n >= 3 ? 579 : n >= 1 ? 669 : 850; }
+  // Severity-5 checks that were not tested cap the score too (at 669), whatever the reds do.
+  function untested(s) { return s.not_tested_cap_by || []; }
+  function capAfter(reds, unt) { return Math.min(capFor(reds), unt ? 669 : 850); }
+  function capWhy(s) {
+    var parts = [], u = untested(s).length;
+    if (s.capped_by.length) parts.push(plural(s.capped_by.length, 'severity-5 red check'));
+    if (u) parts.push(plural(u, 'severity-5 check') + ' not tested');
+    return parts.join(' and ');
+  }
   function losers(s) { return Object.keys(s.contributions).filter(function (id) { return s.contributions[id] < 0; }).sort(function (a, b) { return s.contributions[a] - s.contributions[b] || (a < b ? -1 : 1); }); }
   // What fixing one check would do to the score: its lost points come back and, if it is one of the severity-5 reds,
   // the cap may lift. An estimate (weights shift a little when a repeat red clears), so the page says "about".
@@ -423,7 +444,7 @@ const SCRIPT = String.raw`
     var s = data.score;
     return losers(s).map(function (id) {
       var back = -s.contributions[id], capIds = s.capped_by.filter(function (c) { return c !== id; });
-      var newCap = capFor(capIds.length), unc = Math.min(850, Math.round(s.uncapped + back)), after = Math.min(unc, newCap);
+      var newCap = capAfter(capIds.length, untested(s).length), unc = s.uncapped === null ? null : Math.min(850, Math.round(s.uncapped + back)), after = unc === null ? null : Math.min(unc, newCap);
       return { id: id, back: back, gain: s.score === null ? null : after - s.score, after: after, lifts: s.capped_by.indexOf(id) >= 0, newCap: newCap < 850 ? newCap : null };
     }).sort(function (a, b) { return ((b.gain || 0) - (a.gain || 0)) || ((b.lifts ? 1 : 0) - (a.lifts ? 1 : 0)) || (b.back - a.back); });
   }
@@ -444,15 +465,78 @@ const SCRIPT = String.raw`
     if (held || f.gain === null) add(big, el('small', null, 'uncapped'));
     add(hd, nm, big);
     add(body, hd, el('p', 'small', nextOf(c)));
-    var others = s.capped_by.length - 1, note;
-    if (f.gain === null) note = 'Counted on the uncapped score. The total is not shown until coverage reaches 60%.';
+    var others = s.capped_by.length - 1, unt = untested(s).length, note;
+    if (f.gain === null) note = 'These points come back on the next scored run. No total is shown until coverage reaches 60%.';
     else if (f.lifts && f.gain > 0) note = (f.newCap ? 'Also moves the cap up to ' + f.newCap : 'Also clears the last severity-5 red, so the cap is lifted') + '. Score after: about ' + f.after + '.';
+    else if (f.lifts && !others && unt) note = 'Clears the last severity-5 red. The total stays at ' + s.cap + ' until the ' + (unt === 1 ? 'severity-5 check that was not tested is' : unt + ' severity-5 checks that were not tested are') + ' run.';
     else if (f.lifts) note = 'Clears one of the ' + s.capped_by.length + ' severity-5 reds behind the cap. The total stays at ' + s.cap + ' until the other ' + (others === 1 ? 'one is' : others + ' are') + ' cleared too; then these points count.';
+    else if (held && unt) note = 'These points count as soon as the cap lifts. Until then the total stays at ' + s.cap + ', held by ' + capWhy(s) + '.';
     else if (held) note = 'These points count as soon as the cap lifts. Until the severity-5 red' + (s.capped_by.length === 1 ? ' is' : 's are') + ' cleared the total stays at ' + s.cap + '.';
     else note = 'Score after: about ' + f.after + '.';
     add(body, el('p', 'tiny muted', note));
     add(d, el('div', 'n', i + 1), body);
     return d;
+  }
+  function idList(data, ids, tail) {
+    var ul = el('ul', 'plain small');
+    ids.forEach(function (id) { var li = el('li'); add(li, el('span', 'code', id + ' ')); li.appendChild(document.createTextNode(title(data, id) + (tail ? tail(id) : ''))); ul.appendChild(li); });
+    return ul;
+  }
+  // Caps in plain words: what holds the score down, split into red severity-5 checks and ones that were not tested.
+  function renderCaps(data, cx) {
+    var s = data.score, unt = untested(s);
+    if (!s.cap) {
+      add(cx, add(el('div', 'callout ok'), el('p', 'small', 'No cap applies: no severity-5 check is red and none was left untested. A red one holds the score at 669 at most (three or more: 579); one that is not tested holds it at 669.')));
+      return;
+    }
+    var line = el('div', 'capline');
+    if (s.uncapped === null) add(line, el('span', 'big', s.cap), el('span', 'muted small', 'the cap that will apply once this run is scored'));
+    else if (s.uncapped > s.cap) add(line, el('span', 'was', s.uncapped), el('span', 'big', s.cap), el('span', 'muted small', 'capped: ' + (s.uncapped - s.cap) + ' points held back'));
+    else add(line, el('span', 'big', s.uncapped), el('span', 'muted small', 'a cap of ' + s.cap + ' applies but the score is already under it'));
+    add(cx, line);
+    if (s.capped_by.length) {
+      add(cx, el('p', 'small', 'A severity-5 check is one an auditor would report on its own. While ' + (s.capped_by.length === 1 ? 'one is' : s.capped_by.length + ' are') + ' red, the score cannot go above ' + capFor(s.capped_by.length) + ' (the top of ' + (s.capped_by.length >= 3 ? 'Poor' : 'Fair') + '), however good everything else is. One or two reds cap at 669; three or more cap at 579.'));
+      add(cx, el('p', 'small lab', 'Red severity-5 checks'), idList(data, s.capped_by));
+    }
+    if (unt.length) {
+      add(cx, el('p', 'small', 'A severity-5 check that did not run is not a pass. While ' + (unt.length === 1 ? 'one is' : unt.length + ' are') + ' not tested, the score cannot go above 669 (the top of Fair), even when every check that ran is green.'));
+      add(cx, el('p', 'small lab', 'Severity-5 checks not tested'), idList(data, unt));
+    }
+  }
+  function reasonText(data, n) { var r = data.snapshot.results[n.check], d = r && r.detail; return n.reason + (d && REASON[d] ? ': ' + REASON[d] : ''); }
+  // What was not tested: checks of this run with no result (and why), the people and payroll line, and the
+  // severity-5 checks no pack can run yet, which the score does not cover at all.
+  function renderNotTested(data) {
+    var s = data.score, box = $('nottested'), nt = s.not_tested || [], reach = s.catalogue_reach || {}, cant = reach.top_severity_not_runnable || [];
+    box.replaceChildren();
+    add(box, el('p', 'small lab', 'In this run'));
+    if (!nt.length) add(box, add(el('div', 'callout ok'), el('p', 'small', 'Every check a pack can run returned a result.')));
+    else {
+      var by = {};
+      nt.forEach(function (n) { by[n.check] = n; });
+      add(box, idList(data, nt.map(function (n) { return n.check; }), function (id) { return ' · severity ' + by[id].severity + ' · ' + reasonText(data, by[id]) + (by[id].caps ? ' · caps the score at 669' : ''); }));
+    }
+    if (s.not_run && s.not_run.line) add(box, el('p', 'small', s.not_run.line));
+    add(box, el('p', 'small lab', 'Critical checks we can\'t run yet'));
+    if (!cant.length) add(box, el('p', 'small muted', 'None: every severity-5 check in the catalogue can run.'));
+    else {
+      add(box, el('p', 'small', plural(cant.length, 'severity-5 check') + ' in the catalogue ' + (cant.length === 1 ? 'has' : 'have') + ' no automated test yet. The score does not cover ' + (cant.length === 1 ? 'it' : 'them') + ': do not read a good score as a pass on ' + (cant.length === 1 ? 'this' : 'these') + '.'));
+      add(box, idList(data, cant));
+    }
+  }
+  // Per framework: how many of the mapped checks were tested, passed, amber, failed and not tested.
+  function renderFrameworks(data) {
+    var box = $('frameworks'), rows = data.score.frameworks || []; box.replaceChildren();
+    if (!rows.length) { add(box, el('p', 'small muted', 'No check in this run is mapped to a framework.')); return; }
+    var tb = el('table'), th = el('thead'), hr = el('tr'), body = el('tbody');
+    ['Framework', 'Checks', 'Tested', 'Passed', 'Amber', 'Failed', 'Not tested'].forEach(function (h, i) { hr.appendChild(el('th', i ? 'num' : null, h)); });
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      add(tr, el('td', null, r.framework), el('td', 'num', r.checks), el('td', 'num', r.tested), el('td', 'num', r.passed), el('td', 'num', r.amber), el('td', 'num', r.failed), el('td', 'num', r.not_tested));
+      body.appendChild(tr);
+    });
+    add(th, hr); add(tb, th, body); add(box, add(el('div', 'tablewrap'), tb));
+    add(box, el('p', 'tiny muted', 'A check counts under every framework it gives evidence for. Counts cover the checks a pack can run, not the whole catalogue.'));
   }
   function renderInsights(data) {
     var s = data.score, snap = data.snapshot, lost = losers(s), total = lost.reduce(function (t, id) { return t - s.contributions[id]; }, 0);
@@ -461,7 +545,7 @@ const SCRIPT = String.raw`
     if (s.score === null) head = 'Not scored yet: only ' + pct(s.coverage) + ' of the runnable checks returned a result, and a score needs 60%.';
     else {
       head = s.band + ', ' + s.score + ' out of 850.';
-      if (s.cap && s.uncapped > s.score) head += ' Held at ' + s.cap + ' by ' + plural(s.capped_by.length, 'severity-5 red check') + '; without the cap it would be ' + s.uncapped + '.';
+      if (s.cap && s.uncapped > s.score) head += ' Held at ' + s.cap + ' by ' + capWhy(s) + '; without the cap it would be ' + s.uncapped + '.';
       if (lost.length) head += ' ' + plural(lost.length, 'check') + (lost.length === 1 ? ' loses ' : ' lose ') + pts(total) + ' points' + (lost.length === 1 ? '.' : ' between them.');
       else head += ' No scored check lost points.';
     }
@@ -476,23 +560,12 @@ const SCRIPT = String.raw`
     top3.forEach(function (f, i) { fb.appendChild(fixCard(data, f, i)); });
     if (top3.length > 1 && s.score !== null) {
       var left = s.capped_by.filter(function (c) { return !top3.some(function (f) { return f.id === c; }); });
-      var unc = Math.min(850, Math.round(s.uncapped + top3.reduce(function (t, f) { return t + f.back; }, 0))), after = Math.min(unc, capFor(left.length));
-      add(fb, el('p', 'small together', 'All ' + (top3.length === 3 ? 'three' : 'of these') + ' together: about ' + s.score + ' to ' + after + ' (' + BANDS[bandOf(after)][2] + ')' + (left.length ? ', still capped by ' + left.join(', ') + '.' : s.cap ? ', with the cap lifted.' : '.')));
+      var unc = Math.min(850, Math.round(s.uncapped + top3.reduce(function (t, f) { return t + f.back; }, 0))), untLeft = untested(s).length, after = Math.min(unc, capAfter(left.length, untLeft));
+      add(fb, el('p', 'small together', 'All ' + (top3.length === 3 ? 'three' : 'of these') + ' together: about ' + s.score + ' to ' + after + ' (' + BANDS[bandOf(after)][2] + ')' + (left.length ? ', still capped by ' + left.join(', ') + '.' : untLeft ? ', still capped until ' + plural(untLeft, 'severity-5 check') + (untLeft === 1 ? ' is' : ' are') + ' tested.' : s.cap ? ', with the cap lifted.' : '.')));
     }
 
     var cx = $('capx'); cx.replaceChildren();
-    if (s.cap) {
-      var line = el('div', 'capline');
-      if (s.uncapped > s.cap) add(line, el('span', 'was', s.uncapped), el('span', 'big', s.cap), el('span', 'muted small', 'capped: ' + (s.uncapped - s.cap) + ' points held back'));
-      else add(line, el('span', 'big', s.uncapped), el('span', 'muted small', 'a cap of ' + s.cap + ' applies but the score is already under it'));
-      add(cx, line);
-      add(cx, el('p', 'small', 'A severity-5 check is one an auditor would report on its own. While ' + (s.capped_by.length === 1 ? 'one is' : s.capped_by.length + ' are') + ' red, the score cannot go above ' + s.cap + ' (the top of ' + (s.cap === 669 ? 'Fair' : 'Poor') + '), however good everything else is. One or two reds cap at 669; three or more cap at 579.'));
-      var ul = el('ul', 'plain small');
-      s.capped_by.forEach(function (id) { var li = el('li'); add(li, el('span', 'code', id + ' ')); li.appendChild(document.createTextNode(title(data, id))); ul.appendChild(li); });
-      add(cx, el('p', 'small lab', 'Red severity-5 checks'), ul);
-    } else {
-      add(cx, add(el('div', 'callout ok'), el('p', 'small', 'No cap applies: no severity-5 check is red. If one turns red, the score is held at 669 at most; three or more hold it at 579.')));
-    }
+    renderCaps(data, cx);
 
     var cv = $('covx'); cv.replaceChildren();
     var m = el('div', 'meter'), fill = el('i', s.coverage < 0.6 ? 'low' : null), tick = el('u'), tl = el('span', null, 'needs 60%');
@@ -501,7 +574,7 @@ const SCRIPT = String.raw`
     add(m, fill, tick, tl); add(cv, m);
     var notRun = Object.keys(snap.results).filter(function (id) { var st = snap.results[id].status; return st === 'error' || st === 'skipped'; });
     add(cv, el('p', 'small', 'Coverage is ' + pct(s.coverage) + ': the share, by weight, of the runnable checks that gave a green, amber or red result. '
-      + (notRun.length ? plural(notRun.length, 'check') + ' did not return a result, so ' + (notRun.length === 1 ? 'it is' : 'they are') + ' left out of the score rather than counted against you.' : 'Every runnable check returned a result.')
+      + (notRun.length ? plural(notRun.length, 'check') + ' did not return a result, so ' + (notRun.length === 1 ? 'it is' : 'they are') + ' left out of the average rather than counted as red.' : 'Every runnable check returned a result.')
       + (s.score === null ? ' Under 60% the page shows no score, because too little was measured to trust one.' : '')));
     if (notRun.length) {
       var by = {}; notRun.forEach(function (id) { var r = snap.results[id], k = STATUS[r.status].label + (r.detail ? ': ' + (REASON[r.detail] || r.detail) : ''); (by[k] = by[k] || []).push(id); });
@@ -516,12 +589,13 @@ const SCRIPT = String.raw`
   function renderFacts(data) {
     var s = data.score, snap = data.snapshot, f = $('facts'); f.replaceChildren();
     kv(f, 'Coverage', pct(s.coverage));
-    kv(f, 'Uncapped score', s.uncapped);
-    kv(f, 'Cap', s.cap ? s.cap + ' (' + s.capped_by.join(', ') + ')' : 'none');
+    kv(f, 'Uncapped score', s.uncapped === null ? 'not scored' : s.uncapped);
+    kv(f, 'Cap', s.cap ? s.cap + ' (' + s.capped_by.map(function (id) { return id + ' red'; }).concat(untested(s).map(function (id) { return id + ' not tested'; })).join(', ') + ')' : 'none');
     if (s.catalogue_reach) kv(f, 'Catalogue checks runnable', s.catalogue_reach.runnable + ' of ' + s.catalogue_reach.total);
     kv(f, 'Extracted', when(snap.extracted_at));
     kv(f, 'Packs', (snap.packs || []).map(function (p) { return p.title; }).join(', ') || 'none');
     kv(f, 'Scoring version', s.scoring_version + ' / catalogue ' + (snap.catalogue_version || '?'));
+    $('disclaimer').textContent = s.disclaimer || 'This score is a diagnostic of the checks that ran. It is not an audit opinion.';
   }
 
   /* ---------- pillars ---------- */
@@ -547,7 +621,7 @@ const SCRIPT = String.raw`
       var v = s.pillars[k], card = el('div', 'card pillar'), n = counts(data, function (id) { return chk(data, id).pillar === k; });
       add(card, el('div', 'eyebrow', PILLAR[k].label + ' · ' + PILLAR[k].weight + '% of the score'));
       var bi = v.score === null ? -1 : bandOf(v.score);
-      add(card, el('div', 'num', v.score === null ? '--' : v.score), el('div', 'small', v.score === null ? (v.checks ? 'Not scored: no check returned a result' : 'No runnable checks yet') : BANDS[bi][2]));
+      add(card, el('div', 'num', v.score === null ? '--' : v.score), el('div', 'small', v.score === null ? (!v.checks ? 'No runnable checks yet' : v.scored ? 'Not scored: coverage of the run is under 60%' : 'Not scored: no check returned a result') : BANDS[bi][2]));
       var sc = el('div', 'scale');
       BANDS.forEach(function (b, i) { var seg = el('i', 'bg' + (i + 1)); seg.style.width = ((b[1] - b[0]) / 550 * 100) + '%'; if (i === bi) seg.style.opacity = '1'; sc.appendChild(seg); });
       if (v.score !== null) { var mk = el('u'); mk.style.left = ((v.score - 300) / 550 * 100) + '%'; sc.appendChild(mk); }
@@ -562,7 +636,7 @@ const SCRIPT = String.raw`
   /* ---------- trend ---------- */
   function renderTrend(data) {
     var box = $('trend'), key = $('trendkey'), tt = $('trendtable'); box.replaceChildren(); key.replaceChildren(); tt.replaceChildren();
-    var pts_ = (data.trend || []).filter(function (p) { return p && typeof p.uncapped === 'number'; }), n = pts_.length;
+    var pts_ = (data.trend || []).filter(function (p) { return p && typeof p.coverage === 'number'; }), n = pts_.length;
     if (!n) { add(box, el('p', 'muted small', 'No snapshots yet.')); return; }
     var W = Math.max(280, Math.min(900, box.clientWidth || 520)), H = 230, wide = W >= 430, m = { l: 34, r: wide ? 78 : 14, t: 16, b: 28 };
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -583,7 +657,7 @@ const SCRIPT = String.raw`
     var cross = sv('line', { 'class': 't-cross', y1: m.t, y2: m.t + ph, x1: 0, x2: 0, visibility: 'hidden' }); g.appendChild(cross);
     var every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(pw / 58))));
     pts_.forEach(function (p, i) {
-      var x = X(i), y = Y(p.score === null ? p.uncapped : p.score), mark;
+      var x = X(i), y = Y(p.score === null ? 300 : p.score), mark;
       if (p.score === null) mark = sv('circle', { 'class': 't-null', cx: x.toFixed(1), cy: y.toFixed(1), r: 4.5 });
       else if (p.restated) mark = sv('rect', { 'class': 't-rest', x: (x - 4.5).toFixed(1), y: (y - 4.5).toFixed(1), width: 9, height: 9, transform: 'rotate(45 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' });
       else mark = sv('circle', { 'class': 't-dot', cx: x.toFixed(1), cy: y.toFixed(1), r: 4.5 });
@@ -597,8 +671,8 @@ const SCRIPT = String.raw`
       var p = pts_[i]; cross.setAttribute('x1', X(i).toFixed(1)); cross.setAttribute('x2', X(i).toFixed(1)); cross.setAttribute('visibility', 'visible');
       tip.replaceChildren();
       add(tip, el('b', null, p.score === null ? 'Not scored' : p.score + ' · ' + p.band), el('div', null, when(p.extracted_at)),
-        el('div', null, 'Uncapped ' + p.uncapped + (p.cap ? ', cap ' + p.cap : '') + ' · coverage ' + pct(p.coverage)),
-        p.restated ? el('div', null, 'Restated: taken under an earlier catalogue or scoring version.') : null);
+        el('div', null, p.score === null ? 'Coverage ' + pct(p.coverage) + ', under the 60% a score needs' : 'Uncapped ' + p.uncapped + (p.cap ? ', cap ' + p.cap : '') + ' · coverage ' + pct(p.coverage)),
+        p.restated ? el('div', null, 'Restated: taken under an earlier catalogue, scoring version or parameter set.') : null);
       tip.hidden = false;
       var left = X(i) + 12; if (left > W - 240) left = Math.max(0, X(i) - 12 - 240);
       tip.style.left = left + 'px'; tip.style.top = (H - 4) + 'px'; // under the plot, so it never hides a point
@@ -615,7 +689,7 @@ const SCRIPT = String.raw`
 
     var k1 = el('span'); add(k1, el('i', 'key')); k1.appendChild(document.createTextNode('Scored run')); key.appendChild(k1);
     if (pts_.some(function (p) { return p.restated; })) { var k2 = el('span'); add(k2, el('i', 'key rest')); k2.appendChild(document.createTextNode('Restated under today\'s catalogue')); key.appendChild(k2); }
-    if (pts_.some(function (p) { return p.score === null; })) { var k3 = el('span'); add(k3, el('i', 'key null')); k3.appendChild(document.createTextNode('Not scored (coverage under 60%), shown at the uncapped score')); key.appendChild(k3); }
+    if (pts_.some(function (p) { return p.score === null; })) { var k3 = el('span'); add(k3, el('i', 'key null')); k3.appendChild(document.createTextNode('Not scored (coverage under 60%), marked on the baseline')); key.appendChild(k3); }
     if (n === 1) add(key, el('span', null, 'One snapshot so far. Run again later to see the line.'));
 
     var det = el('details'), tb = el('table'), th = el('thead'), hr = el('tr'), body = el('tbody');
@@ -623,7 +697,7 @@ const SCRIPT = String.raw`
     ['Extracted', 'Score', 'Band', 'Uncapped', 'Cap', 'Coverage', 'Note'].forEach(function (h, i) { hr.appendChild(el('th', i > 0 && i !== 2 && i !== 6 ? 'num' : null, h)); });
     pts_.forEach(function (p) {
       var tr = el('tr');
-      add(tr, el('td', null, when(p.extracted_at)), el('td', 'num', p.score === null ? '--' : p.score), el('td', null, p.band), el('td', 'num', p.uncapped), el('td', 'num', p.cap || 'none'), el('td', 'num', pct(p.coverage)), el('td', null, p.restated ? 'Restated' : ''));
+      add(tr, el('td', null, when(p.extracted_at)), el('td', 'num', p.score === null ? '--' : p.score), el('td', null, p.band), el('td', 'num', p.uncapped === null ? '--' : p.uncapped), el('td', 'num', p.cap || 'none'), el('td', 'num', pct(p.coverage)), el('td', null, p.restated ? 'Restated' : ''));
       body.appendChild(tr);
     });
     add(th, hr); add(tb, th, body); add(det, add(el('div', 'tablewrap'), tb)); tt.appendChild(det);
@@ -634,6 +708,11 @@ const SCRIPT = String.raw`
     var m = $('moved'), lede = $('movedlede'); m.replaceChildren();
     if (!data.moved) { lede.textContent = 'Nothing to compare yet.'; add(m, add(el('div', 'callout info'), el('p', 'small', 'This is the first snapshot in this browser. Run again later (the history stays here) to see which checks moved the score, and by how many points.'))); return; }
     var mv = data.moved;
+    if (mv.refused) {
+      lede.textContent = 'Not compared with the last run.';
+      add(m, add(el('div', 'callout'), el('p', 'small', mv.notes[0] || 'The previous run used a different parameter set.')));
+      return;
+    }
     lede.textContent = mv.delta === null ? 'Score change not available: one of the two runs was not scored.'
       : 'Score ' + mv.from + ' to ' + mv.to + ' (' + signed(mv.delta) + '; uncapped ' + signed(mv.uncapped_delta) + '). Bars show the points each check added or took away.';
     mv.notes.forEach(function (t) { add(m, add(el('div', 'callout'), el('p', 'small', t.charAt(0).toUpperCase() + t.slice(1) + '.'))); });
@@ -684,6 +763,7 @@ const SCRIPT = String.raw`
     if (cts !== undefined) facts.push(cts < 0 ? 'Costs ' + pts(cts) + ' points on the uncapped score' : 'Loses no points');
     else facts.push('Not scored in this run');
     if (s.capped_by.indexOf(id) >= 0) facts.push('one of the severity-5 reds behind the cap');
+    if (untested(s).indexOf(id) >= 0) facts.push('a severity-5 check that was not tested, so it caps the score at 669');
     if (r.evidence && r.evidence.length) facts.push(plural(r.evidence.length, 'evidence id') + ' kept, hashed');
     add(d, el('p', 'small muted', facts.join(' · ') + '.'));
     return d;
@@ -782,7 +862,7 @@ const SCRIPT = String.raw`
     // open the checks that lose points by default the first time, so the "why" is one glance away
     view.open = {}; view.all = false; $('expand').textContent = 'Expand all';
     if (data.score.reason_codes.length) view.open[data.score.reason_codes[0]] = true;
-    renderGauge(data.score); renderFacts(data); renderInsights(data); renderPillars(data); renderTrend(data); renderMoved(data); renderChecks(data);
+    renderGauge(data.score); renderFacts(data); renderInsights(data); renderPillars(data); renderNotTested(data); renderFrameworks(data); renderTrend(data); renderMoved(data); renderChecks(data);
   }
 
   /* ---------- run (chunked: plan, batches until none remain, then a light scoring call; health/server.mjs) ---------- */
@@ -847,7 +927,7 @@ const SCRIPT = String.raw`
         setStatus('Scoring ' + Object.keys(results).length + ' checks.');
         var ordered = {};
         plan.checks.forEach(function (id) { if (results[id]) ordered[id] = results[id]; });
-        return post('/health/score', { run: plan.run, results: statusOnly({ results: ordered }).results, history: hist.map(statusOnly) })
+        return post('/health/score', { run: plan.run, results: statusOnly({ results: ordered }, true).results, history: hist.map(function (h) { return statusOnly(h); }) })
           .then(function (sc) {
             var snap = {};
             Object.keys(sc.meta).forEach(function (k) { snap[k] = sc.meta[k]; });
