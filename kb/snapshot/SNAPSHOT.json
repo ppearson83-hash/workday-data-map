@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "9c9090baa876fc5cd3e187145c3180ed85d07c0e4561b8fe9d1b57e25187a3e8",
-  "manifest_sha256": "726a1413c7cb6a7ecb3c66a1f5e90357887a12924ab532ba0547cfa67291e63e",
+  "snapshot_sha256": "f174229db4577b183206c24437b8c6f1b416ac5632ab8ba052ad927e0f0c18d7",
+  "manifest_sha256": "74a105c8cbc750987a37738d30e7e48d03b8029acc1575d6906f308d2da6a55a",
   "excluded_from_master": [
    "README.md",
    "scripts/apply.py",
@@ -136,16 +136,16 @@
     "sha256": "5313053d9f8b2493a3a27ee8f7afff7e8aeb7e8d95581844e5fddcfb785341d1"
    },
    "quality/finance_question_scores.csv": {
-    "master_sha256": "413ff947ceed1f520035622c47d0d6f46074138e0adde34db4bb8fc5ef5d902b",
-    "sha256": "413ff947ceed1f520035622c47d0d6f46074138e0adde34db4bb8fc5ef5d902b"
+    "master_sha256": "5f4573186380dc3a6a0efdf4bf5d8dd439f67792a33575e112b64cced907d286",
+    "sha256": "5f4573186380dc3a6a0efdf4bf5d8dd439f67792a33575e112b64cced907d286"
    },
    "quality/finance_questions.csv": {
-    "master_sha256": "dea7f26969f10afe42cd3768032bcfd05e97eaf5f6552861d9cb6cd8b2f482fc",
-    "sha256": "dea7f26969f10afe42cd3768032bcfd05e97eaf5f6552861d9cb6cd8b2f482fc"
+    "master_sha256": "26ba327bf20c584a3dee9581e707a8aef1a164b8aa33bfdbf4aa71a80a126d55",
+    "sha256": "26ba327bf20c584a3dee9581e707a8aef1a164b8aa33bfdbf4aa71a80a126d55"
    },
    "quality/known_gaps.csv": {
-    "master_sha256": "1ec180bd0dcf61b060314e163363e0be931ecebb6ceffcba11ef67e1db819f41",
-    "sha256": "1ec180bd0dcf61b060314e163363e0be931ecebb6ceffcba11ef67e1db819f41"
+    "master_sha256": "b521968755a96974cf9789b1be519c709a1608c06f17b0413e6e9a9b18fa76fb",
+    "sha256": "b521968755a96974cf9789b1be519c709a1608c06f17b0413e6e9a9b18fa76fb"
    },
    "security/bp_security.csv": {
     "master_sha256": "af9c07a1518d68839ad7bf76112d4faa5c17b30691e6074b5e0bad8d72a37a08",
