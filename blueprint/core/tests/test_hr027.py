@@ -56,14 +56,9 @@ def test_home_address_check_works_with_an_empty_search_path(db):
     full['country'] = 'GB'
     db.sql(f"update person_contact set home_address = '{json.dumps(full)}' where person_id = '{P}'")
 
-def compensation_ddl():
-    txt = open(os.path.join(ROOT, 'blueprint', 'hr', 'schema.sql')).read()
-    return re.search(r'create table compensation \(.*?\);', txt, re.S).group(0)
-
-
 def test_pay_frequency_is_a_fixed_code_list(db):
-    # Load only the compensation table from the HR schema (the rest needs pgvector), on top of the core it references.
-    db.sql(compensation_ddl())
+    # compensation is a core table since HR-002 (migration 0026); blueprint/hr/schema.sql no longer defines it.
+    assert 'create table compensation' not in open(os.path.join(ROOT, 'blueprint', 'hr', 'schema.sql')).read()
     db.sql("insert into event_log (id, event_type, subject_type, actor_service) overriding system value "
            "values (27, 'test', 'employment', 'hr027-test')")
     db.sql(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
