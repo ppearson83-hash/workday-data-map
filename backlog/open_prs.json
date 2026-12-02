@@ -70,5 +70,11 @@
   "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
+ },
+ {
+  "number": 231,
+  "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
  }
 ]
