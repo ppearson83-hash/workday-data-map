@@ -1,11 +1,5 @@
 [
  {
-  "number": 213,
-  "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
- },
- {
   "number": 220,
   "title": "PSA-004: approve time by rule, route exceptions with the reason",
   "state": "Draft",
@@ -74,25 +68,19 @@
  {
   "number": 293,
   "title": "Operating model overlay: teams from a customer pull, no role names written (OPM-004)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/293"
- },
- {
-  "number": 295,
-  "title": "Map: underground of APIs, connectors and implementation services by access level",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/295"
  },
  {
   "number": 296,
   "title": "Tenant Atlas connector: map first, stored history, provenance (AI-040)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/296"
  },
  {
   "number": 297,
   "title": "HR-005: time off on a ledger with projection, team overlap and cancel (core 0030)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/297"
  },
  {
