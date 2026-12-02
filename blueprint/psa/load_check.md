@@ -70,7 +70,7 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
-time_rule 6
+time_rule 7
 time_period 0
 time_approval_policy 1
 time_approval 270
@@ -107,7 +107,7 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
-time_rule 6
+time_rule 7
 time_period 0
 time_approval_policy 1
 time_approval 270
@@ -117,7 +117,7 @@ worker_number | preferred_name | project | role | bill_rate | cost_rate | margin
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-29 passed
+31 passed
 ```
 
 ```

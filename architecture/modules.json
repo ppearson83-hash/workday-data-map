@@ -148,7 +148,7 @@
     {
       "id": "blueprints", "layer": "foundation", "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval"],
+      "does": ["Core migrations, seed data and an access leak suite", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval", "PSA time approval by rule: one inbox task per project, rules as data, rule-completed evidence (PSA-004)"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],

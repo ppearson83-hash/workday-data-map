@@ -1417,7 +1417,8 @@ DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The rules, as data. The check for each rule_key is in time_entry_checks(); its name, wording, version, parameters
--- and whether it runs are here, so a change of wording or limit is an update, not a deployment.
+-- and whether it runs are here, so a change of wording or limit is an update, not a deployment. While any rule is
+-- switched off, nothing completes by rule (a person approves), and the amount limit is enforced whatever its row says.
 CREATE TABLE time_rule (
   rule_key         text PRIMARY KEY CHECK (rule_key ~ '^TIME-[A-Z-]+$'),
   version          integer NOT NULL DEFAULT 1 CHECK (version > 0),
@@ -1447,6 +1448,9 @@ INSERT INTO time_rule (rule_key, name, reason_template, advice_template, params)
   ('TIME-CLOSED-PERIOD', 'Closed period',
    '{date} is in a closed period ({period}), so the time cannot be approved there.',
    'Resubmit it on {next_open}, the first open day, as a late entry.', '{}'),
+  ('TIME-NO-RATE', 'No bill rate',
+   'There is no bill rate for this billable time on {project}, so its value cannot be checked against the limit.',
+   'Ask {approver} to check your role and the rate card for {project}.', '{}'),
   ('TIME-AMOUNT-LIMIT', 'Over the amount limit',
    'The billable value {value} is over the {amount_limit} a rule may approve, so a person decides.',
    'Nothing to correct: {approver} decides.', '{}');
@@ -1502,7 +1506,7 @@ CREATE TABLE time_approval (
   checks               jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(checks) = 'array'),   -- rules that fired
   corrected            jsonb,                                -- a corrected draft the worker can resubmit
   advice               text,
-  billable_value       numeric(18,2) NOT NULL DEFAULT 0,
+  billable_value       numeric(18,2),                        -- null: billable with no bill rate (TIME-NO-RATE)
   rule_id              text,
   rule_version         integer,
   rule_reason          text,
@@ -1617,12 +1621,20 @@ BEGIN
      AND x.id <= e.id;
   SELECT coalesce(wp.weekly_capacity_hours / 5, (SELECT (params->>'default_hours_per_day')::numeric FROM time_rule
                                                  WHERE rule_key = 'TIME-DAILY-LIMIT'), 7.5),
-         coalesce((wp.attributes->>'bill_rate')::numeric, 0)
+         (wp.attributes->>'bill_rate')::numeric
     INTO day_limit, rate
     FROM (SELECT 1) one LEFT JOIN worker_profile wp ON wp.employment_id = e.employment_id;
   day_limit := coalesce(day_limit, 7.5);
-  rate := coalesce(rate, 0);
-  billable_value := CASE WHEN e.is_billable THEN round(e.hours * rate, 2) ELSE 0 END;
+  -- The bill rate is the contract's: the rate card line for the entry's role (else the assignment's role) on the
+  -- project's contract lines, the highest when there are several; the worker's own bill_rate only when there is none.
+  -- No rate on billable time is an exception (TIME-NO-RATE), never a value of 0.
+  rate := coalesce((SELECT max(rl.rate) FROM contract_line cl JOIN rate_card_line rl ON rl.rate_card_id = cl.rate_card_id
+                     WHERE cl.project_id = e.project_id
+                       AND rl.project_role_id = coalesce(e.project_role_id,
+                             (SELECT ra.project_role_id FROM resource_assignment ra
+                               WHERE ra.project_id = e.project_id AND ra.employment_id = e.employment_id
+                               ORDER BY ra.created_at LIMIT 1))), rate);
+  billable_value := CASE WHEN NOT e.is_billable THEN 0 WHEN rate IS NOT NULL THEN round(e.hours * rate, 2) END;
   SELECT * INTO closed FROM time_period p WHERE p.status = 'closed' AND e.work_date BETWEEN p.period_start AND p.period_end;
   IF closed.id IS NOT NULL THEN
     SELECT min(d)::date INTO next_open FROM generate_series(e.work_date, e.work_date + 400, interval '1 day') d
@@ -1649,6 +1661,7 @@ BEGIN
     fired := array_append(fired, 'TIME-CLOSED-PERIOD');
     new_date := next_open;
   END IF;
+  IF billable_value IS NULL THEN fired := array_append(fired, 'TIME-NO-RATE'); END IF;
   IF billable_value > pol.amount_limit THEN fired := array_append(fired, 'TIME-AMOUNT-LIMIT'); END IF;
 
   facts := jsonb_build_object(
@@ -1657,7 +1670,7 @@ BEGIN
     'planned', planned, 'hours_day', coalesce(cum_day, e.hours), 'limit', round(day_limit, 2),
     'period', CASE WHEN closed.id IS NOT NULL THEN closed.period_start || ' to ' || closed.period_end END,
     'next_open', next_open, 'friday', e.work_date - (extract(isodow FROM e.work_date)::int - 5),
-    'value', billable_value, 'amount_limit', pol.amount_limit, 'corrected_hours', new_hours,
+    'value', coalesce(billable_value::text, 'unknown'), 'amount_limit', pol.amount_limit, 'corrected_hours', new_hours,
     'approver', (SELECT preferred_name FROM person WHERE id = approver));
 
   checks := '[]';
@@ -1667,6 +1680,11 @@ BEGIN
     advices := array_append(advices, time_rule_text(r.advice_template, facts));
   END LOOP;
   advice := nullif(array_to_string(advices, ' '), '');
+  -- A rule that fired but is switched off is still on record, so the entry never counts as passing.
+  IF EXISTS (SELECT 1 FROM unnest(fired) f WHERE NOT EXISTS (SELECT 1 FROM time_rule tr WHERE tr.rule_key = f AND tr.active)) THEN
+    checks := checks || jsonb_build_object('rule_key', 'TIME-RULE-OFF', 'version', 1, 'name', 'Rule switched off',
+                                           'reason', 'A time rule that applies to this entry is switched off, so a person decides.');
+  END IF;
   -- A corrected draft when the rules that fired can be fixed by the worker; none when the project itself is wrong.
   IF jsonb_array_length(checks) > 0 AND NOT checks @> '[{"rule_key": "TIME-NOT-ASSIGNED"}]'
      AND (new_hours <> e.hours OR new_date <> e.work_date) AND new_hours > 0 THEN
@@ -1693,9 +1711,13 @@ BEGIN
    WHERE id = p_timesheet AND status IS DISTINCT FROM s;
 END $$;
 
+-- The routing work set, held in a local array (never a session temp table, which a caller could create first).
+CREATE TYPE time_route_row AS (entry_id uuid, project_id uuid, week date, approver uuid, worker_name text, work_date date,
+                               hours numeric, checks jsonb, corrected jsonb, advice text, value numeric, rule_ok boolean);
+
 -- Route submitted entries: per project and approver, one process with one approval task for what a person decides,
 -- and a system step for what rule R-TIME-001 completes (only when the policy says rule_completed).
--- p_person_only: resubmitted entries always go to a person.
+-- p_person_only, or an entry that resubmits a returned one: always a person.
 CREATE FUNCTION time_route_entries(p_entries uuid[], p_person_only boolean DEFAULT false)
   RETURNS TABLE (bp_instance_id uuid, project_code text, approver_person_id uuid, rule_approved integer,
                  waiting integer, exceptions integer, task_id uuid)
@@ -1704,14 +1726,16 @@ DECLARE
   pol time_approval_policy := time_policy_in_force();
   by_rule boolean := pol.tier = 'rule_completed' AND NOT pol.switched_off AND NOT p_person_only;
   g record; c record; inst uuid; rule_task uuid; appr_task uuid; n_rule int; n_wait int; n_exc int; ev bigint;
-  diff jsonb; ctx_lines text[]; sample boolean; sample_inst uuid; sample_task uuid; reason text;
+  diff jsonb; ctx_lines text[]; sample boolean; sample_inst uuid; sample_task uuid; reason text; work time_route_row[];
 BEGIN
-  CREATE TEMP TABLE IF NOT EXISTS pg_temp.time_route_work (entry_id uuid, project_id uuid, week date, approver uuid,
-    worker_name text, work_date date, hours numeric, checks jsonb, corrected jsonb, advice text, value numeric) ON COMMIT DROP;
-  DELETE FROM pg_temp.time_route_work;
-  INSERT INTO pg_temp.time_route_work
-  SELECT e.id, e.project_id, date_trunc('week', e.work_date)::date, time_approver(e.id), p.preferred_name, e.work_date,
-         e.hours, k.checks, k.corrected, k.advice, k.billable_value
+  -- Rule completion also needs every rule switched on.
+  by_rule := by_rule AND NOT EXISTS (SELECT 1 FROM time_rule WHERE NOT active);
+  SELECT coalesce(array_agg(ROW(e.id, e.project_id, date_trunc('week', e.work_date)::date, time_approver(e.id),
+                                p.preferred_name, e.work_date, e.hours, k.checks, k.corrected, k.advice, k.billable_value,
+                                by_rule AND jsonb_array_length(k.checks) = 0 AND e.resubmits_time_entry_id IS NULL
+                                  AND k.billable_value IS NOT NULL AND k.billable_value <= pol.amount_limit)::time_route_row),
+                  '{}')
+    INTO work
   FROM time_entry e
   JOIN employment em ON em.id = e.employment_id JOIN person p ON p.id = em.person_id
   CROSS JOIN LATERAL time_entry_checks(e.id) k
@@ -1719,12 +1743,12 @@ BEGIN
     AND NOT EXISTS (SELECT 1 FROM time_approval a WHERE a.time_entry_id = e.id);
   -- Nobody but the worker could approve these (no manager above them and no HR owner set): they wait, unrouted, and
   -- the run says so.
-  FOR c IN SELECT w.entry_id FROM pg_temp.time_route_work w WHERE w.approver IS NULL LOOP
+  FOR c IN SELECT w.entry_id FROM unnest(work) w WHERE w.approver IS NULL LOOP
     RAISE NOTICE 'time_route: entry % has no approver other than the worker; set approval_setting hr_owner_public_id', c.entry_id;
   END LOOP;
-  DELETE FROM pg_temp.time_route_work w WHERE w.approver IS NULL;
+  work := ARRAY(SELECT w FROM unnest(work) w WHERE w.approver IS NOT NULL);
 
-  FOR g IN SELECT w.project_id, w.week, w.approver, pr.code, pr.name FROM pg_temp.time_route_work w
+  FOR g IN SELECT w.project_id, w.week, w.approver, pr.code, pr.name FROM unnest(work) w
            LEFT JOIN project pr ON pr.id = w.project_id
            GROUP BY w.project_id, w.week, w.approver, pr.code, pr.name ORDER BY pr.code, w.week LOOP
     INSERT INTO bp_instance (bp_type, bp_version, subject_type, subject_id, input, status, effective_date)
@@ -1733,11 +1757,11 @@ BEGIN
             'in_progress', g.week)
     RETURNING id INTO inst;
     rule_task := NULL; appr_task := NULL;
-    SELECT count(*) FILTER (WHERE by_rule AND jsonb_array_length(w.checks) = 0),
-           count(*) FILTER (WHERE NOT (by_rule AND jsonb_array_length(w.checks) = 0)),
+    SELECT count(*) FILTER (WHERE w.rule_ok),
+           count(*) FILTER (WHERE NOT w.rule_ok),
            count(*) FILTER (WHERE jsonb_array_length(w.checks) > 0)
       INTO n_rule, n_wait, n_exc
-      FROM pg_temp.time_route_work w
+      FROM unnest(work) w
      WHERE w.project_id IS NOT DISTINCT FROM g.project_id AND w.week = g.week AND w.approver = g.approver;
 
     IF n_rule > 0 THEN
@@ -1770,9 +1794,9 @@ BEGIN
                                  rule_version, rule_reason, amount_limit, exception_person_id, decided_at, sampled, sample_task_id)
       SELECT w.entry_id, inst, rule_task, 'rule_approved', w.checks, w.value, pol.rule_id, pol.rule_version, reason,
              pol.amount_limit, g.approver, now(), sample, sample_task
-        FROM pg_temp.time_route_work w
+        FROM unnest(work) w
        WHERE w.project_id IS NOT DISTINCT FROM g.project_id AND w.week = g.week AND w.approver = g.approver
-         AND jsonb_array_length(w.checks) = 0 AND by_rule;
+         AND w.rule_ok;
       UPDATE time_entry SET status = 'approved', updated_at = now()
        WHERE id IN (SELECT a.time_entry_id FROM time_approval a WHERE a.bp_task_id = rule_task);
       -- The system's event: no person acted, the rule did (named in the payload).
@@ -1795,9 +1819,9 @@ BEGIN
                               (SELECT string_agg(x->>'name' || ': ' || (x->>'reason'), ' ') FROM jsonb_array_elements(w.checks) x))
                        ORDER BY w.worker_name, w.work_date) FILTER (WHERE jsonb_array_length(w.checks) > 0)
         INTO diff, ctx_lines
-        FROM pg_temp.time_route_work w
+        FROM unnest(work) w
        WHERE w.project_id IS NOT DISTINCT FROM g.project_id AND w.week = g.week AND w.approver = g.approver
-         AND NOT (by_rule AND jsonb_array_length(w.checks) = 0);
+         AND NOT w.rule_ok;
       INSERT INTO bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, diff, context,
                            owning_role, waiting_on, due_at)
       VALUES (inst, 'approve', 'approval', g.approver, 'open',
@@ -1816,9 +1840,9 @@ BEGIN
       INSERT INTO time_approval (time_entry_id, bp_instance_id, bp_task_id, outcome, checks, corrected, advice,
                                  billable_value, exception_person_id)
       SELECT w.entry_id, inst, appr_task, 'waiting', w.checks, w.corrected, w.advice, w.value, g.approver
-        FROM pg_temp.time_route_work w
+        FROM unnest(work) w
        WHERE w.project_id IS NOT DISTINCT FROM g.project_id AND w.week = g.week AND w.approver = g.approver
-         AND NOT (by_rule AND jsonb_array_length(w.checks) = 0);
+         AND NOT w.rule_ok;
     ELSE
       UPDATE bp_instance SET status = 'completed' WHERE id = inst;
     END IF;
@@ -1896,24 +1920,66 @@ CREATE TRIGGER bp_task_time_decision AFTER UPDATE OF status ON bp_task
   FOR EACH ROW WHEN (OLD.status = 'open' AND NEW.status IN ('approved', 'denied', 'sent_back'))
   EXECUTE FUNCTION time_apply_decision();
 
--- An entry reaches approved only with a decision on record: a named person, or the rule while the policy allows it.
+-- An entry reaches approved only with a decision on record: a named person other than the worker, or the rule while the
+-- policy allows it and within the amount limit. It is written as draft or submitted (history loaded by the owner as
+-- source 'import' is the one exception), and once approved its hours, date, project and billable flag are fixed.
 CREATE FUNCTION time_entry_approval_guard() RETURNS trigger
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE a time_approval; pol time_approval_policy := time_policy_in_force();
+DECLARE a time_approval; pol time_approval_policy := time_policy_in_force(); worker uuid;
 BEGIN
-  IF NEW.status = 'approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
-    SELECT * INTO a FROM time_approval WHERE time_entry_id = NEW.id;
-    IF NOT FOUND OR NOT ((a.outcome = 'person_approved' AND a.decided_by IS NOT NULL)
-                         OR (a.outcome = 'rule_approved' AND pol.tier = 'rule_completed' AND NOT pol.switched_off
-                             AND a.rule_id = pol.rule_id AND a.rule_version = pol.rule_version)) THEN
-      RAISE EXCEPTION 'time entry %: approved only by a named person, or by rule % while the policy allows it', NEW.id, pol.rule_id
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.status NOT IN ('draft', 'submitted') AND NOT (inbox_owner_session() AND NEW.source = 'import') THEN
+      RAISE EXCEPTION 'time entry: new time is draft or submitted, not % (it is approved through time_route)', NEW.status
         USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF OLD.status IN ('approved', 'billed')
+     AND (NEW.hours, NEW.work_date, NEW.project_id, NEW.is_billable, NEW.employment_id, NEW.task_id, NEW.time_type)
+         IS DISTINCT FROM (OLD.hours, OLD.work_date, OLD.project_id, OLD.is_billable, OLD.employment_id, OLD.task_id, OLD.time_type) THEN
+    RAISE EXCEPTION 'time entry %: approved time cannot be changed; return it and resubmit a corrected entry', NEW.id
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF NEW.status = 'approved' AND OLD.status IS DISTINCT FROM 'approved' THEN
+    SELECT person_id INTO worker FROM employment WHERE id = NEW.employment_id;
+    SELECT * INTO a FROM time_approval WHERE time_entry_id = NEW.id;
+    IF NOT FOUND OR NOT ((a.outcome = 'person_approved' AND a.decided_by IS NOT NULL AND a.decided_by <> worker
+                          AND a.on_behalf_of_person_id IS DISTINCT FROM worker)
+                         OR (a.outcome = 'rule_approved' AND pol.tier = 'rule_completed' AND NOT pol.switched_off
+                             AND a.rule_id = pol.rule_id AND a.rule_version = pol.rule_version
+                             AND a.billable_value <= pol.amount_limit AND NEW.resubmits_time_entry_id IS NULL)) THEN
+      RAISE EXCEPTION 'time entry %: approved only by a named person other than the worker, or by rule % while the policy allows it',
+        NEW.id, pol.rule_id USING ERRCODE = 'insufficient_privilege';
     END IF;
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER trg_time_entry_approval_guard BEFORE UPDATE OF status ON time_entry
+CREATE TRIGGER trg_time_entry_approval_guard BEFORE INSERT OR UPDATE ON time_entry
   FOR EACH ROW EXECUTE FUNCTION time_entry_approval_guard();
+
+-- Every change to the approval policy or the rules is an event: who (or which owner session) changed what.
+CREATE FUNCTION time_policy_audit() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  INSERT INTO event_log (event_type, subject_type, effective_date, payload, previous, recorded_at, actor_person_id,
+                         actor_service)
+  VALUES (TG_TABLE_NAME || '.' || lower(TG_OP), TG_TABLE_NAME, current_date,
+          CASE WHEN TG_OP = 'DELETE' THEN '{}'::jsonb ELSE to_jsonb(NEW) END,
+          CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE to_jsonb(OLD) END, now(), core_person_id(),
+          CASE WHEN core_person_id() IS NULL THEN 'owner session (' || session_user || ')' END);
+  RETURN coalesce(NEW, OLD);
+END $$;
+CREATE TRIGGER trg_time_approval_policy_audit AFTER INSERT OR UPDATE OR DELETE ON time_approval_policy
+  FOR EACH ROW EXECUTE FUNCTION time_policy_audit();
+CREATE TRIGGER trg_time_rule_audit AFTER UPDATE OR DELETE ON time_rule
+  FOR EACH ROW EXECUTE FUNCTION time_policy_audit();
+
+-- A session temp table can shadow a name inside owner-rights code; app sessions get none (core_app reaches PSA only
+-- through the functions above).
+DO $$ BEGIN
+  EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
+  EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM core_app', current_database());
+END $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Bulk decide, as the signed-in approver: approve every waiting entry on the tasks except those returned, each with a
@@ -2046,7 +2112,7 @@ COMMENT ON VIEW v_time_approval_evidence IS 'PSA-004: one row per routed time en
 
 REVOKE ALL ON FUNCTION time_rule_text(text, jsonb), time_policy_in_force(), time_approver(uuid), time_entry_checks(uuid),
   time_sheet_refresh(uuid, uuid), time_route_entries(uuid[], boolean), time_route(date), time_apply_decision(),
-  time_entry_approval_guard(), approve_time(uuid[], jsonb, text), my_returned_time(),
+  time_entry_approval_guard(), time_policy_audit(), approve_time(uuid[], jsonb, text), my_returned_time(),
   resubmit_time(uuid, numeric, date, text) FROM public;
 GRANT EXECUTE ON FUNCTION approve_time(uuid[], jsonb, text), my_returned_time(), resubmit_time(uuid, numeric, date, text)
   TO core_app;
