@@ -49,7 +49,7 @@
 <h3 class="ds-insight__title">Finance approvers in the published map</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as &#x27;not known, set per tenant&#x27; and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant&#x27;s approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: &#x27;approver not known&#x27; plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 28 unfinished items, 3 directly: AI-017, MAP-024, SEC-019.</p><p>Cost to reverse: Low. Publishing the demo tenant&#x27;s approvers later is an additive export once SEC-003 and SEC-019 clear them.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 30 unfinished items, 3 directly: AI-017, MAP-024, SEC-019.</p><p>Cost to reverse: Low. Publishing the demo tenant&#x27;s approvers later is an additive export once SEC-003 and SEC-019 clear them.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Middle option (MGR-29): approve and view show &#x27;not known, set per tenant&#x27;, with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">finance</span><span class="ds-insight__id">finance#2</span>
@@ -94,6 +94,13 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 4 unfinished items, 3 directly: HR-009, HR-010, SEC-016.</p><p>Cost to reverse: Low for identity (SCIM is standard). Medium for payroll once a bureau&#x27;s format is built.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#2</span>
+<h3 class="ds-insight__title">Legal sign-off to publish Workday-derived material</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 3 unfinished items, 1 directly: SEC-019.</p><p>Cost to reverse: Low. Withdrawn rows can be republished once signed off.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#2</span>
 <h3 class="ds-insight__title">Who runs a generated integration</h3></div>
 <div class="ds-insight__body">
@@ -136,13 +143,6 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 1 unfinished item, 1 directly: FIN-020.</p><p>Cost to reverse: Medium. The columns are there, but intercompany and consolidation would be new build.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#2</span>
-<h3 class="ds-insight__title">Legal sign-off to publish Workday-derived material</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 1 unfinished item, 1 directly: SEC-019.</p><p>Cost to reverse: Low. Withdrawn rows can be republished once signed off.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">tenant-health</span><span class="ds-insight__id">tenant-health#1</span>
 <h3 class="ds-insight__title">Showing the demo score outside the project</h3></div>
 <div class="ds-insight__body">
