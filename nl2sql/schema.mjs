@@ -653,7 +653,7 @@ export default {
   {
    "name": "hc",
    "about": "one tenant health check: pillar, severity (1-5), thresholds, tables it reads",
-   "rows": 87,
+   "rows": 140,
    "columns": [
     {
      "name": "id",

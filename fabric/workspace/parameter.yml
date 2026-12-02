@@ -1,0 +1,9 @@
+# fabric-cicd find/replace (FAB-001). The generated items carry placeholder ids; at deploy fabric-cicd swaps them
+# for the target workspace id and the id of the lakehouse it just published. Environment name: demo.
+find_replace:
+  - find_value: "00000000-0000-0000-0000-00000000f001"
+    replace_value:
+      demo: "$workspace.$id"
+  - find_value: "00000000-0000-0000-0000-00000000f002"
+    replace_value:
+      demo: "$items.Lakehouse.WorkdayLakehouse.$id"

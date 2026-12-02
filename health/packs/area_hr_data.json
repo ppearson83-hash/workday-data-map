@@ -1,0 +1,281 @@
+{
+ "pack": "area_hr_data",
+ "title": "HR data quality and compliance (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-D-017",
+   "title": "Terminated employees still held more than a year past a 7-year retention period",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allTerminatedEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allTerminatedEmployees WHERE terminationDate1 < \"{{as_of-2920d}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "terminationDate1 (date) on allTerminatedEmployees. A purged person no longer returns from the source, so a row older than the cut-off is a record that was kept. 7 years stands in for the per-country retention table (US federal 7 years by common policy, UK 6 years); the extra 365 days make every counted row 'over 1 year overdue', which the catalogue makes red, so amber_max is 0. Records between 7 and 8 years (the catalogue's amber) are not counted. Candidates and contingent workers are not covered. Uses the token {{as_of-2920d}} (runner.render accepts any day count)."
+  },
+  {
+   "id": "HC-D-019",
+   "title": "Active employees with an implausible age or a future hire or service date",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE age < 16 OR age > 90 OR hireDate > \"{{as_of}}\" OR originalHireDate > \"{{as_of}}\" OR continuousServiceDate > \"{{as_of}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 5,
+   "evidence_field": "workdayID",
+   "notes": "Illogical dates only. age is Workday's derived number, tested in the WHERE and never selected; the date of birth itself is not named. Not included: duplicates (grouping is not possible in a small WHERE; the delivered field that lists workers sharing an identifier exists but a pack check may not name an identifier field) and field-to-field comparisons (termination before hire, hire before original hire). The catalogue's red for 'any duplicate both active' therefore cannot fire."
+  },
+  {
+   "id": "HC-D-022",
+   "title": "Active employees more than 30 days past their contract or employment end date",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE contractEndDate < \"{{as_of-30d}}\" OR endEmploymentDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 0,
+   "evidence_field": "workdayID",
+   "notes": "An employee who is still active more than 30 days after the end date is the catalogue's red ('any > 30 days'), so amber_max is 0; end dates passed by less than 30 days (catalogue amber) are not counted. Probation is left out: probationEndDate stays on the worker after the probation is completed, and the outcome is not a worker field, so 'passed without outcome' cannot be told from 'passed and confirmed' here (WQL source probationPeriodsForWorkers would be needed). Contingent worker contracts are proposal P-HRD-01."
+  },
+  {
+   "id": "HC-D-023",
+   "title": "Active employees holding an expired certification",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE expiredCertifications is not empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.0199,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness of Workday's delivered Expired Certifications field; no certification is read. Wider than the catalogue rule in two ways: every expired certification counts, not only those a job profile requires, and the denominator is every active employee, not only roles that require a certification. Days lapsed (the '30 days' in the catalogue bands) and required learning are not tested. Treat a red as a list to review, not as proof of a lapsed mandatory certificate. amber_max is 0.0199 because the catalogue makes 2% or more red."
+  },
+  {
+   "id": "HC-D-051",
+   "title": "Active contingent workers with no contract end date or past it",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allContingentWorkers"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allContingentWorkers WHERE contractEndDate is empty OR contractEndDate < \"{{as_of}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "allContingentWorkers returns current contingent workers. contractEndDate (date) tested only."
+  },
+  {
+   "id": "HC-D-052",
+   "title": "Contingent workers engaged for more than 24 months",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allContingentWorkers"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allContingentWorkers WHERE hireDate < \"{{as_of-730d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.1,
+   "evidence_field": "workdayID",
+   "notes": "hireDate on a contingent worker is the contract start. One threshold for all countries; a German tenant would use 548 days."
+  },
+  {
+   "id": "HC-D-053",
+   "title": "Active employees with no home address",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE primaryHomeAddress is empty AND hireDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.005,
+   "amber_max": 0.02,
+   "evidence_field": "workdayID",
+   "notes": "primaryHomeAddress is an instance field tested for emptiness only; no address line is read or named."
+  },
+  {
+   "id": "HC-D-054",
+   "title": "Active employees with inconsistent job data",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE FTE > 1 OR FTE <= 0 OR scheduledWeeklyHours <= 0 OR scheduledWeeklyHours > 60 OR timeType is empty OR payRateType is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.005,
+   "amber_max": 0.02,
+   "evidence_field": "workdayID",
+   "notes": "FTE is a fraction (1 = full time). Numbers are tested in the WHERE and never selected. payRateType names the kind of rate (hourly or salaried), not an amount. Multi-job workers are judged on the primary job only."
+  },
+  {
+   "id": "HC-D-055",
+   "title": "US employees with no race/ethnicity recorded",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"United States of America\""
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"United States of America\" AND raceEthnicity is empty"
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only: no race or ethnicity value is read. Same country test as HC-D-014. Special-category data under GDPR: run for US workers only."
+  },
+  {
+   "id": "HC-D-056",
+   "title": "Active employees with no citizenship status recorded",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE citizenshipStatusLocaleSensitive is empty AND hireDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0,
+   "amber_max": 0.01,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only; no status or country is read. A proxy for 'right-to-work basis recorded' in countries without a Form I-9."
+  },
+  {
+   "id": "HC-D-057",
+   "title": "Active employees with no emergency contact",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allActiveEmployees WHERE emergencyContacts is empty AND hireDate < \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.05,
+   "amber_max": 0.2,
+   "evidence_field": "workdayID",
+   "notes": "Emptiness only; no contact is read."
+  },
+  {
+   "id": "HC-D-058",
+   "title": "Vacant positions open for more than 180 days with no requisition",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allPositions WHERE availableForHire = true"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allPositions WHERE availableForHire = true AND openJobRequisition is empty AND availabilityDate < \"{{as_of-180d}}\""
+    }
+   },
+   "metric": "rate",
+   "green_max": 0.1,
+   "amber_max": 0.25,
+   "evidence_field": "workdayID",
+   "notes": "Position management tenants only; a job management organisation has no positions to count."
+  },
+  {
+   "id": "HC-D-059",
+   "title": "Workers with multiple jobs in different organisations (delivered audit)",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkers"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM audit_WorkersWithMultipleJobsHavingDifferentOrganizationAssignments"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 5,
+   "evidence_field": "workdayID",
+   "notes": "Failing is every row of the audit source; population is allWorkers. Rows are intentional for some matrix organisations: review before fixing."
+  }
+ ]
+}

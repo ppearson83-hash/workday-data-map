@@ -85,11 +85,17 @@
    "name": "Module usage and API forecast",
    "vision": "Show a customer what Workday they have against what they use, where they could save money or switch on value they already pay for, how much of their work is done by people, automation and agents, and how many API calls they will make in a year. Per-tenant data stays private.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "fabric",
+   "name": "Fabric and analytics",
+   "vision": "Any staging run of the data model becomes a Microsoft Fabric workspace by API: a lakehouse with the blueprint tables as silver Delta, a gold star schema, and Direct Lake Power BI models whose roles come from the core access model. Design: https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 273,
+  "items": 280,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4362,6 +4368,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-002",
+   "title": "Deploy to a Fabric workspace and load a synthetic run by API only",
+   "type": "build",
+   "problem": "A model nobody can deploy repeatably is a demo, and portal clicks cannot be reviewed or rerun.",
+   "outcome": "fabric/deploy.py publishes with fabric-cicd, uploads the run to OneLake, runs the notebook and refreshes the model; a manual workflow on main runs it in the fabric environment.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "One manual run of the fabric workflow on main deploys to an empty trial workspace and the Workforce model answers Headcount = 209 for the demo run",
+    "deploy.py refuses a staging run whose schema or table sources are not synthetic (SEC-003)",
+    "The one-time owner steps are listed in fabric/README.md and nothing else needs the portal"
+   ],
+   "depends_on": [
+    "FAB-001"
+   ],
+   "status": "in_progress",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "id": "FIN-025",
    "title": "Write down the events that end free hosting, each with the paid plan it forces",
    "type": "safeguard",
@@ -5298,6 +5330,32 @@
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
    "status": "done",
    "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "FAB-001",
+   "title": "Generate the Fabric lakehouse, load notebook and Workforce semantic model from the data model",
+   "type": "build",
+   "problem": "Customers who report in Microsoft want our data model in Fabric, and hand-built Power BI models drift from the schema and its security. It reads the shared staging contract (INT-029, staging/), which lands in the same pull request.",
+   "outcome": "fabric/build.py turns a staging run into fabric-cicd items: WorkdayLakehouse, a LoadStaging notebook (silver Delta, gold star schema) and a Direct Lake Workforce model with one role per core role.",
+   "personas": [
+    "cio",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The gold SQL runs in DuckDB in CI on the synthetic run and in Spark in the notebook, from one source",
+    "Every gold column has a sensitivity class traced to its source column, or the build fails",
+    "Each core role becomes a Power BI role: columns hidden by role_class_grant, rows filtered by a sec_scope table that mirrors core_access_chain as of the run",
+    "CI fails if the committed fabric/workspace or fabric/out differ from a fresh build"
+   ],
+   "depends_on": [],
+   "status": "in_progress",
+   "area": "fabric",
    "recommended": false
   },
   {
@@ -7262,6 +7320,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-004",
+   "title": "Finance gold layer and model from the Finance blueprint",
+   "type": "build",
+   "problem": "Finance leaders need trial balance, AP and AR ageing and close status in the same lakehouse.",
+   "outcome": "fabric/gold/finance SQL and a Finance semantic model built from blueprint/finance/schema.sql staging tables, with roles from the core access model.",
+   "personas": [
+    "cfo",
+    "auditor"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A finance staging run loads to silver finance_* tables",
+    "Trial balance by period in the model equals the sum of journal lines in staging",
+    "Every gold column has a class from the register"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "id": "FIN-003",
    "title": "Build the finance lineage chain: source document to ledger and payment",
    "type": "explore",
@@ -8547,6 +8631,32 @@
    "recommended": false
   },
   {
+   "id": "FAB-007",
+   "title": "Map each Power BI role to an Entra group at deploy",
+   "type": "safeguard",
+   "problem": "Roles without members show nothing, and members added by hand are invisible to review.",
+   "outcome": "parameter.yml or a post-publish API call sets each role's Entra group per environment; a viewer is in exactly one role per model.",
+   "personas": [
+    "ciso",
+    "security_admin"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Role membership is set by the deploy, not in the portal",
+    "A check fails if one Entra group is mapped to two roles of the same model",
+    "The README says why a viewer gets one role per model (Power BI refuses RLS and OLS from different roles)"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
    "type": "build",
    "personas": [
     "cfo",
@@ -8804,6 +8914,32 @@
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G14; check_catalogue.csv",
    "status": "proposed",
    "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "FAB-003",
+   "title": "Workforce report pages generated as a Power BI project report",
+   "type": "build",
+   "problem": "A semantic model alone does not show a CHRO anything.",
+   "outcome": "A generated report (PBIR) on the Workforce model with headcount and FTE over time, hires and leavers, leave, by org, job and location.",
+   "personas": [
+    "chro",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The report is generated from the repo and published by the same deploy",
+    "Opened as a manager role it shows only that manager's org tree",
+    "No visual uses a column the viewer's role hides"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
    "recommended": false
   },
   {
@@ -9327,6 +9463,58 @@
    "evidence": "Catalog stubs intercompany_transaction, elimination_rule, intercompany_profile, currency_rate_type (3 columns each); intercompany_contract_1 (81 columns), intercompany_payment (59)",
    "status": "in_progress",
    "area": "finance",
+   "recommended": false
+  },
+  {
+   "id": "FAB-005",
+   "title": "PSA gold layer and model",
+   "type": "build",
+   "problem": "Utilisation, billable hours and project margin are the questions PSA leaders ask first.",
+   "outcome": "fabric/gold/psa SQL and a PSA semantic model from blueprint/psa/schema.sql staging tables.",
+   "personas": [
+    "ceo",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "A PSA staging run loads to silver psa_* tables",
+    "Utilisation by person and month matches recorded time in staging",
+    "Roles hide compensation and rates from project managers"
+   ],
+   "depends_on": [
+    "FAB-004"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-006",
+   "title": "Tenant health score and usage models in a private workspace",
+   "type": "build",
+   "problem": "Health scores and usage come from tenant captures, which must never pass through the public repository.",
+   "outcome": "A private deploy path that loads health snapshots and the activity ledger from /mnt/project-files into a separate private Fabric workspace.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Nothing tenant-derived is committed or uploaded by the public repo's Actions (SEC-003)",
+    "The health model shows the 300 to 850 score by area with each failing check's why and what to do",
+    "The private workspace is separate from the demo workspace"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
    "recommended": false
   },
   {

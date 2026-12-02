@@ -1,0 +1,425 @@
+{
+ "area": "comp_pay",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like: every active employee sits in a pay group, has a compensation plan inside its grade range, a payment election and the tax elections their jurisdiction needs, and is actually paid each cycle; nobody who has left, and no contractor, is paid through payroll. Pay results are completed, approved by someone other than the person who entered them, settled before pay date and posted to the ledger. Most of the catalogue's payroll checks need pay results, payment election events or payroll inputs, none of which is in the capture store (the two payroll sources that were tried need prompts). What the worker bulk reads can answer today: HC-D-024 and HC-D-030 already run, HC-D-031 can run for US federal elections, and seven of the nine proposals run as two counts. No pack check here reads or tests a pay amount or a bank detail.",
+ "proposals": [
+  {
+   "id": "P-PAY-01",
+   "title": "Active employees with no current payment election",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "A payment election tells payroll where to send someone's pay. Without one the pay result cannot be settled and the employee is paid late or by an emergency manual payment.",
+   "business_risk": "Late pay (a wage payment law breach in most places), manual off-cycle payments and settlement runs that end with errors.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "paymentElectionsCurrent",
+     "hireDate"
+    ],
+    "logic": "Active employees hired more than 30 days ago where paymentElectionsCurrent is empty."
+   },
+   "metric": "count of active employees (hired over 30 days ago) with no current payment election",
+   "threshold": {
+    "green": "0",
+    "amber": "not used: new hires inside 30 days are not counted",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Bands follow HC-D-030 (common Workday payroll practice, practitioner judgement). Legal basis: wage payment timing laws, for example California Labor Code s.204 and the UK Employment Rights Act 1996 s.13.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: wage payment law"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the data pillar (35% of the score). A red costs 7 weight points of data-pillar credit, the same as HC-D-030; it does not cap the score.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-030",
+   "priority": 1,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-D-030, which already counts active paid workers with no payment election; use this query as the runnable form of that check.",
+   "duplicate_of_check": "HC-D-030"
+  },
+  {
+   "id": "P-PAY-02",
+   "title": "Employees on payroll with no payment in the last 45 days",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "Everyone who is active and on the payroll should have been paid in the last cycle. Someone who was paid before and then stops, while still active, is either a missed payment or a leaver nobody terminated.",
+   "business_risk": "Unpaid staff, or active records for people who have left (the opening for a ghost employee), and a failed headcount-to-payroll reconciliation.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "lastPaymentDate",
+     "onLeave"
+    ],
+    "logic": "Active employees not on leave whose lastPaymentDate is more than 45 days before the run date, over active employees who have a lastPaymentDate."
+   },
+   "metric": "% of previously paid active employees (not on leave) with no payment in 45 days",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement for 45 days (one monthly cycle plus two weeks) and the bands. Control basis: headcount-to-payroll reconciliation, SOX 404 payroll completeness; ACFE Report to the Nations (payroll schemes, ghost employees).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "COSO Principle 10"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the data pillar (35% of the score). A red costs 7 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-D-043"
+  },
+  {
+   "id": "P-PAY-03",
+   "title": "US exempt employees paid by the hour",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "In the US, staff classed as exempt from overtime must normally be paid a salary. An exempt flag on an hourly-paid worker usually means the classification is wrong and overtime is owed.",
+   "business_risk": "Unpaid overtime claims with back pay and liquidated damages under the FLSA, often as a class action.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "federalWithholdingCompany",
+     "exempt",
+     "hourlyRate_Currency"
+    ],
+    "logic": "US payroll employees flagged exempt who have an hourly pay rate (hourlyRate_Currency is not empty marks hourly pay), over US payroll employees flagged exempt."
+   },
+   "metric": "count of US exempt employees with an hourly pay rate",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2 (confirm a documented exception)",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "US Fair Labor Standards Act, 29 CFR 541.602 (salary basis test); exceptions at 29 CFR 541.400(b) (hourly computer employees) and 541.605 (fee basis) are why 1 or 2 is amber. The amber/red split is practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: FLSA (29 CFR Part 541)",
+    "SOX 404"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the data pillar (35% of the score). A red costs 7 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-D-044"
+  },
+  {
+   "id": "P-PAY-04",
+   "title": "Active employees with no compensation plan",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "An employee with no compensation plan has no base pay in Workday, so payroll either pays nothing or relies on a manual input each period.",
+   "business_risk": "Missed or manual pay, and pay reporting (pay equity, budgets) that silently leaves people out.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "compensationPlansEffective"
+    ],
+    "logic": "Active employees where compensationPlansEffective is empty."
+   },
+   "metric": "% of active employees with no effective compensation plan",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 1%",
+    "red": "more than 1%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (common Workday compensation practice). EU Directive 2023/970 (pay transparency) needs complete pay data for every worker.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: EU Directive 2023/970"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-018",
+   "priority": 2,
+   "catalogue_id": "HC-D-045"
+  },
+  {
+   "id": "P-PAY-05",
+   "title": "Contingent workers in a pay group or on a compensation plan",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "Contractors are paid through supplier invoices, not payroll. One who sits in a pay group or has a compensation plan may be paid twice or is really an employee.",
+   "business_risk": "Duplicate payment (invoice plus payroll) and worker misclassification with tax and benefits liabilities.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "workdayID",
+     "payGroup",
+     "compensationPlansEffective"
+    ],
+    "logic": "Active contingent workers where payGroup or compensationPlansEffective is not empty."
+   },
+   "metric": "count of contingent workers with a pay group or compensation plan",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement. Legal hook: IRS common-law control test for worker classification (IRS Publication 15-A); UK off-payroll working rules (ITEPA 2003 Part 2 Chapter 10).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: worker classification"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_contingent_workers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-D-046"
+  },
+  {
+   "id": "P-PAY-06",
+   "title": "US payroll employees with no workers' compensation code",
+   "pillar": "data",
+   "severity": 2,
+   "why_it_matters": "The workers' compensation class code sets the insurance premium for each job. A missing code means premiums are estimated or audited at the highest rate.",
+   "business_risk": "Premium audit adjustments and wrong workers' compensation accruals.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "federalWithholdingCompany",
+     "workersCompensationCode"
+    ],
+    "logic": "US payroll employees where workersCompensationCode is empty."
+   },
+   "metric": "% of US payroll employees with no workers' compensation code",
+   "threshold": {
+    "green": "up to 1%",
+    "amber": "up to 5%",
+    "red": "more than 5%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement for the bands. Basis: US state workers' compensation statutes and the NCCI Basic Manual classification rules (payroll is reported by class code).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "US",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "Other: US state workers' compensation law"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the data pillar (35% of the score). A red costs 2 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-D-047"
+  },
+  {
+   "id": "P-PAY-07",
+   "title": "Employees whose payment elections have more than one 'balance' line",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "When pay is split across accounts, exactly one line must take 'the rest'. Two such lines make the split ambiguous and the payment can fail or go to the wrong place.",
+   "business_risk": "Failed or misdirected net pay and manual corrections at settlement.",
+   "query": {
+    "type": "WQL",
+    "source": "allActiveEmployees",
+    "fields": [
+     "workdayID",
+     "hasPaymentElectionsWithMoreThanOneBalanceOption"
+    ],
+    "logic": "Active employees where Workday's delivered flag hasPaymentElectionsWithMoreThanOneBalanceOption is true."
+   },
+   "metric": "count of active employees flagged",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday delivered worker field 'Has Payment Elections with More Than One Balance Option' (a payment election rule allows one balance line per pay type); the bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the data pillar (35% of the score). A red costs 4 weight points of data-pillar credit; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_active_employees",
+   "duplicate_of": null,
+   "extends": "HC-D-027",
+   "priority": 3,
+   "catalogue_id": "HC-D-048"
+  },
+  {
+   "id": "P-PAY-08",
+   "title": "Terminated workers paid after they left",
+   "pillar": "data",
+   "severity": 4,
+   "why_it_matters": "Pay should stop when someone leaves, apart from final pay and severance. A payment months after termination is an overpayment or, at worst, a ghost employee.",
+   "business_risk": "Overpayments that are hard to recover and payroll fraud through leaver records.",
+   "query": {
+    "type": "WQL",
+    "source": "allTerminatedEmployees",
+    "fields": [
+     "workdayID",
+     "terminationDate1",
+     "payThroughDate",
+     "lastPaymentDate"
+    ],
+    "logic": "Terminated employees whose lastPaymentDate is later than payThroughDate plus one pay period. Candidate small WHERE: terminationDate1 < \"{{as_of-90d}}\" AND lastPaymentDate > \"{{as_of-30d}}\" (left over 90 days ago, paid in the last 30). Full version needs pay results: WQL payrollResultsForBalancePeriod or SOAP Payroll Get_Payroll_Results joined to the termination date."
+   },
+   "metric": "count of workers terminated more than 90 days ago with a payment in the last 30 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2, each a documented severance, bonus or commission payment",
+    "red": "any undocumented, or 3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "ACFE Report to the Nations (payroll schemes: ghost employees and payments to terminated staff); SOX 404 payroll controls. The 90 and 30 day windows are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "SOC 1",
+    "COSO Principle 8"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the data pillar (35% of the score). Not offered as runnable (see verified), so adding it lowers data-pillar coverage by 7 weight points until pay results can be read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-PAY-09",
+   "title": "Costing allocations expired or not adding up to 100%",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Costing allocations say which cost centre, grant or project pays for a worker. When one ends or does not cover 100%, payroll costs fall to a default account.",
+   "business_risk": "Payroll cost posted to the wrong or a default cost centre, manual accounting journals after every pay run, and wrong grant or project charges.",
+   "query": {
+    "type": "WQL",
+    "source": "earningsAndEmployeeDeductionsCostingAllocations",
+    "fields": [
+     "workdayID",
+     "worker",
+     "startDate",
+     "endDate",
+     "distributionPercent"
+    ],
+    "logic": "Active workers with a costing allocation whose end date has passed with no successor, or whose current allocation lines do not sum to 100%. Also WQL workerCostingOverride and positionRestrictionsCostingAllocations; SOAP Payroll Get_Costing_Allocations as fallback."
+   },
+   "metric": "count of active workers with an expired or incomplete costing allocation",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5",
+    "red": "more than 5, or any in a closed ledger period"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (common Workday payroll accounting practice). For grant-funded pay: US Uniform Guidance 2 CFR 200.430 (compensation charges must reflect the work performed).",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404",
+    "Other: 2 CFR 200.430"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). Cannot run from the capture, so adding it lowers config-pillar coverage by 4 weight points until the source is read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-021",
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

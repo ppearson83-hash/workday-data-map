@@ -61,7 +61,7 @@ def test_replay_covers_all_checks_offline_and_is_deterministic(tmp_path):
     assert out[0] == out[1]
     snap = json.loads(out[0])
     ids = {c["id"] for c in capture.catalogue()}
-    assert set(snap["results"]) == ids and len(ids) == 87
+    assert set(snap["results"]) == ids and len(ids) == 140
     ran = [v for v in snap["results"].values() if "pack" in v]
     assert ran and all(v["status"] in ("green", "amber", "red") for v in ran), [v for v in ran if v["status"] == "error"]
     assert snap["score"]["coverage"] is not None

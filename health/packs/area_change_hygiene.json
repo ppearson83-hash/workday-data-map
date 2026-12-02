@@ -1,0 +1,50 @@
+{
+ "pack": "area_change_hygiene",
+ "title": "Tenant change hygiene (area agent)",
+ "catalogue_version": "0.3",
+ "source_note": "Checks for this area researched and replayed offline on the private capture store in TH-033 (backlog/health/proposals). Not yet sent to a live tenant: record the calls with capture.py plan before trusting them there.",
+ "checks": [
+  {
+   "id": "HC-C-039",
+   "title": "Domain security policies with a failed activation",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allDomainSecurityPolicies"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allDomainSecurityPolicies WHERE domainActivationFailed = true"
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "One boolean test. Same source as HC-C-007, so no new read is needed. The amber rule 'only on unused functional areas' is not applied; 1-2 rows are amber whatever the policy."
+  },
+  {
+   "id": "HC-C-040",
+   "title": "Enabled implementer accounts created in the last 30 days",
+   "population": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false"
+    }
+   },
+   "failing": {
+    "tool": "tenant_wql_query",
+    "args": {
+     "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isImplementer = true AND accountDisabledOrExpired = false AND createdOn >= \"{{as_of-30d}}\""
+    }
+   },
+   "metric": "count",
+   "green_max": 0,
+   "amber_max": 2,
+   "evidence_field": "workdayID",
+   "notes": "createdOn is a plain date (not a date-time), which is why this window replays offline when the change-stamp windows of P-CHG-04 to P-CHG-06 do not. Tickets are not read, so 1-2 accounts are amber."
+  }
+ ]
+}

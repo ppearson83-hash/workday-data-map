@@ -1,0 +1,428 @@
+{
+ "area": "integrations",
+ "researched_at": "2026-12-02",
+ "summary": "A healthy tenant runs every integration under its own dedicated integration system user (ISU) whose credentials cannot lapse silently, whose security group holds only the Get and Put access that integration needs, and which cannot be used by a person. Every production feed has a schedule, an owner, a failure notification and an encrypted transport, and failures, warnings, stuck runs and stale schedules are seen and cleared within a day. Regulated feeds (payroll, benefits, banks, background checks) are watched separately because a missed file there is a missed payment or a compliance breach. The inventory stays small: integrations and ISUs that no longer run are retired, and output files are not kept longer than the data they hold may be.",
+ "proposals": [
+  {
+   "id": "P-INT-01",
+   "title": "Integration system users that must change their password at next sign-in",
+   "pillar": "integration",
+   "severity": 2,
+   "why_it_matters": "An integration account flagged 'Require New Password at Next Sign In' cannot authenticate over web services, so the first run of its integration fails.",
+   "business_risk": "A new or reset integration silently fails on its first scheduled run; payroll, bank or benefits files are late.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isIntegrationUser",
+     "accountDisabledOrExpired",
+     "requireNewPasswordAtNextSignIn"
+    ],
+    "logic": "Count enabled integration system users with requireNewPasswordAtNextSignIn = true; population is all enabled ISUs."
+   },
+   "metric": "count of enabled ISUs with the flag set",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Third-party connector setup guides for Workday ISUs tell the administrator to clear 'Require New Password at Next Sign In' (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com; NetIQ Identity Manager Workday driver guide). The 1-2 amber band is practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "ITIL service operation"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data, so it raises coverage.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": "HC-I-008",
+   "priority": 2,
+   "catalogue_id": "HC-I-026"
+  },
+  {
+   "id": "P-INT-02",
+   "title": "Integration systems whose integration system user is locked, disabled or expired",
+   "pillar": "integration",
+   "severity": 4,
+   "why_it_matters": "An integration whose account is locked, disabled or expired cannot run at all; the schedule fires and fails, or never fires.",
+   "business_risk": "A production feed stops until someone notices; for payroll, bank and benefits feeds that is a missed deadline.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationSystemsAudited joined to allWorkdayAccounts",
+    "fields": [
+     "workdayAccount",
+     "accountLockedDisabledOrExpired"
+    ],
+    "logic": "Systems with a workdayAccount, inner join to accounts WHERE accountLockedDisabledOrExpired = true on workdayAccount = workdayID; every joined system fails."
+   },
+   "metric": "count of integration systems with an unusable ISU",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement; SOC 2 CC7.2 (system operation anomalies are detected) and SOX 404 interface completeness controls give the control objective, not a number",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC7.2",
+    "ISO 27001 A.5.18"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). A red here costs as much as an integration failure-rate red (HC-I-001).",
+   "runnable_from_capture": true,
+   "capture_source": "all_integration_systems_audited",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-I-027"
+  },
+  {
+   "id": "P-INT-03",
+   "title": "Integration events stuck running or running longer than two hours",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "A run that never finishes blocks the next scheduled run and usually means a hung endpoint or a runaway data set; very long runs are the early warning.",
+   "business_risk": "Downstream systems work from stale data while the event shows 'in progress' rather than 'failed', so failure alerts never fire.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationEvents (90-day window)",
+    "fields": [
+     "sentOn",
+     "backgroundProcessIsRunning",
+     "totalDurationS"
+    ],
+    "logic": "Fail when backgroundProcessIsRunning = true and sentOn is more than 1 day old, or totalDurationS > 7200."
+   },
+   "metric": "count of stuck or over-long events in 90 days",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (two hours is the processing limit commonly quoted by Workday integration practitioners for Studio and EIB runs; not confirmed against vendor documentation)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "SOC 2 A1.1 (capacity)"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data.",
+   "runnable_from_capture": true,
+   "capture_source": "all_integration_events_90d",
+   "duplicate_of": null,
+   "extends": "HC-I-011",
+   "priority": 2,
+   "catalogue_id": "HC-I-028"
+  },
+  {
+   "id": "P-INT-04",
+   "title": "Integration system users not exempt from password expiration",
+   "pillar": "integration",
+   "severity": 2,
+   "why_it_matters": "When the tenant's password rules expire passwords, an integration account that is not on the exemption list stops working on the expiry day.",
+   "business_risk": "Unplanned outage of every integration that uses the account; the usual emergency fix (reset by an administrator) breaks credential custody.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isIntegrationUser",
+     "accountDisabledOrExpired",
+     "exemptFromPasswordExpiration"
+    ],
+    "logic": "Rate of enabled ISUs with exemptFromPasswordExpiration = false."
+   },
+   "metric": "share of enabled ISUs subject to password expiration",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Third-party connector setup guides for Workday ISUs tell the administrator to add the ISU to 'System Users exempt from password expiration' in Maintain Password Rules (e.g. PingOne 'Creating a Workday integration system user', docs.pingidentity.com). The 10% band is practitioner judgement. Exempt accounts need a documented rotation instead: ISO/IEC 27001:2022 A.5.17.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.5.17",
+    "SOC 2 CC6.1"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data. It pulls against HC-I-008's 'undocumented password exemptions': the two should be read together (exempt and rotated is the target).",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": "HC-I-008",
+   "priority": 3,
+   "catalogue_id": "HC-I-029"
+  },
+  {
+   "id": "P-INT-05",
+   "title": "Integration system security groups shared by several integration system users",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "One security group per integration keeps each account's access limited to its own feed; a shared group gives every member the union of what all of them need.",
+   "business_risk": "A compromised or misused integration account reaches data and Put operations of other integrations.",
+   "query": {
+    "type": "WQL",
+    "source": "allSecurityGroups",
+    "fields": [
+     "type",
+     "membershipCount"
+    ],
+    "logic": "ISSGs (type text) whose membershipCount is not 0 or 1."
+   },
+   "metric": "count of ISSGs with more than one member",
+   "threshold": {
+    "green": "0",
+    "amber": "1",
+    "red": "2 or more"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ISO/IEC 27001:2022 A.5.15 (access control) and A.8.2 (privileged access rights); SOC 2 CC6.3 (least privilege). The 1 / 2+ bands are the catalogue's own for shared ISUs (HC-I-009), practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.3",
+    "ISO 27001 A.5.15",
+    "ISO 27001 A.8.2"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data; it is the 'shared' half of HC-I-009 that the join check cannot count.",
+   "runnable_from_capture": true,
+   "capture_source": "all_security_groups",
+   "duplicate_of": null,
+   "extends": "HC-I-009",
+   "priority": 2,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-I-009, which already covers shared integration security groups; use this query as the runnable form of that part.",
+   "duplicate_of_check": "HC-I-009"
+  },
+  {
+   "id": "P-INT-06",
+   "title": "Integration systems with no completed run in 12 months",
+   "pillar": "integration",
+   "severity": 2,
+   "why_it_matters": "Integrations that no longer run still hold an account, a security group, an endpoint and often stored credentials; each one is attack surface and review workload for nothing.",
+   "business_risk": "Forgotten integrations get relaunched by mistake or reused with stale mappings; access reviews and release testing carry dead weight.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationSystemsAudited",
+    "fields": [
+     "asOfEntryDateTimeOfLastCompletedOrCompletedWithWarningsIntegrationEvent"
+    ],
+    "logic": "Rate of systems whose last completed event is empty or older than 365 days."
+   },
+   "metric": "share of integration systems dormant for 12 months",
+   "threshold": {
+    "green": "up to 10%",
+    "amber": "up to 25%",
+    "red": "over 25%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement; control objective from ISO/IEC 27001:2022 A.5.9 (inventory of assets) and A.8.9 (configuration management)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.5.9",
+    "SOC 2 CC6.1",
+    "ITIL service asset management"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data.",
+   "runnable_from_capture": true,
+   "capture_source": "all_integration_systems_audited",
+   "duplicate_of": null,
+   "extends": "HC-I-012",
+   "priority": 3,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-I-012, which already flags integration systems with no recent run against their expected frequency; a 12-month gap is the far end of the same test.",
+   "duplicate_of_check": "HC-I-012"
+  },
+  {
+   "id": "P-INT-07",
+   "title": "Outbound integrations delivering over unencrypted transport or without file encryption",
+   "pillar": "integration",
+   "severity": 4,
+   "why_it_matters": "Payroll, bank and benefits files leave Workday through the integration's transport settings; plain FTP, e-mail or an unencrypted file exposes them in transit and at the vendor's drop folder.",
+   "business_risk": "Disclosure of pay, bank and personal data; breach notification duties.",
+   "query": {
+    "type": "SOAP",
+    "source": "Integrations Get_Integration_Systems (transport protocol and encryption settings of each delivery); also the integrationDeliverySetting instance on allIntegrationSystemsAudited",
+    "fields": [
+     "transport protocol",
+     "PGP encryption setting",
+     "endpoint"
+    ],
+    "logic": "Flag active outbound systems whose delivery is FTP or e-mail, or SFTP/HTTPS without PGP encryption where the file holds personal or bank data."
+   },
+   "metric": "count of active outbound integrations with weak transport or no file encryption",
+   "threshold": {
+    "green": "0",
+    "amber": "SFTP or HTTPS without PGP on non-sensitive files",
+    "red": "any FTP or e-mail delivery, or no encryption on payroll, bank or benefits files"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 32(1)(a) (encryption of personal data); ISO/IEC 27001:2022 A.5.14 (information transfer) and A.8.24 (use of cryptography); PCI DSS v4.0 Req. 4 where card data is sent. No published number: bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/UK for GDPR; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 32",
+    "ISO 27001 A.5.14",
+    "ISO 27001 A.8.24",
+    "SOC 2 CC6.7"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today, so accepting it lowers coverage by weight 7 until a pack reads the delivery settings; proposed because it is the main confidentiality control on outbound files.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-INT-08",
+   "title": "Scheduled integrations with no failure notification",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "Workday only tells someone that an integration failed if a notification is configured on the integration system; without it a failure waits until a user misses the data.",
+   "business_risk": "Failures surface days late through the business, not through IT; recovery windows (pay cut-off, bank cut-off) are missed.",
+   "query": {
+    "type": "SOAP",
+    "source": "Integrations Get_Integration_Systems (notification configuration per system); schedule from allIntegrationSystemsAudited.scheduledFutureProcess",
+    "fields": [
+     "notification trigger status",
+     "recipients",
+     "scheduledFutureProcess"
+    ],
+    "logic": "Scheduled systems with no notification on Failed / Completed with Errors, or whose only recipient is an inactive or terminated worker."
+   },
+   "metric": "share of scheduled integration systems without a live failure notification",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 10%, none on payroll, bank or benefits feeds",
+    "red": "over 10% or any payroll, bank or benefits feed"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "SOC 2 CC7.2 and CC7.3 (anomalies are detected and evaluated); ISO/IEC 27001:2022 A.8.16 (monitoring activities). Bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC7.2",
+    "ISO 27001 A.8.16",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 4 if accepted before a pack exists).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-INT-09",
+   "title": "Integration output files kept longer than the retention policy",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "Every integration run stores its output file in Workday for the retention period set on the integration; long or unlimited retention builds a second, unmanaged copy of payroll and personal data.",
+   "business_risk": "Personal data kept beyond need; wider impact of any account compromise; storage-limitation findings.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationEvents (outputFiles, outputFileRetention) and the Document Retention Policy attribute of allIntegrationSystemsAudited; scheduledProcesses.outputFileRetention for schedules",
+    "fields": [
+     "outputFileRetention",
+     "outputFiles",
+     "sentOn"
+    ],
+    "logic": "Systems or schedules whose document retention is unset or above the policy (default line 30 days for files with personal data, 180 days otherwise)."
+   },
+   "metric": "count of integrations with retention unset or above policy",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 non-sensitive feeds",
+    "red": "any payroll, bank or HR feed, or 6 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 5(1)(e) (storage limitation). The 30 / 180 day lines are practitioner judgement, to be replaced by the organisation's retention schedule.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/UK; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 5(1)(e)",
+    "ISO 27001 A.8.10",
+    "SOC 2 C1.2"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 4 if accepted before a pack exists).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}
