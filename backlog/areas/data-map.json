@@ -844,6 +844,34 @@
    ],
    "evidence": "index.html, app.js, backlog/status/index.html",
    "status": "proposed"
+  },
+  {
+   "id": "MAP-028",
+   "title": "Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group",
+   "type": "build",
+   "problem": "Processes are listed in the explorer but nobody can see how one runs end to end, who does each step or where it hands off. Asked for directly by the owner, not by a persona wish.",
+   "outcome": "A Process map tab in the explorer: value chains at L1 down to task cards at L5, BPMN-style swimlanes with security groups as the lanes, hand-offs marked, and an insight on each process saying why it matters.",
+   "personas": [
+    "ceo",
+    "manager",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every published business process appears at some level from L1 to L5",
+    "A process opens as swimlanes with one lane per security group and the hand-offs between them",
+    "Each process shows an insight: why it matters and what to look at",
+    "It uses published data only, with no tenant data, and a browser test covers the tab"
+   ],
+   "depends_on": [
+    "MAP-011"
+   ],
+   "evidence": "kb/snapshot/, data/processes",
+   "status": "in_progress"
   }
  ]
 }
