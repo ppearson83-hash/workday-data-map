@@ -46,5 +46,11 @@
   "title": "First usable slice: leave request to manager approval (HR-021)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
+ },
+ {
+  "number": 40,
+  "title": "Golden-question eval set for the map, run in CI (AI-003)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/40"
  }
 ]

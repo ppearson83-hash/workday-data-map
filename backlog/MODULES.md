@@ -89,9 +89,9 @@ Owns: `mcp/`, `api/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | P0 | in_progress | waits on SEC-002, SEC-024 |
-| 2 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
-| 3 | AI-003 Build the golden-question eval set for the map and run it in CI | P0 | picked | waits on AI-017 |
+| 1 | AI-003 Build the golden-question eval set for the map and run it in CI | P0 | in_progress | waits on AI-017 |
+| 2 | AI-024 Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | P0 | in_progress | waits on SEC-002, SEC-024 |
+| 3 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 4 | AI-002 Define the one write contract and a conformance test kit for every act tool | P0 | proposed | waits on SEC-002, SEC-001, SEC-006 |
 | 5 | AI-027 Measure agent behaviour on the live tools: the documented read path, a go-ahead before any write, and planted text in tenant records | P1 | proposed | yes |
 | 6 | AI-004 Stand up the single command registry that generates MCP tools, validators and docs | P1 | proposed | waits on AI-002, HR-002, PSA-002, FIN-006 |
