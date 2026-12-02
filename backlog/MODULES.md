@@ -88,8 +88,8 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-007 Publish governed people analytics views with written definitions | P1 | picked | yes |
-| 2 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | picked | yes |
+| 1 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | in_progress | yes |
+| 2 | HR-007 Publish governed people analytics views with written definitions | P1 | picked | yes |
 | 3 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | picked | yes |
 | 4 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007 |
 | 5 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |

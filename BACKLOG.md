@@ -2219,7 +2219,7 @@ Personas: ceo, employee, manager, chro. From wishes: CEO-28. Depends on: HR-001.
 
 ### HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation
 
-P1 · value 5 · effort S · build · status picked
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** Iteration 1 treated grade as the pay comparator (CHRO-07). The directive's comparator is a category of work of equal value, and blueprint/hr/schema.sql job_profile has free-text, nullable job_family, management_level and pay_grade with no category at all, so any gap figure would be computed on groups nobody can defend. Needs the ASM-009 regulation packs. The ASM-002 check engine reads the same category definition for PE-02 and PE-03.
 
