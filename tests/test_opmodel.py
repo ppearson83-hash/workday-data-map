@@ -46,3 +46,11 @@ def test_nothing_claims_to_be_tenant_verified():
     assert M['basis']['links_verified_live'] == 0
     assert all(s['source'] in ('docs', 'inferred') for s in M['sod']['same_team'])
     assert 'none is verified against a tenant' in M['basis']['note']
+
+
+def test_every_sod_conflict_is_on_the_page():
+    """Every process the SoD matrix marks conflict=yes in any row shows as started and approved by one group."""
+    import duckdb
+    want = {r[0] for r in duckdb.sql(f"select distinct bp_id from '{os.path.join(ROOT, 'data/sod_matrix.parquet')}' where conflict = 'yes'").fetchall()}
+    got = {s['bp_id'] for s in M['sod']['same_team'] if s['same_group']}
+    assert want <= got, f'missing from the page: {sorted(want - got)}'

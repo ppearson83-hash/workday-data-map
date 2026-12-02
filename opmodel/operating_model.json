@@ -3325,7 +3325,7 @@
     "teams": [
      "billing"
     ],
-    "same_group": false,
+    "same_group": true,
     "money_event": false,
     "source": "inferred"
    },
@@ -3762,8 +3762,8 @@
     "teams": [
      "expenses"
     ],
-    "same_group": false,
-    "money_event": false,
+    "same_group": true,
+    "money_event": true,
     "source": "docs"
    },
    {

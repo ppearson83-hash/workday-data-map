@@ -101,7 +101,12 @@ def build():
     src_of = lambda s: 'docs' if s in ('docs', 'workday_docs', 'catalog') else 'inferred'
     # The SoD matrix records the source of each side (FIN-024 approvers are inferred from group descriptions even
     # where the process itself is documented), so its side source wins over the process row's overall source.
-    side_src = {r[0]: (r[7], r[8]) for r in sod}
+    # A process can have one row per knowledge base: keep the better-ranked source of each side.
+    side_src = {}
+    best = lambda a, b: a if RANK.get(src_of(a), 0) >= RANK.get(src_of(b), 0) or not b else b
+    for r in sod:
+        si, sa = side_src.get(r[0], ('', ''))
+        side_src[r[0]] = (best(si, r[7]) if si else r[7], best(sa, r[8]) if sa else r[8])
     for bp_id, name, area, sub, ini, app, src in procs:
         si, sa = side_src.get(bp_id, ('', ''))
         for t in to_teams(ini, ';'):
@@ -110,7 +115,9 @@ def build():
             add(bp_id, t, 'approves', src_of(sa or src))
     sod_by = {}
     for bp_id, name, area, ig, ag, both, conflict, isrc, asrc, money in sod:
-        sod_by[bp_id] = (both, conflict, money)
+        # Several rows per process (one per knowledge base): a flag set in any row holds.
+        pb, pc, pm = sod_by.get(bp_id, ('', '', 'no'))
+        sod_by[bp_id] = (pb or both, 'yes' if 'yes' in (pc, conflict) else (pc or conflict), 'yes' if 'yes' in (pm, money) else money)
         for t in to_teams(ig, '|'):
             add(bp_id, t, 'initiates', src_of(isrc or 'inferred'))
         for t in to_teams(ag, '|'):

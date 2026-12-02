@@ -158,8 +158,10 @@ async function open(arg) {
   render(arg || '');
 }
 
-registerView({ id: 'opmodel', label: 'Operating model', route: (arg) => open(arg) });
+registerView({ id: 'opmodel', label: 'Operating model', route: (arg) => { routed = true; return open(arg); } });
 // Needs only its JSON, not DuckDB, so it renders as soon as it is opened (like the section overviews).
-const now = () => { const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/'); if (v === 'opmodel') open(arg); };
+// core.js calls route() once the data has loaded; until then this listener renders the page, then steps aside.
+let routed = false;
+const now = () => { if (routed) return; const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/'); if (v === 'opmodel') open(arg); };
 window.addEventListener('hashchange', now);
 now();
