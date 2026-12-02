@@ -3963,7 +3963,7 @@ Personas: cio, caio, ciso. From wishes: CIO-18. Depends on: INT-001, MAP-001. Ev
 
 ### INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** The FDD and TDD are written for consultants; neither HR nor an employee can see in two minutes which personal fields a supplier receives.
 
@@ -3980,7 +3980,7 @@ Personas: employee, chro, ciso, ceo. From wishes: EMP-16, CHRO-21. Depends on: I
 
 ### INT-016 Fail the build when a mapping sends more than the supplier requires
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** The test stage checks mandatory fields, lengths, codes and formats but not minimisation: PAPDIS sends optional National Insurance number, extra address lines, country and email because the format has a column for them.
 

@@ -205,16 +205,15 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-016 Fail the build when a mapping sends more than the supplier requires | P1 | in_progress | yes |
-| 2 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | proposed | yes |
-| 3 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
-| 4 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
-| 5 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
-| 6 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
-| 7 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
-| 8 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | yes |
-| 9 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 10 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 1 | INT-014 Generate a disclosure record and a plain-language staff sheet from every mapping | P1 | in_progress | yes |
+| 2 | INT-015 Refuse to run an interface without a named owner sign-off on its current mapping | P1 | proposed | waits on INT-014 |
+| 3 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on INT-010, INT-015, FIN-013 |
+| 4 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
+| 5 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
+| 6 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
+| 7 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | yes |
+| 8 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 9 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 
 ## Dynamics migration
 
