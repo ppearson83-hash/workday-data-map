@@ -200,10 +200,10 @@ Owns: `assessment/`.
 |---|---|---|---|---|
 | 1 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
 | 2 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | in_progress | yes |
-| 3 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
-| 4 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 5 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 6 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
+| 3 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | picked | yes |
+| 4 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
+| 5 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
+| 6 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
 | 7 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
 | 8 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
 | 9 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |

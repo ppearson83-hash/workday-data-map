@@ -3157,7 +3157,7 @@ Personas: cio, chro, cfo, ciso. From wishes: CFO-19. Depends on: MAP-003, MAP-00
 
 ### ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** ORG-01 says 'unless task-based' but has no data for it and reads only the supervisory organisation, so a manager with 5 reports and 14 project staff is flagged as narrow. DQ-02 blames a team for fields only the employee or HR can edit.
 
@@ -3170,7 +3170,7 @@ P2 · value 4 · effort M · build · status proposed
 - [ ] Each DQ-02 gap is attributed to a role using the map's security data (who can edit the column), and attributions marked inferred say so
 - [ ] The catalogue rows for ORG-01 and ORG-04 name the project-side data source
 
-Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, MAP-007, PSA-015. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see
+Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, MAP-007, PSA-018. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 

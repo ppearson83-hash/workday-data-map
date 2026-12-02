@@ -21,21 +21,21 @@
 <h3 class="ds-insight__title">First HR slice</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 77 unfinished items, 2 directly: HR-003, HR-005.</p><p>Cost to reverse: Low. The order of HR items can change at any refresh.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 75 unfinished items, 2 directly: HR-003, HR-005.</p><p>Cost to reverse: Low. The order of HR items can change at any refresh.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#3</span>
 <h3 class="ds-insight__title">One API and event style</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Which API and event style wins for all three modules: HR&#x27;s POST /events with a type field, or PSA&#x27;s resource REST with CloudEvents? The registry and write contract will follow that choice.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 63 unfinished items, 3 directly: AI-004, AI-005, HR-002.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 61 unfinished items, 3 directly: AI-004, AI-005, HR-002.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Resource REST for commands and reads, CloudEvents envelopes for the event log. HR&#x27;s POST /events becomes a thin adapter.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">finance</span><span class="ds-insight__id">finance#1</span>
 <h3 class="ds-insight__title">Finance v1: one entity or many</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction&#x27;s tax (for example UK VAT) the first customer needs.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 62 unfinished items, 4 directly: FIN-005, FIN-006, FIN-015, FIN-020.</p><p>Cost to reverse: Medium. The columns are there, but intercompany and consolidation would be new build.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 60 unfinished items, 4 directly: FIN-005, FIN-006, FIN-015, FIN-020.</p><p>Cost to reverse: Medium. The columns are there, but intercompany and consolidation would be new build.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#1</span>
@@ -63,7 +63,7 @@
 <h3 class="ds-insight__title">Integration engine: product or migration tool</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 35 unfinished items, 1 directly: INT-019.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 33 unfinished items, 1 directly: INT-019.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">assessment</span><span class="ds-insight__id">assessment#1</span>
@@ -108,19 +108,19 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 4 unfinished items, 3 directly: HR-009, HR-010, SEC-016.</p><p>Cost to reverse: Low for identity (SCIM is standard). Medium for payroll once a bureau&#x27;s format is built.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#2</span>
-<h3 class="ds-insight__title">Real PSA data for migration tests</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 4 unfinished items, 2 directly: PSA-015, PSA-016.</p><p>Cost to reverse: Low. Consent to read later only adds a source.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Recorded or synthetic payloads only. The implementation tenant&#x27;s PSA data is not read.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#2</span>
 <h3 class="ds-insight__title">Who runs a generated integration</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?</p></div>
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 2 unfinished items, 2 directly: INT-005, INT-020.</p><p>Cost to reverse: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The customer, on their own host. We never hold their SFTP keys or worker snapshots.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#2</span>
+<h3 class="ds-insight__title">Real PSA data for migration tests</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 2 unfinished items, 2 directly: PSA-015, PSA-016.</p><p>Cost to reverse: Low. Consent to read later only adds a source.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Recorded or synthetic payloads only. The implementation tenant&#x27;s PSA data is not read.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">assessment</span><span class="ds-insight__id">assessment#2</span>
 <h3 class="ds-insight__title">Assessment: own product or front door</h3></div>
