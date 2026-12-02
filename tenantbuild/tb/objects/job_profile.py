@@ -11,7 +11,6 @@ OWNED = ["job_code", "title", "summary", "family", "management_level", "job_cate
 SENT_REQ = {"Job_Code", "Effective_Date", "Job_Profile_Basic_Data"}
 SENT_BASIC = {"Inactive", "Job_Title", "Job_Profile_Summary", "Public_Job", "Management_Level_Reference",
               "Job_Category_Reference", "Job_Family_Data"}
-SYSTEM_BASIC = {"Include_Job_Code_in_Name", "Work_Shift_Required", "Critical_Job"}
 
 
 def desired(v):
@@ -60,7 +59,7 @@ def parse(xml_bytes):
                "job_category": rid(b, W("Job_Category_Reference"), "Job_Category_ID"),
                "public_job": flag(b, W("Public_Job")), "inactive": flag(b, W("Inactive"))}
         lost = unsent(req, SENT_REQ)
-        lost.update(unsent(b, SENT_BASIC, SYSTEM_BASIC))
+        lost.update(unsent(b, SENT_BASIC))   # a true flag the template does not send would be cleared
         if len(b.findall(W("Job_Family_Data"))) > 1:
             lost["more than one job family"] = len(b.findall(W("Job_Family_Data"))) - 1
         rec["_unowned"] = lost

@@ -1,7 +1,7 @@
 {
  "object": "job_profile",
  "title": "Job profiles",
- "about": "One row per job: the title, the family it belongs to, and its level. Plain names in, Workday IDs out: you write 'Manager' and Tenant Build sends Management_Level_ID 5_Manager.",
+ "about": "One row per job: the title, the family it belongs to, and its level. Plain names in, Workday IDs out: you write 'Manager' and Tenant Build sends Management_Level_ID 6_Manager.",
  "operation": "Human_Resources.Submit_Job_Profile",
  "read": "Human_Resources.Get_Job_Profiles",
  "key": "job_profile_id",

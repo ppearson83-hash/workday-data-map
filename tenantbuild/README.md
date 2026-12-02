@@ -54,6 +54,9 @@ cd tenantbuild && python3 -m tb.cli check location my.csv  # validate a filled C
   qualifications, exempt and insider data, description) is blocked unless the run sets `allow_unowned_replace`.
 - Steps run in catalogue order: the jobs package loads job families, then job family groups (which list families),
   then job profiles (which name their family). A reference the tenant has not shown yet is a plan warning, not a block.
+- A `draft_only` write (Auto_Complete false) opens a business process that waits on people, and a rerun can't see it
+  until they finish, so the plan blocks it unless the request lists the key in `confirm_drafts` (check Workday for an
+  in-progress event first). Its read-back is reported as `awaiting_process`, not as a failure.
 - Effective dates are sent but not compared: Workday's Get operations report the as-of date of the read.
 - A failed write or a read-back that does not match stops the step; later rows are not sent.
 - The workflow runs the offline tests before any tenant call, and the public log gets only statuses and counts.

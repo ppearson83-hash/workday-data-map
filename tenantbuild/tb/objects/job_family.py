@@ -8,7 +8,6 @@ from .common import VERSION, W, boolean, flag, get_body, ref, rid, text, total_p
 
 OWNED = ["name", "summary", "inactive"]
 SENT = {"ID", "Effective_Date", "Name", "Summary", "Inactive"}
-SYSTEM = {"Include_in_Display_Name"}
 
 
 def desired(v):
@@ -41,6 +40,6 @@ def parse(xml_bytes):
         rec = {"name": text(d, W("Name")), "summary": text(d, W("Summary")), "inactive": flag(d, W("Inactive"))}
         # job profiles in the family come from the job profile template; Put_Job_Family can replace that list
         rec["_unowned"] = {k if k != "Job_Profile_Data" else "job profiles in the family": n
-                           for k, n in unsent(d, SENT, SYSTEM).items()}
+                           for k, n in unsent(d, SENT).items()}
         out[key] = rec
     return out, total_pages(root), {"Job_Family_ID": set(out)}

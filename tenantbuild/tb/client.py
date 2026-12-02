@@ -60,6 +60,18 @@ def root_operation(xml_text):
     return kids[0].tag[len(WD) + 2:-len("_Request")]
 
 
+def draft_auto_complete(xml_text):
+    """The Auto_Complete value of the request's one Business_Process_Parameters, read from the parsed tree.
+    Returns None unless the request holds exactly one Business_Process_Parameters (its direct child) with exactly one
+    Auto_Complete, and no other Auto_Complete anywhere: comments, nesting and repeats can't change the answer."""
+    req = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)[0][0]
+    bpp = [el for el in req.iter(f"{{{WD}}}Business_Process_Parameters")]
+    acs = [el for el in req.iter(f"{{{WD}}}Auto_Complete")]
+    if len(bpp) != 1 or len(acs) != 1 or bpp[0] not in list(req) or acs[0] not in list(bpp[0]):
+        return None
+    return (acs[0].text or "").strip()
+
+
 def demo_tenants():
     return set(json.load(open(OPS_PATH)).get("demo_tenants", []))
 
@@ -81,8 +93,8 @@ def check_soap(service, xml_text, apply, tenant_fp=None):
     if not entry:
         raise Refused(f"{service}.{op} is not on tenantbuild/ops.json")
     if entry.get("tier") == "draft_only":
-        allowed = "false|true" if auto_complete_allowed(f"{service}.{op}", tenant_fp) else "false"
-        if not re.search(rf"<wd:Business_Process_Parameters>\s*<wd:Auto_Complete>({allowed})</wd:Auto_Complete>", xml_text):
+        allowed = ("false", "true") if auto_complete_allowed(f"{service}.{op}", tenant_fp) else ("false",)
+        if draft_auto_complete(xml_text) not in allowed:
             raise Refused(f"{service}.{op} is draft_only: it must send Business_Process_Parameters with Auto_Complete false"
                           " (true only on a demo tenant listed on ops.json, rule R-SETUP-002)")
     if not apply:

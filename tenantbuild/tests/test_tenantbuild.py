@@ -301,8 +301,10 @@ def test_jobs_plan_orders_families_first_and_blocks_profile_loss(tmp_path):
     prof = {i["key"]: i for i in steps["job_profiles"]["items"]}
     assert prof["TB_SWE"]["action"] == "same"
     assert prof["TB_ENG_MGR"]["action"] == "blocked" and "Job_Profile_Pay_Rate_Data" in prof["TB_ENG_MGR"]["reason"]
-    assert prof["TB_ANALYST"]["action"] == "create"
+    assert prof["TB_ANALYST"]["action"] == "blocked" and "confirm_drafts" in prof["TB_ANALYST"]["reason"]
     assert rc == 1   # blocked rows fail the run
+    _, steps, _ = jobs_report(tmp_path / "b", confirm_drafts=["TB_ANALYST"], steps=["job_profiles"])
+    assert {i["key"]: i["action"] for i in steps["job_profiles"]["items"]}["TB_ANALYST"] == "create"
 
 
 def test_job_requests_match_workday_schema():
@@ -353,7 +355,7 @@ def test_a_draft_only_create_that_is_not_readable_yet_is_awaiting_not_failed(tmp
             return super().soap(svc, body)
     out = str(tmp_path / "o")
     rc = runner.run(Pending(apply=True), {"package": "jobs", "steps": ["job_profiles"], "apply": True,
-                                          "data": {"job_profiles": "tests/fixtures/job_profiles_new.csv"}}, out, apply=True)
+                                          "confirm_drafts": ["TB_NEW1", "TB_NEW2"], "data": {"job_profiles": "tests/fixtures/job_profiles_new.csv"}}, out, apply=True)
     s = json.load(open(os.path.join(out, "report.json")))["steps"][0]
     assert s["counts"]["awaiting_process"] == 2 and s["counts"]["not_sent"] == 0 and rc == 0
 
@@ -372,3 +374,23 @@ def test_auto_complete_true_only_on_a_listed_demo_tenant(tmp_path):
     runner.run(JobsFake(), {"package": "jobs", "steps": ["job_profiles"], "tenant": demo}, out)
     reqs = open(os.path.join(out, "job_profiles.requests.xml")).read()
     assert "<wd:Auto_Complete>true</wd:Auto_Complete>" in reqs and "<wd:Auto_Complete>false</wd:Auto_Complete>" not in reqs
+
+
+def test_auto_complete_guard_reads_the_parsed_element_not_text():
+    body = job_profile.build({"job_profile_id": "TB_P", "title": "P", "family": "TB_X"}, True)
+    good_bpp = "<wd:Business_Process_Parameters><wd:Auto_Complete>false</wd:Auto_Complete>"
+    true_bpp = "<wd:Business_Process_Parameters><wd:Auto_Complete>true</wd:Auto_Complete>"
+    tricks = [
+        body.replace(good_bpp, f"<!-- {good_bpp}</wd:Business_Process_Parameters> -->{true_bpp}"),   # comment decoy
+        body.replace(good_bpp, true_bpp).replace("<wd:Job_Title>", good_bpp + "</wd:Business_Process_Parameters><wd:Job_Title>"),
+        body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>false</wd:Auto_Complete><wd:Auto_Complete>true</wd:Auto_Complete>"),
+    ]
+    for t in tricks:
+        with pytest.raises(C.Refused):
+            C.check_soap("Human_Resources", C.envelope(t), True, "000000000000")
+
+
+def test_true_flags_the_template_does_not_send_block_an_update():
+    xml = JOB_GETS["Get_Job_Profiles"].replace(b"<wd:Work_Shift_Required>0<", b"<wd:Work_Shift_Required>1<")
+    recs, _, _ = job_profile.parse(xml)
+    assert recs["TB_SWE"]["_unowned"] == {"Work_Shift_Required": 1}
