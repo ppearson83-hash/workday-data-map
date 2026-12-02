@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
  },
  {
-  "number": 291,
-  "title": "INT-036: integration types page and private integration inventory",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/291"
- },
- {
   "number": 293,
   "title": "Operating model overlay: teams from a customer pull, no role names written (OPM-004)",
   "state": "Ready for review",
