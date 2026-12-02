@@ -1,0 +1,85 @@
+{
+  "integration": "INT_BLUEPRINT_CORE_EXTERNAL_REF_Outbound",
+  "spec": "blueprint-core-external-ref",
+  "direction": "outbound",
+  "recipient": "Free-to-run blueprint schema",
+  "issg_name": "ISSG_INT_BLUEPRINT_CORE_EXTERNAL_REF_Outbound",
+  "group": {
+    "type": "unconstrained",
+    "reason": "The whole company leaves Workday, so every worker record is in the migration scope"
+  },
+  "domains": [
+    {
+      "domain": "Public Reporting Items",
+      "permission": "Get",
+      "fields": [
+        "external_id",
+        "internal_id"
+      ],
+      "class": "public",
+      "class_from": "crosswalk",
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 309.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    }
+  ],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "external_id",
+      "internal_id",
+      "object",
+      "system"
+    ]
+  },
+  "highest_class": "public",
+  "fields": [
+    {
+      "record": "detail",
+      "field_id": "system",
+      "name": "system",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "object",
+      "name": "object",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "external_id",
+      "name": "external_id",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "detail",
+      "field_id": "internal_id",
+      "name": "internal_id",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    }
+  ],
+  "transport": {
+    "method": "https_api",
+    "credential_owner": "Migration lead (holds the run's Workday API client)",
+    "key_owner": "Migration lead"
+  },
+  "exceptions": [],
+  "owners": {
+    "integration_owner": "Migration lead",
+    "data_owner": "HR data owner (client)"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [
+    "Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+  ],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

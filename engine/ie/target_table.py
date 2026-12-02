@@ -14,7 +14,7 @@ no database: CREATE TABLE and ALTER TABLE ... ADD COLUMN, in file order.
 
 CLI:  python3 -m ie target <area> <table>      prints the spec.yaml
 """
-import csv, glob, hashlib, io, json, os, re
+import csv, functools, glob, hashlib, io, json, os, re
 import yaml
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -137,6 +137,41 @@ def file_columns(col):
     return [(col['name'], col['udt'], col['nullable'])]
 
 
+@functools.lru_cache(maxsize=None)
+def json_keys():
+    """{(area, table, column): [keys]} for jsonb columns built from one engine field per key (knowledge/blueprint_json.yaml)."""
+    d = yaml.safe_load(open(os.path.join(ENGINE, 'knowledge', 'blueprint_json.yaml'))) or {}
+    return {tuple(k.split('.')): v for k, v in d.items()}
+
+
+def spec_columns(area, table, col):
+    """The engine fields one table column becomes: a jsonb column with configured keys gives <column>__<key> each
+    (joined back into one JSON value by write_staging); every other column gives its staging file columns."""
+    keys = json_keys().get((area, table, col['name']))
+    if keys and col['udt'] in ('jsonb', 'json'):
+        return [(f"{col['name']}__{k}", 'text', True) for k in keys]
+    return file_columns(col)
+
+
+def pg_json_text(obj):
+    """The text Postgres prints for to_jsonb(<jsonb>)::text: object keys shortest first, then by bytes, duplicates
+    dropped (last wins), ', ' and ': ' separators, strings escaped like escape_json (\\b \\f \\n \\r \\t, other
+    control characters as \\u00XX, everything else as is)."""
+    if isinstance(obj, dict):
+        ks = sorted(obj, key=lambda k: (len(k.encode('utf-8')), k.encode('utf-8')))
+        return '{' + ', '.join(f'{pg_json_text(k)}: {pg_json_text(obj[k])}' for k in ks) + '}'
+    if isinstance(obj, list):
+        return '[' + ', '.join(pg_json_text(x) for x in obj) + ']'
+    if obj is None:
+        return 'null'
+    if isinstance(obj, bool):
+        return 'true' if obj else 'false'
+    if isinstance(obj, (int, float)):
+        return json.dumps(obj)
+    esc = {'"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t'}
+    return '"' + ''.join(esc.get(c) or (f'\\u{ord(c):04x}' if ord(c) < 0x20 else c) for c in str(obj)) + '"'
+
+
 def column_hints(table):
     """concept per column, where a concepts_blueprint binding reads exactly that column and nothing else."""
     b = yaml.safe_load(open(os.path.join(ENGINE, 'knowledge', 'concepts_blueprint.yaml')))['bindings']
@@ -155,7 +190,7 @@ def spec_for(area, table):
     hints = column_hints(table)
     fields, seq = [], 0
     for c in cols:
-        for name, udt, nullable in file_columns(c):
+        for name, udt, nullable in spec_columns(area, table, c):
             seq += 1
             f = {'id': name, 'name': name, 'seq': seq, 'type': 'enum' if c['allowed'] else SPEC_TYPE.get(udt, 'string'),
                  'required': 'O' if nullable else 'M'}
@@ -167,6 +202,9 @@ def spec_for(area, table):
                 f['allowed'] = [{'code': a, 'meaning': a.replace('_', ' ')} for a in c['allowed']]
             f['description'] = f'{table}.{c["name"]} ({c["udt"]}' + (', primary key' if c['pk'] else '') + \
                 (', not null' if not c['nullable'] else '') + (', has a default' if c['default'] else '') + ')'
+            if name != c['name'] and c['udt'] in ('jsonb', 'json'):
+                f['description'] = f'{table}.{c["name"]} key {name.split("__", 1)[1]} ({c["udt"]}' + \
+                    (', not null: at least one key' if not c['nullable'] else '') + ')'
             if hints.get(c['name']) and name == c['name']:
                 f['concept'] = hints[c['name']]
             fields.append(f)
@@ -241,6 +279,7 @@ def _writer():
 BOOL = {'true': True, 't': True, '1': True, 'y': True, 'yes': True, 'false': False, 'f': False, '0': False, 'n': False, 'no': False}
 SIMPLE = {'uuid', 'text', 'varchar', 'bpchar', 'citext', 'bool', 'int2', 'int4', 'int8', 'float4', 'float8', 'date',
           'timestamp', 'timestamptz', 'numeric', 'daterange', 'tsrange', 'tstzrange'}
+UUID_SHAPE = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 TEXT_KEYS = {'text', 'varchar', 'bpchar', 'citext'}
 
 
@@ -284,26 +323,55 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
         fields += f
         col_meta.append({'name': c['name'], 'pg_type': c['udt'], 'columns': [x.name for x in f],
                          'sensitivity_class': classes.get((table, c['name']))})
-    if [f['id'] for f in spec['records'][0]['fields']] != [f.name for f in fields]:
+    want = [n for c in cols for n, _, _ in spec_columns(area, table, c)]
+    if [f['id'] for f in spec['records'][0]['fields']] != want:
         raise ValueError(f'spec fields do not match {area}.{table}: run python3 -m ie target {area} {table} again')
-    odd = [f"{c['name']} ({c['udt']})" for c in cols if c['udt'] not in SIMPLE]
-    if odd:   # writer.py writes these as to_jsonb(...)::text; the engine cannot reproduce Postgres's JSON text yet
-        raise ValueError(f'{area}.{table}: the extractor does not write {", ".join(odd)} yet')
+    keyed = {c['name'] for c in cols if json_keys().get((area, table, c['name']))}
+    odd = [f"{c['name']} ({c['udt']})" for c in cols if c['udt'] not in SIMPLE and c['name'] not in keyed]
+    if odd:   # writer.py writes these as to_jsonb(...)::text; only jsonb columns with configured keys are rebuilt here
+        raise ValueError(f'{area}.{table}: the extractor does not write {", ".join(odd)} yet '
+                         f'(a jsonb column needs its keys in knowledge/blueprint_json.yaml)')
     pk = [c['name'] for c in cols if c['pk']]
-    if not pk or any(c['udt'] in TEXT_KEYS for c in cols if c['pk']):
-        # writer.py sorts with ORDER BY in the database's collation; only uuid, number and date keys order the same
-        raise ValueError(f'{area}.{table}: the extractor needs a uuid, number or date primary key (text keys sort by '
-                         f'the database collation, so the bytes would not match staging/writer.py)')
+    if not pk:
+        raise ValueError(f'{area}.{table}: the extractor needs a primary key (writer.py sorts by it)')
+    text_keys = [c['name'] for c in cols if c['pk'] and c['udt'] in TEXT_KEYS]
     uuids = {c['name'] for c in cols if c['udt'] == 'uuid'}
     required = [f.name for c in cols if not c['nullable'] for f in fields if f.name in [n for n, _, _ in file_columns(c)]]
     rows, rejected = [], []
+    # one slot per staging file column: either one engine field, or a jsonb column's key fields joined into JSON text
+    slots, pos = [], 0
+    for c in cols:
+        n = len(spec_columns(area, table, c))
+        if c['name'] in keyed:
+            ks = json_keys()[(area, table, c['name'])]
+            slots.append((c['name'], list(range(pos, pos + n)), ks))
+        else:
+            slots += [(fn, [pos + j], None) for j, (fn, _, _) in enumerate(file_columns(c))]
+        pos += n
+    byname = {f.name: f for f in fields}
     for i, r in enumerate(csv.reader(io.StringIO(rendered))):
-        row = {f.name: wr.convert(_text(uuid_text(v) if f.name in uuids else v, f), f, None, None) for f, v in zip(fields, r)}
+        row = {}
+        for name, idx, ks in slots:
+            f = byname[name]
+            if ks:
+                obj = {k: r[j] for k, j in zip(ks, idx) if j < len(r) and r[j] != ''}
+                row[name] = wr.convert(pg_json_text(obj) if obj else None, f, None, None)
+            else:
+                v = r[idx[0]] if idx[0] < len(r) else ''
+                row[name] = wr.convert(_text(uuid_text(v) if name in uuids else v, f), f, None, None)
         blank = [n for n in required if row.get(n) is None]
         if blank:   # the database would refuse the row: leave it out of the run and report it (counts and columns only)
             rejected.append({'line': i + 1, 'blank_not_null': blank})
         else:
             rows.append(row)
+    for k in text_keys:
+        # writer.py sorts in the database collation. Lowercase letters and digits sort the same in C and the usual
+        # locales, and so do uuid-shaped values (their hyphens sit in the same places in every value).
+        vals = [r[k] for r in rows if r[k] is not None]
+        if not (all(re.fullmatch(r'[0-9a-z]*', v) for v in vals) or all(UUID_SHAPE.fullmatch(v) for v in vals)):
+            bad = next(v for v in vals if not re.fullmatch(r'[0-9a-z]*', v))
+            raise ValueError(f'{area}.{table}: text key {k} holds {bad!r}; only lowercase letters and digits (or uuid-shaped '
+                             f'values throughout) sort the same in every database collation, so the bytes would not match staging/writer.py')
     rows.sort(key=lambda r: tuple(r[k] for k in pk))
     data = {f.name: [r.get(f.name) for r in rows] for f in fields}
     t = pa.Table.from_pydict(data, schema=pa.schema(fields))
