@@ -7,7 +7,7 @@
  },
  {
   "number": 74,
-  "title": "Finance: close the control holes in the published schema (FIN-018)",
+  "title": "Finance: close the control holes (FIN-018) and keep-your-ledger contract (FIN-019)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  },
@@ -22,12 +22,6 @@
   "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
- },
- {
-  "number": 108,
-  "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
  },
  {
   "number": 109,
@@ -58,5 +52,17 @@
   "title": "SEC-026: live tenant sign-in read-only by default, write as a separate grant, own sealing key, per-session revocation",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/115"
+ },
+ {
+  "number": 116,
+  "title": "Agents and activity: parameterised sources and daily ledger (ACT-002, ACT-003)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
+ },
+ {
+  "number": 117,
+  "title": "Engine: least-privilege security design per integration (SEC-023)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/117"
  }
 ]
