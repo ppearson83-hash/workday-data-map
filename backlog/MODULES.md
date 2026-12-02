@@ -27,9 +27,9 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-004 Publish one sensitivity-class register for every column, enforced by CI | P1 | in_progress | yes |
-| 2 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
-| 3 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | yes |
-| 4 | SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs | P1 | proposed | yes |
+| 2 | SEC-025 Record every live tenant write against a named person and the agent it came through, in an append-only store outside the runtime logs | P1 | in_progress | yes |
+| 3 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
+| 4 | SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set | P1 | proposed | yes |
 | 5 | SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation | P1 | proposed | yes |
 | 6 | SEC-028 Set the actor, the agent marker and the timestamps on the server, and make an agent decision impossible in the core tables | P1 | proposed | yes |
 | 7 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | waits on MAP-004 |

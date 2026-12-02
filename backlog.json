@@ -3070,7 +3070,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/LIVE.md (audit line: session hash, 'does not name a person', Vercel runtime logs); backlog/decisions/SEC-001-agent-identity.md open point 1; blueprint/core/migrations/0005_events_and_processes.sql (actor_person_id, via_agent); backlog/ITERATION_3.md (free Vercel plan)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
