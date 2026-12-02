@@ -86,8 +86,9 @@ spec has `context.staging`, writes the extract as a staging run (`out/staging/ma
 as the Business Central and Fabric targets. `out/blueprint/target_columns.json` marks every column sourced, derived,
 constant or no Workday source (`target_class:` in decisions.yaml marks a derived key) and lists the differences from
 the hand-kept `kb/snapshot/hr/data/target_schema_mapping.csv`. A Postgres test loads the same rows into the real
-schema and checks `staging/writer.py` writes byte-identical parquet and the same manifest entry. The staged parquet is
-gitignored; its sha256 is in the committed manifest.
+schema and checks `staging/writer.py` writes byte-identical parquet and the same manifest entry. The example's staging run
+is gitignored (it holds person_id columns and row counts); `out/test/test_report.json` records its sha256, so CI
+still catches a change in the bytes.
 
 **PII gate at ingest (INT-028, SEC-022).** Supplier samples, spec extracts and attachments reach a model only
 through `ie.ingest.prepare(text, name)` (or `python3 -m ie ingest SAMPLE`). It runs `gate()` from

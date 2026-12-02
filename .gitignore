@@ -16,5 +16,5 @@ snapshots/
 native_audit_salt
 capture/out/
 
-# INT-019: staged parquet from engine example builds (person_id columns; the manifest with its sha256 is committed)
-engine/examples/*/out/staging/**/*.parquet
+# INT-019: staging runs from engine example builds (person_id columns, row counts); test/test_report.json records their sha256
+engine/examples/*/out/staging/
