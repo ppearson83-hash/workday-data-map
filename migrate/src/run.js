@@ -80,16 +80,20 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     if (entities && !entities.includes(e.id)) continue;
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
-    if (e.source.skip_blank) rows = rows.filter(r => { const v = getPath(r, e.source.skip_blank); return v != null && v !== ''; });
+    // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.
+    const before = rows.length;
+    const blank = [].concat(e.source.skip_blank || []);
+    if (blank.length) rows = rows.filter(r => blank.some(p => { const v = getPath(r, p); return v != null && v !== ''; }));
     const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
+    if (blank.length) step.skipped_blank = before - rows.length;
     // Field names of the source rows (never values), so a new source can be mapped without printing records.
     if (!apply) step.source_fields = [...new Set(rows.slice(0, 5).flatMap(r => Object.keys(r)))].sort();
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
     if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
       const done = await applyPlan(e, plan, bc);
-      step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.error}`) };
+      step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.code || ''}`.trim()) };
       const keys = plan.actions.map(a => a.key);
       step.reconcile = await reconcileCounts(bc, e, keys); delete step.reconcile.missing_keys;
       if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }

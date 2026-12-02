@@ -52,8 +52,11 @@
       ],
       "source": {
         "kind": "wql",
-        "query": "SELECT cf_RPTLRVJournalLineCustomerID AS id, customerAsWorktag AS customer, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineCustomerID, customerAsWorktag",
-        "skip_blank": "id",
+        "query": "SELECT cf_RPTLRVJournalLineCustomerID AS id, customerAsWorktag AS customer, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineCustomerID, customerAsWorktag",
+        "skip_blank": [
+          "id",
+          "customer"
+        ],
         "verified": true,
         "note": "the tenant has no customers WQL source and the pipeline's client is refused on REST customers, so this is every customer that appears on the company's ledger lines"
       },
