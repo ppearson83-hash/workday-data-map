@@ -1630,7 +1630,7 @@ Personas: caio, ciso, employee. From wishes: CAIO-25, CISO-27, EMP-27. Depends o
 
 ### SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.
 
