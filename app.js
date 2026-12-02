@@ -1,7 +1,7 @@
 // SEC-013: DuckDB-WASM's module and worker are self-hosted (vendor/duckdb, built by vendor/duckdb-build). The .wasm is too
 // big for Workers static assets, so it comes from jsDelivr at a pinned version and is checked against its sha256 first.
 import * as duckdb from './vendor/duckdb/duckdb-browser.mjs';
-import { insight, barList } from './design/dist/charts.mjs';
+import { insight, barList, statTile } from './design/dist/charts.mjs';
 
 const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 const AREA_BLURB = {
@@ -127,6 +127,16 @@ async function renderOverviewInsights(hubs) {
     from tbl`);
   const byArea = await q(`select area, count(*)::int n, sum(n_columns)::int c from tbl group by 1 order by 2 desc`);
   const top = hubs[0];
+  // MAP-027: headline numbers, each with one sentence on what it means
+  const [k] = await q(`select (select count(*) from col)::int cols, (select count(distinct bp_id) from proc)::int bps,
+    (select count(*) from api)::int ops, (select count(distinct table_name) from proc_tbl)::int touched`);
+  const mapped = cov.core - cov.blind;
+  $('#ovstats').innerHTML =
+    statTile({ label: 'Tables', value: cov.n, note: 'Every table in the Core Workday Catalog, grouped into HR, Finance, PSA, Student, Platform and Shared.' }) +
+    statTile({ label: 'Columns', value: k.cols, note: 'The fields a replacement system has to hold, with their types and descriptions.' }) +
+    statTile({ label: 'Business processes', value: k.bps, note: `Researched HR, Finance and PSA processes; together they touch ${k.touched.toLocaleString()} tables.` }) +
+    statTile({ label: 'Tables with a way in or out', value: Math.round(100 * mapped / cov.core), unit: '%',
+      note: `${mapped.toLocaleString()} of ${cov.core.toLocaleString()} non-Student tables are named by one of ${k.ops.toLocaleString()} API operations or touched by a mapped process.` });
   $('#ovinsights').innerHTML =
     insight({ status: 'warning', title: `${cov.blind} tables outside Student have no API and no process`,
       found: `${cov.blind} of ${cov.core} HR, Finance, PSA, Platform and Shared tables (${Math.round(100 * cov.blind / cov.core)}%) are not named by any API operation and not touched by any mapped business process.`,

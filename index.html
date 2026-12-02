@@ -19,6 +19,8 @@
   --ok:var(--good);--warn:var(--warning);--bad:var(--critical);
 }
 #ovcharts{margin:var(--space-4) 0}
+#ovstats{margin:0 0 var(--space-4)}
+}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
 header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
@@ -144,6 +146,15 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 @media (max-width:860px){.covgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:16px}}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
+/* MAP-027: on phones the tabs sit on one row that scrolls sideways inside itself, so the header stays two lines */
+@media (max-width:700px){
+  header{padding:10px 16px;gap:6px}
+  nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,black 88%,transparent)}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:0 0 auto;padding:6px 10px}
+  #ovstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+  #ovstats .ds-stat{padding:var(--space-3)}
+}
 </style>
 </head>
 <body class="ds">
@@ -167,6 +178,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 </header>
 <main>
   <section class="view on" id="v-overview">
+    <div class="ds-grid ds-grid--stats" id="ovstats" aria-label="Headline numbers"></div>
     <div class="note">Built from the Workday Data Cloud "Core Workday Catalog" (1,250 tables, about 19k columns). Each table is grouped into an area (HR, Finance, PSA, Student, Platform, Shared) by matching its security domains and name; the grouping is a heuristic and can be refined. Click a sub-area to browse its tables.</div>
     <div class="ds-grid ds-grid--2" id="ovinsights"></div>
     <div class="ds-grid ds-grid--2" id="ovcharts"></div>
