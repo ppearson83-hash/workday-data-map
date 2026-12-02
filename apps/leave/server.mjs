@@ -34,6 +34,9 @@ async function asPerson(personId, fn) {
   try {
     await c.query('begin');
     await c.query("select set_config('app.person_id', $1, true)", [personId || '']);
+    // The core stamps the actor from token claims (SEC-028), and a core_app login without them cannot write an
+    // event (FIN-023). run.sh gives each demo person auth_user_id = id, so the subject is the person id.
+    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify({ sub: personId }) : '']);
     const out = await fn(c);
     await c.query('commit');
     return out;

@@ -1,57 +1,15 @@
 [
  {
-  "number": 100,
-  "title": "Record six owner decisions from cards; keepNames note for design builders",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
- },
- {
-  "number": 109,
-  "title": "Migration: one-command sync and a daily scheduled run",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
- },
- {
-  "number": 113,
-  "title": "PSA-018: project-side reporting line (project span)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/113"
- },
- {
   "number": 114,
   "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 115,
-  "title": "SEC-026: live tenant sign-in read-only by default, write as a separate grant, own sealing key, per-session revocation",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/115"
- },
- {
   "number": 116,
   "title": "Agents and activity: parameterised sources and daily ledger (ACT-002, ACT-003)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
- },
- {
-  "number": 118,
-  "title": "AI-025: named write records in the event_log shape, with readable receipts",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/118"
- },
- {
-  "number": 119,
-  "title": "Tenant timeline: per-account activity, audit trail, BP events, adoption items (TH-030)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
- },
- {
-  "number": 121,
-  "title": "TH-018 follow-ups: capture list row counts, page size for a slow source",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/121"
  },
  {
   "number": 122,
@@ -72,15 +30,33 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 126,
-  "title": "ASM-006: setup layer on the map",
+  "number": 132,
+  "title": "TH-018: run each capture request once",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/126"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
-  "number": 127,
-  "title": "Finance foundation schema on the shared core (FIN-005)",
+  "number": 142,
+  "title": "FIN-008: fiscal period status and hard period locks",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/127"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/142"
+ },
+ {
+  "number": 144,
+  "title": "PSA-020: point PSA customers at the shared core party",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
+ },
+ {
+  "number": 146,
+  "title": "ASM-021: project span, team annotations and who can fix each gap",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/146"
+ },
+ {
+  "number": 147,
+  "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
  }
 ]

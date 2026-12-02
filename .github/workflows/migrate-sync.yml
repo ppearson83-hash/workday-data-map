@@ -1,0 +1,44 @@
+name: migrate-sync
+# The repeatable Workday -> Business Central run, with no AI and no person in the loop: setup, suppliers and
+# customers, the last months that have ended, then open invoices. Every step is safe to repeat and the run
+# stops at the first step that is not clean, so a red run here means the two systems need a look.
+# Runs from main only (a schedule never runs from a fork or a branch), so the secrets stay out of reach of
+# pull requests. Reports hold counts and statuses only.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write to Business Central (false = dry run)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Shares the one-at-a-time queue with request runs, so two loads can never write the same batch.
+    concurrency:
+      group: migrate-run
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Run the sync
+        env:
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: |
+          if [ "$APPLY" = "true" ]; then node migrate/cli.mjs sync --apply; else node migrate/cli.mjs sync; fi

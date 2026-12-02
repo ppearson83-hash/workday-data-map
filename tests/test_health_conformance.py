@@ -233,3 +233,30 @@ def test_score_mjs_matches_score_py(tmp_path):
     for i, (g, w) in enumerate(zip(got, want)):
         assert g == w, (i, cases[i][0])
     assert len(got) == len(want)
+
+
+def test_runner_mjs_matches_on_a_population_read_in_part(tmp_path):
+    # a fail_when check that read fewer rows than the population has is an error in both runners, never a count of
+    # the part it saw; a failing-query check only counts, so its total may exceed the evidence rows it was handed
+    rows = [{"id": f"r{i}", "v": None if i % 2 else 1} for i in range(5)]
+    pop = lambda q: {"tool": "t", "args": {"q": q}}
+    base = {"fail_when": {"field": "v", "op": "empty"}, "metric": "count", "green_max": 0, "amber_max": 9, "evidence_field": "id"}
+    checks = [dict(base, id="WHOLE", population=pop("whole")), dict(base, id="SHORT", population=pop("short")),
+              dict(base, id="CUT", population=pop("whole"), max_rows=3), dict(base, id="FEWER", population=pop("fewer")),
+              dict(base, id="FLOAT", population=pop("float")), dict(base, id="TEXT", population=pop("text")),
+              dict(base, id="NONE", population=pop("none")), dict(base, id="BOOL", population=pop("bool")),
+              {"id": "COUNT", "failing": pop("short"), "population": pop("short"), "metric": "rate", "green_max": 0, "amber_max": 0.5},
+              {"id": "JOIN", "population": pop("short"), "join": {"query": pop("whole"), "on": "id", "how": "anti"},
+               "metric": "count", "green_max": 0, "amber_max": 0}]
+    fx = {"as_of": "2026-12-01", "responses": [
+        {"tool": "t", "match": "whole", "total": 5, "rows": rows}, {"tool": "t", "match": "short", "total": 6, "rows": rows},
+        {"tool": "t", "match": "fewer", "total": 4, "rows": rows}, {"tool": "t", "match": "float", "total": 5.5, "rows": rows},
+        {"tool": "t", "match": "text", "total": "9", "rows": rows}, {"tool": "t", "match": "none", "total": None, "rows": rows},
+        {"tool": "t", "match": "bool", "total": True, "rows": []}]}
+    js, py = js_run(tmp_path, {"pack": "p", "checks": checks}, fx), py_run({"pack": "p", "checks": checks}, fx)
+    assert js == py
+    got = {r["id"]: (r["status"], r.get("detail")) for r in py["results"]}
+    assert got["WHOLE"] == ("amber", None) and got["FEWER"] == ("amber", None) and got["COUNT"] == ("red", None)
+    for cid in ("SHORT", "CUT", "FLOAT", "JOIN"):
+        assert got[cid] == ("error", "PopulationTruncated"), cid
+    assert all(r["failing"] is None and r["evidence"] == [] for r in py["results"] if r.get("detail") == "PopulationTruncated")

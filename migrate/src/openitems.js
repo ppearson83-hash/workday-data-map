@@ -11,7 +11,7 @@ const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) 
 const q = s => `'${String(s).replace(/'/g, "''")}'`;
 
 // Pure: turn source rows into journal lines, or reject them with a reason code. No values leave in rejects.
-export function planOpenItems(kind, rows, parties, controlAccount) {
+export function planOpenItems(kind, rows, parties, controlAccount, historyPrefix) {
   const f = kind.fields, lines = [], rejects = {}, seen = new Set(), newParties = new Map();
   const reject = c => { rejects[c] = (rejects[c] || 0) + 1; };
   for (const r of rows) {
@@ -25,6 +25,8 @@ export function planOpenItems(kind, rows, parties, controlAccount) {
     try { open = Math.abs(cents(getPath(r, f.amount))); signed = f.signed_amount ? cents(getPath(r, f.signed_amount)) : 1; } catch { reject('not_a_number'); continue; }
     if (!party) { reject('unknown_party'); continue; }
     if (blank(doc)) { reject('no_document_number'); continue; }
+    // The history load recognises its own documents by prefix; an invoice must never look like one.
+    if (historyPrefix && doc.startsWith(historyPrefix)) { reject('document_looks_like_history'); continue; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { reject('bad_date'); continue; }
     if (!open) { reject('zero_open_amount'); continue; }
     if (seen.has(doc)) { reject('duplicate_document'); continue; }
@@ -60,7 +62,7 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
     const partyRows = await extract(wd, kind.parties.source, params);
     const parties = new Map(partyRows.filter(r => !blank(getPath(r, kind.parties.id)) && !blank(getPath(r, kind.parties.number))).map(r => [String(getPath(r, kind.parties.id)), code(getPath(r, kind.parties.number), 20)]));
     const rows = await extract(wd, kind.source, params);
-    const { lines, rejects, newParties } = planOpenItems(kind, rows, parties, control[0]);
+    const { lines, rejects, newParties } = planOpenItems(kind, rows, parties, control[0], cfg.history?.doc_prefix);
     const inBc = new Set((await bc.list(kind.bc_resource, { select: 'number' })).map(p => p.number));
     const create = [...newParties].filter(([n]) => !inBc.has(n));
     creates.push(...create.map(([number, displayName]) => ({ resource: kind.bc_resource, number, displayName })));
@@ -76,9 +78,10 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
   // The same number on a supplier and a customer invoice would post as one four-entry document.
   const dupes = all.length - new Set(all.map(l => l.documentNumber)).size;
   if (dupes) { report.status = 'stopped'; report.duplicate_documents_across_kinds = dupes; return report; }
-  // A document counts as posted only when it is exactly what this load writes: two entries, both on the
-  // control account, for the planned amount. Anything else under that number is a clash, not a rerun.
-  const exact = (m, l) => m.entries === 2 && m.net === 0 && m.debit === Math.abs(l.amountCents) && m.accounts.size === 1 && m.accounts.has(l.control);
+  // A document counts as posted only when it is what this load writes: two entries, both on the control
+  // account, for at least today's open amount (a part payment since the load lowers it; payments are not
+  // copied across). Anything else under that number is a clash, not a rerun.
+  const exact = (m, l) => m.entries === 2 && m.net === 0 && m.debit >= Math.abs(l.amountCents) && m.accounts.size === 1 && m.accounts.has(l.control);
   const state = async () => { const p = await postedDocs(bc, all.map(l => l.documentNumber)); return { posted: all.filter(l => p.has(l.documentNumber) && exact(p.get(l.documentNumber), l)), clash: all.filter(l => p.has(l.documentNumber) && !exact(p.get(l.documentNumber), l)) }; };
   const before = await state();
   report.lines = all.length; report.already_posted = before.posted.length;

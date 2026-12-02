@@ -1,0 +1,22 @@
+{
+ "note": "TH-018 consent checks without tenant changes: allCustomReports (HC-C-010, HC-C-024) and intercompany sources (HC-D-007) are WQL data sources, so no custom report is needed for them.",
+ "items": [
+  {
+   "name": "all_custom_reports",
+   "source": "allCustomReports",
+   "fields": "*",
+   "page": 2000
+  },
+  {
+   "name": "intercompany_profiles",
+   "source": "intercompanyProfiles",
+   "fields": "*"
+  },
+  {
+   "name": "intercompany_transactions",
+   "source": "intercompanyTransactions",
+   "fields": "*",
+   "page": 2000
+  }
+ ]
+}

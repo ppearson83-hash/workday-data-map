@@ -8,7 +8,7 @@ import html, json, sys
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
 import library  # noqa: E402
-from report import PACKS, RANK, fmt, headline, is_share, metric, ordered, finding
+from report import PACKS, RANK, fmt, headline, is_share, metric, ordered, finding, fairness, annotated_list
 
 LABEL = {"red": "Red", "amber": "Amber", "green": "Green", "not_assessable": "Not assessable"}
 GLYPH = {"red": "!", "amber": "▲", "green": "✓", "not_assessable": "–"}
@@ -45,6 +45,7 @@ h3{font-size:16px;margin:0}.sub{color:var(--ink-2);margin:0}
 .why b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2);margin-bottom:2px}
 .basis{font-size:12px;color:var(--ink-2);margin-top:10px}
 svg text{fill:var(--ink-2);font-size:11px}svg .val{fill:var(--ink);font-weight:600;font-size:12px;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.fair{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--ink-2)}.fair li{margin:3px 0}
 details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:13px}
 table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--rule)}
 th{color:var(--ink-2);font-weight:600}td.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -156,6 +157,9 @@ def card(r):
                    f'<div><b>What to do</b>{e(r["fix_hint"] or "")}</div></div>')
     else:
         out.append(f'<p class="muted" style="font-size:14px;margin:8px 0 0">{e(r["why_it_matters"] or "")}</p>')
+    fair = fairness(r) if (act and r["status"] != "not_assessable") or r.get("annotations") else []
+    if fair:
+        out.append('<ul class="fair">' + "".join(f"<li>{e(t)}</li>" for t in fair) + "</ul>")
     notes = []
     if r.get("suppressed_groups"):
         notes.append(f'{r["suppressed_groups"]} group(s) hidden to protect individuals.')
@@ -186,7 +190,7 @@ def render(res, fragment=False):
     o.append('</div><h2>Key insights</h2><div class="panel">')
     for r in top:
         o.append(f'<div class="insight">{dot(r["status"])}<div><span class="k">{e(r["title"])}: {e(headline(r))}.</span>'
-                 f'<p>{e(r["why_it_matters"])}</p><p><span class="k">Next step:</span> {e(r["fix_hint"])} '
+                 + (f'<p>{e(fairness(r)[0])}</p>' if r.get("beside") else "") + f'<p>{e(r["why_it_matters"])}</p><p><span class="k">Next step:</span> {e(r["fix_hint"])} '
                  f'<a href="#{e(r["id"])}" style="color:var(--accent)">Details</a></p></div></div>')
     o.append('</div><h2>Scorecard by area</h2><div class="panel">')
     most = max(sum(1 for r in rs if r["pack"] == p) for p in PACKS) or 1
@@ -205,6 +209,10 @@ def render(res, fragment=False):
         sec = [r for r in ordered(rs) if r["pack"] == p]
         if sec:
             o.append(f'<h2>{e(name)}</h2><div class="cards">' + "".join(card(r) for r in sec) + "</div>")
+    if res.get("annotated_teams"):
+        o.append(f'<h2>Annotated teams</h2><div class="panel"><p>{len(res["annotated_teams"])} team(s) carry an annotation. '
+                 'Annotations explain a finding; they never remove a team from a count.</p><ul class="fair">'
+                 + "".join(f"<li>{e(t)}</li>" for t in annotated_list(res)) + "</ul></div>")
     o.append(f'<p class="basis" style="margin-top:32px">Groups under 5 people are hidden. No individual pay is shown. '
              f'Thresholds are tagged benchmark, regulation or heuristic; heuristics are defaults to tune.</p>'
              f'</main><div id="tip" role="tooltip"></div><script>{JS}</script>' + ("" if fragment else "</body></html>"))

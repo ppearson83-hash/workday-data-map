@@ -175,17 +175,18 @@
     "finance#3": {
       "starts": "Which events end free hosting",
       "short": "Events that end free hosting, and the paid plan",
-      "default": "The five triggers in FIN-025 are adopted as rules (signed off 2026-12-02 under standing approval). Each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. T5 (Actions minutes or billing) looks to have been hit on 2026-12-02.",
+      "default": "The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "owner",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "Low until a plan is bought; after that, dropping it means the trigger has to be undone too.",
       "blocks": [
         "FIN-004",
         "SEC-014"
       ],
       "question": "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges.",
-      "record": "FIN-025-hosting-end-conditions.md",
-      "owner_reason": "Each paid plan commits you to spend money; FIN-025 says spending is never covered by standing approval."
+      "record": "FIN-025-hosting-end-conditions.md"
     },
     "hr#1": {
       "starts": "First usable slice: do you confirm leave request",
@@ -205,10 +206,11 @@
     "hr#2": {
       "starts": "Which identity provider and which payroll provider",
       "short": "Identity and payroll targets",
-      "default": "Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau.",
+      "default": "Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "owner",
-      "owner_reason": "The payroll half touches pay (SEC-002), and the bureau is your commercial choice.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.",
       "blocks": [
         "SEC-016"
@@ -218,10 +220,11 @@
     "hr#3": {
       "starts": "Pay transparency: which country's transposition",
       "short": "Pay transparency: country and what 'pay' means",
-      "default": "Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country.",
+      "default": "Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "owner",
-      "owner_reason": "Touches pay, and the first country is a market choice.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.",
       "blocks": [
         "ASM-009",
@@ -281,10 +284,11 @@
     "psa#1": {
       "starts": "Revenue recognition scope",
       "short": "Revenue recognition in the first PSA release",
-      "default": "Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006.",
+      "default": "Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "owner",
-      "owner_reason": "Touches invoices and reported revenue (SEC-002 human_only).",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "Low. It only orders the work; nothing is posted until PSA-008 is built.",
       "blocks": [
         "PSA-005",
@@ -325,10 +329,11 @@
     "security#1": {
       "starts": "Production floor and jurisdiction",
       "short": "Paid tier and privacy regime for real data",
-      "default": "No real personal data until a paid tier with backups and a tested restore is funded. Design for UK GDPR in a UK or EU region.",
+      "default": "It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "owner",
-      "owner_reason": "Commits you to spend money.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "Low before real data is loaded; high after.",
       "blocks": [
         "SEC-014",
@@ -339,10 +344,11 @@
     "security#2": {
       "starts": "Rights to publish: who gives legal sign-off",
       "short": "Legal sign-off to publish Workday-derived material",
-      "default": "Until someone you name signs off, withdraw the tenant-derived Finance rows and course-manual content from the public site and /mcp. Catalog metadata stays.",
+      "default": "Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "owner",
-      "owner_reason": "Needs a legal sign-off only you can arrange.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "Low. Withdrawn rows can be republished once signed off.",
       "blocks": [
         "SEC-019"
@@ -380,10 +386,11 @@
     "tenant-health#2": {
       "starts": "Will you extend the demo tenant",
       "short": "Extend the demo tenant past 8 December",
-      "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
+      "default": "Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.",
       "take_by": "2026-12-05",
-      "status": "owner",
-      "owner_reason": "Needs your Workday account, and may cost money.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
       "reverse": "High after 8 December: an expired tenant cannot be captured again.",
       "blocks": [
         "TH-003"

@@ -44,7 +44,10 @@ def _name(tok: str) -> str:
 def _clean(sql: str) -> str:
     """One pass: drop comments and empty every '...' literal, so a ')' or '--' in a default (or an apostrophe in a
     comment) can't break parsing."""
-    return re.sub(r"'(?:[^']|'')*'|--[^\n]*|/\*.*?\*/", lambda m: "''" if m.group(0).startswith("'") else ' ', sql, flags=re.S)
+    sql = re.sub(r"'(?:[^']|'')*'|--[^\n]*|/\*.*?\*/", lambda m: "''" if m.group(0).startswith("'") else ' ', sql, flags=re.S)
+    # Function bodies and DO blocks: their statements run later or elsewhere (a drop table inside one must not drop
+    # the table from the schema), so each dollar-quoted body becomes an empty one.
+    return re.sub(r'\$(\w*)\$.*?\$\1\$', '$$ $$', sql, flags=re.S)
 
 
 NAME = r'(?:"[^"]+"|[\w.]+)'
@@ -76,6 +79,13 @@ def columns_in(sql: str, cols: dict | None = None) -> list[tuple[str, str]]:
                     cols.setdefault(table, []).append('?like: list the columns explicitly')
                 elif first.lower() not in NOT_COLUMNS:
                     cols.setdefault(table, []).append(_name(first))
+            continue
+        m = re.match(rf'\s*drop\s+table\s+(?:if\s+exists\s+)?(.*)', stmt, re.I | re.S)
+        if m:
+            for t in re.findall(NAME, re.sub(r'\b(cascade|restrict)\s*$', '', m.group(1).strip(), flags=re.I)):
+                if '.' in t.strip('"') and not t.lower().startswith('public.'):
+                    continue  # another schema's table of the same name
+                cols.pop(_name(t), None)
             continue
         m = re.match(rf'\s*alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?({NAME})\s+(.*)', stmt, re.I | re.S)
         if not m:

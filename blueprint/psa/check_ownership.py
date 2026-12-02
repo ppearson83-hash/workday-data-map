@@ -39,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 STATUSES = {'psa-owned', 'shared-core', 'dropped'}
 AREAS = {'psa', 'core', 'hr', 'finance'}
-CLASSES = {'public', 'internal', 'contact', 'employment', 'compensation', 'bank', 'special_category', 'gov_id'}
+CLASSES = {'public', 'internal', 'contact', 'employment', 'statutory', 'compensation', 'bank', 'special_category', 'gov_id'}
 KB_TABLES = os.path.join(ROOT, 'kb', 'snapshot', 'psa', 'data_model', 'tables.csv')
 REGISTER = os.path.join(ROOT, 'security', 'sensitivity', 'register.csv')
 

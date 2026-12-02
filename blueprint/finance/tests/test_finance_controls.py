@@ -56,13 +56,15 @@ def db():
           insert into currency (code, name) values ('ZZT', 'Test currency') on conflict do nothing;
           insert into company (id, code, name, base_currency)
             values ('00000000-0000-0000-0000-0000000000c1', 'FIN018', 'Control test company', 'ZZT');
-          insert into fiscal_period (id, company_id, year, period, starts_on, ends_on, status) values
-            ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', 2026, 11, '2026-11-01', '2026-11-30', 'open'),
-            ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1', 2026, 10, '2026-10-01', '2026-10-31', 'closed');
-          insert into ledger_account (id, code, name, account_type) values
-            ('00000000-0000-0000-0000-0000000000d1', 'T1000', 'Test cash', 'asset'),
-            ('00000000-0000-0000-0000-0000000000d2', 'T4000', 'Test revenue', 'revenue');
-          insert into party (id, name) values ('00000000-0000-0000-0000-0000000000e1', 'Test supplier');
+          insert into fiscal_year (id, company_id, code, starts_on, ends_on)
+            values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000c1', 'FY2026', '2026-01-01', '2026-12-31');
+          insert into fiscal_period (id, company_id, fiscal_year_id, year, period, starts_on, ends_on, status) values
+            ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1', 2026, 11, '2026-11-01', '2026-11-30', 'open'),
+            ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f1', 2026, 10, '2026-10-01', '2026-10-31', 'closed');
+          insert into ledger_account (id, code, name, account_type, valid_from) values
+            ('00000000-0000-0000-0000-0000000000d1', 'T1000', 'Test cash', 'asset', '2000-01-01'),
+            ('00000000-0000-0000-0000-0000000000d2', 'T4000', 'Test revenue', 'revenue', '2000-01-01');
+          insert into party (id, party_number, name, roles) values ('00000000-0000-0000-0000-0000000000e1', 'S-TEST', 'Test supplier', '{supplier}');
           insert into bank_account (id, company_id, name, currency)
             values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000c1', 'Test bank', 'ZZT');
         """)
@@ -203,6 +205,11 @@ def test_bank_details_carry_dates_approver_and_history(db):
     assert db.val(f"select approved_by is null from party_bank_account where id = '{bid}'") == 't'
     assert int(db.val(f"select count(*) from party_bank_account_history where id = '{bid}'")) == 2
     assert db.fails(f"delete from party_bank_account_history where id = '{bid}'")
+    # The actor comes from the session: an owner load has no signed-in person, and the login is recorded.
+    assert db.val(f"select bool_and(changed_by is null and changed_by_role = session_user) from party_bank_account_history where id = '{bid}'") == 't'
+    # The trigger function cannot be run on its own, and its search_path ends with pg_temp.
+    assert db.val("select has_function_privilege('core_app', 'fin_bank_account_change()', 'execute')") == 'f'
+    assert db.val("select array_to_string(proconfig, ';') like '%pg_temp' from pg_proc where proname = 'fin_bank_account_change'") == 't'
 
 
 def test_application_role_with_full_grants_still_cannot_change_posted_rows(db):
