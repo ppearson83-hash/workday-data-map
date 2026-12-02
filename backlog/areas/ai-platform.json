@@ -180,7 +180,7 @@
     "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-007",
@@ -328,7 +328,7 @@
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-011",
@@ -396,7 +396,7 @@
     "AI-011"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-013",
