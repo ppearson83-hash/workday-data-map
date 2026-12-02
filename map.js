@@ -136,6 +136,7 @@ async function init(q) {
     // The implementer-only component list is private: only the local viewer serves it (npm run local).
     if (location.hostname === 'localhost' && S.under) {
       try { const r = await fetch('/private/underground.json'); if (r.ok) { loadImplDetail(await r.json()); buildIndex(); S.dirty = true; } } catch {}
+      try { const r = await fetch('/private/integrations.json'); if (r.ok) { loadTenant(await r.json()); S.dirty = true; } } catch {}
     }
   }, 50);
 }
@@ -626,6 +627,25 @@ function loadUnder(u) {
     }
   }
 }
+// Local viewer only: the tenant's own integrations (INTEGRATION_INVENTORY), pinned to the stations they use.
+const snakeName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function loadTenant(d) {
+  const byOp = new Map();
+  for (const st of S.stations) for (const o of st.ops || []) if (st.kind === 'service') byOp.set(o.name, [st, o]);
+  for (const st of S.stations) st.tenant = [];
+  for (const i of d.integrations || []) {
+    const hit = new Set();
+    for (const st of S.stations) if (st.pattern && st.pattern === i.pattern) hit.add(st);
+    for (const id of i.operations || []) {
+      const [svc, op] = String(id).split('.');
+      const m = byOp.get(snakeName(svc) + '_' + snakeName(op)) || byOp.get(op);
+      if (m) { hit.add(m[0]); (m[1].tenant = m[1].tenant || []).push(i); }
+    }
+    for (const st of hit) st.tenant.push(i);
+  }
+  S.tenantCount = (d.integrations || []).length;
+}
+const tenantList = (list) => `<h4>In your tenant (${list.length}, local only)</h4>${list.slice(0, 40).map((i) => `<div>${esc(i.name || i.id)} <span class="desc">${esc(i.direction || '')}${i.fields ? ` · ${i.fields} fields` : ''}${i.last_run ? ` · last run ${esc(i.last_run)}` : ''}</span></div>`).join('')}${list.length > 40 ? '<p class="desc">…</p>' : ''}`;
 function loadImplDetail(d) {
   for (const st of S.stations) {
     const list = st.kind === 'implementer' && d[st.name];
@@ -710,7 +730,7 @@ function stationPanel(f) {
   let body = '';
   if (op) {
     body = `<h4>${st.kind === 'implementer' ? 'Component' : 'Operation'}</h4><div class="mono">${esc(op.name)}</div><p>${op.write ? 'Changes data' : 'Reads data'}${op.verb ? ` (${esc(op.verb)})` : ''}${op.fields ? ` · ${op.fields} request and response fields mapped` : st.kind === 'service' ? ' · no field detail yet' : ''}${op.load ? ` · loads with <span class="mono">${esc(op.load)}</span>` : ''}.</p>
-      <p><a class="tl" data-s="${esc(st.id)}">Back to ${esc(st.name)}</a></p>`;
+      <p><a class="tl" data-s="${esc(st.id)}">Back to ${esc(st.name)}</a></p>${op.tenant?.length ? tenantList(op.tenant) : ''}`;
   } else if (st.kind === 'service') {
     const w = st.ops.filter((o) => o.write).length, fd = st.ops.filter((o) => o.fields).length;
     body = `<div class="mstats"><span><b>${st.ops.length}</b> operations</span><span><b>${w}</b> change data</span><span><b>${st.tables.length}</b> tables</span><span><b>${fd}</b> with field detail</span>${st.impl ? `<span><b>${st.impl}</b> implementation components</span>` : ''}</div>
@@ -725,7 +745,7 @@ function stationPanel(f) {
         : '<p class="desc">The component names stay private. Counts and the tables they load are public; the local viewer lists each component.</p>'}`;
   }
   return `<button class="mx" title="Close">×</button><div class="desc">Underground · level ${l.depth} of ${S.levels.length} · ${esc(l.name)}</div><h3>${esc(st.name)}</h3>
-    <p class="desc">${esc(l.who)}</p>${body}
+    <p class="desc">${esc(l.who)}</p>${body}${!op && st.tenant?.length ? tenantList(st.tenant) : ''}
     ${ts.length ? `<h4>Buildings it reaches (${ts.length})</h4><div>${ts.slice(0, 30).map(link).join(' · ')}${ts.length > 30 ? ' …' : ''}</div>` : ''}
     <h4>How this level works</h4><p class="desc">${esc(l.how)}</p>`;
 }
@@ -765,6 +785,7 @@ function underground(ctx) {
     if (w > 160 && h > 90 && st.ops?.length) { platforms(ctx, st, c, x, y, w, h); ctx.globalAlpha = 1; continue; }
     ctx.fillStyle = c; ctx.fill();
     if (w > 6) { ctx.strokeStyle = alpha(theme.bg, 0.7); ctx.lineWidth = 1; ctx.stroke(); }
+    if (st.tenant?.length) tenantBadge(ctx, st.tenant.length, x + w, y);
     if (w > 34 && h > 16) {
       const ink = readableOn(c), fs2 = Math.min(14, Math.max(8.5, w / 10));
       // names run up the station when it is tall and narrow
@@ -778,6 +799,13 @@ function underground(ctx) {
     ctx.globalAlpha = 1;
   }
   links(ctx);
+}
+// A count of the tenant's integrations on this station (local viewer only).
+function tenantBadge(ctx, n, x, y) {
+  const r = Math.max(6, Math.min(11, 4 + Math.log2(n + 1) * 2.2));
+  ctx.beginPath(); ctx.arc(x - r * 0.4, y + r * 0.4, r, 0, Math.PI * 2); ctx.fillStyle = theme.accent; ctx.fill();
+  ctx.strokeStyle = theme.bg; ctx.lineWidth = 1.5; ctx.stroke();
+  if (r >= 8) label(ctx, String(n), x - r * 0.4, y + r * 0.4 + r * 0.4, r * 2, r * 1.05, 700, readableOn(theme.accent), 'center');
 }
 // Platforms: a station big on screen shows its operations (or components) as a grid, like a building's rooms.
 function platforms(ctx, st, c, x, y, w, h) {
@@ -801,6 +829,7 @@ function platforms(ctx, st, c, x, y, w, h) {
     ctx.fillStyle = on ? alpha(theme.accent, 0.27) : o.tables.length ? alpha(c, 0.16) : alpha(theme.ink, 0.035);
     ctx.fillRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
     ctx.fillStyle = bar; ctx.fillRect(cx + 0.5, cy + 0.5, Math.max(2, Math.min(4, cw * 0.04)), ch - 1);
+    if (o.tenant?.length) { ctx.strokeStyle = theme.accent; ctx.lineWidth = 2; ctx.strokeRect(cx + 1.5, cy + 1.5, cw - 3, ch - 3); }
     if (fs >= 6.5) {
       label(ctx, short(st, o.name), cx + 7, cy + ch / 2 + fs / 3, cw - 12, fs, 500, theme.ink);
       if (ch > fs * 2.6) label(ctx, `${o.write ? 'changes' : 'reads'} · ${o.tables.length} table${o.tables.length === 1 ? '' : 's'}`, cx + 7, cy + ch / 2 + fs * 1.45, cw - 12, fs * 0.75, 400, theme.muted);
