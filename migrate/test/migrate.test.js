@@ -651,10 +651,11 @@ test('staging path: open items go through the blueprint document table and post 
   // What is staged: one document per open item with the open amount, its party by number, stable ids.
   const k = make().open_items.kinds[0];
   const s = stageOpenItems(k, [{ accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -10000 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -1 },
-    { accountNumber: 'P-1', postingDate: '31/03/2026', documentNumber: 'SINV-3', amountCents: -1 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-4', amountCents: 0 }], { currency: 'usd', names: new Map([['P-1', "O'Payee"]]) });
+    { accountNumber: 'P-1', postingDate: '31/03/2026', documentNumber: 'SINV-3', amountCents: -1 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-4', amountCents: 0 }], { currency: 'usd' });
   assert.deepEqual(s.rejects, { duplicate_document: 1, bad_date: 1, zero_open_amount: 1 });
   assert.deepEqual(s.tables.document, [{ id: stableId('document:supplier_invoice', 'SINV-1'), doc_type: 'supplier_invoice', company_id: stableId('company', 'source'), party_id: stableId('party:supplier', 'P-1'), number: 'SINV-1', doc_date: '2026-03-31', currency: 'USD', total: '-100.00', state: 'posted', created_by_type: 'integration', created_at: '1970-01-01T00:00:00Z' }]);
-  assert.match(stageSql(s.tables), /'O''Payee'/);
+  assert.deepEqual(s.tables.party.map(p => [p.party_number, p.name, p.roles]), [['P-1', 'P-1', '{supplier}']]);
+  assert.ok(stageSql(s.tables).indexOf('insert into "party"') < stageSql(s.tables).indexOf('insert into "document"'));
   assert.deepEqual(stageOpenItems({ account_type: 'Bank' }, [], { currency: 'USD' }).rejects, { unknown_open_item_kind: 1 });
   // A refused item stops before anything is written; a mistyped route stops too.
   const c = fakeTarget();
@@ -662,4 +663,36 @@ test('staging path: open items go through the blueprint document table and post 
   const stopped = await openItems({ bc: c.bc, wd: {} }, make(), { via: 'staging', stage: refuse, apply: true });
   assert.deepEqual([stopped.status, stopped.kinds[0].status, stopped.kinds[0].rejects, c.db.writes], ['stopped', 'rejected', { staging_bad_date: 1 }, 0]);
   await assert.rejects(openItems({ bc: c.bc, wd: {} }, make(), { via: 'stage' }), e => e.code === 'unknown_route');
+});
+
+test('staging path: open items read back from the run must be exactly the items staged', async () => {
+  const { openItemsThroughStaging } = await import('../src/run.js');
+  const { stageOpenItems } = await import('../src/stage.js');
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(`${tmpdir()}/mg-test-`);
+  try {
+    // A stand-in for the database build: it hands back whatever rows file the test prepared.
+    const build = `${dir}/build.sh`; writeFileSync(build, '#!/bin/sh\ncp "$FAKE_ROWS" "$1/rows.json"\n'); chmodSync(build, 0o755);
+    const kinds = { v: { id: 'payables', account_type: 'Vendor' }, c: { id: 'receivables', account_type: 'Customer' } };
+    const lines = [{ accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -10000 }, { accountNumber: 'P-2', postingDate: '2026-02-28', documentNumber: 'SINV-2', amountCents: 5050 }];
+    const rows = (kind, change = t => t) => { const s = stageOpenItems(kind, lines, { currency: 'USD' }); const tables = change({ 'finance.document': structuredClone(s.tables.document), 'core.party': structuredClone(s.tables.party) });
+      writeFileSync(`${dir}/rows.json`, JSON.stringify({ run_id: 't', tables, manifest: { 'finance.document': { rows: tables['finance.document'].length, sha256: 'x' } } })); process.env.FAKE_ROWS = `${dir}/rows.json`; };
+    const go = kind => openItemsThroughStaging(kind, lines, { currency: 'USD', control: '2000', runId: 't', build });
+    rows(kinds.v);
+    assert.deepEqual(go(kinds.v).lines.map(l => [l.documentNumber, l.accountType, l.accountNumber, l.postingDate, l.amountCents, l.control]), [['SINV-1', 'Vendor', 'P-1', '2026-03-31', -10000, '2000'], ['SINV-2', 'Vendor', 'P-2', '2026-02-28', 5050, '2000']]);
+    rows(kinds.c);
+    assert.deepEqual(go(kinds.c).lines.map(l => l.accountType), ['Customer', 'Customer']);
+    const refuses = change => { rows(kinds.v, change); assert.throws(() => go(kinds.v), e => e.code === 'staging_readback_mismatch'); };
+    // Amounts swapped between two documents keep the count and the total, and are still refused.
+    refuses(t => { const [a, b] = t['finance.document']; [a.total, b.total] = [b.total, a.total]; return t; });
+    refuses(t => { const [a, b] = t['finance.document']; [a.party_id, b.party_id] = [b.party_id, a.party_id]; return t; });
+    refuses(t => { t['finance.document'][0].doc_date = '2026-03-30'; return t; });
+    refuses(t => { t['finance.document'].pop(); return t; });
+    refuses(t => { t['finance.document'][0].doc_type = 'customer_invoice'; return t; });
+    refuses(t => { t['core.party'].pop(); return t; });
+    // Refused items are never built: the stand-in build is not even asked.
+    process.env.FAKE_ROWS = `${dir}/missing.json`;
+    assert.deepEqual(openItemsThroughStaging(kinds.v, [{ ...lines[0], postingDate: '2026-02-30' }], { currency: 'USD', control: '2000', runId: 't', build }).info.stage_rejects, { bad_date: 1 });
+  } finally { delete process.env.FAKE_ROWS; rmSync(dir, { recursive: true, force: true }); }
 });

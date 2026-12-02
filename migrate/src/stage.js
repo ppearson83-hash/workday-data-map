@@ -218,10 +218,11 @@ export function readJournals(run) {
 // ---------- open items (INT-029): unpaid supplier and customer invoices as blueprint documents ----------
 // lines: what planOpenItems made ({ accountType, accountNumber, postingDate, documentNumber, amountCents }).
 // The blueprint has no open-amount column, so the amount still open is staged as the document total; the
-// original invoice total and the payments already made are not migrated. A party is staged by number only:
-// its name arrives with the master data step.
+// original invoice total and the payments already made are not migrated. A party is staged by number only
+// (its number stands in for the name, which arrives with the master data step), so no payee name is staged here.
+// Dates are held to the calendar: a day that does not exist is refused here, where the direct route would send it on.
 const OPEN_KINDS = { Vendor: { role: 'supplier', doc_type: 'supplier_invoice' }, Customer: { role: 'customer', doc_type: 'customer_invoice' } };
-export function stageOpenItems(kind, lines, { currency, names = new Map() } = {}) {
+export function stageOpenItems(kind, lines, { currency } = {}) {
   const tables = { currency: [], company: [], party: [], document: [] }, rejects = {}, parties = new Set(), docs = new Set();
   const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
   const k = OPEN_KINDS[kind.account_type], ccy = text(currency).toUpperCase();
@@ -239,7 +240,7 @@ export function stageOpenItems(kind, lines, { currency, names = new Map() } = {}
     if (docs.has(doc)) { reject('duplicate_document'); continue; }
     docs.add(doc);
     const pid = stableId(`party:${k.role}`, number);
-    if (!parties.has(number)) { parties.add(number); tables.party.push({ id: pid, party_number: number, name: text(names.get(number)) || number, roles: `{${k.role}}`, valid_during: '[1970-01-01,)', created_at: PINNED }); }
+    if (!parties.has(number)) { parties.add(number); tables.party.push({ id: pid, party_number: number, name: number, roles: `{${k.role}}`, valid_during: '[1970-01-01,)', created_at: PINNED }); }
     tables.document.push({ id: stableId(`document:${k.doc_type}`, doc), doc_type: k.doc_type, company_id: company, party_id: pid, number: doc, doc_date: date, currency: ccy, total: fixed2(l.amountCents), state: 'posted', created_by_type: 'integration', created_at: PINNED });
   }
   const cannot_map = tables.document.length ? [{ entity: `open_items.${kind.id}`, source_field: 'invoice total and payments', rows: tables.document.length, reason: 'only the amount still open is staged, as the document total' }] : [];

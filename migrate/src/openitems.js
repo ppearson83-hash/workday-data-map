@@ -69,7 +69,7 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {}, vi
     const { rejects, newParties } = planned; let { lines } = planned;
     // via staging: the planned items become blueprint documents, and the target posts what the staging run holds.
     if (via === 'staging' && !Object.keys(rejects).length) {
-      const st = stage(kind, lines, { currency: params.base_currency || cfg.history?.base_currency, names: newParties, control: control[0], runId: runId || `run-${new Date().toISOString().slice(0, 10)}` });
+      const st = stage(kind, lines, { currency: params.base_currency || cfg.history?.base_currency, control: control[0], runId: runId || `run-${new Date().toISOString().slice(0, 10)}` });
       step.staging = st.info; lines = st.lines;
       for (const [k, v] of Object.entries(st.info.stage_rejects || {})) rejects[`staging_${k}`] = v;
     }

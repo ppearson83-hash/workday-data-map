@@ -181,4 +181,5 @@ blueprint column: they are counted in `cannot_map` and not sent. Lines with no a
 (`supplier_invoice` or `customer_invoice`, state `posted`) against its `party`, and Business Central is posted
 from the documents read back. The blueprint has no open-amount column, so the amount still open is staged as
 the document total; the original invoice total and payments already made are not migrated, and the report says
-so under `cannot_map`. A party is staged here by number only; its name arrives with the master data step. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+so under `cannot_map`. A party is staged here by number only (no payee name is staged); its name arrives with the master data step.
+A date that is not a real calendar day is refused at staging. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
