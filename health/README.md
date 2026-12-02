@@ -71,13 +71,18 @@ statuses only. Two sources today and a third expected:
    anything in. 36 fits the Worker: a score answer with 36 snapshots of history measures about 1.6 ms of CPU
    (3.3 ms with the JIT off, as a cold isolate), because the trend is scored with `whatif.mjs` rather than 36 full
    `score()` calls; the old cap of 12 took 1.7 ms with full scoring, and 90 snapshots would take 7 ms.
-2. **An imported snapshot file**: `importHistory(file, local)` accepts one snapshot, a list of them,
+2. **An imported snapshot file**: `importHistory(file, local, allowed)` accepts one snapshot, a list of them,
    `{snapshots: [...]}`, `{history: [...]}` or the page's own "Download snapshot JSON" (`{snapshot: {...}}`), reads at
-   most `IMPORT_MAX` = 400 entries, drops (and counts) entries that are not snapshots rather than refusing the file,
-   de-duplicates by `run_id` (the later one wins), sorts by `extracted_at` and keeps the newest 36. A file of no known
-   shape is a 400 `bad_import`. The page reads only the fields the score needs out of the chosen file before posting
-   it, so nothing else in the file is sent on, and today's score is left alone: the imported runs show on the history
-   chart and in the progress card, and the next run takes them into account.
+   most `IMPORT_MAX` = 400 entries, and drops (and counts, as `dropped`) entries that are not snapshots or whose
+   `extracted_at` is not an ISO date or date-time, rather than refusing the file. Results for ids outside `allowed`
+   (the runnable checks) are left out without a look, which also keeps a large file cheap. It de-duplicates by
+   `run_id` (the later one wins), sorts by extract time as an instant (`Date.parse`, so offsets compare correctly) and
+   keeps the newest 36. Damaged entries in the browser's own history are dropped and counted apart (`local_dropped`),
+   never blamed on the file. A file of no known shape is a 400 `bad_import`. The page reads only the fields the score
+   needs out of the chosen file and posts only its newest 36 runs by extract time, with today's run alongside even if
+   the browser no longer holds it (history cleared, storage blocked), so the trend keeps today's point. Today's score
+   is left alone: the imported runs show on the history chart and in the progress card, and the next run takes them
+   into account. A refused import (400, 413, 429) is explained in its own words.
 3. **The daily snapshot / change ledger** (TH-024..031, not merged yet) should export one of the shapes above, or add
    its own to `snapshotsOf()`. Nothing else needs to change.
 
@@ -94,8 +99,8 @@ each check is losing) and `stake` (points a check would lose if it turned red), 
 It must give `score()`'s numbers exactly: `mcp/test/score.test.js` runs both over every `score` case of
 `tests/fixtures/health/score_cases.json` plus generated status mixes and repeat-red histories, and
 `mcp/test/health-bundle.test.js` runs the copy inlined in the page script of a Wrangler-style bundle against
-`score()`. The page checks it too at run time: if the browser's base score disagreed with the server's, the simulator
-hides itself rather than mislead. There is no Python twin, because nothing stores its output.
+`score()`. The page checks it too at run time: if the browser's base score disagreed with the server's, the simulator,
+the factors and next best fix are left out and Fix first shows only the server's points per check. There is no Python twin, because nothing stores its output.
 
 ## The page (`page.mjs`)
 
@@ -127,7 +132,8 @@ module load as skeletons the script fills in, and the script builds findings wit
   bar under the gauge. Streak = runs in a row with no new red; checks turned green = a check that was red or amber in
   one run and green in the next, across the runs kept here; milestones = the band today, the first run that reached
   each band, no critical reds. Ten badges, earned ones
-  solid and the rest showing what they take. A newly earned badge gets one subtle pulse (none with reduced motion) and
+  solid and the rest showing what they take. "No critical reds" needs no severity-5 red and none untested; "All green" needs
+  at least one result and every result green. A newly earned badge gets one subtle pulse (none with reduced motion) and
   is named once in the status line; what has been celebrated is remembered in `localStorage` (`wdmap-health-progress`),
   so it is celebrated once. Clearing the history clears it. Nothing here leaves the browser.
 - **Visuals**: the 300 to 850 gauge with the five bands, cap mark and uncapped score; stat tiles for coverage,

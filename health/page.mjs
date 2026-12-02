@@ -362,7 +362,7 @@ return simScore;
 const SCRIPT = String.raw`
 (function () {
   'use strict';
-  var KEY = 'wdmap-health-history', MAX = 36, last = null; // MAX is health/history.mjs HISTORY_MAX: the server refuses more
+  var KEY = 'wdmap-health-history', MAX = 36, last = null; // health/history.mjs HISTORY_MAX (the server refuses more); a test holds the two together
   var SVGNS = 'http://www.w3.org/2000/svg';
   var view = { q: '', pillar: '', group: 'pillar', sort: 'impact', status: {}, open: {}, all: false };
   var BANDS = [[300, 580, 'Poor', 'poor'], [580, 670, 'Fair', 'fair'], [670, 740, 'Good', 'good'], [740, 800, 'Very good', 'very-good'], [800, 850, 'Exceptional', 'exceptional']];
@@ -418,7 +418,7 @@ const SCRIPT = String.raw`
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
   function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = String(text); return e; }
-  function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object' && x.results && typeof x.results === 'object'; }) : []; } catch (e) { return []; } }
+  function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object' && x.results && typeof x.results === 'object'; }).slice(-MAX) : []; } catch (e) { return []; } }
   function saveHist(h) { try { localStorage.setItem(KEY, JSON.stringify(h.slice(-MAX))); } catch (e) { /* private window or blocked storage: history just is not kept */ } }
   // What goes to /health/score: statuses, a result's error class name (the reason it was not tested, this run only)
   // and each snapshot's versions and parameter set, so runs under different parameter sets are not compared.
@@ -575,7 +575,8 @@ const SCRIPT = String.raw`
   // it recovers and any move in the cap are exact for today's results. A future run can still differ, hence "about".
   function fixes(data) {
     var s = data.score;
-    if (!data.base) return [];
+    // without the browser's own scoring (derive), only the server's points per check are shown
+    if (!data.base) return losers(s).map(function (id) { return { id: id, back: -s.contributions[id], gain: null, after: null, lifts: false, newCap: null, plain: true }; });
     return losers(s).map(function (id) {
       var one = gainOf(data, [id]), back = -s.contributions[id];
       return { id: id, back: back, gain: one.gain, after: one.after.score, lifts: s.capped_by.indexOf(id) >= 0, newCap: one.after.cap };
@@ -595,7 +596,8 @@ const SCRIPT = String.raw`
     add(hd, nm, big);
     add(body, hd, el('p', 'h-small', nextOf(c)));
     var others = s.capped_by.length - 1, unt = untested(s).length, note;
-    if (f.gain === null) note = 'These points come back on the next scored run. No total is shown until coverage reaches 60%.';
+    if (f.plain) note = 'The points this check loses on the uncapped score. What clearing it does to the total and the cap is not worked out here.';
+    else if (f.gain === null) note = 'These points come back on the next scored run. No total is shown until coverage reaches 60%.';
     else if (f.lifts && f.gain > 0) note = (f.newCap ? 'Also moves the cap up to ' + f.newCap : 'Also clears the last severity-5 red, so the cap is lifted') + '. Score after: about ' + f.after + '.';
     else if (f.lifts && !others && unt) note = 'Clears the last severity-5 red. The total stays at ' + s.cap + ' until the ' + (unt === 1 ? 'severity-5 check that was not tested is' : unt + ' severity-5 checks that were not tested are') + ' run.';
     else if (f.lifts) note = 'Clears one of the ' + s.capped_by.length + ' severity-5 reds behind the cap. The total stays at ' + s.cap + ' until the other ' + (others === 1 ? 'one is' : others + ' are') + ' cleared too; then these points count.';
@@ -681,7 +683,7 @@ const SCRIPT = String.raw`
     var fb = $('fixes'); fb.replaceChildren();
     if (!top3.length) add(fb, callout('good', 'Nothing to fix: every scored check is green.'));
     top3.forEach(function (f, i) { fb.appendChild(fixCard(data, f, i)); });
-    if (top3.length > 1 && s.score !== null) {
+    if (top3.length > 1 && s.score !== null && data.base) {
       var left = s.capped_by.filter(function (c) { return !top3.some(function (f) { return f.id === c; }); });
       var untLeft = untested(s).length, after = gainOf(data, top3.map(function (f) { return f.id; })).after.score;
       add(fb, el('p', 'h-small h-together', 'All ' + (top3.length === 3 ? 'three' : 'of these') + ' together: about ' + s.score + ' to ' + after + ' (' + BANDS[bandOf(after)][2] + ')' + (left.length ? ', still capped by ' + left.join(', ') + '.' : untLeft ? ', still capped until ' + plural(untLeft, 'severity-5 check') + (untLeft === 1 ? ' is' : ' are') + ' tested.' : s.cap ? ', with the cap lifted.' : '.')));
@@ -786,8 +788,9 @@ const SCRIPT = String.raw`
     data.prevSim = hist.length ? SIMFN(data.sim.config, data.sim.checks, statusesOf(hist[hist.length - 1]), redRunsOf(hist.slice(0, -1))) : null;
     data.base = simWith(data, {});
     var s = data.score;
-    // If the browser and the server ever disagreed, the simulator would mislead: it is hidden instead.
+    // If the browser and the server ever disagreed, its numbers would mislead: every card that uses them is left out.
     data.simOk = data.base.score === s.score && data.base.uncapped === s.uncapped && (data.base.cap || null) === (s.cap || null) && data.base.band === s.band;
+    if (!data.simOk) data.base = null; // factors, next best fix and Fix first then show nothing worked out in the browser
     return data;
   }
   function fixable(data) { // what the simulator offers: the checks losing points, then the untested ones behind the cap
@@ -829,7 +832,7 @@ const SCRIPT = String.raw`
   }
   function arrow(move) {
     if (move === null) return el('span', 'ds-delta', 'first run');
-    if (!move) return el('span', 'ds-delta', 'No change');
+    if (Math.abs(move) < 0.05) return el('span', 'ds-delta', 'No change'); // under what one decimal shows
     return el('span', 'ds-delta ds-delta--' + (move > 0 ? 'good' : 'bad'), (move > 0 ? '▲ ' : '▼ ') + pts(move) + ' pts vs last run');
   }
   function gradeChip(i, word) { var g = el('span', 'h-grade'); add(g, el('i', 'h-gb' + i)); g.appendChild(document.createTextNode(word)); return g; }
@@ -895,8 +898,11 @@ const SCRIPT = String.raw`
     add(out, add(el('div'), el('div', 'h-small', plural(picked.length, 'fix', 'fixes') + ' ticked of ' + ids.length), el('div', 'ds-meta', after.cap ? 'cap ' + after.cap + (after.uncapped !== null && after.uncapped > after.cap ? ', holding back ' + (after.uncapped - after.cap) + ' points' : '') : 'no cap')));
     add(bandbox, bandScale(after.score), add(el('div', 'h-ends'), el('span', null, '300'), el('span', null, '850')));
     var note;
-    if (!picked.length) note = 'Nothing ticked, so this is today\'s score. Tick a check to see what clearing it would do.';
-    else if (after.cap && after.uncapped !== null && after.uncapped > after.cap) note = 'These fixes earn ' + pts(after.uncapped - (data.base.uncapped || 0)) + ' points, but the cap at ' + after.cap + ' holds the total down until ' + (after.capped_by.length ? plural(after.capped_by.length, 'severity-5 red') + ' clears' : plural(after.not_tested_cap_by.length, 'untested severity-5 check') + ' is run') + '.';
+    if (data.base.uncapped === null) note = after.score === null
+      ? 'Today\'s run is not scored, and it still would not be with ' + (picked.length ? 'these ticked' : 'nothing ticked') + ': coverage would be ' + pct(after.coverage) + ', and a score needs 60%. Tick the checks that did not run.'
+      : 'Today\'s run is not scored, so there is nothing to compare with. With these ticked, coverage would reach ' + pct(after.coverage) + ' and the run would score ' + after.score + '.';
+    else if (!picked.length) note = 'Nothing ticked, so this is today\'s score. Tick a check to see what clearing it would do.';
+    else if (after.cap && after.uncapped !== null && after.uncapped > after.cap) note = 'These fixes earn ' + pts(after.uncapped - data.base.uncapped) + ' points, but the cap at ' + after.cap + ' holds the total down until ' + (after.capped_by.length ? plural(after.capped_by.length, 'severity-5 red') + ' clears' : plural(after.not_tested_cap_by.length, 'untested severity-5 check') + ' is run') + '.';
     else note = 'The arithmetic is the server\'s, on today\'s results. A real run can differ: the tenant moves, and a red that has been open three runs carries extra weight until it clears.';
     $('simnote').textContent = note;
   }
@@ -964,9 +970,12 @@ const SCRIPT = String.raw`
     var best = scores.length ? Math.max.apply(null, scores) : null, first = scores.length ? scores[0] : null;
     var firstIn = {}; // the first snapshot that reached each band
     tr.forEach(function (p, k) { if (p.score === null) return; var b = bandOf(p.score); for (var j = 0; j <= b; j++) if (firstIn[j] === undefined) firstIn[j] = k; });
-    var s = data.score, reds = Object.keys(data.snapshot.results).filter(function (id) { return data.snapshot.results[id].status === 'red'; });
+    var s = data.score, n = { green: 0, amber: 0, red: 0 };
+    Object.keys(data.snapshot.results).forEach(function (id) { var st = data.snapshot.results[id].status; if (n[st] !== undefined) n[st]++; });
     return { runs: snaps.length, fixed: fixed, streak: streak, best: best, first: first, firstIn: firstIn, trend: tr,
-      noCritical: s.capped_by.length === 0, clean: reds.length === 0, band: s.score === null ? null : bandOf(s.score) };
+      noCritical: s.score !== null && s.capped_by.length === 0 && untested(s).length === 0, // nothing severity-5 red, and none left untested
+      clean: n.green > 0 && n.amber === 0 && n.red === 0,                                      // of the checks that gave a result
+      band: s.score === null ? null : bandOf(s.score) };
   }
   function badgeList(p) {
     var list_ = [
@@ -978,8 +987,8 @@ const SCRIPT = String.raw`
       { key: 'good', label: 'Into Good', on: p.firstIn[2] !== undefined, note: 'The score reached 670 or more.', todo: 'Reach 670.' },
       { key: 'verygood', label: 'Into Very good', on: p.firstIn[3] !== undefined, note: 'The score reached 740 or more.', todo: 'Reach 740.' },
       { key: 'c700', label: '700 club', on: p.best !== null && p.best >= 700, note: 'Best score so far: ' + (p.best === null ? '--' : p.best) + '.', todo: 'Reach 700.' },
-      { key: 'nocrit', label: 'No critical reds', on: p.noCritical, note: 'No severity-5 check is red, so no red cap applies.', todo: 'Clear every severity-5 red.' },
-      { key: 'allgreen', label: 'All green', on: p.clean, note: 'Every check that ran is green.', todo: 'Get every check that runs to green.' }
+      { key: 'nocrit', label: 'No critical reds', on: p.noCritical, note: 'No severity-5 check is red and none was left untested, so no cap applies.', todo: 'Clear every severity-5 red and get every severity-5 check to run.' },
+      { key: 'allgreen', label: 'All green', on: p.clean, note: 'Every check that gave a result is green.', todo: 'Get every check that gives a result to green.' }
     ];
     return list_;
   }
@@ -997,7 +1006,7 @@ const SCRIPT = String.raw`
       lines.push('Band today: ' + BANDS[p.band][2] + (nextTop === null ? ', the top band.' : '. ' + (nextTop - data.score.score) + ' points to ' + BANDS[p.band + 1][2] + '.'));
     }
     [2, 3, 4].forEach(function (b) { if (p.firstIn[b] !== undefined) lines.push('First reached ' + BANDS[b][2] + ' on ' + when((p.trend[p.firstIn[b]] || {}).extracted_at) + '.'); });
-    if (p.noCritical) lines.push('No severity-5 check is red: the red cap does not apply.');
+    if (p.noCritical) lines.push('No severity-5 check is red or untested: no cap applies.');
     if (!lines.length) lines.push('No milestone yet. The first one is a scored run: 60% coverage.');
     var ul = el('ul', 'h-plain');
     lines.forEach(function (t) { ul.appendChild(el('li', null, t)); });
@@ -1233,15 +1242,17 @@ const SCRIPT = String.raw`
 
   /* ---------- run (chunked: plan, batches until none remain, then a light scoring call; health/server.mjs) ---------- */
   function fail(msg) { var e = new Error(msg); e.shown = true; return e; }
-  function post(path, body) {
+  // errs: the words for a failed call that is not a run ({status: text, other: text, none: text}).
+  function post(path, body, errs) {
     return fetch(path, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) {
         if (r.ok) return r.json();
+        if (errs && r.status !== 401) throw fail(errs[r.status] || errs.other + ' (HTTP ' + r.status + ').');
         throw fail(r.status === 401 ? 'Your Workday sign-in has expired. Reload the page to sign in again.'
           : r.status === 429 ? 'Too many runs in the last few minutes. Wait a little and try again.'
           : r.status === 409 ? 'The run took too long and expired. Press Run checks to start again.'
           : 'The run failed (HTTP ' + r.status + ').');
-      }, function () { throw fail('The run failed: no answer from the server.'); });
+      }, function () { throw fail(errs ? errs.none : 'The run failed: no answer from the server.'); });
   }
   function run() {
     $('run').disabled = true; setStatus('Starting a run against your tenant.');
@@ -1323,37 +1334,56 @@ const SCRIPT = String.raw`
   });
   $('simtop').addEventListener('click', function () { if (last && last.simOk) simSet(last, fixes(last).slice(0, 3).map(function (f) { return f.id; })); });
   $('simclear').addEventListener('click', function () { if (last) simSet(last, []); });
-  // Importing runs: only the fields the score needs are read out of the file here, so nothing else in it is sent on.
+  // Importing runs: only the fields the score needs are read out of the file here, so nothing else in it is sent on,
+  // and only the newest MAX runs by extract time go to the server (it keeps no more). Returns {rows, skipped, older}.
   function trim(x) {
     if (!x || typeof x !== 'object') return null;
     var rows = Array.isArray(x) ? x : Array.isArray(x.snapshots) ? x.snapshots : Array.isArray(x.history) ? x.history
       : x.snapshot && x.snapshot.results ? [x.snapshot] : x.results ? [x] : null;
     if (!rows) return null;
-    return rows.slice(0, 400).map(function (r) {
-      if (!r || typeof r !== 'object' || !r.results || typeof r.results !== 'object') return {};
-      var o = { results: {} };
+    var dated = [];
+    rows.forEach(function (r, i) {
+      if (!r || typeof r !== 'object' || !r.results || typeof r.results !== 'object') return;
+      var t = typeof r.extracted_at === 'string' ? Date.parse(r.extracted_at) : NaN;
+      if (isFinite(t)) dated.push([t, i, r]);
+    });
+    dated.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var keep = dated.slice(-MAX);
+    return { skipped: rows.length - dated.length, older: dated.length - keep.length, rows: keep.map(function (d) {
+      var r = d[2], o = { results: {} };
       ['run_id', 'extracted_at', 'catalogue_version', 'scoring_version'].forEach(function (k) { if (typeof r[k] === 'string') o[k] = r[k]; });
       if (r.parameter_set && typeof r.parameter_set === 'object') o.parameter_set = r.parameter_set;
       Object.keys(r.results).slice(0, 500).forEach(function (id) { var v = r.results[id]; if (v && typeof v === 'object' && typeof v.status === 'string') o.results[id] = { status: v.status }; });
       return o;
-    });
+    }) };
   }
+  var IMPORT_ERR = {
+    400: 'The server could not read that file as snapshots. It needs a run with {run_id, extracted_at, results: {check id: {status}}}, a list of them, or {snapshots: [...]}.',
+    413: 'That file is too large to import in one go. Split it into fewer runs and try again.',
+    429: 'Too many requests in the last few minutes. Wait a little, then choose the file again.',
+    other: 'The import failed', none: 'The import failed: no answer from the server.'
+  };
   $('imp').addEventListener('change', function () {
-    var f = $('imp').files && $('imp').files[0];
+    var f = $('imp').files && $('imp').files[0], cut = null;
     $('impnote').textContent = '';
     if (!f || !last) return;
     if (f.size > 4000000) { $('impnote').textContent = 'That file is too large to read here.'; return; }
     f.text().then(function (t) {
-      var rows = trim(JSON.parse(t));
-      if (!rows) throw new Error('shape');
-      return post('/health/score', { 'import': rows, history: loadHist().map(function (h) { return statusOnly(h); }) });
+      cut = trim(JSON.parse(t));
+      if (!cut) throw new Error('shape');
+      // today's run goes along even when the browser no longer holds it (history cleared, or storage blocked)
+      var mine = loadHist().map(function (h) { return statusOnly(h); });
+      if (!mine.some(function (h) { return h.run_id === last.snapshot.run_id; })) mine.push(statusOnly(last.snapshot));
+      return post('/health/score', { 'import': cut.rows, history: mine.slice(-MAX) }, IMPORT_ERR);
     }).then(function (r) {
       saveHist(r.history);
       last.trend = r.trend || [];
       last.snaps = r.history.filter(function (h) { return h.run_id !== last.snapshot.run_id; }).concat([last.snapshot]);
       renderTrend(last); renderGame(last);
-      $('impnote').textContent = plural(r.imported, 'run') + ' read, ' + r.dropped + ' entries ignored'
-        + (r.trimmed ? ', ' + r.trimmed + ' older runs dropped to stay inside the ' + MAX + ' this page keeps' : '') + '. '
+      var ignored = r.dropped + cut.skipped, older = (r.trimmed || 0) + cut.older;
+      $('impnote').textContent = plural(r.imported, 'run') + ' read' + (ignored ? ', ' + plural(ignored, 'entry', 'entries') + ' ignored (not a run, or no ISO extract time)' : '')
+        + (older ? ', ' + plural(older, 'older run') + ' left out to stay inside the ' + MAX + ' this page keeps' : '')
+        + (r.local_dropped ? ', ' + plural(r.local_dropped, 'damaged run') + ' already in this browser dropped' : '') + '. '
         + plural(r.history.length, 'run') + ' kept here now. Today\'s score is unchanged: the next run will take the imported runs into account.';
       setStatus('Imported ' + plural(r.imported, 'run') + ' into this browser\'s history.');
     }).catch(function (e) {

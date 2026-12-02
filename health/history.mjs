@@ -10,13 +10,14 @@
 //      them; {snapshots: [...]} or {history: [...]}; and the page's own "Download snapshot JSON" ({snapshot: {...}}).
 //   3. The daily snapshot / change ledger of "Track tenant changes over time" (TH-024..031, not on main yet) should
 //      export one of the shapes above, or add its own shape to snapshotsOf(); nothing else needs to change.
-// An import is merged with the local snapshots, validated entry by entry (an entry that is not a snapshot is
-// dropped and counted, not fatal: a file may hold other things), de-duplicated by run_id (the later one wins),
-// sorted by extracted_at and cut to the newest HISTORY_MAX. No fs and no environment: the Worker imports this.
-import { checkParameterSet, VALID_STATUS } from './score.mjs';
+// An import is merged with the local snapshots, validated entry by entry (an entry that is not a snapshot, or has no
+// ISO extract time to place it by, is dropped and counted, not fatal: a file may hold other things), de-duplicated by
+// run_id (the later one wins), sorted by extract time (Date.parse, so offsets compare correctly) and cut to the newest
+// HISTORY_MAX. Results for ids the caller does not score are left out. No fs and no environment: the Worker imports this.
+import { checkParameterSet, VALID_STATUS, SET_AT_RE } from './score.mjs';
 
-/** Snapshots kept and scored per request. Scoring the trend is one score() per snapshot: 36 snapshots of the 31
- *  runnable checks take well under a millisecond of the Worker's ~10 ms (measured; see health/README.md). */
+/** Snapshots kept and scored per request. The trend is scored with whatif.mjs simScore(): a score answer with 36
+ *  snapshots of the 27 runnable checks takes about 1.6 ms of the Worker's ~10 ms (measured; see health/README.md). */
 export const HISTORY_MAX = 36;
 /** Entries looked at in one imported file, before validation and the cut to HISTORY_MAX. */
 export const IMPORT_MAX = 400;
@@ -27,13 +28,15 @@ const DETAIL_RE = /^[A-Za-z][A-Za-z0-9]{0,39}$/; // a runner error class name (t
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** {check id: {status}} with known statuses only (other fields are dropped, but a result's error class name is kept
- *  as `detail` when keepDetail is set); null when malformed. */
-export function parseStatuses(r, allowed = null, keepDetail = false) {
+ *  as `detail` when keepDetail is set); null when malformed. With `allowed` an id outside it is malformed, unless
+ *  skipUnknown is set: then it is left out without a look (an imported run may hold checks nothing here scores). */
+export function parseStatuses(r, allowed = null, keepDetail = false, skipUnknown = false) {
   if (!isObj(r)) return null;
   const e = Object.entries(r);
   if (e.length > RESULTS_MAX) return null;
   const out = {};
   for (const [id, x] of e) {
+    if (skipUnknown && allowed && !allowed.has(id)) continue;
     if (!ID_RE.test(id) || (allowed && !allowed.has(id)) || !isObj(x) || !VALID_STATUS.has(x.status)) return null;
     out[id] = { status: x.status };
     if (keepDetail && typeof x.detail === 'string' && DETAIL_RE.test(x.detail)) out[id].detail = x.detail;
@@ -47,10 +50,10 @@ export function parseParameters(p) {
   try { return checkParameterSet(p); } catch { return undefined; }
 }
 
-/** One snapshot, cleaned: null when it is not one. */
-function parseSnapshot(s) {
+/** One snapshot, cleaned: null when it is not one. With `allowed` (an import), results for other ids are left out. */
+function parseSnapshot(s, allowed = null) {
   if (!isObj(s)) return null;
-  const results = parseStatuses(s.results);
+  const results = parseStatuses(s.results, allowed, false, !!allowed);
   if (!results) return null;
   const str = (v, n) => (typeof v === 'string' && v.length <= n ? v : null);
   const parameter_set = parseParameters(s.parameter_set);
@@ -60,6 +63,8 @@ function parseSnapshot(s) {
   for (const k of ['catalogue_version', 'scoring_version']) if (typeof s[k] === 'string' && VERSION_RE.test(s[k])) snap[k] = s[k];
   return snap;
 }
+/** When a snapshot was extracted, in ms: NaN unless extracted_at is an ISO date or date-time (as a parameter set's set_at). */
+export const extractedMs = (snap) => (typeof snap.extracted_at === 'string' && SET_AT_RE.test(snap.extracted_at) ? Date.parse(snap.extracted_at) : NaN);
 
 /** History from the browser: [{run_id, extracted_at, results: {id: {status}}}], oldest first. Statuses only.
  *  null when it is not a list of at most HISTORY_MAX snapshots. */
@@ -86,20 +91,22 @@ export function snapshotsOf(input) {
 }
 
 /** Merge an imported file into the local snapshots. Returns {snapshots (oldest first, at most HISTORY_MAX), imported,
- *  dropped (entries that were not snapshots), trimmed (older snapshots cut by the cap)}; null when the file has no
- *  known shape, holds more than IMPORT_MAX entries, or `local` is not a list of snapshots. */
-export function importHistory(file, local = []) {
+ *  dropped (file entries that were not snapshots, or had no ISO extract time), local_dropped (the same for the local
+ *  snapshots: a damaged local history is not the file's fault), trimmed (older snapshots cut by the cap)}; null when
+ *  the file has no known shape or holds more than IMPORT_MAX entries. `allowed` (a Set or Map of check ids) limits
+ *  the results kept to the checks the caller scores. */
+export function importHistory(file, local = [], allowed = null) {
   const raw = snapshotsOf(file);
-  if (!raw || raw.length > IMPORT_MAX || !Array.isArray(local) || local.length > IMPORT_MAX) return null;
-  const mine = [];
-  for (const s of local) { const snap = parseSnapshot(s); if (!snap) return null; mine.push(snap); }
-  const fresh = raw.map(parseSnapshot).filter(Boolean);
+  if (!raw || raw.length > IMPORT_MAX) return null;
+  const mineRaw = Array.isArray(local) ? local.slice(-IMPORT_MAX) : [];
+  const clean = (rows) => rows.map((s) => parseSnapshot(s, allowed)).filter((s) => s && Number.isFinite(extractedMs(s)));
+  const mine = clean(mineRaw), fresh = clean(raw);
   // later entries win a run_id; snapshots without one are all kept
-  const byId = new Map(), all = [];
-  [...mine, ...fresh].forEach((s, i) => { if (s.run_id !== null) byId.set(s.run_id, i); });
-  [...mine, ...fresh].forEach((s, i) => { if (s.run_id === null || byId.get(s.run_id) === i) all.push([s, i]); });
-  // by time, then by the order given (a snapshot with no time keeps its place at the front)
-  all.sort((a, b) => { const x = a[0].extracted_at || '', y = b[0].extracted_at || ''; return x < y ? -1 : x > y ? 1 : a[1] - b[1]; });
+  const both = [...mine, ...fresh], byId = new Map(), all = [];
+  both.forEach((s, i) => { if (s.run_id !== null) byId.set(s.run_id, i); });
+  both.forEach((s, i) => { if (s.run_id === null || byId.get(s.run_id) === i) all.push([s, i, extractedMs(s)]); });
+  all.sort((a, b) => a[2] - b[2] || a[1] - b[1]); // by time, then by the order given
   const snapshots = all.map(([s]) => s).slice(-HISTORY_MAX);
-  return { snapshots, imported: fresh.length, dropped: raw.length - fresh.length, trimmed: all.length - snapshots.length };
+  return { snapshots, imported: fresh.length, dropped: raw.length - fresh.length,
+    local_dropped: (Array.isArray(local) ? local.length : 1) - mine.length, trimmed: all.length - snapshots.length };
 }

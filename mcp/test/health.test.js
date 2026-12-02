@@ -711,7 +711,17 @@ test('score: an imported snapshot file is merged with the browser history, valid
   // a file that is not of a known shape at all, or is too long, is refused
   for (const bad of ['x', 5, { nope: 1 }, Array(401).fill(snap('x', 1, red))])
     assert.equal((await imp({ import: bad, history: [] })).status, 400, JSON.stringify(bad).slice(0, 40));
-  assert.equal((await imp({ import: [snap('a', 1, red)], history: [{ results: 'x' }] })).status, 400);
+  // a damaged local history is not the file's fault: its bad entries are dropped and counted apart
+  const local = JSON.parse((await imp({ import: [snap('a', 1, red)], history: [{ results: 'x' }, snap('l', 2, red)] })).body);
+  assert.deepEqual([local.imported, local.dropped, local.local_dropped, local.history.map((h) => h.run_id)], [1, 0, 1, ['a', 'l']]);
+  // extract times are ISO only and compared as instants (an offset is not sorted as text); the rest is dropped
+  const at = (id, t) => ({ ...snap(id, 1, red), extracted_at: t });
+  const times = JSON.parse((await imp({ import: [at('late', '2026-11-01T01:00:00+02:00'), at('early', '2026-10-31T22:30:00Z'), at('mid', '2026-10-31T23:30:00Z'),
+    at('words', 'last Tuesday'), at('none', undefined), at('num', 20261101)], history: [] })).body);
+  assert.deepEqual([times.history.map((h) => h.run_id), times.imported, times.dropped], [['early', 'late', 'mid'], 3, 3]);
+  // results for checks nothing here scores are left out, not a reason to refuse the run
+  const extra = JSON.parse((await imp({ import: [{ ...snap('e', 1, red), results: { ...red, 'HC-Z-999': { status: 'green' }, 'not an id': 7 } }], history: [] })).body);
+  assert.deepEqual([extra.imported, Object.keys(extra.history[0].results)], [1, ['HC-D-001', 'HC-C-001', 'HC-C-002']]);
   assert.equal(calls.length, 0, 'no Workday call');
 });
 
@@ -759,7 +769,8 @@ test('page script: score factors, the what-if simulator, next best fix and the p
   assert.match(badges, /First run You have read the tenant once\./);
   assert.match(badges, /First fix A check that was red or amber came back green\./);
   assert.match(badges, /Ten fixes Turn 10 checks green in total \(1 so far\)\./);
-  assert.match(badges, /No critical reds Clear every severity-5 red\./);
+  assert.match(badges, /No critical reds Clear every severity-5 red and get every severity-5 check to run\./);
+  assert.match(badges, /All green Get every check that gives a result to green\.$/);
   assert.equal(find('badges', (n) => /h-badge on/.test(n.className)).length, 5, 'earned: first run, first fix, Good, Very good, 700 club');
   assert.equal(find('badges', (n) => / new/.test(n.className)).length, 5, 'all five are new the first time they are shown');
   assert.match(els.get('status').textContent, /New: First run, First fix, Into Good and 2 more badges\.$/);
@@ -777,11 +788,18 @@ test('page script: score factors, the what-if simulator, next best fix and the p
 
 test('page script: the simulator and the factors hold up when the run is not scored', async () => {
   const cookie = await signIn();
-  const { els, text } = await loadPage(cookie);
+  const { els, text, find } = await loadPage(cookie);
   await runChecksOf(els);
   assert.match(text('headline'), /^Not scored yet/);
   assert.equal(els.get('simcard').hidden, false);
   assert.match(text('simout'), /^Not scored Not scored/);
+  assert.match(text('simnote'), /^Today's run is not scored, and it still would not be with nothing ticked: coverage would be \d+%, and a score needs 60%\. Tick the checks that did not run\.$/);
+  els.get('simtop').listeners.click();
+  const boxes = find('simrows', (n) => n.tag === 'input');
+  boxes.forEach((b) => { b.checked = true; b.listeners.change(); });
+  assert.match(text('simnote'), /^Today's run is not scored, so there is nothing to compare with\. With these ticked, coverage would reach \d+% and the run would score \d+\.$/);
+  // an untested severity-5 check is not "no critical reds", and a run with no green is not "all green"
+  assert.equal(find('badges', (n) => /h-badge on/.test(n.className)).length, 1, 'only the first run badge');
   assert.match(text('nextband'), /^$/, 'no progress bar without a score');
   assert.match(text('faclist'), /^This run is not scored: coverage is under 60%\. The grades below cover only the checks that returned a result, so they are not a verdict on the tenant\. Other checks Poor High impact/);
   assert.match(text('streak'), /Best score --/);
@@ -790,3 +808,36 @@ const runChecksOf = async (els) => {
   els.get('run').listeners.click();
   for (let i = 0; i < 200 && els.get('run').disabled; i++) await new Promise((r) => setTimeout(r, 5));
 };
+
+test('page script: importing runs keeps today\'s run on the trend, sends the newest runs only, and has its own error words', async () => {
+  const { HISTORY_MAX } = await import('../../health/history.mjs');
+  const cookie = await signIn();
+  const { els, store, posted, runChecks, text, html } = await loadPage(cookie, { packs: [PACK2], catalogue: CAT2(true) });
+  assert.ok(html.includes(`MAX = ${HISTORY_MAX}, last = null;`), 'the page keeps exactly as many snapshots as the server takes');
+  await runChecks();
+  const today = JSON.parse(store.get('wdmap-health-history'))[0].run_id;
+  els.get('clear').listeners.click(); // the browser no longer holds today's run
+  const day = (i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString();
+  const file = { snapshots: [...Array.from({ length: 50 }, (_, i) => ({ run_id: 'f' + i, extracted_at: day(i), results: GREEN6, secret: 'never sent' })), { results: GREEN6 }, 'junk'] };
+  const pick = async (f) => {
+    els.get('imp').files = [f]; els.get('imp').listeners.change();
+    for (let i = 0; i < 100 && !els.get('impnote').textContent; i++) await new Promise((r) => setTimeout(r, 5));
+  };
+  await pick({ size: 10, text: async () => JSON.stringify(file) });
+  assert.equal(posted[posted.length - 1], 'score');
+  const kept = JSON.parse(store.get('wdmap-health-history'));
+  assert.equal(kept.length, HISTORY_MAX);
+  assert.equal(kept[kept.length - 1].run_id, today, 'today\'s run is still the newest point');
+  assert.deepEqual([kept[0].run_id, kept[kept.length - 2].run_id], ['f15', 'f49'], 'the newest runs of the file, not its first 36');
+  assert.ok(!store.get('wdmap-health-history').includes('never sent'));
+  assert.match(text('impnote'), new RegExp(`^${HISTORY_MAX} runs read, 2 entries ignored \\(not a run, or no ISO extract time\\), 15 older runs left out to stay inside the ${HISTORY_MAX} this page keeps\\. ${HISTORY_MAX} runs kept here now\\. Today's score is unchanged`));
+  assert.match(text('trendsum'), new RegExp(`over ${HISTORY_MAX} scored runs`));
+  assert.match(text('streak'), new RegExp(`across the ${HISTORY_MAX} runs kept here`));
+  els.get('impnote').textContent = '';
+  await pick({ size: 10, text: async () => '{"nope": 1}' });
+  assert.match(text('impnote'), /^That file is not a snapshot file\./);
+  // a refused import says so in its own words, never "The run failed"
+  const script = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+  for (const words of ['The server could not read that file as snapshots.', 'That file is too large to import in one go.', 'Too many requests in the last few minutes. Wait a little, then choose the file again.', 'The import failed'])
+    assert.ok(script.includes(words), words);
+});

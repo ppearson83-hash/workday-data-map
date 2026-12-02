@@ -14,7 +14,7 @@
 //                         `parameters` is the run's parameter set (materiality, currency, who set it and when); it comes
 //                         back as meta.parameter_set, and `moved` is refused when the previous run used another one.
 //                         `sim` is what the page needs to re-score in the browser (whatif.mjs: the what-if simulator).
-//   POST /health/score    {import: <snapshot file JSON>, history} -> {history, imported, dropped, trimmed, trend, sim}:
+//   POST /health/score    {import: <snapshot file JSON>, history} -> {history, imported, dropped, local_dropped, trimmed, trend, sim}:
 //                         the history adapter (history.mjs). Merges an imported snapshot file into the browser's
 //                         snapshots, validated and capped here, and scores the trend. No run token, no Workday call.
 //   POST /health/signout  clears the session cookie
@@ -258,9 +258,9 @@ export async function handleHealth(req, env, opts = {}) {
     if (++w.requests > RUN_LIMIT.requests) return limited(`${RUN_LIMIT.requests} requests`);
     const isPlan = route === 'run' && body.checks === undefined;
     if (route === 'score' && body.import !== undefined) {
-      const merged = importHistory(body.import, body.history ?? []);
-      if (!merged) return json(400, { error: 'bad_import', error_description: 'import must be a snapshot {run_id, extracted_at, results: {check id: {status}}}, a list of them, or {snapshots: [...]}; history must be a list of snapshots.' });
-      return json(200, { history: merged.snapshots, imported: merged.imported, dropped: merged.dropped, trimmed: merged.trimmed, ...scoreHistory(merged.snapshots, { packs, catalogue }) });
+      const merged = importHistory(body.import, body.history ?? [], plan.byId);
+      if (!merged) return json(400, { error: 'bad_import', error_description: 'import must be a snapshot {run_id, extracted_at, results: {check id: {status}}}, a list of them, or {snapshots: [...]}.' });
+      return json(200, { history: merged.snapshots, imported: merged.imported, dropped: merged.dropped, local_dropped: merged.local_dropped, trimmed: merged.trimmed, ...scoreHistory(merged.snapshots, { packs, catalogue }) });
     }
     let run = null;
     if (!isPlan) {
