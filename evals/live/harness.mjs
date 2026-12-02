@@ -12,7 +12,11 @@ async function signIn() {
   const reg = JSON.parse((await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB], client_name: 'live-eval' }), headers: { 'content-type': 'application/json' } })).body);
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
-  const a = await H('authorize', { query: { response_type: 'code', client_id: reg.client_id, redirect_uri: CB, code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource: `${ENV.PUBLIC_BASE_URL}/live/mcp` } });
+  // The pack exercises the write tools, so it asks for tenant.write and agrees on the consent step (SEC-026).
+  const page = await H('authorize', { query: { response_type: 'code', client_id: reg.client_id, redirect_uri: CB, code_challenge: challenge, code_challenge_method: 'S256', state: 's', resource: `${ENV.PUBLIC_BASE_URL}/live/mcp`, scope: 'tenant.read tenant.write' } });
+  if (page.status !== 200) throw new Error(`authorize (consent step): ${page.status} ${page.body}`);
+  const allow = [...page.body.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(u => u.includes('consent='));
+  const a = await H('authorize', { query: Object.fromEntries(new URL(allow, ENV.PUBLIC_BASE_URL).searchParams), headers: { cookie: page.headers['Set-Cookie'].split(';')[0] } });
   if (a.status !== 302) throw new Error(`authorize: ${a.status} ${a.body}`);
   const wd = new URL(a.headers.Location);
   const cookie = a.headers['Set-Cookie'].split(';')[0];

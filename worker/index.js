@@ -13,6 +13,7 @@ import { handleHealth } from '../health/server.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { LedgerCore } from '../mcp/ledger.js';
+import { SessionCore } from '../mcp/sessions.js';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
 // Its only methods are append, find and verify (mcp/ledger.js); nothing here can change or delete a record, and the
@@ -29,6 +30,22 @@ export class WriteLedger extends DurableObject {
   async verify() { return this.core.verify(); }
 }
 
+// Durable Object behind the LIVE_SESSIONS binding (SEC-026): the registry of live endpoint sign-ins, one row per
+// session (mcp/sessions.js), so one session can be ended without touching the others. One object per tenant
+// (idFromName('tenant:<name>')). Durable Object storage is strongly consistent: a session ended here is refused by the
+// next request. It holds session ids, account pseudonyms, scope and times, never a token.
+export class LiveSessions extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.core = new SessionCore(ctx.storage);
+  }
+  async open(row) { return this.core.open(row); }
+  async get(sid) { return this.core.get(sid); }
+  async check(sid) { return this.core.check(sid); }
+  async revoke(sid, by) { return this.core.revoke(sid, by); }
+  async list(filter) { return this.core.list(filter); }
+}
+
 // Global scope counts against the 1 s startup limit, not the 10 ms per-request CPU limit: load the map and warm the
 // search code here so the first find_object on a fresh isolate isn't paying for JIT compilation.
 loadMapFromGzip(new Uint8Array(mapGz));
@@ -36,7 +53,7 @@ for (const q of ['worker', 'er', 'hire']) callTool('find_object', { query: q });
 
 const BODY_MAX = 64_000, HEALTH_BODY_MAX = 200_000;
 const HEALTH = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' };
-const LIVE = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token' };
+const LIVE = { '/live/mcp': 'mcp', '/oauth/register': 'register', '/oauth/authorize': 'authorize', '/oauth/workday/callback': 'callback', '/oauth/token': 'token', '/oauth/revoke': 'revoke' };
 function liveRoute(p) {
   if (LIVE[p]) return LIVE[p];
   if (p.startsWith('/.well-known/oauth-authorization-server') || p === '/.well-known/openid-configuration') return 'as-metadata';

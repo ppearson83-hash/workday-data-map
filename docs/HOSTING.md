@@ -29,11 +29,13 @@ assets folder is the allow-listed output, that `worker/` holds only the allow-li
 | 50 external fetches per request | One live tool call makes 1-2 Workday calls. A tenant health run that makes hundreds of calls must be split into batches of under 50 per request, or move to Workers Paid ($5 a month: 30 s CPU, 10,000 fetches). |
 | 128 MB memory | The map uses ~25 MB |
 | 20,000 asset files, 25 MiB each | ~25 files, largest under 5 MB |
-| Durable Objects: SQLite storage only, 5 GB, 100,000 requests a day | The write ledger (SEC-025): 2-3 small records per write |
+| Durable Objects: SQLite storage only, 5 GB, 100,000 requests a day | The write ledger (SEC-025): 2-3 small records per write. The session registry (SEC-026): one read per `tools/call` and per refresh (not for `initialize`, `ping`, `tools/list` or notifications), one small row per sign-in. Both count toward the same daily 100,000; each adds one subrequest to a tool call (now 2-3 of 50). See "Session registry allowance" below. |
 
 No deployment cap: deploys come only from main through GitHub Actions.
 
 **Spend cap: $0 a month.** The account stays on Workers Free, with no payment method. Going over a free limit gets an error (1027 for the daily request limit) and is never billed. Moving to Workers Paid needs the owner's say-so and a new cap recorded here.
+
+**Session registry allowance (SEC-026).** Every live tool call reads the registry once, and Durable Objects on the free plan allow 100,000 requests a day across the registry and the write ledger. The shared `MCP_RATE_CLIENT` limiter (60 a minute, keyed by session id on the live endpoint) runs before the read, so a client that floods is stopped with 429 before it costs a read. One session calling tools flat out at that limit for a whole day would still use about 86,000 reads, and two would use the allowance up. When it is used up, the registry cannot be read and every live tool call and refresh answers 503 until the daily reset (00:00 UTC): the endpoint fails closed, it never skips the check. Normal use is a few hundred calls a day. If the allowance is ever hit in normal use, that is a FIN-025 end condition (Workers Paid), not a reason to cache the check.
 
 **Rate limits for the anonymous `/mcp`** (SEC-017) are two rate limiting bindings in `wrangler.jsonc`, `MCP_RATE_CLIENT` and `MCP_RATE_ALL`. They need no dashboard setup. Invocation logs are off, so request metadata isn't stored; console lines stay 3 days. See mcp/README.md, Anonymous access.
 
@@ -64,9 +66,34 @@ http://localhost:8787 with the real Workers runtime; then `BASE_URL=http://127.0
    - Secret: `WORKDAY_CLIENT_SECRET`, pasted by the owner. `keep_vars: true` keeps these across deploys.
    - Text (writes, optional): `WRITE_TENANTS` = `<tenant>=demo` to allow the allow-listed writes on that
      non-production tenant (empty: read-only); `LIVE_WRITES` = `off` is the off switch. See mcp/LIVE.md "Writes".
+   - Secret, **required** (SEC-026): `LIVE_SEALING_KEY`, 32 or more random characters the owner makes and pastes
+     (for example the output of `openssl rand -base64 48`). It must not be the Workday client secret, and **each
+     host gets its own value**: never paste the Worker's value into Vercel or another deployment. It seals every
+     token the live endpoint and the Tenant health page hand out. Until it is set, `/live/mcp`, `/oauth/*` and
+     `/health` answer 503 and name it. Changing it later signs everyone out (that is how to sign everyone out).
+   - Session registry (SEC-026): the `LIVE_SESSIONS` Durable Object (class `LiveSessions`, migration
+     `v2-live-sessions` in `wrangler.jsonc`) needs no dashboard setup and no id; the deploy creates it. See
+     mcp/LIVE.md "Sessions and scope".
    - Write ledger (SEC-025): the `WRITE_LEDGER` Durable Object needs no setup. Secret `AUDIT_PSEUDONYM_KEY` (32+
      random bytes, pasted by the owner) and text `AUDIT_READERS` (the owner's Workday ID) are set here. See
      mcp/LIVE.md "Write ledger".
+
+## Deploying SEC-026 (separate sealing key, sessions) the first time
+
+1. Before or right after the deploy, add the Worker Secret `LIVE_SEALING_KEY` (step 5 above). Order does not
+   matter for safety: without the secret the live endpoint and `/health` answer 503, they do not fall back to the
+   old key.
+2. Every token and client registration sealed under the old key (derived from the Workday client secret) stops
+   working. Each person signs in again; if Claude says "Unknown client", remove the connector and add it again.
+3. Sign-ins are now read only unless write is asked for and agreed (mcp/LIVE.md).
+
+**Vercel copy.** Vercel has no Durable Objects, so there is no session registry and no write ledger there: the
+Vercel copy issues read-only sign-ins that last 24 hours and cannot be ended early, `tenant_sessions`,
+`tenant_end_session` and `/oauth/revoke` say so, and writes stay off. It needs a `LIVE_SEALING_KEY` environment
+variable (Production, Sensitive) or it answers 503: make a **new random value for it, different from the
+Worker's**, and set `PUBLIC_BASE_URL` to the Vercel address. Tokens do not cross hosts even if the values match
+(the key is tied to the public address and tokens carry a registry flag), but separate values mean that never has
+to be relied on: a session ended on the Worker must not stay usable somewhere that cannot check.
 
 ## Cut-over (live MCP)
 

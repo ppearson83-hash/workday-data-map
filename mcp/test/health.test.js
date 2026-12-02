@@ -10,7 +10,7 @@ import { score, explain, SCORING_VERSION } from '../../health/score.mjs';
 import { runCheck, fixtureCall } from '../../health/runner.mjs';
 import { healthCallback, isHealthState, SESSION_COOKIE, BIND_COOKIE } from '../../health/auth.mjs';
 
-const ENV = { WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test' };
+const ENV = { LIVE_SEALING_KEY: 'test-'.repeat(8), WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test' };
 const CFG = config(ENV);
 const calls = [];
 let wqlStatus = 200;
@@ -120,7 +120,7 @@ test('tampered, foreign or expired cookies are rejected', async () => {
   for (const bad of [`${SESSION_COOKIE}=${flipped}`, `${SESSION_COOKIE}=${v}x`, `${SESSION_COOKIE}=`,
     `${SESSION_COOKIE}=${seal(CFG, 'access', { c: 'x', wa: 'WDA1', we: 0 }, 600)}`,
     `${SESSION_COOKIE}=${seal(CFG, 'hsess', { sid: 's', wa: 'WDA1', we: 0 }, 600, Date.now() - 3_600_000)}`,
-    `${SESSION_COOKIE}=${seal(config({ ...ENV, WORKDAY_CLIENT_SECRET: 'other' }), 'hsess', { sid: 's', wa: 'WDA1', we: 0 }, 600)}`]) {
+    `${SESSION_COOKIE}=${seal(config({ ...ENV, LIVE_SEALING_KEY: 'another-sealing-key-0123456789abcdefgh' }), 'hsess', { sid: 's', wa: 'WDA1', we: 0 }, 600)}`]) {
     const p = await H('page', { headers: { cookie: bad } });
     assert.equal(p.status, 302, bad);
     assert.match(cookieOf(p, SESSION_COOKIE), /Max-Age=0/, 'bad cookie is cleared');
