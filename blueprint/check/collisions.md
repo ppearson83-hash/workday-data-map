@@ -33,7 +33,7 @@ From `blueprint/check/synonyms.csv` (input for HR-001; `core` is the shared core
 
 The core person is a human (HR-001). Finance party is any counterparty with roles (supplier, customer, worker, payee). PSA-001 replaced PSA worker with core person and employment plus psa.worker_profile (PSA-only facts keyed by employment); PSA customer stays until FIN-005 moves party into the core; FIN-005 links worker payees to person.
 
-- core `person`: id, public_id, preferred_name, legal_name, work_email, auth_user_id, created_at
+- core `person`: id, public_id, preferred_name, legal_name, work_email, auth_user_id, created_at, preferred_given_name, preferred_family_name
 - hr: no table
 - finance `party`: id, name, tax_id, country, roles, status, default_currency, payment_terms_days, external_ids, valid_from, valid_to
 - psa `worker_profile`: employment_id, weekly_capacity_hours, cost_rate, cost_currency, location, bio, attributes, created_at, updated_at
