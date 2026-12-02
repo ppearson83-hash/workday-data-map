@@ -159,6 +159,7 @@ worker) is counted as a `staging_` reject and stops a real load, as a rejected r
 title has no blueprint column, so the staged route does not send it. Currencies stage to `currency`
 (ISO 4217 codes only: any other code is refused, never shortened), and customers and suppliers stage to `party`
 with the matching role and their Workday key in `external_ref`; each entity is staged on its own run, so a
-supplier seen in both supplier sources never collides. The rows read back from the run must equal the rows
+supplier seen in both supplier sources is the same party both times. The staged route is stricter than the direct
+one where the blueprint is: a party or currency with no name is refused (`no_party_name`, `no_currency_name`). The rows read back from the run must equal the rows
 staged, or the run stops with `staging_readback_mismatch`. A route other than `staging` or `direct` stops with
 `unknown_route`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
