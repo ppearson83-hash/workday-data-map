@@ -54,9 +54,12 @@ def test_heuristic_or_ill_fitting_estimates_are_shown_but_left_out(doc):
     exc = [f for f in doc["findings"] if f["priced"] and not f["in_total"]]
     assert exc, "the synthetic organisation (134) is below the pay transparency population, so PE-02 is left out"
     assert all(f["excluded_because"] for f in exc)
-    assert r["staying_low"] == sum(f["low"] for f in inc) and r["staying_high"] == sum(f["high"] for f in inc)
+    assert r["staying_low"] + r["fixing_low"] == sum(f["low"] for f in inc)
+    assert r["staying_high"] + r["fixing_high"] == sum(f["high"] for f in inc)
+    for f in inc + exc:
+        assert f["low"] == f["staying_low"] + f["fixing_low"] and f["high"] == f["staying_high"] + f["fixing_high"]
     assert r["excluded_high"] == sum(f["high"] for f in exc) and r["excluded_findings"] == len(exc)
-    assert "left out of that total" in price.markdown(doc)
+    assert "left out of those totals" in price.markdown(doc)
 
 
 def test_heuristic_pricing_rule_is_left_out(run):
@@ -81,7 +84,10 @@ def test_leave_needs_evidence_or_defaults_to_fix(run):
     d = price.build(results, rows, lib)
     f = next(f for f in d["findings"] if f["finding"] == "ASM-RW-02")
     assert f["verdict"] == "leave" and f["verdict_evidence"]
-    assert d["rollup"]["leave_recovers_high"] == f["high"]
+    assert d["rollup"]["leave_recovers_high"] == f["staying_high"]      # leaving stops the staying cost, not the pay lift
+    lib["entries"]["ASM-RW-02"]["verdict_evidence"] = [""]
+    f = next(f for f in price.build(results, rows, lib)["findings"] if f["finding"] == "ASM-RW-02")
+    assert f["verdict"] == "fix_config"
 
 
 def test_no_estimate_is_posts_or_people_to_remove(doc):
@@ -134,4 +140,54 @@ def test_pay_definition_follows_the_owner_decision(doc):
 
 def test_html_page_fits_and_escapes(doc):
     page = price.html_page(doc)
-    assert page.startswith("<!doctype html>") and "At stake a year" in page and "<script>alert" not in page
+    assert page.startswith("<!doctype html>") and "Staying as you are costs a year" in page and "<script>alert" not in page
+
+
+def _worker(i, **k):
+    base = dict(id=f"W{i:03d}", manager="", org="A", mlevel=5, profile="P", family="F", is_manager=0, grade="G",
+                grade_profile="GP", compa_ratio=1.0, penetration=0.5, base_pay=50000.0, fte=1.0, gender="F",
+                hire_date="2015-01-01", location="L", rating=3)
+    return dict(base, **k)
+
+
+def test_new_hire_median_needs_a_cohort_of_hires():
+    rows = [_worker(i) for i in range(5)] + [_worker(9, base_pay=61234.0, hire_date="2026-01-01")]
+    db = engine.load(engine.derive(engine.normalise(rows)))
+    with pytest.raises(price.NotPriced, match="recent hires"):
+        price.lift_to_new_hire_median(db, {"recent_years": 2}, {"_as_of": "2026-12-01"})
+
+
+def test_overlapping_manager_groups_are_priced_disjoint():
+    # 5 managers of one and 1 manager of two: with both findings shown, the narrow-span one prices managers of two only,
+    # so the two published sums cannot be subtracted to isolate one manager's pay.
+    rows, i = [], 0
+    for m in range(6):
+        rows.append(_worker(i, is_manager=1, base_pay=100000.0)); boss = rows[-1]["id"]; i += 1
+        for _ in range(1 if m < 5 else 2):
+            rows.append(_worker(i, manager=boss)); i += 1
+    db = engine.load(engine.derive(engine.normalise(rows)))
+    p = dict(LIB["entries"]["ASM-ORG-01"]["params"])
+    with pytest.raises(price.NotPriced):
+        price.manager_time_share(db, p, {"_shown": {"ASM-ORG-01", "ASM-ORG-02"}})
+    assert price.manager_time_share(db, p, {"_shown": {"ASM-ORG-01"}})["inputs"]["managers"] == 6
+
+
+def test_overlapping_findings_count_once(run):
+    results, rows = run
+    lib = copy.deepcopy(LIB)
+    res = copy.deepcopy(results)
+    # make RW-01 priceable by lowering its floor so some compa-ratios fall below it, and say it overlaps RW-02
+    lib["entries"]["ASM-RW-01"]["params"]["floor"] = 1.05
+    for r in res["results"]:
+        if r["id"] == "ASM-RW-01":
+            r["status"] = "amber"
+    d = price.build(res, rows, lib)
+    f = {x["finding"]: x for x in d["findings"]}
+    assert f["ASM-RW-01"]["priced"] and not f["ASM-RW-01"]["in_total"] and "ASM-RW-02" in f["ASM-RW-01"]["excluded_because"]
+    assert f["ASM-RW-02"]["in_total"]
+
+
+def test_results_must_match_the_extract(run):
+    results, rows = run
+    with pytest.raises(ValueError, match="extract"):
+        price.build(results, rows[:-1])

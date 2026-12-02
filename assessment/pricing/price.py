@@ -34,6 +34,7 @@ LIBRARY = HERE / "library.json"
 PEOPLE_PACKS = ("org_design", "job_architecture", "reward", "pay_equity", "data_quality")
 MIN_COHORT = engine.MIN_COHORT
 VERDICTS = ("fix_config", "fix_partner", "leave")
+KINDS = ("staying", "fixing")   # staying: money spent every year while nothing changes; fixing: the yearly cost of the fix
 
 
 class NotPriced(Exception):
@@ -54,10 +55,13 @@ def _cohort(n, what):
 # ---------- formulas: each returns pay cost (before on-costs) and its inputs; group sums and counts only ----------
 
 def manager_time_share(db, p, r):
-    row = db.execute("SELECT COUNT(*) n, SUM(base_pay) pay FROM worker WHERE span BETWEEN 1 AND ?", (p["span_max"],)).fetchone()
+    # When the finding on the narrower group is shown too, this one prices only the managers outside it, so the two
+    # published sums never overlap (their difference would isolate a few managers' pay) and nobody is priced twice.
+    lo = max([p.get("span_min", 1)] + [v for k, v in p.get("span_min_if_shown", {}).items() if k in r.get("_shown", ())])
+    row = db.execute("SELECT COUNT(*) n, SUM(base_pay) pay FROM worker WHERE span BETWEEN ? AND ?", (lo, p["span_max"])).fetchone()
     _cohort(row["n"], "in that group of managers")
-    return {"low": row["pay"] * p["low"], "high": row["pay"] * p["high"],
-            "formula": f"base pay of the managers ({row['n']}) x {p['low']:.0%} to {p['high']:.0%}",
+    return {"low": row["pay"] * p["low"], "high": row["pay"] * p["high"], "kind": "staying",
+            "formula": f"base pay of the managers with {lo} to {p['span_max']} reports ({row['n']}) x {p['low']:.0%} to {p['high']:.0%}",
             "inputs": {"managers": row["n"], "their_base_pay_total": money(row["pay"]),
                        "time_share_low": p["low"], "time_share_high": p["high"]}}
 
@@ -66,7 +70,7 @@ def management_cost_above_threshold(db, p, r):
     m, g, a = float(r["metric"]), float(r["green_max"]), float(r["amber_max"])
     row = db.execute("SELECT COUNT(*) n, SUM(base_pay) pay FROM worker WHERE base_pay > 0").fetchone()
     _cohort(row["n"], "in the organisation")
-    return {"low": max(0.0, m - a) * row["pay"], "high": max(0.0, m - g) * row["pay"],
+    return {"low": max(0.0, m - a) * row["pay"], "high": max(0.0, m - g) * row["pay"], "kind": "staying",
             "formula": "total base pay x (manager share of pay - amber threshold) to (manager share - green threshold)",
             "inputs": {"total_base_pay": money(row["pay"]), "manager_share": m, "green_max": g, "amber_max": a}}
 
@@ -76,10 +80,10 @@ def compa_lift(db, p, r):
     row = db.execute("SELECT COUNT(*) n, SUM(? * base_pay / compa_ratio - base_pay) cost FROM worker "
                      "WHERE compa_ratio > 0 AND compa_ratio < ?", (lo, lo)).fetchone()
     if not row["n"]:
-        raise NotPriced(f"nobody is below a compa-ratio of {lo:.2f}; pay above the band is priced on ASM-RW-02 "
-                        "(pay above the range maximum), so it is not counted twice")
+        raise NotPriced(f"nobody is below a compa-ratio of {lo:.2f}; pay above a compa-ratio of 1.20 is priced on "
+                        "ASM-RW-02 where it is also above the range maximum")
     _cohort(row["n"], f"below a compa-ratio of {lo:.2f}")
-    return {"low": row["cost"], "high": row["cost"], "formula": f"sum over compa-ratios below {lo:.2f} of ({lo:.2f} x pay / compa-ratio - pay)",
+    return {"low": row["cost"], "high": row["cost"], "kind": "fixing", "formula": f"sum over compa-ratios below {lo:.2f} of ({lo:.2f} x pay / compa-ratio - pay)",
             "inputs": {"people_to_lift": row["n"], "lift_pay_total": money(row["cost"])}}
 
 
@@ -103,19 +107,19 @@ def range_shortfall(db, p, r):
 def _two_parts(below, above, below_label, above_label):
     """A remediation cost (lift) plus a yearly cost of staying (pay above the band); each part needs a cohort."""
     parts, inputs, skipped = [], {}, []
-    for key, row, label in (("lift", below, below_label), ("above", above, above_label)):
+    for key, row, label, kind in (("lift", below, below_label, "fixing"), ("above", above, above_label, "staying")):
         n, cost = row["n"] or 0, row["cost"] or 0.0
         if n == 0:
             continue
         if n < MIN_COHORT:
             skipped.append(f"{label}: fewer than {MIN_COHORT} people, not priced")
             continue
-        parts.append(cost)
+        parts.append({"kind": kind, "low": cost, "high": cost})
         inputs[f"{key}_people"], inputs[f"{key}_pay_total"] = n, money(cost)
     if not parts:
         raise NotPriced("; ".join(skipped) or "nobody is outside the band")
-    total = sum(parts)
-    out = {"low": total, "high": total, "formula": f"{below_label}, plus {above_label} (yearly)", "inputs": inputs}
+    total = sum(x["low"] for x in parts)
+    out = {"low": total, "high": total, "parts": parts, "formula": f"{below_label}, plus {above_label} (yearly)", "inputs": inputs}
     if skipped:
         out["note"] = "; ".join(skipped)
     return out
@@ -128,20 +132,29 @@ def lift_to_new_hire_median(db, p, r):
     for x in db.execute("SELECT profile, grade_profile, hire_date, pay_fte, fte FROM worker WHERE pay_fte > 0 "
                         "AND profile IS NOT NULL AND grade_profile IS NOT NULL AND hire_date <= ?", (as_of,)):
         groups[(x["profile"], x["grade_profile"])].append(dict(x))
-    n = full = 0
+    n = full = skipped = 0
     for g in groups.values():
         old = [x for x in g if x["hire_date"] and x["hire_date"] < cut]
         new = [x["pay_fte"] for x in g if x["hire_date"] and x["hire_date"] >= cut]
         if len(old) < 2 or not new or not any(v > statistics.median(x["pay_fte"] for x in old) for v in new):
             continue
+        if len(new) < MIN_COHORT:
+            skipped += 1   # the target would be a median over fewer than MIN_COHORT hires, near one person's pay
+            continue
         target = statistics.median(new)
         for x in old:
             if x["pay_fte"] < target:
                 n, full = n + 1, full + (target - x["pay_fte"]) * (x["fte"] or 1)
+    if not n and skipped:
+        raise NotPriced(f"every group with a new-hire premium has fewer than {MIN_COHORT} recent hires, so their median "
+                        "would come close to one person's pay")
     _cohort(n, "to lift")
-    return {"low": full / 2, "high": full,
-            "formula": "longer-serving peers below the recent hires' median: half (low) or all (high) of the gap, per FTE x FTE",
-            "inputs": {"peers_to_lift": n, "full_gap_pay_total": money(full)}}
+    out = {"low": full / 2, "high": full, "kind": "fixing",
+           "formula": "longer-serving peers below the recent hires' median: half (low) or all (high) of the gap, per FTE x FTE",
+           "inputs": {"peers_to_lift": n, "full_gap_pay_total": money(full)}}
+    if skipped:
+        out["note"] = f"{skipped} group(s) with fewer than {MIN_COHORT} recent hires are not priced"
+    return out
 
 
 def close_category_gaps(db, p, r):
@@ -156,18 +169,19 @@ def close_category_gaps(db, p, r):
             groups[key][x["gender"]].append((x["pay_fte"], x["fte"] or 1))
     low = high = 0.0
     n = 0
+    lo_t = p.get("low_target", 0.96)
     for g in groups.values():
         mf, mm = statistics.median(v for v, _ in g["F"]), statistics.median(v for v, _ in g["M"])
-        lower, target = (g["F"], mm) if mf < mm else (g["M"], mf)
-        for v, fte in lower:
-            if v < target:
-                n += 1
-                high += (target - v) * fte
-                low += max(0.0, 0.95 * target - v) * fte
-    _cohort(n, "to lift")
-    return {"low": low, "high": high,
-            "formula": "in each flagged category, lift the lower-paid gender to 95% (low) or 100% (high) of the other's median pay per FTE",
-            "inputs": {"categories": len(groups), "people_to_lift": n}}
+        (lower, ml), mo = ((g["F"], mf), mm) if mf < mm else ((g["M"], mm), mf)
+        pay = sum(v * fte for v, fte in lower)
+        n += len(lower)
+        high += pay * max(0.0, mo / ml - 1)
+        low += pay * max(0.0, lo_t * mo / ml - 1)
+    _cohort(n, "in the lower-paid groups")
+    return {"low": low, "high": high, "kind": "fixing",
+            "formula": (f"in each flagged category, raise the lower-paid gender's pay in proportion until its median reaches "
+                        f"{lo_t:.0%} (low, under the 5% trigger) or 100% (high) of the other gender's median"),
+            "inputs": {"categories": len(groups), "lower_paid_people": n}}
 
 
 def adjusted_gap_cost(db, p, r):
@@ -178,7 +192,7 @@ def adjusted_gap_cost(db, p, r):
     row = db.execute("SELECT COUNT(*) n, SUM(base_pay) pay FROM worker WHERE gender = ? AND base_pay > 0", (sex,)).fetchone()
     _cohort(row["n"], "of the lower-paid gender")
     factor = g / (1 - g) if g > 0 else -g
-    return {"low": row["pay"] * factor, "high": row["pay"] * factor,
+    return {"low": row["pay"] * factor, "high": row["pay"] * factor, "kind": "fixing",
             "formula": "base pay of the lower-paid gender x the uplift that closes the unexplained gap",
             "inputs": {"unexplained_gap": g, "lower_paid_people": row["n"], "their_base_pay_total": money(row["pay"])}}
 
@@ -193,7 +207,8 @@ def verdict(entry, lib):
     v = entry.get("verdict", "fix_config")
     if v not in VERDICTS:
         raise ValueError(f"unknown verdict {v!r}")
-    if v == "leave" and not entry.get("verdict_evidence"):
+    ev = [x for x in entry.get("verdict_evidence", []) if isinstance(x, str) and len(x.strip()) >= 20]
+    if v == "leave" and not ev:
         return "fix_config", ("A leave verdict was proposed without evidence that Workday cannot do this, "
                               "so it defaults to fix in Workday.")
     return v, entry.get("verdict_note", "")
@@ -215,8 +230,13 @@ def price_finding(db, r, entry, lib):
         out["not_priced"] = msg[:1].upper() + msg[1:] + ("" if msg.endswith(".") else ".")
         return out
     oc = lib["employer_oncost"]
+    parts = f.get("parts") or [{"kind": f["kind"], "low": f["low"], "high": f["high"]}]
+    by = {k: (money(sum(x["low"] for x in parts if x["kind"] == k) * (1 + oc["low"])),
+              money(sum(x["high"] for x in parts if x["kind"] == k) * (1 + oc["high"]))) for k in KINDS}
     out.update(priced=True, rule=entry["rule"], formula=f["formula"], inputs=f["inputs"], basis=entry["basis"],
-               low=money(f["low"] * (1 + oc["low"])), high=money(f["high"] * (1 + oc["high"])),
+               low=by["staying"][0] + by["fixing"][0], high=by["staying"][1] + by["fixing"][1],
+               staying_low=by["staying"][0], staying_high=by["staying"][1],
+               fixing_low=by["fixing"][0], fixing_high=by["fixing"][1],
                oncost=f"high end includes employer on-costs of {oc['high']:.0%} ({oc['basis']})")
     if f.get("note"):
         out["note"] = f["note"]
@@ -226,6 +246,8 @@ def price_finding(db, r, entry, lib):
         why.append("the pricing rule is a heuristic")
     if bm.get("type") == "heuristic":
         why.append("the finding's threshold is a heuristic")
+    if entry.get("context_only"):
+        why.append(entry["context_only"])
     if bm.get("size_fit") == "outside":
         why.append(f"the finding's benchmark does not fit this organisation's size ({bm.get('population', '')})")
     out["in_total"] = not why
@@ -236,24 +258,37 @@ def price_finding(db, r, entry, lib):
 
 def build(results, rows, lib=None, currency="GBP"):
     lib = lib or json.load(open(LIBRARY, encoding="utf-8"))
+    if not results.get("as_of"):
+        raise ValueError("results.json has no as_of")
+    if results.get("population") is not None and results["population"] != len(rows):
+        raise ValueError(f"results.json covers {results['population']} people but the extract has {len(rows)}: "
+                         "price the extract the results were run on")
     db = engine.load(engine.derive(engine.normalise(rows)))
+    shown = [r for r in results["results"] if r.get("pack") in PEOPLE_PACKS and r.get("status") in ("red", "amber")]
+    ids = {r["id"] for r in shown}
     findings = []
-    for r in results["results"]:
-        if r.get("pack") not in PEOPLE_PACKS or r.get("status") not in ("red", "amber"):
-            continue
+    for r in shown:
         entry = lib["entries"].get(r["id"])
         if entry is None:
             raise KeyError(f"{r['id']}: no pricing entry in library.json")
-        findings.append(price_finding(db, dict(r, _as_of=results.get("as_of")), entry, lib))
+        findings.append(price_finding(db, dict(r, _as_of=results["as_of"], _shown=ids), entry, lib))
+    # A finding that prices the same money as another one in the total is shown but left out, so nothing counts twice.
+    by_id = {f["finding"]: f for f in findings}
+    for f in findings:
+        for other in lib["entries"][f["finding"]].get("overlaps", []):
+            o = by_id.get(other)
+            if f["priced"] and f["in_total"] and o and o["priced"] and o["in_total"]:
+                f["in_total"] = False
+                f["excluded_because"] = f"it prices the same money as {other}, which is in the total"
     inc = [f for f in findings if f["priced"] and f["in_total"]]
     exc = [f for f in findings if f["priced"] and not f["in_total"]]
     leave = [f for f in inc if f["verdict"] == "leave"]
-    roll = {"staying_low": sum(f["low"] for f in inc), "staying_high": sum(f["high"] for f in inc),
-            "excluded_low": sum(f["low"] for f in exc), "excluded_high": sum(f["high"] for f in exc),
+    s = lambda fs, k: sum(f[k] for f in fs)  # noqa: E731
+    roll = {"staying_low": s(inc, "staying_low"), "staying_high": s(inc, "staying_high"),
+            "fixing_low": s(inc, "fixing_low"), "fixing_high": s(inc, "fixing_high"),
+            "excluded_low": s(exc, "low"), "excluded_high": s(exc, "high"),
             "excluded_findings": len(exc), "not_priced": sum(not f["priced"] for f in findings),
-            "leave_recovers_low": sum(f["low"] for f in leave), "leave_recovers_high": sum(f["high"] for f in leave),
-            "fix_in_workday_low": sum(f["low"] for f in inc if f["verdict"] != "leave"),
-            "fix_in_workday_high": sum(f["high"] for f in inc if f["verdict"] != "leave"),
+            "leave_recovers_low": s(leave, "staying_low"), "leave_recovers_high": s(leave, "staying_high"),
             **{v: sum(f["verdict"] == v for f in findings) for v in VERDICTS}}
     return {"as_of": results.get("as_of"), "currency": currency, "library_version": lib["version"],
             "results_library_version": results.get("library_version"), "population": results.get("population"),
@@ -273,19 +308,22 @@ def rng(f, cur):
 
 def headline(doc):
     r, c = doc["rollup"], doc["currency"]
-    stay = f"{fmt(r['staying_low'], c)} to {fmt(r['staying_high'], c)}"
-    lines = [f"Staying as you are leaves about {stay} a year at stake on the findings that can be priced with a fitting "
-             "basis: pay spent above the agreed bands for as long as nothing changes, and the yearly pay lift that closing "
-             "the gaps the organisation is exposed on would cost."]
+    rg = lambda a, b: fmt(a, c) if a == b else f"{fmt(a, c)} to {fmt(b, c)}"  # noqa: E731
+    lines = [f"Staying as you are costs about {rg(r['staying_low'], r['staying_high'])} a year on the findings priced "
+             "with a fitting basis: money spent every year while nothing changes, such as pay above the agreed ranges.",
+             (f"Fixing the gaps the organisation is exposed on would cost about {rg(r['fixing_low'], r['fixing_high'])} a "
+              "year in pay lifts. That is the price of acting, not a loss, and it is shown apart so the two are never added up as a saving."
+              if r["fixing_high"] else "None of the priced fixes in the total needs a pay lift.")]
     if r["leave"]:
-        lines.append(f"{r['leave']} finding(s) cannot be fixed without leaving Workday; leaving would recover "
-                     f"{fmt(r['leave_recovers_low'], c)} to {fmt(r['leave_recovers_high'], c)} of that.")
+        lines.append(f"{r['leave']} finding(s) cannot be fixed without leaving Workday; leaving would stop "
+                     f"{rg(r['leave_recovers_low'], r['leave_recovers_high'])} of the yearly cost of staying.")
     else:
         lines.append("None of these findings needs you to leave Workday: every one can be fixed in place, so leaving "
-                     "would recover none of this cost that fixing in Workday would not.")
+                     "would stop none of the cost of staying that fixing in Workday would not.")
     if r["excluded_findings"]:
-        lines.append(f"A further {fmt(r['excluded_low'], c)} to {fmt(r['excluded_high'], c)} on {r['excluded_findings']} "
-                     "finding(s) rests on a heuristic or an ill-fitting benchmark and is left out of that total.")
+        lines.append(f"A further {rg(r['excluded_low'], r['excluded_high'])} on {r['excluded_findings']} finding(s) is "
+                     "shown but left out of those totals (a heuristic, an ill-fitting benchmark, context only, or money "
+                     "another finding already counts).")
     return lines
 
 
@@ -310,7 +348,8 @@ def markdown(doc):
         if f["module"]:
             out.append(f"Fixed in the free system by: {f['module']}.")
         if f["priced"]:
-            out += ["", f"**Yearly cost.** {rng(f, c)} ({f['basis']} basis). {f['rule']}",
+            split = ", ".join(f"{k} {fmt(f[k + '_low'], c)} to {fmt(f[k + '_high'], c)}" for k in KINDS if f[k + "_high"])
+            out += ["", f"**Yearly cost.** {rng(f, c)} ({split}; {f['basis']} basis). {f['rule']}",
                     f"- Formula: {f['formula']}; {f['oncost']}",
                     "- Inputs: " + ", ".join(f"{k} = {v}" for k, v in f["inputs"].items())]
             if f.get("note"):
@@ -360,10 +399,10 @@ def html_page(doc):
          f'<title>Finding costs</title><style>{CSS}.verdict{{font-weight:600}}.kv{{font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}}</style></head><body><main>',
          f'<h1>What the findings cost</h1><p class="sub">As of {e(str(doc["as_of"]))} · yearly, in {e(c)} · pricing library {e(doc["library_version"])}</p>',
          '<div class="tiles">',
-         f'<div class="tile"><div class="n">{e(fmt(r["staying_low"], c))}–{e(fmt(r["staying_high"], c))}</div><div class="l">At stake a year if you stay as you are</div></div>',
-         f'<div class="tile"><div class="n">{e(fmt(r["leave_recovers_high"], c))}</div><div class="l">Only leaving would recover</div></div>',
+         f'<div class="tile"><div class="n">{e(fmt(r["staying_low"], c))}–{e(fmt(r["staying_high"], c))}</div><div class="l">Staying as you are costs a year</div></div>',
+         f'<div class="tile"><div class="n">{e(fmt(r["fixing_low"], c))}–{e(fmt(r["fixing_high"], c))}</div><div class="l">Fixing the gaps costs a year in pay lifts</div></div>',
          f'<div class="tile"><div class="n">{e(fmt(r["excluded_high"], c))}</div><div class="l">Left out (heuristic or ill-fitting basis), up to</div></div>',
-         f'<div class="tile"><div class="n">{r["not_priced"]}</div><div class="l">Findings not priced, with the reason</div></div></div>',
+         f'<div class="tile"><div class="n">{e(fmt(r["leave_recovers_high"], c))}</div><div class="l">Only leaving would stop, up to · {r["not_priced"]} not priced</div></div></div>',
          '<div class="panel">' + "".join(f'<p>{e(x)}</p>' for x in headline(doc)) +
          f'<p class="muted">{e(doc["pay_definition"])} The high end of each range includes employer on-costs of '
          f'{doc["oncost"]["high"]:.0%}. No figure is a count of posts or people to remove.</p></div>',

@@ -1,7 +1,7 @@
 {
- "version": "2026.12.1",
+ "version": "2026.12.2",
  "released": "2026-12-02",
- "notes": "ASM-022. One entry per people-side check. formula names a function in price.py (or null for 'not priced', with the reason). basis is the type of the pricing rule itself (computed: pay arithmetic on the extract; practice, benchmark, regulation or heuristic as in the benchmark library). A finding is left out of the roll-up total when its pricing basis or its finding's benchmark is a heuristic, or when the finding's benchmark does not fit the organisation's size. verdict is fix_config (fix in Workday by configuration), fix_partner (fix in Workday, but only with partner or specialist work) or leave (cannot be fixed without leaving Workday); leave needs verdict_evidence, or it falls back to fix_config. No entry may express a saving as posts or people to remove.",
+ "notes": "ASM-022. One entry per people-side check. formula names a function in price.py (or null for 'not priced', with the reason). basis is the type of the pricing rule itself (computed: pay arithmetic on the extract; practice, benchmark, regulation or heuristic as in the benchmark library). A finding is left out of the roll-up total when its pricing basis or its finding's benchmark is a heuristic, or when the finding's benchmark does not fit the organisation's size. verdict is fix_config (fix in Workday by configuration), fix_partner (fix in Workday, but only with partner or specialist work) or leave (cannot be fixed without leaving Workday); leave needs verdict_evidence, or it falls back to fix_config. No entry may express a saving as posts or people to remove. Each priced figure is split into staying (money spent every year while nothing changes) and fixing (the yearly cost of the fix, such as pay lifts); the two are totalled apart and never added up as a saving. overlaps names a finding that prices the same money: when both are in the total this one is shown but left out. context_only keeps a figure out of the total with the reason given.",
  "verdicts": {
   "fix_config": "Fix in Workday by configuration or data correction",
   "fix_partner": "Fix in Workday, but only with partner or specialist work",
@@ -20,10 +20,13 @@
    "params": {
     "low": 0.05,
     "high": 0.15,
-    "span_max": 2
+    "span_max": 2,
+    "span_min_if_shown": {
+     "ASM-ORG-02": 2
+    }
    },
    "basis": "heuristic",
-   "rule": "Base pay of managers with one or two reports, times the share of their time assumed to go on managing a team that small (5% to 15%).",
+   "rule": "Base pay of managers with one or two reports, times the share of their time assumed to go on managing a team that small (5% to 15%). When ASM-ORG-02 is shown too, managers of one are priced there and this one prices managers of two only, so the two never overlap.",
    "verdict": "fix_config",
    "verdict_note": "Organisation changes run through Reorganization and Add_Update_Organization (see the fix plan).",
    "module": "HR core: supervisory organisations (blueprint/hr)"
@@ -62,7 +65,8 @@
    "rule": "Total base pay times the manager share of pay above the amber threshold (low) and above the green threshold (high).",
    "verdict": "fix_config",
    "verdict_note": "Span targets are modelled first; the structure changes through Reorganization.",
-   "module": "HR core: supervisory organisations (blueprint/hr)"
+   "module": "HR core: supervisory organisations (blueprint/hr)",
+   "context_only": "the manager share of pay can only come down by changing the number or pay of managers, so it is shown as context, not as a cost to recover"
   },
   "ASM-ORG-06": {
    "formula": null,
@@ -105,10 +109,13 @@
     "floor": 0.8
    },
    "basis": "computed",
-   "rule": "Cost to lift every compa-ratio below 0.80 to 0.80 (pay arithmetic on the extract: midpoint = pay / compa-ratio). Pay above 1.20 is priced on ASM-RW-02 as pay above the range maximum, so it is not counted twice. On-costs widen the high end.",
+   "rule": "Cost to lift every compa-ratio below 0.80 to 0.80 (pay arithmetic on the extract: midpoint = pay / compa-ratio). With a range of 80% to 120% of the midpoint this is the same money as ASM-RW-02's lift to the minimum, so when ASM-RW-02 is priced it counts there. On-costs widen the high end.",
    "verdict": "fix_config",
    "verdict_note": "Moves are applied through the compensation review cycle's guidelines.",
-   "module": "HR: compensation review (HR-012)"
+   "module": "HR: compensation review (HR-012)",
+   "overlaps": [
+    "ASM-RW-02"
+   ]
   },
   "ASM-RW-02": {
    "formula": "range_shortfall",
@@ -146,7 +153,7 @@
   },
   "ASM-PE-01": {
    "formula": null,
-   "not_priced": "The headline gap is mostly grade mix; its remediation is priced on ASM-PE-03, so pricing it here would count it twice.",
+   "not_priced": "The headline gap mixes differences in grade and job mix with unequal pay for equal work; only the second is a cost to fix, and it is priced on ASM-PE-03 when the regression can run (with too few people of each gender it cannot, and the gap is then not priced anywhere).",
    "verdict": "fix_config",
    "verdict_note": "Reporting runs on Workday data; the fix is through PE-03 and the review cycle.",
    "module": "HR: pay transparency (HR-017)"
@@ -157,13 +164,17 @@
     "category": [
      "grade",
      "grade_profile"
-    ]
+    ],
+    "low_target": 0.96
    },
    "basis": "regulation",
-   "rule": "In each worker category at or over the 5% trigger, the cost to lift the lower-paid gender to 95% (low) or 100% (high) of the other gender's median pay per FTE.",
+   "rule": "In each worker category at or over the 5% trigger, the cost of raising the lower-paid gender's pay in proportion until its median reaches 96% (low, just under the trigger) or 100% (high) of the other gender's median pay per FTE. When ASM-PE-03 is priced, the same unexplained gap counts there.",
    "verdict": "fix_config",
    "verdict_note": "Remediation goes through the compensation review cycle; the joint pay assessment itself is a process, not a system change.",
-   "module": "HR: pay transparency (HR-017, HR-018)"
+   "module": "HR: pay transparency (HR-017, HR-018)",
+   "overlaps": [
+    "ASM-PE-03"
+   ]
   },
   "ASM-PE-03": {
    "formula": "adjusted_gap_cost",
