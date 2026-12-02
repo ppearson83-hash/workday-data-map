@@ -1,0 +1,96 @@
+{
+ "as_of": "2026-12-01",
+ "contract_version": 1,
+ "run_id": "engine-blueprint-core-employment-test",
+ "schemas": {
+  "core": {
+   "schema_hash": "66200be527c855b88a58331c8a107a7f0a8ba63c54776a55e77ff148896a843a",
+   "source": "synthetic:engine/ie/testdata.py",
+   "tables": {
+    "employment": {
+     "columns": [
+      {
+       "columns": [
+        "id"
+       ],
+       "name": "id",
+       "pg_type": "uuid",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "person_id"
+       ],
+       "name": "person_id",
+       "pg_type": "uuid",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "worker_number"
+       ],
+       "name": "worker_number",
+       "pg_type": "text",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "worker_type"
+       ],
+       "name": "worker_type",
+       "pg_type": "text",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "status"
+       ],
+       "name": "status",
+       "pg_type": "text",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "hire_date"
+       ],
+       "name": "hire_date",
+       "pg_type": "date",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "original_hire_date"
+       ],
+       "name": "original_hire_date",
+       "pg_type": "date",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "termination_date"
+       ],
+       "name": "termination_date",
+       "pg_type": "date",
+       "sensitivity_class": "employment"
+      },
+      {
+       "columns": [
+        "is_primary"
+       ],
+       "name": "is_primary",
+       "pg_type": "bool",
+       "sensitivity_class": "employment"
+      }
+     ],
+     "file": "core/employment.parquet",
+     "primary_key": [
+      "id"
+     ],
+     "rows": 6,
+     "sha256": "cff1a9b987d7afe33b450d718dfa07b678e551781ea6c9e02ae92befafd142fc",
+     "source": "synthetic:engine/ie/testdata.py"
+    }
+   }
+  }
+ }
+}

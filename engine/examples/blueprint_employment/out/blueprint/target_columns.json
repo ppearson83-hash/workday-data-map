@@ -1,0 +1,136 @@
+{
+  "table": "core.employment",
+  "columns": [
+    {
+      "column": "id",
+      "class": "derived",
+      "concept": "worker.workday_id",
+      "workday": "worker.workday_id",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": "Derived key: the worker's WID (32 hex digits) written as a uuid, so a rerun gives the same id. The hand-kept mapping also keeps the WID in core.external_ref. A worker with several employments needs the position WID instead (not in this slice)."
+    },
+    {
+      "column": "person_id",
+      "class": "derived",
+      "concept": null,
+      "workday": "worker.workday_id",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": "Derived key: the same WID, so it equals core.person.id written by the person extract from the same worker record."
+    },
+    {
+      "column": "worker_number",
+      "class": "sourced",
+      "concept": "worker.employee_id",
+      "workday": "worker.employee_id",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": null
+    },
+    {
+      "column": "worker_type",
+      "class": "sourced",
+      "concept": "worker.worker_type",
+      "workday": "position.employee_type",
+      "value": null,
+      "transform": [
+        "trim",
+        "map"
+      ],
+      "note": "Employee Type is blank for contingent workers (concept worker.worker_type). Every other value (Regular, Fixed Term, Temporary...) is an employee."
+    },
+    {
+      "column": "status",
+      "class": "sourced",
+      "concept": "worker.status",
+      "workday": "worker.currently_active",
+      "value": null,
+      "transform": [
+        "lower",
+        "map"
+      ],
+      "note": "Currently Active gives active or terminated only. pre_hire and on_leave need Leave Status and the hire event, so a worker on leave loads as active; listed as a difference."
+    },
+    {
+      "column": "hire_date",
+      "class": "sourced",
+      "concept": "worker.hire_date",
+      "workday": "worker.hire_date",
+      "value": null,
+      "transform": [
+        "date"
+      ],
+      "note": null
+    },
+    {
+      "column": "original_hire_date",
+      "class": "sourced",
+      "concept": "worker.original_hire_date",
+      "workday": "worker.original_hire_date",
+      "value": null,
+      "transform": [
+        "date"
+      ],
+      "note": null
+    },
+    {
+      "column": "termination_date",
+      "class": "sourced",
+      "concept": "worker.termination_date",
+      "workday": "worker.termination_date_1",
+      "value": null,
+      "transform": [
+        "date"
+      ],
+      "note": null
+    },
+    {
+      "column": "is_primary",
+      "class": "constant",
+      "concept": null,
+      "workday": null,
+      "value": "true",
+      "transform": [],
+      "note": "One employment per worker in this slice, so it is the primary one"
+    }
+  ],
+  "target_schema_mapping": {
+    "file": "kb/snapshot/hr/data/target_schema_mapping.csv",
+    "rows": [
+      {
+        "workday_table_or_object": "worker",
+        "target_table": "person + employment + assignment + org_assignment + compensation (+ person_contact/person_identity/person_sensitive/bank_account)",
+        "transform_rule": "Split: personal fields->person/satellites by column_domains (Person Data: ID->person_identity, Home Address->person_contact, Ethnicity/Disability->person_sensitive); staffing fields->assignment as of cutover; keep WID in external_ref",
+        "phase": "1"
+      },
+      {
+        "workday_table_or_object": "pre_hire",
+        "target_table": "person + employment(status=pre_hire)",
+        "transform_rule": "Match to existing person; employment.status='pre_hire'; link worker via employment.id",
+        "phase": "1"
+      },
+      {
+        "workday_table_or_object": "employee_contract",
+        "target_table": "employment.attrs or employment_contract table",
+        "transform_rule": "Load current contract per employment",
+        "phase": "2"
+      }
+    ],
+    "engine_reads": [
+      "position",
+      "worker"
+    ],
+    "differences": [
+      "kb/snapshot/hr/data/target_schema_mapping.csv feeds employment from employee_contract; the engine reads no column of it for employment",
+      "kb/snapshot/hr/data/target_schema_mapping.csv feeds employment from pre_hire; the engine reads no column of it for employment",
+      "the engine reads position for employment; kb/snapshot/hr/data/target_schema_mapping.csv has no row from position into employment"
+    ]
+  }
+}

@@ -1,0 +1,255 @@
+map:
+  map_version: map-afa96ce69a
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
+  data_files_not_matching_manifest: []
+spec_id: blueprint-core-employment
+fields:
+- record: detail
+  field_id: id
+  name: id
+  seq: 1
+  type: string
+  required: M
+  alias: id
+  review: []
+  concept: worker.workday_id
+  note: 'Derived key: the worker''s WID (32 hex digits) written as a uuid, so a rerun gives the same id. The hand-kept mapping also keeps the
+    WID in core.external_ref. A worker with several employments needs the position WID instead (not in this slice).'
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: workday_id
+    raas_field: Workday ID
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: person_id
+  name: person_id
+  seq: 2
+  type: string
+  required: M
+  alias: person_id
+  review: []
+  concept: null
+  note: 'Derived key: the same WID, so it equals core.person.id written by the person extract from the same worker record.'
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: workday_id
+    raas_field: Workday ID
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: worker_number
+  name: worker_number
+  seq: 3
+  type: string
+  required: M
+  alias: worker_number
+  review: []
+  concept: worker.employee_id
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
+- record: detail
+  field_id: worker_type
+  name: worker_type
+  seq: 4
+  type: string
+  required: M
+  alias: worker_type
+  review: []
+  concept: worker.worker_type
+  note: Employee Type is blank for contingent workers (concept worker.worker_type). Every other value (Regular, Fixed Term, Temporary...) is an
+    employee.
+  match: decision
+  source:
+    kind: workday
+    table: position
+    column: employee_type
+    raas_field: Employee Type
+    reference: true
+    domain: 'Worker Data: All Positions'
+    data_type: ARRAY(BIGINT)
+    path: Worker > Position
+    confidence: high
+  transform:
+  - op: trim
+  - op: map
+    values:
+      ? ''
+      : contingent
+    else: employee
+  class: employment
+  security_domain: 'Worker Data: All Positions'
+- record: detail
+  field_id: status
+  name: status
+  seq: 5
+  type: enum
+  required: M
+  alias: status
+  review: []
+  concept: worker.status
+  note: Currently Active gives active or terminated only. pre_hire and on_leave need Leave Status and the hire event, so a worker on leave loads
+    as active; listed as a difference.
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: currently_active
+    raas_field: Currently Active
+    reference: false
+    domain: Public Reporting Items
+    data_type: BOOLEAN
+    path: Worker
+    confidence: high
+  transform:
+  - op: lower
+  - op: map
+    values:
+      'true': active
+      '1': active
+      'false': terminated
+      '0': terminated
+    else: ''
+  decision: DEC-005
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: hire_date
+  name: hire_date
+  seq: 6
+  type: date
+  required: O
+  alias: hire_date
+  review: []
+  concept: worker.hire_date
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: hire_date
+    raas_field: Hire Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Hire_Date
+    reference: false
+    ref_tables: []
+    data_type: DATE
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  send_reason: The employment's start date; the new system dates the employment record from it
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
+- record: detail
+  field_id: original_hire_date
+  name: original_hire_date
+  seq: 7
+  type: date
+  required: O
+  alias: original_hire_date
+  review: []
+  concept: worker.original_hire_date
+  match: synonym
+  source:
+    kind: workday
+    table: worker
+    column: original_hire_date
+    raas_field: Original Hire Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Original_Hire_Date
+    reference: false
+    ref_tables: []
+    data_type: DATE
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  send_reason: Service-based entitlements in the new system (leave accrual, long service) start from it
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
+- record: detail
+  field_id: termination_date
+  name: termination_date
+  seq: 8
+  type: date
+  required: O
+  alias: termination_date
+  review: []
+  concept: worker.termination_date
+  match: synonym
+  source:
+    kind: workday
+    table: worker
+    column: termination_date_1
+    raas_field: Termination Date
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Employment_Data/Worker_Status_Data/Termination_Date
+    reference: false
+    ref_tables: []
+    data_type: DATE
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  send_reason: A leaver must load as terminated with the date their employment ended
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
+- record: detail
+  field_id: is_primary
+  name: is_primary
+  seq: 9
+  type: boolean
+  required: M
+  alias: is_primary
+  review: []
+  concept: null
+  note: One employment per worker in this slice, so it is the primary one
+  match: decision
+  source:
+    kind: constant
+    value: 'true'
+    confidence: high
+  transform: []
+  class: public
+minimised: []

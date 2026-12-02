@@ -72,3 +72,19 @@ decisions:
     supplier_answer: awaiting supplier confirmation
     outcome: The user is sent with active blank, the target rejects it, and the run lists it for the identity owner.
     date: "2026-12-01"
+  - id: DEC-005
+    title: Employment status that is neither active nor terminated in Workday's Currently Active flag
+    code_set: {concept: worker.status, codes: [active, on_leave, pre_hire, terminated]}
+    handling: exception
+    send: ""
+    owner: HR data owner (client)
+    reason: >-
+      The blueprint's employment status must be one of four codes. Currently Active gives only true or false, so
+      anything else (blank on a pre-hire, a value from a renamed field) cannot be placed without a person looking.
+      Guessing active would give a leaver access; guessing terminated would stop someone's pay.
+    legal_basis: blueprint/core/migrations/0004_employment.sql (status CHECK constraint); access control policy.
+    supplier_answer: not applicable (the target is the blueprint schema, owned by the migration)
+    outcome: >-
+      The row is extracted with status blank, the staging load rejects it (status is NOT NULL), and the run lists it
+      for the HR data owner. on_leave and pre_hire need Leave Status and the hire event (a later slice).
+    date: "2026-12-02"

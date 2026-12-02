@@ -34,6 +34,8 @@ def guess(row, i, rnd, f=None):
     if maps:
         keys = [k for k, v in maps[0]['values'].items() if k != v] or list(maps[0]['values'])
         return 'Not Known Value' if i == 3 else keys[i % len(keys)]   # row 3 tests the map's else branch
+    if c == 'worker.workday_id' or row['source'].get('column') == 'workday_id':
+        return hashlib.md5(f'synthetic worker {i}'.encode()).hexdigest()   # WID-shaped: 32 hex digits
     if 'user_name' in c: return f"person{i}@example.com"
     if 'full_name' in c: return f"{FIRST[i % len(FIRST)]} {LAST[i % len(LAST)]}"
     if 'cost_center' in c: return ['CC100 Finance', 'CC200 People', 'CC300 Delivery'][i % 3]

@@ -188,6 +188,18 @@ def run(folder, n_rows=6, register=None):
                     test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
                     break
     test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
+    if (spec.get('context') or {}).get('staging'):   # INT-019: a blueprint table as the target; the extract is a staging run
+        from . import target_table
+        st = spec['context']['staging']
+        classes = target_table.classify(spec, mapping, decisions)
+        m = target_table.write_staging(spec, rt, os.path.join(out, 'staging'), run_id=f"engine-{spec['spec_id']}-test",
+                                       as_of=str(params.get('as_of', '2026-12-01')), source='synthetic:engine/ie/testdata.py')
+        e = m['schemas'][st['schema']]['tables'][st['table']]
+        test['staging'] = {'manifest': 'staging/manifest.json', 'file': f"staging/{e['file']}", 'rows': e['rows'], 'sha256': e['sha256'],
+                           'columns': {c: sum(1 for x in classes if x['class'] == c) for c in target_table.CLASSES}}
+        w('blueprint/target_columns.json', json.dumps({'table': f"{st['schema']}.{st['table']}", 'columns': classes,
+                                                       'target_schema_mapping': target_table.compare(st['table'], classes)},
+                                                      indent=2, ensure_ascii=False) + '\n')
     test['signoff'] = signoff_mod.status(mapping, signed, spec)        # INT-015: the test run itself is exempt and says so
     test['minimisation'] = minimise.report(mapping.get('minimised', []), test['validation'])
     test['decisions'] = register_mod.affected(mapping, links, entries)

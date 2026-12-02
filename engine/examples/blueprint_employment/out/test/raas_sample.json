@@ -1,0 +1,64 @@
+{
+  "Report_Entry": [
+    {
+      "id": "f3f0db4625458cd9e9f5c93ca5dd0c5f",
+      "person_id": "f3f0db4625458cd9e9f5c93ca5dd0c5f",
+      "worker_number": "E10021",
+      "worker_type": "",
+      "status": "true",
+      "hire_date": "2010-01-01",
+      "original_hire_date": "2010-01-01",
+      "termination_date": ""
+    },
+    {
+      "id": "afb346a17e79bcede0e00b6816d96673",
+      "person_id": "afb346a17e79bcede0e00b6816d96673",
+      "worker_number": "E10022",
+      "worker_type": "",
+      "status": "1",
+      "hire_date": "2011-02-01",
+      "original_hire_date": "2011-02-01",
+      "termination_date": ""
+    },
+    {
+      "id": "1c817e6fdc582a031582521ea3449469",
+      "person_id": "1c817e6fdc582a031582521ea3449469",
+      "worker_number": "E10023",
+      "worker_type": "",
+      "status": "false",
+      "hire_date": "2012-03-01",
+      "original_hire_date": "2012-03-01",
+      "termination_date": "2026-11-15"
+    },
+    {
+      "id": "220ce04773ce5e7d32bc0fdf745c08af",
+      "person_id": "220ce04773ce5e7d32bc0fdf745c08af",
+      "worker_number": "E10024",
+      "worker_type": "Not Known Value",
+      "status": "Not Known Value",
+      "hire_date": "2013-04-01",
+      "original_hire_date": "2013-04-01",
+      "termination_date": ""
+    },
+    {
+      "id": "4254a4ee96c24900d077389872ae2366",
+      "person_id": "4254a4ee96c24900d077389872ae2366",
+      "worker_number": "E10025",
+      "worker_type": "",
+      "status": "true",
+      "hire_date": "2014-05-01",
+      "original_hire_date": "2014-05-01",
+      "termination_date": ""
+    },
+    {
+      "id": "c3ab096d9215e75a9f7cfcff77f1ccbe",
+      "person_id": "c3ab096d9215e75a9f7cfcff77f1ccbe",
+      "worker_number": "E10026",
+      "worker_type": "",
+      "status": "1",
+      "hire_date": "2015-06-01",
+      "original_hire_date": "2015-06-01",
+      "termination_date": ""
+    }
+  ]
+}

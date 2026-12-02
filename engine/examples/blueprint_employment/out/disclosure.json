@@ -1,0 +1,93 @@
+{
+  "spec_id": "blueprint-core-employment",
+  "recipient": "Free-to-run blueprint schema",
+  "purpose": "Extract Workday data into the blueprint table employment for a customer leaving Workday. The extract is written as a staging run that the target adapters read.",
+  "purpose_plain": "Extract Workday data into the blueprint table employment for a customer leaving Workday. The extract is written as a staging run that the target adapters read.",
+  "frequency": "once per migration run",
+  "delivery": "https_api",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "detail",
+      "field_id": "id",
+      "name": "id",
+      "label": "Workday internal ID (WID)",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "person_id",
+      "name": "person_id",
+      "label": "Person id",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "worker_number",
+      "name": "worker_number",
+      "label": "Employee ID or payroll number",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "worker_type",
+      "name": "worker_type",
+      "label": "Worker type (employee or contingent)",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "status",
+      "name": "status",
+      "label": "Employment status (active or terminated)",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "hire_date",
+      "name": "hire_date",
+      "label": "Hire date (most recent)",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The employment's start date; the new system dates the employment record from it"
+    },
+    {
+      "record": "detail",
+      "field_id": "original_hire_date",
+      "name": "original_hire_date",
+      "label": "Original hire date",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Service-based entitlements in the new system (leave accrual, long service) start from it"
+    },
+    {
+      "record": "detail",
+      "field_id": "termination_date",
+      "name": "termination_date",
+      "label": "Termination or leaving date",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "A leaver must load as terminated with the date their employment ended"
+    }
+  ],
+  "blank_fields": [],
+  "map_version": "map-afa96ce69a"
+}

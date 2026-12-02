@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wd:Report_Data xmlns:wd="urn:com.workday.report/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound">
+  <wd:Report_Entry>
+    <wd:id>f3f0db4625458cd9e9f5c93ca5dd0c5f</wd:id>
+    <wd:person_id>f3f0db4625458cd9e9f5c93ca5dd0c5f</wd:person_id>
+    <wd:worker_number>E10021</wd:worker_number>
+    <wd:status>true</wd:status>
+    <wd:hire_date>2010-01-01</wd:hire_date>
+    <wd:original_hire_date>2010-01-01</wd:original_hire_date>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>afb346a17e79bcede0e00b6816d96673</wd:id>
+    <wd:person_id>afb346a17e79bcede0e00b6816d96673</wd:person_id>
+    <wd:worker_number>E10022</wd:worker_number>
+    <wd:status>1</wd:status>
+    <wd:hire_date>2011-02-01</wd:hire_date>
+    <wd:original_hire_date>2011-02-01</wd:original_hire_date>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>1c817e6fdc582a031582521ea3449469</wd:id>
+    <wd:person_id>1c817e6fdc582a031582521ea3449469</wd:person_id>
+    <wd:worker_number>E10023</wd:worker_number>
+    <wd:status>false</wd:status>
+    <wd:hire_date>2012-03-01</wd:hire_date>
+    <wd:original_hire_date>2012-03-01</wd:original_hire_date>
+    <wd:termination_date>2026-11-15</wd:termination_date>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>220ce04773ce5e7d32bc0fdf745c08af</wd:id>
+    <wd:person_id>220ce04773ce5e7d32bc0fdf745c08af</wd:person_id>
+    <wd:worker_number>E10024</wd:worker_number>
+    <wd:worker_type wd:Descriptor="Not Known Value"><wd:ID wd:type="WID">bf6c1242247e954b491ca5bb9256ef1e</wd:ID></wd:worker_type>
+    <wd:status>Not Known Value</wd:status>
+    <wd:hire_date>2013-04-01</wd:hire_date>
+    <wd:original_hire_date>2013-04-01</wd:original_hire_date>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>4254a4ee96c24900d077389872ae2366</wd:id>
+    <wd:person_id>4254a4ee96c24900d077389872ae2366</wd:person_id>
+    <wd:worker_number>E10025</wd:worker_number>
+    <wd:status>true</wd:status>
+    <wd:hire_date>2014-05-01</wd:hire_date>
+    <wd:original_hire_date>2014-05-01</wd:original_hire_date>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>c3ab096d9215e75a9f7cfcff77f1ccbe</wd:id>
+    <wd:person_id>c3ab096d9215e75a9f7cfcff77f1ccbe</wd:person_id>
+    <wd:worker_number>E10026</wd:worker_number>
+    <wd:status>1</wd:status>
+    <wd:hire_date>2015-06-01</wd:hire_date>
+    <wd:original_hire_date>2015-06-01</wd:original_hire_date>
+  </wd:Report_Entry>
+</wd:Report_Data>
