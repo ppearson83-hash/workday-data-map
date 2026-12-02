@@ -9,6 +9,7 @@ the queries a bulk read would answer, and nothing else.
 
   python3 health/extract.py import <extract dir> <reads.json> <store> [--captured-at T]   # writes <store>/bulk/<run>/
   python3 health/extract.py score  <extract dir> <reads.json> <store> [--as-of D] [--run-id R]
+        # --as-of defaults to the day the pull finished, --run-id to pull-<that moment>; an existing run is refused
         # import, then the scored snapshot (<store>/snapshots) and the area agents' findings (<store>/findings)
 
 - A WQL read becomes a bulk item named after its source, with its query and every row. A read whose query has no
@@ -88,7 +89,8 @@ def main(argv=None):
         p.add_argument("extract"); p.add_argument("reads"); p.add_argument("store")
         p.add_argument("--captured-at", help="when the pull finished (default: the extract folder's time)")
         if name == "score":
-            p.add_argument("--as-of", default=capture.DEFAULT_AS_OF); p.add_argument("--run-id")
+            p.add_argument("--as-of", help="the day the rules are run for (default: the day the pull finished)")
+            p.add_argument("--run-id", help="the snapshot's name (default: pull-<when the pull finished>)")
     a = ap.parse_args(argv)
     with open(a.reads) as f:
         reads = json.load(f)
@@ -97,7 +99,11 @@ def main(argv=None):
     print(json.dumps(res, indent=1))  # source names and reasons only
     if a.cmd == "score":
         capture._no_network()
-        paths = snapshot.write(snapshot.build(a.store, a.as_of, a.run_id), os.path.join(a.store, "snapshots"))
+        as_of = a.as_of or at[:10]  # never a fixed date: "in the future" and "N days ago" are about the pull
+        run_id = a.run_id or "pull-" + re.sub(r"[^0-9TZ]", "", at)
+        if os.path.exists(os.path.join(a.store, "snapshots", run_id + ".json")):
+            raise SystemExit(f"snapshot {run_id} exists already; give another --run-id")
+        paths = snapshot.write(snapshot.build(a.store, as_of, run_id), os.path.join(a.store, "snapshots"))
         import areas
         areas.run_store(a.store)
         print(json.dumps(paths))

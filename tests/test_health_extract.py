@@ -103,3 +103,24 @@ def test_import_refuses_a_git_checkout(tmp_path):
     with pytest.raises(ValueError):
         extract.to_store(str(out / "extract"), doc, os.path.join(ROOT, "tmp-store"), AT)
     assert not os.path.exists(os.path.join(ROOT, "tmp-store"))
+
+
+def test_defaults_follow_the_pull_not_a_fixed_date(tmp_path):
+    out = tmp_path / "g"
+    synthetic_pull.write(str(out))
+    args = [str(out / "extract"), str(out / "reads.json"), str(out / "store"), "--captured-at", "2027-03-02T08:00:00Z"]
+    assert extract.main(["score", *args]) == 0
+    snap = json.load(open(out / "store" / "snapshots" / "pull-20270302T080000Z.json"))["snapshot"]
+    assert snap["as_of"] == "2027-03-02"
+    with pytest.raises(SystemExit):  # a second score of the same moment never overwrites the first
+        extract.main(["score", *args])
+
+
+def test_query_hash_covers_the_join_rule():
+    import snapshot
+    chk = {"id": "X", "population": {"tool": "t", "args": {"query": "a"}}, "failing": {"tool": "t", "args": {"query": "b"}},
+           "join": {"query": {"tool": "t", "args": {"query": "c"}}, "on": "id", "how": "anti"}}
+    base = snapshot.pack_query_hash(chk, "2026-12-01")
+    assert snapshot.pack_query_hash(dict(chk, join=dict(chk["join"], how="inner")), "2026-12-01") != base
+    assert snapshot.pack_query_hash(dict(chk, max_rows=5), "2026-12-01") != base
+    assert snapshot.pack_query_hash(dict(chk, title="renamed", notes="n"), "2026-12-01") == base

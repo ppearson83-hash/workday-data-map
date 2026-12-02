@@ -63,11 +63,13 @@ def _salt(store):
 
 
 def pack_query_hash(chk, as_of):
-    """One hash of every query a pack check sends (population, failing, join), with the run date filled in, and its
-    rule: the same catalogue version and run date give the same hash, so two runs show they asked the same thing."""
+    """One hash of every query a pack check sends (population, failing, join), with the run date filled in, and every rule field (fail_when, metric, thresholds, the join's on and how,
+    max_rows, evidence_field): the same catalogue version and run date give the same hash, so two runs show they asked the same thing."""
     qs = [chk[k] for k in ("population", "failing") if k in chk] + ([chk["join"]["query"]] if "join" in chk else [])
-    body = {"queries": [[q["tool"], capture.runner.render(q["args"], as_of)] for q in qs],
-            "rule": {k: chk.get(k) for k in ("fail_when", "metric", "green_max", "amber_max")}}
+    rule = {k: v for k, v in chk.items() if k not in ("id", "title", "notes", "population", "failing", "join")}
+    if "join" in chk:  # how the two answers are joined (on, how, prefix, ...), its query is in queries
+        rule["join"] = {k: v for k, v in chk["join"].items() if k != "query"}
+    body = {"queries": [[q["tool"], capture.runner.render(q["args"], as_of)] for q in qs], "rule": rule}
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
 
 
