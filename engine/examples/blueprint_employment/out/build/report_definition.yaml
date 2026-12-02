@@ -1,0 +1,67 @@
+report_name: INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound
+report_type: Advanced
+enable_as_web_service: true
+primary_business_object: Worker
+data_source: All Active and Terminated Workers
+population_rules (build as data source filter / report filter):
+- All active and terminated workers
+prompts: []
+columns:
+- xml_alias: id
+  field: Workday ID
+  catalog: worker.workday_id
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: person_id
+  field: Workday ID
+  catalog: worker.workday_id
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: worker_number
+  field: Employee ID
+  catalog: worker.employee_id
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: worker_type
+  field: Employee Type
+  catalog: position.employee_type
+  path: Worker > Position
+  reference_field: true
+  calculated_field: null
+  domain: 'Worker Data: All Positions'
+- xml_alias: status
+  field: Currently Active
+  catalog: worker.currently_active
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: Public Reporting Items
+- xml_alias: hire_date
+  field: Hire Date
+  catalog: worker.hire_date
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: original_hire_date
+  field: Original Hire Date
+  catalog: worker.original_hire_date
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+- xml_alias: termination_date
+  field: Termination Date
+  catalog: worker.termination_date_1
+  path: Worker
+  reference_field: false
+  calculated_field: null
+  domain: 'Worker Data: Current Staffing Information'
+raas_url (JSON): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound?format=json
+raas_url (XML): https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound
