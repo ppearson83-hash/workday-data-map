@@ -1,11 +1,5 @@
 [
  {
-  "number": 100,
-  "title": "Record six owner decisions from cards; keepNames note for design builders",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
- },
- {
   "number": 109,
   "title": "Migration: one-command sync and a daily scheduled run",
   "state": "Draft",
@@ -24,34 +18,16 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 115,
-  "title": "SEC-026: live tenant sign-in read-only by default, write as a separate grant, own sealing key, per-session revocation",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/115"
- },
- {
   "number": 116,
   "title": "Agents and activity: parameterised sources and daily ledger (ACT-002, ACT-003)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
  },
  {
-  "number": 118,
-  "title": "AI-025: named write records in the event_log shape, with readable receipts",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/118"
- },
- {
   "number": 119,
   "title": "Tenant timeline: per-account activity, audit trail, BP events, adoption items (TH-030)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
- },
- {
-  "number": 121,
-  "title": "TH-018 follow-ups: capture list row counts, page size for a slow source",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/121"
  },
  {
   "number": 122,
@@ -82,5 +58,17 @@
   "title": "Finance foundation schema on the shared core (FIN-005)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/127"
+ },
+ {
+  "number": 128,
+  "title": "SEC-026: live tenant sign-in read-only by default, sealed sessions, per-session revocation",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/128"
+ },
+ {
+  "number": 130,
+  "title": "TH-001: credit-report Tenant health page (factors, what-if, next best fix, streaks)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/130"
  }
 ]
