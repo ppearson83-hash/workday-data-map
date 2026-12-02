@@ -37,6 +37,13 @@ columns:
   reference_field: false
   calculated_field: null
   domain: 'Person Data: Date of Birth'
+- xml_alias: gender
+  field: Gender
+  catalog: worker.gender
+  path: Worker
+  reference_field: true
+  calculated_field: null
+  domain: 'Person Data: Gender'
 - xml_alias: annual_salary
   field: Total Base Pay Annualized - Amount
   catalog: position.total_base_pay_annualized_amount

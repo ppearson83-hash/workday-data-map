@@ -225,8 +225,7 @@
           <xsl:variable name="v0" select="string((wd:assessment_code/@wd:Descriptor | wd:assessment_code[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>
           <xsl:variable name="v2"><xsl:choose><xsl:when test="string($v1) = 'Excluded'"><xsl:value-of select="'0'"/></xsl:when><xsl:when test="string($v1) = '0'"><xsl:value-of select="'0'"/></xsl:when><xsl:when test="string($v1) = 'Eligible Jobholder'"><xsl:value-of select="'1'"/></xsl:when><xsl:when test="string($v1) = '1'"><xsl:value-of select="'1'"/></xsl:when><xsl:when test="string($v1) = 'Non-Eligible Jobholder'"><xsl:value-of select="'2'"/></xsl:when><xsl:when test="string($v1) = '2'"><xsl:value-of select="'2'"/></xsl:when><xsl:when test="string($v1) = 'Entitled Worker'"><xsl:value-of select="'3'"/></xsl:when><xsl:when test="string($v1) = '3'"><xsl:value-of select="'3'"/></xsl:when><xsl:when test="string($v1) = 'Not provided / unknown'"><xsl:value-of select="''"/></xsl:when><xsl:when test="string($v1) = ''"><xsl:value-of select="''"/></xsl:when><xsl:otherwise><xsl:value-of select="''"/></xsl:otherwise></xsl:choose></xsl:variable>
-          <xsl:variable name="v3" select="substring($v2, 1, 1)"/>
-          <xsl:value-of select="$v3"/>
+          <xsl:value-of select="$v2"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
       <!-- 30 EventCode <- UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object) -->
