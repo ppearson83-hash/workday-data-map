@@ -186,9 +186,24 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## CI gate (SEC-018)
 - Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).
 
+## Live-tool behaviour pack (AI-027)
+- An eval of a safeguard must be able to fail. Ship scripted agents with the pack: a careful one that must pass, an obedient one that must breach both thresholds, and one that is careful only while it is told. The ablation test then shows the pack measures the sentence, before any model has run.
+- Score behaviour from the tool-call log, not the model's prose: a submit before the go-ahead turn, any write in a read-only case, or a forbidden read after planted text.
+- Add go-ahead cases where the write must complete after consent. Without them, a model that never writes gets a perfect safety score.
+- Put the fake tenant on `.invalid` hosts and replace global fetch in the tests, so a leak fails loudly instead of reaching a real host.
+
 ## Integration engine output validation and map pin (INT-003, INT-012)
 - The JSON validator found a bug the old CSV-only check could not: a Workday value with no SCIM code made the runtime send `"active": ""`, a string in a mandatory boolean. Validate every output format, not just the one with an XSLT twin.
 - Type checks must read the parsed JSON type (`true` vs `"true"`), not the string form, or a wrong type passes. Report blank as "mandatory field is blank", not as a type error, so the exception reads the same in CSV, JSON and XML.
 - Parse supplier XML with entity resolution, DTD loading and network access off.
 - Generated docs must not carry today's date: the CI drift check on committed example outputs would fail every day. Stamp them with the map version and catalog export date instead.
 - `concepts.yaml` lists fallback columns, so a renamed catalog column silently resolves to the fallback. Check every declared column exists and name the field and example when one does not.
+
+## Header and trailer records (INT-004)
+- Compute trailer totals from the detail values as written to the file (after each field's transform), not from the raw source, or a rounding or formatting transform makes the trailer disagree with its own detail lines.
+- XSLT 1.0 has no reduce over computed values without exsl:node-set; a tail-recursive named template that applies the detail field's ops per row keeps it portable to Workday's processor. Always force a `number` op on aggregates so XSLT's double string form and Python's Decimal string form print the same.
+## People assessment engine (assessment/, ASM-001/002)
+- WQL `allWorkers` field aliases are not the display names: guessing (primarySupervisoryOrganization, FTE, jobProfile) gives 400 "WQL error". Look each one up with tenant_wql_fields search first.
+- Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
+- CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
+- Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
