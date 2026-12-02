@@ -1,34 +1,46 @@
-# Workflows that hold tenant credentials (SEC-032)
+# Workflows that hold tenant credentials (SEC-032, SEC-034)
 
 The repository is public and main is not protected. A `push` workflow runs the pushed branch's copy of the workflow
 and its code, so a branch could change a write guard (or the list of demo tenants it allows) and still get the
 credentials. This page sets out how the credentials are kept away from branch code.
 
-## Tenant Build: done
+## Every workflow that holds them
 
-| Stage | Workflow | Code it runs | Secrets |
+| Workflow | Trigger | Code it runs | Credentials |
 |---|---|---|---|
-| 1 | `tenant-build-request.yml` (push, not main) | the branch's | none |
-| 2 | `tenant-build.yml` (`workflow_run` after stage 1) | main's: GitHub runs the default branch's copy of a `workflow_run` workflow, and it checks out `ref: main` | the migration credentials, through the `tenant-write` environment |
+| `tenant-build-request.yml` → `tenant-build.yml` | push of `tenantbuild/requests/*.json` on a branch | stage 1: the branch's, no secrets; stage 2: main's (`workflow_run`, `ref: main`) | Workday, in stage 2 |
+| `capture-request.yml` → `capture.yml` | push of `capture/requests/*.json` on a branch | the same two stages | Workday (read), in stage 2 |
+| `migrate.yml` (job `request`) → `migrate-run.yml` | push of `migrate/requests/*.json` on a branch | the same two stages | Workday and Business Central, in stage 2 |
+| `migrate-sync.yml` | run by hand | main's | Workday and Business Central |
+| `tenant-daily.yml` | schedule, or by hand | main's | Workday (read) |
 
-Stage 1 finds the request file, runs the offline tests and uploads only the request JSON and its name. Stage 2
-checks that handover with `.github/scripts/tb_request.py`, which accepts:
+Every job that names `MIGRATE_SETTINGS`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN` or
+`BC_CLIENT_SECRET` runs in the environment `tenant-write`. GitHub runs a `workflow_run` workflow from main's copy of
+the file, and stage 2 checks out `ref: main`, so the runner code, the write guards and the demo tenant list all come
+from main. Only the request JSON comes from the branch, as data. Stage 1 finds the request, uploads only the request
+JSON and its name, and holds no secret. Stage 2 checks that handover with `.github/scripts/handoff.py <kind>`, which
+accepts:
 
 - exactly two plain files;
 - a name matching the request pattern;
-- one JSON object under 64 KB, with a known command and a fingerprint;
-- a request name not already on main.
+- one JSON object, under 64 KB (256 KB for capture), with the fields its runner expects (Tenant Build: a known
+  command and a fingerprint; capture: named items; migrate: a command and an args object);
+- a request name not already on main (it has run).
 
-Main's tenantbuild client then applies every write rule. `security/tests/test_write_workflows.py` fails if:
+Main's runner then applies every rule. `security/tests/test_write_workflows.py` fails if:
 
-- stage 1 gains a secret;
-- stage 2 gains a push or dispatch trigger, or checks out the event's head;
-- another workflow runs Tenant Build with the credentials.
+- a stage 1 workflow gains a secret or an environment;
+- a stage 2 workflow gains a push, dispatch, schedule or call trigger, or checks out the event's head;
+- any job holds one of those secrets outside `tenant-write`, or in a workflow a push or pull request starts;
+- another workflow starts holding them.
+
+A capture or migrate result now belongs to the stage 2 run: `capture/fetch_artifact.sh` and
+`migrate/tools/fetch_run.sh` take the `capture` or `migrate-run` run id.
 
 ## What it holds only with
 
 Main is not protected today, and anyone who can push a branch can also push to main. They could change `ops.json`,
-`demo_tenants` or the guard there, or add a workflow on main that uses `environment: tenant-write`. So SEC-032 moves
+`demo_tenants` or the guard there, or add a workflow on main that uses `environment: tenant-write`. So this moves
 the boundary from "any branch" to "main". It means "reviewed code" only once main needs a reviewed pull request (a
 ruleset), or `tenant-write` has required reviewers. Until then the lint test catches mistakes, not a determined
 pusher.
@@ -36,17 +48,12 @@ pusher.
 ## Owner step: move the credentials into the environment
 
 Until this step is done, the credentials are repository secrets, and any branch workflow could read them directly.
-In **Settings, Environments, tenant-write** (GitHub creates it on the first stage 2 run):
+In **Settings, Environments, tenant-write** (GitHub creates it on the first stage 2 run, or create it by hand):
 
 1. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
-2. Add the secrets `MIGRATE_SETTINGS`, `WORKDAY_MIGRATE_CLIENT_SECRET` and `WORKDAY_REFRESH_TOKEN` there.
-
-3. Optionally, add a required reviewer, or protect main with a ruleset that needs a reviewed pull request (see
+2. Add the secrets `MIGRATE_SETTINGS`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN` and
+   `BC_CLIENT_SECRET` there.
+3. Delete the four repository-level copies (Settings, Secrets and variables, Actions). All five workflows above
+   read them through the environment, so nothing else needs them.
+4. Optionally, add a required reviewer, or protect main with a ruleset that needs a reviewed pull request (see
    above).
-
-Delete the repository-level copies only once `capture`, `migrate`, `migrate-sync` and `tenant-daily` read them
-through an environment too. Those four workflows still use the repository secrets, as does `BC_CLIENT_SECRET` (the
-Business Central write credential in migrate and migrate-sync). `capture` and `migrate` run branch code with
-credentials. `migrate-sync` and `tenant-daily` stop branch runs only with a `github.ref == main` check inside the
-file, which a branch can delete. All four need the same treatment (follow-up rows). Until then, any branch workflow
-can read the repository secrets directly.

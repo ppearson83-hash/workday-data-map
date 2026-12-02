@@ -45,7 +45,90 @@ def test_the_credential_stage_runs_main_code_only():
                  "workflow_run.head_branch != 'main'", 'head_repository.full_name == github.repository',
                  "workflow_run.path == '.github/workflows/tenant-build-request.yml'"):
         assert need in cond, need
-    assert 'tb_request.py handoff' in t
+    assert 'handoff.py tenantbuild handoff' in t
+
+
+# SEC-034: the same two stages for capture and migrate; migrate-sync and tenant-daily take the environment.
+CRED_SECRETS = WRITE_SECRETS + ('BC_CLIENT_SECRET',)
+PAIRS = [('tenant-build-request.yml', 'tenant-build.yml', 'tenant-build-request', 'tenantbuild'),
+         ('capture-request.yml', 'capture.yml', 'capture-request', 'capture'),
+         ('migrate.yml', 'migrate-run.yml', 'migrate', 'migrate')]
+
+
+def jobs(t):
+    """{job name: job text} for a workflow file."""
+    body = t.split('\njobs:\n', 1)[1]
+    parts = re.split(r'^  ([A-Za-z0-9_-]+):\s*$', body, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def triggers(t):
+    return t.split('\non:', 1)[1].split('\npermissions:', 1)[0]
+
+
+@pytest.mark.parametrize('stage1,stage2,name,kind', PAIRS)
+def test_each_branch_stage_holds_no_secret_and_each_credential_stage_runs_main(stage1, stage2, name, kind):
+    t1, t2 = text(stage1), text(stage2)
+    assert 'secrets.' not in t1 and 'environment:' not in t1, f'{stage1} runs branch code: no secret, no environment'
+    assert re.search(r'^name: ' + re.escape(name) + r'\s*$', t1, re.M)
+    assert 'path: handoff/' in t1 and 'cp "$file" handoff/request.json' in t1
+    on = triggers(t2)
+    assert 'workflow_run:' in on and f'workflows: [{name}]' in on
+    assert not re.search(r'^\s*(push|pull_request|pull_request_target|workflow_dispatch|schedule|workflow_call):', on, re.M)
+    assert len(re.findall(r'^\s+ref: main\b', t2, re.M)) == 1 and len(re.findall(r'actions/checkout@', t2)) == 1
+    steps = t2.split('steps:', 1)[1]
+    for bad in ('head_sha', 'github.event.workflow_run.head', 'pull_requests[', 'toJSON(github', 'git fetch',
+                'git checkout', 'git switch', 'git pull'):
+        assert bad not in steps, f'{stage2} steps must not use {bad}: they would reach the branch'
+    for job, jt in jobs(t2).items():
+        assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), f'{stage2} {job}: environment tenant-write'
+        cond = jt.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
+        for need in ("workflow_run.conclusion == 'success'", "workflow_run.event == 'push'",
+                     "workflow_run.head_branch != 'main'", 'head_repository.full_name == github.repository',
+                     f"workflow_run.path == '.github/workflows/{stage1}'"):
+            assert need in cond, (stage2, need)
+    assert f'handoff.py {kind} handoff' in t2
+
+
+def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_environment():
+    holders = set()
+    for f in WF.glob('*.yml'):
+        t = f.read_text()
+        for job, jt in jobs(t).items():
+            if any(f'secrets.{s}' in jt for s in CRED_SECRETS):
+                holders.add(f.name)
+                assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), \
+                    f'{f.name} {job} holds tenant credentials outside the tenant-write environment'
+                assert not re.search(r'^\s*(push|pull_request|pull_request_target):', triggers(t), re.M), \
+                    f'{f.name} holds tenant credentials on a push or pull request (branch code)'
+    assert holders == {'tenant-build.yml', 'capture.yml', 'migrate-run.yml', 'migrate-sync.yml', 'tenant-daily.yml'}
+
+
+@pytest.mark.parametrize('kind,good,bad', [
+    ('capture', {'items': [{'name': 'bp_2021', 'source': 'x', 'fields': '*'}]},
+     [({'items': []}, 'list of items'), ({'items': [{'name': '../x'}]}, 'plain name'), ([1], 'JSON object')]),
+    ('migrate', {'command': 'masters', 'args': {'entities': 'vendor', 'apply': True}},
+     [({'command': 'rm -rf'}, 'command'), ({'args': {}}, 'command'), ({'command': 'check', 'args': [1]}, 'args')]),
+])
+def test_capture_and_migrate_handoffs_are_checked(tmp_path, kind, good, bad):
+    m = _tb()
+    folder = m.KINDS[kind][0]
+
+    def handoff(d, req, name='0099-x.json'):
+        h = d / 'handoff'
+        h.mkdir(parents=True)
+        (h / 'name.txt').write_text(name)
+        (h / 'request.json').write_text(json.dumps(req))
+        return h
+    h = handoff(tmp_path / 'ok', good)
+    assert m.check(h, kind) == f'{folder}/0099-x.json'
+    with pytest.raises(ValueError, match='already on main'):
+        m.check(h, kind)
+    for i, (req, why) in enumerate(bad):
+        with pytest.raises(ValueError, match=why):
+            m.check(handoff(tmp_path / f'b{i}', req), kind)
+    with pytest.raises(ValueError, match='name'):
+        m.check(handoff(tmp_path / 'n', good, '0100-$(id).json'), kind)
 
 
 def test_no_other_branch_workflow_runs_tenant_build_with_credentials():
@@ -56,7 +139,7 @@ def test_no_other_branch_workflow_runs_tenant_build_with_credentials():
 
 
 def _tb():
-    spec = importlib.util.spec_from_file_location('tb_request', ROOT / '.github' / 'scripts' / 'tb_request.py')
+    spec = importlib.util.spec_from_file_location('handoff', ROOT / '.github' / 'scripts' / 'handoff.py')
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m

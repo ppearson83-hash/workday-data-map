@@ -1,27 +1,34 @@
 name: capture
-# TH-018: read-only bulk capture of the demo tenant before it expires. Runs capture/bulk.py on the newest request
-# file added by a push and uploads the result, sealed by timeline/seal.sh, as a short-lived artifact (copied to the private project
-# store, never committed or published). Push-only, so a fork's pull request can never reach the secrets.
-# A request runs once: only on a working branch (never main, where merged requests land after they ran), only when
-# the push itself adds it (before..after, not HEAD~1, so merging main into a branch does not count), and never when
-# the same file is already on main (it ran when it was first pushed).
+# TH-018, SEC-034 stage 2 of 2: read-only bulk capture of the demo tenant. A push that adds capture/requests/NNNN-*.json
+# on a branch runs capture-request.yml (no secrets), which hands the request file over. This stage is a workflow_run,
+# so GitHub always runs it from main's copy of this file, and it checks out main: capture/bulk.py (token + GET only)
+# comes from main, and only the request JSON comes from the branch, as data. The read credentials come from the
+# environment tenant-write, limited to main. The result is sealed by timeline/seal.sh and uploaded as a short-lived
+# artifact (copied to the private project store, never committed or published).
 on:
-  push:
-    branches-ignore: [main]
-    paths: ['capture/requests/*.json']
+  workflow_run:
+    workflows: [capture-request]
+    types: [completed]
 permissions:
   contents: read
+  actions: read      # to download the request handed over by stage 1
 concurrency:
-  group: capture-${{ github.ref }}
+  group: capture
   cancel-in-progress: false
 jobs:
   capture:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch != 'main' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/capture-request.yml'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    environment: tenant-write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
+          ref: main            # never the event's head: the capture code is main's
+          persist-credentials: false
       - name: Mask tenant settings
         id: mask
         # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
@@ -30,32 +37,27 @@ jobs:
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
         run: python3 .github/scripts/mask_settings.py
+      # A push that changed a request without adding a new one hands nothing over: stop quietly.
+      - id: dl
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: capture-request
+          path: handoff
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # The handed-over request is data from a branch: check its name and shape before anything reads it.
       - id: req
-        env:
-          BEFORE: ${{ github.event.before }}
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          git fetch -q origin main
-          # Start from the commit before this push; after a force push (or for a new branch) it may be missing, so
-          # fall back to the merge-base with main (a force push then re-runs its own branch's unmerged request rather than skip it).
-          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=$(git merge-base origin/main HEAD); fi
-          # Requests added by commits in this push that no other branch already has (a merged or stacked branch's
-          # request ran on that branch).
-          added=$(git log --diff-filter=A --name-only --format= "$base..HEAD" --not --exclude="origin/$BRANCH" --remotes=origin -- 'capture/requests/*.json' | sort -u)
-          file=""
-          for f in $added; do
-            git cat-file -e "HEAD:$f" 2>/dev/null || continue
-            if git cat-file -e "origin/main:$f" 2>/dev/null; then echo "Skip $f: already on main, so it has run"; continue; fi
-            file=$f
-          done
-          echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: ${file:-none}"
+        if: steps.dl.outcome == 'success'
+        run: python3 .github/scripts/handoff.py capture handoff >> "$GITHUB_OUTPUT"
       - name: Capture
         if: steps.req.outputs.file != ''
         env:
           MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
-        run: python3 capture/bulk.py "${{ steps.req.outputs.file }}" out
+          REQ: ${{ steps.req.outputs.file }}
+        run: python3 capture/bulk.py "$REQ" out
       # The repository is public: seal before upload so the artifact is useless to anyone without the private key.
       - name: Seal
         if: always() && steps.req.outputs.file != ''
