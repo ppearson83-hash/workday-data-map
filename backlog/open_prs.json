@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 196,
-  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
@@ -64,5 +58,11 @@
   "title": "SEC-006: autonomy policy enforced by the database (kill switches, ceilings)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/242"
+ },
+ {
+  "number": 243,
+  "title": "USE-013: daily credit meter and spike alerts",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/243"
  }
 ]
