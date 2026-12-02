@@ -132,7 +132,7 @@ function inboxPage(me, rows, delegations, flash) {
   const diff = (d) => (Array.isArray(d) && d.length ? `<ul class="diff">${d.filter(Boolean).map((x) => `<li><span class="mut">${esc(x.field)}</span>: ${x.before == null ? '' : `${val(x.before)} &rarr; `}<strong>${val(x.after)}</strong></li>`).join('')}</ul>` : '');
   // A task the requester wrote: say so, and show what the process will actually act on.
   const own = (r) => (r.requester_written ? `<div class="mut" data-testid="requester-written">Written by the requester. The request itself: <code>${esc(JSON.stringify(r.input || {}))}</code></div>` : '');
-  const panel = (c) => (c ? `<div class="panel" data-testid="context"><strong>${esc(c.label)}</strong>${(c.figures || []).filter(Boolean).map((f) => `<div><span class="mut">${esc(f.label)}</span> ${esc(f.value)}</div>`).join('')}<div>${esc(c.result)}</div></div>` : '');
+  const panel = (c) => (c ? `<div class="panel" data-testid="context"><strong>${esc(c.label)}</strong>${(c.figures || []).filter(Boolean).map((f) => `<div><span class="mut">${esc(f.label)}</span> ${val(f.value)}</div>`).join('')}<div>${esc(c.result)}</div></div>` : '');
   const so = (r) => (r.decided_so_far && r.decided_so_far.length ? `<div class="mut">Already: ${r.decided_so_far.map((d) => `${esc(d.step_key)} ${esc(d.decision)}`).join(', ')}</div>` : '');
   const buttons = (r) => (['approval', 'review'].includes(r.step_type)
     ? `<button name="decision" value="approved" type="submit">Approve</button><button class="deny" name="decision" value="denied" type="submit">Deny</button>${r.bp_type === 'leave_request' ? '' : '<button class="ghost" name="decision" value="sent_back" type="submit">Send back</button>'}`

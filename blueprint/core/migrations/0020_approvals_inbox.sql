@@ -182,6 +182,9 @@ begin
   if not owner and (core_person_id() is null or i.initiator_person_id is distinct from core_person_id()) then
     raise exception 'inbox_post_task: only the process''s initiator can post to it' using errcode = 'insufficient_privilege';
   end if;
+  if not owner and i.bp_type = 'leave_request' then
+    raise exception 'inbox_post_task: leave posts its own task' using errcode = 'insufficient_privilege';
+  end if;
   if not owner then
     select x into st from bp_definition d, jsonb_array_elements(d.steps) x
     where d.bp_type = i.bp_type and d.version = i.bp_version and x ->> 'key' = p_step_key;
@@ -362,9 +365,9 @@ begin
   elsif t.step_key like '%:resubmit' and p_decision = 'done' then
     -- Resubmitted after a send-back: the step that sent it back is asked again.
     insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, summary, diff,
-                         context, waiting_on, owning_role, normal_assignee_person_id, fallback_reason)
+                         context, waiting_on, owning_role, normal_assignee_person_id, fallback_reason, requester_written)
     select s.bp_instance_id, s.step_key, s.step_type, s.assignee_role, s.assignee_person_id, 'open', s.summary, s.diff,
-           s.context, s.waiting_on, s.owning_role, s.normal_assignee_person_id, s.fallback_reason
+           s.context, s.waiting_on, s.owning_role, s.normal_assignee_person_id, s.fallback_reason, s.requester_written
     from bp_task s where s.bp_instance_id = i.id and s.step_key = left(t.step_key, length(t.step_key) - 9)
       and s.status = 'sent_back' order by s.decided_at desc limit 1;
     status_after := i.status;

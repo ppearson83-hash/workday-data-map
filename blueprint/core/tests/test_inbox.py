@@ -277,3 +277,17 @@ def test_the_approver_sees_that_the_requester_wrote_it_and_the_real_input(w):
     area = w.test_process(43, emp(43), pid(18))
     seen = {x['task_id']: x for x in w.tasks(18)}[area]
     assert seen['requester_written'] is False and seen['input'] is None
+
+
+def test_a_resubmitted_task_still_says_the_requester_wrote_it(w):
+    inst = w.ok(42, f"""select inbox_start('two_step', 'employment', '{emp(42)}', '{{"salary": 999999}}');""")
+    t = w.ok(42, f"select inbox_post_task('{inst}', 'manager', 'approval', 'Update desk number', null);")
+    back = json.loads(w.ok(18, f"select inbox_decide('{t}', 'sent_back');"))
+    w.ok(42, f"select inbox_decide('{back['resubmit_task_id']}', 'done');")
+    again = [x for x in w.tasks(18) if x['bp_instance_id'] == inst]
+    assert len(again) == 1 and again[0]['requester_written'] is True and again[0]['input'] == {'salary': 999999}
+    # The leave requester cannot add tasks to their own leave process.
+    lv = w.leave(47, '2027-05-03', '2027-05-04')
+    li = w.val(f"select bp_instance_id from bp_task where id = '{lv['bp_task_id']}'")
+    r = w.as_(47, f"select inbox_post_task('{li}', 'manager_approval', 'approval', 'x', null);")
+    assert r.returncode and 'leave posts its own task' in r.stderr
