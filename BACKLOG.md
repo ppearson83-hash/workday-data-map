@@ -3513,7 +3513,7 @@ Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-023, ASM-010, ASM-020. 
 
 ### ASM-026 Guard against differencing across runs and scenarios
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Coarse inputs and rounding narrow the leak from comparing many runs of one snapshot, but do not close it: stepping a threshold can still single out one person.
 
