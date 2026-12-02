@@ -3750,7 +3750,7 @@ Personas: employee, chro, ciso. From wishes: EMP-17. Depends on: INT-001, INT-00
 
 ### INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Specs arrive as OpenAPI, XSD, CSV field tables or PDFs, and are typed into the spec model by hand.
 
@@ -3910,7 +3910,7 @@ Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, 
 
 ### INT-028 Run the personal-data gate on every sample file before any model call, and export the engine's fictional names
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** SEC-022 adds a check-and-scrub gate for sample files (security/pii/detect.py), but the engine's ingest step does not call it yet, and the gate cannot tell the engine's made-up test names from real ones.
 
@@ -3996,7 +3996,7 @@ Personas: cio, cfo, ciso, ceo. From wishes: CIO-22. Depends on: INT-001, ASM-005
 
 ### INT-006 Confirm value maps against tenant reference values
 
-P1 · value 3 · effort S · explore · status in_progress
+P1 · value 3 · effort S · explore · status done
 
 **Problem.** Value maps for gender, pay frequency and similar are assumed from documentation.
 
