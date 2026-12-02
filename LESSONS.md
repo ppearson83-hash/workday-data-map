@@ -206,8 +206,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
 
 ## Owner decision pack (AI-029, 2026-12-02)
-- Transitive "blocks" counts are only as good as depends_on: a loop of more than 50 items (AI-004, FIN-006, HR-012, SEC-011 and others depend on each other in a circle) makes most decisions look like they block about 90 items. The pack lists loops so the backlog thread can break them.
-- Owner questions are plain strings with no ids, so the register keys them by area and position and guards each entry with the question's opening words; a reworded or reordered question fails the build instead of silently pairing with the wrong default.
+- Transitive "blocks" counts are only as good as depends_on: a loop of more than 50 items made most decisions look like they blocked about 90 items until the backlog thread broke it; build_backlog.py now fails on any new loop.
+- Owner questions are plain strings with no ids, so the register matches each one by area and opening words and keeps the full text. Questions can be reordered or, once taken, removed; a reworded opening fails the build instead of pairing with the wrong default.
+- A check that reads git history needs `fetch-depth: 0` in CI, or it sees only HEAD.
 
 ## Locking down the anonymous map MCP (SEC-017)
 

@@ -175,18 +175,17 @@
     "finance#3": {
       "starts": "Which events end free hosting",
       "short": "Events that end free hosting, and the paid plan",
-      "default": "The three triggers stand, each with the paid plan it forces, as written in FIN-025-hosting-end-conditions.md. No trigger may fire until that plan is in place.",
+      "default": "The five triggers in FIN-025 are adopted as rules (signed off 2026-12-02 under standing approval). Each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. T5 (Actions minutes or billing) looks to have been hit on 2026-12-02.",
       "take_by": "2026-12-09",
-      "status": "taken",
-      "reverse": "Low until a trigger fires; after that, moving off a paid plan means the trigger has to be undone too.",
+      "status": "owner",
+      "reverse": "Low until a plan is bought; after that, dropping it means the trigger has to be undone too.",
       "blocks": [
         "FIN-004",
         "SEC-014"
       ],
       "question": "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges.",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "record": "FIN-025-hosting-end-conditions.md"
+      "record": "FIN-025-hosting-end-conditions.md",
+      "owner_reason": "Each paid plan commits you to spend money; FIN-025 says spending is never covered by standing approval."
     },
     "hr#1": {
       "starts": "First usable slice: do you confirm leave request",

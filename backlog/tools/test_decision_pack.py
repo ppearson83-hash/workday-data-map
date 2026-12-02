@@ -42,7 +42,7 @@ def test_reordering_and_removing_taken_questions_keeps_the_pack(monkeypatch, tmp
 
 def test_fails_when_an_open_decision_loses_its_question(monkeypatch, tmp_path):
     _with_register(monkeypatch, tmp_path, lambda d: d["hr#2"].update(starts="Something else entirely"))
-    with pytest.raises(dp.PackError, match="hr#2, which is open but no longer a question"):
+    with pytest.raises(dp.PackError, match="hr#2, which is open and is no longer a question"):
         dp.build()
 
 

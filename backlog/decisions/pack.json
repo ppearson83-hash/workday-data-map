@@ -3,8 +3,8 @@
   "counts": {
     "questions": 27,
     "decisions": 27,
-    "needs_owner": 6,
-    "taken": 21,
+    "needs_owner": 7,
+    "taken": 20,
     "items_blocked_by_open": 61
   },
   "decisions": [
@@ -195,6 +195,28 @@
       "blocks": [
         "TH-003",
         "TH-018"
+      ],
+      "blocks_count": 2
+    },
+    {
+      "key": "finance#3",
+      "area": "finance",
+      "short": "Events that end free hosting, and the paid plan",
+      "question": "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges.",
+      "default": "The five triggers in FIN-025 are adopted as rules (signed off 2026-12-02 under standing approval). Each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. T5 (Actions minutes or billing) looks to have been hit on 2026-12-02.",
+      "take_by": "2026-12-09",
+      "reverse": "Low until a plan is bought; after that, dropping it means the trigger has to be undone too.",
+      "status": "owner",
+      "taken_on": null,
+      "taken_by": null,
+      "owner_reason": "Each paid plan commits you to spend money; FIN-025 says spending is never covered by standing approval.",
+      "record": "FIN-025-hosting-end-conditions.md",
+      "direct": [
+        "SEC-014"
+      ],
+      "blocks": [
+        "HR-015",
+        "SEC-014"
       ],
       "blocks_count": 2
     },
@@ -1226,28 +1248,6 @@
       "blocks_count": 2
     },
     {
-      "key": "finance#3",
-      "area": "finance",
-      "short": "Events that end free hosting, and the paid plan",
-      "question": "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges.",
-      "default": "The three triggers stand, each with the paid plan it forces, as written in FIN-025-hosting-end-conditions.md. No trigger may fire until that plan is in place.",
-      "take_by": "2026-12-09",
-      "reverse": "Low until a trigger fires; after that, moving off a paid plan means the trigger has to be undone too.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": "FIN-025-hosting-end-conditions.md",
-      "direct": [
-        "SEC-014"
-      ],
-      "blocks": [
-        "HR-015",
-        "SEC-014"
-      ],
-      "blocks_count": 2
-    },
-    {
       "key": "assessment#3",
       "area": "assessment",
       "short": "Showing Finance capture findings outside",
@@ -1291,18 +1291,6 @@
     }
   ],
   "earlier": [
-    {
-      "record": "FIN-025-hosting-end-conditions.md",
-      "title": "FIN-025: the events that end free hosting",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval"
-    },
-    {
-      "record": "INT-022-business-central-route.md",
-      "title": "INT-022: what the Business Central route is for",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner"
-    },
     {
       "record": "SEC-001-agent-identity.md",
       "title": "SEC-001: agent identity model",
