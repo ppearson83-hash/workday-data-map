@@ -70,3 +70,34 @@ def test_data_lake_rows_use_dl_eligible(con):
 def test_finance_core_tables_are_matched(con):
     fed = {t for t, in con.execute("select distinct target_table from mig where area = 'finance' and feed_type = 'web_service'").fetchall()}
     assert {'journal', 'journal_line', 'asset'} <= fed
+
+
+def test_sql_parser_handles_nested_parens():
+    cols = mc.sql_tables("create table t (a int, b daterange, exclude using gist (a with =, daterange(b, b) with &&)\n);", upper=False)
+    assert cols == {'t': ['a', 'b']}
+
+
+def test_finance_migration_map_rows_are_real(con):
+    """MAP-030: every hand-map row names a real target column and a real Workday field or Data Lake column."""
+    fin = mc.sql_tables(open(mc.FIN_SQL, encoding='utf-8').read(), upper=False)
+    with open(mc.FIN_MIG, newline='', encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    assert rows
+    for r in rows:
+        assert r['feed_type'] in mc.FEEDS and r['feed_type'] != 'none', r
+        assert r['target_table'] in fin, r
+        assert r['target_column'] == '*' or r['target_column'] in fin[r['target_table']], r
+        if r['feed_type'] == 'web_service':
+            assert con.execute("select count(*) from fld where op_id = ? and field_path = ? and direction = 'response'",
+                               [r['op_id'], r['response_field']]).fetchone()[0], r
+        if r['feed_type'] == 'data_lake':
+            assert con.execute("select count(*) from col where table_name = ? and column_name = ? and dl_eligible = 'Yes'",
+                               [r['workday_table'], r['workday_column']]).fetchone()[0], r
+    assert con.execute("select count(*) from mig where match_basis = 'hand_map' and confidence <> 'medium'").fetchone()[0] == 0
+
+
+def test_no_finance_table_under_half_covered(con):
+    """MAP-030: every Finance table is at least 50% fed, leaving out generated and set-by-system columns."""
+    low = con.execute("""select target_table, count(*) filter (where feed_type not in ('none', 'defaulted')) / count(*) pct from mig
+        where area = 'finance' and not generated and feed_type <> 'defaulted' group by 1 having pct < 0.5""").fetchall()
+    assert low == []

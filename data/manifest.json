@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "77affa5c5a8cc5182b2222bf9e499f66af648273c313d6ae8d44f3b6f9e42689",
+      "sha256": "a8d4f57dc463bcc12176a1f79d0ff7e9f6de20a3f3a20397ec74ef6c777dee20",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "91960a75453ae369457906d76c5a1eabc77a791822eeb38b77ded08aed67720c",
+    "code_sha256": "622f55ff64998189be23c0879231aec5f3b4df39431bee465574270f33bd5247",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -82,6 +82,7 @@
       "pipeline/checks.py",
       "pipeline/api_fields.py",
       "pipeline/migration_coverage.py",
+      "blueprint/finance/migration_map.csv",
       "security/sod/build_matrix.py",
       "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
@@ -171,12 +172,12 @@
       "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
     },
     "migration_coverage.parquet": {
-      "rows": 795,
-      "sha256": "a6a0021180c2a6ad7695ea8924a3ab4acb35174a137095f9f125a253367f9d18"
+      "rows": 793,
+      "sha256": "643f5ffb68232b287093569c260beb65e8f825003ab265c4a813d98a4e398e15"
     },
     "migration_coverage.arrow": {
-      "rows": 795,
-      "sha256": "88c370376809868818b5e5333218f53242627da0ba0b376506dd35eb4271c0c4"
+      "rows": 793,
+      "sha256": "4f9abbb3b4bda29ec85fba14553ee0d9ea3a769f3ac70088b93710c412bd8bfc"
     },
     "op_table_map.parquet": {
       "rows": 1766,

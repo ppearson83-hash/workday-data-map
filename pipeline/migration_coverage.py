@@ -9,11 +9,13 @@ what would feed the column in a migration from Workday:
 
   web_service   a response field of an essential Get operation (data/api_fields.parquet, MAP-019)
   data_lake     a catalog column of the Workday table, readable through the Data Lake (dl_eligible in columns.parquet)
-  raas_report   no bulk operation; the PSA KB documents a custom report (RaaS) as the read path
+  raas_report   no bulk operation; a custom report (RaaS) is the read path
+  defaulted     not read from Workday: the loader or the new system sets it (configuration, audit streams, constants)
   none          nothing found
 
-Matching order: the Finance hand map (kb/snapshot/finance/apis/op_field_map.csv, FIN-017) and the Finance crosswalk
-(blueprint/finance/crosswalk.csv) first, then a name match of the target column against the response fields of the
+Matching order: the Finance hand map (kb/snapshot/finance/apis/op_field_map.csv, FIN-017), the Finance migration map
+(blueprint/finance/migration_map.csv, MAP-030; target_column '*' covers the table's remaining columns) and the Finance
+crosswalk (blueprint/finance/crosswalk.csv) first, then a name match of the target column against the response fields of the
 Get operations for the Workday tables the target table replaces, then against those tables' catalog columns.
 generated marks columns the new system creates itself (ids, timestamps, attributes, embeddings); they count as
 'none' but are left out of the per-table percentages and the worklist. Every row is a mapping guess: source is
@@ -31,6 +33,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 FIN_SQL = os.path.join(ROOT, 'blueprint', 'finance', 'schema.sql')
 FIN_XWALK = os.path.join(ROOT, 'blueprint', 'finance', 'crosswalk.csv')
 FIN_MAP = os.path.join(ROOT, 'kb', 'snapshot', 'finance', 'apis', 'op_field_map.csv')
+FIN_MIG = os.path.join(ROOT, 'blueprint', 'finance', 'migration_map.csv')
 PSA_SQL = os.path.join(ROOT, 'kb', 'snapshot', 'psa', 'data_model', 'postgres_schema.sql')
 HR_MAP = os.path.join(ROOT, 'kb', 'snapshot', 'hr', 'data', 'target_schema_mapping.csv')
 
@@ -44,7 +47,7 @@ PSA_NONE = {'timesheet': 'No time sheet object in Workday (implied by the Enter 
             'event_log': 'New audit stream; Workday event history is not migrated column by column'}
 # Sub-records that repeat a common field name (manager, location, company) for something other than the record itself.
 SIDE = r'Review|History|Education|Qualification|Management_Chain|Tax_ID|Validation|Phase_Data|Task_Data|Audit|Attachment|Remittance'
-FEEDS = ('web_service', 'raas_report', 'data_lake', 'none')
+FEEDS = ('web_service', 'raas_report', 'data_lake', 'defaulted', 'none')
 
 
 def norm(name):
@@ -55,6 +58,20 @@ def norm(name):
     return s
 
 
+def split_top(body):
+    """Split a CREATE TABLE body on the commas that are not inside parentheses (nested ones included)."""
+    parts, depth, cur = [], 0, []
+    for ch in body:
+        if ch == ',' and depth == 0:
+            parts.append(''.join(cur))
+            cur = []
+            continue
+        depth += (ch == '(') - (ch == ')')
+        cur.append(ch)
+    parts.append(''.join(cur))
+    return parts
+
+
 def sql_tables(text, upper):
     """{table: [columns]} from CREATE TABLE statements (PSA uses upper case keywords)."""
     out = {}
@@ -62,7 +79,7 @@ def sql_tables(text, upper):
     for m in re.finditer(kw + r' (\w+) \((.*?)\n?\);', text, re.S):
         body = re.sub(r'--[^\n]*', '', m.group(2))
         cols = []
-        for part in re.split(r',(?![^()]*\))', body):
+        for part in split_top(body):
             w = part.strip().split()
             if w and w[0].lower() not in ('check', 'unique', 'primary', 'foreign', 'constraint', 'exclude') and not w[0].startswith('('):
                 cols.append(w[0])
@@ -128,6 +145,8 @@ def finance(src):
     cols = sql_tables(open(FIN_SQL, encoding='utf-8').read(), upper=False)
     with open(FIN_MAP, newline='', encoding='utf-8') as f:
         hand = {(r['target_table'], r['target_column']): r for r in csv.DictReader(f)}
+    with open(FIN_MIG, newline='', encoding='utf-8') as f:
+        mig = {(r['target_table'], r['target_column']): r for r in csv.DictReader(f)}
     xw, xw_table = {}, defaultdict(set)
     with open(FIN_XWALK, newline='', encoding='utf-8') as f:
         for r in csv.DictReader(f):
@@ -148,6 +167,13 @@ def finance(src):
                                    basis='api_field', confidence='medium', note=h['transform']))
                 else:
                     out.append(row('finance', t, c, h['source_kind'] == 'system', '', confidence='medium', note=h['transform']))
+                continue
+            g = mig.get((t, c)) or (None if gen else mig.get((t, '*')))
+            if g:
+                op = g['op_id']
+                wt, wc = g['workday_table'], g['workday_column']
+                out.append(row('finance', t, c, False, op.split('.', 1)[1] if op else (wt or ''), g['feed_type'], op, g['response_field'],
+                               wt, wc, basis='hand_map', confidence='medium', note=g['note']))
                 continue
             x = xw.get((t, c))
             wd_t = {x['workday_kb_table']} if x and x['workday_kb_table'] else set()

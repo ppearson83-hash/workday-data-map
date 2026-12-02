@@ -32,7 +32,7 @@ VIEWS = {
     "chk": ("assessment_checks", "one assessment check with the tables, operations and setup it needs"),
     "setup": ("setup_objects", "one setup object (configuration layer) assessment checks need"),
     "fld": ("api_fields", "one request or response field of an essential migration operation, from Workday's published schema"),
-    "mig": ("migration_coverage", "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report or none"),
+    "mig": ("migration_coverage", "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report, defaulted (set by the new system) or none"),
 }
 JOINS = [
     "tbl.table_name = col.table_name = dom.table_name = proc_tbl.table_name = cov.table_name",
