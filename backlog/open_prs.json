@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  },
  {
-  "number": 285,
-  "title": "SEC-038: toxic roles on different days count as both; no changing your own position's roles",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/285"
- },
- {
   "number": 290,
   "title": "TH-034: tenant ids leave the health packs, filled from private settings at run time",
   "state": "Draft",
@@ -58,12 +52,6 @@
   "title": "Request workflows: start stage 1 by hand when a push starts no run (SEC-032/034)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/301"
- },
- {
-  "number": 302,
-  "title": "Explorer: retry a stalled DuckDB download; architecture e2e waits for nodes",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/302"
  },
  {
   "number": 303,
