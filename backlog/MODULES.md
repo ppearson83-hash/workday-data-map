@@ -268,3 +268,11 @@ Owns: `connections/`.
 | 1 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | in_progress | yes |
 | 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | yes |
 | 3 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
+
+## Operating model
+
+Owns: `opmodel/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | OPM-002 Private tenant overlay: show who really does each step, from business process step history | P2 | proposed | yes |

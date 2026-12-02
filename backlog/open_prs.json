@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
  },
  {
-  "number": 274,
-  "title": "SEC-037: the credential scan's fake marker matches by prefix only",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/274"
- },
- {
   "number": 275,
   "title": "MAP-031: measure HR migration coverage column by column",
   "state": "Ready for review",
@@ -70,12 +64,6 @@
   "title": "FIN-032: void approvals that do not count, re-route a moved role, documents start as drafts",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
- },
- {
-  "number": 277,
-  "title": "Operating model page: teams, tiers, RACI, SoD and agents on the process map",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/277"
  },
  {
   "number": 278,
