@@ -27,7 +27,7 @@ def figure(r):
     if m in ("mean_gap", "median_gap"):
         return f"{pct(r['value'])} ({r['women']} women, {r['men']} men{', those who received it' if r.get('basis') else ''})."
     if m == "share_receiving":
-        return f"Women {pct(r['women'])}, men {pct(r['men'])}."
+        return f"Women {pct(r['women'])}, men {pct(r['men'])}." + (f" Note: {r['note']}." if r.get("note") else "")
     if m == "quartiles":
         return "Women: " + ", ".join(f"{b['band']} {pct(b['women'])}" for b in r["bands"]) + "."
     if m == "category_gaps":
@@ -63,7 +63,8 @@ def insights(rep):
         var = next((r for r in live if r["measure"] == "mean_gap" and r.get("value") is not None and r["id"] in ("EU-9-1-b", "UK-10")), None)
         if head:
             tone = "critical" if head["value"] >= TRIGGER else "warning" if head["value"] > 0 else "good"
-            text = f"Women's average pay is {pct(head['value'])} below men's ({head['article']})."
+            text = (f"Women's average pay is {pct(abs(head['value']))} {'below' if head['value'] >= 0 else 'above'} "
+                    f"men's ({head['article']}).")
             if var and var["value"] is not None and abs(var["value"]) > abs(head["value"]):
                 text += (f" The gap in bonus and other variable pay is wider, {pct(var['value'])}: start there, "
                          "because who receives variable pay and how much is decided case by case.")
@@ -93,6 +94,10 @@ TONE = {"good": "var(--good)", "warning": "var(--warning)", "critical": "var(--c
 GLYPH = {"good": "✓", "warning": "▲", "critical": "!"}
 
 
+def cell(v):
+    return str(v).replace("|", "\\|")
+
+
 def render_md(rep):
     out = [f"# Pay reporting rules: {rep['country']}, reporting year {rep['reporting_year']}", "",
            f"Rules read at {rep['as_of']} for an employer of {rep['employer_workers']} workers ({rep['dataset_scope']}). "
@@ -107,7 +112,7 @@ def render_md(rep):
             if r["applies"] and r["measure"] == "category_gaps" and r.get("categories"):
                 out += ["", f"### {r['id']}: gaps by category", "", "| Category | Women | Men | Base pay gap | Variable pay gap |",
                         "|---|---|---|---|---|"]
-                out += [f"| {c['category']} | {c['women']} | {c['men']} | {pct(c['base_gap'])} | {pct(c['variable_gap'])} |"
+                out += [f"| {cell(c['category'])} | {c['women']} | {c['men']} | {pct(c['base_gap'])} | {pct(c['variable_gap'])} |"
                         for c in r["categories"]]
         out += ["", "### Why each rule matters", ""]
         out += [f"- **{r['id']} ({r['article']}):** Why it matters: {r['why']}" for r in reg["rules"]]

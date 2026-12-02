@@ -1,6 +1,6 @@
 # Pay reporting rules: DE, reporting year 2026
 
-Rules read at 2027-03-01 for an employer of 320 workers (all rows). Rules 2026.1+06008bf5c991. Aggregates only.
+Rules read at 2027-03-01 for an employer of 320 workers (all rows). Rules 2026.1+07ed7ce39f8e. Aggregates only.
 
 ## Key insights
 
@@ -11,7 +11,7 @@ Rules read at 2027-03-01 for an employer of 320 workers (all rows). Rules 2026.1
 
 ## Rules: EU Pay Transparency Directive
 
-> Directive (EU) 2023/970 of 10 May 2023, strengthening the application of the principle of equal pay for equal work or work of equal value between men and women through pay transparency and enforcement mechanisms. In force from 2026-06-07 (Art. 34(1): member states transpose by 7 June 2026). Pay basis: Gross pay per FTE, as the hourly pay level of Art. 3(1)(b) scaled to a full-time year: base pay plus every complementary or variable component (bonus, allowances, benefits in kind), Art. 3(1)(a). Minimum group: 5 women and 5 men.
+> Directive (EU) 2023/970 of 10 May 2023, strengthening the application of the principle of equal pay for equal work or work of equal value between men and women through pay transparency and enforcement mechanisms. In force from 2026-06-07 (Art. 34(1): member states transpose by 7 June 2026). Pay basis: Gross pay per FTE, as the hourly pay level of Art. 3(1)(b) scaled to a full-time year: base pay plus every complementary or variable component (bonus, allowances, benefits in kind), Art. 3(1)(a). The variable pay gaps of Art. 9(1)(b) and (d) are taken over the workers who received variable pay: the Directive does not fix the basis, so this is an assumption to confirm with the national guidance. Minimum group: 5 women and 5 men.
 
 | Rule | Article | In force from | Result |
 |---|---|---|---|

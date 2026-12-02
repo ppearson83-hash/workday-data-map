@@ -11,7 +11,7 @@
    "in_force_basis": "Art. 34(1): member states transpose by 7 June 2026",
    "reporting_period": "calendar year",
    "min_cohort": 5,
-   "pay_basis": "Gross pay per FTE, as the hourly pay level of Art. 3(1)(b) scaled to a full-time year: base pay plus every complementary or variable component (bonus, allowances, benefits in kind), Art. 3(1)(a)",
+   "pay_basis": "Gross pay per FTE, as the hourly pay level of Art. 3(1)(b) scaled to a full-time year: base pay plus every complementary or variable component (bonus, allowances, benefits in kind), Art. 3(1)(a). The variable pay gaps of Art. 9(1)(b) and (d) are taken over the workers who received variable pay: the Directive does not fix the basis, so this is an assumption to confirm with the national guidance",
    "variable_components": ["bonus", "allowances", "benefits_in_kind"],
    "categories": "Grade x job family as the proxy for work of equal value (Art. 4(4)) until a job evaluation defines categories",
    "reporting_bands": [
@@ -62,7 +62,7 @@
    "variable_components": ["bonus"],
    "variable_per_fte": false,
    "reporting_bands": [
-    {"min_workers": 250, "first_reporting_year": 2017, "first_due": "2018-04-04", "every_years": 1, "article": "Reg. 1(2), Reg. 2(1)"}
+    {"min_workers": 250, "first_reporting_year": 2017, "first_due": "2018-04-04", "every_years": 1, "article": "Reg. 1(2) (snapshot 5 April), Reg. 15 (publish within 12 months)"}
    ],
    "rules": [
     {"id": "UK-8", "article": "Reg. 8", "effective_from": "2017-04-06", "duty": "report", "measure": "mean_gap", "pay": "ordinary",

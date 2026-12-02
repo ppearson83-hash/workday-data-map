@@ -28,12 +28,16 @@ python3 assessment/regulation/reg_report.py OUT/de/regulation_report.json html >
 - **Gates first.** No gap figure is produced until PE-03 (categories can be formed) and JA-01 (job profiles complete)
   pass in `readiness.py`; every rule is then withheld with the reason, and the report leads with it.
 - **Variable pay counts.** The EU pack compares total pay per FTE (base, bonus, allowances, benefits in kind) and
-  reports the variable components separately, among the workers who received them. The UK pack uses base plus
-  allowances per FTE as the hourly proxy and the bonus actually paid (not scaled to full time).
+  reports the variable components separately, among the workers who received them (the Directive does not fix that
+  basis: confirm it with the national guidance). The UK pack uses base plus
+  allowances per FTE as the hourly proxy (benefits in kind are not ordinary pay) and the bonus actually paid (not scaled to full time).
 - **Privacy (ASM-003).** Every figure needs at least the pack's `min_cohort` (5, never lower) women and men; a
   quartile band needs that many people; a category short of either is hidden, with secondary suppression so the hidden
-  categories together never isolate a woman or a man. Every suppression goes to `suppression_log` and the
-  `assessment.privacy` logger, with counts and reasons only.
+  categories together never isolate a woman or a man. In the Art. 7 file a category's variable pay averages are left
+  blank unless that many women and men received variable pay, and a share receiving variable pay notes when fewer did.
+  Workers recorded with another gender, or none, are counted apart and shown as "fewer than 5" when few. Every
+  suppression goes to `suppression_log` and the `assessment.privacy` logger, with counts and reasons only. A rerun
+  removes the earlier Art. 7 file first, so a failed gate never leaves old figures behind.
 
 ## Outputs
 

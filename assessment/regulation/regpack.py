@@ -91,18 +91,19 @@ def _f(v):
 def people(workers, reg):
     """Rows for the measures: gender as F or M (others are counted, not compared), pay per FTE by basis."""
     var = reg["variable_components"]
-    rows, other = [], 0
+    rows, other = [], {"other recorded": 0, "not recorded": 0}
     for w in workers:
-        g = readiness.GENDER.get(w.get("gender", "").lower())
+        raw = w.get("gender", "").strip().lower()
+        g = readiness.GENDER.get(raw)
         fte, base = _f(w.get("fte")), _f(w.get("base_pay"))
         if not g:
-            other += 1
+            other["other recorded" if raw in readiness.OTHER_GENDER else "not recorded"] += 1
             continue
         if not fte or base is None:
             continue
         comp = {c: _f(w.get(c)) or 0.0 for c in ("bonus", "allowances", "benefits_in_kind")}
         variable = sum(comp[c] for c in var)
-        ordinary = base + sum(comp[c] for c in ("allowances", "benefits_in_kind") if c not in var)
+        ordinary = base + (comp["allowances"] if "allowances" not in var else 0.0)  # benefits in kind are not ordinary pay
         rows.append({"gender": g, "category": f"{w.get('grade', '')} / {w.get('job_family', '')}",
                      "base": base / fte, "variable": variable / fte if reg.get("variable_per_fte", True) else variable,
                      "total": (base + sum(comp.values())) / fte, "ordinary": ordinary / fte})
@@ -141,8 +142,13 @@ def measure(rule, rows, k, log, threshold=None):
         if len(F) < k or len(M) < k:
             log.add(rule["id"], f"fewer than {k} women or {k} men")
             return {"withheld": True, "note": f"fewer than {k} women or {k} men"}
-        return {"women": round(sum(r["variable"] > 0 for r in F) / len(F), 4),
-                "men": round(sum(r["variable"] > 0 for r in M) / len(M), 4)}
+        out = {"women": round(sum(r["variable"] > 0 for r in F) / len(F), 4),
+               "men": round(sum(r["variable"] > 0 for r in M) / len(M), 4)}
+        few = [g for g, grp in (("women", F), ("men", M)) if 0 < sum(r["variable"] > 0 for r in grp) < k]
+        if few:  # the law asks for the share anyway; say that it points at few people
+            out["note"] = (f"fewer than {k} {' and '.join(few)} received it, so the share points at individuals: "
+                           "publish it only where the law requires it")
+        return out
     if m == "quartiles":
         srt = sorted(rows, key=lambda r: r[pay])
         q = len(srt) / 4
@@ -186,7 +192,7 @@ def categories(rows, k, log, rid):
         small.append(rest.pop(0))  # secondary: the hidden categories together must not isolate a woman or a man
     if len(small) > before:
         log.add(rid, "secondary suppression (the hidden categories held too few women or men together)", len(small) - before)
-    shown = []
+    shown, blanked = [], 0
     for c in stats:
         if c in small:
             continue
@@ -199,7 +205,12 @@ def categories(rows, k, log, rid):
                  avg_base_women=round(statistics.mean(r["base"] for r in F)), avg_base_men=round(statistics.mean(r["base"] for r in M)),
                  avg_variable_women=round(statistics.mean(r["variable"] for r in F)),
                  avg_variable_men=round(statistics.mean(r["variable"] for r in M)))
+        if len(fv) < k or len(mv) < k:  # an average over few recipients gives their pay away
+            c.update(avg_variable_women=None, avg_variable_men=None)
+            blanked += 1
         shown.append(c)
+    if blanked:
+        log.add(rid, f"variable pay average left blank: fewer than {k} women or {k} men received it", blanked)
     return {"shown": shown, "suppressed": len(small)}
 
 
@@ -223,7 +234,8 @@ def run_regulation(reg, workers, year, n_workers, as_of, gate):
     return {"regulation": reg["id"], "title": reg["title"], "instrument": reg["instrument"],
             "in_force_from": reg["in_force_from"], "in_force_basis": reg["in_force_basis"],
             "pay_basis": reg["pay_basis"], "min_cohort": k, "workers_compared": len(rows),
-            "workers_other_gender": other, "rules": rules, "suppression_log": log}, art7
+            "workers_not_compared": {k2: (v if v == 0 or v >= k else f"fewer than {k}") for k2, v in other.items()},
+            "rules": rules, "suppression_log": log}, art7
 
 
 def gate_status(workers):
@@ -255,6 +267,7 @@ def run(frozen_path, out_dir, country, year, n_workers=None, as_of=None):
               "dataset_scope": scope, "dataset_sha256": hashlib.sha256(pathlib.Path(frozen_path).read_bytes()).hexdigest(),
               "rule_version": rule_version(), "gate": gate, "regulations": [],
               "note": None if regs else f"No regulation pack covers {country.upper()} yet."}
+    (out / "art7_category_averages.csv").unlink(missing_ok=True)  # never leave an earlier run's file behind
     for reg in regs:
         res, art7 = run_regulation(reg, workers, year, n, as_of, gate)
         report["regulations"].append(res)

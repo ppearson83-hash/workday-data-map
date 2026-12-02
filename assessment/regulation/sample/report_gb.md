@@ -1,10 +1,10 @@
 # Pay reporting rules: GB, reporting year 2026
 
-Rules read at 2027-03-01 for an employer of 320 workers (all rows). Rules 2026.1+06008bf5c991. Aggregates only.
+Rules read at 2027-03-01 for an employer of 320 workers (all rows). Rules 2026.1+07ed7ce39f8e. Aggregates only.
 
 ## Key insights
 
-- **UK gender pay gap reporting: report due:** Report on 2026 due by 2027-04-04 (Reg. 1(2), Reg. 2(1)). Every figure below is what that report will show if the data stays as it is.
+- **UK gender pay gap reporting: report due:** Report on 2026 due by 2027-04-04 (Reg. 1(2) (snapshot 5 April), Reg. 15 (publish within 12 months)). Every figure below is what that report will show if the data stays as it is.
 - **Headline gap:** Women's average pay is 8.3% below men's (Reg. 8). The gap in bonus and other variable pay is wider, 50.0%: start there, because who receives variable pay and how much is decided case by case.
 
 ## Rules: UK gender pay gap reporting

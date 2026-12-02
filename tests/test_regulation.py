@@ -192,3 +192,53 @@ def test_the_report_leads_with_insights_and_says_why(tmp_path):
     assert "joint pay assessment" in md and "Why it matters" in md and "Art. 9(1)(g)" in md
     page = regreport.render_html(rep)
     assert page.startswith("<!doctype html>") and "<svg" in page and "prefers-color-scheme:dark" in page
+
+
+# ---------- review fixes ----------
+
+def test_uk_ordinary_pay_leaves_out_benefits_in_kind(tmp_path):
+    rows = org()
+    for w in rows:
+        if w["gender"] == "M":
+            w["benefits_in_kind"] = "20000"
+    gb = rules(regpack.run(dataset(tmp_path, rows), tmp_path / "o", "GB", 2026, n_workers=300, as_of=AS_OF), "UK-GPG")
+    assert gb["UK-8"]["value"] == pytest.approx(0.1, abs=0.02)
+
+
+def test_art7_variable_average_is_blank_when_few_received_it(tmp_path):
+    rows = org()
+    for w in rows:
+        if w["gender"] == "F":
+            w["bonus"] = "0"
+    rows[0]["bonus"] = "7000"  # one woman in the first category is paid a bonus
+    rep = regpack.run(dataset(tmp_path, rows), tmp_path / "o", "DE", 2026, n_workers=300, as_of=AS_OF)
+    with open(tmp_path / "o" / "art7_category_averages.csv") as f:
+        art7 = list(csv.DictReader(f))
+    assert all(a["avg_variable_women"] == "" and a["avg_variable_men"] == "" for a in art7)
+    assert any("variable pay average" in x["reason"] for x in rep["regulations"][0]["suppression_log"])
+    assert "fewer than 5 women" in rules(rep)["EU-9-1-e"]["note"]
+
+
+def test_other_gender_counts_are_split_and_small_ones_hidden(tmp_path):
+    rows = org() + [worker(5000, "non-binary", "G3", "Finance", 50000), worker(5001, "", "G3", "Finance", 50000)]
+    rows[0]["gender"] = "F "  # a stray space still reads as a woman
+    rep = regpack.run(dataset(tmp_path, rows), tmp_path / "o", "DE", 2026, n_workers=300, as_of=AS_OF)
+    reg = rep["regulations"][0]
+    assert reg["workers_compared"] == 40
+    assert reg["workers_not_compared"] == {"other recorded": "fewer than 5", "not recorded": "fewer than 5"}
+
+
+def test_a_failed_rerun_removes_the_earlier_art7_file(tmp_path):
+    rows = org()
+    regpack.run(dataset(tmp_path, rows), tmp_path / "o", "DE", 2026, n_workers=300, as_of=AS_OF)
+    assert (tmp_path / "o" / "art7_category_averages.csv").exists()
+    for w in rows[:4]:
+        w["job_family"] = ""
+    regpack.run(dataset(tmp_path, rows, "b.csv"), tmp_path / "o", "DE", 2026, n_workers=300, as_of=AS_OF)
+    assert not (tmp_path / "o" / "art7_category_averages.csv").exists()
+
+
+def test_a_negative_gap_reads_as_above(tmp_path):
+    rep = regpack.run(dataset(tmp_path, org(gap=-0.05)), tmp_path / "o", "DE", 2026, n_workers=300, as_of=AS_OF)
+    md = regreport.render_md(rep)
+    assert "above men's" in md and "-5" not in md.split("## Rules")[0]
