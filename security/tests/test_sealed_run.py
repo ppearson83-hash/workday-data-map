@@ -34,11 +34,19 @@ def store(tmp_path):
     return tmp_path / 'private-store'
 
 
+@pytest.fixture(autouse=True)
+def registry(tmp_path, monkeypatch):
+    f = tmp_path / 'registry' / 'sealed_stores.json'
+    monkeypatch.setenv('WDMAP_SEALED_REGISTRY', str(f))
+    return f
+
+
 def deliver(store, rows, name='sealed.tsv'):
     """The customer seals the extract and drops it in the store's inbox."""
     root = sealed.store.root(str(store))
     p = sealed.inbox(root) / name
     sealed.write_tsv(p, sealed.seal(copy.deepcopy(rows), KEY), list(sealed.SEALED_COLUMNS))
+    p.with_name(p.name + '.tenant').write_text(sealed.tenant_fingerprint(KEY) + '\n')
     return p
 
 
@@ -94,15 +102,65 @@ def test_sealing_keeps_the_allow_list_only_and_hashes_the_id():
 def test_our_run_refuses_raw_ids_or_extra_columns_and_still_destroys_the_extract(store):
     root = sealed.store.root(str(store))
     p = sealed.inbox(root) / 'raw.tsv'
-    sealed.write_tsv(p, ROWS, list(sealed.SEALED_COLUMNS))            # ids not hashed
+    raw = [dict(r, rating=1 if r.get('rating') else None, compa_ratio=1 if r.get('compa_ratio') else None) for r in ROWS]
+    sealed.write_tsv(p, raw, list(sealed.SEALED_COLUMNS))            # ids not hashed
+    p.with_name(p.name + '.tenant').write_text(sealed.tenant_fingerprint(KEY))
     with pytest.raises(sealed.SealedRunError, match='person hash'):
         sealed.run(p, AS_OF, str(store), log=lambda _: None)
-    assert not p.exists()
+    assert not p.exists() and not p.with_name(p.name + '.tenant').exists()
     p2 = sealed.inbox(root) / 'extra.tsv'
     sealed.write_tsv(p2, [dict(r, hire_date='2020-01-01') for r in sealed.seal(ROWS, KEY)], list(sealed.SEALED_COLUMNS) + ['hire_date'])
-    with pytest.raises(sealed.SealedRunError, match='allow-list'):
+    p2.with_name(p2.name + '.tenant').write_text(sealed.tenant_fingerprint(KEY))
+    with pytest.raises(sealed.SealedRunError, match='header'):
         sealed.run(p2, AS_OF, str(store), log=lambda _: None)
     assert not p2.exists()
+    with pytest.raises(sealed.SealedRunError, match='allow-list'):
+        sealed.check_extract([dict(r, hire_date='2020-01-01') for r in sealed.seal(ROWS, KEY)])
+
+
+def test_a_headerless_extract_is_refused_without_quoting_it(store):
+    p = deliver(store, ROWS)
+    lines = p.read_text().split('\n')
+    p.write_text('\n'.join(lines[1:]))                                   # the first data row now sits in the header
+    first = lines[1].split('\t')
+    with pytest.raises(sealed.SealedRunError) as e:
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert not any(v and v in str(e.value) for v in first if len(v) > 2)
+    assert not p.exists()
+
+
+def test_duplicate_people_and_rating_values_are_refused():
+    rows = sealed.seal(ROWS, KEY)
+    with pytest.raises(sealed.SealedRunError, match='repeats'):
+        sealed.check_extract(rows + rows[:1])
+    assert {r['rating'] for r in rows} <= {1, None} and {r['compa_ratio'] for r in rows} <= {1, None}
+    with pytest.raises(sealed.SealedRunError, match='presence flags'):
+        sealed.check_extract([dict(rows[0], rating='4.5')] + rows[1:])
+
+
+def test_the_extract_needs_its_tenant_fingerprint(store):
+    p = deliver(store, ROWS)
+    p.with_name(p.name + '.tenant').unlink()
+    with pytest.raises(sealed.SealedRunError, match='tenant fingerprint'):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert not p.exists()
+
+
+def test_a_fresh_store_for_the_same_customer_is_refused(store, tmp_path):
+    run(store, run_id='r1')
+    other = tmp_path / 'another-store'
+    with pytest.raises(sealed.SealedRunError, match='another store'):
+        run(other, rows=[r for r in ROWS if r['id'] != 'W0010'], run_id='r2')
+    assert list((other / '_inbox').iterdir()) == []
+
+
+def test_a_symlinked_inbox_or_extract_is_refused(store, tmp_path):
+    p = deliver(store, ROWS)
+    link = p.with_name('link.tsv')
+    link.symlink_to(p)
+    with pytest.raises(sealed.SealedRunError, match='not a link'):
+        sealed.run(link, AS_OF, str(store), log=lambda _: None)
+    assert p.exists()                                                     # the link's target was not touched
 
 
 def test_the_run_takes_no_key_and_the_key_is_never_written(store, monkeypatch):
@@ -209,6 +267,43 @@ def test_a_rerun_that_moves_one_person_merges_both_cells_and_recomputes_the_metr
     assert not {a, b} & {d['category'] for d in pe2['detail']}
     assert pe2['population'] == len(pe2['detail'])
     assert pe2['metric'] == sum(d['at_or_over_trigger'] for d in pe2['detail'])
+
+
+def test_small_cells_never_reach_the_ledger(store):
+    sid, _ = run(store, run_id='r1')
+    ledger = json.loads((store / '_ledgers' / 'pay_equity_sealed.json').read_text())
+    for cell in ledger[0]['groups']['ASM-PE-02']['cells'].values():
+        assert cell['women'] >= sealed.MIN_COHORT and cell['men'] >= sealed.MIN_COHORT
+    assert results(store, sid)['ASM-PE-02'].get('suppressed_groups')
+
+
+def test_relabelled_categories_withhold_the_category_check(store):
+    run(store, run_id='r1')
+    relabelled = copy.deepcopy(ROWS)
+    small = next(r for r in relabelled if r.get('grade'))
+    for r in relabelled:
+        if r['grade'] == small['grade'] and r['grade_profile'] == small['grade_profile']:
+            r['grade_profile'] = r['grade_profile'] + ' (renamed)'
+    sid, rec = run(store, rows=relabelled, run_id='r2')
+    assert results(store, sid)['ASM-PE-02']['withheld']
+
+
+def test_the_population_is_not_shown_when_it_moved(store):
+    run(store, run_id='r1')
+    sid, _ = run(store, rows=[r for r in ROWS if r['id'] != 'W0010'], run_id='r2')
+    assert filed(store, sid, 'results.json')['population'] == 'not shown'
+    assert filed(store, sid, 'run_record.json')['population'] is None
+
+
+def test_a_wording_edit_does_not_change_the_definition():
+    pack = sealed.reviewed_pack()
+    c = copy.deepcopy(pack['checks'][0])
+    before = sealed._definition(c)
+    c['title'] = c.get('title', '') + ' (reworded)'
+    c['why'] = 'clearer wording'
+    assert sealed._definition(c) == before
+    c['params'] = dict(c.get('params') or {}, min_n=99)
+    assert sealed._definition(c) != before
 
 
 def test_a_new_or_changed_check_against_the_ledger_is_refused(store, monkeypatch):

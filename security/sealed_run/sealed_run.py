@@ -75,9 +75,11 @@ SEALED_COLUMNS = {
     'grade_profile': 'position.compensation_grade_profile',
     'mlevel': 'position.management_level',
     'location': 'position.location',
-    'rating': 'worker.rating_most_recent',
-    'compa_ratio': 'position.compa_ratio',
+    'rating': 'worker.rating_most_recent',            # sent as 1 when present, blank when missing (DQ-02 only)
+    'compa_ratio': 'position.compa_ratio',            # likewise
 }
+PRESENCE_ONLY = ('rating', 'compa_ratio')
+TENANT_LABEL = 'wdmap sealed pay equity tenant'
 HASH = re.compile(r'^[0-9a-f]{20}$')
 # Words that name or identify a person directly. Checked case-insensitively on every field, whole table column and
 # unplaced item of the pay equity and DQ-02 plans.
@@ -117,9 +119,16 @@ def seal(rows, key):
         if not r.get('id'):
             raise SealedRunError('every row needs an id to hash')
         x = {k: r.get(k) for k in SEALED_COLUMNS if k != 'id'}
+        for k in PRESENCE_ONLY:
+            x[k] = 1 if r.get(k) not in (None, '') else None
         x['id'] = person_hash(r['id'], key)
         out.append(x)
     return out
+
+
+def tenant_fingerprint(key):
+    """Customer side: one value per customer key, so every sealed extract names the ledger it belongs to."""
+    return person_hash(TENANT_LABEL, _key(key))
 
 
 def hr_missing_gender(rows):
@@ -143,8 +152,17 @@ def write_tsv(path, rows, columns):
 
 # ---------- our side: the pinned pack ----------
 
+FIGURE_FIELDS = ('id', 'pack', 'output_level', 'builtin', 'params', 'metric_sql', 'detail_sql', 'evidence_sql',
+                 'beside_sql', 'attribute_fields')
+
+
 def _definition(chk):
-    return hashlib.sha256(json.dumps(chk, sort_keys=True).encode()).hexdigest()[:16]
+    """Hash of what changes a figure (wording edits do not count), with the engine's version of the builtin."""
+    body = {k: chk.get(k) for k in FIGURE_FIELDS}
+    if chk.get('builtin'):
+        import inspect
+        body['code'] = inspect.getsource(engine.BUILTINS[chk['builtin']])
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def reviewed_pack():
@@ -164,12 +182,32 @@ def check_pack(pack):
     return pack
 
 
+def read_extract(path):
+    """The sealed extract: the header must be exactly SEALED_COLUMNS. Messages never quote the file, whose first line
+    may be a data row."""
+    with open(path, newline='') as f:
+        rd = csv.reader(f, delimiter='\t')
+        header = next(rd, None)
+        if header != list(SEALED_COLUMNS):
+            raise SealedRunError(f'the sealed extract header must be exactly: {", ".join(SEALED_COLUMNS)}')
+        rows = []
+        for line in rd:
+            if len(line) != len(header):
+                raise SealedRunError('a row of the sealed extract has the wrong number of fields')
+            rows.append(dict(zip(header, line)))
+    return check_extract(rows)
+
+
 def check_extract(rows):
-    extra = sorted({k for r in rows for k in r if k not in SEALED_COLUMNS and r.get(k) not in (None, '')})
-    if extra:
-        raise SealedRunError(f'the sealed extract holds columns outside the allow-list: {", ".join(extra)}')
-    if any(not HASH.match(str(r.get('id', ''))) for r in rows):
+    if any(set(r) - set(SEALED_COLUMNS) for r in rows):
+        raise SealedRunError('the sealed extract holds columns outside the allow-list')
+    ids = [str(r.get('id', '')) for r in rows]
+    if not all(HASH.match(i) for i in ids):
         raise SealedRunError('every id in a sealed extract must be a person hash: seal it on the customer side first')
+    if len(set(ids)) != len(ids):
+        raise SealedRunError('the sealed extract repeats a person')
+    if any(r.get(k) not in (None, '', '1', 1) for r in rows for k in PRESENCE_ONLY):
+        raise SealedRunError(f'{" and ".join(PRESENCE_ONLY)} are sent as presence flags (1 or blank), not values')
     return [{k: r.get(k) for k in SEALED_COLUMNS} for r in rows]
 
 
@@ -205,7 +243,11 @@ def groups(rows, pack):
             for r in rows:
                 if r['gender'] in ('F', 'M') and (r['pay_fte'] or 0) > 0:
                     cells.setdefault(' / '.join(str(r[k]) for k in by), []).append(r)
-            g['cells'] = {k: _people(v) for k, v in cells.items()}
+            # Only cells the engine can release (MIN_COHORT women and men) are kept; a smaller one never reaches the
+            # ledger. The set of labels is kept as one hash, so a relabelled category is noticed.
+            g['cells'] = {k: _people(v) for k, v in cells.items()
+                          if min(sum(r['gender'] == 'F' for r in v), sum(r['gender'] == 'M' for r in v)) >= MIN_COHORT}
+            g['labels'] = hashlib.sha256('\n'.join(sorted(cells)).encode()).hexdigest()[:16]
         out[c['id']] = g
     return out
 
@@ -243,6 +285,12 @@ def guard(results, pack, now_groups, ledger):
             actions.append({'check': r['id'], 'action': 'withheld', 'against': prior['run_id']})
             continue
         if chk[r['id']].get('builtin') == 'category_gaps':
+            relabelled = next((p for p in ledger if p['groups'][r['id']].get('labels') != g.get('labels')), None)
+            if relabelled:
+                out.append(_withhold(r, f"withheld: the categories differ from released run {relabelled['run_id']}, so "
+                                        'cells could be matched across the two and subtracted'))
+                actions.append({'check': r['id'], 'action': 'withheld', 'against': relabelled['run_id']})
+                continue
             merged = set()
             for label, now in g['cells'].items():
                 for p in ledger:
@@ -292,9 +340,34 @@ def _released(root):
     return out
 
 
-def read_ledger(root):
+def registry_file():
+    return Path(os.environ.get('WDMAP_SEALED_REGISTRY') or Path.home() / '.wdmap' / 'sealed_stores.json')
+
+
+def bind_store(tenant, root):
+    """One store per customer: a tenant fingerprint already bound to another store is refused, so a fresh store (and
+    its empty ledger) cannot be used to rerun without the guard."""
+    f = registry_file()
+    f.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(f.with_suffix('.lock'), 'a') as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        reg = json.loads(f.read_text()) if f.exists() else {}
+        here = str(Path(root).resolve())
+        if reg.get(tenant, here) != here:
+            raise SealedRunError('refused: this customer\'s sealed runs belong to another store; run there, so its ledger applies')
+        if tenant not in reg:
+            reg[tenant] = here
+            tmp = f.with_suffix('.tmp')
+            tmp.write_text(json.dumps(reg, indent=1))
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, f)
+
+
+def read_ledger(root, tenant=None):
     f = _ledger_file(root)
     ledger = json.loads(f.read_text()) if f.exists() else []
+    if tenant and any(e.get('tenant') != tenant for e in ledger):
+        raise SealedRunError('refused: this store\'s ledger belongs to another customer')
     missing = _released(root) - {e['run_id'] for e in ledger}
     if missing:
         raise SealedRunError(f"refused: released run(s) {', '.join(sorted(missing))} are not in the ledger, which was "
@@ -321,15 +394,16 @@ def inbox(root):
 
 def _shred(path):
     try:
-        size = path.stat().st_size
-        with open(path, 'r+b') as f:
-            f.write(b'\0' * size)
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
+        with os.fdopen(fd, 'r+b') as f:
+            f.write(b'\0' * os.fstat(fd).st_size)
             f.flush()
             os.fsync(f.fileno())
-        path.unlink()
-    except FileNotFoundError:
+    except OSError:
         pass
-    return not path.exists()
+    with contextlib.suppress(OSError):
+        path.unlink()
+    return not os.path.lexists(path)
 
 
 def _stamp(now):
@@ -354,9 +428,12 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
     log = log or (lambda line: print(line, file=sys.stderr))
     now = now or (lambda: dt.datetime.now(dt.timezone.utc))
     root = store.root(store_root)
-    extract = Path(extract).resolve()
-    if extract.parent != inbox(root).resolve():
-        raise SealedRunError(f'put the sealed extract in {inbox(root)} first: the run destroys it when it ends')
+    box = inbox(root)
+    extract = Path(extract)
+    if box.is_symlink() or extract.is_symlink() or extract.parent.resolve() != box.resolve() or \
+            Path(os.path.abspath(extract)).parent != Path(os.path.abspath(box)):
+        raise SealedRunError(f'put the sealed extract itself (not a link) in {box} first: the run destroys it when it ends')
+    tenant_file = extract.with_name(extract.name + '.tenant')
     run_id = run_id or f"{as_of}-{secrets.token_hex(4)}"
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,60}', run_id):
         raise SealedRunError('bad run id')
@@ -366,12 +443,17 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
         error = None
         try:
             pack = check_pack(pack or reviewed_pack())
-            ledger = read_ledger(root)
-            rows = check_extract(engine.read_tsv(extract))
+            tenant = tenant_file.read_text().strip() if tenant_file.exists() else ''
+            if not HASH.match(tenant):
+                raise SealedRunError('the extract comes without its tenant fingerprint (seal-extract writes <extract>.tenant)')
+            bind_store(tenant, root)
+            ledger = read_ledger(root, tenant)
+            rows = read_extract(extract)
         except SealedRunError as e:
             error = e
         except Exception as e:  # never echo the engine's message: it can carry a person hash
             error = SealedRunError(f'the extract could not be read ({type(e).__name__})')
+        _shred(tenant_file)
         gone = _shred(extract)
         record['extract'] = {'destroyed': gone, 'present_after': extract.exists(), 'checked_at': _stamp(now)}
         if error is None and not gone:
@@ -386,6 +468,7 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
             derived = engine.derive(engine.normalise(rows))
             del rows
             now_groups = groups(derived, pack)
+            _all_now = _all(derived)
             del derived
             results = res['results']
             for r in results:
@@ -406,13 +489,15 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
             record.update(status='failed', reason=f'the engine stopped ({type(e).__name__})')
             _file(root, run_id, {'run_record.json': record})
             raise SealedRunError(record['reason']) from None
-        record.update(status='released', population=res['population'], checks=[r['id'] for r in results],
+        moved = next((p for p in ledger if 'all' in p and _moved(_all_now, p['all'])), None)
+        population = None if moved else res['population']
+        record.update(status='released', population=population, checks=[r['id'] for r in results],
                       differencing={'against': [p['run_id'] for p in ledger], 'actions': actions})
         # The ledger entry goes first: an entry with no snapshot only makes later runs stricter.
-        ledger.append({'run_id': run_id, 'cohort_min': MIN_COHORT,
-                       'definitions': {c['id']: _definition(c) for c in pack['checks']}, 'groups': now_groups})
+        ledger.append({'run_id': run_id, 'tenant': tenant, 'cohort_min': MIN_COHORT,
+                       'definitions': {c['id']: _definition(c) for c in pack['checks']}, 'groups': now_groups, 'all': _all_now})
         write_ledger(root, ledger)
-        sid = _file(root, run_id, {'results.json': {'pack': res['pack'], 'as_of': as_of, 'population': res['population'], 'results': results},
+        sid = _file(root, run_id, {'results.json': {'pack': res['pack'], 'as_of': as_of, 'population': population if population is not None else 'not shown', 'results': results},
                                    'run_record.json': record})
     log(f"sealed run {run_id}: {len(results)} checks released, extract destroyed at {record['extract']['checked_at']}, "
         f"{len(actions)} differencing action(s)")
@@ -464,9 +549,11 @@ def main(argv):
     a = ap.parse_args(argv)
     if a.cmd == 'seal-extract':
         raw = engine.read_tsv(a.raw)
-        write_tsv(a.sealed, seal(raw, os.environ.get('WDMAP_PERSON_KEY', '')), list(SEALED_COLUMNS))
+        key = os.environ.get('WDMAP_PERSON_KEY', '')
+        write_tsv(a.sealed, seal(raw, key), list(SEALED_COLUMNS))
+        Path(a.sealed + '.tenant').write_text(tenant_fingerprint(key) + '\n')
         Path(a.hr_list).write_text('worker_id\n' + ''.join(f'{w}\n' for w in hr_missing_gender(raw)))
-        print(f'sealed {len(raw)} rows; {len(hr_missing_gender(raw))} missing gender are listed for HR in {a.hr_list}')
+        print(f'sealed {len(raw)} rows; send {a.sealed} with {a.sealed}.tenant. {len(hr_missing_gender(raw))} missing gender are listed for HR in {a.hr_list}')
         return 0
     if os.environ.get('WDMAP_PERSON_KEY'):
         print('refused: the person key is the customer\'s; unset WDMAP_PERSON_KEY before a sealed run', file=sys.stderr)
