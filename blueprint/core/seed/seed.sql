@@ -124,4 +124,29 @@ cross join lateral (values
   ('cost_center', pg_temp.uid('cost_center', s.cc_n))) x(org_type, org_unit_id)
 order by s.n, x.org_type;
 
+
+-- HR-002: pay grades on the job profiles and a base salary for everyone, from the hire date (GBP, annual).
+-- Not counted in expected_counts.csv: an upgraded database keeps its own pay data.
+-- Skipped when the core is older than migration 0026 (tests that seed part-way through the migrations).
+do $hr002$ begin
+if to_regclass('pay_grade') is null then
+  return;
+end if;
+  insert into pay_grade (code, currency, frequency, min_amount, mid_amount, max_amount) values
+    ('G1', 'GBP', 'annual', 28000, 34000, 40000), ('G2', 'GBP', 'annual', 36000, 45000, 54000),
+    ('G3', 'GBP', 'annual', 50000, 62000, 74000), ('G4', 'GBP', 'annual', 70000, 87000, 104000),
+    ('G5', 'GBP', 'annual', 100000, 125000, 150000), ('G6', 'GBP', 'annual', 150000, 200000, 250000);
+  update job_profile set pay_grade = case code when 'CEO' then 'G6' when 'DIR' then 'G5' when 'HEAD' then 'G4'
+    when 'LEAD' then 'G3' when 'ENG' then 'G2' when 'ANL' then 'G2' when 'CON' then 'G2' else 'G1' end;
+
+  insert into compensation (employment_id, component, amount, currency, frequency, pay_grade, valid_during, recorded_during, event_id)
+  select pg_temp.uid('employment', s.n), 'base', round(g.mid_amount * (0.90 + (s.n % 5) * 0.05), -2), 'GBP', 'annual', g.code,
+         daterange(s.hire_date, null), tstzrange(s.hire_date::timestamptz, null), e.id
+  from staff s
+  join job_profile j on j.id = pg_temp.uid('job', s.job_n)
+  join pay_grade g on g.code = j.pay_grade
+  join event_log e on e.subject_id = pg_temp.uid('employment', s.n) and e.event_type = 'worker.hired'
+  order by s.n;
+end $hr002$;
+
 commit;
