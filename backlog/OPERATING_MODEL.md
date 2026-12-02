@@ -71,7 +71,7 @@ Decided by the owner on 2026-12-01: delivery is split into modules so about eigh
 
 - `backlog/modules.json` lists the modules, the folders each owns and which backlog items belong to it. `backlog/MODULES.md` is the generated queue per module, in build order.
 - One build thread per module at a time. A thread edits only its module's folders. A change in another module's folder goes in its own pull request that the owning module's thread reviews.
-- The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests.
+- The shared core schema (`blueprint/core/`) belongs to the Platform and shared core module alone. It hands out migration numbers; other modules propose core changes through pull requests. Ask the Platform thread for a number before writing a core migration; never claim one yourself, because two threads claimed 0014 on 2 December 2026. Register at that date: 0012 SEC-028, 0013 FIN-023, 0014 HR-022, 0015 HR-027, next free 0016.
 - `backlog/` belongs to the backlog thread. Build threads report status by message and never edit area files.
 - Keep every module's queue moving (owner, 2026-12-02: "keep pushing everything through", up to about eight build threads). When a module's item merges, its thread takes the next row in `backlog/MODULES.md` that is proposed and ready, starts it, and tells the backlog thread, which marks it. It does not wait to be sent a pick.
 
