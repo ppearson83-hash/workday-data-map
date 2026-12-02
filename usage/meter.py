@@ -88,7 +88,7 @@ def daily(cap: dict, model: dict, contract: dict | None = None) -> dict:
     total = [round(sum(m["credits"][i] for m in meters), 2) for i in range(len(days))]
     # month-on-month: last two full months inside the window
     months = sorted({d[:7] for d in days})
-    full = [m for m in months if m < end.isoformat()[:7] or (end + dt.timedelta(days=1)).day == 1]
+    full = [m for m in months if m + "-01" >= days[0] and (m < end.isoformat()[:7] or (end + dt.timedelta(days=1)).day == 1)]
     mom = []
     if len(full) >= 2:
         a, b = full[-2], full[-1]

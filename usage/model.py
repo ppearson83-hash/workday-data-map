@@ -341,6 +341,7 @@ def api_usage(cap: dict) -> dict:
         # Level from Workday's metered numbers, shape from the longest proxy: calls per proxy unit in the shared months.
         shared = [m for m in auth if proxy.get(m)]
         ratios = [auth[m] / proxy[m] for m in shared]
+        ratio = None
         if ratios:
             ratio = sum(auth[m] for m in shared) / sum(proxy[m] for m in shared)
             cv = (math.sqrt(sum((r - ratio) ** 2 for r in ratios) / max(len(ratios) - 1, 1)) / ratio) if len(ratios) > 1 and ratio else 0.25
@@ -356,7 +357,8 @@ def api_usage(cap: dict) -> dict:
             calls = {"basis": "api_activity_report only", **{k: fc[k] for k in ("months", "point", "total", "total_low", "total_high", "confidence")}}
         if len(auth) >= 12:
             fc = forecast(auth, last)
-            calls = {"basis": "api_activity_report (12+ months)", **{k: fc[k] for k in ("months", "point", "total", "total_low", "total_high", "confidence")}}
+            calls = {"basis": "api_activity_report (12+ months)", **{k: fc[k] for k in ("months", "point", "total", "total_low", "total_high", "confidence")},
+                     **({"calls_per_proxy_unit": round(ratio, 2), "calibration_months": shared} if ratio else {})}
     else:
         calls = None
     headcount = cap.get("headcount") or len(rows(cap, "allActiveEmployees")) or None

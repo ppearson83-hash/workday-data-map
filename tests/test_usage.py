@@ -472,3 +472,15 @@ def test_credit_meter_alerts_file(tmp_path):
     capf.write_text(json.dumps(synthetic.build()))
     main([str(capf), "--out", str(tmp_path / "out")])
     assert (tmp_path / "out" / "credit_alerts.jsonl").exists()
+
+
+def test_credit_meter_12_month_calibration_and_full_months(cap):
+    c = copy.deepcopy(cap)
+    c["PCCActivityMonthlyTotalAPICount"]["rows"] = [{"yearMonth": m, "totalCount": 30000} for m in model.months_back("2026-11", 23)]
+    m = model.build_model(c)
+    assert m["api"]["calls_forecast"]["basis"].startswith("api_activity_report (12+")
+    assert any(x["meter"] == "api_requests" for x in m["credit_meter"]["meters"])
+    c2 = copy.deepcopy(cap)
+    c2["captured_at"] = "2026-08-31T06:00:00Z"
+    mom = model.build_model(c2)["credit_meter"]["month_on_month"]
+    assert all(x["from"] != "2026-06" for x in mom)
