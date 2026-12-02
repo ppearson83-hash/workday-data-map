@@ -188,23 +188,22 @@ Owns: `health/`, `backlog/health/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TH-002 Import Workday's native exception audits as findings with one generic rule type | P0 | in_progress | yes |
-| 2 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
-| 3 | TH-016 Govern the catalogue: versioning, map validation and calibrated severities | P1 | proposed | yes |
-| 4 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-002, TH-018 |
-| 5 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004, TH-002 |
-| 6 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
-| 7 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
-| 8 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-004, TH-017, TH-021 |
-| 9 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | proposed | waits on ASM-004, SEC-020 |
-| 10 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-016, TH-017 |
-| 11 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-004, ASM-003, TH-019, TH-021 |
-| 12 | TH-009 Ship the payroll pack | P2 | proposed | waits on TH-004, TH-002, SEC-010, ASM-003, TH-021 |
-| 13 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
-| 14 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on ASM-012, TH-004, TH-011 |
-| 15 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-004, TH-017, TH-021 |
-| 16 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | waits on TH-004, TH-002, ASM-006 |
-| 17 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | waits on TH-004, TH-016, ASM-011 |
+| 1 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
+| 2 | TH-016 Govern the catalogue: versioning, map validation and calibrated severities | P1 | in_progress | yes |
+| 3 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-018 |
+| 4 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004 |
+| 5 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
+| 6 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
+| 7 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-004, TH-017, TH-021 |
+| 8 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | proposed | waits on ASM-004, SEC-020 |
+| 9 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-016, TH-017 |
+| 10 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-004, ASM-003, TH-019, TH-021 |
+| 11 | TH-009 Ship the payroll pack | P2 | proposed | waits on TH-004, SEC-010, ASM-003, TH-021 |
+| 12 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
+| 13 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on ASM-012, TH-004, TH-011 |
+| 14 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-004, TH-017, TH-021 |
+| 15 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | waits on TH-004, ASM-006 |
+| 16 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | waits on TH-004, TH-016, ASM-011 |
 
 ## Assessment
 

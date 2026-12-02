@@ -81,7 +81,7 @@
     "TH-001"
    ],
    "evidence": "/mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-003",
@@ -590,7 +590,7 @@
     "TH-001"
    ],
    "evidence": "backlog/health/checks.json notes and dropped list; HEALTH_BRIEF.md grounding rules",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-017",

@@ -132,6 +132,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - To check a privilege test catches a regression, run the suite without the migration once (14 tests failed, as they should).
 - The core tests' own superuser bypasses RLS; to test as an app user, create a LOGIN role granted core_app in a fixture and `set role` to it.
 
+## Core access policies (SEC-005)
+- Two policies that read each other's tables (bp_instance and bp_task) recurse forever; put the cross-table check in one security definer function.
+- INSERT ... RETURNING needs a SELECT policy too; an insert-only policy (outbox) must be written without RETURNING.
+- Policies `to core_app` apply to every member role, so Supabase's authenticated just needs `grant core_app to authenticated`.
+- Functions are executable by PUBLIC by default; revoke it on every security definer helper and grant core_app explicitly.
+- Write the leak suite's expected matrix by hand in the test, not from the role tables, and mutate one grant once to see it fail.
+- The HR area schema had its own role_assignment; core now owns security tables, so area schemas must not redefine them (blueprint/check catches it).
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
@@ -168,6 +176,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## Map tab (macro to micro visual)
+- One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
+- A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
+- DuckDB: `tables` is reserved as a column alias too, not just `table` and `column`.
+- Seeing the whole map at once exposes classification errors that lists hide. The area heuristic puts purchase_order and supplier invoices in HR.
 ## Shared design system (AI-030, 2026-12-02)
 - Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.

@@ -4,6 +4,7 @@
   "files": [
     "index.html",
     "app.js",
+    "map.js",
     "procmap.js"
   ],
   "dirs": {
