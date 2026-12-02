@@ -89,7 +89,7 @@ export default {
    "business_risk": "Payments, journals or pay changes go through unapproved, so errors and fraud are not stopped and the control fails its SOX test.",
    "affected": "Financial controller, payroll lead, HR director, external auditors",
    "next_step": "Open the business process definition for each payment, journal, payroll and compensation process and confirm there is an Approval step whose conditions cannot be bypassed.",
-   "source": "SOX 404 (authorisation controls); COSO Internal Control Framework, control activities; SOC 2 CC8.1",
+   "source": "SOX 404 (authorisation controls); COSO Internal Control Framework, control activities; SOC 1 control objectives for authorisation",
    "impact_area": "Compliance"
   },
   {
@@ -729,7 +729,7 @@ export default {
    "why_it_matters": "The same supplier set up twice makes duplicate payments likely. Two suppliers sharing one bank account can indicate a fictitious supplier.",
    "business_risk": "Duplicate or fraudulent supplier payments, and unreliable spend reporting by supplier.",
    "affected": "Accounts payable, procurement, supplier master data team",
-   "next_step": "Run Find Duplicate Suppliers, then compare active suppliers by tax ID and bank account and inactivate confirmed duplicates.",
+   "next_step": "Run a duplicate supplier report, then compare active suppliers by tax ID and bank account and inactivate confirmed duplicates.",
    "source": "ACFE guidance on fictitious vendor schemes; SOX 404 (supplier master data controls)",
    "impact_area": "Data quality"
   },
@@ -804,7 +804,7 @@ export default {
    "business_risk": "Approved records are altered without fresh approval, undermining the audit trail.",
    "affected": "HR and finance operations, process owners, external auditors",
    "next_step": "Count rescinded and corrected events by process and by user, and review who is allowed to rescind or correct financial and pay processes.",
-   "source": "SOX 404 (business process controls); SOC 2 CC8.1",
+   "source": "SOX 404 (business process controls); SOC 1 control objectives for validity and accuracy",
    "impact_area": "Data quality"
   },
   {

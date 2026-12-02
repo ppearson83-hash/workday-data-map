@@ -27,7 +27,7 @@ file system) as well as on Vercel, so one run is many small requests driven by t
    browser sends next. A check that still runs past 45 calls ends as `error` with detail `CallBudgetExceeded`, never a
    crash; no Workday call is made after 30 s; a batch also stops starting checks once 1,500 rows were read, to keep CPU per request low (`DeadlineExceeded`).
 3. `POST /health/score` with `{run, results: {id: {status, detail?}}, history, parameters?}` returns
-   `{meta, score, moved, checks}`. Statuses only (plus a result's error class name as `detail`, the reason a check was
+   `{meta, score, moved, trend, checks}`. Statuses only (plus a result's error class name as `detail`, the reason a check was
    not tested), so the body stays small; no Workday call. `meta` is the snapshot header (`run_id, extracted_at, as_of,
    scoring_version, catalogue_version, parameter_set, packs`); the browser adds the results it collected to make the
    snapshot and keeps it (localStorage, last 12).
@@ -44,6 +44,39 @@ file system) as well as on Vercel, so one run is many small requests driven by t
    - `moved` is `null` without history. When the previous run's parameter set differs (materiality or currency; who
      set it and when do not count) it is `{refused: "parameter_set", delta: null, moves: [], notes: [why]}`: the two
      runs are not compared until the earlier one is restated.
+   - `trend` is one point per history snapshot
+     plus this run, each scored under today's catalogue and scoring version (`restated: true` when the snapshot was
+     taken under another version, which history entries may name in `catalogue_version` / `scoring_version`). `checks`
+     maps every catalogue id to `{title, pillar, severity, fix_hint}`; for runnable checks it adds the catalogue's
+     insight text when present (`domain, why_it_matters, business_risk, affected, next_step, source, impact_area`) and
+     `rule: {metric, green_max, amber_max}` from the pack. Query text never leaves the server.
+
+## The page (`page.mjs`)
+
+Server-side the page is a constant string with the CSP nonce spliced in; everything is drawn in the browser from
+the `/health/score` answer, with `textContent` only and no `style=""` attributes (the CSP has no `unsafe-inline`).
+
+- **Insights first**: a one-sentence headline, Top risks (`reason_codes` with status, severity, points lost, why it
+  matters and the next step), Fix first (the three fixes worth the most points: a check's lost points come back and,
+  for a severity-5 red, the cap may move; an estimate, hence "about"), and caps and coverage in plain words.
+- **Visuals**: the 300 to 850 gauge with the five bands, cap mark and uncapped pointer; a card per pillar (sub-score
+  on the band scale, status mix, coverage); the trend (band shading, restated and not-scored markers, hover values,
+  table view); what moved as a diverging bar per check.
+- **All checks**: grouped by pillar and severity (or status), filter by status, pillar and text, sort; each row opens
+  to the result against the pack's thresholds, why it matters, business risk, who is affected, next step, fix hint,
+  source and impact area. A check without `why_it_matters` shows general guidance from its pillar and severity,
+  labelled as such, so no result is ever shown without a reason to care.
+- **Not scored**: under 60% coverage the gauge shows the coverage and "not scored", with no number and no pointer;
+  the trend marks such a run on the baseline.
+- **Caps** name what is behind them: red severity-5 checks and, separately, severity-5 checks that were not tested.
+- **What was not tested**: every check of the run with no result and its reason, the people and payroll line
+  (`not_run.line`), and "Critical checks we can't run yet" (severity-5 checks no pack runs, which the score does not
+  cover). **By framework**: the per-framework table. The fixed disclaimer sits under the gauge and in the footer.
+- History goes back to the server with each snapshot's versions and `parameter_set`; when the last run used another
+  parameter set, "What moved" says the runs are not compared.
+- Status is never colour alone (glyph and word on every pill); light and dark follow the system or the Theme button.
+- `riskCard`, `fixCard`, `renderGauge`, `renderRow` and friends are small separate functions so a shared design
+  system can replace them one at a time.
 
 Workday answers 401 both for an expired sign-in and for a resource outside the API client's scopes. Each batch reports
 `answered` and `unauthorized_calls`; when a whole run had 401s and nothing answered, the page treats the sign-in as

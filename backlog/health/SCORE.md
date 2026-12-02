@@ -98,9 +98,12 @@ sentence (`disclaimer`).
 ## Open points for the owner
 
 - Pillar weights (40/35/25) and the cap levels are a first proposal.
-- The not-tested cap is one level (669 from the first untested severity-5 check). Whether several untested
-  severity-5 checks should cap lower, as three reds do, is a config change (`caps.not_tested`).
-- The live page scores the checks a pack can run; severity-5 checks no pack runs yet are reported
-  (`catalogue_reach.top_severity_not_runnable`) but do not cap. Scoring them as not tested would cap every run at
-  669 until packs cover them.
+
+## Decided
+
+- The not-tested cap has one level for now: 669 from the first untested severity-5 check, however many there are.
+  A lower level for several (as three reds have) would be a config change (`caps.not_tested`).
+- The live page scores only the checks a pack can run. Severity-5 checks no pack runs yet do not cap; the page lists
+  them as "Critical checks we can't run yet" (`catalogue_reach.top_severity_not_runnable`) so the score is not read
+  as covering them. Scoring them as not tested would cap every run at 669 until packs cover them.
 - Whether amber should earn partial credit proportional to the metric rather than a flat 0.5.

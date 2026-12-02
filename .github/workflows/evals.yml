@@ -1,0 +1,60 @@
+name: evals
+# Golden-question eval for the map MCP (AI-003). On every change to the tools, KB data or the cases it runs the
+# 64 golden questions against the in-process server and fails below the suite's min_score. The scorecard goes to
+# the job summary and the run's artifacts. Run it by hand to score a deployed endpoint, or a model with the tools
+# (needs the repository secret ANTHROPIC_API_KEY).
+on:
+  push:
+    branches: [main]
+    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', '.github/workflows/evals.yml']
+  pull_request:
+    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', '.github/workflows/evals.yml']
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: 'MCP URL to score (blank = the server in this commit)'
+        required: false
+      model:
+        description: 'Model that answers with the tools (blank = scripted run, no model)'
+        required: false
+      effort:
+        description: 'Effort for the model run'
+        required: false
+        default: medium
+
+permissions:
+  contents: read
+
+jobs:
+  golden-questions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Case file, id resolution, KB justification and broken-tool checks
+        run: node --test evals/test/evals.test.js
+      - name: Install the Anthropic SDK (model runs only)
+        if: inputs.model != ''
+        run: npm ci --prefix evals
+      - name: Score the map
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ENDPOINT: ${{ inputs.endpoint }}
+          MODEL: ${{ inputs.model }}
+          EFFORT: ${{ inputs.effort }}
+        run: |
+          args=()
+          [ -n "$ENDPOINT" ] && args+=(--endpoint "$ENDPOINT")
+          [ -n "$MODEL" ] && args+=(--model "$MODEL" --effort "${EFFORT:-medium}")
+          set +e; node evals/run.mjs --quiet "${args[@]}"; code=$?; set -e
+          cat evals/scorecards/out/*.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: map-eval-scorecard
+          path: evals/scorecards/out/
+          if-no-files-found: ignore

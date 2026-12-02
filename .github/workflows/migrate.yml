@@ -1,0 +1,66 @@
+name: migrate
+# Tests the Workday -> Business Central pipeline on every change, and runs one pipeline command when a
+# request file under migrate/requests/ is pushed. Request files are the audit trail: who asked for which
+# command, with which arguments, in which commit. Secrets are repository secrets; non-secret settings are one repository variable, so no tenant
+# names or ids are committed.
+on:
+  push:
+    paths: ['migrate/**', '.github/workflows/migrate.yml']
+  pull_request:
+    paths: ['migrate/**', '.github/workflows/migrate.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: node --test migrate/test/migrate.test.js
+      - run: node -e "import('./migrate/src/run.js').then(m => { const c = m.loadConfig(); console.log(c.entities.length + ' entities in load order') })"
+
+  run-request:
+    # One command per push: the newest request file added by this push. Never on pull_request (a fork can
+    # never reach the secrets) and never on main (a merge would show every old request as new and run it
+    # again). One run at a time across all branches, so two loads can never write the same batch.
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    concurrency:
+      group: migrate-run
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Find the request added by this push
+        id: req
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base="$BEFORE"
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          file=$(git diff --name-only --diff-filter=A "$base" HEAD -- 'migrate/requests/*.json' | sort | tail -n 1)
+          # A request already on main has run before; only requests new to this branch count.
+          if [ -n "$file" ] && git cat-file -e "origin/main:$file" 2>/dev/null; then file=""; fi
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          if [ -n "$file" ]; then echo "Request: $file"; cat "$file"; else echo "No new request file in this push."; fi
+      - name: Run the request
+        if: steps.req.outputs.file != ''
+        env:
+          REQUEST_FILE: ${{ steps.req.outputs.file }}
+          # One repository variable holding the non-secret settings as JSON (tenant ids, hosts, names).
+          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
+          WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
+          WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+        run: node migrate/cli.mjs request "$REQUEST_FILE"
