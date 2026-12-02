@@ -525,3 +525,114 @@ def test_report_runs_accumulate_across_captures(tmp_path):
         dirs.append(d)
     got = sorted(r["startDateAndTime"][:7] for r in collect(dirs)["indexedReportRunHistory"]["rows"])
     assert got == ["2026-01", "2026-05", "2026-10"]
+
+
+# USE-007: order-form lines priced against the heat map
+def test_order_form_prices_whole_lines(cap):
+    from usage import orderform
+    prices = json.loads((ROOT / "usage/orderform.example.json").read_text())
+    m = model.build_model(cap, prices=prices)
+    of = m["order_form"]
+    v = {l["sku"]: l["verdict"] for l in of["lines"]}
+    assert v["Workday Talent Management"] == "idle"           # only Talent Pipeline is in the tenant, and it is idle
+    assert v["Workday Expenses"] == "falling"
+    assert v["Workday HCM"] == "in_use" and v["Workday Inventory"] == "not_in_tenant"
+    assert [u["sku"] for u in of["unmapped"]] == ["Sample Add-on Pack"]
+    idle = next(p for p in m["proposals"] if p["id"] == "USE-L01")["value"]
+    fall = next(p for p in m["proposals"] if p["rule"] == "falling_area")["value"]
+    assert idle["low"] == 40000 and idle["basis"] == "illustrative" and idle["in_total"]
+    assert fall["low"] == 15000 and fall["unit"] == "USD per year"
+    assert m["rollup"]["in_total"] == [55000, 55000] and m["rollup"]["illustrative"]
+    html = page.render(m)
+    assert "8. Order form lines" in html and "Sample Add-on Pack" in html and "Illustrative prices" in html
+    assert orderform.lookup("workday  financials") == orderform.lookup("Workday Financial Management")
+
+
+def test_order_form_line_with_any_area_in_use_is_not_a_saving(cap):
+    from usage import orderform
+    hm = model.heat_map(cap)
+    of = orderform.price({"currency": "GBP", "lines": [{"sku": "Mixed", "annual_price": 9000, "areas": ["Talent Pipeline", "Staffing"]},
+                                                       {"sku": "Gone", "annual_price": 100, "areas": ["Grants Management"]}]}, hm)
+    assert [l["verdict"] for l in of["lines"]] == ["in_use", "not_in_tenant"] and of["idle"] == 0
+    assert of["lines"][1]["missing"] == ["Grants Management"]
+    assert orderform.value(of, "idle")["basis"] == "not_priced"
+    with pytest.raises(ValueError):
+        orderform.price({"lines": [{"sku": "X", "annual_price": "lots"}]}, hm)
+
+
+def test_sku_map_names_are_known_areas():
+    m = json.loads((ROOT / "usage/sku_areas.json").read_text())
+    assert m["version"] and all(isinstance(v, list) and v for v in m["skus"].values())
+    assert all(t in m["skus"] for t in m["aliases"].values())
+
+
+def test_order_form_odd_inputs_and_unlisted_areas(cap):
+    from usage import orderform
+    hm = copy.deepcopy(model.heat_map(cap))
+    of = orderform.price({"currency": 840, "lines": [{"sku": "X", "annual_price": 1, "areas": "Expenses"}]}, hm)
+    assert of["lines"][0]["verdict"] == "falling" and of["currency"] == "840"
+    page.orderform_section(of)
+    for bad in ({"lines": [None]}, {"lines": [{"sku": "X", "annual_price": 1, "areas": 5}]}, {"lines": [{"sku": "X", "annual_price": -1}]}):
+        with pytest.raises(ValueError):
+            orderform.price(bad, hm)
+    # an area outside the functional area list (enabled None) never counts, matching the idle proposal
+    next(a for a in hm["areas"] if a["area"] == "Talent Pipeline")["enabled"] = None
+    of = orderform.price({"lines": [{"sku": "Workday Talent Management", "annual_price": 40000}]}, hm)
+    assert of["lines"][0]["verdict"] == "not_in_tenant" and not of["lines"][0]["in_total"]
+
+
+def test_country_payroll_is_not_hidden_by_shared_core(cap):
+    from usage import orderform
+    hm = {"areas": [{"area": "USA Payroll", "enabled": True, "state": "in_use"}, {"area": "Core Payroll", "enabled": True, "state": "in_use"},
+                    {"area": "UK Payroll", "enabled": True, "state": "idle"}]}
+    of = orderform.price({"lines": [{"sku": "Workday Payroll for UK", "annual_price": 20000}, {"sku": "Workday Payroll for US", "annual_price": 60000}]}, hm)
+    assert [l["verdict"] for l in of["lines"]] == ["idle", "in_use"] and of["idle"] == 20000
+
+
+def test_illustrative_value_is_badged(cap):
+    m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()))
+    p = next(p for p in m["proposals"] if p["id"] == "USE-L01")
+    assert "Illustrative prices" in page.insight(p)
+
+
+# USE-012: renewal pack
+def test_renewal_pool_states_case_and_range(cap, tmp_path):
+    m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()),
+                          contract={"api_allowance_calls": 100000, "pool_credits": 1000, "price_per_credit": 2, "currency": "USD"})
+    r = m["renewal"]
+    y = m["credits"]["year"]
+    pool = r["pool"]
+    assert pool["case"] == "high" and pool["recommended"] >= y["high"] and pool["recommended"] % pool["block"] == 0
+    assert pool["recommended"] - y["high"] < pool["block"] and pool["range"] == [round(y["low"]), round(y["high"])]
+    assert pool["current_verdict"] == "smaller than needed" and pool["money"]["recommended"] == pool["recommended"] * 2
+    assert [x["name"] for x in r["modules"]["idle"]] == ["Workday Talent Management"] and r["modules"]["falling_total"] == 15000
+    assert "80% range" in r["headline"] and "sized for the high case" in r["headline"]
+    html = page.render_renewal(m)
+    assert "Recommendation:" in html and "Illustrative prices" in html and "Sample Add-on Pack" in html
+
+
+def test_renewal_without_order_form_or_use(cap):
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    m = model.build_model(c0)
+    r = m["renewal"]
+    assert not r["modules"]["priced"] and r["modules"]["idle"][0]["name"] == "Talent Pipeline"
+    assert r["pool"]["recommended"] == 0 and "no metered Flex Credit use" in r["headline"]
+    assert "agents have no meter" in r["headline"] and "no pool is needed" not in r["headline"]  # use left out is not zero use
+    assert r["headline"].startswith("1 functional area has no activity") and "1 functional area is falling" in r["headline"]
+    assert "Not priced" in page.render_renewal(m)
+
+
+def test_renewal_current_pool_verdicts():
+    from usage import renewal
+    cr = lambda high: {"year": {"low": high / 2, "point": high * 0.8, "high": high}, "pool": None, "rate_card": {}, "unmapped_agents": [],
+                       "api_allowance": {"basis": "contract"}}
+    def v(high, cur):
+        c = cr(high); c["pool"] = cur
+        return renewal.pool_advice(c, {"price_per_credit": 1})
+    a = v(10001, 10500)
+    assert a["recommended"] == 11000 and a["current_verdict"] == "about right" and a["gap"] == 499   # covers the high case
+    assert v(10001, 9000)["current_verdict"] == "smaller than needed"
+    assert v(10001, 12000)["current_verdict"] == "larger than needed"
+    z = v(0, 500)
+    assert z["current_verdict"] == "larger than needed" and "money" not in z

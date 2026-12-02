@@ -48,6 +48,7 @@ node migrate/cli.mjs masters                      # dry run
 node migrate/cli.mjs masters --apply
 node migrate/cli.mjs history --from 2020-01 --to 2020-01 --apply
 node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12
+node migrate/cli.mjs verify --person <name hash>   # read only: field by field, source against target
 node --test migrate/test/migrate.test.js
 ```
 
@@ -187,6 +188,35 @@ A date that is not a real calendar day is refused at staging. A request file ask
 Staged files are byte for byte the same for the same source rows on one database; `staging/writer.py` sorts by the
 database's own text ordering, so two databases with different locales can order rows differently and give
 different sha256 values for the same rows. Compare hashes only between runs built on the same kind of database.
+
+## Checking a load field by field (INT-030)
+
+`verify` reads the source rows and the target's records and compares them field by field. It writes nothing
+and always runs on a read-only client, whatever flags it is given. For each entity (employees unless
+`--entities` says otherwise) the report counts records in the source, in the target, missing, equal on every
+compared field, with a difference, and held only by the target, then per field how many are the same, different
+or not compared. It passes only when nothing is missing, different or rejected.
+
+What is compared is what a load would write and could still correct, so `verify` and a dry run agree: a field
+the source leaves empty is not sent and so not compared (a value the target holds there is not a difference), a
+field written only on create is left alone, and a field the target does not return is not compared. After a
+load made through staging, pass `--via staging`: that route sends only the fields staging holds (no job title). The
+values are still read from the source, so text the stager cleaned (control characters) shows as a difference.
+
+To ask "is this person there?", pass `--person` with a hash of their name, never the name, because a request
+file is public. `node migrate/cli.mjs name-hash --name "Given Family"` prints the hash on your own machine and
+refuses to run in GitHub Actions. The name is matched as the source holds it and as it was sent (so a name the
+target shortened is still found), in lower case with single spaces; accents and punctuation count, so `Zoë` is
+not `Zoe`. Each person with that name is checked on their own record. The step then says how many are in the
+source, how many of those are in the target, whether every compared field is equal, and whether the target
+holds the name on some other record. A source row with that name which the load would refuse is counted apart
+(`refused_in_source`), and `keyed` says whether a key was in use, since a hash made without the key finds no one.
+
+The hash keeps a name out of plain sight; it is not secret. Without a key anyone can test a list of names
+against it, so two things hold. The answer about the person lives only inside the step, which the public log
+never prints (it shows the mode, the number of steps, the overall status and a reason code, and those are about
+the records and the request alone). And on a real tenant set `MIGRATE_NAME_KEY` in the settings and on your own machine: the hash
+is then keyed, and a name list is no use without the key. No name, number or field value appears in the report.
 
 ## Target adapters (INT-029)
 

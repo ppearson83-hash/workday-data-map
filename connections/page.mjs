@@ -5,6 +5,7 @@
 import { css } from '../design/dist/design.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { suggestServicesHost } from './workday.mjs';
+import { jobEligibility } from './eligibility.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -33,6 +34,7 @@ export const MESSAGES = Object.freeze({
   bad_host_pair: ['critical', 'The sign-in host and the services host must be in the same data centre (for example name.wd5.myworkday.com and name-services1.wd5.myworkday.com).'],
   needs_owner_of_record: ['critical', 'Name the person or role accountable for this service account (owner of record).'],
   needs_grant: ['critical', 'Say what this service account is granted (its security group or domains), in 3 to 400 characters.'],
+  changed_meanwhile: ['warning', 'Someone or something changed this connection while you were editing it. Nothing was saved; check it and try again.'],
   resealed: ['good', 'Every stored secret is now sealed under the current key. CONNECTIONS_SEALING_KEY_OLD can be removed.'],
   resealed_some_unreadable: ['warning', 'Re-sealed what could be opened. Some connections hold secrets no key opens: set them up again.'],
   bad_tenant: ['critical', 'Tenant name: letters, numbers and underscores only.'],
@@ -89,7 +91,8 @@ ${wc}<label>Client id<input name="client_id" value="${esc(s.client_id || '')}" s
 <label class="cn-check"><input type="checkbox" name="pkce"${s.pkce ? ' checked' : ''}> Send PKCE (if the API client asks for it)</label></fieldset>
 <fieldset><legend>Refresh token or direct login: an unattended service account, so it needs an owner and a grant on record</legend>
 <label>Owner of record (person or role)<input name="owner_of_record" maxlength="80" value="${esc(s.owner_of_record || '')}" placeholder="Integration owner: HR systems lead"></label>
-<label class="cn-wide">Grant (security group or domains it holds)<input name="grant" maxlength="400" value="${esc(s.grant || '')}" placeholder="ISSG_Data_Map: Get on Worker Data: Public Worker Reports, Job Information"></label></fieldset>
+<label class="cn-wide">Grant (security group or domains it holds)<input name="grant" maxlength="400" value="${esc(s.grant || '')}" placeholder="ISSG_Data_Map: Get on Worker Data: Public Worker Reports, Job Information"></label>
+<label class="cn-check cn-wide"><input type="checkbox" name="service_account"${s.service_account ? ' checked' : ''}> This credential belongs to an Integration System User, not a person (needed before any job may use it)</label></fieldset>
 <fieldset><legend>Direct login: an Integration System User (SOAP and reports)</legend>
 <label>User name<input name="username" value="${esc(s.username || '')}" spellcheck="false" placeholder="ISU_Data_Map"></label>
 <label>Password<input type="password" name="password" autocomplete="new-password" placeholder="${stored()}"></label></fieldset>
@@ -106,6 +109,7 @@ function card(c, form, focus, workerClient) {
 <div class="ds-row ds-row--between"><h3 class="ds-title">${esc(c.label)}${c.is_default ? ' <span class="ds-tag ds-tag--plain">default</span>' : ''}</h3><span class="ds-badge ds-badge--${tone}">${esc(label)}</span></div>
 <p class="cn-meta">${esc(c.env_kind)} · tenant <code>${esc(c.tenant)}</code> · <code>${esc(c.ui_host)}</code> / <code>${esc(c.services_host)}</code></p>
 ${c.settings.owner_of_record ? `<p class="cn-meta">Owner of record: ${esc(c.settings.owner_of_record)} · grant: ${esc(c.settings.grant || '')}</p>` : ''}
+<p class="cn-meta">${(() => { const j = jobEligibility(c); return j.eligible ? 'Eligible for unattended jobs' : `Not for unattended jobs: ${esc(j.reason)}`; })()}</p>
 <p class="cn-meta">${esc(m?.label || c.method)} · ${m?.use === 'interactive' ? 'interactive use only' : 'unattended service account'} · ${esc(who)} · secrets ${c.has_creds ? 'stored (encrypted)' : 'none stored'}${c.last_test_at ? ` · last test ${esc(c.last_test_at.slice(0, 16).replace('T', ' '))} UTC: ${esc(c.last_test_note)}` : ''}</p>
 <div class="cn-actions">
 ${c.method === 'oauth_code' ? act('authorise', c.has_creds && c.status === 'ready' ? 'Authorise again' : 'Authorise', '', 'ds-btn ds-btn--primary') : ''}
