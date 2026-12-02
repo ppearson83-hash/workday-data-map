@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
  },
  {
-  "number": 271,
-  "title": "HR-002: Hire and Change Job as events with a dry-run diff (core 0026)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/271"
- },
- {
   "number": 274,
   "title": "SEC-037: the credential scan's fake marker matches by prefix only",
   "state": "Ready for review",
