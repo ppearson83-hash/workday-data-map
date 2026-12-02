@@ -37,6 +37,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
 - The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
+- Source and confidence (MAP-004): a tag with one value across a dataset says nothing. The MCP chain took the weakest hop and `table_to_bp` was hard-coded `inferred`, so all rows read `inferred`. Keep one source per hop and grade from the hops (kb/provenance.py). The table-to-process hop can use the KB's own `bp_object_map.csv` source.
+- KB free-text sources mix origins (`workday_docs+catalog`, `docs/general knowledge`). Pick the origin that can state the fact (docs over catalog for a process link) and let an inferred part lower the confidence, not the source. The order is in kb/provenance.py.
+- pipeline/scan_public.py flags any `source` value containing `tenant` (rule tenant_provenance). The contract value `tenant` on Finance BP-type rows needs its own clearance in pipeline/publish_clearances.json. Moving free text to a new column (`source_note`) needs its clearance moved too.
+- Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
+
 ## Tenant samples (kb/samples/)
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.

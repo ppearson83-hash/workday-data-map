@@ -420,6 +420,8 @@ function fakeDom() {
   const els = new Map();
   const mk = (tag) => ({ tag, children: [], style: {}, attrs: {}, hidden: false, disabled: false, textContent: '', value: '', className: '', listeners: {},
     appendChild(c) { this.children.push(c); return c; }, replaceChildren() { this.children = []; this.textContent = ''; },
+    insertBefore(c, ref) { const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; },
+    removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; }, get childNodes() { return this.children; },
     setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
     addEventListener(t, f) { this.listeners[t] = f; }, remove() {}, click() {} });
   const document = { getElementById: (id) => { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); }, createElement: mk, createElementNS: (ns, tag) => mk(tag),
@@ -652,6 +654,15 @@ test('page: on the shared design system (AI-030): its CSS and ui.js inline, gaug
   for (const c of classes) assert.ok(script.includes(`'${c}`) || script.includes(` ${c}`) || script.includes(c.replace(/--[a-z]+$/, '--')), `${c} is not used by the page script`);
   for (const label of ['What we found', 'Why it matters', 'What to do']) assert.ok(insight({ title: 't', found: 'f', why: 'w', todo: 'd' }).includes(label) && script.includes(`'${label}'`), label);
   assert.throws(() => insight({ title: 't', found: 'f', todo: 'd' }), /why/); // the builder refuses a finding without a why; the page always has one (general guidance)
+  // the DOM builders go in as their own source, with word-for-word copies of the private helpers they use
+  const { badgeNode, insightNode, checkRowNode } = await import('../../design/dist/design.mjs');
+  for (const fn of [badgeNode, insightNode, checkRowNode]) assert.ok(script.includes(String(fn)), fn.name);
+  const charts = (await import('node:fs')).readFileSync(new URL('../../design/dist/charts.mjs', import.meta.url), 'utf8');
+  for (const name of ['safeHref', 'el', 'proseNode']) {
+    const m = new RegExp(`^const ${name} = .*?(?:;|\\n\\};)$`, 'ms').exec(charts);
+    assert.ok(m && script.includes(m[0]), `the page's copy of ${name} matches design/dist/charts.mjs`);
+  }
+  assert.doesNotMatch(script, /\bel\('article'|\bel\('details', 'ds-check'|'ds-insight ds-insight--'/, 'findings come from the DOM builders, not built by hand');
 });
 
 test('page: self-contained (no external URL to load), nonce on the one style and the one script, no inline style or handler attributes', async () => {
@@ -662,7 +673,7 @@ test('page: self-contained (no external URL to load), nonce on the one style and
   assert.equal((r.body.match(/<script/g) || []).length, 1); assert.equal((r.body.match(/<style/g) || []).length, 1);
   const markup = r.body.replace(/<script[\s\S]*<\/script>/, '').replace(/<style[\s\S]*<\/style>/, '');
   assert.doesNotMatch(markup, /\sstyle=|\son[a-z]+=/i, 'the CSP has no unsafe-inline: styles and handlers must come from the nonce blocks');
-  assert.doesNotMatch(r.body.replace('http://www.w3.org/2000/svg', ''), /https?:\/\/|\ssrc=|<link|@import|[^A-Za-z]url\(/);
+  assert.doesNotMatch(r.body.replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\/|\ssrc=|<link|@import|[^A-Za-z]url\(/);
   const again = await H('page', { headers: { cookie } });
   assert.notEqual(again.headers['Content-Security-Policy'], r.headers['Content-Security-Policy'], 'a fresh nonce per response');
   assert.ok(!again.body.includes(nonce));

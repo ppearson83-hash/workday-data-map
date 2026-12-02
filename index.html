@@ -56,6 +56,11 @@ table.data td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align
 .tablewrap{max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--accent-soft);color:var(--accent);margin:1px 2px 1px 0;white-space:nowrap}
 .pill.k{background:transparent;border:1px solid var(--line);color:var(--muted)}
+/* MAP-004: source / confidence badge and evidence grade */
+.prov{display:inline-block;padding:0 6px;border-radius:4px;font-size:10px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap;vertical-align:middle}
+.prov.c-high{border-color:var(--accent);color:var(--accent)}.prov.c-low{border-style:dashed}
+.grade{display:inline-block;min-width:16px;text-align:center;padding:0 4px;border-radius:4px;font-size:10px;font-weight:700;border:1px solid var(--line);color:var(--muted)}
+.grade.g-A,.grade.g-B{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 a.tl{color:var(--accent);cursor:pointer;text-decoration:none}a.tl:hover{text-decoration:underline}
 .detail h2{margin:0;font-size:20px}
 .detail .meta{color:var(--muted);margin:4px 0 12px}
@@ -179,12 +184,13 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-processes">
-    <div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Sources are Workday docs and general knowledge. Security groups read from a Workday tenant are never published here.</div>
+    <div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Every row and link shows its source (catalog, workday_docs, public_api_directory, tenant or inferred) and confidence, and each process an evidence grade: A every link documented, B its operation link documented, C operation link inferred, D no operation. Security groups read from a Workday tenant are never published here.</div>
     <div class="split">
       <div>
         <div class="controls">
           <input type="search" id="pq" placeholder="Search processes, groups">
           <select id="parea"><option value="">All areas</option><option>HR</option><option>Finance</option><option>PSA</option></select>
+          <select id="psort" aria-label="Sort processes"><option value="area">Sort by area</option><option value="grade">Sort by evidence grade</option></select>
         </div>
         <div class="status" id="pcount"></div>
         <div class="list" id="plist"></div>
