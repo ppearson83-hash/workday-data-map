@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/35"
  },
  {
-  "number": 37,
-  "title": "Fix the failing health batch test on main",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/37"
- },
- {
   "number": 38,
   "title": "Finance running cost model by headcount band (FIN-004)",
   "state": "Draft",
