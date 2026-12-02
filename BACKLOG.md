@@ -866,7 +866,7 @@ P1 · value 4 · effort M · build · status done
 
 Personas: caio, ciso. From wishes: CAIO-28. Depends on: nothing. Evidence: mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)
 
-### AI-028 Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase
+### AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase
 
 P1 · value 4 · effort M · build · status proposed
 

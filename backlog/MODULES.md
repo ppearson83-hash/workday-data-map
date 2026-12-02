@@ -15,7 +15,7 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 | 3 | FIN-025 Write down the events that end free hosting, each with the paid plan it forces | P1 | in_progress | yes |
 | 4 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-015, SEC-017 |
 | 5 | AI-023 Validate wishlists by machine and give each persona a ledger of what happened to its wishes | P1 | proposed | waits on AI-017, AI-019 |
-| 6 | AI-028 Add the agent columns to the core in migration 0008, and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
+| 6 | AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase | P1 | proposed | waits on SEC-028 |
 | 7 | SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers | P1 | proposed | waits on MAP-010 |
 | 8 | SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner | P2 | proposed | waits on SEC-007, SEC-008, AI-012, FIN-004 |
 | 9 | SEC-015 Exit guarantee: one-command export of everything in open formats, and a tested run off Supabase and Vercel | P2 | proposed | waits on SEC-005, SEC-007, SEC-011 |

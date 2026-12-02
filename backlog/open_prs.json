@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
  },
  {
-  "number": 54,
-  "title": "Regenerate PSA load check after core migration 0008",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/54"
- },
- {
   "number": 57,
   "title": "Migration: load 2024 to 2027 and follow-ups",
   "state": "Draft",
@@ -70,5 +64,17 @@
   "title": "Engine: one number rounding rule in the runtime and the XSLT (INT-027)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/64"
+ },
+ {
+  "number": 65,
+  "title": "Owner decision pack: ranked by what each decision blocks (AI-029)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
+ },
+ {
+  "number": 66,
+  "title": "FIN-025: write down the events that end free hosting",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/66"
  }
 ]
