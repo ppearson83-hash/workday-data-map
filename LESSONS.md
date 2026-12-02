@@ -153,6 +153,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
 - Give each case the KB row that justifies it and test that the row is still there; otherwise a KB refresh silently turns a golden answer into a wrong one.
 - Node 22's `node --test <dir>/` treats a directory as a module; name the test files.
+
 ## Guarding the live write tools (SEC-024, AI-024)
 - SEC-024 says human_only writes may run on a demo tenant; AI-024 says the build fails if the allow-list holds one. Took the stricter reading: human_only families are refused on every tenant, so hire, termination, pay and similar are done in the Workday UI.
 - Workers are stateless across isolates, so "single use" for preview tokens and idempotency keys is per isolate plus a 10 minute expiry and a request-hash binding. True single use needs KV or a Durable Object.
