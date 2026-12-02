@@ -205,7 +205,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "TB-009",

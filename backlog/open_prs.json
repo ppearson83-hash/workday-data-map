@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 196,
-  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
@@ -24,22 +18,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
  },
  {
-  "number": 214,
-  "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
- },
- {
   "number": 217,
   "title": "FIN-021: route finance approvals to dated role holders on dimension values",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
- },
- {
-  "number": 219,
-  "title": "Change personal details only through events (HR-024)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
  },
  {
   "number": 220,
@@ -48,33 +30,63 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 225,
-  "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
- },
- {
-  "number": 226,
-  "title": "Architecture: Fabric module lists its workflow",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
- },
- {
-  "number": 227,
-  "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
- },
- {
   "number": 230,
   "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
  },
  {
-  "number": 231,
-  "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
+  "number": 239,
+  "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
+ },
+ {
+  "number": 241,
+  "title": "FIN-029..031: close Finance KB gaps (bank balance, consolidation eliminations, default approvers)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/241"
+ },
+ {
+  "number": 255,
+  "title": "AI-028: prove the core upgrade on Supabase's Postgres image in CI",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
+ },
+ {
+  "number": 257,
+  "title": "Coverage tab: module-level scorecard, tables on drill-down",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
+ },
+ {
+  "number": 260,
+  "title": "Fabric: lock the lakehouse to the model's roles (FAB-008)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/260"
+ },
+ {
+  "number": 261,
+  "title": "Manager task cards generated from the map (MAP-022)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
+ },
+ {
+  "number": 263,
+  "title": "SEC-040: keep the model key off branch code",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/263"
+ },
+ {
+  "number": 264,
+  "title": "Five-section site structure and Tenant Atlas brand (BRAND-001)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/264"
+ },
+ {
+  "number": 265,
+  "title": "MAP-032: our own column summaries on the public site",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
  }
 ]

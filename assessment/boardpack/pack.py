@@ -43,6 +43,28 @@ SCORE_RULE = ("Each assessable check scores 2 when green, 1 when amber and 0 whe
               "most 2. A pack where fewer than half its checks could be assessed is not scored.")
 
 
+OWNERS = json.loads((HERE / "owners.json").read_text(encoding="utf-8"))["checks"]   # ASM-024
+NO_OWNER = "owner not yet determined"
+
+
+def who_can_fix(check_id):
+    """Who can fix a finding (ASM-024): the accountable function (a role, never a person) and, where the map names
+    them, the Workday groups that may start the process that changes the data, with the map's basis."""
+    o = OWNERS.get(check_id)
+    if not o:
+        return NO_OWNER
+    text = o["accountable"][0].upper() + o["accountable"][1:]
+    a = sheets.ROLES.get(o.get("map_key")) if o.get("map_key") else None
+    if a and a["roles"]:
+        text += (f". In Workday, the groups that may start {a['process']}: {', '.join(a['roles'])}"
+                 + (" (inferred from the map; confirm the groups in the tenant)" if a["basis"] == "inferred" else ""))
+    elif o.get("note"):
+        text += f"; {o['note']}"
+    else:
+        text += ". The map does not yet name the Workday groups for this fix; confirm them in the tenant"
+    return text + "."
+
+
 class BoardPackBlocked(RuntimeError):
     """The team sheets have not all been issued yet, or were issued for another run."""
 
@@ -111,7 +133,7 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
         raise BoardPackBlocked(f"the team sheets are for {issued.get('as_of')} but the findings are for {results.get('as_of')}")
     want = {m["manager"] for m in sheets.leadership(rows, results["as_of"])["managers"]}
     if want != set(issued["issued"]):
-        raise BoardPackBlocked(f"{len(want - set(issued['issued']))} manager(s) in this extract have no issued team sheet "
+        raise BoardPackBlocked("some managers in this extract have no issued team sheet "
                                "(the sheets were built from a different extract)")
     lead = json.loads((Path(sheets_dir) / "leadership.json").read_text(encoding="utf-8"))
     if lead.get("annotations_digest") != results.get("annotations_digest"):
@@ -148,6 +170,7 @@ def build(results, rows, sheets_dir, today, data_dir=REPO / "data", currency="GB
         p = prices.get(r["id"], {})
         shown.append({"id": r["id"], "title": r["title"], "pack": PACKS[r["pack"]], "status": r["status"],
                       "metric": fmt_metric(r), "why": r.get("why_it_matters"), "todo": r.get("fix_hint"),
+                      "owner": who_can_fix(r["id"]),
                       "basis": (r.get("benchmark") or {}).get("type"), "size_fit": (r.get("benchmark") or {}).get("size_fit"),
                       "verdict": p.get("verdict_label"),
                       "price": (None if not p.get("priced") else
@@ -268,7 +291,8 @@ def markdown(doc):
     o += ["", "## Findings", ""]
     for f in doc["findings"]:
         o += [f"### {f['id']}: {f['title']} ({f['status']})", "", f"- Measured: {f['metric']} ({f['pack']}; threshold basis: {f['basis']})",
-              f"- Why it matters: {f['why']}", f"- What to do: {f['todo']}", f"- Verdict: {f['verdict']}"]
+              f"- Why it matters: {f['why']}", f"- What to do: {f['todo']}",
+              f"- Who can fix: {f['owner']}", f"- Verdict: {f['verdict']}"]
         if f["price"]:
             p = f["price"]
             o.append(f"- Yearly cost: {split(p, c)} ({p['basis']} basis: {p['rule']})"
@@ -347,6 +371,7 @@ def html_page(doc):
         o.append(f'<article class="card"><header><div><h3>{e(f["title"])}</h3><p class="sub">{e(f["id"])} · {e(f["pack"])} · measured {e(f["metric"])}</p></div>'
                  f'<span class="pill">{dot(f["status"])}{e(f["status"].title())}</span></header>'
                  f'<div class="why"><div><b>Why it matters</b>{e(f["why"] or "")}</div><div><b>What to do</b>{e(f["todo"] or "")}</div>'
+                 f'<div style="grid-column:1/-1"><b>Who can fix</b>{e(f["owner"])}</div>'
                  f'<div><b>Verdict</b>{e(f["verdict"] or "")}</div><div><b>Yearly cost</b>{cost}</div></div>'
                  + "".join(f'<p class="ids">{e(t)}</p>' for t in f["fair"])
                  + (f'<p class="ids">{f["annotated"]} of the teams behind this finding carry an annotation; they are still counted.</p>'

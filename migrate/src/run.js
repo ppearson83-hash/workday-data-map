@@ -3,14 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { BcClient, bcConfig } from './bc.js';
 import { WorkdayClient, workdayConfig, extract } from './workday.js';
-import { planEntity, applyPlan } from './plan.js';
 import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.js';
-import { reconcilePeriod, reconcileCounts } from './reconcile.js';
+import { reconcilePeriod } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
-import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
-import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES } from './stage.js';
+import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff, scopeTarget } from './peoplescope.js';
+import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES, stageOpenItems, readOpenItems, OPEN_ITEM_TABLES } from './stage.js';
+import { businessCentral, checkAdapter } from './adapter.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -121,6 +121,19 @@ export function journalsThroughStaging(lines, { period, chart, currency, yearSta
   return { lines: back, info: { ...info, run_id: run.run_id, contract_version: 1, tables: run.manifest } };
 }
 
+// Open invoices of one kind through the blueprint's document table. Returns the lines read back from the run.
+export function openItemsThroughStaging(kind, lines, { currency, control, runId, build } = {}) {
+  const staged = stageOpenItems(kind, lines, { currency });
+  const info = { stage_rejects: staged.rejects, cannot_map: staged.cannot_map };
+  if (Object.keys(staged.rejects).length || !staged.tables.document.length) return { lines: [], info: { ...info, run_id: runId, contract_version: 1, tables: {} } };
+  const run = buildRun(staged, { runId, source: `workday:open_items.${kind.id}`, tables: OPEN_ITEM_TABLES, schemas: 'core finance', build });
+  const back = readOpenItems(run.tables, kind, control);
+  // Document by document: the same number, party, date and cents must come back, nothing more and nothing less.
+  const sig = ls => ls.map(l => JSON.stringify([String(l.documentNumber), String(l.accountNumber), String(l.postingDate).slice(0, 10), l.amountCents])).sort().join('\n');
+  if (back.length !== lines.length || sig(back) !== sig(lines)) throw Object.assign(new Error('staged open items read back do not match the items staged'), { code: 'staging_readback_mismatch' });
+  return { lines: back, info: { ...info, run_id: run.run_id, contract_version: 1, tables: run.manifest } };
+}
+
 export function throughStaging(e, rows, { runId, asOf, build } = {}) {
   const staged = STAGERS[e.id](rows);
   {
@@ -132,15 +145,23 @@ export function throughStaging(e, rows, { runId, asOf, build } = {}) {
   }
 }
 
-export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging } = {}) {
+export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging, target } = {}) {
   // An unknown route never falls back to the direct one: the run record must say which route really ran.
   if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
-  await bc.useCompany();
+  // The target is an adapter of five calls; Business Central is the default. Another target reads the same staged rows.
+  const custom = !!target; target = custom ? checkAdapter(target) : businessCentral(bc, cfg);
+  // Another target reads staged rows only: it never sees source-shaped rows, and never skips the staging rules.
+  if (custom && via !== 'staging') { const err = new Error('a target other than Business Central runs through staging only'); err.code = 'target_needs_staging'; throw err; }
+  const targetName = custom ? String(target.capabilities()?.target || '') : 'business_central';
+  await target.open?.();
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
     // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
     if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
+    // The sign-off names who receives the worker data: it does not carry over to another target. Another target
+    // is not shown worker rows even on a dry run unless the scope names it.
+    if ((apply || custom) && isPersonEntity(e, cfg.people_scope || {}) && scopeTarget(cfg.people_scope) !== targetName) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'people_scope_names_another_target'; return report; }
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
     // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.
@@ -151,11 +172,11 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     // via=staging: the rows go through the blueprint tables first and the target maps from the staged columns.
     let entity = e, staging = null;
     if (via === 'staging') {
-      if (!STAGERS[e.id] || !e.staging_fields) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'entity_has_no_staging_path'; return report; }
+      if (!STAGERS[e.id] || (!custom && !e.staging_fields)) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'entity_has_no_staging_path'; return report; }
       let sourceRows; ({ rows, info: staging, source_rows: sourceRows } = stage(e, rows, { runId: runId || `run-${new Date().toISOString().slice(0, 10)}`, asOf: asOf || new Date().toISOString().slice(0, 10) }));
-      entity = { ...e, fields: e.staging_fields }; staging.source_rows = sourceRows ?? null;
+      staging.source_rows = sourceRows ?? null;
     }
-    const plan = await planEntity(entity, rows, bc, { crosswalks: cfg.crosswalks || {} });
+    const plan = await target.plan(entity, rows, { staged: !!staging });
     const step = slim(plan);
     if (staging) { step.staging = staging; if (Object.keys(staging.stage_rejects).length) step.rejects = { ...step.rejects, ...Object.fromEntries(Object.entries(staging.stage_rejects).map(([k, v]) => [`staging_${k}`, v])) }; }
     if (blank.length) step.skipped_blank = before - (staging ? afterBlank : rows.length);
@@ -164,10 +185,10 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
     if (apply && (plan.rejects.length || Object.keys(staging?.stage_rejects || {}).length)) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
-      const done = await applyPlan(entity, plan, bc);
+      const done = await target.apply(entity, plan, { staged: !!staging });
       step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.code || ''}`.trim()) };
       const keys = plan.actions.map(a => a.key);
-      step.reconcile = await reconcileCounts(bc, entity, keys); delete step.reconcile.missing_keys;
+      step.reconcile = await target.reconcile(entity, keys); delete step.reconcile.missing_keys;
       if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     }
     report.steps.push(step);

@@ -79,7 +79,7 @@ The server enforces these; nothing here depends on what the client chooses to sh
 - **Two secrets, two separate acts.**
   - *Rotate the Workday client secret* (developer console, then `WORKDAY_CLIENT_SECRET`): Workday stops honouring the old secret, so token refreshes with Workday need the new one. Tokens sealed by this server still open; nobody is signed out by this alone.
   - *Rotate the sealing key* (`LIVE_SEALING_KEY`): every client registration, code, access token and refresh token from before stops opening at once, and everyone signs in again. The Workday client secret is untouched. Use this when a token or the key itself may have leaked.
-- **Not covered.** The Tenant health page (`/health`) keeps its own one-hour cookie session with read tools only; it is sealed with the same key but is not in the registry.
+- **Not covered.** The Tenant health page (`/health`) keeps its own one-hour cookie session with read tools only; it is sealed with the same key but is not in the registry. The Tenant connections page's Authorise sign-in (`connections/README.md`) also returns on `/oauth/workday/callback`, with its own state type (`cstate`), and stores a refresh token for a connection, not a session here.
 
 ### Writes (SEC-024, AI-024)
 
