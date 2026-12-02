@@ -342,3 +342,26 @@ test('sync: stops at the first step that is not clean, reports failures without 
   assert.deepEqual(w('2027-01-01T00:00:00Z', { months_back: 0, settle_days: 0 }, '2026-11'), { from: '2026-12', to: '2026-12' });
   assert.equal(failed.steps[0].http_status, null);
 });
+
+test('ledger map: one shape shared with the Finance export, applied to accounts and dimensions, and refused when it would merge accounts', async () => {
+  const { validateLedgerMap, mapAccount, mapDimension, loadLedgerMap } = await import('../src/ledgermap.js');
+  const { loadConfig } = await import('../src/run.js');
+  const { readFileSync } = await import('node:fs');
+  // Both files validate with the same rules: migrate's own map and the Finance app's Business Central example.
+  const finance = JSON.parse(readFileSync(new URL('../../blueprint/finance/ledger_target/business_central.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validateLedgerMap(finance), []);
+  const cfg = loadConfig();
+  assert.deepEqual(validateLedgerMap(cfg.ledger_map), []);
+  // Every dimension the pipeline loads or posts is named by type and has a Business Central code in the map.
+  const types = [...cfg.setup.dimensions.map(d => d.type), ...cfg.history.fields.filter(f => f.dst.startsWith('dim:')).map(f => f.dst.slice(4))];
+  assert.ok(types.length >= 2 && types.every(t => /^[A-Z0-9_]+$/.test(mapDimension(cfg.ledger_map, t))));
+  assert.equal(mapAccount(cfg.ledger_map, '2000'), '2000');
+  assert.equal(mapAccount(finance, '2000'), '22100');
+  assert.throws(() => mapAccount(finance, '9999'), /no Business Central account/);
+  assert.throws(() => mapDimension(finance, 'region'), /region/);
+  const merge = { account_map: { _default: 'same_code', 1200: '13100' }, dimension_map: {} };
+  assert.throws(() => mapAccount(merge, '13100'), /same code as a mapped target/);
+  assert.equal(mapAccount(undefined, '2000'), '2000');
+  assert.match(validateLedgerMap({ account_map: { 1: '100', 2: '100' }, dimension_map: { a: 'bad code!' } }).join('|'), /both map to 100.*not a Business Central code/);
+  assert.throws(() => loadLedgerMap(new URL('../config/pipeline.json', import.meta.url)), /not valid/);
+});

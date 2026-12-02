@@ -94,3 +94,13 @@ invoice date; only customers and suppliers with ledger activity or open invoices
 reports counts and statuses only. A month is loaded once and never amended, so it only counts as ended `sync.settle_days` days after its last day. Payments are not copied across: an invoice part-paid in Workday after the load stays at its loaded amount. `.github/workflows/migrate-sync.yml` runs it from main every day at 05:17 UTC
 and on demand (Actions, migrate-sync, Run workflow; untick "apply" for a dry run). A red run means Workday and
 Business Central no longer agree, for example a late posting into a month that was already loaded.
+
+## The shared ledger map (INT-024)
+
+`config/ledger_map.json` holds the account and dimension mapping for the company being loaded, in the same shape
+the Finance app's Business Central export uses (`blueprint/finance/ledger_target/business_central.json`, FIN-019):
+`account_map` is source account code to Business Central G/L account number, `dimension_map` is source dimension
+type to Business Central dimension code. Setup, history, the control check and open invoices all read it, so the
+chart that is created, the lines that are posted and the totals that are compared can never use different codes.
+`account_map._default: "same_code"` copies the chart as it is; list an account only to send it somewhere else.
+A map that would merge two accounts is refused. A test checks both files against the same rules.

@@ -4,6 +4,7 @@
 // account. The general ledger nets to zero and stays equal to Workday; the sub-ledgers gain the open items.
 import { extract } from './workday.js';
 import { getPath, code, cents } from './transforms.js';
+import { mapAccount } from './ledgermap.js';
 import { packageXml, packageFile, runPackage } from './setup.js';
 
 const blank = v => v == null || v === '';
@@ -57,7 +58,7 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
   for (const kind of o.kinds) {
     const step = { kind: kind.id };
     report.kinds.push(step);
-    const control = accounts.filter(a => String(getPath(a, cfg.setup.accounts.name || 'accountName')).trim() === kind.control_account_name).map(a => code(getPath(a, cfg.setup.accounts.number || 'identifier'), 20));
+    const control = accounts.filter(a => String(getPath(a, cfg.setup.accounts.name || 'accountName')).trim() === kind.control_account_name).map(a => mapAccount(cfg.ledger_map, code(getPath(a, cfg.setup.accounts.number || 'identifier'), 20)));
     if (control.length !== 1) { step.status = 'no_single_control_account'; step.matches = control.length; report.status = 'stopped'; return report; }
     const partyRows = await extract(wd, kind.parties.source, params);
     const parties = new Map(partyRows.filter(r => !blank(getPath(r, kind.parties.id)) && !blank(getPath(r, kind.parties.number))).map(r => [String(getPath(r, kind.parties.id)), code(getPath(r, kind.parties.number), 20)]));
