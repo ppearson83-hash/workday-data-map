@@ -8,6 +8,9 @@ Steps, each a documented Fabric or Power BI REST call (no portal clicks):
   3. run the LoadStaging notebook with run_id (Job Scheduler API) and wait for it: this creates the gold tables
   4. publish the SemanticModel, now that the Delta tables its Direct Lake partitions name exist
   5. refresh the Workforce semantic model, which for Direct Lake reframes it onto the new Delta versions
+  6. lock the lakehouse (FAB-008, SEC-041): apply fabric/out/onelake_roles.json (no roles, so no Viewer reads OneLake
+     directly), read the roles back, and check that only the service principal and the admins named in
+     FABRIC_ADMIN_COUNT hold a workspace role above Viewer
 
 Environment (GitHub environment `fabric`; Phill adds the values, Claude never sees them):
   FABRIC_TENANT_ID, FABRIC_CLIENT_ID, FABRIC_CLIENT_SECRET   an Entra app (service principal)
@@ -136,6 +139,33 @@ def refresh_model(api, ws, model):
     sys.exit('refresh did not finish in time')
 
 
+def lock_lakehouse(api, ws, lh):
+    """Apply the generated OneLake data access roles and prove they hold (FAB-008)."""
+    want = json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text())
+    url = f'{FABRIC}/workspaces/{ws}/items/{lh}/dataAccessRoles'
+    r = api.call('PUT', url, ok=(200, 400, 403, 404), json=want)
+    if r.status_code != 200:
+        sys.exit(f'OneLake data access roles refused ({r.status_code}): {r.text[:300]}\n'
+                 'OneLake security must be switched on for WorkdayLakehouse once (portal only, no API): open the '
+                 'lakehouse, Manage OneLake security (preview), and confirm. Then rerun the deploy.')
+    got = api.call('GET', url).json().get('value', [])
+    names = sorted(x.get('name', '?') for x in got)
+    if names != sorted(x['name'] for x in want['value']):
+        sys.exit(f'OneLake data access roles are {names} after the update, expected {[x["name"] for x in want["value"]]}')
+    print(f'lakehouse locked: OneLake data access roles {names or "none"} (no Viewer reads bronze, silver or gold directly)')
+
+
+def check_workspace_roles(api, ws, admins: int):
+    """SEC-041 rule 4: above Viewer only the deploy service principal and the named admins. Prints counts, never ids."""
+    r = api.call('GET', f'{FABRIC}/workspaces/{ws}/roleAssignments')
+    held = [a for a in r.json().get('value', []) if a.get('role') in ('Admin', 'Member', 'Contributor')]
+    viewers = sum(1 for a in r.json().get('value', []) if a.get('role') == 'Viewer')
+    print(f'workspace roles: {len(held)} above Viewer, {viewers} Viewer')
+    if len(held) > admins + 1:
+        sys.exit(f'{len(held)} principals hold Admin, Member or Contributor; the limit is the service principal plus '
+                 f'{admins} named admins (fabric/README.md). Move the rest to Viewer: workspace roles override model RLS.')
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--staging', required=True, type=Path)
@@ -166,7 +196,9 @@ def main(argv=None):
         publish(cred, ws, ['SemanticModel'])
     if not args.skip_load:
         refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
-    print(f'done: run {run_id} is in workspace {ws}')
+    lock_lakehouse(api, ws, item_id(api, ws, 'Lakehouse', LAKEHOUSE))
+    check_workspace_roles(api, ws, int(os.environ.get('FABRIC_ADMIN_COUNT', '1')))
+    print(f'done: run {run_id} is in the workspace')
 
 
 if __name__ == '__main__':

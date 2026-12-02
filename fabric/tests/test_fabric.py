@@ -186,3 +186,11 @@ def test_deploy_refuses_anything_but_synthetic(tmp_path):
         'person': {'source': 'workday:capture/1'}}}}})
     assert 'missing environment' in run({'run_id': 'x', 'schemas': {'core': {'source': 'synthetic:a', 'tables': {
         'person': {'source': 'synthetic:a'}}}}})
+
+
+def test_lakehouse_is_default_deny():
+    # FAB-008 / SEC-041: no OneLake data access role, so no Viewer reads bronze, silver or gold directly.
+    roles = json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text())
+    assert roles == {'value': []}
+    deploy = (ROOT / 'fabric/deploy.py').read_text()
+    assert 'lock_lakehouse(api, ws' in deploy and 'check_workspace_roles(api, ws' in deploy

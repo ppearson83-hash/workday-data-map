@@ -36,6 +36,14 @@ staging run (Parquet + manifest)
   row filter: it is the directory, with everything but internal columns hidden.
 - **As of the run**: current assignments and role grants are judged on the run's `as_of` date, so a grant that ends
   after a load still applies until the next load. Reload at least daily where that matters.
+- **The lakehouse is locked (FAB-008, SEC-041)**: `out/onelake_roles.json` holds no OneLake data access role, so
+  nobody below Contributor reads bronze, silver or gold files or tables directly; people read only through the
+  semantic model and its roles. Each deploy applies it, reads it back, and fails if the workspace has more principals
+  above Viewer than the service principal plus `FABRIC_ADMIN_COUNT` (default 1). Workspace roles override model
+  security, so readers get **Viewer**, never more.
+- **Who holds what** (update when it changes): Admin, the owner (1 person); Contributor, the deploy app
+  "Workday Fabric Deploy"; Viewer, nobody yet (role members come with FAB-007). Report consumers will read through a
+  fixed-identity connection (next step), so they need model Read only, never lakehouse access.
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.
@@ -54,7 +62,9 @@ A PR that changes `blueprint/core`, the register or `fabric/` must commit the re
 ## Deploy (API only)
 
 Run the `fabric` workflow by hand on main with **deploy** ticked. It needs, in the GitHub environment `fabric`:
-secrets `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID`, `FABRIC_CLIENT_SECRET` and variable `FABRIC_WORKSPACE_ID`.
+secrets `FABRIC_TENANT_ID`, `FABRIC_CLIENT_ID`, `FABRIC_CLIENT_SECRET` and `FABRIC_WORKSPACE_ID` (a secret, so job
+logs mask it; the old variable of the same name is read only while the secret is missing).
 One-time setup that has no API for a trial user, so the owner does it: start a Fabric trial, create the workspace on
 the trial capacity, allow service principals to use Fabric APIs (admin portal), and add the app as workspace
-Contributor. `deploy.py` refuses any staging run whose source is not `synthetic:` (SEC-003).
+Contributor; then, once, switch on OneLake security for WorkdayLakehouse (Manage OneLake security, preview), which has
+no API either. `deploy.py` refuses any staging run whose source is not `synthetic:` (SEC-003).

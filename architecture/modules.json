@@ -150,7 +150,7 @@
     {
       "id": "fabric", "layer": "products", "name": "Microsoft Fabric target", "backlog": "data-map",
       "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
-      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity"],
+      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity", "Lakehouse locked: people read only through the model's generated roles"],
       "paths": ["fabric"],
       "workflows": ["fabric"],
       "ai": [],
