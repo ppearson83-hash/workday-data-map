@@ -91,3 +91,24 @@ def test_live_write_allowlist_matches_the_tier_file():
     live.update({f'{m[0]} {m[1]}/{m[2]}': m[3] for m in re.findall(r"method: '([A-Z]+)', service: '([A-Za-z]+)', path: '([^']+)', tier: '([a-z_]+)'", js)})
     tiers = {r['operation']: r['tier'] for r in cp.read_csv(cp.AUT / 'workday_write_ops.csv')}
     assert live and live == tiers
+
+
+def test_a_scheduled_job_is_a_named_rule_completion_with_a_ceiling_and_a_harmless_name(tmp_path, monkeypatch):
+    # kb "job" rows skip the KB process check (SEC-029 jobs), so their names and ceilings are checked instead.
+    for f in cp.AUT.iterdir():
+        (tmp_path / f.name).write_bytes(f.read_bytes())
+    monkeypatch.setattr(cp, 'AUT', tmp_path)
+    assert cp.check() == []
+    rows = cp.read_csv(tmp_path / 'commands.csv')
+    job = next(r for r in rows if r['command_id'] == 'job/accrue_time_off')
+    extra = [{**job, 'command_id': f'job/{n}', 'bp_id': n}
+             for n in ('pay_out_overtime', 'update_wages', 'grant_roles', 'end_employment', 'post_gl', 'close_period')]
+    extra.append({**job, 'command_id': 'job/tidy_drafts', 'bp_id': 'tidy_drafts', 'tier': 'draft_only', 'rule_id': ''})
+    with (tmp_path / 'commands.csv').open('w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
+        w.writeheader(); w.writerows(rows + extra)
+    errs = cp.check()
+    for n in ('pay_out_overtime', 'update_wages', 'grant_roles', 'end_employment', 'post_gl', 'close_period'):
+        assert f'commands.csv job/{n}: a scheduled job may not touch pay, money, employment, roles or the ledger (by name)' in errs, n
+        assert f'commands.csv job/{n}: a scheduled job needs a max_rows ceiling in ceilings.csv' in errs, n
+    assert any(e.startswith('commands.csv job/tidy_drafts: a scheduled job must be rule_completed') for e in errs)

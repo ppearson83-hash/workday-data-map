@@ -1,0 +1,97 @@
+map:
+  map_version: map-5158ae5021
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: 003bb05645390ed07c502d906fd1ef5af41427e74b143c46333afa1ee600ba13
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
+  data_files_not_matching_manifest: []
+spec_id: blueprint-core-external-ref
+fields:
+- record: detail
+  field_id: system
+  name: system
+  seq: 1
+  type: string
+  required: M
+  alias: system
+  review: []
+  concept: null
+  note: The system the key comes from
+  match: decision
+  source:
+    kind: constant
+    value: workday
+    confidence: high
+  transform: []
+  class: public
+- record: detail
+  field_id: object
+  name: object
+  seq: 2
+  type: string
+  required: M
+  alias: object
+  review: []
+  concept: null
+  note: The Workday object the key identifies
+  match: decision
+  source:
+    kind: constant
+    value: worker
+    confidence: high
+  transform: []
+  class: public
+- record: detail
+  field_id: external_id
+  name: external_id
+  seq: 3
+  type: string
+  required: M
+  alias: external_id
+  review: []
+  concept: worker.employee_id
+  note: The worker's WID as the report prints it, lowercased (Workday prints 32 hex digits).
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: workday_id
+    raas_field: Workday ID
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: lower
+  - op: trim
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: internal_id
+  name: internal_id
+  seq: 4
+  type: string
+  required: M
+  alias: internal_id
+  review: []
+  concept: null
+  note: 'Derived key: the same WID written as a uuid, which is core.person.id from the person extract.'
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: workday_id
+    raas_field: Workday ID
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  class: public
+  security_domain: Public Reporting Items
+minimised: []

@@ -117,6 +117,8 @@ export class ConnectionsCore {
     this.sql('INSERT INTO used_states (h, exp) VALUES (?, ?)', h, exp);
     return true;
   }
+  /** True while a hash is claimed and not yet expired (used for signed-out GitHub sessions). Does not claim. */
+  isClaimed(h) { return this.sql('SELECT h FROM used_states WHERE h = ? AND exp >= ?', h, Math.floor(Date.now() / 1000)).length > 0; }
   history(limit = 30) { return this.sql('SELECT at, conn, action, by, note FROM history ORDER BY seq DESC LIMIT ?', Math.min(Math.max(1, limit), HISTORY_KEEP)); }
 }
 

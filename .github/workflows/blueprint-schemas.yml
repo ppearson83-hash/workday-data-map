@@ -133,5 +133,47 @@ jobs:
         run: |
           pip install --require-hashes -r requirements.lock
           base="$BASE_SHA"
-          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # A dispatched run on a branch has no base: upgrade from where the branch left main, not from the branch's
+            # own previous commit (an unmerged migration may change between commits).
+            base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+            if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          fi
           blueprint/core/upgrade_check.sh "$base"
+
+  supabase:
+    # AI-028: the same upgrade on Supabase's own Postgres image, as its postgres role (not a superuser), with
+    # blueprint/core/supabase/setup.sql applied; then what anon and authenticated can reach, and a signed-in read.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: public.ecr.aws/supabase/postgres:15.8.1.085@sha256:af083ef64d0408c8f098ee6f5c364a59b26f36fbc0f3a334a62c5c1d57362e9b
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -h localhost" --health-interval 2s --health-timeout 5s --health-retries 60
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Upgrade the released core on Supabase
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$BASE_SHA"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # A dispatched run on a branch has no base: upgrade from where the branch left main, not from the branch's
+            # own previous commit (an unmerged migration may change between commits).
+            base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+            if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          fi
+          blueprint/core/supabase/check.sh "$base"

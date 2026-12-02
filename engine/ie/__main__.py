@@ -3,7 +3,8 @@ python3 -m ie ingest <supplier sample>      (PII gate before any model reads it;
 python3 -m ie convert-all                   (rebuild ingest/out/*.spec.yaml from ingest/conversions.yaml; INT-002)
 python3 -m ie check-spec <spec.yaml> ...    (Interface Spec Model checks; lists fields marked unsure)
 python3 -m ie export <integration folder>   (FDD, TDD, disclosure record and staff sheet as editable .docx; INT-008)
-python3 -m ie signoff <integration folder>  (write signoff.yaml for the current mapping, for the owners to sign; INT-015)"""
+python3 -m ie signoff <integration folder>  (write signoff.yaml for the current mapping, for the owners to sign; INT-015)
+python3 -m ie target <area> <table>         (a blueprint table as an extract spec.yaml, printed; INT-019)"""
 import json, sys
 from . import build
 
@@ -38,6 +39,11 @@ if __name__ == '__main__':
         from . import signoff
         doc = signoff.request(sys.argv[2])
         print(f"{sys.argv[2]}/signoff.yaml: mapping {doc['mapping_sha256'][:12]}, roles {', '.join(s['role'] for s in doc['signed'])}")
+        sys.exit(0)
+    if len(sys.argv) == 4 and sys.argv[1] == 'target':
+        import yaml
+        from . import target_table
+        sys.stdout.write(target_table.HEADER + yaml.safe_dump(target_table.spec_for(sys.argv[2], sys.argv[3]), sort_keys=False, allow_unicode=True, width=140))
         sys.exit(0)
     if len(sys.argv) < 3 or sys.argv[1] != 'build':
         sys.exit(__doc__)

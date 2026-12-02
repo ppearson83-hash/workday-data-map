@@ -97,11 +97,17 @@
    "name": "Tenant connections",
    "vision": "One place to choose which Workday tenant the tools connect to and to authorise it, so tenant credentials stop living in repository secrets and every job gets short-lived access for the tenant the owner picked.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "operating-model",
+   "name": "Operating model",
+   "vision": "One page that shows who does what on every Workday process: teams, tiers, who is responsible and accountable, where duties must be kept apart, and where an agent can take a step, so a customer can design the operating model around the process map.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 318,
+  "items": 344,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1210,7 +1216,7 @@
     "SEC-019"
    ],
    "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -1267,7 +1273,7 @@
     "TB-003"
    ],
    "evidence": "tenantbuild/requests/0003, 0004",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -1859,7 +1865,7 @@
     "ASM-009"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-03, JA-01, JA-02, RW-06; Directive (EU) 2023/970 Art 4 (stated in the wish, not in the knowledge base); blueprint/hr/schema.sql job_profile (lines 45 to 48)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -2557,7 +2563,9 @@
     "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
     "The owner gets the list of GitHub secrets that can then be deleted",
     "The broker refuses a connection that holds a person's token; it serves service-account connections only",
-    "The owner has confirmed the CONN-001 connection credentials decision before this is built"
+    "The owner has confirmed the CONN-001 connection credentials decision before this is built",
+    "Owner decision 2026-12-02: stored service-account logins are for read-only unattended jobs only, each with a named owner and every use logged; the broker refuses a write with one",
+    "The connections page is protected by the project's own free lock, not Cloudflare Zero Trust (owner decision 2026-12-02: no payment card)"
    ],
    "depends_on": [
     "CONN-001",
@@ -2715,7 +2723,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -2753,7 +2761,7 @@
     "AI-004"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.7 (time_off_plan, time_off_request, time_off_ledger; balance = sum(ledger)); hr-kb/docs/business-processes.md Request Time Off and Correct Time Off; roadmap phase 1",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -2794,7 +2802,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -2829,7 +2837,7 @@
     "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -2968,7 +2976,7 @@
     "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3191,6 +3199,34 @@
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "OPM-001",
+   "title": "Operating model page: teams, tiers, RACI, separation of duties and agent slots on the process map",
+   "type": "build",
+   "problem": "The process map shows what Workday does, but not who should do each step, which steps must be kept apart or where an agent could help.",
+   "outcome": "A page in the Build section lays teams, service tiers, RACI, separation-of-duties pairs and agent slots over the process map, built from the published data.",
+   "personas": [
+    "ceo",
+    "cio",
+    "chro",
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page is built by opmodel/build.py from data/ and a test fails when the build is stale",
+    "Every finding states why it matters and what to do",
+    "The architecture view lists the operating model module in the Build section"
+   ],
+   "depends_on": [],
+   "evidence": "Requested by the owner, 2026-12-02; pull request 277 and opmodel/",
+   "status": "done",
+   "area": "operating-model",
    "recommended": false
   },
   {
@@ -3627,7 +3663,7 @@
     "PSA-001"
    ],
    "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3710,7 +3746,7 @@
     "TB-004"
    ],
    "evidence": "tenantbuild/schemas/Human_Resources.Add_Update_Organization.xsd",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -4027,7 +4063,7 @@
     "FIN-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.1 (act-tool schemas generated from bp_definition.input_schema, under about 30 fields versus Workday's 860 KB Hire schema); psa-kb/apis/api_design_ai_native.md section 3 (19 tools, no generator)",
-   "status": "proposed",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -4813,7 +4849,7 @@
     "HR-026"
    ],
    "evidence": "blueprint/core/seed/seed.sql (every employment 'active', manager_k = 18 + (n - 42) / 7, no matrix, vacancy, delegation or leave case); seed/expected_counts.csv (person 209, position 209, employment 209, event_log 209, assignment 209, bp_definition 1); blueprint/core/tests/test_core.py; AI-014, PSA-001, ASM-001, SEC-005 acceptance (project manager who is not line manager).",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -4932,6 +4968,34 @@
     "INT-024"
    ],
    "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-035",
+   "title": "Validate inbound time-off messages without the copied Workday schema file",
+   "type": "build",
+   "problem": "engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.",
+   "outcome": "Inbound validation uses our own field list (api_fields) or a copy fetched at run time, and the engine CI job passes without the file in the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The copied schema file is removed from the repository",
+    "Inbound validation uses api_fields or a fetched copy, and the engine CI job passes without the file",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -5147,10 +5211,17 @@
     "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
     "Every active thread has re-cloned or reset to the new main, and CI is green on it",
     "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views",
-    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed"
+    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed",
+    "The purge also covers the old verbatim versions of data/columns.*, mcp/data/map.json.gz and the kb/snapshot column files (about 12 commits), once MAP-032 and MAP-033 have landed; the owner approves the exact list on the decision card before the force-push"
    ],
    "depends_on": [
-    "SEC-035"
+    "MAP-032",
+    "MAP-033",
+    "SEC-035",
+    "SEC-044",
+    "TB-012",
+    "INT-035",
+    "TH-034"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed",
@@ -5178,7 +5249,7 @@
    "depends_on": [
     "SEC-020"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5203,7 +5274,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5224,14 +5295,41 @@
    "priority": "P1",
    "acceptance_criteria": [
     "The ledger for an apply chains each record to the one before (test)",
-    "No ledger line holds a record value (test)",
-    "Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user"
+    "No ledger line holds a record value (test)"
    ],
    "depends_on": [
     "TB-002"
    ],
    "evidence": "tenantbuild/tb/runner.py Ledger",
-   "status": "in_progress",
+   "status": "done",
+   "area": "tenant-build",
+   "recommended": false
+  },
+  {
+   "id": "TB-012",
+   "title": "Stop keeping copied Workday schema files in the repo for tenant build",
+   "type": "build",
+   "problem": "tenantbuild/schemas/*.xsd are copied slices of Workday's API schemas. The owner decided copies stay private and the repo holds links and our own field lists.",
+   "outcome": "Tenant build gets the schema slice at run time from Workday's public API directory inside the Actions job, or builds requests from our own field lists, and the copied files are out of the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "tenantbuild/schemas/*.xsd are removed from the repository",
+    "tb/xsd.py fetches the slice at run time from the public API directory or builds from api_fields, and tenant build tests pass without the files",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -5377,6 +5475,34 @@
    ],
    "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5)",
    "status": "proposed",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "TH-034",
+   "title": "Move tenant ids and names out of the health check packs",
+   "type": "build",
+   "problem": "health/packs/finance_controls.json, integration.json, area_integrations.json and index.mjs hold demo tenant ids and names. The owner decided tenant-derived content stays private.",
+   "outcome": "The packs hold only our own check definitions. Tenant ids and names come from a private config or a Worker secret at run time.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No tenant id or tenant name remains in health/packs or index.mjs",
+    "Checks read tenant values from a private config or a Worker secret, and the health tests pass with invented values",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
@@ -5753,7 +5879,7 @@
     "SEC-028"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5780,6 +5906,38 @@
    ],
    "depends_on": [],
    "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-039",
+   "title": "Run the live model evals on the free Workers AI model, with no paid key",
+   "type": "build",
+   "problem": "The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.",
+   "outcome": "The live eval packs (map questions, live-tool behaviour, plain-English SQL) run against the free Cloudflare Workers AI model the site already uses. A paid key stays optional: when none is present the paid-model run is skipped cleanly and the job stays green.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The live evals run on main against the free Workers AI model and record the model name with every score",
+    "With no paid key present, the paid-model steps report skipped with a plain reason and the workflow passes",
+    "No new owner secret is needed; any credential the run uses is one already in the cloudflare environment, used only from main",
+    "Free-plan limits are respected: the run is batched and reports a partial result rather than failing when the daily allowance runs out",
+    "Scores for the free model are published next to the scripted results, with the pass bar stated",
+    "evals/README.md says how to add a paid model later, and SEC-040's main-only gating still holds"
+   ],
+   "depends_on": [
+    "AI-027",
+    "AI-032",
+    "SEC-040"
+   ],
+   "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5846,7 +6004,7 @@
     "ASM-023"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5926,7 +6084,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -6123,7 +6281,7 @@
     "SEC-009"
    ],
    "evidence": "finance-kb/README.md key finding 3; finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv (approving groups by BP); finance_chain.csv bp_approvers for accounting_journal_event (Cost Center Manager, Fund Manager, Project Manager, Region Costing Manager); blueprint/finance/schema.sql dimension_value.manager_party_id and approval_policy(rule jsonb)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -6159,7 +6317,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
-   "status": "proposed",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -6197,7 +6355,7 @@
     "HR-024"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -6445,7 +6603,34 @@
    "depends_on": [
     "INT-019"
    ],
-   "status": "proposed",
+   "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-036",
+   "title": "Integration types page: connector types, what each maps to, and a private tenant inventory",
+   "type": "build",
+   "problem": "There is no single view of the kinds of Workday integration (EIBs, connectors, Studio and the rest), what each one maps to in the data map, or which version each runs on in a tenant.",
+   "outcome": "A public page lists our own catalogue of integration types with how to recognise each, what it maps to and the engine pattern for it. A private build reads a tenant capture and writes an inventory of that tenant's integrations with type, direction, operations, linked tables and processes, run-as account, schedule and versions.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The public page holds integration types only, in our own words; no tenant data (SEC-003)",
+    "The tenant inventory is written to the private store and never committed or published",
+    "Each integration is linked to the operations, tables and business processes it reaches, and old or unreadable versions are flagged with why it matters",
+    "The page is in the publish list, the rights register, the architecture view and the e2e views list"
+   ],
+   "depends_on": [],
+   "evidence": "Asked for by the owner, 2026-12-02; pull request 291",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -6477,7 +6662,7 @@
     "MAP-004"
    ],
    "evidence": "pipeline/apis.py match(); LESSONS.md '57% of operations map'; psa-kb/apis/op_table_map.csv; hr-kb/data/bp_op_links.csv (status, match_score)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -6512,7 +6697,7 @@
     "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -6549,7 +6734,7 @@
     "MAP-013"
    ],
    "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -6620,7 +6805,7 @@
     "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -6770,6 +6955,63 @@
    "depends_on": [
     "SEC-035"
    ],
+   "status": "done",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-033",
+   "title": "Rewrite the knowledge base snapshot column descriptions in our own words",
+   "type": "build",
+   "problem": "kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.",
+   "outcome": "The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.",
+    "kb.validate --all and the conformance checks still pass.",
+    "The rights register rows for the snapshots are updated."
+   ],
+   "depends_on": [
+    "MAP-032"
+   ],
+   "status": "in_progress",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-034",
+   "title": "Capture our own field lists for the public load and export operations",
+   "type": "build",
+   "problem": "The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.",
+   "outcome": "api_fields/capture.py covers the public load and export operations listed in field_gaps_public_ops.csv, from Workday's published schemas only, with HR, Finance and PSA first.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Field lists hold names, types and cardinality only, in our own structure; no schema file or description text is copied into the repository",
+    "Only published schemas are read, fetched at run time; nothing comes from the private catalogue",
+    "HR, Finance and PSA operations are covered first, and coverage per area is reported",
+    "The rights register has a row for the new files and check_rights passes",
+    "The engine and tenant build can validate against the new lists"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
    "status": "proposed",
    "area": "data-map",
    "recommended": false
@@ -6839,7 +7081,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -6877,6 +7119,39 @@
    "recommended": false
   },
   {
+   "id": "SEC-044",
+   "title": "Carry out the owner's four rights decisions and close the pending rows in the rights register",
+   "type": "build",
+   "problem": "The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.",
+   "outcome": "The register records the four decisions and no row is pending: catalog wording rewritten in our own words, copied API schema slices replaced by links and our own field lists with the copies private, only invented sample data published with tenant-derived files private, and only openly licensed third-party repositories kept, with credit.",
+   "personas": [
+    "ciso",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "security/rights/register.csv records each decision with the owner decision date, and no row is left pending",
+    "Catalog wording: MAP-032 and MAP-033 are the rewrite; table, field and operation names stay because they are facts",
+    "Copied Workday schema slices are replaced by links and our own field lists; the copies move to the private store and join the SEC-036 history purge list",
+    "Published samples are invented data only; tenant-derived files and samples are private and out of the repository",
+    "Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE",
+    "The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so",
+    "check_rights.py passes and fails if a pending row returns",
+    "Split by Security: schema files in tenant build (TB-012), the engine (INT-035) and tenant values in health packs (TH-034) land in their own modules; kb/samples moves to the private store; api_fields lists count as our own field lists"
+   ],
+   "depends_on": [
+    "SEC-019",
+    "MAP-032"
+   ],
+   "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
+   "status": "in_progress",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "TB-008",
    "title": "Turn human_only steps into EIB files and guided checklists",
    "type": "build",
@@ -6899,7 +7174,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -7125,7 +7400,7 @@
     "INT-029",
     "MAP-007"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -7397,6 +7672,34 @@
    "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
    "status": "done",
    "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "AI-035",
+   "title": "Five-section site structure (Map, Check, Build, Move, Platform) under the Tenant Atlas brand",
+   "type": "build",
+   "problem": "The site has grown module by module, so a visitor cannot tell what the product is or where a page belongs.",
+   "outcome": "Every page sits in one of five sections (Map, Check, Build, Move, Platform) with a shared header and footer and one brand, Tenant Atlas, described in docs/BRAND.md.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "docs/BRAND.md defines the sections, the name and the mark.",
+    "Every module in architecture/modules.json has a section, checked by tests/test_architecture.py.",
+    "Explorer views are grouped by section in design/src/charts.mjs."
+   ],
+   "depends_on": [
+    "AI-030"
+   ],
+   "status": "done",
+   "area": "ai-platform",
    "recommended": false
   },
   {
@@ -7684,7 +7987,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -7793,6 +8096,33 @@
    "recommended": false
   },
   {
+   "id": "MAP-035",
+   "title": "Show per operation whether Workday's implementation tooling loads with it",
+   "type": "build",
+   "problem": "People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.",
+   "outcome": "Each operation in the map carries two names-only flags: used by the implementation tooling, and loader-only object (not public). The explorer can filter on them.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Only names and yes or no flags are published; no content from the private catalogue is copied",
+    "The source stays in the private store and is recorded by name and hash only",
+    "The explorer's operations view filters on both flags, with a plain note on what loader-only means for a migration",
+    "The rights register has a row for the new column and check_rights passes"
+   ],
+   "depends_on": [],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "proposed",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
    "id": "SEC-038",
    "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
    "type": "safeguard",
@@ -7814,7 +8144,7 @@
    "depends_on": [
     "SEC-009"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -7837,7 +8167,7 @@
    "depends_on": [
     "USE-003"
    ],
-   "status": "in_progress",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -7863,7 +8193,7 @@
     "USE-009",
     "USE-007"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -7997,7 +8327,7 @@
     "AI-028"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8499,6 +8829,37 @@
    "recommended": false
   },
   {
+   "id": "OPM-004",
+   "title": "Map the roles read in a customer pull to the operating model's 24 teams",
+   "type": "build",
+   "problem": "A gated pull now reads the roles each step waited on, but the shaper only codes them as manager, hr_partner, finance_partner, employee or other. That is too coarse for the overlay to say which team really does a step.",
+   "outcome": "Routed roles from a customer pull are mapped to the operating model's 24 teams, so the overlay's confirmed, documented only and tenant only columns work from a pull as they do from the demo capture.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each canonical role code maps to one team in teams.json, and a test fails when a role has no team",
+    "Still role level only: no people and no raw tenant labels are stored or shown, as Security decided in SEC-043",
+    "Roles that cannot be mapped are counted and listed as unclaimed, never guessed",
+    "The overlay built from a gated pull shows teams per process, with a test using invented data",
+    "Security reviews any widening of the role code list before merge"
+   ],
+   "depends_on": [
+    "OPM-003",
+    "SEC-043"
+   ],
+   "evidence": "Asked for by the coordinator after pull request 287, 2026-12-02",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-009",
    "title": "Forecast estimate at completion with what-if and drift alerts",
    "type": "build",
@@ -8605,6 +8966,35 @@
    "evidence": "hr-kb/docs/ai-native-design.md s2 hosting choices (Supabase + Vercel); psa-kb/README.md",
    "status": "proposed",
    "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "TB-013",
+   "title": "Order tenant build packages from the tenant's own build sequence report",
+   "type": "build",
+   "problem": "Tenant build packages run in an order we worked out by hand. Workday publishes the dependency order in the tenant's Tenant Build Sequence Implementation Type Detail report, so our order can be wrong or incomplete.",
+   "outcome": "The package order is derived from that report, read by API, and the build refuses to run a package before the ones it depends on.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The report is read by API through the pull gate; its content is tenant-derived, so it stays in the private store and only our own ordering rules are committed",
+    "Every package names what it depends on and the runner checks the order before any write",
+    "Differences between our current order and the report are listed for review",
+    "Dry run stays the default and no new tenant configuration is created by this row"
+   ],
+   "depends_on": [
+    "TB-007"
+   ],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "done",
+   "area": "tenant-build",
    "recommended": false
   },
   {
@@ -9253,6 +9643,39 @@
    "recommended": false
   },
   {
+   "id": "OPM-002",
+   "title": "Private tenant overlay: show who really does each step, from business process step history",
+   "type": "build",
+   "problem": "The operating model page shows the designed model from documentation. It cannot show who actually completes each step in a given tenant, how long steps wait or where the same person both starts and approves.",
+   "outcome": "A private overlay reads business process step history from the tenant and lays actual performers, volumes, waiting time and separation-of-duties breaches over the operating model page. It runs locally or in the private store and never reaches the public site.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo",
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Step history is read by API as the signed-in person through the pull gate, never by screen automation",
+    "The overlay is tenant-derived, so it is excluded whole from the repository and the public site (SEC-003) and lives in the private store",
+    "People are shown by role and team by default; names appear only for a viewer the access model allows",
+    "The overlay marks each difference between designed and actual model with why it matters and what to do",
+    "Separation-of-duties breaches found in history use the same rule ids as the security module"
+   ],
+   "depends_on": [
+    "OPM-001",
+    "ASM-004"
+   ],
+   "evidence": "Asked for by the coordinator on the owner's operating model thread, 2026-12-02",
+   "status": "done",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-008",
    "title": "Recognise revenue on the schedule engine with a contract asset and liability roll-forward",
    "type": "build",
@@ -9445,6 +9868,89 @@
    "recommended": false
   },
   {
+   "id": "AI-036",
+   "title": "Python-rendered reports use the shared site header and footer",
+   "type": "build",
+   "problem": "The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.",
+   "outcome": "usage/page.py, activity/page.py and assessment/report_html.py take siteHeader and siteFooter from the design system.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The three reports show the shared header and footer.",
+    "No report hand-copies the header markup.",
+    "Regenerated samples are committed."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-037",
+   "title": "Project status page uses the shared site header and the Tenant Atlas mark",
+   "type": "build",
+   "problem": "The project status page is the page the owner opens most and still has its own header.",
+   "outcome": "backlog/status/index.html uses siteHeader and the Tenant Atlas mark, kept in step by backlog/status/sync_design.mjs.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The status page shows the shared header and mark.",
+    "Light and dark themes both work.",
+    "The page still publishes as one file plus status.json."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "picked",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-038",
+   "title": "Each module page names its section in its eyebrow",
+   "type": "build",
+   "problem": "Module pages do not say which of the five sections they belong to.",
+   "outcome": "Every module page names its section in the eyebrow line, as docs/BRAND.md section 2 describes.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every published module page has a section eyebrow.",
+    "A test fails for a page without one."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-028",
    "title": "Show scenarios and rerun differences as charts with insights",
    "type": "build",
@@ -9471,6 +9977,32 @@
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
    "status": "proposed",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-029",
+   "title": "Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt",
+   "type": "build",
+   "problem": "The FIN-03 assessment check cannot be scored: the ledger period status source has no rows on the demo tenant and no period end field. The read-only capture shows periodCloses and fiscalPeriods (which has fiscalPeriodEndDate) exist, but periodCloses needs a company prompt.",
+   "outcome": "FIN-03 reports days to close per period from periodCloses joined to fiscalPeriods, with the company prompt passed safely through the pull gate.",
+   "personas": [
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull template passes the company prompt through the gate without free text.",
+    "FIN-03 gives a figure on the demo tenant or says exactly why it cannot.",
+    "The check's why, who can fix and what to do are filled in.",
+    "No tenant data leaves the private store."
+   ],
+   "depends_on": [
+    "ASM-025"
+   ],
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -9556,6 +10088,60 @@
    "recommended": false
   },
   {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "status": "done",
+   "id": "FIN-029",
+   "title": "Derive cash position per bank account from statement lines (closes KG-07)",
+   "problem": "FQ-22 failed: the Workday catalog has no bank balance table, so the cash position per bank account could not be answered.",
+   "outcome": "fin_bank_balance(as_of) and v_bank_account_balance give statement balance, book balance, difference and unmatched lines per bank account, derived rather than migrated.",
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "FQ-22 passes, citing blueprint:fin_bank_balance",
+    "KG-07 is closed in known_gaps.csv",
+    "A test shows the statement balance reconciles to the cash account, and a payment the books do not have yet shows as the difference"
+   ],
+   "depends_on": [
+    "FIN-001",
+    "FIN-018"
+   ],
+   "evidence": "blueprint/finance/schema.sql, blueprint/finance/tests/test_cash_and_approvals.py; proposed by the Finance KB thread 2026-12-02",
+   "area": "finance",
+   "recommended": false
+  },
+  {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "status": "done",
+   "id": "FIN-030",
+   "title": "Record consolidation eliminations as a design decision (closes KG-06)",
+   "problem": "FQ-09 failed: elimination_rule and intercompany_transaction are catalog stubs, so how eliminations work could not be answered from the KB.",
+   "outcome": "design.md records that fin_consolidated_balance (FIN-028) eliminates matched intercompany lines, so no elimination setup is migrated, and the KB question cites it.",
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "FQ-09 passes, citing blueprint:fin_consolidated_balance",
+    "KG-06 is closed with the design decision written out"
+   ],
+   "depends_on": [
+    "FIN-028"
+   ],
+   "evidence": "blueprint/finance/design.md; proposed by the Finance KB thread 2026-12-02",
+   "area": "finance",
+   "recommended": false
+  },
+  {
    "id": "INT-008",
    "title": "Export the generated design documents to Claude Docs or Word",
    "type": "build",
@@ -9609,6 +10195,36 @@
    ],
    "status": "proposed",
    "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "OPM-003",
+   "title": "Read the roles each process step was waiting on in a gated pull, as role codes only",
+   "type": "build",
+   "problem": "A gated pull cannot show who really does each step, because the pull plan has no field for the routed group. Security decided (SEC-043) that the awaiting roles on the event record may be read, as canonical role codes only.",
+   "outcome": "The pull plan and the staff notice include the awaiting roles on the event record, mapped to canonical role codes, and the operating model overlay fills its who columns from a customer pull.",
+   "personas": [
+    "cio",
+    "chro",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The field is in the pull plan, the staff notice and the sensitivity register before any pull reads it",
+    "Values are mapped to canonical role codes; people and raw tenant labels are never stored or shown",
+    "The overlay's who columns are filled from a gated pull and a test covers it",
+    "Security reviews the change before merge"
+   ],
+   "depends_on": [
+    "OPM-002",
+    "SEC-043"
+   ],
+   "evidence": "Security's SEC-043 decision, 2026-12-02; opmodel/README.md; delivered by pull request 287",
+   "status": "done",
+   "area": "operating-model",
    "recommended": false
   },
   {
@@ -9690,7 +10306,36 @@
     "SEC-035",
     "SEC-019"
    ],
-   "status": "proposed",
+   "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-043",
+   "title": "Decide whether gated pulls may read the security group each process step was routed to",
+   "type": "decision",
+   "problem": "The pull plan for business process step history names step and step type but not the security group a step was routed to, and a gated read selects only plan fields. So a customer pull cannot show who really does each step, and the operating model overlay (OPM-002) reports the who columns as not read.",
+   "outcome": "Security decides, with a recommended option, whether the routed security group joins the pull plan and the staff notice. If yes, the plan, the notice and the sensitivity entry are updated and the overlay shows teams from a gated pull.",
+   "personas": [
+    "ciso",
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The decision and its reasons are recorded, including whether a group name routed to one person can identify that person",
+    "If the field is added, it is in the pull plan, the staff notice and the sensitivity register before any pull reads it",
+    "Group names stay tenant data: private store only, never the repository or the public site (SEC-003)",
+    "The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not"
+   ],
+   "depends_on": [
+    "OPM-002"
+   ],
+   "evidence": "opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -10108,7 +10753,7 @@
     "MAP-019"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -10135,7 +10780,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -10221,6 +10866,35 @@
    ],
    "evidence": "health/capture.py score; capture/",
    "status": "proposed",
+   "area": "tenant-build",
+   "recommended": false
+  },
+  {
+   "id": "TB-014",
+   "title": "Append each Tenant Build run ledger to the Worker's write ledger",
+   "type": "build",
+   "problem": "Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.",
+   "outcome": "Each Tenant Build run appends its ledger to the Worker's write ledger through an authenticated endpoint that only the tenant build workflow on main can call.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user",
+    "The endpoint accepts only the tenant build workflow's GitHub identity token from main, the same pattern as the free-model evals route (AI-039), so no new shared secret is needed; if that cannot work, Security records why before any secret is asked for",
+    "No record value from the tenant appears in the appended entries",
+    "Security reviews the design before build and the change before merge"
+   ],
+   "depends_on": [
+    "TB-005",
+    "SEC-025"
+   ],
+   "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
+   "status": "in_progress",
    "area": "tenant-build",
    "recommended": false
   },
@@ -10533,6 +11207,34 @@
    "recommended": false
   },
   {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "status": "done",
+   "id": "FIN-031",
+   "title": "Give a default approver to every Finance process Workday documents none for (closes KG-05)",
+   "problem": "FQ-23 failed: Workday documentation names no approver for payment_stop_void and 210 other Finance processes.",
+   "outcome": "blueprint/finance/approval_defaults.csv gives each of them a default approving role from the blueprint, labelled as a blueprint default rather than Workday, until an area writes its own policy.",
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "FQ-23 passes, citing default_approver:payment_stop_void",
+    "Every process with no documented approver matches exactly one first rule, and its role exists in role_definition",
+    "No row claims a Workday source"
+   ],
+   "depends_on": [
+    "FIN-021",
+    "FIN-024"
+   ],
+   "evidence": "blueprint/finance/approval_defaults.csv; proposed by the Finance KB thread 2026-12-02",
+   "area": "finance",
+   "recommended": false
+  },
+  {
    "id": "FAB-005",
    "title": "PSA gold layer and model",
    "type": "build",
@@ -10705,6 +11407,58 @@
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "SEC-042",
+   "title": "Autonomy guard hardening: the remaining low findings from the SEC-006 review",
+   "type": "safeguard",
+   "problem": "The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.",
+   "outcome": "The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.",
+    "Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.",
+    "Tests cover each fix."
+   ],
+   "depends_on": [
+    "SEC-006"
+   ],
+   "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-045",
+   "title": "Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts",
+   "type": "build",
+   "problem": "The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.",
+   "outcome": "Sealed results are padded to fixed size bands and the seal step no longer prints the exact size, so a watcher learns only the band. The remaining timing signal is written down with a decision on whether to pad it.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "The sealed archive is padded to one of a small set of fixed sizes before upload, and unsealing strips the padding",
+    "seal.sh prints the band, not the byte count",
+    "The same padding applies to every workflow that seals tenant results (assessment pull, capture, migrate, tenant build)",
+    "The timing signal is recorded with a decision: accept it, or add a fixed minimum run time"
+   ],
+   "depends_on": [
+    "ASM-004"
+   ],
+   "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {

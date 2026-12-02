@@ -1,0 +1,9 @@
+{
+ "note": "TB-008 discovery: the shape of one Get_Workers record, so the worker EIB's read-back parses the right elements. Read only; the record stays sealed.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {"name": "workers_sample", "service": "Human_Resources", "get": "Get_Workers", "count": 1},
+  {"name": "workers_by_unknown_id", "service": "Human_Resources", "get": "Get_Workers", "count": 1, "criteria": "<wd:Request_References wd:Skip_Non_Existing_Instances=\"true\"><wd:Worker_Reference><wd:ID wd:type=\"Employee_ID\">TB_E001</wd:ID></wd:Worker_Reference></wd:Request_References>"}
+ ]
+}

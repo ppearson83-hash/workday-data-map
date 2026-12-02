@@ -161,7 +161,7 @@
     "MAP-004"
    ],
    "evidence": "pipeline/apis.py match(); LESSONS.md '57% of operations map'; psa-kb/apis/op_table_map.csv; hr-kb/data/bp_op_links.csv (status, match_score)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-006",
@@ -194,7 +194,7 @@
     "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-007",
@@ -269,7 +269,7 @@
     "MAP-013"
    ],
    "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-009",
@@ -688,7 +688,7 @@
     "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "MAP-023",
@@ -917,7 +917,7 @@
     "MAP-019"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-031",
@@ -942,7 +942,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-032",
@@ -968,6 +968,84 @@
    "depends_on": [
     "SEC-035"
    ],
+   "status": "done"
+  },
+  {
+   "id": "MAP-033",
+   "title": "Rewrite the knowledge base snapshot column descriptions in our own words",
+   "type": "build",
+   "problem": "kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.",
+   "outcome": "The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.",
+    "kb.validate --all and the conformance checks still pass.",
+    "The rights register rows for the snapshots are updated."
+   ],
+   "depends_on": [
+    "MAP-032"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-034",
+   "title": "Capture our own field lists for the public load and export operations",
+   "type": "build",
+   "problem": "The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.",
+   "outcome": "api_fields/capture.py covers the public load and export operations listed in field_gaps_public_ops.csv, from Workday's published schemas only, with HR, Finance and PSA first.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Field lists hold names, types and cardinality only, in our own structure; no schema file or description text is copied into the repository",
+    "Only published schemas are read, fetched at run time; nothing comes from the private catalogue",
+    "HR, Finance and PSA operations are covered first, and coverage per area is reported",
+    "The rights register has a row for the new files and check_rights passes",
+    "The engine and tenant build can validate against the new lists"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "proposed"
+  },
+  {
+   "id": "MAP-035",
+   "title": "Show per operation whether Workday's implementation tooling loads with it",
+   "type": "build",
+   "problem": "People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.",
+   "outcome": "Each operation in the map carries two names-only flags: used by the implementation tooling, and loader-only object (not public). The explorer can filter on them.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Only names and yes or no flags are published; no content from the private catalogue is copied",
+    "The source stays in the private store and is recorded by name and hash only",
+    "The explorer's operations view filters on both flags, with a plain note on what loader-only means for a migration",
+    "The rights register has a row for the new column and check_rights passes"
+   ],
+   "depends_on": [],
+   "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
    "status": "proposed"
   }
  ]

@@ -1,0 +1,6 @@
+command_id,max_rows,max_amount,amount_basis,why
+hr/hire,3,0,no money,One person with one employment and one assignment
+hr/request_time_off,2,0,no money (days within balance),One request and one ledger line
+psa/enter_time,100,20000,billable value of the entry,"One time entry, or a weekly timesheet draft or submit (PSA-002 steps share this policy row: at most 100 entries). The amount cap is a hard stop well above R-TIME-001's 2000 threshold, so an entry over the threshold still goes to the Project Manager"
+finance/accounting_journal_event,101,1000000,journal total (debits),One journal with at most 100 lines; human_only so an agent only drafts it
+job/accrue_time_off,12000,0,no money (days of leave),"Per call: at most 1000 employment and plan pairs (500 by default), each posting up to 12 lines on a first monthly run, usually two on 1 January (the year's grant and the carry-over expiry); the scheduler calls again while more are due. The account's own ceiling, set at registration, is usually lower"

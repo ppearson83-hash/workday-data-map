@@ -1,0 +1,9 @@
+{
+ "note": "INT-031: which security group each business process step was routed to, taken from step history, with the date prompts the source needs. Four configuration columns only: no person, subject, date or comment. GET only.",
+ "items": [
+  {
+   "name": "bp_step_routing",
+   "query": "SELECT businessProcessDefinition, step, stepType, workflowStepSecurityGroup FROM businessProcessSteps(eventRecordStartMoment = \"2000-01-01T00:00:00Z\", eventRecordEndMoment = \"2026-12-03T00:00:00Z\")"
+  }
+ ]
+}

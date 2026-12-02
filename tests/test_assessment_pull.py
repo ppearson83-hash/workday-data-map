@@ -25,7 +25,7 @@ import pull_record as record  # noqa: E402
 HOST, TENANT, CLIENT = 'acme-services1.myworkday.com', 'acme_demo7', 'TestClientIdNotReal01'
 ENV = {'MIGRATE_SETTINGS': json.dumps({'WORKDAY_SERVICES_HOST': HOST, 'WORKDAY_TENANT_URL': f'https://impl.myworkday.com/{TENANT}',
                                        'WORKDAY_CLIENT_ID': CLIENT}),
-       'WORKDAY_MIGRATE_CLIENT_SECRET': 'test-not-real-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'test-not-real-refresh-token-0001',
+       'WORKDAY_MIGRATE_CLIENT_SECRET': 'notreal-test-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'notreal-test-refresh-token-0001',
        # the context demo_pull.py insists on (stage 2 of the pull workflow); the tests supply it, there is no switch
        'GITHUB_ACTIONS': 'true', 'GITHUB_WORKFLOW': 'assessment-pull', 'GITHUB_EVENT_NAME': 'workflow_run'}
 SECRETS = [v for k, v in ENV.items() if not k.startswith('GITHUB_')]
@@ -299,7 +299,7 @@ def test_the_gate_still_refuses_and_the_log_names_no_tenant(tmp_path, raw):
 
         def __call__(self, method, url, body=None, headers=None):
             if url.endswith('/token'):
-                return {'access_token': 'test-not-real-access-token-0001'}
+                return {'access_token': 'notreal-test-access-token-0001'}
             raise RuntimeError(f'GET /ccx/api/wql/v1/{TENANT}/data: HTTP 500 (Worker Jane Example could not be read)')
     code, said = dp.run({'template': 'demo-people'}, '0005-x.json', tmp_path / 'o3', env=ENV, transport=Down(), today=TODAY)
     last = said[-1]

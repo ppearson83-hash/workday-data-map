@@ -156,6 +156,8 @@ def preview(config, reads=None):
             if r.get('response_group'):
                 extra += f" (response group: {', '.join(k for k, v in sorted(r['response_group'].items()) if v)})"
             lines.append(f"- `{r['source']}`: {', '.join(r['covers'])}{extra}")
+    if config.get('read_scope'):      # ASM-025: the run's own statement of its reads, as the staff notice carries it
+        lines += ['', '## Exactly what this run reads', ''] + [f'- {s}' for s in config['read_scope']]
     missing = unsourced(plan, reads)
     if missing:
         lines += ['', '## Needed, but no read source is named for them yet, so not read', '']

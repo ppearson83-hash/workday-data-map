@@ -58,6 +58,9 @@ def field_labels(fields, data=planmod.DATA):
     rows = duckdb.connect().execute(
         f"select table_name || '.' || column_name, field from read_parquet('{data / 'columns.parquet'}')").fetchall()
     labels = dict(rows)
+    # SEC-043: a source field's label only where the catalog has none (an entry never relabels a catalog field)
+    labels.update({e['field']: e['label'] for e in planmod.load_source_fields()
+                   if e.get('label') and e['field'] not in labels})
     return {f: labels.get(f) or f.split('.', 1)[1].replace('_', ' ') for f in fields}
 
 
@@ -65,7 +68,27 @@ def pack_label(p):
     return f"tenant health ({p.split(':', 1)[1].replace('_', ' ')})" if p.startswith('health:') else p.lower()
 
 
+def scope_lines(config):
+    """The run's own statement of what its reads take (config read_scope, ASM-025), when the catalogue's field names
+    above say less than the read does: whose records, every field selected and the field a filter uses. A run file
+    without read_scope gives the same notice as before."""
+    scope = config.get('read_scope') or []
+    if not scope:
+        return []
+    return ['## Exactly what this run reads', '',
+            'The lists above name fields as the check catalogue holds them. The read itself is wider or narrower than '
+            'those names suggest, so it is stated here in full:', '', *[f'- {s}' for s in scope], '']
+
+
+def refuse_personal_source_fields(data=planmod.DATA):
+    """SEC-043: a source field the catalog classes as about a person never enters a plan, whatever it says."""
+    for e in planmod.load_source_fields():
+        if personal(e['table'], e['column'], data):
+            raise ValueError(f"source_fields.json: {e['field']} is about a person; it cannot be added to a plan")
+
+
 def render(config, plan):
+    refuse_personal_source_fields()
     labels = field_labels(plan['fields'])
     pers = {t for t in plan['tables'] if personal(t)}
     person = [f for f in plan['fields'] if personal(*f.split('.', 1))]
@@ -94,6 +117,7 @@ def render(config, plan):
         *([f"- {labels[f]} (`{f}`)" for f in org] + whole(sorted(set(plan['tables']) - pers))
           or ['- Nothing beyond the items above.']),
         '',
+        *scope_lines(config),
         '## Who runs it',
         '',
         f"{r['role']} at {r['organisation']}, through an integration user that {config['organisation']} created and "

@@ -35,3 +35,14 @@ for f in "$DIR"/[0-9]*.sql; do
   applied=$((applied + 1))
 done
 echo "core migrations: $applied applied, $(ls "$DIR"/[0-9]*.sql | wc -l) in total"
+# SEC-006: the autonomy policy from security/autonomy, applied on every run (it replaces itself, keeps kill switches).
+for f in "$(dirname "$DIR")"/policy/*.sql; do
+  # A copy of the core holding only older migrations has no policy tables yet: skip the policy there.
+  [ -f "$f" ] || continue
+  [ "$("${PSQL[@]}" -A -t -c "select to_regprocedure('core_load_autonomy_policy(jsonb)') is not null")" = t ] || continue
+  "${PSQL[@]}" -f "$f" >/dev/null
+done
+# SEC-029: give core_service its policy on any row-secured table added since (idempotent; skipped before 0025).
+if [ "$("${PSQL[@]}" -A -t -c "select to_regprocedure('core_service_sync()') is not null")" = t ]; then
+  "${PSQL[@]}" -A -t -c "select core_service_sync()" >/dev/null
+fi

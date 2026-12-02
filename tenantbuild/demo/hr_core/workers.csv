@@ -1,0 +1,5 @@
+Employee ID,First name,Last name,Name country,Hire date,Hire reason,Supervisory organisation,Position ID,Job profile,Location,Employee type,Time type
+TB_E001,Alex,Example,GB,2026-12-07,New hire,TB_SUP_ENG,,TB_SWE,TB_LON,Regular,Full time
+TB_E002,Sam,Sample,GB,2026-12-07,New hire,TB_SUP_ENG,,TB_ENG_MGR,TB_LON,Regular,Full time
+TB_E003,Jordan,Placeholder,US,2026-12-07,New hire,TB_SUP_DATA,,TB_ANALYST,TB_AUS,Regular,Part time
+TB_E004,Riley,Fictional,AU,2026-12-07,New hire,TB_SUP_PEOPLE,,TB_HRBP,TB_SYD,Fixed term,Full time

@@ -17,26 +17,12 @@
 <div class="ds-stack"></div></section>
 <section class="ds-section"><div class="ds-section__head"><h2>Taken, ranked by what it unblocked</h2></div>
 <div class="ds-stack"><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#3</span>
-<h3 class="ds-insight__title">One API and event style</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Which API and event style wins for all three modules: HR&#x27;s POST /events with a type field, or PSA&#x27;s resource REST with CloudEvents? The registry and write contract will follow that choice.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 62 unfinished items, 3 directly: AI-004, AI-005, HR-002.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Resource REST for commands and reads, CloudEvents envelopes for the event log. HR&#x27;s POST /events becomes a thin adapter.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#3</span>
 <h3 class="ds-insight__title">Who reviews rule-completed time</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?</p></div>
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 45 unfinished items, 2 directly: PSA-004, PSA-019.</p><p>Cost to reverse: Low. The reviewer and the share are settings.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#1</span>
-<h3 class="ds-insight__title">Integration engine: product or migration tool</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 35 unfinished items, 1 directly: INT-019.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#1</span>
 <h3 class="ds-insight__title">Revenue recognition in the first PSA release</h3></div>
@@ -59,13 +45,6 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 27 unfinished items, 1 directly: FIN-016.</p><p>Cost to reverse: Medium. Becoming the record later needs the close and audit items, which were needed anyway.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">hr</span><span class="ds-insight__id">hr#1</span>
-<h3 class="ds-insight__title">First HR slice</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 14 unfinished items, 1 directly: HR-005.</p><p>Cost to reverse: Low. The order of HR items can change at any refresh.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">hr</span><span class="ds-insight__id">hr#3</span>
 <h3 class="ds-insight__title">Pay transparency: country and what &#x27;pay&#x27; means</h3></div>
 <div class="ds-insight__body">
@@ -73,6 +52,13 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 12 unfinished items, 3 directly: HR-012, HR-017, HR-018.</p><p>Cost to reverse: Medium. Narrowing &#x27;pay&#x27; later is easy; widening it means re-storing history in HR-012.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Build to the directive&#x27;s own text first, with &#x27;pay&#x27; as base plus variable pay and benefits in kind (the directive&#x27;s definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#3</span>
+<h3 class="ds-insight__title">One API and event style</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Which API and event style wins for all three modules: HR&#x27;s POST /events with a type field, or PSA&#x27;s resource REST with CloudEvents? The registry and write contract will follow that choice.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 9 unfinished items, 1 directly: AI-005.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Resource REST for commands and reads, CloudEvents envelopes for the event log. HR&#x27;s POST /events becomes a thin adapter.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#1</span>
 <h3 class="ds-insight__title">Paid tier and privacy regime for real data</h3></div>
 <div class="ds-insight__body">
@@ -184,6 +170,20 @@
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>What is the baseline for &#x27;covered&#x27;: the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.</p></div>
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">hr</span><span class="ds-insight__id">hr#1</span>
+<h3 class="ds-insight__title">First HR slice</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The order of HR items can change at any refresh.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#1</span>
+<h3 class="ds-insight__title">Integration engine: product or migration tool</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#2</span>
 <h3 class="ds-insight__title">Legal sign-off to publish Workday-derived material</h3></div>

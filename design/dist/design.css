@@ -321,7 +321,55 @@
 }
 .ds-topbar__inner { max-width: var(--page-max); margin: 0 auto; padding: var(--space-3) var(--page-gutter); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .ds-brand { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--fw-bold); letter-spacing: var(--tracking-tight); color: var(--ink); text-decoration: none; }
-.ds-brand__mark { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, var(--series-1), var(--series-7)); }
+.ds-brand__mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); }
+/* Brand mark (brandMark()): accent tile, faint grid, one white route ending in a pin. */
+.ds-mark { flex: none; display: block; }
+.ds-mark__tile { fill: var(--accent); }
+.ds-mark__dots circle { fill: var(--ink-on-accent); opacity: .45; }
+.ds-mark__route { fill: none; stroke: var(--ink-on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-mark__pin { fill: var(--ink-on-accent); }
+/* Sections (BRAND-001). Each section has one identity colour, used only as a small dot or a 3px rule, never on text. */
+.ds-sec--map { --sec: var(--series-1); }
+.ds-sec--check { --sec: var(--series-3); }
+.ds-sec--build { --sec: var(--series-7); }
+.ds-sec--move { --sec: var(--series-2); }
+.ds-sec--platform { --sec: var(--series-muted); }
+.ds-nav--sections a { display: inline-flex; align-items: center; gap: 6px; }
+.ds-nav--sections a::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--sec, var(--line-strong)); }
+.ds-nav--sections a[aria-current] { color: var(--ink); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--sec, var(--accent)); }
+/* Section drop-downs (NAV-001): hover or keyboard focus on a section shows its pages, each with one line on what it is for. */
+.ds-secwrap { position: relative; display: inline-flex; }
+.ds-menu { display: none; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 30; width: min(360px, 92vw);
+  background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--sec, var(--accent)); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2, 0 12px 32px rgb(0 0 0 / .16)); padding: var(--space-2); text-align: left; }
+.ds-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; } /* keeps hover alive across the gap */
+.ds-menu[data-menu="map"] { --sec: var(--series-1); } .ds-menu[data-menu="check"] { --sec: var(--series-3); } .ds-menu[data-menu="build"] { --sec: var(--series-7); }
+.ds-menu[data-menu="move"] { --sec: var(--series-2); } .ds-menu[data-menu="platform"] { --sec: var(--series-muted); }
+/* :focus-visible, not :focus-within, so a mouse click on a section does not leave its menu open */
+.ds-secwrap:hover > .ds-menu, .ds-secwrap:has(:focus-visible) > .ds-menu, .ds-menu.is-open { display: block; }
+.ds-secwrap.is-closed > .ds-menu { display: none; }
+.ds-menu__job { margin: 4px 10px 6px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--ink-3); }
+.ds-menu ul { list-style: none; margin: 0; padding: 0; }
+.ds-menu a, .ds-nav .ds-menu a { display: flex; flex-direction: column; align-items: flex-start; text-align: left; white-space: normal; gap: 1px; padding: 7px 10px; border-radius: var(--radius-md); color: var(--ink); text-decoration: none; font-size: var(--fs-sm); }
+.ds-menu a::before { content: none !important; }
+.ds-menu a:hover, .ds-menu a:focus-visible, .ds-menu a[aria-current] { background: var(--surface-2); box-shadow: none; }
+.ds-menu__label { font-weight: var(--fw-semibold); color: var(--ink); }
+.ds-menu__blurb { color: var(--ink-2); font-size: var(--fs-xs); font-weight: 400; line-height: 1.35; }
+.ds-menu__lock { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 10px; font-weight: var(--fw-medium); color: var(--ink-2); vertical-align: 1px; }
+.ds-secwrap:last-child > .ds-menu { left: auto; right: 0; transform: none; }
+.ds-crumb { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
+.ds-crumb a { color: var(--ink-2); text-decoration: none; }
+.ds-crumb a:hover { color: var(--accent-ink); text-decoration: underline; }
+.ds-site-footer { max-width: var(--page-max); margin: var(--space-12) auto 0; padding: var(--space-6) var(--page-gutter) var(--space-8); border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-xs); line-height: var(--lh-body); }
+.ds-site-footer p { margin: 0 0 var(--space-2); }
+.ds-site-footer b { color: var(--ink-2); }
+/* Section landing cards (the explorer's Check, Build, Move and Platform overviews) */
+.ds-module { display: flex; flex-direction: column; gap: var(--space-2); background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--sec, var(--accent)); border-radius: var(--radius-lg); padding: var(--space-4); min-width: 0; }
+.ds-module h3 { margin: 0; font-size: var(--fs-lg); }
+.ds-module p { margin: 0; color: var(--ink-2); font-size: var(--fs-md); }
+.ds-module ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: var(--fs-sm); }
+.ds-module__links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: auto; padding-top: var(--space-2); }
+.ds-module__where { font-size: var(--fs-xs); color: var(--ink-3); }
 .ds-nav { display: flex; gap: var(--space-1); margin-left: auto; flex-wrap: wrap; }
 .ds-nav a { color: var(--ink-2); text-decoration: none; font-size: var(--fs-sm); font-weight: var(--fw-medium); padding: 6px 10px; border-radius: var(--radius-md); }
 .ds-nav a:hover { color: var(--ink); background: var(--surface-2); }
@@ -442,6 +490,10 @@
 .ds-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); }
 .ds-btn--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--ink-on-accent); }
 .ds-btn--ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+/* A link styled as a button keeps the button's colours, not the link colour from .ds a */
+.ds a.ds-btn { text-decoration: none; color: var(--ink); }
+.ds a.ds-btn--primary, .ds a.ds-btn--primary:hover { color: var(--ink-on-accent); }
+.ds a.ds-btn--ghost { color: var(--accent-ink); }
 .ds-segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); flex-wrap: wrap; }
 .ds-segmented button { font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium); border: 0; background: transparent; color: var(--ink-2); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 .ds-segmented button:hover { color: var(--ink); }
@@ -552,4 +604,12 @@
   .ds { background: #fff; }
   .ds-topbar, .ds-theme-toggle, .ds-segmented { display: none; }
   .ds-card, .ds-stat, .ds-insight { box-shadow: none; break-inside: avoid; }
+}
+/* Phones: the five sections stay on one row that scrolls sideways inside itself */
+@media (max-width: 700px) {
+  .ds-nav--sections { margin-left: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent); padding-right: 28px; }
+  .ds-nav--sections::-webkit-scrollbar { display: none; }
+  .ds-nav--sections a { flex: none; }
+  .ds-crumb { display: none; }
+  .ds-menu { display: none !important; } /* the row scrolls on phones, so a drop-down would be clipped; each Overview lists the pages */
 }

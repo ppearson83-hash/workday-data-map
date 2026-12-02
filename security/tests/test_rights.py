@@ -115,11 +115,15 @@ def test_workday_schema_files_are_not_our_apache_work(base):
               'engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd'):
         assert [r['id'] for r in cr.rows_for(p, [r for r in base['rows'] if r['kind'] == 'files'])] == \
             ['F-WORKDAY-SCHEMAS'], p
+    assert {r['id']: r for r in base['rows']}['F-WORKDAY-SCHEMAS']['publish_decision'] == 'private'
+    # Our own invented supplier schema in the engine's fixtures is not Workday's.
+    assert [r['id'] for r in cr.rows_for('engine/ingest/fixtures/group_life.xsd',
+                                         [r for r in base['rows'] if r['kind'] == 'files'])] == ['F-OURS']
 
 
 def test_tenant_derived_files_are_not_our_apache_work(base):
     frows = [r for r in base['rows'] if r['kind'] == 'files']
-    for p in ('health/packs/finance_controls.json', 'migrate/requests/0001-x.json', 'kb/samples/hr/x.csv'):
+    for p in ('capture/store/tenant_settings.json', 'kb/samples/hr/x.csv'):
         ids = [r['id'] for r in cr.rows_for(p, frows)]
         assert ids and 'F-OURS' not in ids, (p, ids)
 
@@ -223,3 +227,85 @@ def test_a_missing_duckdb_is_reported(monkeypatch, tmp_path):
     (tmp_path / 'data' / 'x.parquet').write_text('x')
     with pytest.raises(RuntimeError, match='duckdb is needed'):
         cr.kb_sources(tmp_path)
+
+
+def test_a_private_export_must_not_be_in_the_repository_but_may_be_named():
+    """SEC-039: the raw source exports are `private`. The file itself fails; its name in SOURCES.json does not."""
+    rows = cr.load(cr.ROOT / 'security' / 'rights' / 'register.csv')
+    assert {r['id']: r['publish_decision'] for r in rows}['F-SOURCE-CATALOG'] == 'private'
+    assert {r['id']: r['publish_decision'] for r in rows}['F-SOURCE-OPS'] == 'private'
+    files = cr.tracked(cr.ROOT)
+    bad = cr.check(files=files + ['pipeline/source/workday_core_catalog.xlsx'])
+    assert any('workday_core_catalog.xlsx' in b and 'private store' in b for b in bad), bad
+    assert not [b for b in cr.check(files=files) if 'private' in b]
+
+
+def test_a_moved_or_recased_copy_of_a_private_export_fails():
+    """SEC-039: a private export is caught by its file name in any folder and in any case."""
+    files = cr.tracked(cr.ROOT)
+    copies = ['data/workday_api_operations.csv', 'Pipeline/Source/WORKDAY_CORE_CATALOG.XLSX', 'kb/raw/workday_api_operations.csv']
+    bad = cr.check(files=files + copies, kb={})
+    for f in copies:
+        assert any(b.startswith(f + ':') and 'name of a private export' in b for b in bad), (f, bad)
+    assert not [b for b in cr.check(files=files, kb={}) if 'private export' in b]
+
+
+def test_a_renamed_copy_of_a_raw_export_is_caught_by_its_bytes(tmp_path):
+    """SEC-039: SOURCES.json records each raw export's size and sha256, so a renamed copy is still found."""
+    import hashlib
+    blob = b'raw export bytes'
+    (tmp_path / 'pipeline' / 'source').mkdir(parents=True)
+    (tmp_path / 'pipeline' / 'source' / 'SOURCES.json').write_text(json.dumps({
+        'workday_api_operations.csv': {'sha256': hashlib.sha256(blob).hexdigest(), 'bytes': len(blob)}}))
+    (tmp_path / 'renamed.bin').write_bytes(blob)
+    (tmp_path / 'other.bin').write_bytes(b'x' * len(blob))
+    _, hashes = cr._private_marks([], tmp_path)
+    assert cr._same_bytes(tmp_path / 'renamed.bin', hashes)
+    assert not cr._same_bytes(tmp_path / 'other.bin', hashes)
+    _, real = cr._private_marks([], cr.ROOT)
+    assert len(real) == 2   # both raw exports in the repository's SOURCES.json carry a size and hash
+
+
+def test_a_sources_json_export_needs_a_private_row():
+    rows = [dict(r, publish_decision='pending') if r['id'] == 'F-SOURCE-OPS' else r for r in cr.load()]
+    bad = cr.check(rows=rows, files=cr.tracked(cr.ROOT), kb={})
+    assert any('workday_api_operations.csv' in b and 'must be private' in b for b in bad), bad
+
+
+def test_the_advice_for_a_new_raw_export_says_private():
+    assert 'private' in cr.suggest('pipeline/source/new_export.csv')
+
+
+def test_a_pending_row_fails():
+    """SEC-044: the owner decided every row on 2026-12-02, so a pending row coming back fails the check."""
+    rows = cr.load()
+    assert not [r['id'] for r in rows if r['publish_decision'] == 'pending']
+    rows = [dict(r, publish_decision='pending') if r['id'] == 'S-DOCS' else r for r in rows]
+    assert any(b.startswith('S-DOCS: pending') for b in cr.check(rows=rows, files=cr.tracked(cr.ROOT), kb={}))
+
+
+def test_the_owner_decisions_are_recorded():
+    by = {r['id']: r for r in cr.load()}
+    assert by['S-CATALOG']['publish_decision'] == 'rewrite' and by['S-TENANT']['publish_decision'] == 'private'
+    assert by['F-WORKDAY-SCHEMAS']['publish_decision'] == 'private' and by['F-API-FIELDS']['publish_decision'] == 'publish'
+    assert by['F-TENANT-SAMPLES']['publish_decision'] == 'private'
+    assert 'rofidganteng' not in by['S-GH-3P']['patterns'] and 'MIT' in by['S-GH-3P']['terms']
+    for i in ('S-CATALOG', 'S-MCP-TOOLS', 'S-TENANT', 'S-GH-3P', 'F-WORKDAY-SCHEMAS', 'F-TENANT-SAMPLES'):
+        assert '2026-12-02' in by[i]['notes'], i
+
+
+def test_run_requests_hold_no_tenant_values():
+    """SEC-044: request files are our own instructions; tenant ids (32-hex WIDs) and account names stay in the
+    private settings and appear only as {{tenant:<key>}} placeholders."""
+    import re
+    wid = re.compile(r'(?<![0-9A-Fa-f])[0-9A-Fa-f]{32}(?![0-9A-Fa-f])')
+    account = re.compile(r'\bwd-[A-Za-z0-9]+\b')
+    # A custom report is named by a private setting: the whole report path is one placeholder.
+    report = re.compile(r'"report"\s*:\s*"(?!\{\{tenant:[a-z0-9_.]+\}\}")')
+    bad = []
+    for p in cr.tracked(cr.ROOT):
+        if p.startswith(('capture/requests/', 'migrate/requests/', 'tenantbuild/requests/')):
+            text = (cr.ROOT / p).read_text(encoding='utf-8', errors='ignore')
+            if wid.search(text) or account.search(text) or report.search(text):
+                bad.append(p)
+    assert not bad, bad

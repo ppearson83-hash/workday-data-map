@@ -71,3 +71,26 @@ In **Settings, Environments, tenant-write** (GitHub creates it on the first stag
    read them through the environment, so nothing else needs them.
 4. Optionally, add a required reviewer, or protect main with a ruleset that needs a reviewed pull request (see
    above).
+
+## Other secrets (SEC-040)
+
+Any job in a workflow that a push or a pull request starts, and that names a secret, must run only on main (its `if:`
+names `refs/heads/main`) and in a GitHub environment that the owner limits to main. `security/tests/test_secret_scope.py`
+fails otherwise. The model key (ANTHROPIC_API_KEY) lives in the `model-evals` environment: `evals.yml` runs the model
+only in `model-run` (by hand, from main) and `live-behaviour-model` (after a merge to main); pull requests get the
+scripted packs. Owner step: create `model-evals` limited to main, move ANTHROPIC_API_KEY into it, and delete the
+repository-level copy, which any branch push workflow can read.
+
+## Starting stage 1 by hand
+
+A push from a cloud session sometimes starts no workflow (seen 2026-12-02). For the tenant-build, capture and
+assessment-pull pairs, stage 1 can also be dispatched by hand on the branch (`workflow_dispatch`, input `request`):
+
+```
+gh api -X POST repos/<owner>/<repo>/actions/workflows/tenant-build-request.yml/dispatches -f ref=<branch> -f 'inputs[request]=tenantbuild/requests/0001-name.json'
+```
+
+The input reaches `.github/scripts/pick_request.py` only as an env var. It must be exactly one `<folder>/NNNN-name.json`
+path that the branch adds relative to main; a dispatch on main hands over nothing. Stage 2 accepts a `push` or
+`workflow_dispatch` stage 1 and nothing else, still runs main's code, and still checks the request with `handoff.py`.
+Stage 1 names its artifact with its run attempt, and stage 2 downloads that attempt's, so a rerun hands over its own file.

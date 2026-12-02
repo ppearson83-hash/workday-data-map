@@ -1,0 +1,18 @@
+{
+ "about": "ASM-025: the run file template for a gated pull of ledger period statuses from the Workday demo tenant (dummy data only), for the engine's period_close table (assessment/events/README.md). IT IS REFUSED BEFORE ANY READ TODAY: the source has no period end date field (the end date is a prompt it requires, beside a company), so the mapping names no field for period_end (assessment/events/mappings/period_close_wql.json) and FIN-03 has no figure. The template stays so the refusal and its reason are tested; it reads again once a fiscal period source with an end date is mapped. It names no tenant: stage 2 (assessment-pull.yml) fills tenant.host and tenant.name from the tenant-write secrets at run time, sets store.delete_by and issues the staff notice.",
+ "kind": "events",
+ "mapping": "period_close_wql.json",
+ "retention_days": 30,
+ "engine_packs": ["events"],
+ "run": {
+  "run_id": null,
+  "packs": ["FIN-03"],
+  "organisation": "Workday demo tenant (dummy data only)",
+  "contact": "the project owner",
+  "tenant": {"host": null, "name": null},
+  "runner": {"role": "Project owner (demo tenant)", "organisation": "workday-data-map project",
+             "integration_user": "Demo tenant API client (read requests only)"},
+  "store": {"held_at": "a sealed 7-day GitHub Actions artifact, then the owner's project store outside any repository", "delete_by": null},
+  "notice": {"issued_on": null, "issuer": null, "notice_sha256": null}
+ }
+}

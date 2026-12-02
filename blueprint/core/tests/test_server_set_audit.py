@@ -124,7 +124,7 @@ def test_the_old_app_setting_no_longer_names_an_agent(w):
 def test_owner_sessions_without_a_token_are_unchanged(w):
     # migrate.sh, seed.sh and loads run as the owner with no claims; FIN-023 gives loads their own role.
     row = w.val(f"""insert into event_log (event_type, subject_type, actor_service, recorded_at)
-      values ('load.test', 'person', 'loader', '2020-01-01') returning recorded_at::date""")
+      values ('load.test', 'person', 'load', '2020-01-01') returning recorded_at::date""")
     assert row == '2020-01-01'
 
 
@@ -205,16 +205,21 @@ def test_a_decided_step_names_a_person_or_a_rule(w):
     err = w.sql(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id)
       values ('{inst}', 'x', 'system', 'approved', 'R-1');""", check=False).stderr
     assert 'bp_task_rule_has_version' in err
-    # A rule's decision, with its version, is allowed.
+    # SEC-006: a rule that is not in the autonomy policy never completes a step.
+    err = w.sql(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
+      values ('{inst}', 'rule', 'system', 'approved', 'R-1', 3);""", check=False).stderr
+    assert 'not in the autonomy policy' in err
+    # A policy rule's decision, at its current version, is allowed.
+    v = w.val("select version from autonomy_rule where rule_id = 'R-TOFF-001'")
     w.val(f"""insert into bp_task (bp_instance_id, step_key, step_type, status, rule_id, rule_version)
-      values ('{inst}', 'rule', 'system', 'approved', 'R-1', 3) returning id""")
+      values ('{inst}', 'rule', 'system', 'approved', 'R-TOFF-001', {v}) returning id""")
 
 
 # --- recorded_during -------------------------------------------------------------------------------------------
 
 def test_recorded_time_on_assignment_is_now(w):
     emp = w.val("select id from employment order by worker_number limit 1")
-    ev = w.val(f"insert into event_log (event_type, subject_type, subject_id, actor_service) values ('t', 'employment', '{emp}', 't') returning id")
+    ev = w.val(f"insert into event_log (event_type, subject_type, subject_id, actor_service) values ('t', 'employment', '{emp}', 'seed') returning id")
     aid = w.last(w.session(w.me, f"select liar_assignment('{emp}', {ev});"))
     assert w.val(f"select lower(recorded_during) > now() - interval '1 hour' from assignment where id = {aid}") == 't'
     # Closing it in the past is not possible: it closes now.
@@ -275,7 +280,7 @@ def test_a_process_cannot_start_already_decided(w):
 
 
 def test_outbox_rows_are_stamped_and_tied_to_your_own_events(w):
-    other_event = w.val("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'svc') returning id")
+    other_event = w.val("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'seed') returning id")
     r = w.session(w.me, f"insert into outbox (topic, event_id) values ('provision.account', {other_event});", agent=AGENT)
     assert r.returncode != 0 and 'was not written by you' in r.stderr
     r = w.session(w.me, """select set_config('t.id', core_append_event('note.added', 'person', null)::text, true);

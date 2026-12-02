@@ -5,7 +5,7 @@ Same setup as test_core.py. Each scenario uses its own seeded employment so the 
 import hashlib, os, shutil, subprocess, tempfile, uuid
 import pytest
 
-from test_core import CORE, run
+from test_core import CORE, run, seed_base_only
 
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 
@@ -40,7 +40,7 @@ def last(db, script):
 
 def event(db, n, event_type, effective):
     return last(db, f"insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service) "
-                    f"values ('{event_type}', 'employment', '{emp(n)}', '{effective}', 'hr_test') returning id;")
+                    f"values ('{event_type}', 'employment', '{emp(n)}', '{effective}', 'seed') returning id;")
 
 
 def status_on(db, n, on, known_at='now()'):
@@ -193,7 +193,7 @@ select '{emp(9003)}', person_id, 'W09003', 'employee', 'pre_hire', current_date 
                f"where employment_id = '{emp(9003)}';"
     before = last(db, snapshot)
     q(db, f"""insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service)
-values ('worker.hired', 'employment', '{emp(9003)}', '2001-01-01', '2001-01-01', 'attacker');""")
+values ('worker.hired', 'employment', '{emp(9003)}', '2001-01-01', '2001-01-01', 'seed');""")
     assert last(db, snapshot) == before
     assert last(db, f"select (min(lower(recorded_during)) > now() - interval '1 hour')::text from employment_status "
                     f"where employment_id = '{emp(9003)}';") == 'true'
@@ -210,7 +210,9 @@ def test_migration_runs_on_an_existing_seed_and_reruns_as_a_no_op():
                 os.remove(os.path.join(tmp, 'core', 'migrations', f))
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}')
         run(os.path.join(tmp, 'core', 'migrate.sh'), '-d', name)
-        run(os.path.join(tmp, 'core', 'seed.sh'), '-d', name)
+        # Only the 209 base people: the HR-023 cases need 0014 and 0020, which this schema does not have yet. The 209
+        # and 203 asserted below therefore still count the base people alone.
+        seed_base_only(name)
         # States the backfill must keep: on leave, terminated with no date, active with a planned termination,
         # terminated with a date.
         q(name, f"""update employment set status = 'on_leave' where id = '{emp(1 + 200)}';
@@ -221,7 +223,7 @@ update employment set status = 'on_leave', termination_date = current_date + 60 
 update employment set status = 'on_leave', termination_date = '2026-01-31' where id = '{emp(206)}';
 update employment set status = 'terminated', termination_date = current_date + 60 where id = '{emp(207)}';
 insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service)
-values ('worker.hired', 'employment', '{emp(208)}', '2020-01-01', '2099-01-01', 'attacker');""")
+values ('worker.hired', 'employment', '{emp(208)}', '2020-01-01', '2099-01-01', 'seed');""")
         everyone_else = f"select string_agg(status || '|' || coalesce(termination_date::text, '-'), ',' order by id) " \
                         f"from worker_current where id <> '{emp(206)}';"
         before = q(name, everyone_else).stdout.strip()

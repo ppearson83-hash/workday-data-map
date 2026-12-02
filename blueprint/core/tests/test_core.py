@@ -20,6 +20,18 @@ def run(*cmd, check=True):
     return r
 
 
+def seed_base_only(name):
+    """Load only the 209 base people of seed.sql into database `name`, for tests that seed a schema older than the
+    current one. The HR-023 cases at the end of seed.sql need the status functions of 0014 and the delegation table of
+    0020, so seed.sh (which loads everything and checks the counts with the cases in) only works on a fully migrated
+    database. The file is cut at the cases marker."""
+    base, marker, _ = open(os.path.join(CORE, 'seed', 'seed.sql')).read().partition('-- HR-023 AWKWARD CASES')
+    assert marker, 'seed.sql has lost its HR-023 cases marker'
+    r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-f', '-'],
+                       input=base[:base.rindex('\n')] + '\ncommit;\n', capture_output=True, text=True)
+    assert r.returncode == 0, f'base seed failed:\n{r.stdout}\n{r.stderr}'
+
+
 class DB:
     def __init__(self, name):
         self.name = name
@@ -135,7 +147,7 @@ def test_app_role_cannot_delete_assignment_history(db):
 
 def event(db, employment_id, event_type, effective, recorded, extra=''):
     return db.val(f"""insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service{extra and ', ' + extra.split('=')[0]})
-      values ('{event_type}', 'employment', '{employment_id}', '{effective}', '{recorded}', 'test'{extra and ', ' + extra.split('=')[1]})
+      values ('{event_type}', 'employment', '{employment_id}', '{effective}', '{recorded}', 'seed'{extra and ', ' + extra.split('=')[1]})
       returning id""")
 
 
@@ -168,7 +180,7 @@ def test_app_role_cannot_append_events_directly(db):
     # appends through core_append_event.
     emp = db.val("select id from employment where worker_number = 'W00101'")
     err = db.error(f"""set role core_app; insert into event_log (event_type, subject_type, subject_id, actor_service)
-      values ('note.added', 'employment', '{emp}', 'test')""")
+      values ('note.added', 'employment', '{emp}', 'seed')""")
     assert 'permission denied' in err
 
 
@@ -269,12 +281,13 @@ def test_signed_in_person_reads_no_rows(db, signed_in, table):
 
 def test_signed_in_person_cannot_write_person_data(db, signed_in):
     role, me = signed_in
+    # HR-024: personal details change only through the commands, so direct writes are refused outright.
     err = db.error(f"set role {role}; insert into person_statutory (person_id, legal_sex) values (gen_random_uuid(), 'x')")
-    assert 'row-level security' in err
+    assert 'permission denied' in err
     err = db.error(f"""set role {role}; insert into person_special_category (person_id, category, value, purpose)
       values (gen_random_uuid(), 'ethnicity', '"x"', 'equality_monitoring')""")
-    assert 'row-level security' in err
-    assert db.val(f"set role {role}; update person set preferred_name = 'x' returning id") == ''
+    assert 'permission denied' in err
+    assert 'permission denied' in db.error(f"set role {role}; update person set preferred_name = 'x' returning id")
 
 
 def test_reference_tables_stay_readable(db, signed_in):
@@ -307,9 +320,12 @@ def test_person_tables_force_row_level_security(db):
                         'employment', 'assignment') and relkind = 'r' and relforcerowsecurity""")
     assert forced.split(',') == sorted(('person',) + PERSON_SATELLITES + ('employment', 'assignment'))
     # Every policy is for core_app (SEC-005 added the rest), except FIN-023's loader policies, which sit only on the
-    # tables a load writes. Reference tables stay select-only.
-    assert db.val("select string_agg(distinct array_to_string(roles, ','), ' ') from pg_policies where schemaname = current_schema()") \
-        == 'core_app core_loader'
+    # tables a load writes, and SEC-029's core_service_access, which checks the service account's tables list.
+    # Reference tables stay select-only.
+    assert db.val("select string_agg(distinct array_to_string(roles, ','), ' ' order by array_to_string(roles, ',')) from pg_policies where schemaname = current_schema()") \
+        == 'core_app core_loader core_service'
+    assert db.val("""select string_agg(distinct polname, ',') from pg_policy p join pg_roles r on r.oid = any(p.polroles)
+      where r.rolname = 'core_service'""") == 'core_service_access'
     assert db.val("""select string_agg(distinct tablename, ',' order by tablename) from pg_policies
       where schemaname = current_schema() and 'core_loader' = any(roles)""") \
         == 'assignment,event_log,load_batch,org_assignment'

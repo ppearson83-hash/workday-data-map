@@ -33,7 +33,7 @@
       "field": "sys_integrationTemplateCategory",
       "op": "has_id",
       "value": [
-       "dc76530a446c11de98360015c5e6daf6"
+       "{{tenant:integration_category.payroll}}"
       ]
      },
      {

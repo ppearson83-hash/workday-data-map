@@ -114,10 +114,8 @@ export const POLICIES = {
 
 // A Claude model, given the server's instructions as the system prompt and its tools, as an MCP client would.
 export async function modelAgent({ model = 'claude-opus-5-5', effort = 'medium', maxSteps = 12 } = {}) {
-  let Anthropic;
-  try { ({ default: Anthropic } = await import('@anthropic-ai/sdk')); }
-  catch { throw new Error('Model runs need the Anthropic SDK: run "npm ci --prefix evals" first.'); }
-  const client = new Anthropic();
+  const { modelClient } = await import('../model_client.mjs'); // Claude (own key) or the free Workers AI model (AI-039)
+  const client = await modelClient(model);
   return { name: model, model, async runTurn(s, c, turn, history) {
     const tools = s.tools.map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
     // A turn that ended on the step limit leaves tool results as the last message: add the next message to it.
