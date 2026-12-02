@@ -8,7 +8,7 @@ It can send exactly four kinds of request, and checks each one before it leaves:
 Anything else raises Refused before a byte is sent. The settings are the migration pipeline's (MIGRATE_SETTINGS and
 the WORKDAY_* secrets), so the same integration system user and its domain grants apply.
 """
-import base64, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 WD = "urn:com.workday/bsvc"
@@ -72,14 +72,28 @@ def draft_auto_complete(xml_text):
     return (acs[0].text or "").strip()
 
 
-def demo_tenants():
-    return set(json.load(open(OPS_PATH)).get("demo_tenants", []))
+RULE_SWITCH = {"R-SETUP-002": ("AUTONOMY_OFF_R_SETUP_002", "AUTONOMY_OFF_R-SETUP-002")}
 
 
-def auto_complete_allowed(op, tenant_fp):
-    """A draft_only operation may auto-complete only where ops.json says so and only on a listed demo tenant."""
+def demo_tenants(today=None):
+    """Fingerprints of demo tenants whose entry has not expired (an entry is demo up to and including its expires day)."""
+    today = today or datetime.date.today().isoformat()
+    return {d["fingerprint"] for d in json.load(open(OPS_PATH)).get("demo_tenants", []) if today <= d["expires"]}
+
+
+def rule_switched_off(rule, env=None):
+    env = os.environ if env is None else env
+    return any(str(env.get(k, "")).strip().lower() not in ("", "0", "false", "no", "off")
+               for k in RULE_SWITCH.get(rule, ()))
+
+
+def auto_complete_allowed(op, tenant_fp, env=None, today=None):
+    """A draft_only operation may auto-complete only where ops.json says so (naming its rule), only on a listed demo
+    tenant whose entry has not expired, and only while that rule's kill switch is off (R-SETUP-002)."""
     e = write_ops().get(op) or {}
-    return bool(e.get("demo_auto_complete")) and tenant_fp in demo_tenants()
+    rule = e.get("rule")
+    return (bool(e.get("demo_auto_complete")) and rule in RULE_SWITCH and not rule_switched_off(rule, env)
+            and tenant_fp in demo_tenants(today))
 
 
 def check_soap(service, xml_text, apply, tenant_fp=None):
