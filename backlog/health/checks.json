@@ -1,6 +1,6 @@
 {
  "catalogue_version": "0.1",
- "scoring_version": "1.0",
+ "scoring_version": "2.0",
  "generated_from": [
   "backlog/health/checks/cfo.json",
   "backlog/health/checks/chro.json",
