@@ -31,7 +31,7 @@ file system) as well as on Vercel, so one run is many small requests driven by t
    browser sends next. A check that still runs past 45 calls ends as `error` with detail `CallBudgetExceeded`, never a
    crash; no Workday call is made after 30 s; a batch also stops starting checks once 1,500 rows were read, to keep CPU per request low (`DeadlineExceeded`).
 3. `POST /health/score` with `{run, results: {id: {status, detail?}}, history, parameters?}` returns
-   `{meta, score, moved, trend, checks}`. Statuses only (plus a result's error class name as `detail`, the reason a check was
+   `{meta, score, moved, trend, checks, sim}`. Statuses only (plus a result's error class name as `detail`, the reason a check was
    not tested), so the body stays small; no Workday call. `meta` is the snapshot header (`run_id, extracted_at, as_of,
    scoring_version, catalogue_version, parameter_set, packs`); the browser adds the results it collected to make the
    snapshot and keeps it (localStorage, last 12).
@@ -54,6 +54,53 @@ file system) as well as on Vercel, so one run is many small requests driven by t
      maps every catalogue id to `{title, pillar, severity, fix_hint}`; for runnable checks it adds the catalogue's
      insight text when present (`domain, why_it_matters, business_risk, affected, next_step, source, impact_area`) and
      `rule: {metric, green_max, amber_max}` from the pack. Query text never leaves the server.
+   - `sim` is `{config, checks: [[id, pillar, severity]]}`: the numbers of the scoring config and the scored checks,
+     which is all the browser needs to re-score a what-if with `whatif.mjs` (below) without another request.
+4. `POST /health/score` with `{import: <snapshot file>, history}` (no run token) returns
+   `{history, imported, dropped, trimmed, trend, sim}`: the history adapter (`history.mjs`) merging runs from a file
+   the person picked into the snapshots this browser holds. Nothing is read from the tenant and nothing is stored.
+
+## History (`history.mjs`)
+
+One place turns "runs over time", wherever they come from, into what the score and the trend chart take:
+`[{run_id, extracted_at, parameter_set, results: {id: {status}}, catalogue_version?, scoring_version?}]`, oldest first,
+statuses only. Two sources today and a third expected:
+
+1. **Local snapshots**: what the page keeps in `localStorage` and sends with each `/health/score` call. `parseHistory`
+   is strict: a malformed entry or more than `HISTORY_MAX` = 36 snapshots is a 400, so the browser cannot smuggle
+   anything in. 36 fits the Worker: a score answer with 36 snapshots of history measures about 1.6 ms of CPU
+   (3.3 ms with the JIT off, as a cold isolate), because the trend is scored with `whatif.mjs` rather than 36 full
+   `score()` calls; the old cap of 12 took 1.7 ms with full scoring, and 90 snapshots would take 7 ms.
+2. **An imported snapshot file**: `importHistory(file, local, allowed)` accepts one snapshot, a list of them,
+   `{snapshots: [...]}`, `{history: [...]}` or the page's own "Download snapshot JSON" (`{snapshot: {...}}`), reads at
+   most `IMPORT_MAX` = 400 entries, and drops (and counts, as `dropped`) entries that are not snapshots or whose
+   `extracted_at` is not an ISO date or date-time, rather than refusing the file. Results for ids outside `allowed`
+   (the runnable checks) are left out without a look, which also keeps a large file cheap. It de-duplicates by
+   `run_id` (the later one wins), sorts by extract time as an instant (`Date.parse`, so offsets compare correctly) and
+   keeps the newest 36. Damaged entries in the browser's own history are dropped and counted apart (`local_dropped`),
+   never blamed on the file. A file of no known shape is a 400 `bad_import`. The page reads only the fields the score
+   needs out of the chosen file and posts only its newest 36 runs by extract time, with today's run alongside even if
+   the browser no longer holds it (history cleared, storage blocked), so the trend keeps today's point. Today's score
+   is left alone: the imported runs show on the history chart and in the progress card, and the next run takes them
+   into account. A refused import (400, 413, 429) is explained in its own words.
+3. **The daily snapshot / change ledger** (TH-024..031, not merged yet) should export one of the shapes above, or add
+   its own to `snapshotsOf()`. Nothing else needs to change.
+
+## What-if (`whatif.mjs`)
+
+`simScore(config, checks, statuses, prior)` is the arithmetic of `score()` and nothing else (pillar health,
+re-weighting, coverage, the repeat-red weight, the two caps, the band), written as one self-contained function with no
+imports and no outside names, because `page.mjs` inlines its source into the page script the way it inlines the design
+system's DOM builders. The browser can then move the score as boxes are ticked without a request, and the server uses
+it for the trend, where a full `score()` per snapshot would be wasteful. `prior` is `redRuns(history)`: how many runs
+in a row each check was already red, which is what the repeat weight needs. It also returns `contributions` (points
+each check is losing) and `stake` (points a check would lose if it turned red), which the factors panel needs.
+
+It must give `score()`'s numbers exactly: `mcp/test/score.test.js` runs both over every `score` case of
+`tests/fixtures/health/score_cases.json` plus generated status mixes and repeat-red histories, and
+`mcp/test/health-bundle.test.js` runs the copy inlined in the page script of a Wrangler-style bundle against
+`score()`. The page checks it too at run time: if the browser's base score disagreed with the server's, the simulator,
+the factors and next best fix are left out and Fix first shows only the server's points per check. There is no Python twin, because nothing stores its output.
 
 ## The page (`page.mjs`)
 
@@ -66,9 +113,29 @@ module load as skeletons the script fills in, and the script builds findings wit
 `unsafe-inline`). A test compares that markup with the builders' output.
 
 - **Insights first**: a one-sentence headline, Top risks (`reason_codes` as insight cards: status, severity, points
-  lost, what we found, why it matters, what to do), Fix first (the three fixes worth the most points: a check's lost
-  points come back and, for a severity-5 red, the cap may move; an estimate, hence "about"), and caps and coverage in
-  plain words.
+  lost, what we found, why it matters, what to do), Fix first (the three fixes worth the most points, re-scored with
+  `whatif.mjs` so the points and any move in the cap are exact for today's results; a future run can still differ,
+  hence "about"), and caps and coverage in plain words.
+- **Score factors**, the credit-report panel: the scored checks in six groups by their catalogue impact area (access
+  control, financial controls, payroll accuracy, data quality, integration reliability, compliance, plus "other
+  checks" for an unset impact area). Each group gets a grade on the score's own five bands (what it earned of what it
+  could earn), an impact level (High, Medium or Low: the share of the score it can move), the points it is losing now,
+  the move since the last run, whether it holds the cap, and a button that ticks its failing checks in the simulator.
+  When the run is not scored the panel says so before the grades.
+- **Try a fix**, the what-if simulator: tick failing checks (and severity-5 checks that were not tested, which hold a
+  cap) and the score, the band, the cap and the band scale move live, worked out in the browser with the server's own
+  arithmetic. "Tick the top three" fills it from Fix first.
+- **Next best fix**: the same fixes ranked by points for the work. The catalogue carries no effort, so the size of the
+  job is estimated from the failing records (Small up to 5, Medium up to 50, else Large) and every line says it is an
+  estimate from the result, not a quote.
+- **Streaks, milestones and badges**: worked out from the snapshots this browser holds, with a progress-to-next-band
+  bar under the gauge. Streak = runs in a row with no new red; checks turned green = a check that was red or amber in
+  one run and green in the next, across the runs kept here; milestones = the band today, the first run that reached
+  each band, no critical reds. Ten badges, earned ones
+  solid and the rest showing what they take. "No critical reds" needs no severity-5 red and none untested; "All green" needs
+  at least one result and every result green. A newly earned badge gets one subtle pulse (none with reduced motion) and
+  is named once in the status line; what has been celebrated is remembered in `localStorage` (`wdmap-health-progress`),
+  so it is celebrated once. Clearing the history clears it. Nothing here leaves the browser.
 - **Visuals**: the 300 to 850 gauge with the five bands, cap mark and uncapped score; stat tiles for coverage,
   uncapped score, cap and points lost; a tile per pillar (sub-score on the band scale, status mix, coverage); the
   trend (band shading, restated and not-scored markers, hover values, table view); what moved as a diverging bar per
@@ -84,7 +151,8 @@ module load as skeletons the script fills in, and the script builds findings wit
   (`not_run.line`), and "Critical checks we can't run yet" (severity-5 checks no pack runs, which the score does not
   cover). **By framework**: the per-framework table. The fixed disclaimer sits under the gauge and in the footer.
 - History goes back to the server with each snapshot's versions and `parameter_set`; when the last run used another
-  parameter set, "What moved" says the runs are not compared.
+  parameter set, "What moved" says the runs are not compared. The trend also carries a one-line summary (points up or
+  down over the scored runs, and the best so far) and a file picker that adds runs through the history adapter.
 - Status is never colour alone (glyph and word on every pill); light and dark follow the system or the Theme button.
 - `riskCard`, `fixCard`, `renderGauge`, `renderRow` and friends are small separate functions so a shared design
   system can replace them one at a time.
