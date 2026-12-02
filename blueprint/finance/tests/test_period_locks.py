@@ -18,7 +18,8 @@ CORE = ROOT / 'blueprint' / 'core'
 CO = '5eed0000-0000-4000-8000-000000000001'
 UK = '5eed0000-0000-4000-8000-0000000000a2'
 CC100 = '5eed0000-0000-4000-8000-0000000000c0'   # a DEMO-US cost center
-PEOPLE = {name: (str(uuid.uuid4()), str(uuid.uuid4())) for name in ('alice', 'bob', 'carol', 'dave')}  # person id, auth uid
+USORG = '5eed0000-0000-4000-8000-0000000000b1'   # DEMO-US's own org unit
+PEOPLE = {name: (str(uuid.uuid4()), str(uuid.uuid4())) for name in ('alice', 'bob', 'carol', 'dave', 'erin')}  # person id, auth uid
 
 
 class DB:
@@ -53,8 +54,9 @@ def db():
         for f in (FIN / 'schema.sql', FIN / 'seed' / 'seed.sql'):
             subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-f', str(f)], check=True, capture_output=True)
         d = DB(name)
+        d.run(f"insert into org_unit (id, org_type, code, name, company_id) values ('{USORG}', 'company', 'DEMO-US', 'Demo Services Inc', '{CO}')")
         for i, (who, (pid, uid)) in enumerate(PEOPLE.items()):
-            scope = {'carol': None, 'dave': f"'org', '{CC100}'"}.get(who, "'all', null")
+            scope = {'carol': None, 'dave': f"'org', '{USORG}'", 'erin': f"'org_subtree', '{CC100}'"}.get(who, "'all', null")
             role = '' if scope is None else f"""
               insert into role_assignment (position_id, role_code, scope, org_unit_id) values ('{pid}', 'finance_controller', {scope});"""
             d.run(f"""
@@ -138,6 +140,8 @@ def test_a_controller_scoped_to_one_company_cannot_touch_another(db):
     uk = db.val(f"select id from fiscal_period where company_id = '{UK}' and period = 12")
     r = db.as_person('dave', f"select fin_close_period('{uk}', 'ar')", check=False)
     assert r.returncode != 0 and 'finance_controller role for company DEMO-UK' in r.stderr
+    r = db.as_person('erin', f"select fin_close_period('{us}', 'ar')", check=False)   # one cost center is not the company
+    assert r.returncode != 0 and 'finance_controller role for company DEMO-US' in r.stderr
     db.as_person('dave', f"select fin_close_period('{us}', 'ar')")
     db.as_person('alice', f"select fin_close_period('{uk}', 'ar')")              # scope all reaches both
     r = db.as_person('dave', f"select fin_reopen_period('{us}', 'ar', '{'x' * 501}')", check=False)

@@ -412,16 +412,17 @@ insert into role_definition (code, area, description)
   values ('finance_controller', 'finance', 'Closes and reopens fiscal periods (FIN-008)') on conflict do nothing;
 
 -- Whether the signed-in person holds finance_controller for a company: scope all, or an org or org subtree that
--- reaches an org unit owned by that company (org_unit.company_id).
+-- is (or contains) the company's own org unit (org_type company). A cost center inside the company is not enough.
 create function fin_controls_company(p_company uuid) returns boolean language sql stable security definer as $$
   select exists (
     select 1 from core_my_roles() r
      where r.role_code = 'finance_controller'
        and (r.scope = 'all'
-            or (r.scope = 'org' and exists (select 1 from org_unit o where o.id = r.org_unit_id and o.company_id = p_company))
+            or (r.scope = 'org' and exists (select 1 from org_unit o
+                                             where o.id = r.org_unit_id and o.org_type = 'company' and o.company_id = p_company))
             or (r.scope = 'org_subtree' and exists (
                   select 1 from org_unit o
-                   where o.company_id = p_company
+                   where o.org_type = 'company' and o.company_id = p_company
                      and (o.id = r.org_unit_id
                           or exists (select 1 from org_closure c where c.ancestor_id = r.org_unit_id and c.descendant_id = o.id))))))
 $$;
