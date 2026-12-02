@@ -46,15 +46,15 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 1 | MAP-022 Publish manager task cards generated from the map | P1 | in_progress | yes |
 | 2 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
 | 3 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
-| 4 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
-| 5 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 6 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | waits on SEC-044 |
-| 7 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 8 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | yes |
-| 9 | MAP-035 Show per operation whether Workday's implementation tooling loads with it | P2 | proposed | yes |
-| 10 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 11 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
-| 12 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
+| 4 | MAP-030 Work the Finance migration coverage worklist | P2 | in_progress | yes |
+| 5 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
+| 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 7 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | waits on SEC-044 |
+| 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 9 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | yes |
+| 10 | MAP-035 Show per operation whether Workday's implementation tooling loads with it | P2 | proposed | yes |
+| 11 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 12 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
 | 13 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
 | 14 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
