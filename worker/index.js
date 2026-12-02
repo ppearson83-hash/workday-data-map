@@ -6,7 +6,7 @@
 //   /api/nl2sql                           plain-English question -> one read-only SQL for the explorer (nl2sql/server.mjs)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
-//   /connections, /connections/*          owner-only Tenant connections page behind Cloudflare Access (connections/server.mjs);
+//   /connections, /connections/*          owner-only Tenant connections page, GitHub sign-in or Cloudflare Access (connections/server.mjs);
 //                                         its Authorise sign-in also returns on /oauth/workday/callback
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
 import mapGz from '../mcp/data/map.json.gz';

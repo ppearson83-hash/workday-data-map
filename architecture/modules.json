@@ -255,7 +255,7 @@
     { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
-    { "from": "users", "to": "connections", "label": "owner only, behind Cloudflare Access" },
+    { "from": "users", "to": "connections", "label": "owner only: GitHub sign-in (or Cloudflare Access)" },
     { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
     { "from": "health", "to": "wd_system", "label": "read-only checks" },
     { "from": "capture", "to": "wd_system", "label": "GET-only reads" },
