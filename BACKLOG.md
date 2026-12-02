@@ -48,7 +48,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
-| TH-032 | Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December | Tenant health | 3 | S | cio, ciso | in_progress |
+| TH-032 | Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December | Tenant health | 3 | S | cio, ciso | done |
 
 ## Decisions needed from the owner
 
@@ -3367,7 +3367,7 @@ Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-
 
 ### TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December
 
-P0 · value 3 · effort S · build · status in_progress
+P0 · value 3 · effort S · build · status done
 
 **Problem.** The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.
 
