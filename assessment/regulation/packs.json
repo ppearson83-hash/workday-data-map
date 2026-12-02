@@ -1,0 +1,89 @@
+{
+ "version": "2026.1",
+ "note": "Each rule cites the article or regulation it implements and the date it takes effect. National law can add duties or move dates: confirm against the law of each country the employer reports in. The rule set is checked by tests/test_regulation.py.",
+ "regulations": [
+  {
+   "id": "EU-2023-970",
+   "title": "EU Pay Transparency Directive",
+   "instrument": "Directive (EU) 2023/970 of 10 May 2023, strengthening the application of the principle of equal pay for equal work or work of equal value between men and women through pay transparency and enforcement mechanisms",
+   "countries": ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"],
+   "in_force_from": "2026-06-07",
+   "in_force_basis": "Art. 34(1): member states transpose by 7 June 2026",
+   "reporting_period": "calendar year",
+   "min_cohort": 5,
+   "pay_basis": "Gross pay per FTE, as the hourly pay level of Art. 3(1)(b) scaled to a full-time year: base pay plus every complementary or variable component (bonus, allowances, benefits in kind), Art. 3(1)(a)",
+   "variable_components": ["bonus", "allowances", "benefits_in_kind"],
+   "categories": "Grade x job family as the proxy for work of equal value (Art. 4(4)) until a job evaluation defines categories",
+   "reporting_bands": [
+    {"min_workers": 250, "first_reporting_year": 2026, "first_due": "2027-06-07", "every_years": 1, "article": "Art. 9(2)"},
+    {"min_workers": 150, "max_workers": 249, "first_reporting_year": 2026, "first_due": "2027-06-07", "every_years": 3, "article": "Art. 9(3)"},
+    {"min_workers": 100, "max_workers": 149, "first_reporting_year": 2030, "first_due": "2031-06-07", "every_years": 3, "article": "Art. 9(4)"}
+   ],
+   "rules": [
+    {"id": "EU-9-1-a", "article": "Art. 9(1)(a)", "effective_from": "2026-06-07", "duty": "report", "measure": "mean_gap", "pay": "total",
+     "title": "Gender pay gap (mean)",
+     "why": "The headline figure the employer must report: how far women's average pay sits below men's, as a share of men's."},
+    {"id": "EU-9-1-b", "article": "Art. 9(1)(b)", "effective_from": "2026-06-07", "duty": "report", "measure": "mean_gap", "pay": "variable",
+     "title": "Gender pay gap in complementary or variable components (mean)",
+     "why": "Bonuses and allowances often carry a wider gap than base pay; the directive asks for them separately so base pay cannot hide it."},
+    {"id": "EU-9-1-c", "article": "Art. 9(1)(c)", "effective_from": "2026-06-07", "duty": "report", "measure": "median_gap", "pay": "total",
+     "title": "Median gender pay gap",
+     "why": "The median is not moved by a few very high earners, so it shows the gap for a typical woman and man."},
+    {"id": "EU-9-1-d", "article": "Art. 9(1)(d)", "effective_from": "2026-06-07", "duty": "report", "measure": "median_gap", "pay": "variable",
+     "title": "Median gender pay gap in complementary or variable components",
+     "why": "As for the mean variable gap, but not moved by a few large awards."},
+    {"id": "EU-9-1-e", "article": "Art. 9(1)(e)", "effective_from": "2026-06-07", "duty": "report", "measure": "share_receiving", "pay": "variable",
+     "title": "Share of women and men receiving complementary or variable components",
+     "why": "A gap often comes from who gets a bonus at all, not how large it is."},
+    {"id": "EU-9-1-f", "article": "Art. 9(1)(f)", "effective_from": "2026-06-07", "duty": "report", "measure": "quartiles", "pay": "total",
+     "title": "Share of women and men in each pay quartile band",
+     "why": "Shows whether women are clustered in the lower pay bands, which drives the headline gap."},
+    {"id": "EU-9-1-g", "article": "Art. 9(1)(g)", "effective_from": "2026-06-07", "duty": "report", "measure": "category_gaps", "pay": "base_and_variable",
+     "title": "Gender pay gap by category of workers, by basic pay and by complementary or variable components",
+     "why": "The category gaps decide whether a joint pay assessment is due; they are the figures a regulator and workers' representatives read first."},
+    {"id": "EU-10", "article": "Art. 10(1)", "effective_from": "2026-06-07", "duty": "trigger", "measure": "joint_assessment_trigger", "pay": "total", "threshold": 0.05,
+     "title": "Joint pay assessment trigger (5% in any category)",
+     "why": "A gap of 5% or more in any category that the employer cannot justify by objective, gender-neutral criteria, and does not remedy within six months, requires a joint pay assessment with workers' representatives."},
+    {"id": "EU-7", "article": "Art. 7(1)", "effective_from": "2026-06-07", "duty": "on_request", "measure": "category_averages", "pay": "base_and_variable", "all_sizes": true,
+     "title": "Average pay by gender per category, for a worker who asks",
+     "why": "Every worker may ask for their own pay level and the average pay levels, by sex, of workers doing the same work or work of equal value. The employer answers within two months; the HR system serves it."}
+   ]
+  },
+  {
+   "id": "UK-GPG",
+   "title": "UK gender pay gap reporting",
+   "instrument": "The Equality Act 2010 (Gender Pay Gap Information) Regulations 2017 (SI 2017/172), private and voluntary sector employers in England, Scotland and Wales",
+   "countries": ["GB"],
+   "in_force_from": "2017-04-06",
+   "in_force_basis": "Reg. 1(1): in force 6 April 2017; first snapshot date 5 April 2017",
+   "reporting_period": "snapshot date 5 April (Reg. 1(2)); bonus over the 12 months ending on it",
+   "min_cohort": 5,
+   "pay_basis": "Ordinary pay per FTE as the hourly rate proxy: base pay plus allowances, without bonus (Reg. 3). Bonus gaps use the bonus actually paid, not scaled to full time",
+   "variable_components": ["bonus"],
+   "variable_per_fte": false,
+   "reporting_bands": [
+    {"min_workers": 250, "first_reporting_year": 2017, "first_due": "2018-04-04", "every_years": 1, "article": "Reg. 1(2), Reg. 2(1)"}
+   ],
+   "rules": [
+    {"id": "UK-8", "article": "Reg. 8", "effective_from": "2017-04-06", "duty": "report", "measure": "mean_gap", "pay": "ordinary",
+     "title": "Mean gender pay gap in hourly pay",
+     "why": "The headline figure published on the government service: women's mean hourly pay below men's, as a share of men's."},
+    {"id": "UK-9", "article": "Reg. 9", "effective_from": "2017-04-06", "duty": "report", "measure": "median_gap", "pay": "ordinary",
+     "title": "Median gender pay gap in hourly pay",
+     "why": "The typical gap, not moved by a few very high earners."},
+    {"id": "UK-10", "article": "Reg. 10", "effective_from": "2017-04-06", "duty": "report", "measure": "mean_gap", "pay": "variable",
+     "title": "Mean bonus gender pay gap",
+     "why": "Bonus gaps are often far wider than hourly pay gaps and are published beside them."},
+    {"id": "UK-11", "article": "Reg. 11", "effective_from": "2017-04-06", "duty": "report", "measure": "median_gap", "pay": "variable",
+     "title": "Median bonus gender pay gap",
+     "why": "The typical bonus gap among those paid one."},
+    {"id": "UK-12", "article": "Reg. 12", "effective_from": "2017-04-06", "duty": "report", "measure": "share_receiving", "pay": "variable",
+     "title": "Proportion of men and women paid a bonus",
+     "why": "Who receives a bonus at all is often the larger part of the bonus gap."},
+    {"id": "UK-13", "article": "Reg. 13", "effective_from": "2017-04-06", "duty": "report", "measure": "quartiles", "pay": "ordinary",
+     "title": "Proportion of men and women in each quartile pay band",
+     "why": "Shows where women sit in the pay distribution, which explains the headline gap."}
+   ]
+  }
+ ]
+}
