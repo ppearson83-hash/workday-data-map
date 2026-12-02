@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 292,
+  "items": 293,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4974,6 +4974,35 @@
    "status": "done",
    "area": "security",
    "recommended": true
+  },
+  {
+   "id": "SEC-036",
+   "title": "Purge the raw Workday exports from git history at a quiet time",
+   "type": "build",
+   "problem": "After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo.",
+   "outcome": "The two raw export files are removed from the whole history of main in one planned rewrite, done when no pull requests are open, and every thread starts again from the new main.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Done only when SEC-035 is on main and no pull request is open; the backlog thread calls the quiet window and tells every thread first",
+    "No commit reachable from main or any remaining branch contains workday_core_catalog.xlsx or workday_api_operations.csv, and old branches that held them are deleted",
+    "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
+    "Every active thread has re-cloned or reset to the new main, and CI is green on it",
+    "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views"
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC",
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
   },
   {
    "id": "TB-005",

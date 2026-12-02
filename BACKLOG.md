@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-292 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+293 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1485,6 +1485,24 @@ P1 · value 4 · effort S · safeguard · status done
 - [ ] Workflow permissions stay at contents: read and no deploy credential is readable by pull requests from forks
 
 Personas: ciso, cio. From wishes: CISO-18, CIO-21. Depends on: SEC-003. Evidence: .github/workflows/pipeline.yml (actions/checkout@v4, setup-python@v5, setup-node@v4 by tag; permissions contents: read; tests and drift check only, no scan, no deploy step); requirements.lock (exact pins, 0 --hash lines); no CODEOWNERS file in the repo
+
+### SEC-036 Purge the raw Workday exports from git history at a quiet time
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo.
+
+**Outcome.** The two raw export files are removed from the whole history of main in one planned rewrite, done when no pull requests are open, and every thread starts again from the new main.
+
+**Acceptance criteria**
+
+- [ ] Done only when SEC-035 is on main and no pull request is open; the backlog thread calls the quiet window and tells every thread first
+- [ ] No commit reachable from main or any remaining branch contains workday_core_catalog.xlsx or workday_api_operations.csv, and old branches that held them are deleted
+- [ ] The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone
+- [ ] Every active thread has re-cloned or reset to the new main, and CI is green on it
+- [ ] The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC
 
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 
