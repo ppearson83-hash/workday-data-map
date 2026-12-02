@@ -82,5 +82,11 @@
   "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/303"
+ },
+ {
+  "number": 304,
+  "title": "AI-039: run the live evals on the free Workers AI model",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/304"
  }
 ]
