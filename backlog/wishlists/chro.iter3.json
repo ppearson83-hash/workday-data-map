@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CHRO-23",
+    "persona": "CHRO",
+    "title": "Make employment status, hire date and termination date answerable as-of and as-known, like assignment",
+    "story": "As a CHRO, I want the employment facts that matter most in a dispute (status, hire_date, original_hire_date, termination_date, and the leave and return dates behind 'on_leave') held with the same valid_during and recorded_during ranges as assignment, or derived from event_log by a function, so that worker_as_of gives the true answer to 'was this person employed on 31 March, and what did we believe on the day we ran payroll'. The core we just shipped got this wrong for HR: design.md says 'employment fields are today's: employment is not bitemporal', so a corrected termination date or a rescinded termination silently rewrites the past in every headcount, turnover and length-of-service figure.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/design.md (worker_as_of row: 'employment fields are today's: employment is not bitemporal'); blueprint/core/migrations/0004_employment.sql (employment.status, hire_date, original_hire_date, termination_date as plain columns); 0005 assignment (valid_during, recorded_during); backlog HR-004, HR-007",
+    "value": 5,
+    "why_now": "HR-002, HR-004, HR-006 and HR-007 are all about to build on this table, and a migration 0008 now is far cheaper than restating every leaver report later.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "CHRO-24",
+    "persona": "CHRO",
+    "title": "Split person_sensitive: date of birth and legal sex apart from ethnicity and disability, each with provenance",
+    "story": "As a CHRO, I want person_sensitive broken up so that date of birth and legal sex (which payroll, pensions, right-to-work checks and the pay transparency report all need every month) sit under their own class and grant, while ethnicity, disability and gender identity stay in a separately granted special-category table, and I want every value to carry who declared it, when, for what purpose and whether the person chose 'prefer not to say', with history kept. Today one table and one class cover all four columns, so the first payroll export forces us either to give the payroll role the special-category grant or to copy date of birth somewhere else. Both defeat the wall I asked for in CHRO-13. A single 'gender text' column also cannot hold both the legal sex a pension file demands and the identity a person has told us.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "blueprint/core/migrations/0002_person.sql (person_sensitive: date_of_birth, gender, ethnicity, disability, one row per person, class special_category, no dates or source); blueprint/core/design.md next step 'SEC-004, SEC-005: add the sensitivity-class register and deny-by-default row-level security on these tables'; engine PAPDIS example (only M/F accepted); backlog HR-010, SEC-010, ASM-018",
+    "value": 5,
+    "why_now": "SEC-004 and SEC-005 are the next step on these exact tables, and a policy written on the wrong table split will be copied into every role.",
+    "reacts_to": "HR-001, CHRO-13, CHRO-20"
+  },
+  {
+    "id": "CHRO-25",
+    "persona": "CHRO",
+    "title": "Safeguard: hold live tenant writes to the same human-only rule as our own system, and name the person in the audit",
+    "story": "As a CHRO, I refuse to accept a tool that can run Hire_Employee, a termination, a compensation change or a bank change against a Workday tenant with only a chat confirmation in front of it and an audit line that 'does not name a person'. I want the live tenant MCP to classify every write operation with the SEC-002 tiers (pay, hire, termination, bank details and role assignment are human_only), to refuse those operations on any tenant not on a written list of demo or sandbox tenants, to show the exact request and the worker affected before sending, to offer validate-only where Workday supports it, and to write an audit record that names the signed-in person and the worker, kept somewhere HR and audit can read it, so that the rule we set for the new system is not weaker on the old one where the real employees are.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md ('tenant_soap_call: Writes. Any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...)'; 'a session hash that groups calls within one sign-in hour but does not name a person'; write hints only 'destructiveHint: true'); backlog/decisions/SEC-002-autonomy-policy.md (human_only list); backlog SEC-020 covers tenant pulls, not writes",
+    "value": 5,
+    "why_now": "Writes were switched on on 2026-12-01 and the autonomy policy was decided the same day, but the policy only describes the target system.",
+    "reacts_to": "SEC-002, SEC-001, AI-017"
+  },
+  {
+    "id": "CHRO-26",
+    "persona": "CHRO",
+    "title": "Write the autonomy policy for absence, and never let a rule refuse an employee",
+    "story": "As a CHRO, I want the autonomy policy to state the tier for the people processes it is silent on: a time off request inside balance and team cover rules may be rule_completed with the manager told at once; sickness, leave of absence, return from leave and anything that reads a leave reason are human_only; and in every tier a rule may complete a 'yes' but may never complete a refusal, a clawback or any outcome that goes against the employee, which always goes to a named human with the rule's reason attached. I also want the employee to see 'approved by rule R, not by a person' and a one-step way to ask for a human to look. The policy as written covers time entries, expenses and money, and leaves leave undecided, yet leave is the highest volume request my employees make.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed 'applies to in-policy time entries, in-policy expenses, reminders and prefill'; human_only list has no absence entry; 'still to do: the seed autonomy_policy file with one tier per command'); backlog HR-005 (time off ledger), HR-003 (inbox, P0), SEC-006; hr-kb business-processes.md Request Time Off, Place Worker on Leave",
+    "value": 4,
+    "why_now": "The seed autonomy_policy file is the next SEC-002 deliverable and HR-003 is P0, so the first process through the inbox will set the precedent; it should be time off with a written tier, not a guess.",
+    "reacts_to": "SEC-002, HR-003, HR-005"
+  },
+  {
+    "id": "CHRO-27",
+    "persona": "CHRO",
+    "title": "Give the tenant health score an honest people pillar: say 'not assessed', then ship a thin HR compliance slice",
+    "story": "As a CHRO, I want the health score to state plainly, next to the number, which people and payroll checks were not run, and to cap or withhold the score when they were not, and I want a thin first HR slice brought forward: lapsed or missing right-to-work evidence (HC-D-014, HC-D-015), overdue data subject requests (HC-D-016), leavers and candidates past retention (HC-D-017), probation and fixed-term end dates passed with no outcome (HC-D-022) and leavers with live access (HC-C-001). Findings that are by nature a list of named people must open as cases for the HR owner, never appear as rows on a score page or board one-pager. We ranked this wrong: the access, finance close and integration packs are in progress while the HR compliance and payroll packs sit at P2, so a tenant can score well while employing people it cannot show have the right to work.",
+    "area": "tenant-health",
+    "kind": "build",
+    "evidence": "backlog/health/checks.json (HC-D-014 to HC-D-017, HC-D-022, HC-C-001); backlog/health/README.md (score 300 to 850, coverage); backlog/areas/tenant-health.json (TH-005, TH-006, TH-007 in_progress at P1; TH-008 HR compliance pack and TH-009 payroll pack proposed at P2; TH-017 restrict person-level findings; TH-013 board one-pager)",
+    "value": 4,
+    "why_now": "TH-003 is about to produce the first scored snapshot, and the first number people see sets what the score is believed to cover.",
+    "reacts_to": "TH-003, TH-008, TH-009, TH-017"
+  },
+  {
+    "id": "CHRO-28",
+    "persona": "CHRO",
+    "title": "Seed the awkward people: leavers, rehires, part-timers, two jobs, on leave, future-dated and corrected records",
+    "story": "As a CHRO, I want the core demo organisation to include the cases that break HR systems, each with a written expected answer: a leaver, a rehire with an earlier original hire date, a person holding two employments at once, part-time and term-time workers below 1.0 FTE, someone on long leave, a pre-hire who has not started, a future-dated transfer, a retro-dated correction, a vacant manager position, and a team small enough to trigger small-cell suppression. The seed today is 209 people who are all active, each with exactly one position and one 'worker.hired' event, so headcount, FTE, turnover, as-known queries and the dry-run warnings will all pass their tests on data where they cannot fail.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/seed/seed.sql (every employment 'active', one worker.hired event each, 1 in 10 contingent); seed/expected_counts.csv (person 209, position 209, employment 209, event_log 209, assignment 209, bp_definition 1); design.md Demo data; backlog AI-014 (500-person demo company), ASM-001 (synthetic extract with known findings), HR-004, HR-007, HR-019",
+    "value": 4,
+    "why_now": "Every HR item from HR-002 to HR-007 will write its tests against this seed, and the edge cases cost little to add before those tests exist.",
+    "reacts_to": "HR-001, AI-014"
+  },
+  {
+    "id": "CHRO-29",
+    "persona": "CHRO",
+    "title": "State what happens to people data in the Workday to Business Central migration before it moves a single worker",
+    "story": "As a CHRO, I want the Business Central migration pipeline to publish a people-data scope: which worker fields it moves (I expect name, worker number, company, cost centre and payee details at most), a hard exclusion of special-category, identity and compensation history fields enforced by the SEC-004 class register, the disclosure record I asked for in CHRO-21 for the new recipient, and a plain statement of which system is the HR system of record on the day finance leaves Workday. A finance-led migration off Workday removes the system my HR processes run in, and nothing in the iteration notes says where hire, leave and pay history live afterwards. I have not read the pull request, only its title and the iteration note, so this is a request for the scope to be written down, not a claim about what the code does.",
+    "area": "integration",
+    "kind": "safeguard",
+    "evidence": "backlog/ITERATION_3.md ('A Workday to Business Central migration pipeline ... in open pull requests'); backlog/open_prs.json (PR 22, draft); blueprint/core/design.md (person_identity used by Finance for 'tax ids of worker payees'; FIN-005 to decide person_bank_account or party_bank_account); backlog FIN-019 keep-your-ledger mode, HR-008, HR-015, SEC-004",
+    "value": 4,
+    "why_now": "The pipeline is in a draft pull request with no backlog item naming its HR consequences, and scope is cheapest to fix before merge.",
+    "reacts_to": "FIN-019, CHRO-21"
+  }
+]

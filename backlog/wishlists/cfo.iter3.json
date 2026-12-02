@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CFO-23",
+    "persona": "CFO",
+    "title": "Safeguard: hold the live tenant write tools to the autonomy policy, with money-moving operations blocked by default and a named audit record",
+    "story": "As a CFO, I refuse a write endpoint where an agent can call any catalogue operation that posts a journal, submits a supplier invoice, changes a supplier bank account or releases a payment with only a client-side prompt between it and the tenant; I want every write operation in the catalogue given a tier from the SEC-002 policy, the human_only finance operations refused by the server unless the tenant is on a written allow-list of demo tenants, and each write recorded against a named person with the operation, target and a hash of the request, kept somewhere longer-lived than runtime logs, so that the tool we built to explore Workday cannot become the uncontrolled way to move money in a customer's tenant.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md 'Writes': tenant_soap_call accepts 'any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...)' and tenant_rest_write any POST, PUT, PATCH or DELETE; the only gates are the Workday user's own security and a client prompt (destructiveHint); the audit line carries 'a session hash ... but does not name a person' and goes to Vercel runtime logs. backlog/decisions/SEC-002-autonomy-policy.md makes journals, payments, bank details and role assignment human_only for the target system but says nothing about the tenant tools. The finance tenant capture shows Accountant both initiating and approving Accounting Journal Event (CFO-19), so 'the tenant's own security decides' is not a control I can rely on.",
+    "value": 5,
+    "why_now": "Writes were switched on this iteration against the demo tenant, and ASM-004 and SEC-020 are about to point the same connector pattern at customer tenants.",
+    "reacts_to": "mcp/LIVE.md, SEC-002, SEC-020, ASM-004"
+  },
+  {
+    "id": "CFO-24",
+    "persona": "CFO",
+    "title": "Safeguard: stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role",
+    "story": "As a CFO, I refuse a books-of-record event log in which the ordinary application role can choose the recorded time of its own entry; I want event_log.recorded_at and recorded_during set by the database for core_app, a separate load role for migration batches whose every row carries a load batch id and the person who ran it, and a test that fails when core_app inserts a recorded time other than now, so that 'what did we know at close' cannot be rewritten by an insert that claims to have happened before the period was locked.",
+    "area": "finance",
+    "kind": "safeguard",
+    "evidence": "blueprint/core/design.md 'Effective dating': core_app 'can still set recorded_during and event_log.recorded_at on insert (migration loads need back-dated values)'; blueprint/core/migrations/0005_events_and_processes.sql has recorded_at as a default, not an enforced value; 0007_app_role.sql grants insert on event_log to core_app. backlog/INBOX.md carries this as a 'follow-up for AI-002', which is a P0 with no acceptance criterion for it. FIN-008 period locks and FIN-016 as-of balances both read recorded time, so they inherit the hole.",
+    "value": 5,
+    "why_now": "The core is on main and FIN-005, PSA-001 and AI-002 all build on it next; the fix is one migration today and a data-trust question once finance events exist.",
+    "reacts_to": "HR-001, AI-002, FIN-008, FIN-016, CFO-17"
+  },
+  {
+    "id": "CFO-25",
+    "persona": "CFO",
+    "title": "Give every unattended finance job a named owner and a narrow grant, and never let a service account decide",
+    "story": "As a CFO, I want a register of service accounts in which each scheduled job (bank statement import, payroll cost import, recurring journal preparation, revenue installment generation, dunning reminders, journal export to an external ledger) has one named human owner, the commands it may run, an amount and row ceiling and an expiry date, with the database refusing any human_only command from actor_service and the owner shown on every event the job writes, so that month-end automation exists without creating the one actor nobody answers for.",
+    "area": "security",
+    "kind": "build",
+    "evidence": "backlog/decisions/SEC-001-agent-identity.md open point 2: scheduled work 'has no signed-in person. It needs either a named service account with narrow grants, or to be out of scope for now'. blueprint/core/migrations/0005: event_log.actor_service is free text with only a check that a person or a service is present; there is no service account table, owner or grant. Finance is where the unattended jobs are: FIN-012 (statements in), FIN-013 (payroll import), FIN-019 (journal export), FIN-009 (close pack). Tenant health check CFO-HC-20 flags exactly this on the Workday side ('imports run by broad integration accounts').",
+    "value": 4,
+    "why_now": "SEC-001 was decided this iteration with this point left open, and the first finance build items all need a scheduled job before they need a screen.",
+    "reacts_to": "SEC-001, SEC-006, FIN-012, FIN-013, FIN-019"
+  },
+  {
+    "id": "CFO-26",
+    "persona": "CFO",
+    "title": "Correction: make the Business Central migration the worked example of keep-your-ledger mode, with a balance reconciliation I can sign",
+    "story": "As a CFO, I want the Workday to Business Central pipeline and FIN-019 treated as one piece of work: Business Central is the named external ledger, the pipeline's account and dimension mapping is the same file the journal export uses, and each migration run produces a reconciliation by company, account and period (Workday trial balance, loaded balance, difference) plus open payables and receivables item counts and totals, with the load blocked until every difference is zero or signed off by a named person; we got this wrong by building a migration to a real ledger in one thread while the backlog still describes keep-your-ledger as research against an unnamed package.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "backlog/open_prs.json: draft pull request 22 'Workday to Business Central pipeline: core library, CLI and tests'; backlog/ITERATION_3.md lists it as existing. No item in BACKLOG.md or backlog/areas mentions Business Central. FIN-019 (P0, proposed) asks for 'the mapping to one named package' without naming one; FIN-016 defines the cutover reconciliation only for the built-in ledger; INT-019 makes the engine the migration extractor and INT-017 ties files to source totals but not ledger balances. I have not read the pull request itself, so the gap in its controls is an assumption to check.",
+    "value": 5,
+    "why_now": "The pull request is open now, so the reconciliation and the shared mapping can be review conditions instead of a rework after merge.",
+    "reacts_to": "FIN-019, FIN-016, INT-019, INT-017, pull request 22"
+  },
+  {
+    "id": "CFO-27",
+    "persona": "CFO",
+    "title": "Correction: put materiality into the health score as a per-tenant parameter and show money at risk beside the number",
+    "story": "As a CFO, I want each scored run to record the materiality figures it used (overall and per company, in the company's currency, set by me and dated), every finance threshold expressed against them instead of fixed amounts, and each red or amber finance finding to carry its exposure amount, so that a 300-person firm and a 2,000-person group are not judged by the same 5k and so that I can tell my audit committee what a 40 point fall means in money.",
+    "area": "tenant-health",
+    "kind": "build",
+    "evidence": "backlog/health/checks/cfo.json: CFO-HC-10 amber is '1-2 below 5k', red is 'any above 5k'; CFO-HC-03 uses 'below 0.1% of assets'; CFO-HC-04, CFO-HC-06 and CFO-HC-13 say 'below materiality' with no definition; no currency is stated anywhere. backlog/health/SCORE.md stores runs(run_id, tenant_ref, extracted_at, catalogue_version, scoring_version) with no parameter set, so two runs under different thresholds would look comparable. Severity weights (1, 2, 4, 7, 10) count checks, not amounts. ASM-022 prices findings but as a separate verdict, not as an input to the score.",
+    "value": 4,
+    "why_now": "TH-001 (versioned scoring) and TH-006 (finance close and controls pack) are being built now, and a parameter set is cheap to add to the run record before the first stored snapshot and a restatement after.",
+    "reacts_to": "TH-001, TH-006, TH-016, ASM-022, backlog/health/SCORE.md"
+  },
+  {
+    "id": "CFO-28",
+    "persona": "CFO",
+    "title": "Safeguard: an untested critical control must not read as a healthy tenant",
+    "story": "As a CFO, I refuse to take a score to an audit committee in which the checks that could not run simply drop out; I want any severity 5 check that was skipped or errored to cap the band below 'Good' and be listed on the face of the report as 'not tested' with the reason, coverage shown per framework (for example the SOX 404 checks: tested, passed, failed, not tested), and a fixed statement that the score is a diagnostic and not an audit opinion, so that nobody mistakes missing evidence for assurance.",
+    "area": "tenant-health",
+    "kind": "safeguard",
+    "evidence": "backlog/health/SCORE.md step 1: 'error and skipped earn nothing and cost nothing; they lower coverage', and a run is scored once coverage reaches 60% (score.py MIN_COVERAGE = 0.6); the caps in step 7 apply only to open severity 5 reds. In backlog/health/checks/cfo.json the severity 5 checks most likely to be skipped are the ones needing a custom report or consent: CFO-HC-06 (journals posted and approved by one person, custom RaaS with business process history), CFO-HC-02 (account certifications), CFO-HC-11 (supplier bank changes before payment). A tenant could skip all three and still score 'Exceptional'. Each check already lists its frameworks, so the per-framework table needs no new data.",
+    "value": 5,
+    "why_now": "TH-003 is the first proof run on captures we already hold, which cannot supply transaction data, so the first score ever shown will be exactly this case.",
+    "reacts_to": "TH-001, TH-003, TH-013, backlog/health/score.py"
+  },
+  {
+    "id": "CFO-29",
+    "persona": "CFO",
+    "title": "Correction: publish Finance approvers as a labelled reference configuration instead of waiting for documentation that will not exist",
+    "story": "As a CFO, I want who_can_see and trace_chain to answer Finance approve and view questions from the tenant-read policies, labelled 'reference configuration, demo tenant, read on <date>' and reduced to group names and step order, with the documented default shown separately where one exists and 'set per tenant' where it does not, so that the Finance half of the map stops returning nothing on the question I ask most; the acceptance criterion was wrong to require a documentation source, because who approves a journal or a supplier invoice in Workday is tenant configuration resolved from worktags, not a documented fact.",
+    "area": "ai-platform",
+    "kind": "explore",
+    "evidence": "backlog/ITERATION_3.md: 'Open gap: Finance has no documentation-sourced approve or view security groups, so that part of [AI-017's] acceptance criteria is unmet'; backlog/INBOX.md: 'the master approvers were tenant reads'. Earlier finding (CFO-16, CFO-22): finance_chain.csv keeps bp_initiators (docs) apart from tenant_initiating_groups, and approvers are Cost Center Manager, Fund Manager, Project Manager and Management Chain resolved from worktags. Publishing needs a clearance: pipeline/publish_clearances.json and SEC-003 allow only listed material, and SEC-019 keeps the rights-to-publish register, so the wish includes that sign-off, not a bypass of it.",
+    "value": 4,
+    "why_now": "AI-017 is in progress and blocked on this one criterion, and SEC-009's conflict lens and FIN-021's approver routing both need the same rows.",
+    "reacts_to": "AI-017, CFO-16, SEC-019, SEC-009, FIN-021"
+  }
+]
