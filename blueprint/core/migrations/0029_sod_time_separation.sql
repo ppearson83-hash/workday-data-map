@@ -161,7 +161,8 @@ begin
     if tg_op = 'DELETE' or new.position_id is distinct from old.position_id or new.role_code is distinct from old.role_code
        or new.scope is distinct from old.scope or lower(new.valid_during) is distinct from lower(old.valid_during)
        or lower_inf(new.valid_during) <> lower_inf(old.valid_during)
-       or (not upper_inf(new.valid_during) and upper(new.valid_during) < current_date) then
+       or (not upper_inf(new.valid_during) and upper(new.valid_during) < current_date)
+       or (not upper_inf(old.valid_during) and upper(old.valid_during) < current_date) then
       raise exception 'segregation of duties: role assignment % started before today; it keeps its past and can only be ended from today (SEC-038)',
         old.id using errcode = 'check_violation';
     end if;
@@ -203,6 +204,10 @@ begin
   if not (core_has_role('security_admin') or core_writer_kind() = 'owner') then
     return jsonb_build_object('position', p_position, 'role', p_role, 'allowed', false, 'reason', 'not security_admin');
   end if;
+  if core_writer_kind() = 'app' and (lower_inf(p_during) or lower(p_during) < current_date) then
+    return jsonb_build_object('position', p_position, 'role', p_role, 'allowed', false, 'reason', 'starts before today',
+                              'detail', 'a role assignment starts today or later; a backdated one is a logged load');
+  end if;
   if me is not null and sod_person_in_position(me, p_position, p_during) then
     return jsonb_build_object('position', p_position, 'role', p_role, 'allowed', false, 'reason', 'own position',
                               'detail', 'you hold this position; another admin changes its role assignments (SEC-038)');
@@ -228,7 +233,6 @@ begin
     raise exception 'segregation of duties: person % owns agent % and cannot grant it duties; another admin does (SEC-038)',
       new.owner_person_id, new.agent using errcode = 'insufficient_privilege';
   end if;
-  -- The owner of an agent never benefits from an exception they approved, whichever was written first.
   if exists (select 1 from sod_override o where o.agent = new.agent and o.approved_by_person_id = new.owner_person_id
                                            and o.valid_during && new.valid_during) then
     raise exception 'segregation of duties: person % approved an override for agent % and cannot own its grant',
@@ -240,14 +244,14 @@ begin
            coalesce((select range_agg(g.valid_during) from sod_agent_duty g where g.agent = new.agent and g.duty_code = r.duty_b), '{}'::datemultirange),
            coalesce((select range_agg(o.valid_during) from sod_override o where o.agent = new.agent and o.rule_code = r.code), '{}'::datemultirange),
            r.cooling_off_days);
-    if w && new.valid_during then
+    if w && sod_widen(new.valid_during, r.cooling_off_days)
+       or (tg_op = 'UPDATE' and w && sod_widen(old.valid_during, r.cooling_off_days)) then
       raise exception 'segregation of duties: agent % would hold both % and % (rule %, within % days counts as both); it needs a logged override',
         new.agent, r.duty_a, r.duty_b, r.code, r.cooling_off_days using errcode = 'check_violation';
     end if;
   end loop;
   return null;
 end $$;
-
 -- Every change to role assignments is in sod_audit, with the signed-in person and agent (SEC-038), so a role given
 -- and taken away again on the same day still leaves a trace for the next review.
 create trigger role_assignment_audit after insert or update or delete on role_assignment
@@ -256,29 +260,51 @@ create trigger role_assignment_audit after insert or update or delete on role_as
 -- Removing or shortening a person's override rechecks the dates its cooling-off window reaches from today, not only
 -- its own dates: a past override can still be what allows a role held now.
 create or replace function sod_override_release() returns trigger language plpgsql security definer as $$
-declare c int;
+declare c int; r record;
 begin
   select coalesce(max(cooling_off_days), 0) into c from sod_rule where code = old.rule_code;
   if old.person_id is not null then
     perform sod_assert_person(old.person_id, sod_widen(old.valid_during, c) * daterange(current_date, null),
                               'removing or shortening override ' || old.id);
-  elsif exists (select 1 from sod_agent_duty a join sod_agent_duty b on b.agent = a.agent and b.valid_during && a.valid_during
-                  join sod_rule r on r.active and r.code = old.rule_code and r.duty_a = a.duty_code and r.duty_b = b.duty_code
-                 where a.agent = old.agent
-                   and (a.valid_during * b.valid_during) && (old.valid_during * daterange(current_date, null))
-                   and not exists (select 1 from sod_override o where o.agent = old.agent and o.rule_code = old.rule_code
-                                     and o.id <> old.id and o.valid_during @> (a.valid_during * b.valid_during)) ) then
-    raise exception 'segregation of duties: agent % still holds the duties override % covers; end the grant first', old.agent, old.id
-      using errcode = 'check_violation';
+  else
+    perform pg_advisory_xact_lock(hashtext('sod:agent:' || old.agent));
+    for r in select * from sod_rule where active and code = old.rule_code loop
+      if sod_conflict_days(
+           coalesce((select range_agg(g.valid_during) from sod_agent_duty g where g.agent = old.agent and g.duty_code = r.duty_a), '{}'::datemultirange),
+           coalesce((select range_agg(g.valid_during) from sod_agent_duty g where g.agent = old.agent and g.duty_code = r.duty_b), '{}'::datemultirange),
+           coalesce((select range_agg(o.valid_during) from sod_override o where o.agent = old.agent and o.rule_code = r.code), '{}'::datemultirange),
+           r.cooling_off_days) && (sod_widen(old.valid_during, c) * daterange(current_date, null)) then
+        raise exception 'segregation of duties: agent % still holds the duties override % covers; end the grant first', old.agent, old.id
+          using errcode = 'check_violation';
+      end if;
+    end loop;
   end if;
   return null;
 end $$;
+
+-- Removing a role row or moving its dates away can leave the other duty inside the window of the days an
+-- override no longer pairs with; check the old dates too, and on delete (SEC-038 review round 3).
+create or replace function sod_check_role_assignment() returns trigger language plpgsql security definer as $$
+declare holder uuid; r record;
+begin
+  for r in select new.position_id as pos, new.valid_during as during, new.role_code as code where tg_op <> 'DELETE'
+           union all select old.position_id, old.valid_during, old.role_code where tg_op <> 'INSERT' loop
+    perform pg_advisory_xact_lock(hashtext('sod:position:' || r.pos));
+    for holder in select sod_position_holders(r.pos, r.during) order by 1 loop
+      perform sod_assert_person(holder, r.during, 'role ' || r.code);
+    end loop;
+  end loop;
+  return null;
+end $$;
+drop trigger role_assignment_sod on role_assignment;
+create trigger role_assignment_sod after insert or update or delete on role_assignment
+  for each row execute function sod_check_role_assignment();
 
 do $$ declare f text; begin
   foreach f in array array['sod_person_violations_with(uuid, daterange, uuid, text, daterange)',
                            'sod_person_violations(uuid, daterange)', 'sod_assert_person(uuid, daterange, text)',
                            'sod_refuse_own_position()', 'sod_refuse_weakening()', 'sod_check_agent_duty()',
-                           'sod_person_in_position(uuid, uuid, daterange)', 'sod_override_release()',
+                           'sod_person_in_position(uuid, uuid, daterange)', 'sod_override_release()', 'sod_check_role_assignment()',
                            'explain_access(uuid, text, daterange)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;

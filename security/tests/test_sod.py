@@ -556,3 +556,74 @@ def test_removing_a_past_override_rechecks_its_window(db):
       f"({uid('position', 124)}, 'billing_admin', 'all', daterange(current_date - 10, current_date))")
     q(role(124, 'invoice_approver', 'daterange(current_date, current_date + 5)'))
     refused(f"delete from sod_override where id = '{oid}'", 'removing or shortening')
+
+
+# --- Review round 3 (PR #285) ---------------------------------------------------------------------------------------
+
+def _d(a, b=None):
+    return f"daterange(current_date + {a}, {'current_date + ' + str(b) if b is not None else 'null'})"
+
+
+def _override(rule, a, b, person=None, agent=None):
+    who = f"person_id, " if person else "agent, "
+    val = f"{uid('person', person)}" if person else f"'{agent}'"
+    return q(f"insert into sod_override (rule_code, {who}reason, approved_by_person_id, valid_during) values "
+             f"('{rule}', {val}, 'cover', {uid('person', 2)}, {_d(a, b)}) returning id").split('\n')[0]
+
+
+def _grant(agent, owner, duty, a, b=None):
+    return (f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+            f"('{agent}', {uid('person', owner)}, '{duty}', {_d(a, b)})")
+
+
+@db_test
+def test_removing_or_moving_away_a_role_row_is_checked(db):
+    # N2: cover is allowed while billing runs on; deleting or moving its future part leaves invoice within the window.
+    q(role(131, 'security_admin'))
+    for n, change in ((130, "delete from role_assignment where id = {id}"),
+                      (133, f"update role_assignment set valid_during = {_d(500)} where id = {{id}}")):
+        q(role(n, 'billing_admin', _d(0, 10)))
+        rid = q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+                f"({uid('position', n)}, 'billing_admin', 'all', {_d(10)}) returning id").split('\n')[0]
+        _override('rate_card_and_invoice', 10, 20, person=n)
+        q(role(n, 'invoice_approver', _d(10, 20)))
+        r = session(131, change.format(id=f"'{rid}'"))
+        assert r.returncode != 0 and 'within 30 days' in r.stderr, r.stderr or r.stdout
+
+
+@db_test
+def test_agent_grants_count_override_days_only_where_both_duties_are_held(db):
+    # N1: an override on the invoice days alone does not waive the window around the earlier rate card days.
+    q(_grant('m5-bot', 143, 'create_rate_card', 0, 10))
+    _override('rate_card_and_invoice', 10, 20, agent='m5-bot')
+    refused(_grant('m5-bot', 143, 'approve_invoice', 10, 20), 'within 30 days')
+    _override('rate_card_and_invoice', 0, 10, agent='ord-bot')
+    q(_grant('ord-bot', 140, 'approve_invoice', 10))
+    refused(_grant('ord-bot', 140, 'create_rate_card', 0, 10), 'within 30 days')
+
+
+@db_test
+def test_removing_an_agent_override_rechecks_its_window(db):
+    # L7 for agents: the override covered past days, but the long rate card grant is still inside the window.
+    q(_grant('rel-bot3', 142, 'create_rate_card', -60))
+    oid = _override('rate_card_and_invoice', -10, -5, agent='rel-bot3')
+    q(_grant('rel-bot3', 142, 'approve_invoice', -10, -5))
+    refused(f"delete from sod_override where id = '{oid}'", 'end the grant first')
+
+
+@db_test
+def test_a_finished_role_row_cannot_be_reopened_across_the_past(db):
+    # L8
+    q(role(131, 'security_admin'))
+    rid = q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+            f"({uid('position', 137)}, 'manager', 'all', {_d(-40, -5)}) returning id").split('\n')[0]
+    r = session(131, f"update role_assignment set valid_during = {_d(-40, 5)} where id = '{rid}'")
+    assert r.returncode != 0 and 'keeps its past' in r.stderr, r.stderr or r.stdout
+
+
+@db_test
+def test_explain_access_refuses_backdated_dates_like_the_insert(db):
+    # I2
+    q(role(131, 'security_admin'))
+    r = session(131, f"select explain_access({uid('position', 138)}, 'manager', {_d(-10)})")
+    assert r.returncode == 0 and '"starts before today"' in r.stdout, r.stderr or r.stdout

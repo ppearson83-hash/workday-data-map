@@ -50,21 +50,25 @@ their own event. It shows where that rule is the only control.
   override over one duty's days alone waives nothing. Conflict days before today are history and are not rechecked;
   a change counts the conflicts within the window of its dates from today on. Overrides for one person and rule
   combine, so a role can run longer than one override's 90 days on a chain of overrides, each approved by someone
-  else; `v_sod_conflict` shows the end of the override current today. Agent grants get the same window. Raising a window from the app is allowed; lowering it is a reviewed
+  else; `v_sod_conflict` shows the end of the override current today. Approvers should know that an override on a day both
+  duties are held sets that day aside, so a one-day override at the start of a long role waives the window around
+  that day only; the rest of the long role still counts. Agent grants get the same window, counted the same way.
+  Deleting a role row or moving its dates away is checked too, because it can leave the other duty inside the window
+  of days an override no longer pairs with. Raising a window from the app is allowed; lowering it is a reviewed
   migration. Conflicts already in the data before 0029 surface on the person's next role change, not in
   `v_sod_conflict` (which shows today).
 - **Your own position (SEC-038)**: nobody signed in changes the role assignments (insert, update or delete) of a
   position they are in today, from today on or on any day of the change, on any employment, directly or through an
   agent; another security admin does. Nobody grants duties to an agent they own.
 - **Role history is kept (SEC-038)**: from the app, a role row that started before today can only be ended from
-  today (not deleted, moved or backdated), a new row starts today or later, and no row is moved to start before
-  today; history is what the window reads. Every role assignment change is written to `sod_audit` with the
+  today (not deleted, moved or backdated), a new row starts today or later, no row is moved to start before
+  today, and a row that ended before today is not reopened; history is what the window reads. Every role assignment change is written to `sod_audit` with the
   signed-in person and agent, so a role given and removed on the same day still leaves a trace. Removing or
   shortening an override rechecks the dates its window reaches from today. Agent grants are audited but have no
   history rule (accepted: only a security admin writes them, and not for an agent they own).
 - **Why not**: `explain_access(position, role, during)` tells a security admin whether a role could be given to a
   position for those dates and, if not, why: `own position`, or `toxic pair` with the holder, rule, duties, dates
-  and cooling-off window. Anyone else gets `not security_admin` and no detail.
+  and cooling-off window, or `starts before today` for backdated dates. Anyone else gets `not security_admin` and no detail.
 - **Overrides**: the approver is the signed-in person (stamped from the session), never the beneficiary or an
   agent's owner (checked both when the override is written and when the agent's grant or its owner changes). An edit keeps the approver and may only shorten the override or reword its reason. An override cannot be deleted or shortened while the roles it covers still conflict from today on.
 - **Audit**: every change to the five tables goes to `sod_audit` (append-only, no update, delete or truncate), with the signed-in person and agent.
