@@ -261,7 +261,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-coverage">
-    <div class="note" id="covbanner"><strong>How much of each module the map covers.</strong> One row per module. The coverage score is the average of the shares shown beside it: catalog tables with a mapped API operation, tables in the module's own knowledge base and, where the new system has a target schema, migration columns with a Workday source. Pick a module to see its tables. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
+    <div class="note" id="covbanner"><strong>How much of each module the map covers.</strong> One row per module. The coverage score is the average of the shares shown beside it: catalog tables with a mapped API operation, tables in the module's own knowledge base and, where the new system has a target schema, migration columns with a Workday source. Pick a module to see its tables. Not read from a live Workday system: HR and PSA security group mappings and business process step flows are inferred from Workday documentation; Finance's business process rows read from a demo system are counted separately and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
     <div id="covsummary" aria-label="Coverage summary"></div>
     <div id="covmods" aria-label="Coverage by module"></div>
     <div id="covdrill" hidden>

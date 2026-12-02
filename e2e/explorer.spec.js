@@ -296,6 +296,12 @@ test('MAP-003: coverage tab is module level by default and drills down to tables
   await fin.locator('button.n[data-k="stub"]').click();
   await expect(page.locator('#covq')).toHaveValue('');
   await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
+  await expect(page).toHaveURL(/#coverage\/Finance:stub$/);
+  await page.locator('#covarea').selectOption('');
+  await expect(page).toHaveURL(/#coverage\/all:stub$/);
+  await page.locator('#covkind').selectOption('');
+  await expect(page).toHaveURL(/#coverage\/all$/);
+  await expect(page.locator('#covcount')).toHaveText(/^1,2\d\d tables$/);
   await page.goto('/#coverage/Finance:stub');
   await page.reload();  // a module deep link restores the drill-down
   await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`, { timeout: 60_000 });

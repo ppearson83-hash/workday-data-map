@@ -7,6 +7,11 @@ const REPO_FILE = p => `https://github.com/ppearson83-hash/workday-data-map/blob
 const COV_KIND = {stub: 'is_stub', api: 'has_api', kb: 'in_own_kb', anykb: 'in_kb is not null', nokb: 'in_kb is null'};
 const MOD_ORDER = `case area when 'HR' then 1 when 'Finance' then 2 when 'PSA' then 3 when 'Platform' then 4 when 'Shared' then 5 else 6 end`;
 let covSeq = 0, mods = [];
+const ALL = 'all';
+const goModule = (a, k) => {
+  const h = `#coverage/${encodeURIComponent(a)}${k ? `:${k}` : ''}`;
+  if (location.hash === h) showModule(a, k); else location.hash = h;
+};
 const pctOf = (n, d) => d ? Math.round(100 * n / d) : null;
 const scoreColor = s => s >= 60 ? 'good' : s >= 30 ? 'warning' : 'critical';
 
@@ -14,12 +19,14 @@ const scoreColor = s => s >= 60 ? 'good' : s >= 30 ? 'warning' : 'critical';
 async function moduleScores() {
   const rows = await q(`select area, count(*)::int n_tables, sum(is_stub::int)::int stubs, sum(has_api::int)::int api,
       sum(in_own_kb::int)::int own_kb, count(in_kb)::int any_kb from cov group by 1 order by ${MOD_ORDER}`);
-  const kb = Object.fromEntries((await q(`select * from cov_area`)).map(a => [a.area, a]));
-  const mig = window.HAS_MIG ? Object.fromEntries((await q(`select lower(area) kb, count(*)::int cols, count(*) filter (where feed_type <> 'none')::int fed
-      from mig where not generated group by 1`)).map(m => [m.kb, m])) : {};
+  // The scorecard must still render when one of the side tables fails to load, as the panels below it do.
+  const safe = async (sql, key) => { try { return Object.fromEntries((await q(sql)).map(r => [r[key], r])); } catch (e) { console.error(e); return {}; } };
+  const kb = await safe(`select * from cov_area`, 'area');
+  const mig = window.HAS_MIG ? await safe(`select lower(area) kb, count(*)::int cols, count(*) filter (where feed_type <> 'none')::int fed
+      from mig where not generated group by 1`, 'kb') : {};
   return rows.map(r => {
     const k = kb[r.area], m = k ? mig[k.kb] : null;
-    const api_pct = pctOf(r.api, r.n_tables), kb_pct = k ? pctOf(r.own_kb, r.n_tables) : 0, mig_pct = m ? pctOf(m.fed, m.cols) : null;
+    const api_pct = pctOf(r.api, r.n_tables), kb_pct = k ? pctOf(r.own_kb, r.n_tables) : null, mig_pct = m ? pctOf(m.fed, m.cols) : null;
     const parts = [api_pct, kb_pct, mig_pct].filter(x => x !== null);
     return { ...r, kbInfo: k || null, mig: m || null, api_pct, kb_pct, mig_pct, in_scope: !!k,
       score: Math.round(parts.reduce((s, x) => s + x, 0) / parts.length) };
@@ -43,14 +50,14 @@ async function initCoverage() {
   $('#covback').addEventListener('click', () => { location.hash = '#coverage'; });
   $('#covareas').addEventListener('click', e => {
     const b = e.target.closest('button.n'); if (!b) return;
-    $('#covq').value = ''; $('#covarea').value = b.dataset.a; $('#covkind').value = b.dataset.k; loadCoverage();
+    $('#covq').value = ''; goModule(b.dataset.a, b.dataset.k);
     $('#covlist').scrollIntoView({behavior: 'smooth', block: 'start'});
   });
   try { await renderSetupLayer(); } catch (e) { console.error(e); $('#covsetup').innerHTML = ''; }
   try { await renderMigration(); } catch (e) { console.error(e); $('#covmig').innerHTML = ''; }
   let tm; $('#covq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadCoverage, 150); });
-  $('#covkind').addEventListener('change', loadCoverage);
-  $('#covarea').addEventListener('change', () => { const a = $('#covarea').value, k = $('#covkind').value; location.hash = a ? `#coverage/${a}${k ? `:${k}` : ''}` : '#coverage'; });
+  // Module and kind live in the URL (#coverage/<area>:<kind>, area 'all' for every module) so reloads keep them.
+  for (const s of ['#covarea', '#covkind']) $(s).addEventListener('change', () => goModule($('#covarea').value || ALL, $('#covkind').value));
 }
 
 function renderModules() {
@@ -65,7 +72,7 @@ function renderModules() {
   const cell = (pct, n, d, unit) => pct === null ? '<span class="desc">n/a</span>' : `${pct}%<small>${n.toLocaleString()} of ${d.toLocaleString()} ${unit}</small>`;
   const live = m => !m.kbInfo ? badge('neutral', 'No knowledge base') : m.kbInfo.live_read_rows ? badge('info', 'Partly read live') : badge('warning', 'Documented only');
   $('#covmods').innerHTML = `<div style="overflow-x:auto"><table class="covmods"><thead><tr>
-      <th>Module</th><th>Coverage score</th><th class="hide-sm">Tables</th><th>Mapped to an API</th><th>In its knowledge base</th><th>Migration columns with a source</th><th class="hide-sm">Read from a live system</th></tr></thead><tbody>${
+      <th>Module</th><th>Coverage score</th><th class="hide-sm">Tables</th><th>Mapped to an API</th><th>In its knowledge base</th><th>Migration columns with a source</th><th>Read from a live system</th></tr></thead><tbody>${
     mods.map(m => `<tr class="mod${m.in_scope ? '' : ' out'}" data-a="${esc(m.area)}" style="box-shadow:inset 3px 0 0 ${AREA_COLOR[m.area] || 'var(--muted)'}">
       <td class="mname"><button type="button" aria-label="Open ${esc(m.area)} tables">${esc(m.area)}</button><span class="desc">${esc(AREA_BLURB[m.area] || '')}</span></td>
       <td class="score"><b>${m.score}%</b>${meter({ value: m.score, color: scoreColor(m.score), label: `${m.area} coverage score` })}</td>
@@ -73,7 +80,7 @@ function renderModules() {
       <td class="pct">${cell(m.api_pct, m.api, m.n_tables, 'tables')}</td>
       <td class="pct">${m.kbInfo ? cell(m.kb_pct, m.own_kb, m.n_tables, 'tables') : '<span class="desc">No KB</span>'}</td>
       <td class="pct">${m.mig ? cell(m.mig_pct, m.mig.fed, m.mig.cols, 'columns') : '<span class="desc">n/a</span>'}</td>
-      <td class="hide-sm">${live(m)}</td></tr>`).join('')}</tbody></table></div>`;
+      <td>${live(m)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 const weakest = m => {
   const gaps = [['API mapping', m.api_pct], ['knowledge base', m.kb_pct], ['migration sources', m.mig_pct]].filter(g => g[1] !== null).sort((a, b) => a[1] - b[1]);
@@ -82,9 +89,17 @@ const weakest = m => {
 
 // Drill down into one module: its scorecard, sub-areas and table list.
 function showModule(area, kind = '') {
+  const all = area === ALL || (!area && kind);
   const m = mods.find(x => x.area === area);
-  if (!m) { $('#covdrill').hidden = true; $('#covmods').hidden = false; $('#covsummary').hidden = false; return; }
+  if (!m && !all) { $('#covdrill').hidden = true; $('#covmods').hidden = false; $('#covsummary').hidden = false; return; }
   $('#covmods').hidden = true; $('#covsummary').hidden = true; $('#covdrill').hidden = false;
+  if (all) {
+    $('#covdrilltitle').textContent = 'All modules: every catalog table';
+    $('#covareas').innerHTML = '';
+    if ($('#covarea').value) $('#covq').value = '';
+    $('#covarea').value = ''; $('#covkind').value = kind || '';
+    loadCoverage(); return;
+  }
   $('#covdrilltitle').textContent = `${m.area}: ${m.score}% covered`;
   const stat = (a, k, n, label) => `<div class="stat"><span>${label}</span><button class="n" data-a="${esc(a)}" data-k="${k}" title="List these tables">${n.toLocaleString()}</button></div>`;
   const a = m.kbInfo;
@@ -100,7 +115,8 @@ function showModule(area, kind = '') {
     ${a ? `<p class="live desc"><strong>Read from a live system:</strong> ${esc(a.live_read)} <a href="${REPO_FILE(a.evidence_file)}" target="_blank" rel="noopener">Source: ${esc(a.evidence_file)}</a></p>`
         : `<p class="live desc">This module has no knowledge base of its own and is outside the HR, Finance and PSA blueprint.</p>`}
   </div>`;
-  $('#covq').value = ''; $('#covarea').value = m.area; $('#covkind').value = kind || '';
+  if ($('#covarea').value !== m.area) $('#covq').value = '';
+  $('#covarea').value = m.area; $('#covkind').value = kind || '';
   loadCoverage();
 }
 // ASM-006: how many assessment checks the map supports before and after the setup layer is read.
