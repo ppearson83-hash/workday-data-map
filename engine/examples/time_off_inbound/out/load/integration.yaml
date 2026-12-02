@@ -1,0 +1,17 @@
+integration: absence-tracker-time-off-inbound
+direction: inbound
+pattern: eib_inbound
+operation: Absence_Management.Enter_Time_Off
+version: v45.0
+business_process: Request Time Off
+auto_complete: false
+transport:
+  method: sftp
+  frequency: daily
+  file_name_pattern: timeoff_{YYYYMMDD}.csv
+control:
+  sidecar: '{file}.ctl'
+  count_key: records
+  total_key: total_hours
+  total_of: hours
+submit: 'human step only: see LOAD.md'

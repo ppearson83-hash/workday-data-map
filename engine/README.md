@@ -31,7 +31,7 @@ The point is flex and efficiency: **every integration is configuration, not code
 ```bash
 pip install -r engine/requirements.lock      # exact pins, Python 3.13
 cd engine
-python3 -m ie build examples/papdis examples/scim
+python3 -m ie build examples/*/
 python3 -m pytest -q tests
 ```
 
@@ -124,6 +124,30 @@ values beyond Male/Female have no PAPDIS code (decided: use Reporting Gender, re
 - **Resolve** is deterministic and explainable: every field says how it matched (`hint`, `synonym`, `decision`, `catalog_search`) and its confidence. An agent may propose `decisions.yaml` entries; a consultant agrees them.
 - **Build, test and documents** are pure functions of the mapping. No generated code to review line by line: the XSLT is compiled from a 9-op vocabulary with a Python twin, and the test proves they agree.
 
+## Inbound loads (INT-009)
+
+A spec with `direction: inbound` builds a load into Workday instead of a report out of it.
+`examples/time_off_inbound/` is an illustrative absence tracker sending approved time off to `Enter_Time_Off`:
+
+```bash
+python3 -m ie build examples/time_off_inbound
+```
+
+- **Target.** `context.target_operation` names an operation in `knowledge/inbound_operations.yaml`, which lists its
+  slots (each with the element path and reference ID type) and the schema it is checked against. Spec fields reach a
+  slot by concept, or by `target:` in decisions.yaml for tenant configuration such as Time Off Types.
+- **Schema.** Every request is validated against `knowledge/wsdl/`, the part of Workday's published v45.0 schema the
+  engine can send (element order, types and ID types as published).
+- **Rejects.** A row with a bad date, a non-positive quantity or a code missing from the value map is rejected with
+  its reason and listed in `LOAD.md`. It is never loaded with a guess, and value maps for reference IDs may not have
+  `else`.
+- **Controls.** Before anything else, `out/load/control.json` checks the supplier's `.ctl` record count and control
+  total against the file, rows in = loaded + rejected, and the loaded total = the total in the requests.
+  `ready_for_human_step` is true only when every check passes.
+- **Nothing is submitted.** The build writes `out/load/request_NNN.xml` and stops (`submitted: false`). A person
+  loads them through an EIB, or through the live MCP's preview then submit, as `LOAD.md` sets out. Auto-complete is
+  off unless decisions.yaml turns it on, so entries go through the tenant's own approvals.
+
 ## Engine tools for an agent (INT-007)
 
 `python3 -m ie.mcp_server` is a local MCP server (stdio) with five tools: `check_spec`, `resolve`, `pick_pattern`,
@@ -158,6 +182,7 @@ byte for byte with the committed examples), and every result carries the `map_ve
 | `ie/pattern.py` | Executable twin of the selection rules |
 | `ie/transforms.py`, `ie/runtime.py`, `ie/xslt.py` | Transform vocabulary, generic runtime (csv/fixed/json/xml), XSLT 1.0 compiler |
 | `ie/testdata.py`, `ie/validate.py` | Synthetic RaaS extracts with edge cases; spec validator (CSV, JSON, XML) |
+| `ie/inbound.py`, `knowledge/inbound_operations.yaml`, `knowledge/wsdl/`, `templates/load.md.j2` | Inbound loads: supplier file to schema-checked web service requests with controls (INT-009) |
 | `ie/tools.py`, `ie/mcp_server.py` | Engine stages as tools for a signed-in caller, with an audit log; local MCP server (INT-007) |
 | `ie/mapver.py` | Map version pin read from `mcp/data/map.json.gz` and `data/manifest.json` |
 | `templates/fdd.md.j2`, `templates/tdd.md.j2` | Document templates |
