@@ -62,8 +62,11 @@ def blueprint_inserts():
     for i, (num, given, family, status, title, dept, cc, mgr) in enumerate(PEOPLE):
         pid = f'00000000-0000-0000-0004-{i:012d}'
         legal = {'given': given, 'family': family, **({'middle': 'Zoë'} if i == 4 else {})}
-        sql.append(f"insert into person (id, public_id, preferred_name, legal_name, work_email) values ('{pid}', 'P-{i:06d}', "
-                   f"{q(given + ' ' + family)}, {q(json.dumps(legal))}::jsonb, 'person{i}@example.com');")
+        preferred_given = 'null'
+        if i == 1:   # HR-027: legal given name William, goes by Liam; everyone else falls back to the legal name
+            legal['given'], preferred_given = 'William', q(given)
+        sql.append(f"insert into person (id, public_id, preferred_name, legal_name, work_email, preferred_given_name) values ('{pid}', 'P-{i:06d}', "
+                   f"{q(given + ' ' + family)}, {q(json.dumps(legal))}::jsonb, 'person{i}@example.com', {preferred_given});")
         sql.append(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
                    f"('{emp[num]}', '{pid}', '{num}', 'employee', '{status}', date '2024-01-0{i + 1}');")
     # A rehire: person 0 also holds an older, terminated employment that is still marked primary (the default).
@@ -73,6 +76,8 @@ def blueprint_inserts():
     # Sensitive satellites for the PAPDIS-only bindings (fictional values).
     sql.append("insert into person_sensitive (person_id, date_of_birth, gender) values "
                "('00000000-0000-0000-0004-000000000004', date '1990-02-03', 'Female');")
+    sql.append("insert into person_contact (person_id, home_address) values ('00000000-0000-0000-0004-000000000004', "
+               "'{\"line1\": \"1 Example Street\", \"city\": \"Exampleton\", \"postcode\": \"ZZ1 1ZZ\", \"country\": \"GB\"}'::jsonb);")
     sql.append("insert into person_identity (person_id, id_type, id_value, country) values "
                "('00000000-0000-0000-0004-000000000004', 'NINO', 'QQ123456C', 'GB'), "
                "('00000000-0000-0000-0004-000000000004', 'PASSPORT', 'X1', 'GB');")
@@ -97,7 +102,7 @@ def test_bindings_point_at_real_blueprint_columns():
 
 
 def test_coverage_is_reported_for_every_example():
-    for ex, bound in (('scim', 10), ('papdis', 9)):
+    for ex, bound in (('scim', 12), ('papdis', 15)):
         cov = json.load(open(os.path.join(ENGINE, 'examples', ex, 'out', 'blueprint', 'coverage.json')))
         assert cov['summary']['bound'] == bound and cov['summary']['unbound'] == 0, (ex, cov['summary'])
         assert all(f['reason'] for f in cov['fields'] if f['blueprint'] == 'gap')
@@ -127,15 +132,11 @@ def test_scim_output_is_identical_from_workday_and_blueprint(db):
     spec, mapping = scim()
     bp = blueprint.extract(blueprint.extract_sql(mapping), '-d', db)
     gaps = {f['alias'] for f in blueprint.coverage(mapping)['fields'] if f['blueprint'] == 'gap'}
-    assert gaps == {'given_name', 'family_name'}            # preferred given/family names: see coverage.json
-    wd = [{k: v for k, v in e.items() if k not in gaps} for e in workday_entries()]
+    assert gaps == set()                                    # HR-027 closed the preferred given/family name gaps
     assert len(bp) == len(PEOPLE)                           # one row per person: the rehire's old employment is not sent
-    assert runtime.render(spec, mapping, bp) == runtime.render(spec, mapping, wd)
-    # and with the gaps included, only those fields differ
-    full = json.loads(runtime.render(spec, mapping, workday_entries()))['Resources']
-    mine = json.loads(runtime.render(spec, mapping, bp))['Resources']
-    assert [a for a, b in zip(full, mine) if a != b] and all(
-        {k for k in set(a) | set(b) if a.get(k) != b.get(k)} <= {'name'} for a, b in zip(full, mine))
+    assert runtime.render(spec, mapping, bp) == runtime.render(spec, mapping, workday_entries())
+    # the person with a different legal given name is sent by the name they use
+    assert next(e for e in bp if e['external_id'] == 'E10002')['given_name'] == 'Liam'
 
 
 def test_every_binding_runs_against_the_schema(db):
@@ -147,3 +148,7 @@ def test_every_binding_runs_against_the_schema(db):
     assert (r['person.date_of_birth'], r['person.gender'], r['person.national_insurance_number']) == ('1990-02-03', 'Female', 'QQ123456C')
     assert (r['worker.hire_date'], r['identity.active'], r['job.manager_id']) == ('2024-01-05', 'true', 'E10001')
     assert rows['E10001']['identity.active'] == 'true' and 'person.gender' not in rows['E10001']
+    assert (r['address.line1'], r['address.city'], r['address.postcode'], r['address.country']) == ('1 Example Street', 'Exampleton', 'ZZ1 1ZZ', 'GB')
+    assert 'address.line2' not in r and 'address.line1' not in rows['E10001']
+    assert (rows['E10002']['person.preferred_first_name'], rows['E10002']['person.legal_first_name']) == ('Liam', 'William')
+    assert rows['E10001']['person.preferred_first_name'] == 'Emma'   # no preferred name set: the legal one

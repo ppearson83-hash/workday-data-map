@@ -110,7 +110,7 @@
       "concept": "compensation.annual_salary",
       "workday_source": "workday",
       "blueprint": "gap",
-      "reason": "blueprint/hr/schema.sql compensation holds amount and frequency per component, but the frequency codes are not fixed yet, so an annualised base salary is not defined. Needs HR to fix the codes (or an annualised column)."
+      "reason": "blueprint/hr/schema.sql compensation now has fixed frequency codes (HR-027), so base pay can be annualised for annual to weekly. Hourly and daily rates need a standard-hours basis the blueprint does not hold yet, and compensation lives in the HR schema, which the engine's blueprint test does not load. Bind it once both exist."
     },
     {
       "record": "trailer",

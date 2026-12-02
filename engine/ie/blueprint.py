@@ -22,6 +22,7 @@ SPINE = ("from (select distinct on (w.person_id) w.* from worker_current w where
          "  join person p on p.id = e.person_id")
 JOINS = {
     'ps': 'left join person_sensitive ps on ps.person_id = p.id',
+    'pc': 'left join person_contact pc on pc.person_id = p.id',
     'pi_nino': "left join person_identity pi_nino on pi_nino.person_id = p.id and pi_nino.id_type = 'NINO'",
     'jp': 'left join job_profile jp on jp.id = e.job_profile_id',
     'sup': 'left join org_unit sup on sup.id = e.supervisory_org_id',

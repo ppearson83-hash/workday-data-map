@@ -1,7 +1,7 @@
 {
   "summary": {
-    "bound": 9,
-    "gap": 19,
+    "bound": 15,
+    "gap": 13,
     "unbound": 0,
     "workday_sourced_fields": 28
   },
@@ -193,8 +193,12 @@
       "alias": "address1",
       "concept": "address.line1",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "person_contact.home_address is untyped jsonb; the blueprint does not define its keys yet."
+      "blueprint": "bound",
+      "expr": "pc.home_address->>'line1'",
+      "columns": [
+        "person_contact.home_address"
+      ],
+      "confidence": "high"
     },
     {
       "record": "detail",
@@ -202,8 +206,12 @@
       "alias": "address2",
       "concept": "address.line2",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "Same as address.line1."
+      "blueprint": "bound",
+      "expr": "pc.home_address->>'line2'",
+      "columns": [
+        "person_contact.home_address"
+      ],
+      "confidence": "high"
     },
     {
       "record": "detail",
@@ -211,8 +219,12 @@
       "alias": "address3",
       "concept": "address.line3",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "Same as address.line1."
+      "blueprint": "bound",
+      "expr": "pc.home_address->>'line3'",
+      "columns": [
+        "person_contact.home_address"
+      ],
+      "confidence": "high"
     },
     {
       "record": "detail",
@@ -220,8 +232,12 @@
       "alias": "address4",
       "concept": "address.line4",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "Same as address.line1."
+      "blueprint": "bound",
+      "expr": "pc.home_address->>'line4'",
+      "columns": [
+        "person_contact.home_address"
+      ],
+      "confidence": "high"
     },
     {
       "record": "detail",
@@ -229,8 +245,12 @@
       "alias": "postcode",
       "concept": "address.postcode",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "Same as address.line1."
+      "blueprint": "bound",
+      "expr": "pc.home_address->>'postcode'",
+      "columns": [
+        "person_contact.home_address"
+      ],
+      "confidence": "high"
     },
     {
       "record": "detail",
@@ -238,8 +258,12 @@
       "alias": "country",
       "concept": "address.country",
       "workday_source": "workday",
-      "blueprint": "gap",
-      "reason": "Same as address.line1."
+      "blueprint": "bound",
+      "expr": "pc.home_address->>'country'",
+      "columns": [
+        "person_contact.home_address"
+      ],
+      "confidence": "high"
     },
     {
       "record": "detail",
