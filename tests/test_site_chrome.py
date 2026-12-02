@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from design.chrome import site_footer, site_header  # noqa: E402
+from design.chrome import chrome_css, site_footer, site_header  # noqa: E402
 
 PAGES = ['usage/page.py', 'activity/page.py', 'assessment/report_html.py']
 
@@ -17,8 +17,9 @@ PAGES = ['usage/page.py', 'activity/page.py', 'assessment/report_html.py']
 def test_each_report_uses_the_shared_header_and_footer():
     for p in PAGES:
         src = (ROOT / p).read_text()
-        assert 'from design.chrome import site_footer, site_header' in src, p
-        assert 'site_header("check"' in src and 'site_footer()' in src, p
+        assert 'from design.chrome import SITE, ' in src and 'site_footer, site_header' in src, p
+        # opened from a file or a private route: absolute links, and no promise that the page holds no tenant data
+        assert 'site_header("check"' in src and 'base=SITE' in src and 'site_footer(base=SITE, local=True)' in src, p
 
 
 def test_no_python_page_hand_copies_the_chrome():
@@ -36,7 +37,17 @@ def test_header_marks_the_section_and_escapes_the_page():
     assert 'Pay &lt;equity&gt; &amp; more' in h and '<equity>' not in h
     assert 'data-theme-toggle' in h and 'data-theme-toggle' not in site_header('check', 'x', toggle=False)
     assert 'aria-current' not in site_header()
+    assert 'href="/#check"' in h and 'href="https://x.test/#check"' in site_header('check', 'x', base='https://x.test/')
+    try:
+        site_header('', 'Orphan page')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('a page name without a section is refused')
     assert 'not affiliated with or endorsed by Workday' in site_footer()
+    assert "never a customer&#39;s tenant data" in site_footer() or "never a customer's tenant data" in site_footer()
+    local = site_footer(local=True)
+    assert 'tenant data' in local and 'never a customer' not in local and 'not part of the public site' in local
     try:
         site_header('nowhere')
     except ValueError:
@@ -48,7 +59,15 @@ def test_header_marks_the_section_and_escapes_the_page():
 def test_the_people_assessment_sample_carries_them():
     page = (ROOT / 'assessment/sample/report.html').read_text()
     assert page.count('class="ds-topbar"') == 1 and page.count('class="ds-site-footer"') == 1
-    assert '/#check' in page
+    assert 'href="https://workday-data-map.wdmap.workers.dev/#check"' in page
+    # only the header and footer styles are inlined, not all of design.css, and they sit in a .ds wrapper
+    assert '.ds-topbar' in page and '.ds-table' not in page and page.count('<div class="ds" style="display:contents">') == 2
+
+
+def test_chrome_css_keeps_only_header_and_footer_rules():
+    css = chrome_css()
+    assert '.ds-topbar' in css and '.ds-site-footer' in css and '.ds-menu' in css
+    assert '.ds-table' not in css and '.ds-card' not in css and ':root {' not in css
 
 
 def test_chrome_json_is_current():
