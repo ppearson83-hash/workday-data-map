@@ -11,10 +11,17 @@ The 62 checks the consultant-in-a-box runs, in contract form so each one joins t
 | `candidate_ops` | none | Operations Workday documents but the API catalog does not list yet (Core Implementation Service security reads); not a key until the catalog has them |
 | `derived_from` | none | Checks whose results this one combines (`*` means every non-derived check) |
 | `not_in_catalog` | none | Data the check needs that the catalog does not have |
+| `setup_needed` | none (checked against `setup_objects.csv`) | The setup objects the check needs beyond the catalog (ASM-006) |
 | `map_support_stated` | none | The hand-written support label from the original catalogue |
 
 `data_needed` and `read_source` keep the original free text.
 
 `map_support` is not stored. `python3 -m kb.validate --all` computes it from the keys and lists every check where it disagrees with `map_support_stated` (rules in `kb/libraries.py`). The report is [`kb/reports/assessment.md`](../../reports/assessment.md).
+
+## The setup layer (ASM-006)
+
+`setup_objects.csv` lists the configuration the checks need that the catalog does not hold: grade ranges, compensation plans, business process definitions and steps, business process security policies, security group to domain policies, role assignments, worktags, posting rules, journals, integration systems and the rest. Each row has its catalog `tables` and `op_ids` (keyed and validated like the checks), `data_sources`, the `read_path` in words, `evidence` (`evidenced` = read in a live system, `documented` = Workday documents the path, `none` = no read path yet), the `evidence_note`, the `limits`, and a `source` tag (`catalog`, `workday_docs`, `inferred`).
+
+Every partial check must name what it is missing in `setup_needed` (validation fails otherwise). `kb.validate` computes `map_support_with_setup`: a check is supported once every setup object it needs has an evidenced or documented read path. The report shows the count before and after, and so does the explorer's Coverage tab. The first evidenced paths are the Finance reads of 2026-12-01 (domain and business process security policies, business process definitions, ledger and worktags), read-only in a demo system; only the method is recorded here, never the values read, and their limits (truncated group lists, Finance areas only) are in `limits`.
 
 After editing: `python3 -m kb.gen_manifest kb/config/assessment.json kb/library/assessment`, then `python3 -m kb.validate --all --report-dir kb/reports` and `pipeline/run.sh` (the checks are published as `data/assessment_checks.parquet` for the explorer).
