@@ -78,8 +78,10 @@ export const views = () => [...VIEWS.keys()];
 
 let ready = false;
 export async function initViews() {
-  await Promise.all([...VIEWS.values()].map(v => v.init?.()));
+  // One view failing to load must not stop the others' deep links, so routing starts either way.
+  const res = await Promise.allSettled([...VIEWS.values()].map(v => v.init?.()));
   ready = true;
+  for (const r of res) if (r.status === 'rejected') console.error(r.reason);
 }
 
 export function show(v) {

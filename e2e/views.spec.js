@@ -53,6 +53,8 @@ test('every tab has a URL that restores it on reload', async ({ page }) => {
   expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql']);
   for (const id of ids) {
     await openExplorer(page, id);
+    await page.reload();  // goto with only a new hash doesn't reload, so reload for real
+    await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
     await expect(page.locator(`#v-${id}`)).toHaveClass(/\bon\b/);
     await expect(page.locator(`#nav button[data-v="${id}"]`)).toHaveClass(/\bon\b/);
   }
@@ -68,14 +70,17 @@ test('a selected table, process, domain and check survive a reload', async ({ pa
 
   const bp = await page.locator('#plist .row').first().getAttribute('data-p');
   await openExplorer(page, 'processes/' + encodeURIComponent(bp));
-  await expect(page.locator('#plist .row.sel')).toHaveAttribute('data-p', bp);
+  await page.reload();
+  await expect(page.locator('#plist .row.sel')).toHaveAttribute('data-p', bp, { timeout: 60_000 });
   const dom = await page.locator('#dlist .row').first().getAttribute('data-d');
   await openExplorer(page, 'security/' + encodeURIComponent(dom));
-  await expect(page.locator('#ddetail h2')).toHaveText(dom);
+  await page.reload();
+  await expect(page.locator('#ddetail h2')).toHaveText(dom, { timeout: 60_000 });
   await openExplorer(page, 'health');
   const id = await page.locator('#hctable tr[data-id]').first().getAttribute('data-id');
   await openExplorer(page, 'health/' + encodeURIComponent(id));
-  await expect(page.locator('#hctable tr.sel')).toHaveAttribute('data-id', id);
+  await page.reload();
+  await expect(page.locator('#hctable tr.sel')).toHaveAttribute('data-id', id, { timeout: 60_000 });
 });
 
 test('a new view needs one file and one registry line: the core adds its tab and section', async ({ page }) => {
