@@ -60,7 +60,8 @@ def test_example_builds_a_staging_run_that_checks_out():
     m = json.load(open(os.path.join(EX, 'out', 'staging', 'manifest.json')))
     e = m['schemas']['core']['tables']['employment']
     assert m['contract_version'] == 1 and e['file'] == 'core/employment.parquet' and e['primary_key'] == ['id']
-    assert e['sha256'] == st['sha256'] and e['rows'] == st['rows'] == 6
+    assert e['sha256'] == st['sha256'] and e['rows'] == st['rows'] == 5
+    assert st['rows_left_out'] == [{'line': 4, 'blank_not_null': ['status']}]   # DEC-005: never guessed, never loaded
     assert all(c['sensitivity_class'] for c in e['columns'])
     path = os.path.join(EX, 'out', 'staging', e['file'])
     if os.path.exists(path):          # gitignored: only present after a local build
@@ -75,6 +76,24 @@ def test_spec_that_drifts_from_the_table_is_refused():
     spec['records'][0]['fields'].pop()
     with pytest.raises(ValueError, match='do not match'):
         tt.write_staging(spec, '', '/tmp/never-written', 'r', '2026-12-01', 'synthetic:test')
+
+
+def test_rows_the_database_would_refuse_are_left_out_and_booleans_read_workday_style(tmp_path):
+    spec = tt.spec_for('core', 'employment')
+    wid = 'ab' * 16
+    rendered = f'{wid},{wid},E1,employee,active,2020-01-01,,,1\n{"cd" * 16},{"cd" * 16},E2,employee,,,,,0\n'
+    m, rejected = tt.write_staging(spec, rendered, str(tmp_path), 'r', '2026-12-01', 'synthetic:test')
+    assert m['schemas']['core']['tables']['employment']['rows'] == 1
+    assert rejected == [{'line': 2, 'blank_not_null': ['status']}]
+    assert pq.read_table(tmp_path / 'core' / 'employment.parquet').column('is_primary').to_pylist() == [True]
+    with pytest.raises(ValueError, match='is_primary'):
+        tt.write_staging(spec, f'{wid},{wid},E1,employee,active,,,,maybe\n', str(tmp_path), 'r', '2026-12-01', 'synthetic:test')
+
+
+def test_tables_the_extractor_cannot_match_byte_for_byte_are_refused(tmp_path):
+    for table, why in (('person', 'jsonb'), ('sensitivity_class', 'primary key')):
+        with pytest.raises(ValueError, match=why):
+            tt.write_staging(tt.spec_for('core', table), '', str(tmp_path), 'r', '2026-12-01', 'synthetic:test')
 
 
 def test_uuid_text():
@@ -118,10 +137,11 @@ def test_engine_and_staging_writer_write_identical_bytes(db, tmp_path):
     for wid, num, wt, st, hd, ohd, td, prim in reversed(ROWS):     # out of order: the writer sorts by key
         w.writerow([wid.upper(), wid, num, wt, st, hd, ohd, td, prim])
     spec = tt.spec_for('core', 'employment')
-    eng = tt.write_staging(spec, rendered.getvalue(), str(tmp_path / 'engine'), 'parity', '2026-12-01', 'synthetic:test')
+    eng, rejected = tt.write_staging(spec, rendered.getvalue(), str(tmp_path / 'engine'), 'parity', '2026-12-01', 'synthetic:test')
     subprocess.run([sys.executable, os.path.join(ROOT, 'staging', 'writer.py'), '--schema', 'core', '--run-id', 'parity',
                     '--out', str(tmp_path / 'db'), '--source', 'synthetic:test', '--as-of', '2026-12-01', '-d', db],
                    check=True, capture_output=True, text=True)
+    assert rejected == []
     ref = json.loads((tmp_path / 'db' / 'manifest.json').read_text())
     a = eng['schemas']['core']['tables']['employment']
     b = ref['schemas']['core']['tables']['employment']

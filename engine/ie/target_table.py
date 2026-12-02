@@ -109,6 +109,16 @@ def table_columns(area, table):
                     a = re.match(r'add\s+column\s+(?:if\s+not\s+exists\s+)?(.*)$', act, re.I | re.S)
                     if a:
                         cols.append(_column(a.group(1)))
+                    n = re.match(r'alter\s+column\s+"?(\w+)"?\s+(set|drop)\s+not\s+null', act, re.I)
+                    if n:
+                        for c in cols:
+                            if c['name'] == n.group(1).lower():
+                                c['nullable'] = n.group(2).lower() == 'drop'
+                    k = re.search(r"\bcheck\s*\(\s*\(?\s*\"?(\w+)\"?\s+in\s*\(([^)]*)\)", act, re.I) if re.match(r'add\s+constraint', act, re.I) else None
+                    if k:
+                        for c in cols:
+                            if c['name'] == k.group(1).lower():
+                                c['allowed'] = re.findall(r"'((?:[^']|'')*)'", k.group(2))
                     d = re.match(r'drop\s+column\s+(?:if\s+exists\s+)?"?(\w+)', act, re.I)
                     if d:
                         cols = [c for c in cols if c['name'] != d.group(1).lower()]
@@ -228,6 +238,12 @@ def _writer():
     return mod
 
 
+BOOL = {'true': True, 't': True, '1': True, 'y': True, 'yes': True, 'false': False, 'f': False, '0': False, 'n': False, 'no': False}
+SIMPLE = {'uuid', 'text', 'varchar', 'bpchar', 'citext', 'bool', 'int2', 'int4', 'int8', 'float4', 'float8', 'date',
+          'timestamp', 'timestamptz', 'numeric', 'daterange', 'tsrange', 'tstzrange'}
+TEXT_KEYS = {'text', 'varchar', 'bpchar', 'citext'}
+
+
 def _text(v, field):
     """The rendered cell as the value staging/writer.py's convert() expects from Postgres JSON."""
     import pyarrow as pa
@@ -235,7 +251,9 @@ def _text(v, field):
         return None
     t = field.type
     if pa.types.is_boolean(t):
-        return {'true': True, 'false': False}[v]
+        if v.strip().lower() not in BOOL:
+            raise ValueError(f'{field.name}: {v!r} is not a boolean (true/false, 1/0, t/f, y/n)')
+        return BOOL[v.strip().lower()]
     if pa.types.is_integer(t):
         return int(v)
     return v
@@ -268,13 +286,26 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
                          'sensitivity_class': classes.get((table, c['name']))})
     if [f['id'] for f in spec['records'][0]['fields']] != [f.name for f in fields]:
         raise ValueError(f'spec fields do not match {area}.{table}: run python3 -m ie target {area} {table} again')
+    odd = [f"{c['name']} ({c['udt']})" for c in cols if c['udt'] not in SIMPLE]
+    if odd:   # writer.py writes these as to_jsonb(...)::text; the engine cannot reproduce Postgres's JSON text yet
+        raise ValueError(f'{area}.{table}: the extractor does not write {", ".join(odd)} yet')
+    pk = [c['name'] for c in cols if c['pk']]
+    if not pk or any(c['udt'] in TEXT_KEYS for c in cols if c['pk']):
+        # writer.py sorts with ORDER BY in the database's collation; only uuid, number and date keys order the same
+        raise ValueError(f'{area}.{table}: the extractor needs a uuid, number or date primary key (text keys sort by '
+                         f'the database collation, so the bytes would not match staging/writer.py)')
     uuids = {c['name'] for c in cols if c['udt'] == 'uuid'}
-    rows = []
-    for r in csv.reader(io.StringIO(rendered)):
-        rows.append({f.name: _text(uuid_text(v) if f.name in uuids else v, f) for f, v in zip(fields, r)})
-    pk = [c['name'] for c in cols if c['pk']] or [c['name'] for c in cols if c['udt'] not in ('jsonb', 'json')]
-    rows.sort(key=lambda r: tuple((r[k] is None, r[k] if r[k] is not None else '') for k in pk))
-    data = {f.name: [wr.convert(r.get(f.name), f, None, None) for r in rows] for f in fields}
+    required = [f.name for c in cols if not c['nullable'] for f in fields if f.name in [n for n, _, _ in file_columns(c)]]
+    rows, rejected = [], []
+    for i, r in enumerate(csv.reader(io.StringIO(rendered))):
+        row = {f.name: wr.convert(_text(uuid_text(v) if f.name in uuids else v, f), f, None, None) for f, v in zip(fields, r)}
+        blank = [n for n in required if row.get(n) is None]
+        if blank:   # the database would refuse the row: leave it out of the run and report it (counts and columns only)
+            rejected.append({'line': i + 1, 'blank_not_null': blank})
+        else:
+            rows.append(row)
+    rows.sort(key=lambda r: tuple(r[k] for k in pk))
+    data = {f.name: [r.get(f.name) for r in rows] for f in fields}
     t = pa.Table.from_pydict(data, schema=pa.schema(fields))
     (Path(out) / area).mkdir(parents=True, exist_ok=True)
     path = Path(out) / area / f'{table}.parquet'
@@ -284,4 +315,4 @@ def write_staging(spec, rendered, out, run_id, as_of, source):
     manifest = {'contract_version': wr.CONTRACT_VERSION, 'run_id': run_id, 'as_of': as_of,
                 'schemas': {area: {'source': source, 'schema_hash': wr.schema_hash(entries), 'tables': entries}}}
     (Path(out) / 'manifest.json').write_text(json.dumps(manifest, indent=1, sort_keys=True) + '\n')
-    return manifest
+    return manifest, rejected

@@ -86,8 +86,8 @@
      "primary_key": [
       "id"
      ],
-     "rows": 6,
-     "sha256": "cff1a9b987d7afe33b450d718dfa07b678e551781ea6c9e02ae92befafd142fc",
+     "rows": 5,
+     "sha256": "52706f9856d5b104045e41c2f003cc73eb15117ee3fa5afaa3eb0b722ca6ecfb",
      "source": "synthetic:engine/ie/testdata.py"
     }
    }
