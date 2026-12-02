@@ -19,7 +19,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | done |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
-| TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
+| TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | done |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | done |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
@@ -3277,7 +3277,7 @@ Give every Workday tenant owner one honest, evidenced number (the Tenant Health 
 
 ### TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures
 
-P0 · value 5 · effort S · safeguard · status in_progress
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** The live tenant server, the health check packs and the migration pipeline all read one borrowed demo tenant that expires on 2026-12-08, and the only place that says so is backlog/waiting.json. Anything not captured by then cannot be recorded later, and the synthetic extract (ASM-001) is not built yet.
 
@@ -3333,7 +3333,7 @@ Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-
 
 ### TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold
 
-P1 · value 5 · effort S · explore · status proposed
+P1 · value 5 · effort S · explore · status in_progress
 
 **Problem.** The score has never been computed on real tenant data. The run uses captures we already hold, which cannot supply transaction or person-level data, so the first number shown will have most severity 5 finance and people checks untested; the captures still missing must be taken before the demo tenant expires on 2026-12-08 (TH-018).
 
