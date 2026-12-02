@@ -23,7 +23,7 @@ def _server_answers():
 pytestmark = pytest.mark.skipif(not _server_answers(), reason='needs a Postgres server (psql could not connect)')
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 DB = 'psa_skills_test'
-FORBIDDEN = {'compensation', 'bank', 'gov_id', 'special_category'}
+FORBIDDEN = {'compensation', 'bank', 'gov_id', 'statutory', 'special_category'}
 
 
 def sh(*cmd, check=True):
