@@ -1,9 +1,9 @@
 {
   "summary": {
-    "bound": 12,
+    "bound": 10,
     "gap": 0,
     "unbound": 0,
-    "workday_sourced_fields": 12
+    "workday_sourced_fields": 10
   },
   "fields": [
     {
@@ -118,27 +118,16 @@
       "field": "enterprise:employeeNumber",
       "alias": "employee_number",
       "concept": "worker.employee_id",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "e.worker_number",
-      "columns": [
-        "employment.worker_number"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "user",
       "field": "enterprise:costCenter",
       "alias": "cost_center",
       "concept": "job.cost_center",
-      "workday_source": "workday",
-      "blueprint": "bound",
-      "expr": "cc.name",
-      "columns": [
-        "org_unit.name",
-        "org_assignment.org_type"
-      ],
-      "confidence": "high"
+      "workday_source": "blank",
+      "blueprint": "same as workday build"
     },
     {
       "record": "user",

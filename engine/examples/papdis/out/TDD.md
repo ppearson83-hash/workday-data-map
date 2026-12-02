@@ -51,19 +51,13 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 |---|---|---|---|---|
 | `title` | Legal Name - Title | `worker.legal_name_title` |  | Public Reporting Items |
 | `forename1` | Legal Name - First Name | `worker.legal_name_first_name` |  | Public Reporting Items |
-| `forename2` | Legal Name - Middle Name | `worker.legal_name_middle_name` |  | Public Reporting Items |
 | `surname` | Legal Name - Last Name | `worker.legal_name_last_name` |  | Public Reporting Items |
 | `employee_id` | Employee ID | `worker.employee_id` |  | Worker Data: Current Staffing Information |
 | `birth_date` | Date of Birth | `worker.date_of_birth` |  | Person Data: Date of Birth |
 | `gender` | Reporting Gender | `worker.reporting_gender` |  | Person Data: Reporting Gender |
-| `national_insurance_number` | Identification Number | `national_identifier_interface.identification_number` |  | Person Data: Government IDs |
 | `address1` | Address Line 1 | `address.address_line_1` |  | Person Data: Home Address |
 | `address2` | Address Line 2 | `address.address_line_2` |  | Person Data: Home Address |
-| `address3` | Address Line 3 | `address.address_line_3` |  | Person Data: Home Address |
-| `address4` | Address Line 4 | `address.address_line_4` |  | Person Data: Home Address |
 | `postcode` | Postal Code | `address.postal_code` |  | Person Data: Home Address |
-| `country` | Country Code | `address.country_code` |  | Person Data: Home Address |
-| `email_address` | Email - Primary Work | `worker.email_primary_work` |  | Person Data: Work Email |
 | `employment_start_date` | Hire Date | `worker.hire_date` |  | Worker Data: Current Staffing Information |
 | `exit_date` | Termination Date - All | `worker.termination_date` |  | Worker Data: Current Staffing Information |
 | `exit_reason_code` | CF_PAPDIS_Exit_Reason | `(not in core catalog)` |  | None |
@@ -99,19 +93,19 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 10 | TaxPeriod | `$p_tax_period` | none | decision | high |
 | 11 | Title | `wd:title` | trim; truncate(len=35) | hint | high |
 | 12 | Forename1 | `wd:forename1` | trim; truncate(len=35) | hint | high |
-| 13 | Forename2 | `wd:forename2` | trim; truncate(len=35) | hint | high |
+| 13 | Forename2 | *blank* | none | minimised | high |
 | 14 | Surname | `wd:surname` | trim; truncate(len=35) | hint | high |
 | 15 | EmployeeId | `wd:employee_id` | trim; truncate(len=35) | hint | high |
 | 16 | BirthDate | `wd:birth_date` | date(to=YYYY-MM-DD) | hint | high |
 | 17 | Gender | `wd:gender` | trim; map(4 values) | decision | high |
-| 18 | NationalInsuranceNumber | `wd:national_insurance_number` | remove_chars(chars= ); upper; trim; truncate(len=9) | hint | high |
+| 18 | NationalInsuranceNumber | *blank* | none | minimised | high |
 | 19 | Address1 | `wd:address1` | trim; truncate(len=35) | hint | high |
 | 20 | Address2 | `wd:address2` | trim; truncate(len=35) | decision | high |
-| 21 | Address3 | `wd:address3` | trim; truncate(len=35) | hint | high |
-| 22 | Address4 | `wd:address4` | trim; truncate(len=35) | hint | medium |
+| 21 | Address3 | *blank* | none | minimised | high |
+| 22 | Address4 | *blank* | none | minimised | high |
 | 23 | Postcode | `wd:postcode` | trim; truncate(len=10) | hint | high |
-| 24 | Country | `wd:country` | trim; truncate(len=35) | hint | high |
-| 25 | EmailAddress | `wd:email_address` | trim; truncate(len=75) | hint | high |
+| 24 | Country | *blank* | none | minimised | high |
+| 25 | EmailAddress | *blank* | none | minimised | high |
 | 26 | EmploymentStartDate | `wd:employment_start_date` | date(to=YYYY-MM-DD) | hint | high |
 | 27 | ExitDate | `wd:exit_date` | date(to=YYYY-MM-DD) | decision | high |
 | 28 | ExitReasonCode | `wd:exit_reason_code` | trim | decision | medium |
@@ -151,23 +145,21 @@ ISSG `ISSG_INT_PAPDIS_1_1_Outbound` (constrained, scoped to Organisations of the
 
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
-| Person Data: Home Address | contact | Address1, Address2, Address3, Address4, Postcode, Country | 62 | 10.3 ⚠ |
 | Reports: Pay Calculation Results for Worker (Results) | compensation | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount | 84 | 16.8 ⚠ |
 | Custom Object: UK Pension Enrolment | compensation (set in decisions) | AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate | not in catalog | n/a |
-| Public Reporting Items | public | Title, Forename1, Forename2, Surname | 618 | 154.5 ⚠ |
+| Public Reporting Items | public | Title, Forename1, Surname | 618 | 206.0 ⚠ |
 | Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate | 86 | 28.7 ⚠ |
+| Person Data: Home Address | contact | Address1, Address2, Postcode | 62 | 20.7 ⚠ |
 | Worker Data: Terminations | employment | ExitReasonCode | 4 | 4.0 |
-| Person Data: Work Email | contact | EmailAddress | 9 | 9.0 |
-| Person Data: Government IDs | gov_id | NationalInsuranceNumber | 9 | 9.0 |
 | Person Data: Reporting Gender | special_category | Gender | 1 | 1.0 |
 | Person Data: Date of Birth | special_category | BirthDate | 3 | 3.0 |
 
-- ⚠ Person Data: Home Address exposes 62 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Public Reporting Items exposes 618 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
-Classes sent: **public** (6), **internal** (7), **employment** (4), **contact** (7), **compensation** (10), **gov_id** (1), **special_category** (2). Highest: **special_category**.
+Classes sent: **public** (5), **internal** (7), **employment** (4), **contact** (3), **compensation** (10), **special_category** (2). Highest: **special_category**.
 
 Transport: sftp, payload encrypted with pgp, key owner Payroll systems lead (holds the provider's public key; rotates on the provider's notice). Keys and credentials live in the tenant's credential store, never in the repository.
 
