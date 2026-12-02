@@ -61,7 +61,7 @@
  },
  {
   "number": 224,
-  "title": "Architecture: agents and activity reads the daily snapshots",
+  "title": "Architecture view and agent health checks (ACT-003 view, ACT-004)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/224"
  },
@@ -76,5 +76,11 @@
   "title": "Architecture: Fabric module lists its workflow",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
+ },
+ {
+  "number": 227,
+  "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
  }
 ]
