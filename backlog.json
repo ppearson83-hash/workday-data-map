@@ -595,7 +595,7 @@
    ],
    "depends_on": [],
    "evidence": "index.html, backlog/status/index.html, health/",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -917,7 +917,7 @@
     "MAP-011"
    ],
    "evidence": "psa-kb/README_FOR_AGENTS.md source rule, psa_chain.csv op_confidence; hr-kb/data/crosswalk.csv (source, confidence, note columns); pipeline/apis.py; mcp/README.md ('a chain row takes the weakest source of its hops'), mcp/data/map.json.gz (1,008 chain rows all inferred); pipeline/kb.py (confidence='' on Finance and PSA process rows)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -1027,7 +1027,7 @@
     "SEC-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -2698,7 +2698,7 @@
     "MAP-017"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv; data/processes.parquet (243), process_tables.parquet (564), process_apis.parquet (246); finance-kb/finance_chain.csv (2,156 rows); mcp/build_bundle.py (own chain from pipeline/source/kb/{hr,psa})",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -4124,7 +4124,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql skill, worker_skill; README key finding 7 (skills/capacity missing from catalog); api_design_ai_native.md find_available_people skills[]",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
