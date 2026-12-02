@@ -2921,7 +2921,7 @@ Personas: ciso, chro, employee. From wishes: CISO-20, EMP-19. Depends on: ASM-00
 
 ### ASM-005 Create a private snapshot store off the public site
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Tenant records must never land on the public Vercel URL.
 
@@ -3033,7 +3033,7 @@ Personas: cio, ciso, cfo, employee. From wishes: CISO-19, EMP-20. Depends on: AS
 
 ### ASM-007 Version the benchmark library with a source tag on every threshold
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** Thresholds come from benchmarks, regulation and rules of thumb; a finding is only credible if its threshold is traceable.
 

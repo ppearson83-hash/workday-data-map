@@ -14,7 +14,7 @@
  {
   "number": 43,
   "title": "Show what the map doesn't know: coverage matrix and not_known reasons (MAP-023)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/43"
  },
  {
@@ -50,7 +50,7 @@
  {
   "number": 65,
   "title": "Owner decision pack: ranked by what each decision blocks (AI-029)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
  },
  {
@@ -58,12 +58,6 @@
   "title": "FIN-024: Finance approving and viewing groups from Workday docs",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
- },
- {
-  "number": 70,
-  "title": "Private snapshot store off the public site (ASM-005)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/70"
  },
  {
   "number": 72,

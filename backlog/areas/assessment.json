@@ -187,7 +187,7 @@
     "SEC-003"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G2; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-006",
@@ -255,7 +255,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G5; check_catalogue.csv",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-008",
