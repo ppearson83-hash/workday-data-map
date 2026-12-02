@@ -237,3 +237,107 @@ def test_recorded_time_on_assignment_is_now(w):
 def test_core_app_cannot_change_process_definitions(w, stmt):
     r = w.session(w.me, stmt + ';')
     assert r.returncode != 0 and 'permission denied for table bp_definition' in r.stderr
+
+
+# --- review follow-ups -----------------------------------------------------------------------------------------
+
+def test_the_agent_claim_is_read_in_the_older_per_claim_form_too(w):
+    # Older PostgREST sets request.jwt.claim.<name>; core_auth_uid() reads sub that way, so via_agent must be too,
+    # or an agent there would be taken for the person and could approve.
+    auth = w.val(f"select auth_user_id from person where id = '{w.me}'")
+    task = new_task(w, w.me)
+    r = w.sql(f"""begin; set local role {w.login}; set local request.jwt.claim.sub = '{auth}';
+      set local request.jwt.claim.via_agent = '{AGENT}';
+      select core_decide_task('{task}', 'approved'); commit;""", check=False)
+    assert r.returncode != 0 and 'agent session cannot decide' in r.stderr
+    r = w.sql(f"""begin; set local role {w.login}; set local request.jwt.claim.sub = '{auth}';
+      set local request.jwt.claim.via_agent = '{AGENT}';
+      select liar_event('{w.other}'); commit;""", check=False)
+    assert r.returncode == 0, r.stderr
+    assert w.val("select via_agent from event_log where event_type = 'liar.test' order by id desc limit 1") == AGENT
+
+
+def test_an_agent_inserting_a_decided_approval_is_refused(w):
+    inst = w.val("select bp_instance_id from bp_task limit 1")
+    w.sql(f"""create or replace function liar_insert_task(p_inst uuid) returns uuid language sql security definer as $$
+        insert into bp_task (bp_instance_id, step_key, step_type, status, decided_by)
+        values (p_inst, 'x', 'approval', 'approved', null) returning id $$;
+      grant execute on function liar_insert_task(uuid) to {w.login};""")
+    r = w.session(w.me, f"select liar_insert_task('{inst}');", agent=AGENT)
+    assert r.returncode != 0 and 'agent session cannot decide' in r.stderr
+
+
+def test_a_process_cannot_start_already_decided(w):
+    for status in ('approved', 'completed'):
+        r = w.session(w.me, f"""insert into bp_instance (bp_type, bp_version, initiator_person_id, via_agent, input, status)
+          select bp_type, version, '{w.me}', '{AGENT}', '{{}}', '{status}' from bp_definition limit 1;""", agent=AGENT)
+        assert r.returncode != 0 and ('starts as draft or in_progress' in r.stderr or 'row-level security' in r.stderr), r.stderr
+
+
+def test_outbox_rows_are_stamped_and_tied_to_your_own_events(w):
+    other_event = w.val("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'svc') returning id")
+    r = w.session(w.me, f"insert into outbox (topic, event_id) values ('provision.account', {other_event});", agent=AGENT)
+    assert r.returncode != 0 and 'was not written by you' in r.stderr
+    r = w.session(w.me, """select set_config('t.id', core_append_event('note.added', 'person', null)::text, true);
+      insert into outbox (topic, event_id, created_at, processed_at, attempts)
+      values ('note.added', current_setting('t.id')::bigint, '2000-01-01', now(), 9);""")
+    assert r.returncode == 0, r.stderr
+    assert w.val("""select (created_at > now() - interval '1 hour')::text || '|' || (processed_at is null)::text || '|' || attempts
+      from outbox order by id desc limit 1""") == 'true|true|0'
+
+
+def test_append_event_checks_the_subject_and_what_it_points_at(w):
+    hire = w.val(f"""insert into event_log (event_type, subject_type, subject_id, actor_service)
+      select 'worker.hired', 'employment', id, 'seed' from employment where person_id = '{w.other}' returning id""")
+    emp_other = w.val(f"select id from employment where person_id = '{w.other}'")
+    # A person with no grant on the other worker cannot write about them, nor rescind their hire.
+    r = w.session(w.me, f"select core_append_event('worker.hired', 'employment', '{emp_other}');")
+    assert r.returncode != 0 and 'no access to employment' in r.stderr
+    r = w.session(w.me, f"select core_append_event('worker.rescinded', 'person', null, p_rescinds_event_id => {hire});")
+    assert r.returncode != 0 and 'may not correct or rescind' in r.stderr
+    # Decision events are reserved for core_decide_task.
+    r = w.session(w.me, "select core_append_event('bp_task.decided', 'person', null);")
+    assert r.returncode != 0 and 'core_decide_task only' in r.stderr
+    # Your own event you may correct.
+    r = w.session(w.me, """select set_config('t.id', core_append_event('note.added', 'person', null)::text, true);
+      select core_append_event('note.corrected', 'person', null, p_corrects_event_id => current_setting('t.id')::bigint);""")
+    assert r.returncode == 0, r.stderr
+
+
+def test_a_non_decision_update_keeps_who_decided_and_through_which_agent(w):
+    task = new_task(w, w.me)
+    w.last(w.session(w.me, f"select core_decide_task('{task}', 'approved');"))
+    w.sql(f"""create or replace function liar_note(p_task uuid) returns void language sql security definer as $$
+        update bp_task set ai_recommendation = 'looks fine' where id = p_task $$;
+      grant execute on function liar_note(uuid) to {w.login};""")
+    r = w.session(w.me, f"select liar_note('{task}');", agent=AGENT)
+    assert r.returncode == 0, r.stderr
+    assert w.val(f"select decided_by || '|' || coalesce(via_agent, '-') from bp_task where id = '{task}'") == f'{w.me}|-'
+
+
+def test_decide_task_refuses_self_approval_wrong_decisions_and_closed_processes(w):
+    inst = w.val(f"""insert into bp_instance (bp_type, bp_version, initiator_person_id, input)
+      select bp_type, version, '{w.me}', '{{}}' from bp_definition limit 1 returning id""")
+    own = w.val(f"""insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id)
+      values ('{inst}', 'approve', 'approval', '{w.me}') returning id""")
+    r = w.session(w.me, f"select core_decide_task('{own}', 'approved');")
+    assert r.returncode != 0 and 'your own request' in r.stderr
+    task = new_task(w, w.me)
+    r = w.session(w.me, f"select core_decide_task('{task}', 'done');")
+    assert r.returncode != 0 and 'not a decision for a approval step' in r.stderr
+    w.sql(f"update bp_instance set status = 'cancelled' where id = (select bp_instance_id from bp_task where id = '{task}')")
+    r = w.session(w.me, f"select core_decide_task('{task}', 'approved');")
+    assert r.returncode != 0 and 'is cancelled' in r.stderr
+
+
+def test_a_writer_role_other_than_core_app_can_still_insert(w):
+    # The stamp triggers are security definer, so a loader or integration role is not stopped by function grants.
+    role = f'svc_{uuid.uuid4().hex[:8]}'
+    try:
+        w.sql(f"""create role {role}; grant insert, select on event_log to {role}; grant usage on sequence event_log_id_seq to {role};
+          alter table event_log no force row level security;""")
+        r = w.sql(f"""begin; set local role {role};
+          insert into event_log (event_type, subject_type, actor_service) values ('svc.test', 'person', 'svc'); commit;""", check=False)
+        assert 'permission denied for function' not in r.stderr, r.stderr
+    finally:
+        w.sql(f"alter table event_log force row level security; drop owned by {role}; drop role {role};", check=False)
