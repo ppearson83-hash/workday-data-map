@@ -31,7 +31,7 @@ def one_op(monkeypatch, tmp_path):
     monkeypatch.setattr(schemas, "_wsdl", {})
     text = schemas.subset(WSDL, ["Put_Thing_Request"])
     entry = {"service": "Things", "version": "v45.0", "elements": ["Put_Thing_Request"],
-             "sha256": hashlib.sha256(text.encode()).hexdigest()}
+             "sha256": hashlib.sha256(text.encode()).hexdigest(), "wsdl_sha256": hashlib.sha256(WSDL).hexdigest()}
     monkeypatch.setattr(schemas, "catalogue", lambda: {"Things.Put_Thing": entry})
     return entry, text
 
@@ -44,7 +44,7 @@ def test_no_workday_schema_files_in_the_repo():
 
 def test_every_checked_operation_has_a_source_and_hash():
     for op, e in schemas.catalogue().items():
-        assert op.split(".")[0] == e["service"] and e["elements"] and len(e["sha256"]) == 64
+        assert op.split(".")[0] == e["service"] and e["elements"] and len(e["sha256"]) == 64 == len(e["wsdl_sha256"])
         assert schemas.url(e).startswith(schemas.HOST)
 
 
@@ -65,10 +65,33 @@ def test_fetch_cut_hash_and_cache(one_op):
     assert schemas.load("Things.Put_Thing", fake_opener(b"never read", seen)) == text and len(seen) == 1   # from the cache
 
 
-def test_changed_schema_is_refused(one_op):
+def test_changed_schema_is_refused_before_parsing(one_op, monkeypatch):
     changed = WSDL.replace(b'name="Name"', b'name="Title"')
-    with pytest.raises(schemas.SchemaUnavailable, match="has changed"):
+    parsed = []
+    monkeypatch.setattr(schemas, "subset", lambda *a: parsed.append(1) or "")
+    with pytest.raises(schemas.SchemaUnavailable, match="WSDL Workday publishes has changed"):
         schemas.load("Things.Put_Thing", fake_opener(changed, []))
+    assert parsed == []
+
+
+def test_changed_slice_is_refused(one_op):
+    entry, _ = one_op
+    entry["sha256"] = "0" * 64
+    with pytest.raises(schemas.SchemaUnavailable, match="schema Workday publishes has changed"):
+        schemas.load("Things.Put_Thing", fake_opener(WSDL, []))
+
+
+def test_redirects_and_odd_names_are_refused(one_op):
+    class Moved(Resp):
+        def geturl(self): return "http://elsewhere.example/x.wsdl"
+    with pytest.raises(schemas.SchemaUnavailable, match="another address"):
+        schemas._fetch(schemas.HOST + "Things/v45.0/Things.wsdl", lambda u, timeout=None: Moved(WSDL))
+    h = schemas._NoRedirect()
+    with pytest.raises(schemas.SchemaUnavailable, match="redirect"):
+        h.redirect_request(None, None, 302, "Found", {}, "http://elsewhere.example/")
+    for bad in ({"service": "../x", "version": "v45.0"}, {"service": "Things", "version": "v45.0/../../x"}):
+        with pytest.raises(schemas.SchemaUnavailable, match="plain name"):
+            schemas.url(bad)
 
 
 def test_tampered_cache_is_fetched_again(one_op, tmp_path):
