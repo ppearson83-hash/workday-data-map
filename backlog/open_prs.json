@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  },
  {
-  "number": 93,
-  "title": "SEC-025: append-only write ledger for live tenant writes",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
- },
- {
   "number": 100,
   "title": "Record six owner decisions from cards; keepNames note for design builders",
   "state": "Draft",
@@ -32,7 +26,7 @@
  {
   "number": 108,
   "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
  },
  {
@@ -52,5 +46,11 @@
   "title": "MAP-018: check catalogue and concept library under the KB contract",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/112"
+ },
+ {
+  "number": 113,
+  "title": "PSA-018: project-side reporting line (project span)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/113"
  }
 ]
