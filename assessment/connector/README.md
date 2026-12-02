@@ -42,4 +42,5 @@ python3 assessment/connector/connector.py pull run.json granted.csv reads.json -
 - `op:Agent_System_of_Record.find_asor_agent_definition` is not a `Get_` operation, so it is skipped with a reason in
   the read list. Read that data with a custom report. (Hyphenated Get_ names such as
   `Get_User-Based_Security_Group_Assignments` are read: the gate allows them since security's #182.)
-- Turning the raw extract into the engine's row shape (`assessment/engine.py`) is the next step (TH-004, ASM-011).
+- The health catalogue scores a pull's WQL reads with `health/extract.py score` (TH-004, see `health/README.md`).
+  Turning the raw extract into the assessment engine's row shape (`assessment/engine.py`) is ASM-011.
