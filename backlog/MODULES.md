@@ -89,7 +89,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-003 Build the unified approvals inbox with dated delegation | P0 | in_progress | yes |
-| 2 | HR-024 Change personal details only through events: no silent update or delete on the person tables | P1 | proposed | yes |
+| 2 | HR-024 Change personal details only through events: no silent update or delete on the person tables | P1 | in_progress | yes |
 | 3 | HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test | P1 | proposed | yes |
 | 4 | HR-002 Ship Hire and Change Job as events with a dry-run diff | P1 | proposed | waits on HR-003, SEC-009 |
 | 5 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on HR-003, AI-004 |

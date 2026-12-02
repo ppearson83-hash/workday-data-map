@@ -1864,7 +1864,7 @@ Personas: chro, ceo, manager, cfo. From wishes: CHRO-08, CEO-02, CEO-05, CEO-06,
 
 ### HR-024 Change personal details only through events: no silent update or delete on the person tables
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** assignment and org_assignment carry an event_id and a recorded range, but person_contact, person_identity, person_sensitive and person_relationship have neither, and migration 0007 grants core_app update and delete on them. An address, emergency contact or recorded gender can change or vanish with no record of who did it, through which agent or what it was before, and the AI-002 write contract can be bypassed for exactly this data. Nothing live holds real people yet (seed data only), so this is P1 and must land before HR-011 or any load of real data. From the inbox (thread 'Publish the shared HR core schema'): core_app can also set recorded_during itself on insert; the server should set it.
 
