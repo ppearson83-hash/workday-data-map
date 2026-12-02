@@ -38,7 +38,7 @@
  {
   "number": 255,
   "title": "AI-028: prove the core upgrade on Supabase's Postgres image in CI",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
  },
  {
@@ -76,5 +76,17 @@
   "title": "SEC-038: toxic roles on different days count as both; no changing your own position's roles",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/285"
+ },
+ {
+  "number": 286,
+  "title": "CONN-001: free GitHub sign-in lock for /connections (no Zero Trust)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/286"
+ },
+ {
+  "number": 287,
+  "title": "Gated pull reads the routed role of a step, role level only (SEC-043)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/287"
  }
 ]
