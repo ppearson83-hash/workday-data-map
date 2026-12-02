@@ -1274,10 +1274,18 @@ export function siteHeader({ section = '', page = '', base = '', toggle = true }
     + `</div></header>`;
 }
 
-/** The footer every page ends with: what this is, and that it is independent of Workday. */
-export function siteFooter({ base = '' } = {}) {
+// AI-041: what a page says about its data. Public pages promise catalogue metadata or sample data only; a signed-in
+// page (Tenant health, Tenant connections) or a report generated from data it was given passes local: true.
+export const FOOTER_DATA_NOTE = {
+  public: "Every page shows catalogue metadata or sample data, never a customer's tenant data.",
+  local: "This page can show a customer's tenant data. Only the person signed in, or the person who generated it, sees it, and it is not part of the public site.",
+};
+
+/** The footer every page ends with: what this is, that it is independent of Workday, and what data the page holds.
+ *  local: true for a page that shows tenant data (signed in, or generated from a capture). */
+export function siteFooter({ base = '', local = false } = {}) {
   return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)} <a href="${esc(base + '/#sitemap')}">All pages</a></p>`
-    + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer's tenant data.</p></footer>`;
+    + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. ${esc(FOOTER_DATA_NOTE[local ? 'local' : 'public'])}</p></footer>`;
 }
 /* ds:end charts.mjs */
 
