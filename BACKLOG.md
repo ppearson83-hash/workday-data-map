@@ -3448,7 +3448,7 @@ Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-023, ASM-010, ASM-020. 
 
 ### ASM-026 Guard against differencing across runs and scenarios
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** Coarse inputs and rounding narrow the leak from comparing many runs of one snapshot, but do not close it: stepping a threshold can still single out one person.
 
@@ -4881,7 +4881,7 @@ Personas: ciso, cio. From wishes: . Depends on: ACT-001. Evidence: activity/buil
 
 ### ACT-005 Serve the activity page from the private local viewer
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The page is a file in the private store; people want it next to the other private views.
 
