@@ -32,6 +32,7 @@ VIEWS = {
     "chk": ("assessment_checks", "one assessment check with the tables, operations and setup it needs"),
     "setup": ("setup_objects", "one setup object (configuration layer) assessment checks need"),
     "fld": ("api_fields", "one request or response field of an essential migration operation, from Workday's published schema"),
+    "xwalk": ("security_crosswalk", "one Workday security domain (per knowledge base) with its inferred sensitivity class, the target roles that may read or change it, and a policy sentence"),
     "mig": ("migration_coverage", "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report or none"),
 }
 JOINS = [
@@ -40,6 +41,7 @@ JOINS = [
     "proc.bp_id = proc_tbl.bp_id = proc_api.bp_id = proc_step.bp_id = chain.bp_id",
     "proc_api.op_id = chain.op_id; api.name is the operation name (op_id is '<Service>.<Operation>', api.segment is the service)",
     "fld.op_id = proc_api.op_id = chain.op_id; fld.api_name = api.name; fld.direction is request or response",
+    "xwalk.domain = dom.domain; a dom.domain with no xwalk row has no target mapping (anti join)",
     "mig.op_id = fld.op_id and mig.response_field = fld.field_path; mig.workday_table = tbl.table_name; mig.generated rows are created by the new system",
     "chk.setup_needed (list) -> setup.setup_id; hc.tables, chk.tables, api.tables, tbl.domains are lists of names",
 ]

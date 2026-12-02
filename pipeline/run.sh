@@ -34,6 +34,8 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/api_fields.py data
 # MAP-009: what would feed each target column in a migration (web service field, Data Lake, RaaS, or nothing)
 "$PY" pipeline/migration_coverage.py data
+# MAP-012: Workday security domain -> sensitivity class -> target roles and policy (SEC-004, SEC-005)
+"$PY" pipeline/security_crosswalk.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # Schema the explorer's plain-English SQL box sends to the model (AI-032): names, types, allowed values, no rows

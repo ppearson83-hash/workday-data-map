@@ -67,6 +67,12 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'mig'});
     window.HAS_MIG = true;
   } catch { window.HAS_MIG = false; }
+  // MAP-012 security crosswalk: optional too
+  try {
+    const r = await fetch('data/security_crosswalk.arrow'); if (!r.ok) throw new Error('security_crosswalk');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'xwalk'});
+    window.HAS_XWALK = true;
+  } catch { window.HAS_XWALK = false; }
   await initViews();
   route();
 }

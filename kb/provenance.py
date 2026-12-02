@@ -113,6 +113,7 @@ PUBLISHED = {
     'domains': (),                                # table/column -> security domain (catalog)
     'chain': ('kb', 'evidence_grade'),            # table -> process -> operation -> domains (MAP-007)
     'api_fields': (),                             # operation -> request/response fields (MAP-019)
+    'security_crosswalk': (),                     # security domain -> sensitivity class -> target roles (MAP-012)
     'migration_coverage': (),                     # target column -> feed type, operation field or catalog column (MAP-009)
 }
 
