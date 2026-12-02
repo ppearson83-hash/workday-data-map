@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "f174229db4577b183206c24437b8c6f1b416ac5632ab8ba052ad927e0f0c18d7",
-  "manifest_sha256": "74a105c8cbc750987a37738d30e7e48d03b8029acc1575d6906f308d2da6a55a",
+  "snapshot_sha256": "3409a1ad16bab22cd3ec495676b937cbb383bafd701ce9164f918fd91526a613",
+  "manifest_sha256": "497bf9d688fc6c894af58a229106e457f44f3d88d5a02c3f4859d5a0bb06824d",
   "excluded_from_master": [
    "README.md",
    "scripts/apply.py",
@@ -70,8 +70,8 @@
     "sha256": "666031b3d2dcfa6fce3c6e195b488d93c9b70815c3ea4c3becb9bb8a8aed0a25"
    },
    "apis/operations_unresolved.csv": {
-    "master_sha256": "bbed3f4987ad548dec3d97af2fe3ba56ddd02e4aa1275b15d2f55e5261922f96",
-    "sha256": "bbed3f4987ad548dec3d97af2fe3ba56ddd02e4aa1275b15d2f55e5261922f96"
+    "master_sha256": "a2bda6c4689be34dc05721ce16e7c86b61ddfbf7e3959f121e0bf2bb3ad88626",
+    "sha256": "a2bda6c4689be34dc05721ce16e7c86b61ddfbf7e3959f121e0bf2bb3ad88626"
    },
    "business_processes/bp_object_map.csv": {
     "master_sha256": "5e2ef5dfc091ba31e22a83307c1353cdd0db057c658de3c5155d55a379c2835d",

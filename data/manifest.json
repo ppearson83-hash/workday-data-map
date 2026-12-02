@@ -15,9 +15,9 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "f174229db4577b183206c24437b8c6f1b416ac5632ab8ba052ad927e0f0c18d7",
+      "sha256": "3409a1ad16bab22cd3ec495676b937cbb383bafd701ce9164f918fd91526a613",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "74a105c8cbc750987a37738d30e7e48d03b8029acc1575d6906f308d2da6a55a",
+      "manifest_sha256": "497bf9d688fc6c894af58a229106e457f44f3d88d5a02c3f4859d5a0bb06824d",
       "files": 30,
       "contract_version": "1.0"
     },
