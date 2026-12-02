@@ -1213,7 +1213,7 @@ Personas: ciso, chro, employee, caio. From wishes: CISO-01, CISO-14, EMP-15, CAI
 
 ### SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Time-entry notes, receipts, contracts, CVs, KB rows and comments all reach models. One planted sentence must not be able to change a bank account, approve time or pull a pay list.
 
@@ -1249,7 +1249,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status picked
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
