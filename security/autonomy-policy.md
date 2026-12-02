@@ -34,9 +34,12 @@ The check holds the family rules itself (by process name, plus a short pinned li
 | R-TIME-001 | PSA time entry | within scheduled hours, at most 40 a week, open project the worker is on, open period | 2,000 billable per entry | Project Manager | 10% |
 | R-TOFF-001 | Request time off (HR, PSA) | within balance, at most 5 days, no overlap, for oneself | 0 (no pay change) | Manager | 10% |
 | R-EXP-001 | Expense report (PSA, Finance) | every line within its item limit, receipt over 25, for oneself | 250 report total | Manager | 20% |
-| R-SETUP-001 | Live tenant setup writes (location, project task) | demo or sandbox tenant only, after the person confirms the preview | 0 | Tenant owner | 100% |
+| R-SETUP-001 | Live tenant setup writes (location, project task, job family, job family group) | demo or sandbox tenant only, after the person confirms the preview | 0 | Tenant owner | 100% |
+| R-SETUP-002 | Tenant Build only: Create Job Profile (`Submit_Job_Profile`, draft_only everywhere else) | a tenant listed in `demo_tenants` on `tenantbuild/ops.json` before its `expires` date, after a reviewed plan run | 0 | Tenant owner | 100% |
 
 Each completion is logged with the rule id and version. Each rule has its own kill switch (`kill_switch` column); switching it off turns the step back into draft_only.
+
+**Draft_only with a demo exception.** `Submit_Job_Profile` is draft_only in `workday_write_ops.csv` and on the live MCP, where Auto_Complete is always false. R-SETUP-002 lets Tenant Build alone send Auto_Complete true, and only when `tenantbuild/ops.json` marks the operation `demo_auto_complete` with `rule: R-SETUP-002`, the configured tenant's fingerprint is in `demo_tenants` and not past its `expires` date, and the repository variable `AUTONOMY_OFF_R_SETUP_002` is unset. The client re-checks this on the parsed request before sending, and the run ledger records `rule`, `rule_version` and `auto_complete` on each write it covers. The demo list lives in the repository until SEC-032 moves the guard out of reach of a branch push; no non-demo tenant may be configured before then.
 
 ## How assessment check BP-04 tells these apart
 

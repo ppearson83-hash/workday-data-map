@@ -394,3 +394,53 @@ def test_true_flags_the_template_does_not_send_block_an_update():
     xml = JOB_GETS["Get_Job_Profiles"].replace(b"<wd:Work_Shift_Required>0<", b"<wd:Work_Shift_Required>1<")
     recs, _, _ = job_profile.parse(xml)
     assert recs["TB_SWE"]["_unowned"] == {"Work_Shift_Required": 1}
+
+
+# ---- R-SETUP-002 follow-ups (Security review) ----
+def test_kill_switch_and_expiry_turn_auto_complete_off():
+    op, demo = "Human_Resources.Submit_Job_Profile", sorted(C.demo_tenants("2026-12-01"))[0]
+    assert C.auto_complete_allowed(op, demo, env={}, today="2026-12-08")          # demo up to and including expires
+    assert not C.auto_complete_allowed(op, demo, env={}, today="2026-12-09")      # expired entry is not demo
+    for v in ("1", "true", "on", "yes"):
+        assert not C.auto_complete_allowed(op, demo, env={"AUTONOMY_OFF_R_SETUP_002": v}, today="2026-12-01")
+    assert C.auto_complete_allowed(op, demo, env={"AUTONOMY_OFF_R_SETUP_002": "false"}, today="2026-12-01")
+
+
+def test_demo_auto_complete_is_tied_to_a_rule_that_applies_to_it():
+    import csv
+    rules = {r["rule_id"]: r for r in csv.DictReader(open(os.path.join(ROOT, "security", "autonomy", "rules.csv")))}
+    tiers = {r["operation"]: r for r in csv.DictReader(open(os.path.join(ROOT, "security", "autonomy", "workday_write_ops.csv")))}
+    for op, e in C.write_ops().items():
+        if e.get("demo_auto_complete") or e.get("rule"):
+            assert e.get("demo_auto_complete") and e["tier"] == "draft_only", op   # only draft_only ops take the exception
+            assert e["rule"] in rules and e["rule"] in C.RULE_SWITCH, op
+            applies = [x.strip() for x in rules[e["rule"]]["applies_to"].split("|")]
+            assert f"tenantbuild:{op}" in applies, op
+            assert rules[e["rule"]]["kill_switch"] in C.RULE_SWITCH[e["rule"]], op
+            assert tiers[op]["tier"] == "draft_only" and e["rule"] in tiers[op]["why"], op
+    for d in json.load(open(os.path.join(HERE, "ops.json")))["demo_tenants"]:
+        assert re.fullmatch(r"[0-9a-f]{12}", d["fingerprint"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d["expires"])
+
+
+def test_runner_refuses_auto_complete_off_the_demo_list_and_logs_the_rule_on_it(tmp_path):
+    other = runner.run(JobsFake(), {"package": "jobs", "steps": ["job_profiles"], "tenant": "000000000000",
+                                    "confirm_drafts": ["TB_ANALYST"]}, str(tmp_path / "a"))
+    reqs = open(os.path.join(str(tmp_path / "a"), "job_profiles.requests.xml")).read()
+    assert "<wd:Auto_Complete>true</wd:Auto_Complete>" not in reqs and "<wd:Auto_Complete>false</wd:Auto_Complete>" in reqs
+    s = json.load(open(os.path.join(str(tmp_path / "a"), "report.json")))["steps"][0]
+    assert s["auto_complete"] is False
+    demo = sorted(C.demo_tenants("2026-12-01"))[0]
+
+    class DemoFake(JobsFake):   # the real client passes the configured tenant's fingerprint
+        def soap(self, svc, body):
+            if "Submit_Job_Profile_Request" in body:
+                assert C.check_soap(svc, C.envelope(body), self.apply, demo) == "write"
+                self.sent.append(body)
+                return 200, b'<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body><wd:R xmlns:wd="urn:com.workday/bsvc"><wd:ID wd:type="WID">w</wd:ID></wd:R></env:Body></env:Envelope>'
+            return super().soap(svc, body)
+    out = str(tmp_path / "b")
+    import unittest.mock as um
+    with um.patch.object(C, "demo_tenants", lambda today=None: {demo}):
+        runner.run(DemoFake(apply=True), {"package": "jobs", "steps": ["job_profiles"], "tenant": demo, "apply": True}, out, apply=True)
+    sent = [json.loads(l) for l in open(os.path.join(out, "ledger.jsonl")) if '"sent"' in l]
+    assert sent and all(r["rule"] == "R-SETUP-002" and r["rule_version"] == "1" and r["auto_complete"] for r in sent)
