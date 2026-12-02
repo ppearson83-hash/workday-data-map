@@ -92,9 +92,16 @@ def run(req, out):
     c = Client(settings())
     os.makedirs(out, exist_ok=True)
     manifest = []
+    # Stop starting new items before the job's timeout, so the upload step still runs (CAPTURE_BUDGET_MIN, default 100).
+    deadline = time.time() + 60 * float(os.environ.get("CAPTURE_BUDGET_MIN", "100"))
     for it in req["items"]:
         started = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         rec = {"name": it["name"], "captured_at": started}
+        if time.time() > deadline:
+            rec.update(status="skipped", error="time budget used up; put this item in a new request")
+            manifest.append(rec); write_manifest(c, manifest, out)
+            print(json.dumps({"name": it["name"], "status": "skipped"}), flush=True)
+            continue
         try:
             if it.get("catalog"):
                 rec["kind"] = "wql_data_sources"
@@ -146,7 +153,12 @@ def run(req, out):
         except Exception as e:  # noqa: BLE001 - record and continue with the next item
             rec["status"], rec["error"] = "error", str(e)[:500]
         manifest.append(rec)
+        write_manifest(c, manifest, out)  # after every item, so a timed-out run still uploads what it has
         print(json.dumps({k: rec.get(k) for k in ("name", "status", "error")} | {"rows": sum(p["row_count"] for p in rec.get("parts", []))}), flush=True)
+    write_manifest(c, manifest, out)
+
+
+def write_manifest(c, manifest, out):
     json.dump({"calls": c.calls, "read_only": "token + GET only", "items": manifest}, open(os.path.join(out, "manifest.json"), "w"), indent=1)
 
 
