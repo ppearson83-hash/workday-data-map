@@ -43,8 +43,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
-| 2 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | yes |
+| 1 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | in_progress | yes |
+| 2 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
 | 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 4 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
 | 5 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019 |
