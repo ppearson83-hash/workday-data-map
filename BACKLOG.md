@@ -868,7 +868,7 @@ Personas: caio, ciso. From wishes: CAIO-28. Depends on: nothing. Evidence: mcp/l
 
 ### AI-028 Add the agent columns to the core in the next free core migration (number handed out by Platform; 0008 to 0011 are taken), and prove the upgrade on a database with data and on Supabase
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The shared core on main (migrations 0001 to 0007) has via_agent and rationale on event_log but no idempotency key (AI-002's kit requires 'the same key twice creates one event'), no rule id (SEC-002 requires each rule completion 'logged with the rule id'), and no model or version. bp_task.ai_recommendation is one free-text column with no link to what the agent read and no record of whether the human followed it. event_log is append-only for every role, so a column added later is null for all earlier history and those events are lost to cost reporting (AI-011) and to the eval set. Nothing writes application events yet, so the columns have to land before the first one does. Separately, CI only migrates an empty Postgres twice and then seeds: there is no test that a migration keeps existing rows valid, and no run on Supabase, where the application connects through Supabase's own roles and not core_app. AI-002, HR-003, PSA-001 and FIN-005 are about to request core changes from four directions. Migration 0008 is the first upgrade, so it is the one to prove the upgrade path on.
 
@@ -1213,7 +1213,7 @@ Personas: ciso, chro, employee, caio. From wishes: CISO-01, CISO-14, EMP-15, CAI
 
 ### SEC-012 Treat record text as data: prompt-injection defences and a standing red-team set
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Time-entry notes, receipts, contracts, CVs, KB rows and comments all reach models. One planted sentence must not be able to change a bank account, approve time or pull a pay list.
 
@@ -1249,7 +1249,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status picked
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
@@ -1303,7 +1303,7 @@ Personas: ciso, ceo, cfo, chro, cio. From wishes: CISO-24, CEO-25, CFO-23, CHRO-
 
 ### SEC-026 Give the live tenant endpoint real session control: read-only sign-in by default, write as a separate grant, its own sealing key and per-session revocation
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** The live endpoint advertises tenant.read and tenant.write but seals every token with both and always lists the write tools, so the scope is never enforced and every read-only use (ASM-004, TH-003, an eval run) carries write power. The sealing key is derived from WORKDAY_CLIENT_SECRET, nothing is stored on the server and the refresh token lasts 30 days, so one leaked refresh token is 30 days of read and write as that person with no way to cancel it short of signing everyone out. Split with the AI platform area: the separate sealing key and per-sign-in revocation are being proposed there as AI-026; this item owns the read-only default and the write grant, and the two should be built once.
 
@@ -2521,7 +2521,7 @@ Personas: cfo. From wishes: CFO-06, CFO-15, CFO-17. Depends on: FIN-005, FIN-018
 
 ### FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** The shared core is on main, and the ordinary application role core_app can still choose the recorded time of its own entries: event_log.recorded_at and recorded_during are defaults, not enforced values, so an insert can claim to have happened before a period was locked. Period locks (FIN-008) and as-of balances (FIN-016) both read recorded time and inherit the hole. The inbox carries this as a follow-up for AI-002, which has no acceptance criterion for it; fixing it in the database covers every writer, not only those that go through the write contract. The core is shared infrastructure, so the migration needs a review from HR, PSA and Finance. No finance events exist yet, so nothing live is exposed today.
 

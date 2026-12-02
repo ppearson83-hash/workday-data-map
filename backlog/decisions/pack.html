@@ -66,20 +66,6 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 35 unfinished items, 1 directly: INT-019.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#2</span>
-<h3 class="ds-insight__title">Live write tools while the guard is built</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the live tenant write tools stay switched on while the allow-list and dry run (AI-024) are built, or be turned off until it lands? Today they accept any operation, including Hire_Employee and a REST DELETE, with only a client prompt as the brake.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 31 unfinished items, 1 directly: SEC-026.</p><p>Cost to reverse: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#3</span>
-<h3 class="ds-insight__title">Which tenants may ever receive a write</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Live tenant writes: until SEC-024 is built, do the two write tools on /live/mcp stay on for the demo tenant or get switched off, and which tenants do you name on the non-production list (is any customer or partner implementation tenant ever allowed to receive a write)?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 31 unfinished items, 1 directly: SEC-026.</p><p>Cost to reverse: Low. The list is data.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">assessment</span><span class="ds-insight__id">assessment#1</span>
 <h3 class="ds-insight__title">Real data for assessment proofs</h3></div>
 <div class="ds-insight__body">
@@ -185,6 +171,13 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 1 unfinished item, 1 directly: TH-003.</p><p>Cost to reverse: High after 8 December: an expired tenant cannot be captured again.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#2</span>
+<h3 class="ds-insight__title">Live write tools while the guard is built</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the live tenant write tools stay switched on while the allow-list and dry run (AI-024) are built, or be turned off until it lands? Today they accept any operation, including Hire_Employee and a REST DELETE, with only a client prompt as the brake.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">data-map</span><span class="ds-insight__id">data-map#1</span>
 <h3 class="ds-insight__title">Capture HR and PSA setup before the tenant expires</h3></div>
 <div class="ds-insight__body">
@@ -198,6 +191,13 @@
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>What is the baseline for &#x27;covered&#x27;: the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.</p></div>
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#3</span>
+<h3 class="ds-insight__title">Which tenants may ever receive a write</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Live tenant writes: until SEC-024 is built, do the two write tools on /live/mcp stay on for the demo tenant or get switched off, and which tenants do you name on the non-production list (is any customer or partner implementation tenant ever allowed to receive a write)?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The list is data.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Writes stay on for the demo tenant only. The non-production list holds just that tenant; no customer or partner implementation tenant ever receives a write without your explicit yes. Same line as ai-platform#2.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">tenant-health</span><span class="ds-insight__id">tenant-health#3</span>
 <h3 class="ds-insight__title">Untested severity 5 checks</h3></div>
