@@ -10,12 +10,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### One API and event style (ai-platform#3)
-- **Blocks 62** (3 directly: AI-004, AI-005, HR-002)
-- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
-
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 45** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
@@ -45,6 +39,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
+
+### One API and event style (ai-platform#3)
+- **Blocks 23** (2 directly: AI-004, AI-005)
+- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### First HR slice (hr#1)
 - **Blocks 14** (1 directly: HR-005)

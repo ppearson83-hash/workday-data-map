@@ -82,7 +82,7 @@ def w():
 
 def test_rebuilding_untouched_data_changes_nothing(w):
     before = w.checksum()
-    assert w.val("select sum(hr_rebuild(id)) from employment") == '0'
+    assert w.val("select sum(hr_rebuild(id)) from employment where hr_rebuildable(id)") == '0'
     assert w.checksum() == before
 
 
@@ -256,11 +256,25 @@ def test_correcting_a_hire_date_moves_the_status(w):
     assert w.held(e, TODAY) in (None, '')
 
 
+def test_history_from_other_processes_is_not_rebuilt(w):
+    # The seed loads transfers as their own event type: those workers are refused, not silently rewritten.
+    ev = w.val("""select e.id from event_log e join employment m on m.id = e.subject_id
+      where e.event_type = 'worker.hired' and not hr_rebuildable(m.id) and m.person_id not in (select md5('person:' || n)::uuid from generate_series(7, 8) n)
+      order by e.id limit 1""")
+    if not ev:
+        pytest.skip('no worker with history from other processes in the seed')
+    r = w.as_(7, f"select hr_correct({ev}, '{{\"fte\": 0.5}}', true);")
+    assert r.returncode and 'other processes' in r.stderr, r.stderr
+
+
 def test_replaying_the_events_reproduces_the_projections(w):
     # After hires, changes, corrections and rescinds above: drop the projections and replay every employment.
     before = w.checksum()
     w.sql("""begin;
-      delete from assignment; delete from org_assignment; delete from compensation;
-      select hr_rebuild(id) from employment;
+      create temp table keep on commit drop as select id from employment where not hr_rebuildable(id);
+      delete from assignment where employment_id not in (select id from keep);
+      delete from org_assignment where employment_id not in (select id from keep);
+      delete from compensation where employment_id not in (select id from keep);
+      select hr_rebuild(id) from employment where id not in (select id from keep);
       commit;""")
     assert w.checksum() == before

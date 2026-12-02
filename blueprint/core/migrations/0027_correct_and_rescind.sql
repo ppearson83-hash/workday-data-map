@@ -234,31 +234,42 @@ language sql stable security definer as $$
   from v where v.next_date is null or v.next_date > v.effective_date
 $$;
 
--- Make the current projection rows equal the fold. Only rows written for a staffing event are touched; rows from
--- any other writer are left as they are. Returns the number of rows closed plus added.
+-- Can the fold stand for this employment? Not while a current projection row came from another process (a
+-- transfer or termination loaded as its own event type): those are not folded yet, and rebuilding around them would
+-- lose or collide with them.
+create function hr_rebuildable(p_employment uuid) returns boolean language sql stable security definer as $$
+  select not exists (
+    select 1 from (select event_id from assignment where employment_id = p_employment and upper_inf(recorded_during)
+                   union all select event_id from org_assignment where employment_id = p_employment and upper_inf(recorded_during)
+                   union all select event_id from compensation where employment_id = p_employment and upper_inf(recorded_during)) r
+    join event_log x on x.id = r.event_id where x.event_type not in ('worker.hired', 'job.changed'))
+$$;
+
+-- Make the current projection rows equal the fold. Returns the number of rows closed plus added.
 create function hr_rebuild(p_employment uuid) returns int language plpgsql volatile security definer as $$
 declare n int := 0; m int; pos uuid[];
 begin
   perform pg_advisory_xact_lock(hashtext('hr_rebuild:' || p_employment));
+  if not hr_rebuildable(p_employment) then
+    raise exception 'hr_rebuild: employment % has job or pay history from other processes; it cannot be rebuilt from staffing events yet', p_employment
+      using errcode = 'feature_not_supported';
+  end if;
   pos := array(select a.position_id from assignment a where a.employment_id = p_employment and upper_inf(a.recorded_during)
                union select (f.data ->> 'position_id')::uuid from hr_project(p_employment) f where f.table_name = 'assignment');
 
   update assignment a set recorded_during = tstzrange(lower(a.recorded_during), now())
   where a.employment_id = p_employment and upper_inf(a.recorded_during)
-    and exists (select 1 from event_log x where x.id = a.event_id and x.event_type in ('worker.hired', 'job.changed'))
     and not exists (select 1 from hr_project(p_employment) f where f.table_name = 'assignment' and f.valid_during = a.valid_during
                     and f.event_id = a.event_id and f.data = hr_detail_of('assignment', to_jsonb(a)));
   get diagnostics m = row_count; n := n + m;
   update org_assignment a set recorded_during = tstzrange(lower(a.recorded_during), now())
   where a.employment_id = p_employment and upper_inf(a.recorded_during)
-    and exists (select 1 from event_log x where x.id = a.event_id and x.event_type in ('worker.hired', 'job.changed'))
     and not exists (select 1 from hr_project(p_employment) f where f.table_name = 'org_assignment' and f.row_key = a.org_type
                     and f.valid_during = a.valid_during and f.event_id = a.event_id
                     and f.data = hr_detail_of('org_assignment', to_jsonb(a)));
   get diagnostics m = row_count; n := n + m;
   update compensation a set recorded_during = tstzrange(lower(a.recorded_during), now())
   where a.employment_id = p_employment and upper_inf(a.recorded_during)
-    and exists (select 1 from event_log x where x.id = a.event_id and x.event_type in ('worker.hired', 'job.changed'))
     and not exists (select 1 from hr_project(p_employment) f where f.table_name = 'compensation' and f.row_key = a.component
                     and f.valid_during = a.valid_during and f.event_id = a.event_id
                     and f.data = hr_detail_of('compensation', to_jsonb(a)));
@@ -334,6 +345,10 @@ begin
      or (select person_id from employment where id = e.subject_id) = core_person_id()
      or not hr_can_act(typ, p_action, array(select core_person_orgs((select person_id from employment where id = e.subject_id)))) then
     raise exception 'hr_%: no event % that you may %', p_action, p_event, p_action using errcode = 'insufficient_privilege';
+  end if;
+  if not hr_rebuildable(e.subject_id) then
+    raise exception 'hr_%: this worker has job or pay history from other processes (such as a transfer); % it there', p_action, p_action
+      using errcode = 'feature_not_supported';
   end if;
   -- A worker's projection rows are closed once per transaction: one fix per worker per transaction.
   if exists (select 1 from event_log x where x.subject_type = 'employment' and x.subject_id = e.subject_id
@@ -629,7 +644,7 @@ do $$ declare f text; begin
                            'hr_state_before(uuid, text, text, date, bigint)', 'hr_detail_of(text, jsonb)',
                            'hr_detail_capture(event_log, uuid, text, jsonb)', 'hr_detail_record()',
                            'hr_staffing_event_guard()', 'hr_event_instance_approved()',
-                           'hr_project(uuid)', 'hr_rebuild(uuid)', 'hr_can_act(text, text, uuid[])', 'hr_may_fix()',
+                           'hr_project(uuid)', 'hr_rebuildable(uuid)', 'hr_rebuild(uuid)', 'hr_can_act(text, text, uuid[])', 'hr_may_fix()',
                            'hr_fix_target(bigint, text)', 'hr_fix_impact(event_log, date)', 'hr_position_clash(event_log, uuid, date)',
                            'hr_correct(bigint, jsonb, boolean)', 'hr_rescind(bigint, text, boolean)',
                            'hr_timeline(uuid, timestamptz)'] loop

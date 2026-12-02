@@ -51,7 +51,7 @@ test('every tab shows the same row counts as before the view registry', async ({
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql', 'check', 'build', 'move', 'platform']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'sql', 'check', 'build', 'move', 'platform']);
   for (const id of ids) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
@@ -129,4 +129,15 @@ test('a new view needs one file and one registry line: the core adds its tab and
   await expect(page).toHaveURL(/#stubview$/);
   await expect(page.locator('#v-stubview')).toHaveClass(/\bon\b/);
   await expect(page.locator('#v-stubview')).toContainText(/^\d[\d,]* tables$/);
+});
+
+test('operating model: teams grid, function filter and team detail', async ({ page }) => {
+  await openExplorer(page, 'opmodel');
+  await expect(page.locator('#v-opmodel .opm-grid tr').nth(1)).toBeVisible();
+  await page.locator('#v-opmodel .opm-seg button[data-f="Finance"]').click();
+  await expect(page).toHaveURL(/#opmodel\/Finance$/);
+  await expect(page.locator('#v-opmodel .opm-grid')).not.toContainText('Recruiting');
+  await expect(page.locator('#v-opmodel .opm-grid')).toContainText('Ledger and close');
+  await page.goto('/#opmodel/team:ap');
+  await expect(page.locator('#opm-team h2')).toHaveText('Accounts payable');
 });

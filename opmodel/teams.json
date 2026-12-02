@@ -1,0 +1,531 @@
+{
+  "_comment": "OPM-001: the operating model layer. Hand-kept: which delivered Workday security groups (roles, never people or tenant names) each team holds, the service tier each team sits in, and labels for process areas. opmodel/build.py joins this to the map's process to security group links and writes opmodel/operating_model.json. A group name in the map that no team claims fails tests/test_opmodel.py, so add it here.",
+  "tiers": [
+    {
+      "id": "self_service",
+      "name": "Self service",
+      "about": "Employees and contingent workers acting on their own record: requests, elections, expenses and time.",
+      "agent": "A personal assistant that drafts the request as the signed-in person and explains the policy. It never submits a money or employment change on its own."
+    },
+    {
+      "id": "line",
+      "name": "Managers and project leaders",
+      "about": "People leaders, budget owners and project leaders in the business. They start most changes and approve most routine ones.",
+      "agent": "A manager copilot that prepares the change, checks it against policy and the budget, and lines up the approval. The manager decides."
+    },
+    {
+      "id": "business_partner",
+      "name": "Business partners",
+      "about": "HR and finance partners aligned to a part of the business. They advise leaders, approve exceptions and own the outcome for their area.",
+      "agent": "An analyst that answers questions over the map and the tenant (as the partner, read-only) and flags exceptions before they reach the partner."
+    },
+    {
+      "id": "coe",
+      "name": "Centres of excellence",
+      "about": "Specialists who design policy and run the cycles: compensation and benefits, talent, controllership, revenue, grants, planning.",
+      "agent": "A policy and cycle agent: models scenarios, checks eligibility rules and drafts cycle set-up. Config changes go through review."
+    },
+    {
+      "id": "shared_services",
+      "name": "Shared services",
+      "about": "Transaction teams that run the volume: HR operations, payroll, recruiting, AP, AR and billing, treasury operations, procurement, expenses.",
+      "agent": "A worker agent per queue: matches, codes, chases and prepares the transaction within the autonomy ceilings. It never approves its own work or a money event."
+    },
+    {
+      "id": "platform",
+      "name": "Systems and security",
+      "about": "The team that runs the system itself: security groups, integrations, business process configuration and audit.",
+      "agent": "A configuration agent that proposes security and business process changes as reviewed drafts and runs the access and SoD checks. It holds no standing admin rights."
+    }
+  ],
+  "teams": [
+    {
+      "id": "employee_self",
+      "name": "Employees (self service)",
+      "function": "Cross-functional",
+      "tier": "self_service",
+      "groups": [
+        "Employee As Self",
+        "Employee as Self-Service",
+        "Contingent Worker As Self",
+        "Pre-Hire As Self",
+        "Candidate",
+        "Candidate As Self",
+        "Expense Delegate",
+        "Procurement Card Holder",
+        "All Employees",
+        "All Workers"
+      ]
+    },
+    {
+      "id": "people_managers",
+      "name": "People managers",
+      "function": "Cross-functional",
+      "tier": "line",
+      "groups": [
+        "Manager",
+        "Worker Manager",
+        "Hiring Manager",
+        "Matrix Manager",
+        "Department Head",
+        "Cost Center Manager",
+        "Finance/Cost Center Manager",
+        "Recruiting Coordinator",
+        "Interviewers"
+      ]
+    },
+    {
+      "id": "hrbp",
+      "name": "HR business partners",
+      "function": "HR",
+      "tier": "business_partner",
+      "groups": [
+        "HR Partner",
+        "HR Partner by Location"
+      ]
+    },
+    {
+      "id": "hr_ops",
+      "name": "HR operations and service delivery",
+      "function": "HR",
+      "tier": "shared_services",
+      "groups": [
+        "HR Administrator",
+        "Organization Administrator",
+        "Organization / Position Administrator",
+        "Onboarding Partner",
+        "HR Case Manager",
+        "HR Analyst",
+        "HR Reporting",
+        "IT Support",
+        "Facilities"
+      ]
+    },
+    {
+      "id": "talent_acquisition",
+      "name": "Talent acquisition",
+      "function": "HR",
+      "tier": "shared_services",
+      "groups": [
+        "Recruiter",
+        "Recruiting Administrator"
+      ]
+    },
+    {
+      "id": "talent_coe",
+      "name": "Talent and learning",
+      "function": "HR",
+      "tier": "coe",
+      "groups": [
+        "Talent Administrator",
+        "Learning Administrator"
+      ]
+    },
+    {
+      "id": "comp_bens",
+      "name": "Compensation and benefits",
+      "function": "HR",
+      "tier": "coe",
+      "groups": [
+        "Compensation Partner",
+        "Compensation Administrator",
+        "Benefits Partner",
+        "Benefits Administrator"
+      ]
+    },
+    {
+      "id": "time_absence",
+      "name": "Time and absence",
+      "function": "HR",
+      "tier": "shared_services",
+      "groups": [
+        "Absence Partner",
+        "Absence Administrator",
+        "Time Tracking Partner",
+        "Time Tracking Manager"
+      ]
+    },
+    {
+      "id": "payroll",
+      "name": "Payroll",
+      "function": "HR",
+      "tier": "shared_services",
+      "groups": [
+        "Payroll Partner",
+        "Payroll Administrator",
+        "Payroll Settlement Specialist"
+      ]
+    },
+    {
+      "id": "procurement",
+      "name": "Procurement and supplier management",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Buyer",
+        "Requisition Sourcing Buyer",
+        "Receiver",
+        "Supplier Contract Specialist",
+        "Supplier Administrator",
+        "Services Coordinator",
+        "Procurement Card Administrator",
+        "Procurement Configurator"
+      ]
+    },
+    {
+      "id": "ap",
+      "name": "Accounts payable",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Accounts Payable Data Entry Specialist",
+        "Accounts Payable Operations Lead",
+        "Accounts Payable Settlement Specialist",
+        "Accounts Payable Specialist",
+        "Accounts Payable Analyst",
+        "Accounts Payable Configurator",
+        "Supplier Invoice Designated Approver",
+        "1099 Specialist"
+      ]
+    },
+    {
+      "id": "ar",
+      "name": "Accounts receivable and collections",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Accounts Receivable Specialist",
+        "AR Specialist",
+        "Accounts Receivable Analyst",
+        "Accounts Receivable Manager",
+        "Collector",
+        "Customer Payment Specialist",
+        "Customer Deposit Specialist",
+        "Customer Administrator"
+      ]
+    },
+    {
+      "id": "billing",
+      "name": "Customer contracts and billing",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Customer Billing Specialist",
+        "Customer Contract Specialist",
+        "Customer Contract Manager",
+        "Billing Manager",
+        "Billing Specialist",
+        "Project Billing Specialist",
+        "Billing Approver",
+        "Deal Desk",
+        "Sales Representative"
+      ]
+    },
+    {
+      "id": "gl_close",
+      "name": "Accounting and close",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Accountant",
+        "Accounting Manager",
+        "Asset Accountant",
+        "Asset Specialist",
+        "Internal Service Provider Specialist"
+      ]
+    },
+    {
+      "id": "controllership",
+      "name": "Controllership",
+      "function": "Finance",
+      "tier": "coe",
+      "groups": [
+        "Controller",
+        "Auditor"
+      ]
+    },
+    {
+      "id": "revenue",
+      "name": "Revenue accounting",
+      "function": "Finance",
+      "tier": "coe",
+      "groups": [
+        "Revenue Accountant",
+        "Revenue Manager",
+        "Revenue Specialist"
+      ]
+    },
+    {
+      "id": "treasury",
+      "name": "Treasury and settlement",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Cash Manager",
+        "Treasurer",
+        "Settlement Specialist"
+      ]
+    },
+    {
+      "id": "fpa",
+      "name": "Planning and finance partners",
+      "function": "Finance",
+      "tier": "business_partner",
+      "groups": [
+        "Budget Analyst",
+        "Budget Manager",
+        "Finance/Budget Partner",
+        "Finance",
+        "Grant Budget Specialist"
+      ]
+    },
+    {
+      "id": "expenses",
+      "name": "Travel and expenses",
+      "function": "Finance",
+      "tier": "shared_services",
+      "groups": [
+        "Expense Partner",
+        "Expense Analyst",
+        "Expense Data Entry Specialist"
+      ]
+    },
+    {
+      "id": "grants",
+      "name": "Grants and awards",
+      "function": "Finance",
+      "tier": "coe",
+      "groups": [
+        "Grant Manager",
+        "Grants Accountant",
+        "Grant Billing Specialist",
+        "Grant Administrator",
+        "Award Contract Owner",
+        "Principal Investigator"
+      ]
+    },
+    {
+      "id": "project_delivery",
+      "name": "Project delivery",
+      "function": "PSA",
+      "tier": "line",
+      "groups": [
+        "Project Manager",
+        "Project Owner",
+        "Project Hierarchy Manager",
+        "Project Assistant",
+        "Project Team Member"
+      ]
+    },
+    {
+      "id": "resourcing",
+      "name": "Resource management",
+      "function": "PSA",
+      "tier": "shared_services",
+      "groups": [
+        "Resource Manager",
+        "Project Resource Manager"
+      ]
+    },
+    {
+      "id": "project_finance",
+      "name": "Project accounting and administration",
+      "function": "PSA",
+      "tier": "shared_services",
+      "groups": [
+        "Project Accountant",
+        "Project Administrator"
+      ]
+    },
+    {
+      "id": "systems",
+      "name": "Systems and security",
+      "function": "Cross-functional",
+      "tier": "platform",
+      "groups": [
+        "Security Administrator",
+        "Security Partner",
+        "Security Configurator",
+        "Security Auditor",
+        "Finance Administrator",
+        "Finance Integration Administrator",
+        "Business Process Administrator",
+        "Business Process Execution User",
+        "Integration System User",
+        "Integration System User (ISSG)",
+        "Workday Support",
+        "system"
+      ]
+    }
+  ],
+  "ignore": [
+    "none",
+    "launched by Change Job",
+    "launched by Hire",
+    "launched by parent BP"
+  ],
+  "_ignore_comment": "Placeholders in the knowledge bases, not groups: a step another process launches, or a process with no starter.",
+  "areas": {
+    "_comment": "Process area labels. The key is '<area>|<subarea>' from data/processes.parquet. Processes with no subarea get one from name_rules (first match wins), marked area_source=inferred.",
+    "labels": {
+      "Finance|Ap Suppliers": "Suppliers and payables",
+      "Finance|Ar Customers": "Customers and receivables",
+      "Finance|Assets": "Assets",
+      "Finance|Banking Settlement": "Banking and settlement",
+      "Finance|Budgets": "Budgets and planning",
+      "Finance|Expenses": "Expenses",
+      "Finance|Gl Accounting": "Ledger and close",
+      "Finance|Procurement": "Procurement",
+      "Finance|Inventory": "Inventory",
+      "Finance|Projects": "Project costing",
+      "Finance|Customer Contracts": "Customer contracts and revenue",
+      "Finance|Tax": "Tax",
+      "PSA|Ar Customers": "Project customers and receivables",
+      "PSA|Billing": "Project billing",
+      "PSA|Customer Contracts": "Customer contracts and revenue",
+      "PSA|Project Planning": "Project planning",
+      "PSA|Projects": "Projects",
+      "PSA|Projects Grants": "Grants and awards",
+      "PSA|Resource Management": "Resource management",
+      "PSA|Revenue Recognition": "Customer contracts and revenue",
+      "PSA|Time Tracking": "Time tracking",
+      "PSA|Security": "Projects",
+      "HR|Absence": "Time off and leave",
+      "HR|Benefits": "Benefits",
+      "HR|Compensation": "Compensation",
+      "HR|Contact Information": "Personal data",
+      "HR|Personal Data": "Personal data",
+      "HR|Onboarding": "Onboarding",
+      "HR|Organizations": "Organizations",
+      "HR|Payroll": "Payroll",
+      "HR|Recruiting": "Recruiting",
+      "HR|Staffing": "Staffing and job changes",
+      "HR|Talent": "Talent and performance"
+    },
+    "streams": {
+      "Recruiting": "Hire to retire",
+      "Onboarding": "Hire to retire",
+      "Staffing and job changes": "Hire to retire",
+      "Organizations": "Hire to retire",
+      "Personal data": "Hire to retire",
+      "Talent and performance": "Hire to retire",
+      "Compensation": "Reward",
+      "Benefits": "Reward",
+      "Payroll": "Reward",
+      "Time off and leave": "Reward",
+      "Procurement": "Procure to pay",
+      "Suppliers and payables": "Procure to pay",
+      "Inventory": "Procure to pay",
+      "Expenses": "Procure to pay",
+      "Customers and receivables": "Order to cash",
+      "Customer contracts and revenue": "Order to cash",
+      "Project customers and receivables": "Order to cash",
+      "Project billing": "Order to cash",
+      "Ledger and close": "Record to report",
+      "Assets": "Record to report",
+      "Tax": "Record to report",
+      "Banking and settlement": "Treasury",
+      "Budgets and planning": "Plan to perform",
+      "Projects": "Project to profit",
+      "Project planning": "Project to profit",
+      "Project costing": "Project to profit",
+      "Resource management": "Project to profit",
+      "Time tracking": "Project to profit",
+      "Grants and awards": "Project to profit"
+    },
+    "name_rules": [
+      [
+        "(?i)inventory|quick issue|catalog load|par (count|removal)",
+        "Finance|Inventory"
+      ],
+      [
+        "(?i)supplier|remit-to|order-from|prospective supplier",
+        "Finance|Ap Suppliers"
+      ],
+      [
+        "(?i)bank|payment|settlement|remittance|cash|prenote|stop item|escheatment",
+        "Finance|Banking Settlement"
+      ],
+      [
+        "(?i)asset",
+        "Finance|Assets"
+      ],
+      [
+        "(?i)customer contract|revenue|rate sheet",
+        "Finance|Customer Contracts"
+      ],
+      [
+        "(?i)customer|award billing",
+        "Finance|Ar Customers"
+      ],
+      [
+        "(?i)project|percent complete",
+        "Finance|Projects"
+      ],
+      [
+        "(?i)tax",
+        "Finance|Tax"
+      ],
+      [
+        "(?i)planning",
+        "Finance|Budgets"
+      ],
+      [
+        "(?i)journal|accounting|consolidation|period close",
+        "Finance|Gl Accounting"
+      ],
+      [
+        "(?i)assign roles",
+        "PSA|Security"
+      ]
+    ]
+  },
+  "sod_pairs": {
+    "_comment": "The blueprint's toxic pairs (security/sod, core migration 0021) mapped to the teams whose Workday groups carry each duty. Duty to team is inferred from the group names, not read from a tenant.",
+    "duties": {
+      "change_bank_details": [
+        "ap",
+        "treasury",
+        "hr_ops"
+      ],
+      "run_payroll": [
+        "payroll"
+      ],
+      "create_rate_card": [
+        "billing",
+        "project_finance"
+      ],
+      "approve_invoice": [
+        "ap",
+        "billing"
+      ],
+      "assign_roles": [
+        "systems"
+      ],
+      "hold_hr_data": [
+        "hr_ops",
+        "hrbp"
+      ]
+    },
+    "rules": [
+      [
+        "bank_and_payroll",
+        "change_bank_details",
+        "run_payroll",
+        "Change bank details and run payroll"
+      ],
+      [
+        "rate_card_and_invoice",
+        "create_rate_card",
+        "approve_invoice",
+        "Set up rate cards and approve invoices"
+      ],
+      [
+        "roles_and_hr_data",
+        "assign_roles",
+        "hold_hr_data",
+        "Assign security roles and hold HR data"
+      ]
+    ]
+  }
+}

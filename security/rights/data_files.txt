@@ -22,3 +22,4 @@ data/security_groups.*
 data/setup_objects.*
 data/sod_matrix.*
 data/tables.*
+opmodel/operating_model.json

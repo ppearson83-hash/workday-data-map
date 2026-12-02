@@ -223,3 +223,50 @@ def test_a_missing_duckdb_is_reported(monkeypatch, tmp_path):
     (tmp_path / 'data' / 'x.parquet').write_text('x')
     with pytest.raises(RuntimeError, match='duckdb is needed'):
         cr.kb_sources(tmp_path)
+
+
+def test_a_private_export_must_not_be_in_the_repository_but_may_be_named():
+    """SEC-039: the raw source exports are `private`. The file itself fails; its name in SOURCES.json does not."""
+    rows = cr.load(cr.ROOT / 'security' / 'rights' / 'register.csv')
+    assert {r['id']: r['publish_decision'] for r in rows}['F-SOURCE-CATALOG'] == 'private'
+    assert {r['id']: r['publish_decision'] for r in rows}['F-SOURCE-OPS'] == 'private'
+    files = cr.tracked(cr.ROOT)
+    bad = cr.check(files=files + ['pipeline/source/workday_core_catalog.xlsx'])
+    assert any('workday_core_catalog.xlsx' in b and 'private store' in b for b in bad), bad
+    assert not [b for b in cr.check(files=files) if 'private' in b]
+
+
+def test_a_moved_or_recased_copy_of_a_private_export_fails():
+    """SEC-039: a private export is caught by its file name in any folder and in any case."""
+    files = cr.tracked(cr.ROOT)
+    copies = ['data/workday_api_operations.csv', 'Pipeline/Source/WORKDAY_CORE_CATALOG.XLSX', 'kb/raw/workday_api_operations.csv']
+    bad = cr.check(files=files + copies, kb={})
+    for f in copies:
+        assert any(b.startswith(f + ':') and 'name of a private export' in b for b in bad), (f, bad)
+    assert not [b for b in cr.check(files=files, kb={}) if 'private export' in b]
+
+
+def test_a_renamed_copy_of_a_raw_export_is_caught_by_its_bytes(tmp_path):
+    """SEC-039: SOURCES.json records each raw export's size and sha256, so a renamed copy is still found."""
+    import hashlib
+    blob = b'raw export bytes'
+    (tmp_path / 'pipeline' / 'source').mkdir(parents=True)
+    (tmp_path / 'pipeline' / 'source' / 'SOURCES.json').write_text(json.dumps({
+        'workday_api_operations.csv': {'sha256': hashlib.sha256(blob).hexdigest(), 'bytes': len(blob)}}))
+    (tmp_path / 'renamed.bin').write_bytes(blob)
+    (tmp_path / 'other.bin').write_bytes(b'x' * len(blob))
+    _, hashes = cr._private_marks([], tmp_path)
+    assert cr._same_bytes(tmp_path / 'renamed.bin', hashes)
+    assert not cr._same_bytes(tmp_path / 'other.bin', hashes)
+    _, real = cr._private_marks([], cr.ROOT)
+    assert len(real) == 2   # both raw exports in the repository's SOURCES.json carry a size and hash
+
+
+def test_a_sources_json_export_needs_a_private_row():
+    rows = [dict(r, publish_decision='pending') if r['id'] == 'F-SOURCE-OPS' else r for r in cr.load()]
+    bad = cr.check(rows=rows, files=cr.tracked(cr.ROOT), kb={})
+    assert any('workday_api_operations.csv' in b and 'must be private' in b for b in bad), bad
+
+
+def test_the_advice_for_a_new_raw_export_says_private():
+    assert 'private' in cr.suggest('pipeline/source/new_export.csv')

@@ -161,7 +161,7 @@
     {
       "id": "datamap", "layer": "foundation", "section": "map", "open": [{"label": "Open the map", "href": "#map"}, {"label": "Browse tables", "href": "#tables"}], "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Column descriptions are our own summaries built from catalog facts (MAP-032); CI fails if Workday's catalog text reaches a published file", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)"],
       "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py"],
       "workflows": ["pipeline"],
       "ai": [],
@@ -175,6 +175,14 @@
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],
       "docs": "blueprint/README.md"
+    },
+    {
+      "id": "opmodel", "layer": "products", "section": "build", "open": [{"label": "Open the operating model", "href": "#opmodel"}], "name": "Operating model",
+      "summary": "A layer on top of the process map: the delivered security groups grouped into the teams that run each process, the service tiers they sit in, where they overlap, RACI per process area, segregation of duties between teams and where agents fit.",
+      "does": ["24 teams in six service tiers, from self service to systems and security", "Team by process area grid, and the team pairs that share the most processes", "RACI per process area, derived from who starts, approves, reviews and is notified", "The blueprint's toxic pairs mapped to teams, and the processes one group can both start and approve", "Agent slots per team from the autonomy policy; every link marked documented or inferred", "A private tenant overlay from business process step history: which documented teams the tenant really routes to, kept in the private store"],
+      "paths": ["opmodel", "opmodel/build.py", "opmodel/teams.json", "opmodel/overlay.py", "explorer/view-opmodel.js"],
+      "ai": [],
+      "docs": "opmodel/README.md"
     },
     {
       "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
@@ -269,7 +277,10 @@
     { "from": "fabric", "to": "msfabric", "label": "fabric-cicd deploy" },
     { "from": "staging", "to": "blueprints", "label": "core schema shape" },
     { "from": "blueprints", "to": "datamap", "label": "designed from the KBs" },
-    { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" }
+    { "from": "datamap", "to": "wd_public", "label": "catalogue and docs" },
+    { "from": "datamap", "to": "opmodel", "label": "process to security group links, SoD matrix" },
+    { "from": "security", "to": "opmodel", "label": "autonomy tiers and toxic pairs" },
+    { "from": "opmodel", "to": "explorer", "label": "Operating model page" }
   ],
   "ai": [
     {

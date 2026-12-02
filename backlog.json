@@ -97,11 +97,17 @@
    "name": "Tenant connections",
    "vision": "One place to choose which Workday tenant the tools connect to and to authorise it, so tenant credentials stop living in repository secrets and every job gets short-lived access for the tenant the owner picked.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "operating-model",
+   "name": "Operating model",
+   "vision": "One page that shows who does what on every Workday process: teams, tiers, who is responsible and accountable, where duties must be kept apart, and where an agent can take a step, so a customer can design the operating model around the process map.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 325,
+  "items": 327,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2715,7 +2721,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -3191,6 +3197,34 @@
    "evidence": "finance-kb/README.md key finding 1; finance-kb/apis/operations.csv; blueprint/finance/apis.md (essential migration operations, load order ending in opening balances as journals); data/apis.parquet (3,362 operations, names only)",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "OPM-001",
+   "title": "Operating model page: teams, tiers, RACI, separation of duties and agent slots on the process map",
+   "type": "build",
+   "problem": "The process map shows what Workday does, but not who should do each step, which steps must be kept apart or where an agent could help.",
+   "outcome": "A page in the Build section lays teams, service tiers, RACI, separation-of-duties pairs and agent slots over the process map, built from the published data.",
+   "personas": [
+    "ceo",
+    "cio",
+    "chro",
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page is built by opmodel/build.py from data/ and a test fails when the build is stale",
+    "Every finding states why it matters and what to do",
+    "The architecture view lists the operating model module in the Build section"
+   ],
+   "depends_on": [],
+   "evidence": "Requested by the owner, 2026-12-02; pull request 277 and opmodel/",
+   "status": "done",
+   "area": "operating-model",
    "recommended": false
   },
   {
@@ -5181,7 +5215,7 @@
    "depends_on": [
     "SEC-020"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -6162,7 +6196,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.10 (corrects_event_id, rescinds_event_id), the event-sourcing paragraph and section 5 (POST /bp/{id}/cancel|rescind|correct)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -9311,6 +9345,39 @@
    "recommended": false
   },
   {
+   "id": "OPM-002",
+   "title": "Private tenant overlay: show who really does each step, from business process step history",
+   "type": "build",
+   "problem": "The operating model page shows the designed model from documentation. It cannot show who actually completes each step in a given tenant, how long steps wait or where the same person both starts and approves.",
+   "outcome": "A private overlay reads business process step history from the tenant and lays actual performers, volumes, waiting time and separation-of-duties breaches over the operating model page. It runs locally or in the private store and never reaches the public site.",
+   "personas": [
+    "cio",
+    "chro",
+    "cfo",
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Step history is read by API as the signed-in person through the pull gate, never by screen automation",
+    "The overlay is tenant-derived, so it is excluded whole from the repository and the public site (SEC-003) and lives in the private store",
+    "People are shown by role and team by default; names appear only for a viewer the access model allows",
+    "The overlay marks each difference between designed and actual model with why it matters and what to do",
+    "Separation-of-duties breaches found in history use the same rule ids as the security module"
+   ],
+   "depends_on": [
+    "OPM-001",
+    "ASM-004"
+   ],
+   "evidence": "Asked for by the coordinator on the owner's operating model thread, 2026-12-02",
+   "status": "proposed",
+   "area": "operating-model",
+   "recommended": false
+  },
+  {
    "id": "PSA-008",
    "title": "Recognise revenue on the schedule engine with a contract asset and liability roll-forward",
    "type": "build",
@@ -9857,7 +9924,7 @@
     "SEC-035",
     "SEC-019"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

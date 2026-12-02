@@ -1,4 +1,4 @@
-/// dim_org_unit (gold). 49 rows in the run this was built from.
+/// dim_org_unit (gold). 57 rows in the run this was built from.
 table dim_org_unit
 	lineageTag: ce8152ea-d96c-5c6b-88e9-409e2dd0fd81
 
