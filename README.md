@@ -26,6 +26,12 @@ Then open http://localhost:4000/hub. It links every page and document:
 
 `local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. The explorer loads DuckDB-WASM from cdn.jsdelivr.net, so it needs internet; everything else works offline.
 
+## Coverage scorecard
+
+The explorer's **Coverage** view shows, for HR, Finance and PSA, how many catalog tables there are, how many are stubs, how many have a mapped API operation, and how many are in a knowledge base, with each number clickable to list the tables behind it. `pipeline/coverage.py` builds it into `data/coverage.parquet` (one row per table) and `data/coverage_areas.parquet` (one row per area), reading the KB conformance counts from `kb/reports/<kb>.json`.
+
+A **stub** is a table with 3 columns or fewer (`n_columns <= 3`). The catalog publishes only its ids, so it has no business fields to map. Each area also says what, if anything, was read from a live system, linking to the KB file that says so. Finance process rows read from a demo system are counted separately and never added to the inferred figures.
+
 ## Publish boundary (SEC-003)
 
 The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb kb/snapshot` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. The knowledge-base snapshot in `kb/snapshot/` carries no tenant files or `tenant_*` columns (`kb.refresh` strips them); `source=tenant` rows keep only the Workday-delivered BP type name.

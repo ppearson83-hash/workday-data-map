@@ -16,6 +16,8 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/health_checks.py backlog/health/checks.json data health/catalogue.json
 # What the private /health function imports (health/packs/index.mjs, health/catalogue.mjs): no fs at runtime
 "$PY" pipeline/health_modules.py
+# Coverage and evidence scorecard per area (MAP-003): stub flag, mapped API, KB listing, what was read live
+"$PY" pipeline/coverage.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # MCP server bundle (mcp/data/map.json.gz) and its count check

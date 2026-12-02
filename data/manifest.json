@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "b187bb975274a2fffdacc40ab4e608737cce2f01265c40ea5a2501c451efa61b",
+    "code_sha256": "e01aba88a788d932d310c7fb752f24cfaffc4c6bc1464c626d7f0299953dafc2",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -56,6 +56,7 @@
       "pipeline/process_model.py",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
+      "pipeline/coverage.py",
       "pipeline/to_arrow.py",
       "pipeline/manifest.py",
       "mcp/build_bundle.py",
@@ -81,6 +82,22 @@
     "columns.arrow": {
       "rows": 19331,
       "sha256": "01dd577c7203d28e585cebbcecfe31ac0a491b116fb9f18afc63c02511169fdd"
+    },
+    "coverage.parquet": {
+      "rows": 1250,
+      "sha256": "97945aa85621ff6073ce9e68235b55cddb993196e64170cd2e9a205c9e4c94cc"
+    },
+    "coverage.arrow": {
+      "rows": 1250,
+      "sha256": "2a943b873f91e2e7f11c08774b5a67adbb7ba058bab756455fc6584663c9fe75"
+    },
+    "coverage_areas.parquet": {
+      "rows": 3,
+      "sha256": "d3eb9b6910d861a801d16453a514f851bdb8bc0920b313c32935f0c1cca9e477"
+    },
+    "coverage_areas.arrow": {
+      "rows": 3,
+      "sha256": "de1c0c801d7dac8dbe79e658348941f8365d904ff883a561b19de6b2029ef56b"
     },
     "domains.parquet": {
       "rows": 10436,

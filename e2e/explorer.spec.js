@@ -219,3 +219,27 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
   const ok = await page.evaluate(async () => (await import('./map.js')).routeOnStops());
   expect(ok).toBe(true);
 });
+
+test('MAP-003: coverage tab shows per-area counts that drill down to tables', async ({ page }) => {
+  await openExplorer(page, 'coverage');
+  await expect(page.locator('#covbanner')).toContainText('n_columns <= 3');
+  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#covareas .card h3', { hasText: area })).toBeVisible();
+  const fin = page.locator('#covareas .card', { has: page.locator('h3', { hasText: 'Finance' }) });
+  await expect(fin).toContainText('KB conformance');
+  await expect(fin.locator('a[href*="kb/snapshot/finance"]')).toBeVisible();
+  const stubs = fin.locator('button.n[data-k="stub"]');
+  const n = Number((await stubs.textContent()).replace(/,/g, ''));
+  await stubs.click();
+  await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
+  await expect(page.locator('#covlist')).toContainText('bank_statement');
+  await page.locator('#covq').fill('journal');
+  await expect(page.locator('#covlist')).toContainText('not in the catalog');
+});
+
+test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page, 'coverage');
+  await expect(page.locator('#covareas .card').first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
