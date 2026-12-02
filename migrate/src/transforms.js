@@ -72,6 +72,10 @@ export const OPS = {
     if (!m) throw new Reject('bad_date', str(v));
     return `${m[1]}-${m[2]}-${m[3]}`;
   },
+  // A date that may be missing: blank stays blank (pair with omit_empty) instead of rejecting the row.
+  date_optional: v => (v == null || v === '' ? '' : OPS.date(v)),
+  // Business Central employee status from two Workday flags: not active = Terminated, on leave = Inactive.
+  employee_status: (_v, row, _ctx, activePath, leavePath) => { const a = get(row, activePath); if (a == null || a === '') throw new Reject('required', activePath); return (!OPS.bool(a) ? 'Terminated' : OPS.bool(get(row, leavePath)) ? 'Inactive' : 'Active'); },
   number: v => num(v),
   money: v => money(v),
   // BC journal amount: debit positive, credit negative.

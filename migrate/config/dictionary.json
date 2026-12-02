@@ -27,7 +27,15 @@
   "open.date": ["finance.document.doc_date", "Invoice date", "First 10 characters, must be a date."],
   "open.amount": ["", "Amount still unpaid", "Absolute value, signed by ledger side (payables negative, receivables positive) and flipped for a credit note. Zero is rejected."],
   "open.signed_amount": ["finance.document.total", "Invoice total with its sign", "Only its sign is used: a negative total marks a credit note."],
-  "open.party_name": ["core.party.name", "Payee name", "Trimmed, cut to 100 characters. Used only to create a payee that is not in the supplier list."]
+  "open.party_name": ["core.party.name", "Payee name", "Trimmed, cut to 100 characters. Used only to create a payee that is not in the supplier list."],
+  "employee.number": ["core.employment.worker_number", "Employee number", "Made a code: upper case, other characters become -, at most 20 characters (a longer value keeps a prefix plus a short hash); required. Rows with no employee id (contingent workers) are skipped."],
+  "employee.givenName": ["core.person.legal_name", "Legal given name", "Trimmed, cut to 30 characters."],
+  "employee.surname": ["core.person.legal_name", "Legal family name", "Trimmed, cut to 30 characters; required."],
+  "employee.email": ["core.person.work_email", "Primary work email", "Trimmed, cut to 80 characters. Left out when blank."],
+  "employee.jobTitle": ["core.job_profile.title", "Business title", "Trimmed, cut to 30 characters. Left out when blank."],
+  "employee.employmentDate": ["core.employment.hire_date", "Hire date", "Must start with YYYY-MM-DD when present. Left out when blank."],
+  "employee.terminationDate": ["core.employment.termination_date", "Leaving date", "Must start with YYYY-MM-DD when present. Left out when blank."],
+  "employee.status": ["core.employment.status", "Employment status", "Not active in Workday gives Terminated; active and on leave gives Inactive; otherwise Active."]
  },
  "open_targets": {
   "party": "journalLines.accountNumber",
@@ -38,12 +46,6 @@
   "party_name": "vendors.displayName (new payees only)"
  },
  "planned": [
-  ["People", "Worker", "employee id (to confirm)", "core.employment.worker_number", "employees.number", "Worker number"],
-  ["People", "Worker", "legal name (to confirm)", "core.person.legal_name", "employees.givenName, employees.surname", "Given and family name"],
-  ["People", "Worker", "work email (to confirm)", "core.person.work_email", "employees.email", "Work email"],
-  ["People", "Worker", "hire date (to confirm)", "core.employment.hire_date", "employees.employmentDate", "Hire date"],
-  ["People", "Worker", "worker status (to confirm)", "core.employment.status", "employees.status", "Active, on leave or terminated"],
-  ["People", "Worker", "termination date (to confirm)", "core.employment.termination_date", "employees.terminationDate", "Leaving date"],
   ["Process", "Business process definition", "process type and steps (to confirm)", "core.bp_definition.steps", "Approval workflow (configuration package, to verify)", "Approval steps of one process"],
   ["Process", "Business process step", "approving role (to confirm)", "core.bp_task.assignee_role", "Approval user setup or workflow user group (configuration package, to verify)", "Who approves a step"]
  ],
@@ -68,7 +70,15 @@
   "vendor.number": "[[\"code\",20],[\"required\",\"supplierID\"]]",
   "vendor.displayName": "[\"trim\",[\"truncate\",100]]",
   "vendor_ledger.number": "[[\"code\",20],[\"required\",\"supplier id\"]]",
-  "vendor_ledger.displayName": "[\"trim\",[\"truncate\",100],[\"required\",\"supplier name\"]]"
+  "vendor_ledger.displayName": "[\"trim\",[\"truncate\",100],[\"required\",\"supplier name\"]]",
+  "employee.number": "[[\"code\",20],[\"required\",\"employee id\"]]",
+  "employee.givenName": "[\"trim\",[\"truncate\",30]]",
+  "employee.surname": "[\"trim\",[\"truncate\",30],[\"required\",\"family name\"]]",
+  "employee.email": "[\"trim\",[\"truncate\",80]]",
+  "employee.jobTitle": "[\"trim\",[\"truncate\",30]]",
+  "employee.employmentDate": "[\"date_optional\"]",
+  "employee.terminationDate": "[\"date_optional\"]",
+  "employee.status": "[[\"employee_status\",\"activeStatus\",\"onLeave\"]]"
  },
- "config_lock": "{\"history.grain\":\"journal\",\"history.doc_sequence\":true,\"currency.create_only\":[],\"currency.skip_blank\":[],\"customer.create_only\":[],\"customer.skip_blank\":[\"id\",\"customer\"],\"vendor.create_only\":[],\"vendor.skip_blank\":[],\"vendor_ledger.create_only\":[\"displayName\"],\"vendor_ledger.skip_blank\":[\"id\",\"supplier\"],\"open.payables.fields\":[\"amount\",\"date\",\"document\",\"party\",\"party_name\",\"signed_amount\"],\"open.receivables.fields\":[\"amount\",\"date\",\"document\",\"party\",\"signed_amount\"]}"
+ "config_lock": "{\"history.grain\":\"journal\",\"history.doc_sequence\":true,\"currency.create_only\":[],\"currency.skip_blank\":[],\"customer.create_only\":[],\"customer.skip_blank\":[\"id\",\"customer\"],\"vendor.create_only\":[],\"vendor.skip_blank\":[],\"vendor_ledger.create_only\":[\"displayName\"],\"vendor_ledger.skip_blank\":[\"id\",\"supplier\"],\"employee.create_only\":[],\"employee.skip_blank\":[\"employeeID\"],\"open.payables.fields\":[\"amount\",\"date\",\"document\",\"party\",\"party_name\",\"signed_amount\"],\"open.receivables.fields\":[\"amount\",\"date\",\"document\",\"party\",\"signed_amount\"]}"
 }

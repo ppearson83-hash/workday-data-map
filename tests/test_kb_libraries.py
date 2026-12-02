@@ -52,7 +52,7 @@ def test_existing_kb_manifests_stay_on_1_0():
 def test_every_check_has_counts_and_disagreements_are_listed(reports):
     rep = reports["assessment"]
     checks = rep["library"]["checks"]
-    assert len(checks) == 62 and len({c["check_id"] for c in checks}) == 62
+    assert len(checks) == 72 and len({c["check_id"] for c in checks}) == 72
     for c in checks:
         assert c["columns_resolved"] <= c["columns"] and c["op_ids_resolved"] <= c["op_ids"]
         assert c["computed"] in libraries.ORDER

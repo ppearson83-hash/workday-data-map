@@ -39,8 +39,8 @@ python3 assessment/connector/connector.py pull run.json granted.csv reads.json -
 - Without a `response_group`, a SOAP Get_ call returns Workday's default response groups, which can hold more than the
   read's `covers`. Set `response_group` to switch off what the packs don't need; the preview shows it.
 - SOAP calls use version `v45.1` and pages of 100 rows. Rows are flattened to one level of `path.to.leaf` keys, and IDs are kept with their type (`Ref.ID_WID`).
-- `op:Human_Resources.get_user-based_security_group_assignments` has a hyphen that the gate's `Get_` pattern does not
-  allow, and `op:Agent_System_of_Record.find_asor_agent_definition` is not a `Get_` operation. Both are skipped with a
-  reason in the read list. Read that data with a custom report until security widens the gate.
+- `op:Agent_System_of_Record.find_asor_agent_definition` is not a `Get_` operation, so it is skipped with a reason in
+  the read list. Read that data with a custom report. (Hyphenated Get_ names such as
+  `Get_User-Based_Security_Group_Assignments` are read: the gate allows them since security's #182.)
 - The health catalogue scores a pull's WQL reads with `health/extract.py score` (TH-004, see `health/README.md`).
   Turning the raw extract into the assessment engine's row shape (`assessment/engine.py`) is ASM-011.
