@@ -1,0 +1,585 @@
+{
+ "area": "security_access",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like this: every enabled account belongs to a current worker, a named integration or a registered agent, signs in through SSO with MFA, and is disabled when the person leaves or stops using it. Privileged and implementer access is short-lived, has an expiry date and is on an approved list. Security groups are documented, hold only the permissions their job needs, and no group can both raise and approve the same money-moving transaction; editing and activating security policy are held by different people. Access is reviewed every quarter and the review is evidenced. Of the six existing checks in this area that are skipped today, one (HC-C-015) can run from the capture store as written below; HC-C-003 and HC-C-014 have all their data in the store but need a list-membership operator the runner does not have (see P-SEC-09 and P-SEC-10); HC-C-005 and HC-C-006 need evidence held outside Workday, and HC-C-025 and HC-C-026 need the exported delivered audit.",
+ "proposals": [
+  {
+   "id": "P-SEC-01",
+   "title": "Enabled human accounts with no sign-on in 90 days or never used",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "An account nobody uses is an account nobody would notice being misused. Dormant accounts should be disabled.",
+   "business_risk": "Unused accounts are a common way in for attackers and former staff, and auditors test for them in every access review.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isIntegrationUser",
+     "isAgentSystemUser",
+     "accountDisabledOrExpired",
+     "timeOfMostRecentSignOn"
+    ],
+    "logic": "Population: enabled accounts that are not integration or agent system users. Failing: timeOfMostRecentSignOn empty or more than 90 days before the run date."
+   },
+   "metric": "share of enabled human accounts dormant for 90 days or never signed on",
+   "threshold": {
+    "green": "<= 2%",
+    "amber": "> 2% and <= 10%",
+    "red": "> 10%"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "PCI DSS v4.0.1 Requirement 8.2.6 (inactive user accounts removed or disabled within 90 days); CIS Controls v8 Safeguard 5.3 (disable dormant accounts after 45 days); the 2% and 10% bands are practitioner judgement (new hires before their start date and workers on leave are expected)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.2",
+    "ISO 27001 A.5.18",
+    "PCI DSS 8.2.6"
+   ],
+   "score_impact": "Severity 3 (weight 4). Runs from saved data, so it adds 4 to the config coverage numerator; a red costs the config pillar 4 weight points. It is not a severity-5 check, so it never caps the score.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "catalogue_id": "HC-C-048"
+  },
+  {
+   "id": "P-SEC-02",
+   "title": "Terminated employees who still hold role assignments or user-based security groups",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "When someone leaves, their roles and admin groups should leave with them. If they stay on the record, approvals keep routing to a person who is gone, and a rehire or a re-enabled account gets the old access back.",
+   "business_risk": "Approvals stall or fall to a default approver, and old privileged access comes back unnoticed on rehire.",
+   "query": {
+    "type": "WQL",
+    "source": "allTerminatedEmployees",
+    "fields": [
+     "organizationRoleAssignments",
+     "user_BasedSecurityGroupsForUser"
+    ],
+    "logic": "Failing: terminated employees where organizationRoleAssignments is not empty OR user_BasedSecurityGroupsForUser is not empty. Population: all terminated employees."
+   },
+   "metric": "count of terminated employees still holding a role assignment or a user-based group",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 (leavers inside the 7-day clean-up window)",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (access removal on termination); ISO 27001:2022 A.5.18 Access rights and A.6.5 Responsibilities after termination; the 7-day window and the amber band of 2 are the catalogue's own rule for HC-C-001 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.2",
+    "SOC 2 CC6.3",
+    "ISO 27001 A.5.18"
+   ],
+   "score_impact": "Severity 4 (weight 7). This is the second half of HC-C-001's metric that its pack check does not test. Best added to HC-C-001 as a second query; as its own check a red costs 7 config weight points and does not cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_terminated_employees",
+   "duplicate_of": null,
+   "extends": "HC-C-001",
+   "priority": 1,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-C-001, whose second pass already counts role and user-based group assignments held after termination; use this query as the runnable form of that part.",
+   "duplicate_of_check": "HC-C-001"
+  },
+  {
+   "id": "P-SEC-03",
+   "title": "Enabled accounts that belong to no worker, integration, implementer or agent",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Every account should have an accountable owner. An enabled account that is not tied to a worker and is not a declared integration, implementer or agent account is a generic or left-over login.",
+   "business_risk": "Shared and ownerless accounts cannot be attributed to a person in the audit trail and are missed by joiner-mover-leaver controls.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "worker",
+     "isIntegrationUser",
+     "isImplementer",
+     "isAgentSystemUser",
+     "accountDisabledOrExpired"
+    ],
+    "logic": "Failing: enabled accounts where worker is empty and the three account-type flags are false. Population: enabled non-integration accounts."
+   },
+   "metric": "count of enabled accounts with no worker and no declared non-human type",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2, each with a named owner",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ISO 27001:2022 A.5.16 Identity management (identities tied to one person; shared identities only when approved and documented); SOC 2 CC6.2; the bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.2",
+    "ISO 27001 A.5.16",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 2 (weight 2). Runs from saved data (adds 2 to config coverage); a red costs 2 weight points.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-C-049"
+  },
+  {
+   "id": "P-SEC-04",
+   "title": "Enabled implementer accounts with no expiry date",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Consultant accounts should switch themselves off. An implementer account with no expiry date stays open after the project ends unless someone remembers it.",
+   "business_risk": "Standing partner access to production configuration and data, outside the joiner-leaver process.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "isImplementer",
+     "accountDisabledOrExpired",
+     "accountExpirationDate"
+    ],
+    "logic": "Failing: enabled implementer accounts where accountExpirationDate is empty. Population: enabled implementer accounts."
+   },
+   "metric": "count of enabled implementer accounts without an expiry date",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 on the approved firecall list",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (privileged access is time-bound); ISO 27001:2022 A.8.2 Privileged access rights (allocated for limited periods); the bands follow HC-C-002 (practitioner judgement)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC6.1",
+    "ISO 27001 A.8.2"
+   ],
+   "score_impact": "Severity 3 (weight 4) if scored on its own.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": "HC-C-002",
+   "priority": 2,
+   "catalogue_id": "HC-C-050"
+  },
+  {
+   "id": "P-SEC-05",
+   "title": "Contingent workers with an account and no contract end date",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Contractor access should end when the contract ends. Without an end date on the record nothing triggers the end of contract, so the account lives on.",
+   "business_risk": "Contractors keep system access after their engagement ends; a frequent audit finding in third-party access reviews.",
+   "query": {
+    "type": "WQL",
+    "source": "allContingentWorkers",
+    "fields": [
+     "hasWorkdayAccount",
+     "contractEndDate"
+    ],
+    "logic": "Failing: contingent workers with hasWorkdayAccount = true and contractEndDate empty. Population: contingent workers with an account. A second count (contractEndDate before the run date) finds contracts that have already run out."
+   },
+   "metric": "count of contingent workers with an account and no contract end date",
+   "threshold": {
+    "green": "0",
+    "amber": "1-5 or under 2% of contingent workers",
+    "red": "more than 5 and over 2%"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "ISO 27001:2022 A.5.18 Access rights (time-limited access for temporary staff) and A.5.19-A.5.20 (supplier relationships); SOC 2 CC6.2; the bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.2",
+    "ISO 27001 A.5.18",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 3 (weight 4). Runs from saved data (adds 4 to config coverage); a red costs 4 weight points.",
+   "runnable_from_capture": true,
+   "capture_source": "all_contingent_workers",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "dropped",
+   "drop_reason": "Duplicates proposal P-HRD-01, which tests the same contract end date on all active contingent workers and also catches dates in the past. Keep P-HRD-01 and carry the account angle in its wording.",
+   "duplicate_of_check": "P-HRD-01"
+  },
+  {
+   "id": "P-SEC-06",
+   "title": "Human accounts exempt from password expiration",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "The tenant's password rules should apply to every person. An exemption on a human account is a quiet exception to policy that nobody reviews.",
+   "business_risk": "Long-lived passwords on accounts that sign in outside SSO; the exemption is usually found on admin or shared accounts.",
+   "query": {
+    "type": "WQL",
+    "source": "allWorkdayAccounts",
+    "fields": [
+     "exemptFromPasswordExpiration",
+     "isIntegrationUser",
+     "accountDisabledOrExpired"
+    ],
+    "logic": "Failing: enabled non-integration accounts with exemptFromPasswordExpiration = true. Population: enabled non-integration accounts."
+   },
+   "metric": "count of enabled human accounts exempt from password expiration",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 documented break-glass accounts",
+    "red": "3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement: Workday's exemption is meant for integration system users, whose passwords are rotated by process (compare HC-I-008). ISO 27001:2022 A.5.17 Authentication information. NIST SP 800-63B does not ask for periodic expiry, so a tenant fully on SSO with MFA may accept this as amber",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "ISO 27001 A.5.17"
+   ],
+   "score_impact": "Severity 2 (weight 2). Runs from saved data (adds 2 to config coverage); a red costs 2 weight points.",
+   "runnable_from_capture": true,
+   "capture_source": "all_workday_accounts",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "catalogue_id": "HC-C-051"
+  },
+  {
+   "id": "P-SEC-07",
+   "title": "Custom security groups that grant nothing",
+   "pillar": "config",
+   "severity": 1,
+   "why_it_matters": "A group with no domain and no business process permission does nothing, yet it still shows up in access reviews and can be given permissions later without anyone re-approving its members.",
+   "business_risk": "Review effort wasted and a ready-made membership list that picks up access silently when a policy is edited.",
+   "query": {
+    "type": "WQL",
+    "source": "allSecurityGroups",
+    "fields": [
+     "workday_Owned",
+     "inactive",
+     "domainsGrantedToSecurityGroup",
+     "businessProcessTypesGrantedToSecurityGroup"
+    ],
+    "logic": "Failing: active custom groups where both permission lists are empty. Population: active custom groups."
+   },
+   "metric": "share of active custom groups with no domain and no business process permission",
+   "threshold": {
+    "green": "<= 5%",
+    "amber": "> 5% and <= 15%",
+    "red": "> 15%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement, same bands as HC-C-016 (which cites SOC 2 CC6.3 and common Workday security group design practice)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.3",
+    "ISO 27001 A.5.15"
+   ],
+   "score_impact": "Severity 1 (weight 1 of the config pillar). It is the 'permission-less' clause of HC-C-016's metric that the pack does not test; cheap coverage, a red costs 1 weight point.",
+   "runnable_from_capture": true,
+   "capture_source": "all_security_groups",
+   "duplicate_of": null,
+   "extends": "HC-C-016",
+   "priority": 3,
+   "status": "dropped",
+   "drop_reason": "Duplicates HC-C-016, which already counts active custom groups with no domain or business process policy rows.",
+   "duplicate_of_check": "HC-C-016"
+  },
+  {
+   "id": "P-SEC-08",
+   "title": "Custom security groups with no documented purpose",
+   "pillar": "config",
+   "severity": 1,
+   "why_it_matters": "A reviewer cannot judge whether a group's members are right if nobody wrote down what the group is for.",
+   "business_risk": "Access reviews become rubber stamps; group purpose is lost when the person who built it leaves.",
+   "query": {
+    "type": "WQL",
+    "source": "allSecurityGroups",
+    "fields": [
+     "workday_Owned",
+     "inactive",
+     "comment"
+    ],
+    "logic": "Failing: active custom groups where comment is empty. Population: active custom groups."
+   },
+   "metric": "share of active custom groups with an empty comment",
+   "threshold": {
+    "green": "<= 10%",
+    "amber": "> 10% and <= 30%",
+    "red": "> 30%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Practitioner judgement (no published number). ISO 27001:2022 A.5.15 Access control asks for documented access rules",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.5.15",
+    "SOC 2 CC6.3"
+   ],
+   "score_impact": "Severity 1 (weight 1 of the config pillar). Hygiene only; runs from saved data and a red costs 1 weight point.",
+   "runnable_from_capture": true,
+   "capture_source": "all_security_groups",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "dropped",
+   "drop_reason": "Not a meaningful health check on its own: an empty comment field is a documentation gap, not an access or control failure, and most tenants document group purpose outside Workday.",
+   "duplicate_of_check": null
+  },
+  {
+   "id": "P-SEC-09",
+   "title": "Business process types where one security group may both initiate and approve",
+   "pillar": "config",
+   "severity": 5,
+   "why_it_matters": "If the same group can start a payment, journal or pay change and also approve it, one person can move money alone unless the routing happens to stop them.",
+   "business_risk": "Fraud and error with no second pair of eyes; the first thing a SOX auditor tests in Workday.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes (bulk read all_business_process_types)",
+    "fields": [
+     "initiatedBy",
+     "approvableBy",
+     "businessProcessType"
+    ],
+    "logic": "For each business process type, intersect the group ids in initiatedBy with those in approvableBy; fail when the two lists share a group. Limit the scored population to money-moving and SOX-relevant types by their Workday-delivered type ids. This is HC-C-003's first clause at policy level; the person-level pair test and the routing of the definition are not covered."
+   },
+   "metric": "count of money-moving business process types whose policy lets one group initiate and approve",
+   "threshold": {
+    "green": "0",
+    "amber": "overlaps covered by a documented detective control (HC-D-001 green)",
+    "red": "any overlap on journals, supplier invoices, payments or payroll"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 (segregation of duties); COSO Internal Control Framework, control activities; ISO 27001:2022 A.5.3 Segregation of duties (same basis as HC-C-003)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "COSO",
+    "ISO 27001 A.5.3",
+    "SOC 2 CC6.3"
+   ],
+   "score_impact": "HC-C-003 is severity 5 and not tested today, which holds the whole-catalogue score at 669 or below. Making it run lifts that cap when green and adds 10 to config coverage. Do not add this as a separate check: build it as HC-C-003's pack rule.",
+   "runnable_from_capture": false,
+   "capture_source": "all_business_process_types",
+   "duplicate_of": null,
+   "extends": "HC-C-003",
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-SEC-10",
+   "title": "Sensitive domains where a broad or implementer group holds Modify or Put",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Pay, personal data, bank and payment-election domains should be changeable only by the few groups approved for it.",
+   "business_risk": "Personal data breach and payroll fraud through access nobody meant to grant.",
+   "query": {
+    "type": "WQL",
+    "source": "domainSecurityPolicies (bulk read domain_security_policies) with allSecurityGroups for the group type",
+    "fields": [
+     "domainName",
+     "modifySecurityGroups",
+     "putSecurityGroups",
+     "securityGroupType"
+    ],
+    "logic": "Rows whose domainName is one of the catalogue's sensitive domains and whose modifySecurityGroups or putSecurityGroups list contains the id of an Implementers, All Users, All Employees, All Contingent Workers or manager-type group."
+   },
+   "metric": "count of sensitive domains with a broad or implementer group in Modify or Put",
+   "threshold": {
+    "green": "0 outside Workday-delivered self-service rows",
+    "amber": "1-5 reviewed exceptions",
+    "red": "any Implementers, Manager or broad group with Modify on a sensitive domain"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 32 and Art. 5(1)(f); SOX 404 IT general controls (same basis as HC-C-014)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/EEA and UK for GDPR; global for SOX",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 32",
+    "SOX 404 ITGC",
+    "SOC 2 CC6.3",
+    "ISO 27001 A.8.3"
+   ],
+   "score_impact": "HC-C-014 is severity 4 and skipped today; running it adds 7 to config coverage. Build as HC-C-014's pack rule, not as a new check.",
+   "runnable_from_capture": false,
+   "capture_source": "domain_security_policies",
+   "duplicate_of": null,
+   "extends": "HC-C-014",
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-SEC-11",
+   "title": "Security configuration and security activation held by the same groups",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Workday splits changing security policy (Security Configuration) from switching the change on (Security Activation) so that two people are needed. If the same group holds both, the split is lost.",
+   "business_risk": "One administrator can grant themselves access and activate it with no second person; HC-C-007 then has nothing independent to find.",
+   "query": {
+    "type": "WQL",
+    "source": "domainSecurityPolicies (bulk read domain_security_policies)",
+    "fields": [
+     "domainName",
+     "modifySecurityGroups"
+    ],
+    "logic": "Take the Modify groups of the domains named Security Configuration and Security Activation; fail when a group is in both, or when either domain has more than 3 Modify groups."
+   },
+   "metric": "count of security groups holding Modify on both domains",
+   "threshold": {
+    "green": "0",
+    "amber": "1 with a documented compensating review of every activation",
+    "red": "2 or more, or the Implementers group on either"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Workday security model (separate Security Configuration and Security Activation domains); ISO 27001:2022 A.5.3 Segregation of duties; SOX 404 IT general controls (change management of access). Bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "ISO 27001 A.5.3",
+    "SOC 2 CC6.3",
+    "SOC 2 CC8.1"
+   ],
+   "score_impact": "Severity 4 (weight 7). Not runnable today, so adding it lowers config coverage by 7 weight points until the runner can compare rows; worth it because it decides whether HC-C-007 means anything.",
+   "runnable_from_capture": false,
+   "capture_source": "domain_security_policies",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-SEC-12",
+   "title": "Authentication policy lets privileged users sign in from any network with a password",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "The authentication policy decides who may sign in from where and how. Admins and integration users should be limited to known networks or SSO with MFA; a catch-all rule that allows user name and password from anywhere undoes that.",
+   "business_risk": "Stolen admin credentials work from any location; sign-on data alone (HC-C-011) only shows this after it has happened.",
+   "query": {
+    "type": "RaaS",
+    "source": "Manage Authentication Policies / View Authentication Policy (no WQL data source for authentication rules is in the tenant's data source catalogue); manual capture or a custom web-service report",
+    "fields": [
+     "authentication rule",
+     "security groups",
+     "network condition",
+     "allowed authentication types",
+     "policy enabled for environment"
+    ],
+    "logic": "For the production policy: flag rules covering admin or integration groups with no network condition, rules that allow User Name Password without MFA, and a default rule that is not the most restrictive."
+   },
+   "metric": "count of authentication rules for privileged groups without a network restriction or MFA",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 with a documented exception",
+    "red": "any rule allowing password-only sign-in from any network for an admin group"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "NIST SP 800-63B (authenticator assurance); ISO 27001:2022 A.8.5 Secure authentication; SOC 2 CC6.1 and CC6.6. Bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC6.1",
+    "SOC 2 CC6.6",
+    "ISO 27001 A.8.5"
+   ],
+   "score_impact": "Severity 3 (weight 4). Cannot run from the capture store, so it lowers config coverage by 4 until a report exists. Propose only if the customer will create the report (needs consent, like HC-C-010).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-011",
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

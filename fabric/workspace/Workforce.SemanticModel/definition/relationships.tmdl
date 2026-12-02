@@ -1,0 +1,27 @@
+relationship f495220a-5884-5dba-bf6e-c99db2eb3bc8
+	fromColumn: dim_worker.job_profile_id
+	toColumn: dim_job_profile.job_profile_id
+
+relationship 0ed9d02f-a9cf-568c-8db7-0141d395b750
+	fromColumn: dim_worker.supervisory_org_id
+	toColumn: dim_org_unit.org_unit_id
+
+relationship 982c6a8f-0caf-57dd-b71c-ddfe992c183b
+	fromColumn: dim_worker.location_id
+	toColumn: dim_location.location_id
+
+relationship 11e1daac-8db3-5c81-a8d3-29d48f8f00d6
+	fromColumn: dim_worker.company_id
+	toColumn: dim_company.company_id
+
+relationship d93a32ce-1a06-51d9-9595-ab3153713b27
+	fromColumn: fact_assignment.employment_id
+	toColumn: dim_worker.employment_id
+
+relationship cd078799-c8c9-54f3-94b5-0c650ca1c97b
+	fromColumn: fact_leave_request.employment_id
+	toColumn: dim_worker.employment_id
+
+relationship 3e3e2cce-eebd-5e25-8ada-105bb2c845ca
+	fromColumn: fact_leave_request.start_date
+	toColumn: dim_date.date_key

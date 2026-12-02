@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "WorkdayLakehouse",
+    "description": "Workday data map: bronze files, silver staging tables, gold star schema."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a5e3c3b8-3139-5ed2-bcac-88d70828f09a"
+  }
+}

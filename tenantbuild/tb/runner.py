@@ -18,7 +18,7 @@ Request: {"command": "plan"|"apply", "tenant", "apply"?, "package", "steps"?: [.
 import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
 from . import template as T
-from .client import fault, write_ops
+from .client import auto_complete_allowed, fault, write_ops
 from .xsd import Validator
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -82,9 +82,11 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
         have = existing.get(key)
         item = {"line": r["line"], "key": key, "warnings": []}
         for c in tmpl["columns"]:   # a reference value the tenant has never shown us may not exist there
-            val = v.get(c["name"])
-            if c.get("ref") and val and seen.get(c["ref"]) and val not in seen[c["ref"]]:
-                item["warnings"].append(f"{c['label']} {val} is not used by any {tmpl['object']} in the tenant yet; Workday rejects it if it does not exist")
+            vals = v.get(c["name"])
+            for val in (vals if isinstance(vals, list) else [vals]):
+                if c.get("ref") and val and seen.get(c["ref"]) and val not in seen[c["ref"]]:
+                    item["warnings"].append(f"{c['label']} {val} is not used by any {tmpl['object']} in the tenant yet; "
+                                            "Workday rejects it if it does not exist (fine when an earlier step of this run creates it)")
         if have is None:
             item["action"] = "create"
         else:
@@ -97,8 +99,17 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
                 item["reason"] = (f"An update sends the whole record, and this {tmpl['object']} also holds {sorted(have['_unowned'])} "
                                   "that the template does not carry, so they would be cleared. Rerun with allow_unowned_replace "
                                   "to accept losing them.")
+        if item["action"] in ("create", "update") and opts.get("_draft") and key not in (opts.get("confirm_drafts") or []):
+            # a draft write opens a business process people must finish; until they do, a rerun can't see it and would
+            # open a second one, so each draft is sent only when the request names it (after checking nothing is pending)
+            item["action"] = "blocked"
+            item["reason"] = ("this write opens a business process that waits on people (Auto_Complete false). Check "
+                              "nothing is already in progress for this key in Workday, then rerun with its key in "
+                              "confirm_drafts.")
         if item["action"] in ("create", "update"):
             body = adapter.build(v, add_only=item["action"] == "create")
+            if opts.get("_auto_complete"):   # R-SETUP-002: demo tenant only, checked again by the client
+                body = body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>true</wd:Auto_Complete>", 1)
             errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0])
             if errs:
                 item["action"], item["reason"] = "blocked", "request fails Workday's schema: " + "; ".join(errs[:5])
@@ -106,6 +117,16 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
             item["want"] = want
         out.append(item)
     return out
+
+
+def rule_version(rule_id):
+    """The version of an autonomy rule in security/autonomy/rules.csv, logged on each completion it allows."""
+    import csv
+    path = os.path.join(os.path.dirname(HERE), "security", "autonomy", "rules.csv")
+    for r in csv.DictReader(open(path)):
+        if r["rule_id"] == rule_id:
+            return r["version"]
+    raise KeyError(f"rule {rule_id} is not in rules.csv")
 
 
 def data_path(rel):
@@ -150,7 +171,12 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
             svc = step["operation"].split(".")[0]
             existing, seen = read_all(client, svc, adapter)
-            items = plan_step(step, rows, existing, seen, adapter, tmpl, req)
+            auto = auto_complete_allowed(step["operation"], req.get("tenant"))
+            draft = ops[step["operation"]].get("tier") == "draft_only" and not auto
+            items = plan_step(step, rows, existing, seen, adapter, tmpl, {**req, "_auto_complete": auto, "_draft": draft})
+            srep["auto_complete"] = auto
+            rule = {"rule": ops[step["operation"]].get("rule"), "rule_version": rule_version(ops[step["operation"]].get("rule")),
+                    "auto_complete": True} if auto else {}
         except Exception as e:   # recorded in the sealed report; the public log only gets the step and "error"
             srep["result"] = f"error: {type(e).__name__}: {e}"[:500]; ok = False
             print(json.dumps({"step": step["id"], "result": "error"})); continue
@@ -166,7 +192,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     it["action"], it["reason"] = "blocked", "write budget for this run is spent (max_writes)"; continue
                 budget -= 1
                 rsha = hashlib.sha256(it["request"].encode()).hexdigest()
-                ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha)
+                ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha, **rule)
                 try:
                     status, body = client.soap(svc, it["request"])
                 except Exception as e:   # a timeout may or may not have written: stop, and let the next run re-read
@@ -178,24 +204,34 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     wid = x.text if x is not None else None
                 it["sent"] = {"status": status, "fault": f}
                 ledger.add(event="sent" if status == 200 else "failed", operation=step["operation"], key=it["key"],
-                           request_sha256=rsha, outcome=status, workday_ref=wid)
+                           request_sha256=rsha, outcome=status, workday_ref=wid, **rule)
                 if status != 200:
                     ok = False; stopped = f"{it['key']} failed"; continue
                 try:
                     back, _ = read_all(client, svc, adapter, ids=[it["key"]])   # read back every write
                 except Exception as e:
                     back = {}; it["readback_error"] = f"{type(e).__name__}: {e}"[:300]
-                got = back.get(it["key"]) or {}
+                got = back.get(it["key"])
+                absent = "not a valid ID value" in it.get("readback_error", "") or "readback_error" not in it
+                pending = got is None if it["action"] == "create" else bool(got) and bool(diff(it["want"], {k: got.get(k) for k in it["want"]}))
+                if draft and absent and pending:
+                    # a draft write opens a business process (Auto_Complete false): the change shows only once people
+                    # finish its steps, so "not there yet" is the expected answer, not a failed write
+                    it["awaiting_process"], it["workday_event"] = True, wid
+                    ledger.add(event="awaiting_process", operation=step["operation"], key=it["key"], workday_ref=wid)
+                    continue
+                got = got or {}
                 mism = diff(it["want"], {k: got.get(k) for k in it["want"]})
                 it["verified"] = not mism
                 if mism:
                     it["readback_mismatch"] = mism; ok = False; stopped = f"{it['key']} did not verify"
-                ledger.add(event="verified" if not mism else "verify_failed", operation=step["operation"], key=it["key"],
+                ledger.add(event="verified" if not mism else "verify_failed", operation=step["operation"], key=it["key"], **rule,
                            fields_checked=len(it["want"]), mismatched=sorted(mism))
         srep["items"] = [{k: v for k, v in it.items() if k not in ("request",)} for it in items]
         srep["counts"] = {a: sum(1 for i in items if i["action"] == a) for a in ("create", "update", "same", "blocked", "not_sent")}
         if apply:
             srep["counts"]["verified"] = sum(1 for i in items if i.get("verified"))
+            srep["counts"]["awaiting_process"] = sum(1 for i in items if i.get("awaiting_process"))
         # requests go next to the plan so a person can read exactly what would be (or was) sent
         with open(os.path.join(out, f"{step['id']}.requests.xml"), "w") as fh:
             fh.write("\n".join(i["request"] for i in items if "request" in i))

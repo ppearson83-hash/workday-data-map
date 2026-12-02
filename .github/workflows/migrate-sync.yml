@@ -28,13 +28,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - name: Mask tenant settings
+        id: mask
+        # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
+        # It runs right after checkout and even when an earlier step failed, so no later step sees unmasked settings.
+        if: ${{ !cancelled() }}
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+        run: python3 .github/scripts/mask_settings.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Run the sync
         env:
           APPLY: ${{ inputs.apply }}
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret, never a variable: variables are printed in the public job log
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
