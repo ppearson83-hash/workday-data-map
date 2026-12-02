@@ -1023,7 +1023,7 @@
     "SEC-009"
    ],
    "evidence": "/mnt/project-files/security-reviews/pr217-fin021.md round 3 findings R3-L1, R3-L2, R3-L3",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-033",
@@ -1050,7 +1050,7 @@
     "FIN-032"
    ],
    "evidence": "/mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

@@ -1,0 +1,3 @@
+# AI-005: lint the generated OpenAPI 3.1 document with Redocly's recommended rules. CI fails on any error.
+extends:
+  - recommended

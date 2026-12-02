@@ -60,6 +60,8 @@ jobs:
           if-no-files-found: error
       - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
         run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
+      - name: Running-cost model up to date, model calls per process (FIN-004, AI-012)
+        run: python3 -m pytest blueprint/finance/cost_model -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
       - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance
