@@ -90,7 +90,7 @@ def position_of(db, person):
 
 def new_event(db, subject_employment, kind='test.setup'):
     return db.val(f"""insert into event_log (event_type, subject_type, subject_id, actor_service)
-      values ('{kind}', 'employment', '{subject_employment}', 'leak-suite') returning id""")
+      values ('{kind}', 'employment', '{subject_employment}', 'seed') returning id""")
 
 
 @pytest.fixture(scope='module')

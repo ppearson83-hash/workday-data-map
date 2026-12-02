@@ -1311,3 +1311,16 @@ core,hr_event_request,bp_type,internal,Idempotency key of a hire or job change r
 core,hr_event_request,input_hash,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,hr_event_request,bp_instance_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,hr_event_request,created_at,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
+core,service_account,name,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,purpose,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,owner_person_id,internal,"The person who answers for the job: a person id, no other personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,login_role,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,commands,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,tables,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,max_rows,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,max_amount,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,expires_on,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,rotate_secret_by,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,built_in,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,last_used_at,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql
+core,service_account,created_at,internal,"Service account register: job name, purpose, grants, ceilings and dates; no personal data.",blueprint/core/migrations/0028_service_accounts.sql

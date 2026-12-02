@@ -84,7 +84,7 @@ def db():
               insert into employment (id, person_id, worker_number, worker_type, status) values ('{pid}', '{pid}', 'W-IC-{i}', 'employee', 'active');
               insert into position (id, public_id, status) values ('{pid}', 'POS-IC-{i}', 'filled');
               with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                         values ('worker.hired', 'employment', '{pid}', 'fin_test') returning id)
+                         values ('worker.hired', 'employment', '{pid}', 'seed') returning id)
               insert into assignment (employment_id, position_id, valid_during, event_id)
                 select '{pid}', '{pid}', daterange(current_date - 1, null), id from e;
               insert into role_assignment (position_id, role_code, scope, org_unit_id) values ('{pid}', 'finance_accountant', {scope});""")
