@@ -466,3 +466,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Moving an existing organisation under a new superior, or changing one that has a manager, is a reorganisation: Tenant Build blocks it rather than skip Workday's business process.
 - Pushes from cloud sessions sometimes start no workflow at all. Start stage 1 by hand: `gh api -X POST .../actions/workflows/tenant-build-request.yml/dispatches -f ref=<branch> -f 'inputs[request]=<path>'`. If the push run arrives too, the second run reads "same" and writes nothing.
 - A rerun of stage 1 does not hand its artifact to stage 2 unless the artifact name carries the run attempt (fixed in #301).
+
+## Tenant Build order (TB-013)
+- WQL capture parts are split by field, not by row: join every part on workdayID before reading a field, or later parts overwrite earlier ones with empties.
+- Workday's implementation types carry hard precedence rules ("Precedes Implementation Type", "Type Is Preceded By"); the suites' task order is only advice and suites disagree with each other (HCM loads fiscal schedules first, Financials loads companies first). Treat a looping rule as no rule.
+- The API sometimes needs a different order from Workday's suites: Put_Job_Family_Group names its families, so families load first even though the suites load groups first.
