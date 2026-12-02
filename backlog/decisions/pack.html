@@ -140,15 +140,8 @@
 <h3 class="ds-insight__title">Capture HR and PSA setup before the tenant expires</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>May the business process definitions and security policies for HR and PSA be read from the demo tenant before it expires on 8 December 2026 and kept in a private store? Without that capture, HR and PSA initiators, approvers and group-to-domain mappings stay &#x27;inferred&#x27; on every scorecard.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 23 unfinished items, 3 directly: ASM-006, MAP-003, TH-018.</p><p>Cost to reverse: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 22 unfinished items, 2 directly: ASM-006, TH-018.</p><p>Cost to reverse: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">data-map</span><span class="ds-insight__id">data-map#2</span>
-<h3 class="ds-insight__title">What &#x27;covered&#x27; is measured against</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>What is the baseline for &#x27;covered&#x27;: the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 21 unfinished items, 1 directly: MAP-003.</p><p>Cost to reverse: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#3</span>
 <h3 class="ds-insight__title">What the Business Central route is for</h3></div>
@@ -198,6 +191,13 @@
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>May the demo tenant&#x27;s health score be shown outside the project with the tenant unnamed? (Weights 40/35/25 with caps 669/579, and counting Workday&#x27;s native audits from day one, were taken as proposed on 2026-12-01 under the owner&#x27;s standing approval.)</p></div>
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 1 unfinished item, 1 directly: TH-013.</p><p>Cost to reverse: Low. Showing it later is a release.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">data-map</span><span class="ds-insight__id">data-map#2</span>
+<h3 class="ds-insight__title">What &#x27;covered&#x27; is measured against</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>What is the baseline for &#x27;covered&#x27;: the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">tenant-health</span><span class="ds-insight__id">tenant-health#3</span>
 <h3 class="ds-insight__title">Untested severity 5 checks</h3></div>

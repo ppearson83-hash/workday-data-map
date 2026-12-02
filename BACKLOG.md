@@ -173,7 +173,7 @@ Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002, MAP-011.
 
 ### MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)
 
-P1 · value 5 · effort M · explore · status in_progress
+P1 · value 5 · effort M · explore · status done
 
 **Problem.** Nobody can see which parts of the blueprint rest on catalog fact and which on inference: 247 of 380 HR tables are stubs, 515 of 684 Finance tables are id-only stubs with no journal, ledger or balance table at all, and only the Finance knowledge base holds anything read from a tenant. CEO, CFO and CHRO all asked for this before they sign anything.
 
@@ -299,7 +299,7 @@ Personas: chro, manager, ceo, cfo. From wishes: CHRO-11, MGR-12, CEO-15, CFO-02.
 
 ### MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code. ASM-002 (the check engine) waits on this item and should adopt the keyed catalogue before check SQL is written.
 
