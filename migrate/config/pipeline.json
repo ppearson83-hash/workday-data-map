@@ -1,0 +1,348 @@
+{
+  "_about": "Load order and mappings for Workday -> Business Central. Config only: no tenant names, ids or records here, because the repo root is served as the public site. Company and tenant values come from run parameters and environment variables. Every Workday source below is marked verified:false until it has been run against the tenant.",
+  "params": {},
+  "crosswalks": {
+    "currency_to_bc": {}
+  },
+  "entities": [
+    {
+      "id": "currency",
+      "source": {
+        "kind": "rest",
+        "service": "common/v1",
+        "resource": "currencies",
+        "verified": false
+      },
+      "target": {
+        "resource": "currencies",
+        "key": "code"
+      },
+      "fields": [
+        {
+          "dst": "code",
+          "src": "id",
+          "ops": [
+            [
+              "code",
+              10
+            ],
+            [
+              "required",
+              "currency code"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "descriptor",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "customer",
+      "depends_on": [
+        "currency"
+      ],
+      "source": {
+        "kind": "wql",
+        "query": "SELECT customerID, customerName FROM customers",
+        "verified": false,
+        "note": "no WQL data source named customers in the tenant; find the source with discover"
+      },
+      "target": {
+        "resource": "customers",
+        "key": "number",
+        "create_only": []
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "customerID",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "customerID"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "customerName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vendor",
+      "depends_on": [
+        "currency"
+      ],
+      "source": {
+        "kind": "wql",
+        "query": "SELECT supplierID, supplierName FROM suppliers1",
+        "verified": false,
+        "note": "data source exists; this field list failed once, re-check the aliases with discover"
+      },
+      "target": {
+        "resource": "vendors",
+        "key": "number",
+        "create_only": []
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "supplierID",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "supplierID"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "supplierName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "setup": {
+    "package_code": "WDSETUP",
+    "accounts": {
+      "source": {
+        "kind": "wql",
+        "query": "SELECT identifier, accountName, ledgerAccountType FROM ledgerAccounts",
+        "verified": true
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "identifier",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "ledger account id"
+            ]
+          ]
+        },
+        {
+          "dst": "displayName",
+          "src": "accountName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              100
+            ]
+          ]
+        },
+        {
+          "dst": "type",
+          "src": "ledgerAccountType.descriptor",
+          "ops": [
+            [
+              "required",
+              "ledger account type"
+            ]
+          ]
+        }
+      ],
+      "categories": {
+        "Asset": {
+          "category": "Assets",
+          "income_balance": "Balance Sheet"
+        },
+        "Liability": {
+          "category": "Liabilities",
+          "income_balance": "Balance Sheet"
+        },
+        "Equity": {
+          "category": "Equity",
+          "income_balance": "Balance Sheet"
+        },
+        "Income": {
+          "category": "Income",
+          "income_balance": "Income Statement"
+        },
+        "Expense": {
+          "category": "Expense",
+          "income_balance": "Income Statement"
+        }
+      }
+    },
+    "dimensions": [
+      {
+        "code": "COSTCENTER",
+        "name": "Cost Center",
+        "source": {
+          "kind": "wql",
+          "query": "SELECT referenceID1, name FROM costCenters",
+          "verified": true
+        },
+        "fields": [
+          {
+            "dst": "code",
+            "src": "referenceID1",
+            "ops": [
+              [
+                "code",
+                20
+              ],
+              [
+                "required",
+                "cost center id"
+              ]
+            ]
+          },
+          {
+            "dst": "displayName",
+            "src": "name",
+            "ops": [
+              "trim",
+              [
+                "truncate",
+                50
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "periods": {
+      "from": "2021-01",
+      "to": "2027-12",
+      "fiscal_year_start_month": 1
+    }
+  },
+  "history": {
+    "from": "2021-10",
+    "to": "2021-10",
+    "grain": "journal",
+    "doc_prefix": "WD",
+    "batch_prefix": "WD",
+    "doc_sequence": true,
+    "source": {
+      "kind": "wql",
+      "verified": true,
+      "note": "Run parameters company and posted_status are Workday ids from MIGRATE_PARAMS. Operational journals have no journal number, so documents are numbered per period (doc_sequence) and the Workday journal id is kept as the external document number.",
+      "query": "SELECT workdayID, journal, accountingDate, cf_RPTLRVJournalLineLedgerAccountID, ledgerBudgetDebitAmount, ledgerBudgetCreditAmount, lineMemo, journalSource, cf_RPTLRVJournalLineCostCenterRefID FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND journalStatus in ({posted_status}) AND accountingDate >= \"{period_start}\" AND accountingDate <= \"{period_end}\" ORDER BY accountingDate ASC, workdayID ASC"
+    },
+    "fields": [
+      {
+        "dst": "_line",
+        "src": "workdayID",
+        "ops": [
+          [
+            "required",
+            "line id"
+          ]
+        ]
+      },
+      {
+        "dst": "account",
+        "src": "cf_RPTLRVJournalLineLedgerAccountID",
+        "ops": [
+          [
+            "code",
+            20
+          ],
+          [
+            "required",
+            "ledger account"
+          ]
+        ]
+      },
+      {
+        "dst": "postingDate",
+        "src": "accountingDate",
+        "ops": [
+          "date"
+        ]
+      },
+      {
+        "dst": "journalKey",
+        "src": "journal.id",
+        "ops": [
+          [
+            "required",
+            "journal id"
+          ]
+        ]
+      },
+      {
+        "dst": "documentNumber",
+        "src": "journal.id",
+        "ops": [
+          [
+            "code",
+            20
+          ]
+        ]
+      },
+      {
+        "dst": "description",
+        "src": "lineMemo",
+        "ops": [
+          "trim",
+          [
+            "truncate",
+            100
+          ]
+        ]
+      },
+      {
+        "dst": "amount",
+        "ops": [
+          [
+            "debit_minus_credit",
+            "ledgerBudgetDebitAmount",
+            "ledgerBudgetCreditAmount"
+          ]
+        ]
+      },
+      {
+        "dst": "dim:COSTCENTER",
+        "src": "cf_RPTLRVJournalLineCostCenterRefID",
+        "ops": [
+          [
+            "default",
+            ""
+          ]
+        ]
+      }
+    ],
+    "control": null
+  }
+}
