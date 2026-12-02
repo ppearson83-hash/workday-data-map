@@ -41,21 +41,26 @@ python3 -m pytest tests/test_native_audit.py        # synthetic exports in tests
   fetched). A new audit is a new entry, never new code. Column headers are matched through alias lists (`columns`;
   case, spaces and underscores ignored). `default_severity` covers reports whose rows carry no severity, and
   `skip_when` drops rows that are not exceptions (a recommendation that is met).
-- **Severity**: Critical, Warning and Information (also Info) map to findings of that severity. Any other value
+- **Severity**: Critical, Warning and Information (also Info) map to findings of that severity (a
+  reference `{descriptor, id}` counts by its descriptor). Any other value
   makes the report unreadable, so a typo or a changed report never passes quietly.
 - **Status**: red with 1 or more Critical rows; amber with more Warning rows than the check allows; green otherwise.
   The Warning limit is read from the catalogue's threshold text ("0 Critical and at most N Warning rows"), so the
   pack holds no thresholds. The rule fails loudly if that text changes shape.
 - **Error, not red**: a report with no export file, no severity column, unparseable content or a failed read call
-  gives `error` with the reason (`detail: ReportUnreadable`). When a check has several reports and one is missing,
+  gives `error` with the reason (`detail: ReportUnreadable`). So does a live answer that holds fewer rows than its
+  `total` and has no next page. When a check has several reports and one is missing,
   it is `error` too, unless a Critical row was read, which is red whatever the missing report holds.
 - **Fix lines**: Workday's solution text is the first fix line (Critical rows first, each text once), then the
   catalogue's `fix_hint`.
 - **Stored evidence** (`stored(result)`, and what the command line prints): report names, row counts by severity,
   object ids, hashes of the problem and solution text and the source row. Problem and solution text, object names
   and every other column stay in the session. An object id is kept only when it is a Workday ID; a reference id or
-  a display name is stored as a hash. `check_stored` rejects any other field, and the tests plant name, bank number
-  and amount columns to prove it.
+  a display name is stored as a hash. Hashes are keyed (HMAC-SHA-256) with a salt that is new for every run, so an
+  employee id or a name cannot be recovered by hashing candidates; pass the same private `salt` to `run_pack` for
+  two runs whose findings must be compared, and keep it out of the stored record. `check_stored` rejects any other
+  field and any value outside the allowed shapes (pack report names, the rule's own error messages, `file:line`
+  source rows), and the tests plant name, bank number and amount columns, and a name inside `reason`, to prove it.
 - **Read only**: the module opens files for reading and calls only `tenant_run_report` and `tenant_wql_query`
   (`READ_TOOLS`); any other tool in a pack is refused before it is called.
 - **Health score**: `health_results(results)` gives `{check id: {status, detail?}}`, the shape

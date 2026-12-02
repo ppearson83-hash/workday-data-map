@@ -3,7 +3,7 @@
 Committed fixtures are synthetic (tests/fixtures/native_audits). The two tests at the end read the private capture
 under /mnt/project-files only when it is there, and are skipped otherwise: tenant data is never committed (SEC-003).
 """
-import collections, copy, csv, glob, importlib.util, json, os, pathlib, re
+import collections, copy, csv, glob, hashlib, importlib.util, json, os, pathlib, re
 
 import pytest
 
@@ -55,7 +55,7 @@ def test_security_audit_gives_one_finding_per_row_with_id_severity_and_problem_h
     first = r["findings"][0]
     assert first["object_id"] == "0" * 31 + "1" and first["severity"] == "Critical"  # a Workday ID is kept
     assert re.fullmatch(r"[0-9a-f]{16}", first["problem_hash"]) and first["source_row"] == "security_exception_audit.csv:2"
-    assert all(re.fullmatch(r"sha256:[0-9a-f]{16}", f["object_id"]) for f in r["findings"][1:])  # other ids are hashed
+    assert all(re.fullmatch(r"hmac:[0-9a-f]{16}", f["object_id"]) for f in r["findings"][1:])  # other ids are hashed
     assert len({f["problem_hash"] for f in r["findings"]}) == 10
 
 
@@ -91,6 +91,39 @@ def test_rows_that_are_not_exceptions_are_skipped_and_default_severity_applies()
     rows = {x["file"]: [] for x in e["reports"]}
     rows["hierarchies_with_duplicates"] = [{"Organization": "Sample Hierarchy"}]  # no severity column: Warning by config
     assert na.run_check(e, c, PACK, rows=rows)["counts"]["Warning"] == 1
+
+
+def test_hashes_are_keyed_by_a_per_run_salt_and_cannot_be_rebuilt_from_the_raw_value():
+    a, b, c = run()["HC-D-037"], run()["HC-D-037"], run(salt="s1")["HC-D-037"]
+    plain = lambda v: hashlib.sha256(v.encode()).hexdigest()[:16]
+    fa, fb, fc = a["findings"][0], b["findings"][0], c["findings"][0]
+    assert fa["object_id"] not in ("sha256:" + plain("SYN-PAY-001"), "hmac:" + plain("SYN-PAY-001"))
+    assert fa["problem_hash"] != plain("Synthetic problem: net pay is negative.")
+    assert fa["object_id"] != fb["object_id"] and fa["problem_hash"] != fb["problem_hash"]  # a new salt each run
+    assert fc == run(salt="s1")["HC-D-037"]["findings"][0]  # the same salt gives the same hashes
+    assert a["counts"] == b["counts"] == c["counts"] and a["status"] == c["status"] == "red"  # counts never depend on it
+    one = na.run_pack(PACK, export_dir=FIX)["results"]  # one salt per run: the same text hashes alike across checks
+    assert len({f["solution_hash"] for r in one for f in r["findings"] if r["id"] == "HC-C-025"}) == 3
+
+
+def test_a_capped_live_answer_is_error_not_a_pass():
+    capped = lambda tool, args: {"total": 500, "rows": [{"workdayID": f"{1:032x}"}], "next_cursor": None}
+    r = run(export_dir=None, call=capped)["HC-I-020"]
+    assert r["status"] == "error" and "read 1 of 500 rows" in r["reason"] and r["counts"] is None
+    na.stored(r)
+    whole = lambda tool, args: {"total": 1, "rows": [{"workdayID": f"{1:032x}"}], "next_cursor": None}
+    assert run(export_dir=None, call=whole)["HC-I-020"]["status"] == "green"
+
+
+def test_severity_sent_as_a_reference_is_mapped():
+    rows = [{"Object": {"descriptor": "Sample Group", "id": f"{9:032x}"}, "Severity": {"descriptor": s, "id": f"{i:032x}"},
+             "Problem": "p", "Solution": {"descriptor": "Do the thing.", "id": f"{7:032x}"}}
+            for i, s in enumerate(["Critical", "Warning", "Information"], 1)]
+    r = na.run_check(entry("HC-C-025"), CAT["HC-C-025"], PACK, rows={"security_exception_audit": rows})
+    assert r["status"] == "red" and r["counts"] == {"Critical": 1, "Warning": 1, "Information": 1}
+    assert r["fix"][0] == "Do the thing." and r["findings"][0]["object_id"] == f"{9:032x}"
+    listed = [{"Object ID": "S-1", "Severity": [{"descriptor": "Warning"}], "Problem": "p"}]
+    assert na.run_check(entry("HC-C-025"), CAT["HC-C-025"], PACK, rows={"security_exception_audit": listed})["counts"]["Warning"] == 1
 
 
 # --- Criterion 3: stored evidence -------------------------------------------------------------------------------
@@ -136,6 +169,38 @@ def test_writing_a_name_bank_or_amount_column_fails(field, where):
     target[field] = "x"
     with pytest.raises(ValueError, match=field):
         na.check_stored(rec)
+
+
+@pytest.mark.parametrize("where,field,value", [
+    ("record", "reason", "Planted Person-One"),
+    ("record", "reason", "Security Exception Audit: Planted Person-One"),
+    ("record", "reason", "Planted Person-One: no severity column"),
+    ("record", "reason", "Journal Entry Exception Audit: no severity column; Planted Person-One"),
+    ("record", "detail", "Planted Person-One"), ("record", "status", "Planted Person-One"),
+    ("report", "reason", "tenant_wql_query failed: Planted Person-One"), ("report", "report", "Planted Person-One"),
+    ("report", "source", "Planted Person-One"), ("report", "rows", "Planted Person-One"),
+    ("finding", "report", "Planted Person-One"), ("finding", "source_row", "Planted Person-One.csv:2"),
+    ("finding", "source_row", "journal_entry_exception_audit.csv:2 Planted"), ("finding", "severity", "Planted"),
+    ("finding", "problem_hash", "Planted Person-One"), ("finding", "object_id", "sha256:Planted Person-On"),
+])
+def test_a_name_written_under_an_allowed_key_fails(where, field, value):
+    rec = na.stored(run()["HC-D-013"])
+    {"finding": rec["findings"][0], "report": rec["reports"][0], "record": rec}[where][field] = value
+    with pytest.raises(ValueError):
+        na.check_stored(rec)
+
+
+def test_every_reason_the_rule_can_give_is_storable(tmp_path):
+    (tmp_path / "security_exception_audit.csv").write_text("Policy,Problem\nA,b\n")
+    (tmp_path / "integration_exception_audit.json").write_text("{not json")
+    (tmp_path / "business_process_exception_audit.json").write_text('{"rows": 3}')
+    (tmp_path / "journal_entry_exception_audit.csv").write_text("Object ID,Severity,Problem\nS-1,Severe,x\n")
+    (tmp_path / "tenant_payroll_audit_exceptions.csv").write_text("")
+    def boom(tool, args):
+        raise RuntimeError("x")
+    for kw in ({"export_dir": tmp_path}, {"export_dir": None, "call": boom}, {"export_dir": None}):
+        for r in run(**kw).values():
+            assert r["status"] == "error" and na.stored(r)["reason"] == r["reason"]
 
 
 def test_an_object_id_that_is_not_a_wid_or_hash_cannot_be_stored():
@@ -277,10 +342,14 @@ def test_private_run_report_capture_runs_through_the_rule():
     if not calls:
         pytest.skip("no run_report call in the capture")
     cap = json.loads((pathlib.Path(idx[-1]).parent / "calls" / (calls[0]["key"] + ".json")).read_text())
-    want = collections.Counter(PACK["severity_map"].get(str(r.get("Severity")).lower()) for r in cap["rows"])
-    if None in want:
-        pytest.skip("the capture holds a severity the audits do not use")
+    sev = lambda v: (v[0] if isinstance(v, list) and v else v)
+    raw = [(lambda v: v.get("descriptor") if isinstance(v, dict) else v)(sev(r.get("Severity"))) for r in cap["rows"]]
+    assert all(isinstance(v, str) for v in raw), "a severity in the capture is not text or a reference with a descriptor"
+    want = collections.Counter(PACK["severity_map"].get(v.strip().lower()) for v in raw)
     r = na.run_check(entry("HC-I-019"), CAT["HC-I-019"], PACK, rows={"integration_exception_audit": cap["rows"]})
+    if None in want:  # a severity the audits do not use (the messages report has Error): unreadable, never dropped
+        assert r["status"] == "error" and "not Critical, Warning or Information" in r["reason"]
+        return
     assert r["counts"] == {s: want.get(s, 0) for s in na.SEVERITIES} and len(r["findings"]) == len(cap["rows"])
     rec = na.stored(r)
     blob = json.dumps(rec)
