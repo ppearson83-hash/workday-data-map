@@ -15,3 +15,10 @@ paths = [
   '''^engine/examples/[^/]+/out/mapping\.yaml$''',
   '''^kb/snapshot/SNAPSHOT\.json$''',
 ]
+
+[[allowlists]]
+description = "SEC-020 pull gate tests: synthetic credential-shaped values planted on purpose to prove the scanner finds them"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^(Zq81kP0mLx3vB7rT2yWn|Rt4kW9pQ2zX7mN1vB8cL3hJ6|Ab1/xY2\+zQ9=kLm8nP0)''']
+paths = ['''^security/tests/test_pull_gate\.py$''']

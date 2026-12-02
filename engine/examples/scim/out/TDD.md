@@ -55,8 +55,6 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 | `title` | Business Title | `position.business_title` |  | Worker Data: All Positions |
 | `email_work` | Email - Primary Work | `worker.email_primary_work` |  | Person Data: Work Email |
 | `active` | Currently Active | `worker.currently_active` |  | Public Reporting Items |
-| `employee_number` | Employee ID | `worker.employee_id` |  | Worker Data: Current Staffing Information |
-| `cost_center` | Cost Center | `worker.cost_center` | yes | Public Reporting Items |
 | `department` | Supervisory Organization | `worker.supervisory_organization` | yes | Public Reporting Items |
 | `manager_id` | Manager ID | `position.manager_id` |  | Worker Data: All Positions |
 
@@ -77,8 +75,8 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 6 | title | `wd:title` | trim | hint | high |
 | 7 | emails.work.value | `wd:email_work` | trim | hint | high |
 | 8 | active | `wd:active` | map(6 values) | hint | high |
-| 9 | enterprise:employeeNumber | `wd:employee_number` | trim | hint | high |
-| 10 | enterprise:costCenter | `wd:cost_center` | trim | synonym | high |
+| 9 | enterprise:employeeNumber | *blank* | none | minimised | high |
+| 10 | enterprise:costCenter | *blank* | none | minimised | high |
 | 11 | enterprise:department | `wd:department` | trim | synonym | high |
 | 12 | enterprise:manager.value | `wd:manager_id` | trim | hint | high |
 
@@ -92,16 +90,16 @@ Why unconstrained: Every worker needs an account in the target app, so the popul
 
 | Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
 |---|---|---|---|---|
-| Public Reporting Items | public | name.givenName, name.familyName, displayName, active, enterprise:costCenter, enterprise:department | 618 | 103.0 ⚠ |
-| Worker Data: Worker ID | employment | externalId, enterprise:employeeNumber | 1 | 0.5 |
+| Public Reporting Items | public | name.givenName, name.familyName, displayName, active, enterprise:department | 618 | 123.6 ⚠ |
 | Worker Data: All Positions | employment | title, enterprise:manager.value | 479 | 239.5 ⚠ |
 | Manage: Flex Teams | internal | userName | 1 | 1.0 |
+| Worker Data: Worker ID | employment | externalId | 1 | 1.0 |
 | Person Data: Work Email | contact | emails.work.value | 9 | 9.0 |
 
-- ⚠ Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
-Classes sent: **public** (6), **internal** (1), **employment** (4), **contact** (1). Highest: **contact**.
+Classes sent: **public** (5), **internal** (1), **employment** (3), **contact** (1). Highest: **contact**.
 
 Transport: https_api, credential owner Identity and access management lead (holds the app's SCIM bearer token). Keys and credentials live in the tenant's credential store, never in the repository.
 

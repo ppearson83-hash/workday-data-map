@@ -7,6 +7,7 @@
 | [Real people out of sample files (SEC-022)](pii/README.md): the check every sample passes before a model reads it | `pii/detect.py`, `pii/engine_clearances.json` |
 | [Sessions and scope (SEC-026)](../mcp/LIVE.md#sessions-and-scope-sec-026): read-only sign-in by default, write as a separate consented grant, a sealing key of its own, one session ended at a time | `mcp/live.js`, `mcp/sessions.js`, `worker/index.js`, `mcp/test/live.test.js` |
 | [Write ledger (SEC-025)](../mcp/LIVE.md#write-ledger-sec-025): an append-only record of every live tenant write, by pseudonymous person and agent | `mcp/ledger.js`, `worker/index.js`, `tests/test_write_ledger.py` |
+| [Gate every tenant pull (SEC-020)](pull_gate/RUNBOOK.md): a Get-only domain list per check pack, one pinned tenant, the staff notice issued first, a signed pull record, no standing credential | `pull_gate/` (pull_plan.py, pull_gate.py, pull_notice.py, pull_record.py, pull_scan.py), `tests/test_pull_gate.py` |
 | [Agent identity (SEC-001)](agent-identity.md): agents act as the signed-in person | `identity/truth_table.csv` |
 
 Checks: `python security/check_policy.py`, `python security/sensitivity/check_register.py`, `python security/pii/detect.py check FILE` (and `python -m pytest security`). CI runs it on every push.

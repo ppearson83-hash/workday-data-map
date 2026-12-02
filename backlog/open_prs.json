@@ -6,64 +6,16 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 116,
-  "title": "Agents and activity: parameterised sources and daily ledger (ACT-002, ACT-003)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
- },
- {
-  "number": 122,
-  "title": "FIN-001 + FIN-002: Finance question scores and coverage inventory",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/122"
- },
- {
   "number": 123,
   "title": "Make employment status and dates answerable as-of (HR-022)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
- },
- {
-  "number": 125,
-  "title": "HR-027: preferred names, fixed address keys and pay frequency codes",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
- },
- {
-  "number": 147,
-  "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
- },
- {
-  "number": 149,
-  "title": "Ask the explorer's SQL tab in plain English (AI-032)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/149"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
  },
  {
   "number": 151,
   "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
- },
- {
-  "number": 152,
-  "title": "ASM-014: guided interview that skips checks and reorders findings",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/152"
- },
- {
-  "number": 153,
-  "title": "SEC-020: gate every tenant pull",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/153"
- },
- {
-  "number": 154,
-  "title": "Tenant timeline: usage and API activity sources for the usage module",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/154"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
  },
  {
   "number": 155,
@@ -76,5 +28,41 @@
   "title": "TH-033: health checks by area, area agents, coverage 43% to 71%",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
+ },
+ {
+  "number": 158,
+  "title": "PSA-021: point PSA customer keys at core party and drop psa.customer",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/158"
+ },
+ {
+  "number": 159,
+  "title": "Migration: data dictionary from Workday through staging to Business Central",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/159"
+ },
+ {
+  "number": 160,
+  "title": "USE: module usage heat map, savings proposals and API call forecast",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/160"
+ },
+ {
+  "number": 161,
+  "title": "Keep tenant details out of public Actions logs (secret-first settings, mask step, lint)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/161"
+ },
+ {
+  "number": 162,
+  "title": "INT-016: send optional supplier fields blank unless a reason is named",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/162"
+ },
+ {
+  "number": 163,
+  "title": "MAP-027: explorer and Project status on the shared design system",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
  }
 ]

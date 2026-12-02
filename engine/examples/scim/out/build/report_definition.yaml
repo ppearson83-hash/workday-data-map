@@ -64,20 +64,6 @@ columns:
   reference_field: false
   calculated_field: null
   domain: Public Reporting Items
-- xml_alias: employee_number
-  field: Employee ID
-  catalog: worker.employee_id
-  path: Worker
-  reference_field: false
-  calculated_field: null
-  domain: 'Worker Data: Current Staffing Information'
-- xml_alias: cost_center
-  field: Cost Center
-  catalog: worker.cost_center
-  path: Worker
-  reference_field: true
-  calculated_field: null
-  domain: Public Reporting Items
 - xml_alias: department
   field: Supervisory Organization
   catalog: worker.supervisory_organization

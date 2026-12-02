@@ -19,7 +19,7 @@ Rules the tools keep:
 """
 import datetime, hashlib, json, os, re, shutil, uuid
 import yaml
-from . import build, mapver, pattern, specmodel, validate as validate_mod
+from . import build, mapver, minimise, pattern, specmodel, validate as validate_mod
 
 ENGINE = build.ENGINE
 MAX_TEXT = 1_000_000  # bytes; a supplier spec is a few kB
@@ -149,6 +149,10 @@ class Session:
             build.annotate_security(mapping, security.design(spec, mapping, decisions, build.report_name(spec)))
         except security.SecurityIncomplete as e:
             out['security_gaps'] = str(e).splitlines()[1:]   # resolving still works; compile will refuse until these close
+        signoff = _yaml(args.get('signoff'), 'signoff', required=False)
+        gaps = minimise.sensitive(mapping, signoff)            # INT-016: compile refuses these until the sign-off lists them
+        if gaps:
+            out['signoff_gaps'] = gaps
         out['mapping'] = mapping
         return out
 
@@ -165,6 +169,8 @@ class Session:
         spec = _yaml(spec_text, 'spec')
         dec_text = args.get('decisions') or ''
         _yaml(dec_text, 'decisions', required=False)
+        signoff_text = args.get('signoff') or ''
+        _yaml(signoff_text, 'signoff', required=False)
         _ready(spec)
         if spec.get('direction') == 'inbound':
             from . import inbound
@@ -182,6 +188,9 @@ class Session:
         if dec_text:
             with open(os.path.join(folder, 'decisions.yaml'), 'w', encoding='utf-8') as f:
                 f.write(dec_text)
+        if signoff_text:
+            with open(os.path.join(folder, 'signoff.yaml'), 'w', encoding='utf-8') as f:
+                f.write(signoff_text)
         try:
             r = build.run(folder)
         except BaseException:
@@ -198,22 +207,27 @@ class Session:
         if len(output.encode('utf-8')) > MAX_TEXT:
             raise Refused(f'output is larger than {MAX_TEXT} bytes')
         _ready(spec)
-        return {'validation': validate_mod.validate(spec, output)}
+        if args.get('decisions') is None or spec.get('direction') == 'inbound':
+            return {'validation': validate_mod.validate(spec, output), 'minimisation': 'not checked: pass decisions to check it'}
+        mapping, _ = build.resolved_mapping(spec, _yaml(args.get('decisions'), 'decisions', required=False), label=spec.get('spec_id', 'spec'))
+        res = validate_mod.validate(spec, output, minimise.must_be_blank(mapping))
+        return {'validation': res, 'minimisation': minimise.report(mapping.get('minimised', []), res)}
 
 
 _SPEC = {'type': 'string', 'description': 'The Interface Spec Model spec, as YAML text (engine/schemas).'}
-_DEC = {'type': 'string', 'description': 'Optional decisions.yaml text: transform maps, defaults, test parameters.'}
+_DEC = {'type': 'string', 'description': 'Optional decisions.yaml text: transform maps, defaults, send reasons, test parameters.'}
+_SIGNOFF = {'type': 'string', 'description': 'Optional signoff.yaml text: sensitive_optional lists special-category, bank or government id fields the integration sign-off agreed to send (INT-015, INT-016).'}
 TOOLS = {
     'check_spec': {'run': Session.check_spec, 'desc': 'Check a supplier spec against the Interface Spec Model and list fields marked unsure. Same as `python -m ie check-spec`.',
                    'schema': {'spec': _SPEC}, 'required': ['spec']},
     'resolve': {'run': Session.resolve, 'desc': 'Map each spec field to a Workday source (concept, column, transform) and link decision register entries. Returns what the build writes to out/mapping.yaml.',
-                'schema': {'spec': _SPEC, 'decisions': _DEC}, 'required': ['spec']},
+                'schema': {'spec': _SPEC, 'decisions': _DEC, 'signoff': _SIGNOFF}, 'required': ['spec']},
     'pick_pattern': {'run': Session.pick_pattern, 'desc': 'Pick the Workday integration pattern (EIB, Core Connector, RaaS pull, ...) for a spec, with the rule and the reason.',
                      'schema': {'spec': _SPEC}, 'required': ['spec']},
     'compile': {'run': Session.compile, 'desc': "Run the full build into the caller's own workspace: report definition, XSLT, synthetic tests, FDD and TDD. Same as `python -m ie build`.",
-                'schema': {'spec': _SPEC, 'decisions': _DEC}, 'required': ['spec']},
-    'validate_output': {'run': Session.validate_output, 'desc': 'Check a produced supplier file (CSV, fixed width, JSON or XML) against the spec.',
-                        'schema': {'spec': _SPEC, 'output': {'type': 'string', 'description': 'The produced file as text.'}}, 'required': ['spec', 'output']},
+                'schema': {'spec': _SPEC, 'decisions': _DEC, 'signoff': _SIGNOFF}, 'required': ['spec']},
+    'validate_output': {'run': Session.validate_output, 'desc': 'Check a produced supplier file (CSV, fixed width, JSON or XML) against the spec. With decisions, also check that optional fields without a send reason are blank (INT-016).',
+                        'schema': {'spec': _SPEC, 'output': {'type': 'string', 'description': 'The produced file as text.'}, 'decisions': _DEC}, 'required': ['spec', 'output']},
 }
 
 
