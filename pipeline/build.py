@@ -93,6 +93,8 @@ T['inbound']=T.table.map(inb).fillna(0).astype(int); T['outbound']=T.table.map(o
 
 for name, frame in [('tables',T),('columns',cols),('relationships',R),('domains',Dm)]:
     frame = frame.rename(columns={'table':'table_name','column':'column_name'})
+    if name in ('relationships', 'domains'):   # MAP-004: catalog facts, read straight from the export
+        frame = frame.assign(source='catalog', confidence='high')
     frame.to_parquet(f'{out}/{name}.parquet', index=False, compression='zstd')
 print(T.groupby(['area','subarea']).size().to_string())
 print(len(R), len(Dm))

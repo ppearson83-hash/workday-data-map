@@ -37,6 +37,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
 - The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
+- Source and confidence (MAP-004): a tag with one value across a dataset says nothing. The MCP chain took the weakest hop and `table_to_bp` was hard-coded `inferred`, so all rows read `inferred`. Keep one source per hop and grade from the hops (kb/provenance.py). The table-to-process hop can use the KB's own `bp_object_map.csv` source.
+- KB free-text sources mix origins (`workday_docs+catalog`, `docs/general knowledge`). Pick the origin that can state the fact (docs over catalog for a process link) and let an inferred part lower the confidence, not the source. The order is in kb/provenance.py.
+- pipeline/scan_public.py flags any `source` value containing `tenant` (rule tenant_provenance). The contract value `tenant` on Finance BP-type rows needs its own clearance in pipeline/publish_clearances.json. Moving free text to a new column (`source_note`) needs its clearance moved too.
+- Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
+
 ## Tenant samples (kb/samples/)
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
@@ -176,6 +181,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## First leave slice (HR-021)
+- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Use `SET search_path FROM CURRENT`: it keeps the creation-time path wherever the migration runs, and a caller still cannot redirect it.
+- Rows a migration inserts count toward `blueprint/core/seed/expected_counts.csv` (bp_definition went from 1 to 2), so a migration that adds reference rows must update that file.
+- `psql -A -t` prints booleans from expressions as `true`/`false` when concatenated to text, not `t`/`f`.
+- With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
+- Agree migration numbers between threads before writing: migrate.sh applies in file order and tolerates gaps, so leaving numbers free for a parallel thread costs nothing.
+
+
 ## Map tab (macro to micro visual)
 - One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
 - A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
@@ -305,3 +318,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
 - SEC-028: read the session from the token claims (`core_auth_uid()`), not from `current_user`, when stamping audit columns. A security definer function runs as the owner, so a check on current_user would let every area function write any actor or time it was given.
 - A volatile function in a WHERE clause (`where id = core_append_event(...)`) runs per scanned row, and its own insert isn't visible to the statement. Call it first (`select set_config('t.id', f()::text, true)`), then read the row in a second statement.
+
+## Governing the health catalogue (TH-016)
+- "Changed without a version bump" needs something to compare with. A committed lock (version, content fingerprint, every id ever issued) written only by an --accept command works without git history; the command refuses the change the check would fail.
+- Fingerprint the parsed content with sorted keys, not the file bytes, or a reformat forces a version bump and a restatement.
+- Workday operation names can contain hyphens (get_user-based_security_group_assignments, form_i-9, w-4). A word pattern of letters and underscores cuts them in half and the check then passes over them.
+- Bumping catalogue_version changes the expected outputs in tests/fixtures/health/score_cases.json (7 cases use the real catalogue): regenerate with UPDATE_HEALTH_FIXTURES=1 and check that only the version moved.
+- Test a governance rule with a change that breaks only that rule. Retiring checks to thin a pillar also raised the severity-5 share past its limit.

@@ -23,6 +23,10 @@ fail the build as integrity errors: an approve or view group whose only source i
 tenant read (tenant_group_published, SEC-003), and a fact type that had rows in the
 committed report and now has none (coverage_regression).
 
+With --all, also the published datasets (MAP-004, kb/provenance.py): every relationship
+dataset in data/ must have source and confidence with only contract values, processes an
+evidence_grade, and no tenant row outside Finance. Any failure is an error (exit 1).
+
 Writes <report-dir>/<kb id>.json and .md. Output is deterministic (sorted,
 no timestamps). Exit code 0 when there are no errors, 1 when there are, 2 when
 the manifest itself is unusable."""
@@ -369,6 +373,14 @@ def main(argv=None):
         kb_dir = snapshot.kb_dir(t) if t in snapshot.KBS else Path(t)   # a bare id always means the snapshot
         mpath = Path(a.manifest) if a.manifest else kb_dir / "kb_manifest.json"
         worst = max(worst, run_one(kb_dir, mpath, resolver, a.report_dir, a.fail_on))
+    if a.all:
+        from kb import provenance
+        errs = provenance.check_published(a.data_dir)
+        for e in errs:
+            print(f"error: published {e}", file=sys.stderr)
+        print(f"published datasets (source, confidence, evidence_grade): {len(errs)} errors")
+        if errs:
+            worst = max(worst, 1)
     return worst
 
 

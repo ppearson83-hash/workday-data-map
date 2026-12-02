@@ -72,6 +72,11 @@ jobs:
       - name: Install wrangler from its lock file (hash-checked)
         if: steps.token.outputs.present == 'true'
         run: npm ci --prefix .github/deploy --no-audit --no-fund
+      - name: Check the bundled health page (design system builders inlined as source survive esbuild keepNames)
+        if: steps.token.outputs.present == 'true'
+        env:
+          REQUIRE_ESBUILD: '1'
+        run: node --test mcp/test/health-bundle.test.js
       - name: Deploy the Worker
         id: deploy
         if: steps.token.outputs.present == 'true'

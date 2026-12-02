@@ -2,7 +2,7 @@
 
 The tables that HR, Finance and PSA all build on, defined once. `blueprint/core/migrations/` is the canonical definition: the three area schemas load on top of it and must not redefine any of its tables, views or functions. The collision check (`blueprint/check`) treats the core as a fourth area, so a module that redefines a core table fails CI.
 
-Version 1 is migrations `0001` to `0009`. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
+Version 1 is migrations `0001` to `0009`. Later migrations add to it: `0010_leave_request.sql` is the first leave slice (HR-021, see `apps/leave/README.md`): `leave_plan`, `leave_request`, `leave_ledger` and the functions `leave_submit` and `leave_decide`, the only way to write them. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
 
 ## Tables, views and functions
 

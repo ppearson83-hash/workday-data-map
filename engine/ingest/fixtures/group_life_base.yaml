@@ -1,0 +1,14 @@
+# What the group life XSD does not say. Illustrative supplier; the schema shape is the common insurer layout.
+spec_id: group-life-members
+supplier:
+  name: "Group life assurance insurer (illustrative)"
+  standard: "Insurer member file (XML)"
+  version: "1"
+  source_notes: "Converted from the insurer's XSD by ie.adapters.from_xsd; fields marked unsure need a person to check."
+direction: outbound
+business_purpose: Send the insured member list to the group life insurer at each scheme renewal.
+domain: benefits
+format: {encoding: utf-8, line_ending: lf}
+transport: {method: sftp, frequency: "annual renewal", file_name_pattern: "members_{date:YYYYMMDD}.xml"}
+mode: full
+population: {description: "Employees in the group life scheme", rules: ["Active employees in the scheme"]}

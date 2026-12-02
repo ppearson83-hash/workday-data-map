@@ -205,4 +205,49 @@ select pg_temp.uid('bp_task', c.n), pg_temp.uid('bp_instance', c.n), 'approve', 
 from consultant c where c.n <= 54
 on conflict do nothing;
 
+-- PSA-010 skills profile. 12 skills; every consultant holds 3 of them (level by grade); each project uses 2.
+insert into skill (id, name, category)
+select pg_temp.uid('skill', v.k), v.name, v.category
+from (values (1, 'Workday HCM', 'platform'), (2, 'Workday Financials', 'platform'), (3, 'Workday Integrations', 'platform'),
+             (4, 'Data migration', 'technical'), (5, 'Reporting and analytics', 'technical'), (6, 'Testing', 'technical'),
+             (7, 'Change management', 'business'), (8, 'Process design', 'business'), (9, 'Project management', 'delivery'),
+             (10, 'Payroll', 'domain'), (11, 'Revenue recognition', 'domain'), (12, 'Security configuration', 'platform')) v(k, name, category)
+on conflict do nothing;
+
+insert into worker_skill (employment_id, skill_id, proficiency, source, last_confirmed_at)
+select pg_temp.uid('employment', c.n), pg_temp.uid('skill', 1 + (c.n * 7 + j * 5) % 12),
+       least(5, c.grade + (j = 0)::int)::smallint, 'self', timestamptz '2026-06-01 09:00+00' + (c.n || ' days')::interval
+from consultant c cross join generate_series(0, 2) j
+on conflict do nothing;
+
+insert into project_skill (project_id, skill_id, proficiency)
+select pg_temp.uid('project', k), pg_temp.uid('skill', 1 + (k * 3 + j * 4) % 12), (2 + j)::smallint
+from generate_series(1, 20) k cross join generate_series(0, 1) j
+on conflict do nothing;
+
+-- One resource manager: the first engagement manager.
+insert into staffing_role (person_id, role) values (pg_temp.uid('person', 55), 'resource_manager') on conflict do nothing;
+
+-- Forecast allocations for the next 6 weeks (from 2026-11-02): grade 1 fully booked, grade 2 half, others free.
+insert into resource_allocation (id, resource_assignment_id, period_start, hours)
+select pg_temp.uid('allocation', (c.n - 1) * 6 + w), pg_temp.uid('assignment', c.n), date '2026-11-02' + 7 * (w - 1),
+       case c.grade when 1 then 37.5 when 2 then 18.75 else 0 end
+from consultant c cross join generate_series(1, 6) w
+where c.n <= 54 and c.grade <= 2
+on conflict do nothing;
+
+-- Three open staffing requests, ranked by the rules ranking (top 10 each), so ranked consultants have a history to read.
+insert into resource_request (id, project_id, project_role_id, status, start_date, end_date, hours, required_skills)
+select pg_temp.uid('request', r), pg_temp.uid('project', r), pg_temp.uid('role', 2 + r % 2), 'open',
+       date '2026-11-02', date '2026-12-11', 120,
+       jsonb_build_array(jsonb_build_object('skill', (array['Workday HCM', 'Data migration', 'Workday Financials'])[r], 'min', 3),
+                         jsonb_build_object('skill', (array['Testing', 'Reporting and analytics', 'Revenue recognition'])[r], 'min', 2))
+from generate_series(1, 3) r
+on conflict do nothing;
+do $$ begin
+  perform psa.rank_resource_request(md5('psa:request:' || r)::uuid)
+  from generate_series(1, 3) r
+  where not exists (select 1 from staffing_ranking x where x.resource_request_id = md5('psa:request:' || r)::uuid);
+end $$;
+
 commit;

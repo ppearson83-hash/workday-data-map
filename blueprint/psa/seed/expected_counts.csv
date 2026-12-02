@@ -18,3 +18,11 @@ timesheet,432
 time_entry,2160
 approved_hours,14175
 open_timesheet_approvals,54
+skill,12
+worker_skill,180
+project_skill,40
+staffing_role,1
+resource_allocation,252
+resource_request,3
+staffing_ranking,30
+skill_suggestion,0

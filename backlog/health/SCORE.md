@@ -13,6 +13,8 @@ sentence (`disclaimer`).
 
 - **Catalogue**: the checks in `backlog/health/checks.json`, each with a pillar (`data`, `config`, `integration`),
   a severity 1 to 5, a `domain` and the `frameworks` it evidences. The catalogue is versioned (`catalogue_version`).
+  CI (`pipeline/health_govern.py`, TH-016) fails any change to it that does not raise the version, so a changed
+  catalogue always restates earlier runs (see Over time); ids are never removed or reused, only retired.
 - **Scoring config**: `health/scoring.json`, versioned (`scoring_version`). Every number below (pillar weights,
   severity weights, the amber credit, repeat weight, minimum coverage, caps, bands) is read from it, so changing the
   file changes the score without editing code. A score always names the catalogue and scoring version it used.
