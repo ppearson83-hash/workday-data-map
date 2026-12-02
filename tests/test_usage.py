@@ -329,3 +329,31 @@ def test_agent_worth_verdict_per_event_and_currency(cap):
     assert verdict({"price_per_credit": 1}) == "depends"           # 3 per event
     assert verdict({"price_per_credit": 5}) == "not worth it"      # 15 per event
     assert verdict({"price_per_credit": 0.3, "currency": "EUR"}) == "currencies differ"
+
+
+# ---- API diet (USE-011) ----
+def test_api_diet_fixes_and_pricing(cap):
+    d = model.build_model(cap, contract={"api_allowance_calls": 0, "price_per_credit": 2, "currency": "USD"})["api_diet"]
+    shares = sum(r["share"] for r in d["rows"])
+    assert abs(shares - 1) < 0.01
+    kinds = {(f["integration"], f["fix"].split()[0]) for f in d["fixes"]}
+    assert ("Sample Badge Sync", "Load") in kinds and ("Sample Benefits Feed", "Fix") in kinds
+    badge = next(f for f in d["fixes"] if f["integration"] == "Sample Badge Sync")
+    row = next(r for r in d["rows"] if r["integration"] == "Sample Badge Sync")
+    assert badge["calls_saved"]["high"] == pytest.approx(row["calls"]["high"] * 0.9, abs=2)
+    assert badge["credits_saved"]["high"] == pytest.approx(badge["calls_saved"]["high"] / 10000 * 100, abs=1)  # example card, no allowance
+    assert badge["money_saved"]["high"] == badge["credits_saved"]["high"] * 2
+    assert d["apis"][0]["api"] == "Get_Workers" and "changes only" in d["apis"][0]["hint"]
+
+
+def test_api_diet_inside_allowance_and_without_report(cap):
+    d = model.build_model(cap, contract={"api_allowance_calls": 10**9})["api_diet"]
+    assert all(f["credits_saved"] == {"low": 0, "high": 0} for f in d["fixes"])
+    assert any("inside the allowance" in n for n in d["notes"])
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    m0 = model.build_model(c0)
+    assert m0["api_diet"]["fixes"] == [] and "cannot be priced" in m0["api_diet"]["notes"][0]
+    html = page.render(m0)
+    assert "6. API diet" in html
+    assert "6. API diet" in page.render(model.build_model(cap))
