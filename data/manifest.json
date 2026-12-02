@@ -42,7 +42,7 @@
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
-      "sha256": "75c214c3761ea2bd804b8559b78a2da46c2aa05e3cc43f89f796b1e3d88a754a",
+      "sha256": "41ec3dd980d862f03915a31a908b1079fad1321abad8b93026fc34fb0ad4e779",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
@@ -91,11 +91,11 @@
     },
     "health_checks.parquet": {
       "rows": 87,
-      "sha256": "0f97b4a6f5a169427f9fb0a845208cd6e2af295f20d8cd9241ad73fd9caac08f"
+      "sha256": "1304d0f9885d31934cce11fbf6c320bec76424619c71c612b9b2524639a7cf08"
     },
     "health_checks.arrow": {
       "rows": 87,
-      "sha256": "01c1382ff5de2abfb3bdc6992027ae92ac769be98b97dfc1c60fe1ef01387ecf"
+      "sha256": "7323f520b43660c4de3710dc529270b742fe6d7a7f596506720017747107a53f"
     },
     "process_apis.parquet": {
       "rows": 149,

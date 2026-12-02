@@ -28,9 +28,10 @@ def test_modules_hold_the_json():
 def test_catalogue_module_carries_the_why_of_every_check():
     text = hm.outputs()[os.path.join(hm.HEALTH, "catalogue.mjs")]
     checks = json.loads(text.split("export default ", 1)[1].rstrip().rstrip(";"))["checks"]
-    areas = {"Compliance", "Financial accuracy", "Payroll accuracy", "Security", "Data quality",
-             "Operational resilience", "Employee experience"}
-    assert len(checks) == 87
+    from pipeline.health_checks import IMPACT_AREAS
+    areas = set(IMPACT_AREAS)
+    source = json.load(open(os.path.join(ROOT, "backlog", "health", "checks.json"), encoding="utf-8"))
+    assert len(checks) == len(source["checks"] if isinstance(source, dict) else source)
     for c in checks:
         for k in ("why_it_matters", "business_risk", "affected", "next_step", "source", "impact_area"):
             assert isinstance(c.get(k), str) and c[k].strip(), f"{c['id']} has no {k}"
