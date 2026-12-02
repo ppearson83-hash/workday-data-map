@@ -393,11 +393,14 @@ def test_the_creator_cannot_approve_as_a_delegate_when_someone_else_is_the_subje
     try:
         r = db.decide('m200', task, check=False)
         assert r.returncode != 0 and 'no open task' in r.stderr
-        # Deciding in the plain inbox does not get round it: the document will not count that approval.
+        # Deciding in the plain inbox does not get round it: the approval does not count, and rather than leave the
+        # document stuck, the process is cancelled and the document goes back to draft (FIN-032).
         db.as_person('m200', f"select inbox_decide('{task}', 'approved')")
-        r = db.as_person('m200', f"select fin_sync_document_approval('{doc}')", check=False)
-        assert r.returncode != 0 and 'approved by a person it is for' in r.stderr
-        assert db.state(doc) == 'submitted'
+        assert db.as_person('m200', f"select fin_sync_document_approval('{doc}')").stdout.strip() == 'draft'
+        detail = json.loads(db.run(f"select detail from workflow_event where document_id = '{doc}' and action = 'void_approval'"))
+        assert detail['void'][0]['why'] == 'decided by or for a person it is for'
+        assert db.run(f"select i.status from bp_instance i join fin_document_approval b on b.bp_instance_id = i.id "
+                      f"where b.document_id = '{doc}'") == 'cancelled'
     finally:
         db.run(f"update task_delegation set revoked_at = now() where delegate_person_id = '{pid('m200')}'")
 
@@ -451,3 +454,29 @@ def test_state_moves_only_along_the_lifecycle_even_for_the_owner(db):
     approve_all(db, draft)
     assert db.state(draft) == 'approved'
     db.run(f"update document set state = 'posted' where id = '{draft}'")
+
+
+# ---- FIN-032: security review round 3 -------------------------------------------------------------------------------
+
+def test_an_approver_who_lost_the_role_mid_flight_cannot_approve(db):
+    db.run(f"{cost_center('CC-MOVE')} {holds('m200b', 'cost_center_manager', 'CC-MOVE')}")
+    doc = document(db, [(17, [('cost_center', 'CC-MOVE', 1)])])
+    db.submit('sub', doc)
+    task = tasks(db, doc)['m200b']['id']
+    db.run(f"""update role_assignment set valid_during = daterange(lower(valid_during), current_date)
+                where position_id = '{pid('m200b')}' and segment->>'dimension_value_id' = (select id::text from dimension_value where code = 'CC-MOVE');
+               {holds('m100', 'cost_center_manager', 'CC-MOVE', "daterange(current_date, null)")}""")
+    r = db.decide('m200b', task, check=False)
+    assert r.returncode != 0 and 'no longer holds the role' in r.stderr
+    # Through the plain inbox, the approval does not count and the document goes back to draft for rerouting.
+    db.as_person('m200b', f"select inbox_decide('{task}', 'approved')")
+    assert db.as_person('m200b', f"select fin_sync_document_approval('{doc}')").stdout.strip() == 'draft'
+    db.submit('sub', doc)
+    assert set(tasks(db, doc)) == {'m100'}
+
+
+def test_a_new_document_starts_as_a_draft(db):
+    for state in ('approved', 'posted', 'submitted'):
+        r = db.run(f"""insert into document (doc_type, company_id, doc_date, currency, total, created_by_type, state)
+                       values ('supplier_invoice', '{CO}', current_date, 'USD', 1, 'human', '{state}')""", check=False)
+        assert r.returncode != 0 and 'starts as draft' in r.stderr
