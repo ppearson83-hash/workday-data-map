@@ -5109,7 +5109,7 @@ Personas: caio, cio. From wishes: . Depends on: USE-002, ACT-001. Evidence: usag
 
 ### USE-006 Read the daily snapshot ledger for usage trends
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** Sign-on history and agent sessions age out of Workday (30 days to 6 months), and the API Activity Report keeps only 12 months.
 
@@ -5137,7 +5137,7 @@ Personas: caio, cfo. From wishes: . Depends on: USE-009. Evidence: usage/README.
 
 ### USE-011 API diet: credits each integration fix would save
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** The biggest API users and failing reruns are invisible as credit cost.
 
