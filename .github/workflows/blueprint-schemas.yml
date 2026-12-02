@@ -47,6 +47,12 @@ jobs:
           python3 -m pytest blueprint/core/tests -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
+      - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance
+        run: |
+          if [ -f blueprint/psa/check_ownership.py ]; then
+            python3 blueprint/psa/check_ownership.py --load
+            git diff --exit-code -- blueprint/psa/load_check.md || { echo "::error::blueprint/psa/load_check.md is out of date. Run blueprint/psa/check_ownership.py --load and commit it."; exit 1; }
+          fi
       - name: Fail if the committed collision report is out of date
         run: |
           if ! git diff --quiet -- blueprint/check/; then
