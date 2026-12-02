@@ -114,7 +114,7 @@
     {
       "id": "activity", "layer": "products", "name": "Agents and activity", "backlog": "agents-activity",
       "summary": "Which of Workday's own agents are in use, who has delegated their account to an API client or agent, and a per-person timeline.",
-      "does": ["All sources are WQL data sources", "Observes Workday's agents; runs no model itself"],
+      "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Observes Workday's agents; runs no model itself"],
       "paths": ["activity"],
       "ai": ["workday-agents"],
       "docs": "activity/README.md"
@@ -226,6 +226,7 @@
     { "from": "tenantbuild", "to": "wd_system", "label": "SOAP, preview then apply" },
     { "from": "usage", "to": "wd_system", "label": "WQL" },
     { "from": "activity", "to": "wd_system", "label": "WQL" },
+    { "from": "activity", "to": "private_store", "label": "reads daily snapshots" },
     { "from": "migrate", "to": "wd_system", "label": "extract, API only" },
     { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
     { "from": "fabric", "to": "staging", "label": "reads a staging run" },
