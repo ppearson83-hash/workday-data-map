@@ -105,8 +105,9 @@
     },
     {
       "id": "usage", "layer": "products", "name": "Module usage and API forecast", "backlog": "usage",
-      "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, and next year's API calls.",
-      "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance"],
+      "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, next year's API calls, and the Flex Credits they and agents will use.",
+      "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance",
+               "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent"],
       "paths": ["usage"],
       "ai": [],
       "docs": "usage/README.md"
@@ -121,8 +122,8 @@
     },
     {
       "id": "migrate", "layer": "products", "name": "Business Central migration", "backlog": "integration",
-      "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. It moves onto the shared staging contract when that lands.",
-      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Reports carry counts and statuses only"],
+      "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers and ledger history can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
       "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
@@ -139,7 +140,7 @@
     {
       "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)"],
       "paths": ["pipeline", "data", "kb"],
       "workflows": ["pipeline"],
       "ai": [],
@@ -228,6 +229,7 @@
     { "from": "activity", "to": "wd_system", "label": "WQL" },
     { "from": "migrate", "to": "wd_system", "label": "extract, API only" },
     { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
+    { "from": "migrate", "to": "staging", "label": "writes and reads a staging run" },
     { "from": "fabric", "to": "staging", "label": "reads a staging run" },
     { "from": "fabric", "to": "msfabric", "label": "fabric-cicd deploy" },
     { "from": "staging", "to": "blueprints", "label": "core schema shape" },
