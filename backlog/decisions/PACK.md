@@ -83,7 +83,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
 ### Finance v1: one entity or many (finance#1)
-- **Blocks 2** (2 directly: FIN-015, FIN-020)
+- **Blocks 3** (2 directly: FIN-015, FIN-020)
 - **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.

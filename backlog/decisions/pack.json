@@ -630,9 +630,10 @@
       ],
       "blocks": [
         "FIN-015",
-        "FIN-020"
+        "FIN-020",
+        "FIN-028"
       ],
-      "blocks_count": 2
+      "blocks_count": 3
     },
     {
       "key": "integration#2",

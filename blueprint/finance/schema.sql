@@ -627,6 +627,9 @@ begin
               or (select count(*) from jsonb_object_keys(l -> 'party')) <> 2) then
         errs := errs || format('line %s: party must be {kind: customer|supplier|worker, code}', n);
       end if;
+      if length(l ->> 'intercompany_company') > 40 then
+        errs := errs || format('line %s: intercompany_company is longer than 40 characters', n);
+      end if;
       if l ->> 'txn_currency' is not null and l ->> 'txn_currency' !~ '^[A-Z]{3}$' then
         errs := errs || format('line %s: txn_currency must be a 3-letter code', n);
       end if;
@@ -646,7 +649,8 @@ begin
       lines := lines || jsonb_build_object('line_no', n, 'account', acct, 'debit', dr, 'credit', cr,
                                           'description', coalesce(l ->> 'description', ''), 'dimensions', coalesce(l -> 'dimensions', '{}'),
                                           'txn_currency', l ->> 'txn_currency', 'txn_amount', l -> 'txn_amount',
-                                          'party', case when jsonb_typeof(l -> 'party') = 'object' then l -> 'party' end);
+                                          'party', case when jsonb_typeof(l -> 'party') = 'object' then l -> 'party' end,
+                                          'intercompany_company', l ->> 'intercompany_company');
     end loop;
   end if;
   if n < 2 then errs := errs || format('a journal needs at least two lines; this one has %s', n); end if;
@@ -748,8 +752,9 @@ comment on function fin_rebuild_trial_balance() is 'Throws the trial balance awa
 -- needs an open load batch and posts as an integration. Dry-run returns the plan, the period, the target and any
 -- warnings, and writes nothing. Idempotency keys and export ids are unique per company.
 -- fin_post_journal_core is private: only fin_post_journal and fin_reverse_journal call it, and only
--- fin_reverse_journal passes p_reverses (a journal of the same company whose lines it has mirrored itself).
-create function fin_post_journal_core(p_document jsonb, p_dry_run boolean, p_reverses uuid) returns jsonb
+-- fin_reverse_journal passes p_reverses (a journal of the same company whose lines it has mirrored itself), and only the
+-- intercompany functions (FIN-028) pass p_ic_group, which allows lines that name an intercompany partner.
+create function fin_post_journal_core(p_document jsonb, p_dry_run boolean, p_reverses uuid, p_ic_group uuid) returns jsonb
 language plpgsql security definer as $$
 declare
   kind text := core_writer_kind(); me uuid := core_person_id(); agent text := core_via_agent();
@@ -829,6 +834,14 @@ begin
       errs := errs || to_jsonb(format('line %s: ledger account %s is not valid on %s', l ->> 'line_no', a.code, d));
     end if;
   end loop;
+  for l in select value from jsonb_array_elements(plan -> 'lines') loop
+    continue when l ->> 'intercompany_company' is null;
+    if p_ic_group is null then
+      errs := errs || to_jsonb(format('line %s: lines with an intercompany partner are posted with fin_post_intercompany', l ->> 'line_no'));
+    elsif not exists (select 1 from company where code = l ->> 'intercompany_company' and id <> co.id) then
+      errs := errs || to_jsonb(format('line %s: intercompany partner %s is not another company', l ->> 'line_no', left(l ->> 'intercompany_company', 40)));
+    end if;
+  end loop;
   if p_reverses is not null then
     select * into rev from journal where id = p_reverses;
     if rev.company_id is distinct from co.id then
@@ -857,13 +870,15 @@ begin
 
   if tgt = 'builtin' then
     insert into journal (company_id, fiscal_period_id, journal_source, accounting_date, memo, reverses_journal_id,
-                         posted_by, posted_by_type, idempotency_key, export_id, load_batch_id)
-      values (co.id, p.id, src, d, h ->> 'memo', rev.id, me, by_type, key, xid, batch)
+                         posted_by, posted_by_type, idempotency_key, export_id, load_batch_id, intercompany_group_id)
+      values (co.id, p.id, src, d, h ->> 'memo', rev.id, me, by_type, key, xid, batch, p_ic_group)
       returning id into jid;
-    insert into journal_line (journal_id, ledger_account_id, debit, credit, currency, txn_amount, base_amount, dimensions)
+    insert into journal_line (journal_id, ledger_account_id, debit, credit, currency, txn_amount, base_amount, dimensions,
+                              intercompany_company_id)
       select jid, la.id, (x ->> 'debit')::numeric, (x ->> 'credit')::numeric,
              coalesce(nullif(x ->> 'txn_currency', ''), co.base_currency), nullif(x ->> 'txn_amount', '')::numeric,
-             (x ->> 'debit')::numeric - (x ->> 'credit')::numeric, x -> 'dimensions'
+             (x ->> 'debit')::numeric - (x ->> 'credit')::numeric, x -> 'dimensions',
+             (select ic.id from company ic where ic.code = x ->> 'intercompany_company')
         from jsonb_array_elements(plan -> 'lines') x join ledger_account la on la.code = x ->> 'account';
   else
     -- The record is rebuilt field by field from checked values, never copied from the caller (journal_export.schema.json).
@@ -904,7 +919,7 @@ begin
   end if;
   return plan || jsonb_build_object('dry_run', false, 'posted', true, 'journal_id', jid, 'outbox_id', oid, 'event_id', ev);
 end $$;
-comment on function fin_post_journal_core(jsonb, boolean, uuid) is 'Private body of fin_post_journal and fin_reverse_journal (FIN-006). Not granted to any application role.';
+comment on function fin_post_journal_core(jsonb, boolean, uuid, uuid) is 'Private body of fin_post_journal and fin_reverse_journal (FIN-006). Not granted to any application role.';
 
 create function fin_post_journal(p_document jsonb, p_dry_run boolean default false) returns jsonb
 language plpgsql security definer as $$
@@ -914,7 +929,7 @@ begin
      or p_document -> 'header' ->> 'journal_source' = 'reversal' then
     raise exception 'post journal: reverse a journal with fin_reverse_journal' using errcode = 'check_violation';
   end if;
-  return fin_post_journal_core(p_document, p_dry_run, null);
+  return fin_post_journal_core(p_document, p_dry_run, null, null);
 end $$;
 comment on function fin_post_journal(jsonb, boolean) is 'The post command (FIN-006): plan with fin_post_plan, then write to the company''s ledger target, once per idempotency key.';
 
@@ -940,6 +955,10 @@ begin
   if j.export_id is null then
     raise exception 'reverse journal: journal % was not posted through fin_post_journal', p_journal using errcode = 'check_violation';
   end if;
+  if j.intercompany_group_id is not null then
+    raise exception 'reverse journal: journal % is intercompany; reverse its group with fin_reverse_intercompany', p_journal
+      using errcode = 'check_violation';
+  end if;
   select code into co from company where id = j.company_id;
   return fin_post_journal_core(jsonb_build_object(
     'idempotency_key', 'reversal:' || j.id || ':v1',
@@ -950,12 +969,12 @@ begin
                                                   'dimensions', l.dimensions, 'txn_currency', l.currency, 'txn_amount', -l.txn_amount)
                                order by l.id)
                 from journal_line l join ledger_account a on a.id = l.ledger_account_id where l.journal_id = j.id)),
-    p_dry_run, j.id);
+    p_dry_run, j.id, null);
 end $$;
 comment on function fin_reverse_journal(uuid, text, date, boolean) is 'Posts the reversing journal of a posted journal (FIN-006); each journal is reversed at most once.';
 
 revoke execute on function fin_post_journal(jsonb, boolean), fin_reverse_journal(uuid, text, date, boolean),
-  fin_post_journal_core(jsonb, boolean, uuid), fin_post_plan(jsonb, jsonb, jsonb), fin_export_id(text),
+  fin_post_journal_core(jsonb, boolean, uuid, uuid), fin_post_plan(jsonb, jsonb, jsonb), fin_export_id(text),
   fin_trial_balance_add(), fin_rebuild_trial_balance(), fin_journal_balanced(), fin_journal_period_check(),
   fin_journal_line_same_transaction(), fin_journal_line_account(), fin_refuse_change(), fin_journal_ledger(text) from public;
 grant execute on function fin_post_journal(jsonb, boolean), fin_reverse_journal(uuid, text, date, boolean) to core_app, core_loader;
@@ -963,12 +982,215 @@ do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n);
 begin
   execute format('alter function fin_post_journal(jsonb, boolean) set search_path = %s, pg_temp', path);
-  execute format('alter function fin_post_journal_core(jsonb, boolean, uuid) set search_path = %s, pg_temp', path);
+  execute format('alter function fin_post_journal_core(jsonb, boolean, uuid, uuid) set search_path = %s, pg_temp', path);
   execute format('alter function fin_reverse_journal(uuid, text, date, boolean) set search_path = %s, pg_temp', path);
   execute format('alter function fin_trial_balance_add() set search_path = %s, pg_temp', path);
   execute format('alter function fin_rebuild_trial_balance() set search_path = %s, pg_temp', path);
   execute format('alter function fin_export_id(text) set search_path = %s, pg_temp', path);
   execute format('alter function fin_journal_balanced() set search_path = %s, pg_temp', path);
+end $$;
+
+-- ---------- intercompany journals and the consolidated view (FIN-028) ----------
+-- Design: blueprint/finance/multi_company.md. One company per journal: an intercompany transaction is one journal in
+-- each company, sharing journal.intercompany_group_id, written in one transaction by fin_post_intercompany. Each
+-- company's lines are balanced by a due-from or due-to line from intercompany_profile, which names the partner in
+-- journal_line.intercompany_company_id. fin_consolidated_balance sums a company subtree, translates it into the
+-- parent's currency at a dated rate, and eliminates lines whose partner is inside the subtree.
+-- Workday: intercompany_profile (stub), Get_/Put_Intercompany_Profile, accounting_journal_intercompany_event,
+-- consolidation (Translate & Consolidate); the account choice and elimination matching are inferred.
+
+create table intercompany_profile (
+  company_id uuid not null references company,
+  partner_company_id uuid not null references company,
+  due_from_account_id uuid not null references ledger_account,
+  due_to_account_id uuid not null references ledger_account,
+  primary key (company_id, partner_company_id),
+  check (company_id <> partner_company_id));
+alter table intercompany_profile enable row level security;
+revoke all on intercompany_profile from public;
+comment on table intercompany_profile is 'Due-from and due-to accounts a company uses with one partner company (FIN-028). Workday: intercompany_profile (stub; fields inferred).';
+comment on column intercompany_profile.company_id is 'The company whose books the lines go to.';
+comment on column intercompany_profile.partner_company_id is 'The other company.';
+comment on column intercompany_profile.due_from_account_id is 'Asset account debited when the partner owes this company.';
+comment on column intercompany_profile.due_to_account_id is 'Liability account credited when this company owes the partner.';
+
+-- Post one intercompany transaction between two companies. The request:
+--   {idempotency_key, header {accounting_date, journal_source, memo, source_document},
+--    companies [{company_code, lines [...]}, {company_code, lines [...]}]}
+-- Each company's lines need not balance; the function adds the due-from or due-to line that does, and the two
+-- companies' differences must offset. Both journals are written in this one transaction, or neither is.
+create function fin_post_intercompany(p_request jsonb, p_dry_run boolean default false) returns jsonb
+language plpgsql security definer as $$
+declare
+  h jsonb := coalesce(p_request -> 'header', '{}'); key text := p_request ->> 'idempotency_key';
+  parts jsonb := p_request -> 'companies'; c jsonb; cos company[] := '{}'; co company; partner company;
+  diffs numeric[] := '{}'; d numeric; i int; prof intercompany_profile; lines jsonb; grp uuid := gen_random_uuid();
+  results jsonb := '[]'; r jsonb; kind text := core_writer_kind();
+begin
+  if kind = 'loader' then
+    raise exception 'post intercompany: loads cannot post intercompany journals in this slice' using errcode = 'insufficient_privilege';
+  end if;
+  if coalesce(key, '') like 'reversal:%' then
+    raise exception 'post intercompany: reverse with fin_reverse_intercompany' using errcode = 'check_violation';
+  end if;
+  if jsonb_typeof(parts) is distinct from 'array' or jsonb_array_length(parts) <> 2 then
+    raise exception 'post intercompany: companies must list exactly two companies' using errcode = 'check_violation';
+  end if;
+  for c in select value from jsonb_array_elements(parts) loop
+    select * into co from company where code = c ->> 'company_code';
+    if co.id is null then
+      raise exception 'post intercompany: no company %', left(c ->> 'company_code', 40) using errcode = 'no_data_found';
+    end if;
+    if jsonb_typeof(c -> 'lines') is distinct from 'array' or jsonb_array_length(c -> 'lines') = 0 then
+      raise exception 'post intercompany: company % has no lines', co.code using errcode = 'check_violation';
+    end if;
+    begin
+      select coalesce(sum(coalesce(nullif(x ->> 'debit', '')::numeric, 0) - coalesce(nullif(x ->> 'credit', '')::numeric, 0)), 0)
+        into d from jsonb_array_elements(c -> 'lines') x;
+    exception when others then
+      raise exception 'post intercompany: company % has a line whose amounts are not numbers', co.code using errcode = 'check_violation';
+    end;
+    if d::text in ('NaN', 'Infinity', '-Infinity') then
+      raise exception 'post intercompany: amounts must be finite numbers' using errcode = 'check_violation';
+    end if;
+    cos := cos || co; diffs := diffs || d;
+  end loop;
+  if cos[1].id = cos[2].id then
+    raise exception 'post intercompany: the two companies must differ' using errcode = 'check_violation';
+  end if;
+  if cos[1].base_currency <> cos[2].base_currency then
+    raise exception 'post intercompany: % and % keep books in different currencies, which this slice does not post',
+      cos[1].code, cos[2].code using errcode = 'feature_not_supported';
+  end if;
+  if diffs[1] = 0 or diffs[1] + diffs[2] <> 0 then
+    raise exception 'post intercompany: the companies'' lines must leave offsetting differences (% and %)', diffs[1], diffs[2]
+      using errcode = 'check_violation';
+  end if;
+  for i in 1 .. 2 loop
+    co := cos[i]; partner := cos[3 - i]; d := diffs[i];
+    if coalesce((select target from ledger_target_setting where company_id = co.id and effective_from <= (h ->> 'accounting_date')::date),
+                'builtin') <> 'builtin' then
+      raise exception 'post intercompany: company % posts to an external ledger, which this slice does not support', co.code
+        using errcode = 'feature_not_supported';
+    end if;
+    select * into prof from intercompany_profile where company_id = co.id and partner_company_id = partner.id;
+    if prof.company_id is null then
+      raise exception 'post intercompany: no intercompany profile for % with %', co.code, partner.code using errcode = 'no_data_found';
+    end if;
+    lines := parts -> (i - 1) -> 'lines';
+    lines := (select jsonb_agg(x - 'intercompany_company') from jsonb_array_elements(lines) x)   -- callers never name partners
+             || jsonb_build_object(
+                  'account', (select code from ledger_account where id = case when d < 0 then prof.due_from_account_id else prof.due_to_account_id end),
+                  'debit', case when d < 0 then -d else 0 end, 'credit', case when d > 0 then d else 0 end,
+                  'description', left(case when d < 0 then 'Due from ' else 'Due to ' end || partner.code, 100),
+                  'dimensions', '{}'::jsonb, 'intercompany_company', partner.code);
+    r := fin_post_journal_core(jsonb_build_object('idempotency_key', key,
+                                                  'header', h || jsonb_build_object('company_code', co.code),
+                                                  'lines', lines),
+                               p_dry_run, null, grp);
+    results := results || jsonb_build_array(r || jsonb_build_object('company', co.code));
+  end loop;
+  return jsonb_build_object('intercompany_group_id', case when p_dry_run or (results -> 0 ->> 'duplicate')::boolean then null else grp end,
+                            'dry_run', p_dry_run, 'journals', results);
+end $$;
+comment on function fin_post_intercompany(jsonb, boolean) is 'Posts one intercompany transaction as a journal in each of two companies, in one transaction (FIN-028).';
+
+-- Reverse every journal of an intercompany group, in one transaction, as a new linked group.
+create function fin_reverse_intercompany(p_group uuid, p_reason text, p_accounting_date date default current_date,
+                                         p_dry_run boolean default false) returns jsonb
+language plpgsql security definer as $$
+declare j journal; co text; grp uuid := gen_random_uuid(); results jsonb := '[]'; kind text := core_writer_kind();
+begin
+  if kind = 'loader' or not exists (select 1 from journal where intercompany_group_id = p_group)
+     or (kind = 'app' and exists (select 1 from journal where intercompany_group_id = p_group
+                                   and not (fin_controls_company(company_id, 'finance_accountant')
+                                            or fin_controls_company(company_id, 'finance_controller')))) then
+    raise exception 'reverse intercompany: no intercompany group % that you can reverse (needs finance_accountant in every company)', p_group
+      using errcode = 'insufficient_privilege';
+  end if;
+  if nullif(btrim(p_reason), '') is null or length(btrim(p_reason)) > 400 then
+    raise exception 'reverse intercompany: a reversal needs a reason of up to 400 characters' using errcode = 'check_violation';
+  end if;
+  for j in select * from journal where intercompany_group_id = p_group order by company_id loop
+    select code into co from company where id = j.company_id;
+    results := results || jsonb_build_array(fin_post_journal_core(jsonb_build_object(
+      'idempotency_key', 'reversal:' || j.id || ':v1',
+      'header', jsonb_build_object('company_code', co, 'accounting_date', p_accounting_date, 'journal_source', j.journal_source,
+                                   'source_document', jsonb_build_object('kind', 'journal', 'id', j.id, 'number', j.export_id),
+                                   'memo', 'Reversal of ' || j.export_id || ': ' || btrim(p_reason)),
+      'lines', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+                                   'account', a.code, 'debit', l.credit, 'credit', l.debit, 'dimensions', l.dimensions,
+                                   'txn_currency', l.currency, 'txn_amount', -l.txn_amount,
+                                   'intercompany_company', (select code from company where id = l.intercompany_company_id)))
+                                 order by l.id)
+                  from journal_line l join ledger_account a on a.id = l.ledger_account_id where l.journal_id = j.id)),
+      p_dry_run, j.id, grp) || jsonb_build_object('company', co));
+  end loop;
+  return jsonb_build_object('intercompany_group_id', case when p_dry_run then null else grp end, 'dry_run', p_dry_run, 'journals', results);
+end $$;
+comment on function fin_reverse_intercompany(uuid, text, date, boolean) is 'Reverses all journals of an intercompany group in one transaction (FIN-028).';
+
+-- The consolidated balance of a company and every company below it (company.parent_id) for one of the parent's
+-- fiscal periods. Each company's lines are translated into the parent's currency at the latest rate of p_rate_type
+-- on or before the period end; a missing rate is an error, never 1.0. Lines whose intercompany partner is inside the
+-- subtree are eliminated (returned in eliminated_net, left out of net). Translation differences are not posted here.
+create function fin_consolidated_balance(p_parent_code text, p_year int, p_period int, p_rate_type text default 'closing')
+returns table (account_code text, account_type text, net numeric, eliminated_net numeric)
+language plpgsql stable security definer as $$
+declare parent company; per fiscal_period; tree uuid[]; missing text; kind text := core_writer_kind();
+begin
+  select * into parent from company where code = p_parent_code;
+  if parent.id is null then
+    raise exception 'consolidated balance: no company %', left(p_parent_code, 40) using errcode = 'no_data_found';
+  end if;
+  with recursive t(id) as (select parent.id union select c.id from company c join t on c.parent_id = t.id)
+  select array_agg(id) into tree from t;
+  if kind = 'loader' or (kind = 'app' and exists (select 1 from unnest(tree) x(id)
+                                                  where not (fin_controls_company(x.id, 'finance_accountant')
+                                                             or fin_controls_company(x.id, 'finance_controller')))) then
+    raise exception 'consolidated balance: needs finance_accountant in every company under %', parent.code
+      using errcode = 'insufficient_privilege';
+  end if;
+  select * into per from fiscal_period where company_id = parent.id and year = p_year and period = p_period;
+  if per.id is null then
+    raise exception 'consolidated balance: % has no fiscal period %-%', parent.code, p_year, p_period using errcode = 'no_data_found';
+  end if;
+  select string_agg(c.code || ' (' || c.base_currency || ')', ', ') into missing
+    from company c where c.id = any (tree) and c.base_currency <> parent.base_currency
+     and not exists (select 1 from currency_rate r where r.from_ccy = c.base_currency and r.to_ccy = parent.base_currency
+                      and r.rate_type = p_rate_type and r.effective_on <= per.ends_on);
+  if missing is not null then
+    raise exception 'consolidated balance: no % rate into % on or before % for %', p_rate_type, parent.base_currency, per.ends_on, missing
+      using errcode = 'no_data_found';
+  end if;
+  return query
+    with rate as (
+      select c.id as company_id,
+             case when c.base_currency = parent.base_currency then 1::numeric
+                  else (select r.rate from currency_rate r where r.from_ccy = c.base_currency and r.to_ccy = parent.base_currency
+                         and r.rate_type = p_rate_type and r.effective_on <= per.ends_on order by r.effective_on desc limit 1) end as rate
+        from company c where c.id = any (tree)),
+    lines as (
+      select a.code as acode, a.account_type as atype, round(l.base_amount * rt.rate, 4) as amt,
+             coalesce(l.intercompany_company_id = any (tree), false) as elim
+        from journal_line l join journal j on j.id = l.journal_id join rate rt on rt.company_id = j.company_id
+        join ledger_account a on a.id = l.ledger_account_id
+       where j.accounting_date between per.starts_on and per.ends_on)
+    select x.acode, x.atype, coalesce(sum(x.amt) filter (where not x.elim), 0), coalesce(sum(x.amt) filter (where x.elim), 0)
+      from lines x group by x.acode, x.atype order by x.acode;
+end $$;
+comment on function fin_consolidated_balance(text, int, int, text) is 'Translated, eliminated balances of a company subtree for one fiscal period (FIN-028).';
+
+revoke execute on function fin_post_intercompany(jsonb, boolean), fin_reverse_intercompany(uuid, text, date, boolean),
+  fin_consolidated_balance(text, int, int, text) from public;
+grant execute on function fin_post_intercompany(jsonb, boolean), fin_reverse_intercompany(uuid, text, date, boolean),
+  fin_consolidated_balance(text, int, int, text) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n);
+begin
+  execute format('alter function fin_post_intercompany(jsonb, boolean) set search_path = %s, pg_temp', path);
+  execute format('alter function fin_reverse_intercompany(uuid, text, date, boolean) set search_path = %s, pg_temp', path);
+  execute format('alter function fin_consolidated_balance(text, int, int, text) set search_path = %s, pg_temp', path);
 end $$;
 
 -- ---------- cash, banking, settlement ----------
