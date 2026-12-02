@@ -1,6 +1,7 @@
 """ASM-020 team sheets: one per manager from the synthetic extract, numbers equal the leadership output, own
 organisation only, no pay or names, owner never defaults to the manager, board pack gated on issue date."""
-import json, pathlib, sys
+import json
+import re, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "assessment" / "teamsheets"))
@@ -59,7 +60,12 @@ def test_owner_never_defaults_to_manager(tmp_path):
     _, lead, _ = run(tmp_path)
     for m in lead["managers"]:
         for ln in m["lines"]:
-            assert ln["owner"] == "owner not yet determined" and ln["why_it_matters"] and ln["what_to_do"]
+            assert ln["owner"] and ln["why_it_matters"] and ln["what_to_do"]
+            assert not re.match(r"manager\b", ln["owner"], re.I)          # never the line manager by default
+            if ln["check"] == "ORG-01":
+                assert "Organization Administrator" in ln["owner"] and "inferred" in ln["owner"]
+            for f, who in ln.get("owner_by_field", {}).items():
+                assert who != "owner not yet determined" and "inferred" in who, f
 
 
 def test_board_pack_waits_for_issue_date(tmp_path):

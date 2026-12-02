@@ -1086,6 +1086,22 @@ finance,fiscal_year,starts_on,internal,Business data with no personal detail bey
 finance,fiscal_year,ends_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,fiscal_year,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,fiscal_period,fiscal_year_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_ledger_status,fiscal_period_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_ledger_status,ledger,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_ledger_status,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,period_control_setting,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,period_control_setting,reopen_needs_second_person,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,fiscal_period_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,ledger,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,from_status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,to_status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,reason,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,changed_by,internal,Who changed a period status: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,via_agent,internal,Who changed a period status: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,changed_by_role,internal,Who changed a period status: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,event_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,recorded_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,ledger_account,is_posting,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,ledger_account,external_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_type,source,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
