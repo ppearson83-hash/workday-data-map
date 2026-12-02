@@ -1108,6 +1108,33 @@
    ],
    "evidence": "Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)",
    "status": "in_progress"
+  },
+  {
+   "id": "SEC-033",
+   "title": "Build the gated pull plan from the health packs as well as the assessment checks",
+   "type": "build",
+   "problem": "The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull.",
+   "outcome": "One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull plan includes every field that the health pack queries read, alongside the assessment check fields",
+    "The plan still uses the domain set cover and allows Get and View operations only",
+    "Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names",
+    "A test fails if a health pack adds a field the plan does not cover"
+   ],
+   "depends_on": [
+    "SEC-020",
+    "TH-004"
+   ],
+   "evidence": "Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv",
+   "status": "picked"
   }
  ]
 }
