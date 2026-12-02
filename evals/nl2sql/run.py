@@ -91,11 +91,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--endpoint")
     ap.add_argument("--only")
+    ap.add_argument("--sample", type=int, default=0, help="AI-039: a dated subset of this many cases (free-model budget)")
+    ap.add_argument("--seed", default="")
+    ap.add_argument("--report-only", action="store_true", help="report the score; exit 0 below the minimum")
     a = ap.parse_args(argv)
     head, cases = load_cases()
     if a.only:
         keep = set(a.only.split(","))
         cases = [c for c in cases if c["id"] in keep]
+    if a.sample and a.sample < len(cases):
+        import hashlib
+        cases = sorted(cases, key=lambda c: hashlib.sha256((a.seed + c["id"]).encode()).hexdigest())[:a.sample]
     con = connect()
     results = []
     if not a.endpoint:
@@ -137,6 +143,9 @@ def main(argv=None):
     (out / f"nl2sql-{mode}.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
     floor = 1.0 if mode == "reference" else head["min_score"]
+    if sc < floor and a.report_only:
+        print(f"Score below the minimum {floor:.0%}; reported only (--report-only).")
+        return 0
     return 0 if sc >= floor else 1
 
 
