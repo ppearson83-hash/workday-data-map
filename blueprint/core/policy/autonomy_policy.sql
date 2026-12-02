@@ -445,7 +445,7 @@ select core_load_autonomy_policy($policy${
 "command_id": "psa/enter_time",
 "family": "",
 "max_amount": "2000",
-"max_rows": "1",
+"max_rows": "100",
 "rule_id": "R-TIME-001",
 "tier": "rule_completed"
 },

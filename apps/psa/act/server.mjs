@@ -41,6 +41,9 @@ async function build() {
   const db = new PGlite({ extensions: EXTENSIONS });
   const mig = 'blueprint/core/migrations';
   for (const f of fs.readdirSync(path.join(ROOT, mig)).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) await db.exec(read(`${mig}/${f}`));
+  // SEC-006: the autonomy policy as security/autonomy says it now (migrate.sh applies the same files).
+  const pol = 'blueprint/core/policy';
+  for (const f of fs.readdirSync(path.join(ROOT, pol)).filter((f) => f.endsWith('.sql')).sort()) await db.exec(read(`${pol}/${f}`));
   await db.exec(read('blueprint/psa/schema.sql'));
   await db.exec('set search_path = public');
   await db.exec(read('mcp/act/schema.sql'));
