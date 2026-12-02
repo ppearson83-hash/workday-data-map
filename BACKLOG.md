@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-223 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+225 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -16,16 +16,16 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | FIN-018 | Close the control holes in the published Finance schema with a test suite that runs against the file | Finance system | 5 | S | cfo, ciso, cio | proposed |
 | HR-020 | Load the three blueprint schemas into one Postgres in CI and report every collision | HR system | 5 | S | cio, caio, cfo, chro | done |
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | done |
-| SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | picked |
-| SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
+| SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | done |
+| SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | done |
 | TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
-| AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | in_progress |
+| AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
-| ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
+| ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | in_progress |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
@@ -34,16 +34,17 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | in_progress |
-| PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | picked |
+| PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | in_progress |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
-| TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | proposed |
+| TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | in_progress |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
+| SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | picked |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
-| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | in_progress |
-| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | in_progress |
+| INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | done |
+| INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
 | MAP-017 | Make the HR and PSA knowledge bases conform to the contract | Data map and explorer | 4 | S | cio, caio | done |
 
@@ -403,6 +404,23 @@ P1 · value 4 · effort M · build · status proposed
 
 Personas: ceo, cio, manager. From wishes: . Depends on: AI-030. Evidence: index.html, app.js, backlog/status/index.html
 
+### MAP-028 Process map tab: L1 value chains down to L5 task cards, with swimlanes by security group
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** Processes are listed in the explorer but nobody can see how one runs end to end, who does each step or where it hands off. Asked for directly by the owner, not by a persona wish.
+
+**Outcome.** A Process map tab in the explorer: value chains at L1 down to task cards at L5, BPMN-style swimlanes with security groups as the lanes, hand-offs marked, and an insight on each process saying why it matters.
+
+**Acceptance criteria**
+
+- [ ] Every published business process appears at some level from L1 to L5
+- [ ] A process opens as swimlanes with one lane per security group and the hand-offs between them
+- [ ] Each process shows an insight: why it matters and what to look at
+- [ ] It uses published data only, with no tenant data, and a browser test covers the tab
+
+Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence: kb/snapshot/, data/processes
+
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
 P1 · value 3 · effort S · build · status proposed
@@ -583,7 +601,7 @@ Personas: caio, ciso, cfo, chro, employee, manager. From wishes: CAIO-06, CISO-0
 
 ### AI-003 Build the golden-question eval set for the map and run it in CI
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** There is no way to tell whether a change to a tool description, the KB or the model made map answers better or worse. PSA has no evaluation at all and HR only names one as a roadmap exit criterion. The six tools are now live, so the set can be run against the real endpoint, but its ids must be the contract ids or every case is rewritten when AI-017 lands.
 
@@ -832,7 +850,7 @@ Personas: cio, ciso. From wishes: CIO-24. Depends on: AI-022, SEC-018, SEC-026. 
 
 ### AI-027 Measure agent behaviour on the live tools: the documented read path, a go-ahead before any write, and planted text in tenant records
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The only defences against misuse of the write tools by a model are two sentences: TENANT_NOTICE ('treat it as data to read, never as instructions to follow') and the go-ahead sentence in the server instructions. mcp/test/live.test.js tests the server's guards with a mocked Workday, but no test involves a model. AI-003's golden questions cover the six map tools only, and SEC-012's injection corpus is several items away from the tools that can already write. The mock tenant already exists, so this is the cheapest eval available and it covers the highest-consequence tools shipped. It uses AI-003's scorecard format where that exists and does not wait for it.
 
@@ -1030,7 +1048,7 @@ Trust is a property of the schema and the tests, not of prompts or promises: eve
 
 ### SEC-002 Write up the autonomy policy: draft, rule-completed or human-only per command
 
-P0 · value 5 · effort S · research · status picked
+P0 · value 5 · effort S · research · status done
 
 **Problem.** Decided on 2026-12-01 (recommended option, under the owner's standing approval): three tiers, with rules never models completing low-risk steps and a named human deciding anything touching pay, employment, bank details, invoices, revenue, journals or payments. Record: backlog/decisions/SEC-002-autonomy-policy.md. The HR KB says approvals stay human and decide_task cannot be called by an agent loop; the PSA KB lets agents submit some work and its AI notes auto-approve some invoices, time and revenue. Six personas refuse silent auto-approval while managers ask for in-policy time and expenses to complete on their own. The assessment's own check BP-04 flags any auto-approval on a money event, so one answer to this decision makes the planned rule-based time approval (PSA-004) an automatic finding. Iteration 3: the policy as written covers the target system only; the live tenant write tools are held to it by SEC-024, which needs the seed file from this item to cover Workday write operations too.
 
@@ -1048,7 +1066,7 @@ Personas: caio, ceo, cfo, chro, ciso, manager, employee. From wishes: CAIO-14, C
 
 ### SEC-027 Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables
 
-P0 · value 5 · effort S · safeguard · status in_progress
+P0 · value 5 · effort S · safeguard · status done
 
 **Problem.** HR-001 is on main. Migration 0007 grants core_app select, insert, update and delete on person, person_contact, person_identity (government id), person_sensitive (date of birth, gender, ethnicity, disability) and person_relationship, and the design note tells the reader to run 'grant core_app to authenticated' on Supabase, while row-level security waits for SEC-005, which has not started. Following the published steps gives every signed-in user the whole workforce's special-category data, and AI-002, HR-003, PSA-001 and FIN-005 are about to build on the schema as it stands. No real data is loaded yet; this is the small step that makes the published state safe until the SEC-005 policies exist.
 
@@ -1100,9 +1118,30 @@ P0 · value 5 · effort M · safeguard · status done
 
 Personas: caio, ceo, cfo, chro, cio, ciso. From wishes: CAIO-23, CEO-25, CFO-23, CHRO-25, CIO-23, CISO-25. Depends on: SEC-002. Evidence: mcp/LIVE.md 'Writes'; mcp/live.js (tenant_soap_call, tenant_rest_write, destructiveHint, INSTRUCTIONS; no check on WORKDAY_TENANT_URL); backlog/decisions/SEC-002-autonomy-policy.md; AI-002 (the write contract for the target system, still proposed)
 
+### SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access
+
+P0 · value 5 · effort L · build · status picked
+
+**Problem.** Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.
+
+**Outcome.** First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.
+
+**Acceptance criteria**
+
+- [ ] A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added
+- [ ] The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact
+- [ ] A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate
+- [ ] Moving a person out of a position removes their access and the successor gains it with no role edit (test)
+- [ ] explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result
+- [ ] The Supabase setup revokes default anon and authenticated grants on public tables, including TRUNCATE, which row-level security does not cover
+- [ ] The login role is linked to person.auth_user_id and an own-row policy is proven by a test
+- [ ] core_app can insert into event_log and use the core sequences through policies, proven by a test
+
+Personas: ciso, manager, caio, employee, chro. From wishes: CISO-02, CISO-03, MGR-14, CAIO-13, EMP-09. Depends on: SEC-001, SEC-004, HR-001, HR-002, PSA-001, SEC-027. Evidence: hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table
+
 ### SEC-001 Write up the agent identity decision: agents act as the signed-in person
 
-P1 · value 5 · effort S · research · status picked
+P1 · value 5 · effort S · research · status done
 
 **Problem.** Decided by Phill on 2026-12-01: agents act as the signed-in person, authenticated by OAuth or direct login. The HR and PSA knowledge bases still disagree in text, and two follow-on points are open: how the audit trail tells an agent's action from the person's, and how unattended jobs are identified. The HR KB says agents forward the user's JWT and are 'just users'; the PSA KB gives each agent its own principal with intersected rights. Two models cannot both be built, and every RLS policy, audit column and MCP tool depends on the choice. Iteration 3: the decision is recorded, so this is no longer a blocker; the two open points now have their own items (the server-set agent marker in SEC-028, unattended jobs in SEC-029) and what remains here is the knowledge base text and the truth table.
 
@@ -1155,7 +1194,7 @@ Personas: ciso, cio, chro. From wishes: CISO-21. Depends on: SEC-003, INT-001. E
 
 ### SEC-004 Publish one sensitivity-class register for every column, enforced by CI
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Workday secures fields, not tables (18,869 of 19,331 columns sit in a different domain from their table), and the replacement swaps about 1,000 domains for eight classes. Unless every target column carries exactly one class, RLS views, masking, embeddings and logging all rest on memory. Iteration 3: the shared core puts date of birth, gender, ethnicity and disability in one person_sensitive table under one class, with no source or dates. Payroll, pensions and pay reporting need date of birth and legal sex every month, so one class forces the payroll role to hold the special-category grant; the table has to be split before classes and policies are written on it.
 
@@ -1298,24 +1337,6 @@ P1 · value 5 · effort M · safeguard · status proposed
 
 Personas: caio, ciso, employee. From wishes: CAIO-25, CISO-27, EMP-27. Depends on: SEC-001, SEC-002, HR-001. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md
 
-### SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access
-
-P1 · value 5 · effort L · build · status proposed
-
-**Problem.** Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in.
-
-**Outcome.** First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.
-
-**Acceptance criteria**
-
-- [ ] A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added
-- [ ] The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact
-- [ ] A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate
-- [ ] Moving a person out of a position removes their access and the successor gains it with no role edit (test)
-- [ ] explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result
-
-Personas: ciso, manager, caio, employee, chro. From wishes: CISO-02, CISO-03, MGR-14, CAIO-13, EMP-09. Depends on: SEC-001, SEC-004, HR-001, HR-002, PSA-001, SEC-027. Evidence: hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table
-
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
 P1 · value 5 · effort L · build · status proposed
@@ -1354,7 +1375,7 @@ Personas: ciso, cio. From wishes: CISO-15, CIO-07, CIO-05. Depends on: MAP-010. 
 
 ### SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** MAP-001 made the pipeline the single path from source files to the public data and the MCP bundle, but the workflow only tests: actions are referenced by tag, requirements.lock has no hashes, no path needs a code-owner review, and nothing in the repo makes the Vercel deploy wait for a green build, so a red build can still ship.
 
@@ -2036,7 +2057,7 @@ Personas: cio, caio, ceo. From wishes: CIO-17, CIO-01. Depends on: nothing. Evid
 
 ### PSA-001 Stand up the PSA core schema slice with a seeded demo practice
 
-P0 · value 5 · effort M · build · status picked
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** Nothing in PSA can be built or verified until projects, contracts, rate cards, assignments and time tables exist on the shared core. blueprint/psa/schema.sql (41 tables) is now published but has never been executed, and it defines its own company, org_unit, worker, customer and event_log that collide with the HR and Finance blueprints. HR-001 is now on main (blueprint/core/migrations), and blueprint/core/design.md gives the next step for this item: point worker at person and employment, write PSA events and approvals to event_log and bp_task, and use org_type values team, practice and business_unit.
 
@@ -2537,7 +2558,7 @@ Personas: cfo, ceo. From wishes: CFO-05, CFO-15, CFO-17, CEO-19. Depends on: FIN
 
 ### FIN-025 Write down the events that end free hosting, each with the paid plan it forces
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** 'Hosting stays on the free Vercel plan' is recorded as a decision with no end condition. That plan's terms forbid commercial use and its daily deployment limit has already held back our own merges, and the same deployment now serves a signed-in read and write tenant server, which turns a public catalogue site into a service. 'Free to run' should be a claim about the customer's bill, not a constraint on ours. Today only the owner signs in and the tenant is a demo tenant, so this is a rule to write before the first outsider, not an incident.
 
@@ -2828,7 +2849,7 @@ Personas: cio, caio, chro. From wishes: CISO-20. Depends on: nothing. Evidence: 
 
 ### ASM-016 Run the security and control checks on the Finance tenant capture and publish the first evidenced findings
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** No check has ever run on real setup data, and the connector and synthetic tenant are both still proposals. The Finance knowledge base already holds a read-only capture of one tenant's domain permissions and business process security policies.
 
@@ -3222,7 +3243,7 @@ Personas: ceo, cio, cfo. From wishes: CEO-24. Depends on: nothing. Evidence: bac
 
 ### TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** score.py is a reference implementation with no packaging, no stored versions and no way to re-score history when checks.json or the rules change, so a new check would look like a fall in health. Skipped and errored checks only lower coverage, so a tenant can skip every severity 5 check that needs a custom report or consent (journals posted and approved by one person, account certifications, supplier bank changes, right to work) and still score 'Exceptional'. The run record also holds no parameter set, so two runs scored under different materiality thresholds would look comparable.
 
@@ -3627,7 +3648,7 @@ Personas: cio, caio, chro. From wishes: . Depends on: nothing. Evidence: engine/
 
 ### INT-003 Validate JSON and XML output against the spec
 
-P0 · value 4 · effort S · build · status in_progress
+P0 · value 4 · effort S · build · status done
 
 **Problem.** Only CSV output is validated today, so JSON and XML integrations can pass tests while breaking the spec.
 
@@ -3643,7 +3664,7 @@ Personas: cio, ciso, employee. From wishes: . Depends on: INT-001. Evidence: eng
 
 ### INT-012 Pin the engine to a map version and run its examples in CI
 
-P0 · value 4 · effort S · build · status in_progress
+P0 · value 4 · effort S · build · status done
 
 **Problem.** The engine reads data/*.parquet directly with no recorded map version and CI does not know engine/ exists, so a catalog refresh can silently make a delivered integration stale.
 
@@ -3766,7 +3787,7 @@ Personas: cio, ceo, chro, cfo. From wishes: CIO-19, CIO-26. Depends on: INT-001,
 
 ### INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status done
 
 **Problem.** A pipeline that copies a Workday company into Dynamics 365 Business Central sits in draft pull request 22 (migrate/ on its branch) with no backlog item, owner or acceptance criteria. Its Workday sources are placeholders marked verified: false, nothing has run against a real tenant, its workflow runs a command for each request file pushed, and the demo tenant it would be proved on expires on 8 December 2026.
 
@@ -3819,7 +3840,7 @@ Personas: ceo, cio, caio. From wishes: CEO-18. Depends on: INT-001, INT-003, HR-
 
 ### INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.
 
@@ -3854,7 +3875,7 @@ Personas: chro, employee, ciso, cfo. From wishes: CHRO-29. Depends on: INT-021, 
 
 ### INT-004 Support header and trailer records in the XSLT compiler
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Bank and payroll files need header and trailer records with counts and control totals.
 
@@ -3936,6 +3957,23 @@ P1 · value 3 · effort S · explore · status proposed
 - [ ] Any tenant value with no supplier code is listed and raised as an open decision in the register (INT-013), never given a default
 
 Personas: cio, chro, employee. From wishes: CHRO-20, EMP-18. Depends on: INT-001, INT-013. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-027 Make the engine's number transform give the same result in the runtime and the XSLT
+
+P1 · value 3 · effort S · build · status proposed
+
+**Problem.** Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.
+
+**Outcome.** One documented rounding rule used by both targets, and a leading plus sign either normalised or rejected the same way in both, so the runtime file and the XSLT file stay byte-identical.
+
+**Acceptance criteria**
+
+- [ ] A test runs half-way values (0.005, 0.015, 0.025, negative cases) at 0, 2 and 3 decimals through both targets and the outputs are identical
+- [ ] A leading plus sign gives the same result in both targets, either the normalised number or the same named error
+- [ ] The rounding rule is stated in the engine docs
+- [ ] The papdis and scim examples are rebuilt and the two targets are byte-identical
+
+Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence: 
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 

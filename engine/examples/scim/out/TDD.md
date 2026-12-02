@@ -1,6 +1,6 @@
 # Technical Design: SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint) interface
 
-Integration `INT_SCIM_2_0_USER_Outbound` · spec `scim-2.0-user` · generated 2026-12-02 · DRAFT
+Integration `INT_SCIM_2_0_USER_Outbound` · spec `scim-2.0-user` · map `map-bc10dff76a` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.
@@ -107,8 +107,9 @@ Either (a) a report prompt such as 'changed since' fed with the job's stored las
 - Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
 
 ## 9. Test results (automated, synthetic data)
-- Rows: 6; spec violations: 0
+- Rows: 6; JSON output validated against the spec: **fail**, 1 violations
 - Runtime vs in-Workday XSLT output: **n/a (no XSLT for this format)**
+- row 4 · active: mandatory field is blank
 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.json`, `out/test/test_report.json`.
 

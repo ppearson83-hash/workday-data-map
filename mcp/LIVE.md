@@ -1,6 +1,6 @@
 # Live tenant MCP endpoint (read and write, sign-in required)
 
-`https://workday-data-map.vercel.app/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant. Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
+`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant. Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
 ## How sign-in works
 
@@ -68,17 +68,17 @@ Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data e
 | `WORKDAY_CLIENT_SECRET` | from the developer console API client |
 | `WORKDAY_TENANT_URL` | `https://<host>.myworkday.com/<tenant>` |
 | `WORKDAY_SERVICES_HOST` | `<host>-services1.<dc>.myworkday.com` |
-| `PUBLIC_BASE_URL` | optional, defaults to `https://workday-data-map.vercel.app` |
+| `PUBLIC_BASE_URL` | optional, defaults to `https://workday-data-map.wdmap.workers.dev` |
 | `WRITE_TENANTS` | optional text, e.g. `<tenant>=demo`; empty means writes off |
 | `LIVE_WRITES` | optional, `off` switches writes off at once (reads keep working) |
 
 Without them `/live/mcp` answers 503 and nothing else changes. Tenant names, endpoints and secrets are never in the repo (the repo root is served as the static site).
 
-The Workday API client must be registered in the tenant itself (task Register API Client, Authorization Code Grant; a developer.workday.com console client gave the auth gateway an Internal Server Error on our Extend dev tenant). It needs redirect URI `https://workday-data-map.vercel.app/oauth/workday/callback`, CORS domain `https://workday-data-map.vercel.app`, and the functional-area scopes you want to read (System is needed for WQL).
+The Workday API client must be registered in the tenant itself (task Register API Client, Authorization Code Grant; a developer.workday.com console client gave the auth gateway an Internal Server Error on our Extend dev tenant). It needs redirect URI `https://workday-data-map.wdmap.workers.dev/oauth/workday/callback`, CORS domain `https://workday-data-map.wdmap.workers.dev`, and the functional-area scopes you want to read (System is needed for WQL).
 
 ## Adding it to Claude
 
-- **claude.ai:** Settings, Connectors, Add custom connector. Name `Workday map (live)`, URL `https://workday-data-map.vercel.app/live/mcp`. Click Connect and sign in to Workday.
-- **Claude Code:** `claude mcp add --transport http workday-live https://workday-data-map.vercel.app/live/mcp`, then run `/mcp`, pick `workday-live` and choose Authenticate.
+- **claude.ai:** Settings, Connectors, Add custom connector. Name `Workday map (live)`, URL `https://workday-data-map.wdmap.workers.dev/live/mcp`. Click Connect and sign in to Workday.
+- **Claude Code:** `claude mcp add --transport http workday-live https://workday-data-map.wdmap.workers.dev/live/mcp`, then run `/mcp`, pick `workday-live` and choose Authenticate.
 
 To sign everyone out, rotate the API client secret in the developer console and update `WORKDAY_CLIENT_SECRET`.

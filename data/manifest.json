@@ -38,16 +38,16 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "70616b84475586bf8bcb2acff23e535d7f18713f61a1296b504612c196a57a40",
+      "sha256": "ab7a23c0cf827c852e85b20fd656e1531c582801266892d815c3ee5fa7a27e8b",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
-      "sha256": "8145333c818b51d2a4887788305ab1c01842fefab6dbe1755c2a354d5a8af99b",
+      "sha256": "41ec3dd980d862f03915a31a908b1079fad1321abad8b93026fc34fb0ad4e779",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
   "pipeline": {
-    "code_sha256": "0bd27641747c620d774f6eb7cbc2e03f13d1170b374a76426f71c8e848b8e666",
+    "code_sha256": "00c38b99f2950dc9da837484084191e22c122371304ce0e79e8f4dd5295ee626",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -91,11 +91,11 @@
     },
     "health_checks.parquet": {
       "rows": 87,
-      "sha256": "788eeb98efafb2b259e422b85825e360cfcb31fba4c251c3aa5a8d306fb545b4"
+      "sha256": "1304d0f9885d31934cce11fbf6c320bec76424619c71c612b9b2524639a7cf08"
     },
     "health_checks.arrow": {
       "rows": 87,
-      "sha256": "b8a7f061efe12d78e643f04492443bbcd0cdac6bb6f0466642e2c33683d85219"
+      "sha256": "7323f520b43660c4de3710dc529270b742fe6d7a7f596506720017747107a53f"
     },
     "process_apis.parquet": {
       "rows": 149,
@@ -154,7 +154,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "d6c2f00dcfd1b1a55bb67f89fc7173a33c9a47e8a37675944153ca181c0adffb"
+      "sha256": "f02966c6ed979faaad269746897a3a3faddb6c89b45fb4d16a51bdaf611fdcdd"
     }
   }
 }

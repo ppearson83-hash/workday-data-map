@@ -1,5 +1,5 @@
 """data/health_checks.parquet: derived from backlog/health/checks.json with tenant-free fields only (SEC-003)."""
-import copy, hashlib, importlib.util, json, os, subprocess, sys
+import copy, hashlib, importlib.util, json, os, re, subprocess, sys
 import pyarrow.parquet as pq
 import pytest
 
@@ -82,6 +82,55 @@ def test_build_fails_when_capture_text_slips_through(catalogue, tmp_path):
     assert r.returncode != 0
     assert 'demo_tenant' in r.stderr and 'group_accountant' in r.stderr
     assert not (tmp_path / 'health_checks.parquet').exists()
+
+
+@pytest.mark.parametrize('field,value,rule', [
+    ('why_it_matters', '', 'why_missing'),
+    ('business_risk', '   ', 'why_missing'),
+    ('affected', None, 'why_missing'),
+    ('next_step', '', 'why_missing'),
+    ('source', '', 'why_missing'),
+    ('source', 'Seen in the customer tenant', 'source_tenant'),
+    ('impact_area', 'Finance', 'impact_area'),
+    ('impact_area', 'security', 'impact_area'),
+])
+def test_scrub_rejects_missing_or_invalid_why(catalogue, field, value, rule):
+    rows = copy.deepcopy(hc.derive(catalogue))
+    rows[3][field] = value
+    assert (rows[3]['id'], field, rule) in [h[:3] for h in hc.scrub(rows)]
+
+
+def test_build_fails_when_a_check_has_no_why(catalogue, tmp_path):
+    bad = copy.deepcopy(catalogue)
+    del bad['checks'][0]['why_it_matters']
+    bad['checks'][1]['impact_area'] = 'Other'
+    src = tmp_path / 'checks.json'
+    src.write_text(json.dumps(bad))
+    r = subprocess.run([sys.executable, SCRIPT, str(src), str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode != 0
+    assert 'why_missing' in r.stderr and 'impact_area' in r.stderr
+    assert not (tmp_path / 'health_checks.parquet').exists()
+
+
+def test_every_check_says_why_it_matters(catalogue, published):
+    by_id = {c['id']: c for c in catalogue['checks']}
+    for r in published:
+        for k in hc.WHY_COLUMNS:
+            assert isinstance(r[k], str) and r[k].strip(), f"{r['id']} has no {k}"
+            assert r[k] == hc.rewrite(by_id[r['id']][k].strip())
+        assert r['impact_area'] in hc.IMPACT_AREAS
+        assert not re.search(r'(?i)\btenant', r['source'])
+    # written per check, not boilerplate: the explanation, the risk and the first action never repeat
+    for k in ('why_it_matters', 'business_risk', 'next_step'):
+        assert len({r[k] for r in published}) == len(published), f'{k} repeats across checks'
+    assert {r['impact_area'] for r in published} == set(hc.IMPACT_AREAS)
+
+
+def test_trimmed_catalogue_carries_the_why(catalogue, published):
+    cat = json.load(open(os.path.join(ROOT, 'health', 'catalogue.json'), encoding='utf-8'))
+    assert [list(c) for c in cat['checks']] == [list(hc.CATALOGUE_KEYS)] * len(published)
+    assert cat['checks'] == [{k: r[k] for k in hc.CATALOGUE_KEYS} for r in published]
+    assert set(hc.WHY_COLUMNS) <= set(hc.CATALOGUE_KEYS)
 
 
 def test_published_file_matches_catalogue(catalogue, published):

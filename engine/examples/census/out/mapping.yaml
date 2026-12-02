@@ -1,0 +1,254 @@
+map:
+  map_version: map-bc10dff76a
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: 47deccc101559fe301baf77c6fe5ea782396bf7f71b2cf8be3a4bb2dab9b9216
+  data_files_not_matching_manifest: []
+spec_id: salary-census-hdt
+fields:
+- record: header
+  field_id: record_type
+  name: RecordType
+  seq: 1
+  type: string
+  required: M
+  alias: record_type
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: H
+    confidence: high
+  transform: []
+- record: header
+  field_id: policy_number
+  name: PolicyNumber
+  seq: 2
+  type: string
+  required: M
+  alias: policy_number
+  review: []
+  concept: null
+  note: Issued by the insurer; held on the integration as a launch parameter
+  match: decision
+  source:
+    kind: parameter
+    name: policy_number
+    confidence: high
+  transform:
+  - op: truncate
+    len: 12
+- record: header
+  field_id: file_date
+  name: FileDate
+  seq: 3
+  type: date
+  required: M
+  alias: file_date
+  review: []
+  concept: null
+  note: Prompt on the report (as-of date)
+  match: decision
+  source:
+    kind: parameter
+    name: census_date
+    confidence: high
+  transform:
+  - op: date
+    to: YYYYMMDD
+- record: member
+  field_id: record_type
+  name: RecordType
+  seq: 1
+  type: string
+  required: M
+  alias: record_type
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: D
+    confidence: high
+  transform: []
+- record: member
+  field_id: employee_id
+  name: EmployeeId
+  seq: 2
+  type: string
+  required: M
+  alias: employee_id
+  review: []
+  concept: worker.employee_id
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: employee_id
+    raas_field: Employee ID
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: 'Worker Data: Current Staffing Information'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 20
+- record: member
+  field_id: surname
+  name: Surname
+  seq: 3
+  type: string
+  required: M
+  alias: surname
+  review: []
+  concept: person.legal_last_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_last_name
+    raas_field: Legal Name - Last Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Last_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: member
+  field_id: forename
+  name: Forename
+  seq: 4
+  type: string
+  required: M
+  alias: forename
+  review: []
+  concept: person.legal_first_name
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_first_name
+    raas_field: Legal Name - First Name
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/First_Name
+    reference: false
+    ref_tables: []
+    data_type: VARCHAR
+    domain: Public Reporting Items
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: truncate
+    len: 35
+- record: member
+  field_id: date_of_birth
+  name: DateOfBirth
+  seq: 5
+  type: date
+  required: M
+  alias: date_of_birth
+  review: []
+  concept: person.date_of_birth
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: date_of_birth
+    raas_field: Date of Birth
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Birth_Date
+    reference: false
+    ref_tables: []
+    data_type: DATE
+    domain: 'Person Data: Date of Birth'
+    confidence: high
+    path: Worker
+  transform:
+  - op: date
+    to: YYYYMMDD
+- record: member
+  field_id: annual_salary
+  name: AnnualSalary
+  seq: 6
+  type: decimal
+  required: M
+  alias: annual_salary
+  review: []
+  concept: compensation.annual_salary
+  match: hint
+  source:
+    kind: workday
+    table: position
+    column: total_base_pay_annualized_amount
+    raas_field: Total Base Pay Annualized - Amount
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Compensation_Data/Compensation_Summary_Data/Annualized_Summary_Data/Total_Base_Pay
+    reference: false
+    ref_tables: []
+    data_type: DECIMAL(26,6)
+    domain: 'Worker Data: All Positions'
+    confidence: high
+    path: Worker > Position
+  transform:
+  - op: number
+    decimals: 2
+- record: trailer
+  field_id: record_type
+  name: RecordType
+  seq: 1
+  type: string
+  required: M
+  alias: record_type
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: constant
+    value: T
+    confidence: high
+  transform: []
+- record: trailer
+  field_id: record_count
+  name: RecordCount
+  seq: 2
+  type: integer
+  required: M
+  alias: record_count
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: aggregate
+    fn: count
+    confidence: high
+  transform:
+  - op: number
+    decimals: 0
+- record: trailer
+  field_id: total_salary
+  name: TotalAnnualSalary
+  seq: 3
+  type: decimal
+  required: M
+  alias: total_salary
+  review: []
+  concept: null
+  match: spec
+  source:
+    kind: aggregate
+    fn: sum
+    of: annual_salary
+    confidence: high
+  transform:
+  - op: number
+    decimals: 2

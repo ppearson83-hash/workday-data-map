@@ -1,6 +1,6 @@
 # Technical Design: PAPDIS (UK workplace pension providers) interface
 
-Integration `INT_PAPDIS_1_1_Outbound` · spec `papdis-1.1` · generated 2026-12-02 · DRAFT
+Integration `INT_PAPDIS_1_1_Outbound` · spec `papdis-1.1` · map `map-bc10dff76a` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **EIB (Enterprise Interface Builder) outbound** + **Document Transformation (XSLT / Workday XTT) integration**.
@@ -172,7 +172,7 @@ None native. Approximate with report prompts on 'Last Updated' / effective-date 
 - Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
 
 ## 9. Test results (automated, synthetic data)
-- Rows: 6; spec violations: 1
+- Rows: 6; CSV output validated against the spec: **fail**, 1 violations
 - Runtime vs in-Workday XSLT output: **identical**
 - row 4 · Gender: mandatory field is blank
 

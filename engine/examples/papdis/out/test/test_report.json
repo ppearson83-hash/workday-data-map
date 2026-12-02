@@ -1,7 +1,11 @@
 {
+  "map_version": "map-bc10dff76a",
   "rows": 6,
   "runtime_vs_xslt": "identical",
+  "catalog_check": [],
   "validation": {
+    "format": "csv",
+    "status": "fail",
     "records": 6,
     "issues": [
       {
