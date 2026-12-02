@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 127,
-  "title": "Finance foundation schema on the shared core (FIN-005)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/127"
- },
- {
   "number": 132,
   "title": "TH-018: run each capture request once",
   "state": "Draft",
@@ -58,5 +52,11 @@
   "title": "SEC-031: split person_sensitive into statutory and special-category tables",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/138"
+ },
+ {
+  "number": 141,
+  "title": "ASM-010: maturity score and board pack from findings",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/141"
  }
 ]
