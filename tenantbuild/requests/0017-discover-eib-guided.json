@@ -4,7 +4,7 @@
  "tenant": "7caff83d6888",
  "items": [
   {"name": "staffing_operations", "schema": "Staffing", "operations_matching": "Hire|Position|Worker|Applicant|Pre_Hire"},
-  {"name": "Staffing.Hire_Employee", "schema": "Staffing", "elements": ["Hire_Employee_Request"]},
+  {"name": "staffing_hire_employee", "schema": "Staffing", "elements": ["Hire_Employee_Request"]},
   {"name": "hr_security_operations", "schema": "Human_Resources", "operations_matching": "Security|Domain|Policy|Business_Process|Role"},
   {"name": "int_security_operations", "schema": "Integrations", "operations_matching": "Security|Domain|Policy|Business_Process|Role"},
   {"name": "idm_security_operations", "schema": "Identity_Management", "operations_matching": "Security|Domain|Policy|Business_Process|Role|User"},
