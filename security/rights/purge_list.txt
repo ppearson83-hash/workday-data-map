@@ -1,0 +1,22 @@
+# SEC-036: paths to remove from the whole git history in the planned rewrite. One glob per line.
+# The owner approves the exact list on the decision card before the force-push.
+# Lines marked (old versions) name files that stay in the repository in a clean form: remove only the blobs from
+# before the change (a blob-level rewrite), never the current file.
+# SEC-035: raw Workday exports
+pipeline/source/workday_core_catalog.xlsx
+pipeline/source/workday_api_operations.csv
+# SEC-044 (owner decision 2026-12-02 16:08): copied Workday schema files (TB-012, INT-035)
+tenantbuild/schemas/*.xsd
+engine/knowledge/wsdl/*.xsd
+# SEC-044: demo-tenant samples and tenant-derived ids (TH-034)
+kb/samples/**
+health/packs/finance_controls.json   (old versions)
+health/packs/integration.json   (old versions)
+health/packs/area_integrations.json   (old versions)
+health/packs/index.mjs   (old versions)
+health/fixtures/finance_controls.json   (old versions)
+capture/requests/0001-bulk.json   (old versions)
+capture/requests/0007-usage-metrics-params.json   (old versions)
+# MAP-032 / MAP-033: verbatim catalog descriptions in older versions (see SEC-036 acceptance)
+data/columns.*   (old versions)
+mcp/data/map.json.gz   (old versions)

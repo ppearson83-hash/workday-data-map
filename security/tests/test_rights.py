@@ -115,6 +115,10 @@ def test_workday_schema_files_are_not_our_apache_work(base):
               'engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd'):
         assert [r['id'] for r in cr.rows_for(p, [r for r in base['rows'] if r['kind'] == 'files'])] == \
             ['F-WORKDAY-SCHEMAS'], p
+    assert {r['id']: r for r in base['rows']}['F-WORKDAY-SCHEMAS']['publish_decision'] == 'private'
+    # Our own invented supplier schema in the engine's fixtures is not Workday's.
+    assert [r['id'] for r in cr.rows_for('engine/ingest/fixtures/group_life.xsd',
+                                         [r for r in base['rows'] if r['kind'] == 'files'])] == ['F-OURS']
 
 
 def test_tenant_derived_files_are_not_our_apache_work(base):
@@ -270,3 +274,36 @@ def test_a_sources_json_export_needs_a_private_row():
 
 def test_the_advice_for_a_new_raw_export_says_private():
     assert 'private' in cr.suggest('pipeline/source/new_export.csv')
+
+
+def test_a_pending_row_fails():
+    """SEC-044: the owner decided every row on 2026-12-02, so a pending row coming back fails the check."""
+    rows = cr.load()
+    assert not [r['id'] for r in rows if r['publish_decision'] == 'pending']
+    rows = [dict(r, publish_decision='pending') if r['id'] == 'S-DOCS' else r for r in rows]
+    assert any(b.startswith('S-DOCS: pending') for b in cr.check(rows=rows, files=cr.tracked(cr.ROOT), kb={}))
+
+
+def test_the_owner_decisions_are_recorded():
+    by = {r['id']: r for r in cr.load()}
+    assert by['S-CATALOG']['publish_decision'] == 'rewrite' and by['S-TENANT']['publish_decision'] == 'private'
+    assert by['F-WORKDAY-SCHEMAS']['publish_decision'] == 'private' and by['F-API-FIELDS']['publish_decision'] == 'publish'
+    assert by['F-TENANT-SAMPLES']['publish_decision'] == 'private'
+    assert 'rofidganteng' not in by['S-GH-3P']['patterns'] and 'MIT' in by['S-GH-3P']['terms']
+    for i in ('S-CATALOG', 'S-MCP-TOOLS', 'S-TENANT', 'S-GH-3P', 'F-WORKDAY-SCHEMAS', 'F-TENANT-SAMPLES'):
+        assert '2026-12-02' in by[i]['notes'], i
+
+
+def test_run_requests_hold_no_tenant_values():
+    """SEC-044: request files are our own instructions; tenant ids (32-hex WIDs) and account names stay in the
+    private settings and appear only as {{tenant:<key>}} placeholders."""
+    import re
+    wid = re.compile(r'(?<![0-9A-Fa-f])[0-9A-Fa-f]{32}(?![0-9A-Fa-f])')
+    account = re.compile(r'\bwd-[A-Za-z0-9]+\b')
+    bad = []
+    for p in cr.tracked(cr.ROOT):
+        if p.startswith(('capture/requests/', 'migrate/requests/', 'tenantbuild/requests/')):
+            text = (cr.ROOT / p).read_text(encoding='utf-8', errors='ignore')
+            if wid.search(text) or account.search(text):
+                bad.append(p)
+    assert not bad, bad
