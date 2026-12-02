@@ -542,8 +542,8 @@ psa,customer,status,internal,Business data with no personal detail beyond work i
 psa,customer,category,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,billing_email,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,customer,billing_address,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,customer,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
+psa,customer,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
 psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -731,7 +731,7 @@ psa,project_transaction,source_type,internal,Business data with no personal deta
 psa,project_transaction,source_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project_transaction,txn_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project_transaction,quantity,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,project_transaction,cost_amount,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,cost_amount,compensation,"Cost amount is hours times the worker cost rate, which reveals pay.",blueprint/psa/schema.sql
 psa,project_transaction,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project_transaction,is_billable,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project_transaction,memo,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -755,23 +755,23 @@ psa,rate_card_line,rate,internal,Business data with no personal detail beyond wo
 psa,rate_card_line,unit,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,rate_card_line,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,rate_card_line,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,resource_assignment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_allocation,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,resource_request_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,project_role_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,booking_type,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,source,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,match_score,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_assignment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_allocation,id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_allocation,resource_assignment_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_allocation,period_start,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_allocation,hours,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_allocation,created_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_allocation,updated_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,resource_request_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,project_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,employment_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,project_role_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,task_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,booking_type,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,source,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,match_score,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,created_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,updated_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
 psa,resource_pool,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_pool,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_pool,owner_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -836,16 +836,16 @@ psa,skill,category,internal,Business data with no personal detail beyond work id
 psa,skill,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,skill,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,skill,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,task_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,resource_request_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,estimated_hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,start_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,end_date,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,task_assignment,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,task_assignment,id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,task_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,employment_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,resource_request_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,estimated_hours,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,pct_allocation,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,start_date,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,end_date,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,created_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,task_assignment,updated_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
 psa,time_entry,id,employment,Time.,blueprint/psa/schema.sql
 psa,time_entry,timesheet_id,employment,Time.,blueprint/psa/schema.sql
 psa,time_entry,employment_id,employment,Time.,blueprint/psa/schema.sql
@@ -881,12 +881,12 @@ psa,worker_profile,bio,employment,"Describes one worker's work, time or availabi
 psa,worker_profile,attributes,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,created_at,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,updated_at,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
-psa,worker_skill,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,skill_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,proficiency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,source,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,worker_skill,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,worker_skill,employment_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,worker_skill,skill_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,worker_skill,proficiency,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,worker_skill,source,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,worker_skill,created_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,worker_skill,updated_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
 psa,worker_unavailability,id,employment,Worker availability.,blueprint/psa/schema.sql
 psa,worker_unavailability,employment_id,employment,Worker availability.,blueprint/psa/schema.sql
 psa,worker_unavailability,start_date,employment,Worker availability.,blueprint/psa/schema.sql
