@@ -1104,7 +1104,7 @@ export default {
   {
    "name": "chk",
    "about": "one assessment check with the tables, operations and setup it needs",
-   "rows": 62,
+   "rows": 72,
    "columns": [
     {
      "name": "check_id",
@@ -1207,11 +1207,17 @@ export default {
      "type": "VARCHAR[]"
     },
     {
-     "name": "source",
+     "name": "history_needed",
      "type": "VARCHAR",
      "values": [
-      "inferred"
+      "event_history",
+      "setup_only",
+      "transactions"
      ]
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR"
     }
    ]
   },

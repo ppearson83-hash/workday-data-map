@@ -1,6 +1,6 @@
 # Assessment check catalogue (KB contract 1.1)
 
-The 62 checks the consultant-in-a-box runs, in contract form so each one joins to the map with the same keys HR, PSA and Finance use. The master was `consultant-in-a-box/check_catalogue.csv` in the project files; this file is now the one to edit.
+The 72 checks the consultant-in-a-box runs, in contract form so each one joins to the map with the same keys HR, PSA and Finance use. The master was `consultant-in-a-box/check_catalogue.csv` in the project files; this file is now the one to edit.
 
 | Column | Key kind | Meaning |
 |---|---|---|
@@ -12,9 +12,12 @@ The 62 checks the consultant-in-a-box runs, in contract form so each one joins t
 | `derived_from` | none | Checks whose results this one combines (`*` means every non-derived check) |
 | `not_in_catalog` | none | Data the check needs that the catalog does not have |
 | `setup_needed` | none (checked against `setup_objects.csv`) | The setup objects the check needs beyond the catalog (ASM-006) |
+| `history_needed` | none | What the extract must supply (ASM-017, for ASM-011): `setup_only` (configuration only), `transactions` (current transaction records, such as invoices or payments) or `event_history` (business process or change history: who did what, when). Filled for the Finance pack so far |
 | `map_support_stated` | none | The hand-written support label from the original catalogue |
 
 `data_needed` and `read_source` keep the original free text.
+
+The Finance pack (FIN-01 to FIN-16) takes its read sources from the Finance knowledge base (`kb/snapshot/finance/apis/operations.csv`), written in its `op_id` form. FIN-07 to FIN-16 are the controls an auditor runs first (ASM-017): duplicate supplier invoices and payments, bank details changed before payment, a payment run built and released by one person, match overrides, aged receivables, unapplied cash, DSO and DPO, late manual journals and budget check overrides. A source with no operation is a `report:` data source, which the customer builds.
 
 `map_support` is not stored. `python3 -m kb.validate --all` computes it from the keys and lists every check where it disagrees with `map_support_stated` (rules in `kb/libraries.py`). The report is [`kb/reports/assessment.md`](../../reports/assessment.md).
 

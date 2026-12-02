@@ -48,8 +48,8 @@ def test_findings_show_version_and_size_fit():
 
 def test_types_match_catalogue_and_report_counts():
     rep = library.report(LIB)
-    assert set(rep["catalogue_checks"]) == set(library.TYPES) and rep["catalogue_total"] == 62
-    assert rep["catalogue_checks"]["heuristic"] == 19
+    assert set(rep["catalogue_checks"]) == set(library.TYPES) and rep["catalogue_total"] == 72
+    assert rep["catalogue_checks"]["heuristic"] == 25
     assert rep["built_total"] == sum(len(p["checks"]) for p in PACKS.values())
     for e in LIB["entries"]:
         assert e["type"] in library.TYPES and e["citation"].strip()
