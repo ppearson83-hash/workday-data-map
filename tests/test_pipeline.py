@@ -3,13 +3,19 @@
 Expected counts are for the 2026-12-01 exports. When a new Workday release changes them,
 update the constants here in the same commit as the new source files, so the change is reviewed.
 """
-import csv, hashlib, json, os
+import csv, hashlib, json, os, subprocess
 import duckdb, pyarrow as pa, pyarrow.parquet as pq, openpyxl
 import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DATA = os.path.join(ROOT, 'data')
 SRC = os.path.join(ROOT, 'pipeline', 'source')
+# SEC-035: the raw exports are private. Their tests run where they are available (PIPELINE_SOURCE_DIR, e.g. the
+# private project store); CI checks every later stage from the committed outputs.
+RAW = os.environ.get('PIPELINE_SOURCE_DIR') or os.path.join(ROOT, 'no-raw-exports')
+SOURCES = json.load(open(os.path.join(SRC, 'SOURCES.json')))
+needs_raw = pytest.mark.skipif(not all(os.path.isfile(os.path.join(RAW, n)) for n in SOURCES),
+                               reason='raw Workday exports are private (SEC-035); set PIPELINE_SOURCE_DIR to run')
 CORE_OUTPUTS = ['tables', 'columns', 'relationships', 'domains', 'apis']
 # Every Parquet in data/ (core map + knowledge-base outputs such as processes, security_groups).
 OUTPUTS = sorted(f[:-8] for f in os.listdir(DATA) if f.endswith('.parquet'))
@@ -48,18 +54,47 @@ def manifest():
 
 # --- source exports -------------------------------------------------------
 
+@needs_raw
 def test_catalog_headers_on_row_3():
-    ws = openpyxl.load_workbook(os.path.join(SRC, 'workday_core_catalog.xlsx')).worksheets[0]  # not read_only: it misreports this file's size
+    ws = openpyxl.load_workbook(os.path.join(RAW, 'workday_core_catalog.xlsx')).worksheets[0]  # not read_only: it misreports this file's size
     row3 = next(ws.iter_rows(min_row=3, max_row=3, values_only=True))
     assert [c for c in row3 if c is not None] == CATALOG_HEADERS, f'catalog header row 3 changed: {row3}'
 
+@needs_raw
 def test_source_operations_count():
-    with open(os.path.join(SRC, 'workday_api_operations.csv'), newline='') as f:
+    with open(os.path.join(RAW, 'workday_api_operations.csv'), newline='') as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == EXPECTED_OPERATIONS, (
-        f'pipeline/source/workday_api_operations.csv has {len(rows)} operations, expected {EXPECTED_OPERATIONS}')
+        f'workday_api_operations.csv has {len(rows)} operations, expected {EXPECTED_OPERATIONS}')
     leaked = sorted({r['segment'] for r in rows} & EXCLUDED_SEGMENTS.keys())
     assert not leaked, f'excluded segments present in source: {leaked}'
+
+@needs_raw
+def test_raw_exports_match_their_recorded_hashes():
+    for n, m in SOURCES.items():
+        assert sha(os.path.join(RAW, n)) == m['sha256'], f'{n} is not the export SOURCES.json records'
+
+def test_operations_count_from_the_built_map():
+    # The same counts as the raw list, checked on what is published (data/apis.parquet is one row per operation).
+    t = pq.read_table(os.path.join(DATA, 'apis.parquet'), columns=['name', 'segment'])
+    names, segments = t.column('name').to_pylist(), set(t.column('segment').to_pylist())
+    assert len(names) == len(set(names)) == EXPECTED_OPERATIONS
+    assert not (segments & EXCLUDED_SEGMENTS.keys()), f'excluded segments in data/apis.parquet: {segments & EXCLUDED_SEGMENTS.keys()}'
+
+def test_no_raw_export_is_committed():
+    # SEC-035: only SOURCES.json is tracked under pipeline/source/, and no tracked file anywhere is a raw export
+    # (by name, by spreadsheet type, or by content hash, so a renamed copy is caught too).
+    tracked = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True, check=True).stdout.decode().split('\0')
+    tracked = [t for t in tracked if t]
+    under = [t for t in tracked if t.startswith('pipeline/source/') and t != 'pipeline/source/SOURCES.json']
+    assert not under, f'raw exports are private (SEC-035); remove from git: {under}'
+    named = [t for t in tracked if os.path.basename(t) in SOURCES or t.lower().endswith(('.xlsx', '.xls'))]
+    assert not named, f'raw export or spreadsheet committed: {named}'
+    sizes = {m['bytes'] for m in SOURCES.values()}
+    hashes = {m['sha256'] for m in SOURCES.values()}
+    copies = [t for t in tracked if os.path.isfile(os.path.join(ROOT, t)) and os.path.getsize(os.path.join(ROOT, t)) in sizes
+              and sha(os.path.join(ROOT, t)) in hashes]
+    assert not copies, f'a raw export is committed under another name: {copies}'
 
 
 # --- built data -----------------------------------------------------------
@@ -135,19 +170,13 @@ def test_core_outputs_present():
     assert not missing, f'data/ is missing {missing}'
 
 def test_manifest_source_hashes(manifest):
-    names = sorted(f + '/' if os.path.isdir(os.path.join(SRC, f)) else f for f in os.listdir(SRC) if f != 'SOURCES.json')
-    assert sorted(manifest['sources']) == names, f'manifest sources {sorted(manifest["sources"])} != pipeline/source {names}'
-    for n in names:
+    # The manifest carries the recorded hashes of the private exports (SEC-035), exactly as SOURCES.json has them.
+    assert sorted(manifest['sources']) == sorted(SOURCES), f'manifest sources {sorted(manifest["sources"])} != SOURCES.json {sorted(SOURCES)}'
+    for n, m in SOURCES.items():
         entry = manifest['sources'][n]
-        assert entry.get('export_date'), f'no export_date for {n}'
-        if n.endswith('/'):
-            d = os.path.join(SRC, n)
-            actual = {f: sha(os.path.join(d, f)) for f in files_under(d)}
-            changed = sorted(set(actual.items()) ^ set(entry['files'].items()))
-            assert not changed, f'pipeline/source/{n} changed since data/manifest.json was written ({len(changed)} differences, e.g. {changed[0][0]}); rerun pipeline/run.sh'
-        else:
-            assert entry['sha256'] == sha(os.path.join(SRC, n)), (
-                f'pipeline/source/{n} changed since data/manifest.json was written; rerun pipeline/run.sh')
+        assert entry.get('export_date') and entry['sha256'] == m['sha256'] and entry['bytes'] == m['bytes'], (
+            f'pipeline/source/SOURCES.json changed for {n} since data/manifest.json was written; rerun pipeline/run.sh')
+        assert all(b.startswith('data/') for b in entry['builds'])
 
 def test_manifest_blueprint_inputs(manifest):
     d = os.path.join(ROOT, 'blueprint')

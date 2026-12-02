@@ -447,3 +447,4 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Key group rows by their GROUP BY column, not only by text values: layers and management levels are numbers.
 - When a check is withheld, keep the last released record as the baseline, or the next run compares with an empty one.
 - A figure that counts a guarded group (a total, a flagged count) leaks it as surely as the group row: withhold it or recount it from what is shown.
+- Raw third-party exports in a public repo are published even when the site does not serve them: git serves them. Keep raw inputs in a private store, commit only derived data with the input hashes, and make the pipeline run without the raw files (SEC-035). Removing them from main does not remove them from history; that is a separate, deliberate rewrite (SEC-036).

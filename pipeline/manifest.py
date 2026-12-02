@@ -1,4 +1,4 @@
-"""Write data/manifest.json: source hashes (files and directories under pipeline/source/), the knowledge base
+"""Write data/manifest.json: the raw export hashes recorded in pipeline/source/SOURCES.json (the exports are private, SEC-035), the knowledge base
 snapshot hashes (kb/snapshot/, via kb.snapshot), blueprint/ and health check catalogue hashes, export dates, per-output row counts and hashes, pipeline code hash.
 
 Everything in the manifest is a pure function of the repo contents (no timestamps, no git commit),
@@ -13,7 +13,7 @@ from kb import snapshot  # noqa: E402
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
-CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/blueprint.py',
+CODE = ['pipeline/run.sh', 'pipeline/sources.py', 'pipeline/source/SOURCES.json', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/blueprint.py',
         'pipeline/health_checks.py', 'pipeline/health_govern.py', 'pipeline/coverage.py', 'pipeline/checks.py', 'security/sod/build_matrix.py', 'assessment/packs/controls.json', 'kb/library/assessment/checks.csv', 'kb/library/assessment/setup_objects.csv', 'kb/libraries.py', 'kb/keys.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
         'requirements.lock']
 
@@ -41,19 +41,16 @@ def sha(path):
 def arrow_rows(path):
     with pa.OSFile(path, 'rb') as f: return pa.ipc.open_stream(f).read_all().num_rows
 
+# SEC-035: the raw exports are private; SOURCES.json records their hashes, and the manifest carries them as recorded.
+# Anything else under pipeline/source/ is refused, so an export cannot come back into the repository unnoticed.
 meta = json.load(open(os.path.join(src, 'SOURCES.json')))
-sources = {}
-for name in sorted(os.listdir(src)):
-    if name == 'SOURCES.json': continue
-    path = os.path.join(src, name)
-    if os.path.isdir(path):
-        key = name + '/'
-        if key not in meta: sys.exit(f'pipeline/source/{key} has no entry in SOURCES.json')
-        sources[key] = dict(sha256=tree_sha(path), **meta[key],
-                            files={f: sha(os.path.join(path, f)) for f in files_under(path)})
-    else:
-        if name not in meta: sys.exit(f'pipeline/source/{name} has no entry in SOURCES.json')
-        sources[name] = dict(sha256=sha(path), **meta[name])
+extra = sorted(set(os.listdir(src)) - {'SOURCES.json'})
+if extra:
+    sys.exit(f'pipeline/source/ holds {extra}: only SOURCES.json belongs there (SEC-035). Keep raw exports in the private '
+             'store and run with PIPELINE_SOURCE_DIR, or move them out before the manifest is written.')
+sources = {name: dict(sha256=m['sha256'], bytes=m['bytes'], description=m['description'], export_date=m['export_date'],
+                      builds=m['builds'], location='private project store (not in the repository, SEC-035)')
+           for name, m in sorted(meta.items())}
 
 # The same three hashes go into the MCP bundle (mcp/data/map.json.gz meta.kb_snapshots).
 hl = snapshot.hash_list()
