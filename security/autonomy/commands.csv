@@ -345,3 +345,4 @@ finance/supplier_settlement_bank_account_change_event,finance,supplier_settlemen
 finance/tax_declaration_event,finance,tax_declaration_event,Tax Declaration Event,human_only,journals,,SEC-002 human_only family: journals.
 finance/verify_capital_project_expense,finance,verify_capital_project_expense,Verify Capital Project Expense,draft_only,,,Agent may draft; a person submits or decides in the system.
 finance/verify_project_labor_cost_summarization,finance,verify_project_labor_cost_summarization,Verify Project Labor Cost Summarization,draft_only,,,Agent may draft; a person submits or decides in the system.
+job/accrue_time_off,job,accrue_time_off,Accrue Time Off (daily scheduled job),rule_completed,,R-ACCRUE-001,"Scheduled job, not a business process: a SEC-029 service account posts the plan lines that are due under R-ACCRUE-001; HR posts anything else."
