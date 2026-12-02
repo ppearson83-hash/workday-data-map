@@ -11430,7 +11430,7 @@
    "depends_on": [
     "SEC-006"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

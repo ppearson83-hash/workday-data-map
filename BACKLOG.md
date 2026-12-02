@@ -2074,7 +2074,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
 
-P3 · value 2 · effort S · safeguard · status in_progress
+P3 · value 2 · effort S · safeguard · status done
 
 **Problem.** The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.
 
