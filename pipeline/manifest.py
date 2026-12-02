@@ -44,10 +44,9 @@ def arrow_rows(path):
 # SEC-035: the raw exports are private; SOURCES.json records their hashes, and the manifest carries them as recorded.
 # Anything else under pipeline/source/ is refused, so an export cannot come back into the repository unnoticed.
 meta = json.load(open(os.path.join(src, 'SOURCES.json')))
-extra = sorted(set(os.listdir(src)) - {'SOURCES.json'})
-if extra:
-    sys.exit(f'pipeline/source/ holds {extra}: only SOURCES.json belongs there (SEC-035). Keep raw exports in the private '
-             'store and run with PIPELINE_SOURCE_DIR, or move them out before the manifest is written.')
+sys.path.insert(0, os.path.join(root, 'pipeline'))
+import sources as _sources
+_sources.require_clean()
 sources = {name: dict(sha256=m['sha256'], bytes=m['bytes'], description=m['description'], export_date=m['export_date'],
                       builds=m['builds'], location='private project store (not in the repository, SEC-035)')
            for name, m in sorted(meta.items())}

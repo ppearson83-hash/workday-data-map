@@ -60,7 +60,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "aefd2035250262aede41d466d03ecad3a48a74a76636b82210d89665a8b358c8",
+    "code_sha256": "b1e65a44d02afe5e9ae064d4145d35d8c78bc4cee6c80fd83fb2dc29f11f7bd7",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",

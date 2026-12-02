@@ -81,6 +81,12 @@ def test_operations_count_from_the_built_map():
     assert len(names) == len(set(names)) == EXPECTED_OPERATIONS
     assert not (segments & EXCLUDED_SEGMENTS.keys()), f'excluded segments in data/apis.parquet: {segments & EXCLUDED_SEGMENTS.keys()}'
 
+def norm_text_sha(path):
+    """sha256 of a text file with CRLF folded to LF and trailing newlines dropped (SOURCES.json text_sha256)."""
+    data = open(path, 'rb').read().replace(b'\r\n', b'\n').rstrip(b'\n')
+    return hashlib.sha256(data).hexdigest()
+
+
 def test_no_raw_export_is_committed():
     # SEC-035: only SOURCES.json is tracked under pipeline/source/, and no tracked file anywhere is a raw export
     # (by name, by spreadsheet type, or by content hash, so a renamed copy is caught too).
@@ -88,12 +94,24 @@ def test_no_raw_export_is_committed():
     tracked = [t for t in tracked if t]
     under = [t for t in tracked if t.startswith('pipeline/source/') and t != 'pipeline/source/SOURCES.json']
     assert not under, f'raw exports are private (SEC-035); remove from git: {under}'
-    named = [t for t in tracked if os.path.basename(t) in SOURCES or t.lower().endswith(('.xlsx', '.xls'))]
+    stems = {os.path.splitext(n)[0].lower() for n in SOURCES}
+    named = [t for t in tracked if os.path.basename(t).lower().split('.')[0] in stems
+             or t.lower().endswith(('.xlsx', '.xls', '.xlsm', '.xlsb', '.ods'))]
     assert not named, f'raw export or spreadsheet committed: {named}'
+    # Content, not name: an exact copy (any name), or a text copy re-saved with other line endings or a trailing newline.
     sizes = {m['bytes'] for m in SOURCES.values()}
     hashes = {m['sha256'] for m in SOURCES.values()}
-    copies = [t for t in tracked if os.path.isfile(os.path.join(ROOT, t)) and os.path.getsize(os.path.join(ROOT, t)) in sizes
-              and sha(os.path.join(ROOT, t)) in hashes]
+    text_hashes = {m['text_sha256'] for m in SOURCES.values() if m.get('text_sha256')}
+    copies = []
+    for t in tracked:
+        p = os.path.join(ROOT, t)
+        if not os.path.isfile(p):
+            continue
+        size = os.path.getsize(p)
+        if size in sizes and sha(p) in hashes:
+            copies.append(t)
+        elif text_hashes and t.lower().endswith(('.csv', '.tsv', '.txt')) and size > 50_000 and norm_text_sha(p) in text_hashes:
+            copies.append(t)
     assert not copies, f'a raw export is committed under another name: {copies}'
 
 

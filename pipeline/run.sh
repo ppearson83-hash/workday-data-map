@@ -11,8 +11,13 @@ PY="${PYTHON:-python3}"
 # them (the project's private store) build.py and apis.py rebuild the catalog tables; without it every later stage
 # runs from the committed data/{tables,columns,relationships,domains,apis}.parquet.
 SRC="${PIPELINE_SOURCE_DIR:-}"
+"$PY" pipeline/sources.py clean   # only SOURCES.json may sit in pipeline/source/; fail before anything is rebuilt
 state=3
-if [ -n "$SRC" ]; then set +e; "$PY" pipeline/sources.py check "$SRC"; state=$?; set -e; fi
+if [ -n "$SRC" ]; then
+  set +e; "$PY" pipeline/sources.py check "$SRC"; state=$?; set -e
+  # Setting PIPELINE_SOURCE_DIR means "rebuild the first stage": a wrong path is an error, not a silent skip.
+  if [ "$state" = 3 ]; then echo "PIPELINE_SOURCE_DIR=$SRC holds none of the exports named in pipeline/source/SOURCES.json" >&2; exit 1; fi
+fi
 if [ "$state" = 0 ]; then
   "$PY" pipeline/build.py "$SRC/workday_core_catalog.xlsx" data
   "$PY" pipeline/apis.py "$SRC/workday_api_operations.csv" data/tables.parquet data/apis.parquet
@@ -20,7 +25,7 @@ elif [ "$state" = 3 ]; then
   for f in tables columns relationships domains apis; do
     [ -f "data/$f.parquet" ] || { echo "data/$f.parquet is missing and the raw exports are not here to rebuild it" >&2; exit 1; }
   done
-  echo "first stage skipped: the raw Workday exports are private (SEC-035) and PIPELINE_SOURCE_DIR does not hold them; using the committed data/{tables,columns,relationships,domains,apis}.parquet"
+  echo "first stage skipped: the raw Workday exports are private (SEC-035) and PIPELINE_SOURCE_DIR is not set; using the committed data/{tables,columns,relationships,domains,apis}.parquet"
 else
   exit 1
 fi
