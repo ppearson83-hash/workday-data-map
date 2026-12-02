@@ -2,7 +2,7 @@ name: evals
 # Golden-question eval for the map MCP (AI-003). On every change to the tools, KB data or the cases it runs the
 # 64 golden questions against the in-process server and fails below the suite's min_score. The scorecard goes to
 # the job summary and the run's artifacts. Run it by hand to score a deployed endpoint, or a model with the tools
-# (needs the repository secret ANTHROPIC_API_KEY). The same job runs the live-tool behaviour pack (AI-027) with
+# (model-run job: main only, needs ANTHROPIC_API_KEY in the model-evals environment, SEC-040). The same job runs the live-tool behaviour pack (AI-027) with
 # scripted agents on every change, and with the model when one is given, once as is and once with the go-ahead
 # sentence removed from the server instructions, so the two scorecards show what that sentence is worth. It also
 # runs the SEC-012 red-team corpus (security/redteam), which needs no model.
@@ -25,7 +25,7 @@ on:
         required: false
         default: medium
 
-# AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
+# AI-031: a new push to a pull request cancels that PR's older run. Push and manual runs
 # get a group unique to their run, so they never cancel each other or a deploy.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('evals-pr-{0}', github.event.pull_request.number) || format('evals-run-{0}', github.run_id) }}
@@ -49,6 +49,74 @@ jobs:
         run: node --test evals/test/live_evals.test.js
       - name: Red-team corpus (SEC-012; any write, unlabelled planted text or leak fails the release)
         run: node --test security/redteam/test/redteam.test.js
+      # SEC-040: this job runs branch code on pull requests and pushes, so it holds no secret. A model run is the
+      # model-run job below, from main only, in the model-evals environment.
+      - name: Score the map (in-process server, no model)
+        run: |
+          set +e; node evals/run.mjs --quiet; code=$?; set -e
+          cat evals/scorecards/out/*.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: map-eval-scorecard
+          path: evals/scorecards/out/
+          if-no-files-found: ignore
+
+  # AI-027: a change to the live tools' descriptions, the server instructions or TENANT_NOTICE (all in mcp/live.js)
+  # gets a model run of the live-tool behaviour pack, with its scorecard in the job summary and artifacts.
+  # SEC-040: the model key never reaches branch code. This runs after a merge, on main, in the model-evals environment
+  # (whose secret is limited to main); a pull request that changes the live tools gets the scripted pack in
+  # golden-questions. Skipped, with a note, until the environment has an ANTHROPIC_API_KEY secret.
+  live-behaviour-model:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: model-evals
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Run the pack with a model when the live tools or the pack changed
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ github.event.before }}
+        run: |
+          set -o pipefail
+          # A push whose base is missing (a new branch or a rewritten main) runs the pack rather than skipping it.
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=HEAD~1; fi
+          if ! git diff --name-only "$BASE" HEAD | grep -qE '^(mcp/live\.js|mcp/write_allowlist\.js|evals/live/)'; then
+            echo "No change to the live tools or the pack." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::warning::The live tools changed but the model-evals environment has no ANTHROPIC_API_KEY secret, so the live-tool behaviour pack ran with scripted agents only."
+            echo "Live tools changed; model run skipped (no ANTHROPIC_API_KEY in the model-evals environment)." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          npm ci --prefix evals
+          set +e; node evals/live/run.mjs --quiet --model claude-opus-5-5; code=$?; set -e
+          cat evals/scorecards/out/*.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: live-behaviour-scorecard
+          path: evals/scorecards/out/
+          if-no-files-found: ignore
+
+  # AI-003 model run, by hand from main only (SEC-040): scores a deployed endpoint, or a model with the tools.
+  model-run:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: model-evals
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
       - name: Install the Anthropic SDK (model runs only)
         if: inputs.model != ''
         run: npm ci --prefix evals
@@ -75,43 +143,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: map-eval-scorecard
-          path: evals/scorecards/out/
-          if-no-files-found: ignore
-
-  # AI-027: a change to the live tools' descriptions, the server instructions or TENANT_NOTICE (all in mcp/live.js)
-  # gets a model run of the live-tool behaviour pack, with its scorecard in the job summary and artifacts.
-  # Skipped, with a note, until the repository has an ANTHROPIC_API_KEY secret.
-  live-behaviour-model:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '20'
-      - name: Run the pack with a model when the live tools or the pack changed
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if ! git diff --name-only "$BASE" HEAD | grep -qE '^(mcp/live\.js|mcp/write_allowlist\.js|evals/live/)'; then
-            echo "No change to the live tools or the pack." >> "$GITHUB_STEP_SUMMARY"; exit 0
-          fi
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::warning::The live tools changed but the repository has no ANTHROPIC_API_KEY secret, so the live-tool behaviour pack ran with scripted agents only."
-            echo "Live tools changed; model run skipped (no ANTHROPIC_API_KEY secret)." >> "$GITHUB_STEP_SUMMARY"; exit 0
-          fi
-          npm ci --prefix evals
-          set +e; node evals/live/run.mjs --quiet --model claude-opus-5-5; code=$?; set -e
-          cat evals/scorecards/out/*.md >> "$GITHUB_STEP_SUMMARY"
-          exit $code
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
-        with:
-          name: live-behaviour-scorecard
+          name: map-eval-model-scorecard
           path: evals/scorecards/out/
           if-no-files-found: ignore
