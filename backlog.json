@@ -2055,7 +2055,7 @@
     "TB-006"
    ],
    "evidence": "Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3358,7 +3358,7 @@
     "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

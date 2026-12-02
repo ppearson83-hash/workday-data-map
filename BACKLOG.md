@@ -1216,7 +1216,7 @@ Personas: ciso, cio, chro. From wishes: CISO-21. Depends on: SEC-003, INT-001. E
 
 ### SEC-032 Pin the Tenant build write guard to main so a branch push cannot change it
 
-P1 · value 5 · effort S · build · status picked
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.
 
@@ -1306,7 +1306,7 @@ Personas: ciso, employee, cio. From wishes: CISO-19, EMP-20. Depends on: SEC-001
 
 ### SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Pay equity checks need gender, rating and pay per person, so iteration 1's rule of keeping special-category data away from the tooling (CISO-10) cannot apply. ASM-003 covers small-cell suppression, but not identifiers at extraction, deletion of the row-level extract, or subtraction of two reports: tunable thresholds (ASM-002) and continuous reruns (ASM-012) together let someone expose one person.
 
