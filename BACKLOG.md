@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-234 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+242 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -36,7 +36,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | done |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | done |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | done |
-| PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | in_progress |
+| PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | done |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
@@ -2110,7 +2110,7 @@ Personas: cio, ceo, cfo, manager. From wishes: CIO-01, CEO-14, CIO-17. Depends o
 
 ### PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** Time entry is the one PSA action every consultant does weekly, and late or wrong time is the main cause of unbilled work. Workday needs Import_Reported_Time_Blocks or workerTimeBlocks plus reference-id resolution.
 
@@ -2287,7 +2287,7 @@ Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, H
 
 ### PSA-018 Publish the project-side reporting line: who approves time and staffing for whom
 
-P1 · value 3 · effort S · research · status proposed
+P1 · value 3 · effort S · research · status in_progress
 
 **Problem.** The assessment's span and cost-of-management checks (ORG-01, ORG-04) read only the supervisory organisation, so a project manager with 5 direct reports and 14 project members is reported as a narrow span. The 'unless task-based' exception in the check has no data source, and the PSA knowledge base holds it.
 
@@ -3350,6 +3350,39 @@ P1 · value 5 · effort S · safeguard · status proposed
 
 Personas: ciso, chro, payroll, auditor. From wishes: HC-D-014, HC-D-027, HC-D-032, CHRO-27. Depends on: ASM-019, SEC-010, SEC-003, TH-011. Evidence: checks.json notes (evidence rule); PAY-HC-11 and AUD-HC-15 hashing practice
 
+### TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public
+
+P1 · value 5 · effort S · build · status in_progress
+
+**Problem.** Actions artifacts and logs on a public repository can be read by any signed-in GitHub user, and the capture and migrate workflows uploaded or printed tenant rows in the clear.
+
+**Outcome.** One sealing step (timeline/seal.sh, CMS to a committed certificate) used by every workflow that touches tenant data, and a CI check that no tenant workflow uploads anything but a sealed file.
+
+**Acceptance criteria**
+
+- [ ] capture.yml and tenant-daily.yml upload only .cms files (tests/test_timeline.py)
+- [ ] migrate.yml is checked the same way or shown to upload nothing from the tenant
+- [ ] The private key lives only in the private store, with a recorded rotation step
+- [ ] The Workday secrets move to a GitHub Environment limited to main, and capture.yml runs only there, so a push to another branch cannot read them (the owner pastes the secrets; Claude never sees them)
+- [ ] timeline ingest accepts only artifacts from tenant-daily runs on main of this repository (the certificate is public, so anyone can seal a file)
+
+Personas: cio, security_admin. From wishes: . Depends on: nothing. Evidence: timeline/README.md
+
+### TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events)
+
+P1 · value 5 · effort S · build · status proposed
+
+**Problem.** Workday keeps sign-on history for a limited window, so agent and user activity is lost unless it is captured every day.
+
+**Outcome.** Sign-ons, OAuth refresh tokens, agent definitions and registrations are in the daily request as events or snapshots, and the agent usage work reads them from the ledger.
+
+**Acceptance criteria**
+
+- [ ] Sign-ons for the previous 26 hours land each day with no duplicates across runs
+- [ ] Business process events by initiator are added once the agent usage work verifies the filter
+
+Personas: cio, security_admin. From wishes: . Depends on: TH-024. Evidence: timeline/README.md
+
 ### TH-004 Run checks.json through the ASM-002 check engine
 
 P1 · value 5 · effort M · build · status proposed
@@ -3400,6 +3433,39 @@ P1 · value 5 · effort M · safeguard · status proposed
 - [ ] The store lives off the public site; the SEC-003 allow-list test proves no snapshot file is published
 
 Personas: auditor, cfo, ciso. From wishes: HC-C-005, HC-C-010, HC-C-017. Depends on: ASM-005, SEC-007, SEC-003, TH-001. Evidence: SCORE.md 'Over time'; AUD-HC evidence_package fields (population, as_of, query_hash)
+
+### TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice)
+
+P1 · value 5 · effort M · build · status in_progress
+
+**Problem.** Every module reads the tenant once, by hand, so nobody can say what changed between two days, and the demo tenant expires on 8 December 2026 with no history kept.
+
+**Outcome.** A scheduled GitHub Action reads 23 configuration, security, agent, integration, finance and people sources each day (token and GET only), minimises and seals the output, and a private ingest builds a change ledger, timeline.json and a local timeline page from the private store.
+
+**Acceptance criteria**
+
+- [ ] tenant-daily runs on a schedule and by hand from main only, and uploads only a sealed .cms file
+- [ ] The Actions log holds source names and status only
+- [ ] Personal fields are hashed and people sources keep only a row hash plus named non-personal fields
+- [ ] A diff of two snapshots lists added, removed, changed (with fields), schema and not_compared rows; volatile fields are ignored
+- [ ] Tests run on synthetic data only
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TH-018. Evidence: timeline/README.md
+
+### TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day
+
+P1 · value 5 · effort M · build · status proposed
+
+**Problem.** Security group, domain policy and membership changes are seen one by one, not as a change in who can see a given kind of data.
+
+**Outcome.** From the security sources in the ledger, compute per domain the groups and (hashed) accounts that gained or lost view or modify, and show it on the timeline and through who_can_see with an as-of date.
+
+**Acceptance criteria**
+
+- [ ] who_can_see accepts an as_of date and answers from the snapshot of that day
+- [ ] A planted policy change in the synthetic history appears as gained and lost access for that domain
+
+Personas: cio, security_admin, auditor. From wishes: . Depends on: TH-024. Evidence: timeline/README.md
 
 ### TH-012 Explain what moved the score, with reason codes
 
@@ -3609,6 +3675,51 @@ P2 · value 4 · effort M · build · status proposed
 
 Personas: manager, chro, cio. From wishes: MGR-26, HC-D-022, HC-D-023, HC-D-021, HC-C-009. Depends on: TH-004, TH-017, TH-021, ASM-019. Evidence: backlog/health/checks.json HC-D-021, HC-D-022, HC-D-023, HC-C-009; pull request 23 (checks tab and private score page, no per-manager view)
 
+### TH-026 Trend the Tenant Health Score from the daily snapshots
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** The score is computed from one capture, so it cannot show whether health is improving or why it moved.
+
+**Outcome.** Replay the health packs over each daily snapshot and plot the score and each check over time, with the ledger rows that explain each move.
+
+**Acceptance criteria**
+
+- [ ] A score per snapshot, restated under one scoring version
+- [ ] Every move of 5 points or more links to the ledger rows behind it
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TH-024, TH-001. Evidence: timeline/README.md
+
+### TH-028 Version business process definitions and redraw the process maps when a definition changes
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** Process maps and the BP knowledge base are built from one read and go stale silently when a step, condition or approver changes.
+
+**Outcome.** Ledger changes on business process definitions trigger a step-level diff and a flag on the affected L4 and L5 maps, with old and new shown side by side.
+
+**Acceptance criteria**
+
+- [ ] A changed definition flags its map as stale within one daily run
+- [ ] The diff names the step, condition or group that changed
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TH-024. Evidence: timeline/README.md
+
+### TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** Companies, cost centers, ledger accounts and suppliers change in Workday after the value maps and the Business Central load were built, so migrated data drifts.
+
+**Outcome.** Ledger changes in finance setup open a value-map delta for the engine and a reconciliation row for the Dynamics migration, with counts per day from the snapshots.
+
+**Acceptance criteria**
+
+- [ ] A new cost center in the ledger shows as unmapped in the engine check
+- [ ] The migration reconciliation compares Workday counts per snapshot date with Business Central
+
+Personas: cfo, cio. From wishes: . Depends on: TH-024. Evidence: timeline/README.md
+
 ### TH-010 Ship the data quality and configuration integrity pack
 
 P2 · value 3 · effort S · build · status proposed
@@ -3658,6 +3769,21 @@ P2 · value 3 · effort M · build · status done
 - [ ] Opening the panel without being signed in returns no tenant data
 
 Personas: cio, ceo, ciso. From wishes: HC-C-001. Depends on: TH-013, SEC-003, ASM-005. Evidence: backlog/status/status.json and index.html; SEC-003
+
+### TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded
+
+P3 · value 3 · effort M · build · status proposed
+
+**Problem.** Daily is enough for configuration but not for sign-ons, integration events or a busy cut-over week.
+
+**Outcome.** Per-source frequency in the request file (hourly for events, daily for configuration), a retention rule (dailies for 90 days, then weekly), and snapshots stored as deltas against a weekly base.
+
+**Acceptance criteria**
+
+- [ ] An hourly cron runs only the sources marked hourly
+- [ ] Store size for 90 days of the demo tenant stays under 1 GB
+
+Personas: cio, chro, cfo. From wishes: . Depends on: TH-024. Evidence: timeline/README.md
 
 
 ## Integration build engine
@@ -4029,7 +4155,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only. No backlog item yet provides a signed-in MCP server host in the AI platform area; SEC-017 only rules that such tools must live on one, so this item has to stand one up or wait for it.
 
@@ -4064,7 +4190,7 @@ Personas: manager, employee, chro, cfo. From wishes: MGR-28. Depends on: INT-021
 
 ### INT-009 Support the inbound direction: supplier to Workday
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The engine only builds outbound integrations.
 
@@ -4150,7 +4276,7 @@ Show who and what acts in a customer's Workday: the Workday agents they switched
 
 ### ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.
 
@@ -4167,7 +4293,7 @@ Personas: ciso, cio, caio, auditor. From wishes: . Depends on: nothing. Evidence
 
 ### ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account
 
-P1 · value 4 · effort S · config · status todo
+P1 · value 4 · effort S · config · status proposed
 
 **Problem.** agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.
 
@@ -4183,7 +4309,7 @@ Personas: ciso, auditor. From wishes: . Depends on: ACT-001. Evidence: activity/
 
 ### ACT-003 Read the daily change ledger so timelines cover more than the sign-on window
 
-P1 · value 4 · effort S · build · status todo
+P1 · value 4 · effort S · build · status proposed
 
 **Problem.** Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.
 
@@ -4198,7 +4324,7 @@ Personas: auditor, ciso. From wishes: . Depends on: ACT-001. Evidence: Daily led
 
 ### ACT-004 Agent and delegation checks in tenant health
 
-P2 · value 4 · effort M · build · status todo
+P2 · value 4 · effort M · build · status proposed
 
 **Problem.** The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.
 
@@ -4213,7 +4339,7 @@ Personas: ciso, cio. From wishes: . Depends on: ACT-001. Evidence: activity/buil
 
 ### ACT-005 Serve the activity page from the private local viewer
 
-P2 · value 3 · effort S · build · status todo
+P2 · value 3 · effort S · build · status proposed
 
 **Problem.** The page is a file in the private store; people want it next to the other private views.
 
