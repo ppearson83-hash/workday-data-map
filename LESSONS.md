@@ -42,6 +42,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - pipeline/scan_public.py flags any `source` value containing `tenant` (rule tenant_provenance). The contract value `tenant` on Finance BP-type rows needs its own clearance in pipeline/publish_clearances.json. Moving free text to a new column (`source_note`) needs its clearance moved too.
 - Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
 
+## Tenant samples (kb/samples/)
+- Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
+- WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
+- The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
+
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
