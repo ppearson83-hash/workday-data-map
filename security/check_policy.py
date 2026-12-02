@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AUT = ROOT / 'security' / 'autonomy'
 TIERS = {'draft_only', 'rule_completed', 'human_only'}
+JOB_KB = 'job'  # scheduled jobs a service account runs (SEC-029); not KB business processes
 KB_BPS = [  # every file that names a business process the KB expects a system to run
     ('hr', 'kb/snapshot/hr/data/business_processes_hr.csv'),
     ('hr', 'kb/snapshot/hr/data/bp_steps_hr.csv'),
@@ -126,7 +127,12 @@ def check() -> list[str]:
             expected.add(f'{kb}/{r["bp_id"]}')
     for cid in sorted(expected - seen):
         errs.append(f'commands.csv: {cid} has no tier (add a row)')
-    for cid in sorted(seen - expected):
+    # A scheduled job (kb "job") is not a business process: it runs only under a rule, as a service account (SEC-029).
+    jobs = {r['command_id']: r for r in rows if r['kb'] == JOB_KB}
+    for cid, r in sorted(jobs.items()):
+        if r['tier'] != 'rule_completed':
+            errs.append(f'commands.csv {cid}: a scheduled job must be rule_completed under a named rule (has {r["tier"]})')
+    for cid in sorted(seen - expected - set(jobs)):
         errs.append(f'commands.csv: {cid} is not a business process in the KB snapshots')
 
     ops = read_csv(AUT / 'workday_write_ops.csv')

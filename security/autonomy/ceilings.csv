@@ -3,3 +3,4 @@ hr/hire,3,0,no money,One person with one employment and one assignment
 hr/request_time_off,2,0,no money (days within balance),One request and one ledger line
 psa/enter_time,100,20000,billable value of the entry,"One time entry, or a weekly timesheet draft or submit (PSA-002 steps share this policy row: at most 100 entries). The amount cap is a hard stop well above R-TIME-001's 2000 threshold, so an entry over the threshold still goes to the Project Manager"
 finance/accounting_journal_event,101,1000000,journal total (debits),One journal with at most 100 lines; human_only so an agent only drafts it
+job/accrue_time_off,20000,0,no money (days of leave),"About two lines per employee and plan on 1 January (the year's grant and the carry-over expiry), one a month on a monthly plan; 20000 covers 5000 people on two plans. The account's own ceiling, set at registration, is usually lower"
