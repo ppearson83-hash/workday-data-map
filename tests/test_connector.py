@@ -102,6 +102,8 @@ def test_no_write_operation_can_be_called(cfg, plan, tmp_path):
         cx.soap_name('op:Human_Resources.put_worker')
     with pytest.raises(cx.CannotRead):
         cx.soap_name('op:Agent_System_of_Record.find_asor_agent_definition')
+    assert cx.soap_name('op:Human_Resources.get_user-based_security_group_assignments') == \
+        ('Human_Resources', 'Get_User-Based_Security_Group_Assignments')
     g = gate.open_pull(cfg, cred(), granted(plan), lambda *a, **k: {}, KEY, scan_paths=[str(tmp_path)], today=TODAY, log=lambda _: None)
     writes = [('POST', cx.soap_url(HOST, TENANT, 'Human_Resources'), cx.soap_body('Put_Worker', 1).replace('Get_', 'Put_')),
               ('PUT', f'https://{HOST}/ccx/api/staffing/v6/{TENANT}/workers/1', None),

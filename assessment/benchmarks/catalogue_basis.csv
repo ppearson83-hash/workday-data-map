@@ -47,14 +47,14 @@ FIN-03,>6 days below median; <=4.8 top quartile,Benchmark (APQC 2017),benchmark
 FIN-04,">15% manual (peers 85% automated, leaders ~99%)",Benchmark (Hackett 2025),benchmark
 FIN-05,any account reconciliation not certified by deadline,Practice (PwC),practice
 FIN-06,cost centre with workers from >3 unrelated sup orgs; managers outside their cost centre,Heuristic,heuristic
-FIN-07,"any paid exact duplicate (same supplier and supplier invoice number); near duplicates (same supplier, amount and invoice date within 7 days) above 0.1% of invoices",Practice (standard accounts payable audit analytic) + heuristic for the near-duplicate rate,practice
-FIN-08,any invoice with more than one payment that is not a split or partial payment; any two payments to one payee with the same amount and date,Practice (standard accounts payable audit analytic),practice
-FIN-09,"any payment released within 14 days of a change to the supplier settlement bank account, unless the change was approved by someone other than its requester",Practice (supplier master change call-back control),practice
+FIN-07,"any paid exact duplicate (same supplier and supplier invoice number); near duplicates (same supplier, amount and invoice date within 7 days) above 0.1% of invoices",Heuristic (duplicate testing is a common accounts payable audit analytic; the rates are ours),heuristic
+FIN-08,any invoice with more than one payment that is not a split or partial payment; any two payments to one payee with the same amount and date,Heuristic (duplicate testing is a common accounts payable audit analytic),heuristic
+FIN-09,"any payment released within 14 days of a change to the supplier settlement bank account, unless the change was approved by someone other than its requester",Heuristic (a supplier bank change call-back is a common payment fraud control; the 14 days are ours),heuristic
 FIN-10,any settlement run where the same person created it and approved or released it; any security group that can do both,"Framework (segregation of duties, SOX and COSO)",framework
 FIN-11,"more than 2% of purchase-order invoices paid on a match override, or any override with no reason",Heuristic,heuristic
 FIN-12,more than 10% of open receivables over 90 days past due,Heuristic,heuristic
 FIN-13,"unapplied or on-account cash above 5% of a month of receipts, or any unapplied payment older than 30 days",Heuristic,heuristic
-FIN-14,DSO more than 15 days above the median customer payment terms; suppliers paid more than 5 days before or 15 days after their terms,Heuristic (compared with the organisation's own payment terms),heuristic
+FIN-14,DSO more than 15 days above the median customer payment terms; suppliers paid more than 5 days before or 15 days after their due date,Heuristic (compared with the organisation's own payment terms),heuristic
 FIN-15,"more than 5% of manual journals posted after their period end, or any manual journal into a closed prior period",Heuristic,heuristic
 FIN-16,any transaction approved past a hard budget check failure; more than 1% of requisitions or invoices with a budget warning overridden,Heuristic,heuristic
 PSA-01,"<66% (SPI 2025 avg); target 70-75%, leaders >80%",Benchmark (SPI 2025-26),benchmark

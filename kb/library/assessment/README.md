@@ -17,7 +17,7 @@ The 72 checks the consultant-in-a-box runs, in contract form so each one joins t
 
 `data_needed` and `read_source` keep the original free text.
 
-The Finance pack (FIN-01 to FIN-16) takes its read sources from the Finance knowledge base (`kb/snapshot/finance/apis/operations.csv`), written in its `op_id` form. FIN-07 to FIN-16 are the controls an auditor runs first (ASM-017): duplicate supplier invoices and payments, bank details changed before payment, a payment run built and released by one person, match overrides, aged receivables, unapplied cash, DSO and DPO, late manual journals and budget check overrides. A source with no operation is a `report:` data source, which the customer builds.
+The Finance checks FIN-02 to FIN-16 take their operations from the Finance knowledge base (`kb/snapshot/finance/apis/operations.csv`), written in its `op_id` form. FIN-07 to FIN-16 are the controls an auditor runs first (ASM-017): duplicate supplier invoices and payments, bank details changed before payment, a payment run built and released by one person, match overrides, aged receivables, unapplied cash, DSO and DPO, late manual journals and budget check overrides. A source with no operation is a `report:` data source, which the customer builds.
 
 `map_support` is not stored. `python3 -m kb.validate --all` computes it from the keys and lists every check where it disagrees with `map_support_stated` (rules in `kb/libraries.py`). The report is [`kb/reports/assessment.md`](../../reports/assessment.md).
 
