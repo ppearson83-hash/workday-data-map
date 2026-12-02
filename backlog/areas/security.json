@@ -1080,6 +1080,34 @@
    ],
    "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
    "status": "done"
+  },
+  {
+   "id": "SEC-032",
+   "title": "Pin the Tenant build write guard to main so a branch push cannot change it",
+   "type": "build",
+   "problem": "The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.",
+   "outcome": "The demo tenant list and the kill switch live in workflow variables or a protected environment, and the job fails when the guard files differ from main. A branch can no longer widen what Tenant build is allowed to write.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CISO-02"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The demo tenant list and the kill switch are read from workflow variables or a protected environment, not from files on the pushed branch",
+    "The tenant-build job fails before any tenant call when the guard files or the rule's ops.json fields differ from main",
+    "A test shows a branch that edits the guard or the demo list is refused",
+    "Done before any non-demo tenant is configured for Tenant build"
+   ],
+   "depends_on": [
+    "TB-006"
+   ],
+   "evidence": "Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)",
+   "status": "picked"
   }
  ]
 }
