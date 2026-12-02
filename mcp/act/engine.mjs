@@ -261,12 +261,13 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       // The step record. A rule's "yes" is a system step with the rule named; anything else is a task for a named person.
       let task_id = null;
       const task = (k, type, status, role, person, comment, extra = {}) => tx.query(
-        `insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, decision, comment, via_agent, decided_at, created_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning id`,
-        [bp, k, type, role, person, status, extra.decision ?? null, comment, via_agent, extra.decided_at ?? null, now]).then((r) => r.rows[0].id);
+        `insert into bp_task (bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, decision, comment, via_agent, decided_at, created_at, rule_id, rule_version)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
+        [bp, k, type, role, person, status, extra.decision ?? null, comment, via_agent, extra.decided_at ?? null, now,
+         extra.rule_id ?? null, extra.rule_version ?? null]).then((r) => r.rows[0].id);
       if (outcome === 'completed') {
         await task('rule', 'system', 'approved', null, null, `Approved by rule ${rule.id} v${rule.version}: ${rule.threshold}`,
-          { decision: `approved by rule ${rule.id} v${rule.version}`, decided_at: now });
+          { decision: `approved by rule ${rule.id} v${rule.version}`, decided_at: now, rule_id: rule.id, rule_version: rule.version });
         // Sampled for human review at the rule's rate, deterministically by event id.
         const rate = pol.rule.review_sample_rate;
         if (rate > 0 && parseInt(sha256(`${rule.id}:${event_id}`).slice(0, 8), 16) / 0xffffffff < rate)

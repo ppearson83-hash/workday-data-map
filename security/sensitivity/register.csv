@@ -115,6 +115,8 @@ core,bp_task,comment,internal,Business data with no personal detail beyond work 
 core,bp_task,due_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,decided_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
+core,bp_task,rule_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0012_server_set_audit.sql
+core,bp_task,rule_version,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0012_server_set_audit.sql
 core,event_log,id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,event_type,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,subject_type,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql

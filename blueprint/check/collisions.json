@@ -106,7 +106,9 @@
        "comment",
        "due_at",
        "decided_at",
-       "created_at"
+       "created_at",
+       "rule_id",
+       "rule_version"
       ]
      }
     ]
