@@ -153,3 +153,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+
+## Guarding the live write tools (SEC-024, AI-024)
+- SEC-024 says human_only writes may run on a demo tenant; AI-024 says the build fails if the allow-list holds one. Took the stricter reading: human_only families are refused on every tenant, so hire, termination, pay and similar are done in the Workday UI.
+- Workers are stateless across isolates, so "single use" for preview tokens and idempotency keys is per isolate plus a 10 minute expiry and a request-hash binding. True single use needs KV or a Durable Object.
+- Workday SOAP has a validate-only mode (`Workday_Common_Header/Validate_Only` in the SOAP header); REST does not, so a REST preview sends nothing and PUT/PATCH use a GET read-back instead.
+- Name-based family checks need wide patterns: the catalogue has `Put_Ad_Hoc_Payee` and `Put_Goal_Payout_Band`, which a plain `payment` match misses. Sweep every write op in the catalogue through the gate in a test.
+- Keep the allow-list as a JS module, not JSON: JSON imports need import attributes, which differ between Node 20, Node 22 and the Workers bundler.
