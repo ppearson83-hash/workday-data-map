@@ -4,6 +4,8 @@ from (
   select
     (e.worker_number)::text as "external_id",
     (p.work_email)::text as "user_name",
+    (person_given_name(p))::text as "given_name",
+    (person_family_name(p))::text as "family_name",
     (p.preferred_name)::text as "display_name",
     (jp.title)::text as "title",
     (p.work_email)::text as "email_work",

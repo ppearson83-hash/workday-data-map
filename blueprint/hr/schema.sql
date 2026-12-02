@@ -14,7 +14,10 @@ create table person_bank_account (id uuid primary key default gen_random_uuid(),
 create table compensation (
   id bigserial primary key, employment_id uuid not null references employment,
   component text not null,                      -- base|allowance|bonus_target|hourly
-  amount numeric(14,2) not null, currency char(3) not null, frequency text not null,
+  amount numeric(14,2) not null, currency char(3) not null,
+  -- HR-027: a fixed code list. annual..weekly are pay periods; daily and hourly are rates, not periods.
+  -- semimonthly is twice a month (24 a year): it is not biweekly (26) and has no PAPDIS frequency code.
+  frequency text not null check (frequency in ('annual','semiannual','quarterly','monthly','semimonthly','biweekly','weekly','daily','hourly')),
   pay_grade text, valid_during daterange not null,
   recorded_during tstzrange not null default tstzrange(now(), null), event_id bigint not null references event_log);
 
