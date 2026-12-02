@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
  },
  {
-  "number": 259,
-  "title": "ASM-025: event extract step for the events pack",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/259"
- },
- {
   "number": 260,
   "title": "Fabric: lock the lakehouse to the model's roles (FAB-008)",
   "state": "Draft",
@@ -76,5 +70,23 @@
   "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
+ },
+ {
+  "number": 263,
+  "title": "SEC-040: keep the model key off branch code",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/263"
+ },
+ {
+  "number": 264,
+  "title": "Five-section site structure and Tenant Atlas brand (BRAND-001)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/264"
+ },
+ {
+  "number": 265,
+  "title": "MAP-032: our own column summaries on the public site",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
  }
 ]
