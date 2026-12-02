@@ -70,6 +70,12 @@
       "docs": "health/README.md"
     },
     {
+      "id": "connections", "layer": "surfaces", "name": "Tenant connections (/connections)", "backlog": "tenant-connections",
+      "summary": "The owner-only page for choosing which Workday systems this deployment can reach, and how each one signs in.",
+      "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by Cloudflare Access plus an owner list, and has a Test connection check for each system"],
+      "paths": ["connections"], "ai": [], "docs": "connections/README.md"
+    },
+    {
       "id": "capture", "layer": "products", "name": "Capture, snapshots and change ledger", "backlog": "tenant-health",
       "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
       "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
@@ -117,7 +123,7 @@
       "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, next year's API calls, and the Flex Credits they and agents will use.",
       "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance",
                "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent",
-               "API diet: credits each integration fix would save"],
+               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention"],
       "paths": ["usage"],
       "ai": [],
       "docs": "usage/README.md"
@@ -125,7 +131,7 @@
     {
       "id": "activity", "layer": "products", "name": "Agents and activity", "backlog": "agents-activity",
       "summary": "Which of Workday's own agents are in use, who has delegated their account to an API client or agent, and a per-person timeline.",
-      "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Observes Workday's agents; runs no model itself"],
+      "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Viewed only in the local viewer at /private/activity, never on the public site", "Observes Workday's agents; runs no model itself"],
       "paths": ["activity"],
       "ai": ["workday-agents"],
       "docs": "activity/README.md"
@@ -160,7 +166,7 @@
     {
       "id": "blueprints", "layer": "foundation", "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval"],
+      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],
@@ -237,6 +243,8 @@
     { "from": "map_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "datamap", "label": "map bundle" },
     { "from": "live_mcp", "to": "wd_system", "label": "WQL, REST, SOAP as the person" },
+    { "from": "users", "to": "connections", "label": "owner only, behind Cloudflare Access" },
+    { "from": "connections", "to": "wd_system", "label": "OAuth sign-in, token refresh, test call" },
     { "from": "health", "to": "wd_system", "label": "read-only checks" },
     { "from": "capture", "to": "wd_system", "label": "GET-only reads" },
     { "from": "capture", "to": "private_store", "label": "sealed snapshots" },

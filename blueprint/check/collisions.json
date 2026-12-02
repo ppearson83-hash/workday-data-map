@@ -115,7 +115,12 @@
        "waiting_on",
        "owning_role",
        "delegation_id",
-       "requester_written"
+       "requester_written",
+       "recommendation",
+       "checks_passed",
+       "checks_failed",
+       "agent_run_id",
+       "human_outcome"
       ]
      }
     ]
@@ -202,7 +207,11 @@
        "parent_event_id",
        "corrects_event_id",
        "rescinds_event_id",
-       "load_batch_id"
+       "load_batch_id",
+       "idempotency_key",
+       "rule_id",
+       "rule_version",
+       "agent_run_id"
       ]
      }
     ],

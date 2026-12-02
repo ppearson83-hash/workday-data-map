@@ -176,5 +176,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 | Decision | Taken | By |
 |---|---|---|
+| [CONN-001: stored tenant connection credentials](CONN-001-connection-credentials.md) | 2026-12-02 | standing approval |
 | [SEC-001: agent identity model](SEC-001-agent-identity.md) | 2026-12-01 | you |
 | [SEC-002: autonomy policy](SEC-002-autonomy-policy.md) | 2026-12-01 | standing approval |

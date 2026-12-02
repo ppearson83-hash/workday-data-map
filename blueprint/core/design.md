@@ -71,6 +71,18 @@ select * from assignment_as_of(:employment_id, date '2024-06-01');
 select * from assignment_as_of(:employment_id, date '2024-06-01', timestamptz '2024-02-01');
 ```
 
+## Agents: runs, keys, rules and recommendations (AI-028)
+
+Migration `0023` gives the write contract what AI-002, SEC-002 and AI-011 need before the first application event:
+
+- **`agent_run`**: one run of an agent for a person, with model, prompt version, tool-schema version, input and output tokens, and cost. `core_record_agent_run(model, prompt_version, tool_schema_version, input_tokens, output_tokens, cost)` writes it from an agent session only; the person and the agent come from the token. A person reads only their own runs.
+- **Idempotent events.** `core_append_event(..., p_idempotency_key, p_agent_run_id)`: the same key from the same actor returns the first event when it is the same write and is refused when it is not, and a unique index on (actor, key) holds for every writer.
+- **Rules.** `event_log.rule_id` and `rule_version` come as a pair, and an event whose payload says `completed_by.kind = rule` must name both. An application session cannot set them.
+- **Recommendations.** `bp_task.recommendation` (`{summary, evidence: [{source, ref, note}]}`), `checks_passed`, `checks_failed` and `agent_run_id` are set only by `core_recommend(task, recommendation, passed, failed, run)`, from an agent session on an open step in a process the person is part of. A step with a recommendation is decided with `core_decide_recommended(task, decision, outcome, comment)`, outcome accepted, edited or rejected, which decides through `core_decide_task` (HR-003's inbox rules and event) and records the outcome on the step. Every other decide path refuses a recommended step, and a plain step takes no outcome. `ai_recommendation` (0005) stays for free text.
+- **`core_agent_draft_outcomes`** gives, per agent, model and prompt version, the recommendations decided, the share accepted, edited and rejected, and the cost per accepted one. It is not granted to `core_app`.
+
+**Upgrades.** `blueprint/core/upgrade_check.sh [base-ref]` builds the core at the base (the released core: a PR's base, or main before a push) with its seed, applies this branch's migrations, prints every core table's row count before and after and fails if one changed, requires the upgraded schema to equal a fresh build, and runs the core, Finance and PSA database tests on cores built that way (`CORE_UPGRADE_FROM`). CI runs it as the `upgrade` job of blueprint-schemas.
+
 ## Who is the manager (HR-026)
 
 One source: the person holding, today, the manager position (`org_unit.manager_position_id`) of the worker's supervisory org. When the worker holds that position themselves, it is the manager of the parent org. `assignment.manager_employment_id` is a projection of that answer for reporting; the view `manager_source_disagreement` lists every current employment where the two differ without a reason in `manager_source_exception`, and a test keeps it empty on the seed.
@@ -103,7 +115,7 @@ Nobody decides an approval for a process they started or that is about them, dir
 | PSA-001 | Point `worker` at `person` and `employment`; write PSA events and approvals to `event_log` and `bp_task`; use `org_type` values team, practice and business_unit |
 | FIN-005 | Done: cost center `dimension_value` rows point at `org_unit`; `party` is in the core; worker payees are parties with the worker role and a `person_id`, paid to HR `person_bank_account` (`party_bank_account` holds counterparty accounts only). Writing `approval_policy` as `bp_definition` moved to FIN-021 |
 | PSA (next) | Point PSA `customer` at the core `party` (roles include customer), then drop the transitional table |
-| AI-002 | Build the write contract on `core_append_event`, `core_decide_task` and `bp_instance`, with the agent named in the token claim `via_agent` and `rationale` from the tool layer (SEC-028) |
+| AI-002 | Build the write contract on `core_append_event` (with `p_idempotency_key` and `p_agent_run_id`), `core_decide_task`, `core_decide_recommended` (with the recommendation's outcome), `core_recommend`, `core_record_agent_run` and `bp_instance`, with the agent named in the token claim `via_agent` and `rationale` from the tool layer (SEC-028) |
 | HR-003 | Build the inbox on `bp_task` |
 | SEC-004 | Extend `sensitivity_register` to column level for the area tables (compensation and bank live in HR-002 tables) |
 
@@ -117,6 +129,7 @@ Nobody decides an approval for a process they started or that is about them, dir
 blueprint/core/migrate.sh -d mydb     # apply migrations; again = no-op
 blueprint/core/seed.sh -d mydb        # demo organisation, prints and checks row counts
 PGHOST=... python -m pytest blueprint/core/tests -q
+blueprint/core/upgrade_check.sh origin/main   # the released core with data, upgraded to this branch (AI-028)
 ```
 
 Both scripts take any `psql` connection arguments and read `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`. On Supabase, run `psql "$SUPABASE_DB_URL" -f blueprint/core/supabase/setup.sql` after migrating (SEC-005).
