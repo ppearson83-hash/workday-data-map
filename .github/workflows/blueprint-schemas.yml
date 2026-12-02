@@ -44,7 +44,14 @@ jobs:
           grep -q 'core migrations: 0 applied' "$RUNNER_TEMP/rerun.log"
           blueprint/core/seed.sh -d core_ci
           pip install --require-hashes -r requirements.lock
-          python3 -m pytest blueprint/core/tests -q -p no:cacheprovider
+          LEAK_REPORT_DIR="$RUNNER_TEMP/leak-report" python3 -m pytest blueprint/core/tests -q -p no:cacheprovider
+      - name: Publish the access leak report (SEC-005)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-access-leak-report
+          path: ${{ runner.temp }}/leak-report/
+          if-no-files-found: error
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
       - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance

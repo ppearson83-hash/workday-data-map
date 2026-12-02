@@ -42,6 +42,7 @@ const outputs = {
   'design.mjs': designMjs,
   'tokens.json': tokensOut,
   'example.html': src('example.html'),
+  'example.mjs': src('example.mjs'),
 };
 
 const dist = path.join(here, 'dist');

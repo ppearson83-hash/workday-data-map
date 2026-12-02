@@ -103,6 +103,16 @@ open(os.path.join(ROOT, "backlog/MODULES.md"), "w").write("\n".join(md))
 # Data for the "Project status" artifact (backlog/status/index.html fetches status.json)
 ws = json.load(open(os.path.join(ROOT, "backlog/workstreams.json")))
 waiting = json.load(open(os.path.join(ROOT, "backlog/waiting.json")))
+# AI-029: rebuild the owner decision pack, then show the decisions kept for the owner under "Waiting on you".
+import subprocess, sys
+_pack = subprocess.run([sys.executable, os.path.join(ROOT, "backlog/tools/decision_pack.py")], capture_output=True, text=True)
+if _pack.returncode:
+    raise SystemExit("decision pack failed:\n" + _pack.stdout + _pack.stderr)
+for _d in json.load(open(os.path.join(ROOT, "backlog/decisions/pack.json")))["decisions"]:
+    if _d["status"] != "owner" or "demo tenant" in _d["short"]:
+        continue  # the tenant extension is already in waiting.json with its sign-in step
+    waiting.append({"title": "Decide: " + _d["short"],
+                    "note": f"Holds up {_d['blocks_count']} item{'' if _d['blocks_count'] == 1 else 's'}. If you say nothing by {_d['take_by']} we go with: {_d['default']}"})
 open_prs = json.load(open(os.path.join(ROOT, "backlog/open_prs.json")))
 done = sum(1 for i in items if i.get("status") == "done")
 status = {"updated": out["generated"], "iteration": out["iteration"],

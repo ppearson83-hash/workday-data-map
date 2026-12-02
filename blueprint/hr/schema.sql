@@ -51,12 +51,7 @@ create table application (
 -- 3.10 and 3.11 (event_log, bp_definition, bp_instance, bp_task, outbox) are in the shared core (HR-001).
 
 -- 3.12 Security
-create table role_assignment (
-  person_id uuid references person, role text not null,   -- employee_self|manager|hr_partner|hr_admin|comp_partner|payroll_admin|recruiter|security_admin|integration_agent
-  scope text not null,                                     -- self|org_subtree|all|requisition
-  org_unit_id uuid references org_unit, valid_during daterange not null,
-  primary key (person_id, role, org_unit_id, valid_during));
-create table role_grant (role text, sensitivity_class text, action text, primary key (role, sensitivity_class, action)); -- read|write
+-- role_assignment (on positions), role_class_grant and sensitivity_class moved to the shared core (SEC-005, migration 0009).
 create table bp_policy  (bp_type text, action text, role text, primary key (bp_type, action, role)); -- initiate|approve|view|cancel|correct|rescind
 create table field_sensitivity (table_name text, column_name text, sensitivity_class text not null, description text, primary key (table_name, column_name));
 create table access_log (id bigserial primary key, at timestamptz default now(), person_id uuid, via_agent text, action text, object text, subject_ids uuid[], classes text[], purpose text);

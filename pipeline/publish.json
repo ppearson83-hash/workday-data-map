@@ -4,6 +4,7 @@
   "files": [
     "index.html",
     "app.js",
+    "map.js",
     "procmap.js"
   ],
   "dirs": {
@@ -21,7 +22,13 @@
       "charts.mjs",
       "design.mjs",
       "ui.js",
-      "example.html"
+      "example.html",
+      "example.mjs"
+    ],
+    "vendor/duckdb": [
+      "duckdb-browser.mjs",
+      "duckdb-browser-eh.worker.js",
+      "manifest.json"
     ]
   },
   "functions": {
@@ -43,6 +50,14 @@
     "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js, mcp/data/map.json.gz and health/*.mjs (packs/index.mjs holds tenant-observed ids in queries; bundled code, never served)"
   },
   "headers": {
+    "/*": {
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/dist/duckdb-eh.wasm blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+      "Cross-Origin-Opener-Policy": "same-origin"
+    },
     "/data/*": {
       "Cache-Control": "public, max-age=3600"
     },
@@ -52,5 +67,6 @@
     "/design/dist/*": {
       "Cache-Control": "public, max-age=3600"
     }
-  }
+  },
+  "_headers_comment": "SEC-013: '/*' is the security header set for every static file (third-party origins and why: docs/SUPPLY_CHAIN.md); the rest are cache and content-type rules. e2e/serve.mjs applies '/*' locally."
 }

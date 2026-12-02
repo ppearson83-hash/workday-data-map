@@ -20,6 +20,8 @@ A hosted [MCP](https://modelcontextprotocol.io) endpoint over the Workday data m
 
 There is no tool that takes SQL, and nothing writes.
 
+Writes in the free HR, PSA and Finance system follow one contract: dry-run, show the person, then submit with the token and an idempotency key. See [act/CONTRACT.md](act/CONTRACT.md) (AI-002) for the contract, the reference implementation on PGlite and the conformance kit every act command must pass.
+
 ## Contract
 
 Every tool result is one JSON envelope, sent as the text of a single `text` content item:
