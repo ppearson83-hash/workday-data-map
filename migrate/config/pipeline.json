@@ -51,11 +51,11 @@
         "currency"
       ],
       "source": {
-        "kind": "rest",
-        "service": "customerAccounts/v1",
-        "resource": "customers",
-        "verified": false,
-        "note": "no plain customers WQL source in the tenant; REST with the pipeline's Customer Accounts scope. Field names to confirm from a dry run."
+        "kind": "wql",
+        "query": "SELECT cf_RPTLRVJournalLineCustomerID AS id, customerAsWorktag AS customer, SUM(ledgerBudgetDebitAmount) AS debit FROM journalLines(dataSourceFilter=journalLinesForBusinessView) WHERE company in ({company}) AND accountingDate >= \"1990-01-01\" AND accountingDate <= \"2099-12-31\" GROUP BY cf_RPTLRVJournalLineCustomerID, customerAsWorktag",
+        "skip_blank": "id",
+        "verified": true,
+        "note": "the tenant has no customers WQL source and the pipeline's client is refused on REST customers, so this is every customer that appears on the company's ledger lines"
       },
       "target": {
         "resource": "customers",
@@ -79,12 +79,16 @@
         },
         {
           "dst": "displayName",
-          "src": "descriptor",
+          "src": "customer.descriptor",
           "ops": [
             "trim",
             [
               "truncate",
               100
+            ],
+            [
+              "required",
+              "customer name"
             ]
           ]
         }

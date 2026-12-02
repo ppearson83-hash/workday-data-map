@@ -78,7 +78,9 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
-    const rows = await extract(wd, e.source, params(cfg, extra));
+    let rows = await extract(wd, e.source, params(cfg, extra));
+    // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
+    if (e.source.skip_blank) rows = rows.filter(r => { const v = getPath(r, e.source.skip_blank); return v != null && v !== ''; });
     const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
     // Field names of the source rows (never values), so a new source can be mapped without printing records.
