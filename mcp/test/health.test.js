@@ -285,7 +285,7 @@ test('score: no Workday call, statuses of runnable checks only, run token and hi
   for (const results of [{ 'HC-X-999': { status: 'red' } }, { 'HC-D-001': { status: 'RED' } }, { 'HC-D-001': 'red' }, [], 'x', null])
     assert.equal((await sc({ run: plan.run, results })).status, 400, JSON.stringify(results));
   const prev = { results: { 'HC-D-001': { status: 'green' } } };
-  for (const h of [[{ results: { 'HC-D-001': { status: 'GREEN' } } }], [{ results: { '<script>': { status: 'red' } } }], 'x', Array(13).fill(prev)])
+  for (const h of [[{ results: { 'HC-D-001': { status: 'GREEN' } } }], [{ results: { '<script>': { status: 'red' } } }], 'x', Array(37).fill(prev)])
     assert.equal((await sc({ run: plan.run, results: {}, history: h })).status, 400);
   assert.equal((await sc({ results: {} })).status, 409);
   assert.equal((await sc({ run: plan.run, results: {} }, {}, { ...OPTS, now: new Date(Date.now() + (RUN_TTL_S + 1) * 1000) })).status, 409);
@@ -386,7 +386,7 @@ test('generated modules equal the JSON files: packs (not example.json) and the t
 });
 
 test('no fs and no process.env in what the health function imports from health/', () => {
-  for (const f of ['server.mjs', 'auth.mjs', 'runner.mjs', 'score.mjs', 'scoring.mjs', 'pycompat.mjs', 'page.mjs', 'catalogue.mjs', 'packs/index.mjs']) {
+  for (const f of ['server.mjs', 'auth.mjs', 'runner.mjs', 'score.mjs', 'whatif.mjs', 'history.mjs', 'scoring.mjs', 'pycompat.mjs', 'page.mjs', 'catalogue.mjs', 'packs/index.mjs']) {
     const src = fs.readFileSync(new URL(`../../health/${f}`, import.meta.url), 'utf8');
     const top = src.split(/\nif \(typeof process !== 'undefined'/)[0]; // the CLI block of runner.mjs/score.mjs never runs when imported
     assert.doesNotMatch(top, /node:fs|readFileSync|readdirSync|process\.env/, f);
@@ -678,3 +678,115 @@ test('page: self-contained (no external URL to load), nonce on the one style and
   assert.notEqual(again.headers['Content-Security-Policy'], r.headers['Content-Security-Policy'], 'a fresh nonce per response');
   assert.ok(!again.body.includes(nonce));
 });
+
+// ---- TH-001 credit-style page: history adapter, factors, what-if simulator, next best fix, progress.
+
+test('score: an imported snapshot file is merged with the browser history, validated, de-duplicated and capped', async () => {
+  const cookie = await signIn();
+  const snap = (id, day, statuses) => ({ run_id: id, extracted_at: `2026-11-${String(day).padStart(2, '0')}T00:00:00Z`, catalogue_version: 't2', results: statuses });
+  const with_ = (st) => ({ 'HC-D-001': { status: st }, 'HC-C-001': { status: 'green' }, 'HC-C-002': { status: 'green' } });
+  const red = with_('red'), green = with_('green');
+  const imp = (body) => post('score', cookie, body, {}, OPTS);
+  calls.length = 0;
+  // no run token needed: nothing is read from the tenant and nothing is stored
+  const r = await imp({ import: [snap('b', 2, red), snap('a', 1, green)], history: [snap('c', 3, red)] });
+  assert.equal(r.status, 200, r.body);
+  const out = JSON.parse(r.body);
+  assert.deepEqual(out.history.map((h) => h.run_id), ['a', 'b', 'c'], 'oldest first by extract time');
+  assert.deepEqual([out.imported, out.dropped, out.trimmed], [2, 0, 0]);
+  assert.deepEqual(out.trend.map((p) => [p.run_id, p.score !== null]), [['a', true], ['b', true], ['c', true]]);
+  assert.ok(out.trend[0].score > out.trend[1].score, 'the green run scores above the red one');
+  assert.ok(out.sim.checks.length > 0 && out.sim.config.scale.ceil === 850, 'the answer carries what the browser needs to re-score');
+  assert.deepEqual(Object.keys(out.history[0]), ['run_id', 'extracted_at', 'parameter_set', 'results', 'catalogue_version']);
+  // a later entry wins a run_id, other shapes are accepted, junk entries are dropped, and the newest 36 are kept
+  const dup = JSON.parse((await imp({ import: { snapshots: [snap('c', 3, green), 'nonsense', { results: 5 }] }, history: [snap('c', 3, red)] })).body);
+  assert.deepEqual([dup.history.length, dup.imported, dup.dropped, dup.history[0].results['HC-D-001'].status], [1, 1, 2, 'green']);
+  const page = JSON.parse((await imp({ import: { snapshot: snap('p', 4, green) }, history: [] })).body);
+  assert.deepEqual([page.history.length, page.imported], [1, 1]);
+  const many = JSON.parse((await imp({ import: Array.from({ length: 40 }, (_, i) => snap('m' + i, 1 + (i % 28), red)), history: [] })).body);
+  assert.deepEqual([many.history.length, many.imported, many.trimmed], [36, 40, 4]);
+  // an entry that is not a snapshot (an unknown status, a different vocabulary) is dropped and counted, not fatal
+  const skew = JSON.parse((await imp({ import: [{ results: { 'HC-D-001': { status: 'RED' } } }, snap('s', 5, red)], history: [] })).body);
+  assert.deepEqual([skew.imported, skew.dropped, skew.history.length], [1, 1, 1]);
+  // a file that is not of a known shape at all, or is too long, is refused
+  for (const bad of ['x', 5, { nope: 1 }, Array(401).fill(snap('x', 1, red))])
+    assert.equal((await imp({ import: bad, history: [] })).status, 400, JSON.stringify(bad).slice(0, 40));
+  assert.equal((await imp({ import: [snap('a', 1, red)], history: [{ results: 'x' }] })).status, 400);
+  assert.equal(calls.length, 0, 'no Workday call');
+});
+
+test('page script: score factors, the what-if simulator, next best fix and the progress card (TH-001)', async () => {
+  const cookie = await signIn();
+  const run = (k) => ({ run_id: 'r' + k, extracted_at: `2026-0${k}-01T00:00:00Z`, as_of: `2026-0${k}-01`, scoring_version: SCORING_VERSION, catalogue_version: 't2', packs: [],
+    results: { ...GREEN6, 'HC-C-001': { status: k < 3 ? 'red' : 'green' } } });
+  const { els, store, runChecks, text, find } = await loadPage(cookie, { packs: [PACK2], catalogue: CAT2(true) }, [run(1), run(2), run(3)]);
+  await runChecks();
+  // the browser's own scoring agrees with the server's, so the simulator is shown
+  assert.equal(els.get('simcard').hidden, false, 'the simulator is hidden when the browser and the server disagree');
+
+  // factors: a grade on the score's own bands, an impact level, the points lost and the move since the last run
+  const facs = text('faclist');
+  assert.match(facs, /Access control Poor Medium impact −\d+ pts Who can sign in/);
+  assert.match(facs, /1 of 1 check scored · worth up to \d+ points ▼ \d+ pts vs last run/, 'HC-C-001 went green then red again');
+  assert.match(facs, /Simulate fixing this group \(1 check\)/);
+  assert.match(facs, /Other checks Exceptional High impact −\d+ pts Checks whose impact area is not set/);
+  assert.match(text('facnote'), /^A grade compares what a group earned with what it could earn, on the same five bands as the score\. Impact is the share of the score the group can move: (Access control|Data quality) is costing the most today \(\d+ points\)\.$/);
+
+  // what-if: nothing ticked is today's score; ticking the top three moves the number, the band and the cap
+  assert.match(text('simout'), new RegExp('^669 Fair No change from 669 today 0 fixes ticked of 2 cap 669, holding back \\d+ points$'));
+  assert.match(text('simnote'), /^Nothing ticked, so this is today's score\./);
+  const boxes = find('simrows', (n) => n.tag === 'input');
+  assert.deepEqual(boxes.map((n) => n.attrs.id), ['sim-HC-C-001', 'sim-HC-D-001']);
+  els.get('simtop').listeners.click();
+  assert.match(text('simout'), /^850 Exceptional ▲ \+181 points from 669 today 2 fixes ticked of 2 no cap$/);
+  assert.match(text('simnote'), /^The arithmetic is the server's, on today's results\./);
+  els.get('simclear').listeners.click();
+  assert.match(text('simout'), /^669 Fair No change/);
+  // a single tick: the same points the "fix first" card promises
+  const one = find('simrows', (n) => n.attrs && n.attrs.id === 'sim-HC-C-001')[0];
+  one.checked = true; one.listeners.change();
+  assert.match(text('simout'), /^838 Exceptional ▲ \+169 points from 669 today 1 fix ticked of 2 no cap$/, 'clearing the severity-5 red lifts the cap, so the rest of the points count');
+
+  // next best fix: points for the work, with the effort named as an estimate
+  assert.match(text('nbf'), /^1 Leavers with a login Red HC-C-001 Small job \(estimate\) \+\d+ pts/);
+  assert.match(text('nbf'), /Sized small because 2 records to put right\. It also moves the cap, which is why it ranks here\. Effort is an estimate from the result, not a quote\./);
+
+  // progress: a streak, reds cleared, the best score, milestones and badges, all from the snapshots kept here
+  assert.match(text('streak'), /^Streak None yet the last run brought a new red Checks turned green 1 from red or amber, across the 4 runs kept here Best score 850 181 points above your first scored run$/);
+  assert.match(text('milestones'), /Milestones Band today: Fair\. 1 points to Good\./);
+  assert.match(text('milestones'), /First reached Exceptional on 2026-03-01 00:00 UTC\./);
+  const badges = text('badges');
+  assert.match(badges, /First run You have read the tenant once\./);
+  assert.match(badges, /First fix A check that was red or amber came back green\./);
+  assert.match(badges, /Ten fixes Turn 10 checks green in total \(1 so far\)\./);
+  assert.match(badges, /No critical reds Clear every severity-5 red\./);
+  assert.equal(find('badges', (n) => /h-badge on/.test(n.className)).length, 5, 'earned: first run, first fix, Good, Very good, 700 club');
+  assert.equal(find('badges', (n) => / new/.test(n.className)).length, 5, 'all five are new the first time they are shown');
+  assert.match(els.get('status').textContent, /New: First run, First fix, Into Good and 2 more badges\.$/);
+  assert.ok(JSON.parse(store.get('wdmap-health-progress')).seen.fix1, 'what has been celebrated is remembered in this browser');
+
+  // progress to the next band, under the gauge
+  assert.match(text('nextband'), /^Progress to Good 1 point to Good \(670\), and the cap at 669 has to lift first: nothing above it counts\.$/);
+  assert.match(text('trendsum'), /^Level over 4 scored runs, from 669 \(Fair\) to 669 \(Fair\)\. Best so far: 850\.$/);
+
+  // clearing the history clears the progress too
+  els.get('clear').listeners.click();
+  assert.equal(store.get('wdmap-health-progress'), undefined);
+  assert.match(els.get('status').textContent, /^History cleared in this browser: snapshots, streaks and badges\.$/);
+});
+
+test('page script: the simulator and the factors hold up when the run is not scored', async () => {
+  const cookie = await signIn();
+  const { els, text } = await loadPage(cookie);
+  await runChecksOf(els);
+  assert.match(text('headline'), /^Not scored yet/);
+  assert.equal(els.get('simcard').hidden, false);
+  assert.match(text('simout'), /^Not scored Not scored/);
+  assert.match(text('nextband'), /^$/, 'no progress bar without a score');
+  assert.match(text('faclist'), /^This run is not scored: coverage is under 60%\. The grades below cover only the checks that returned a result, so they are not a verdict on the tenant\. Other checks Poor High impact/);
+  assert.match(text('streak'), /Best score --/);
+});
+const runChecksOf = async (els) => {
+  els.get('run').listeners.click();
+  for (let i = 0; i < 200 && els.get('run').disabled; i++) await new Promise((r) => setTimeout(r, 5));
+};

@@ -13,6 +13,10 @@
 //                         each run's parameter set only) and is never stored here: the private store is TH-011.
 //                         `parameters` is the run's parameter set (materiality, currency, who set it and when); it comes
 //                         back as meta.parameter_set, and `moved` is refused when the previous run used another one.
+//                         `sim` is what the page needs to re-score in the browser (whatif.mjs: the what-if simulator).
+//   POST /health/score    {import: <snapshot file JSON>, history} -> {history, imported, dropped, trimmed, trend, sim}:
+//                         the history adapter (history.mjs). Merges an imported snapshot file into the browser's
+//                         snapshots, validated and capped here, and scores the trend. No run token, no Workday call.
 //   POST /health/signout  clears the session cookie
 // No file system and no environment reads here or in what this imports from health/: packs and catalogue are generated ES modules
 // (pipeline/health_modules.py) and configuration comes in as handleHealth's `env` argument.
@@ -20,8 +24,10 @@ import { randomBytes } from 'node:crypto';
 import { config, seal, unseal, healthReadTool, HEALTH_READ_TOOLS, isToolError, isTenantError } from '../mcp/live.js';
 import { rateLimited } from '../mcp/server.js';
 import { runCheck, MAX_ROWS } from './runner.mjs';
-import { score, explain, checkParameterSet, sameParameterSet, VALID_STATUS, SCORING_VERSION, DEFAULT_CONFIG } from './score.mjs';
-import { pyErr } from './pycompat.mjs';
+import { score, explain, sameParameterSet, SCORING_VERSION, DEFAULT_CONFIG } from './score.mjs';
+import { parseHistory, parseStatuses, parseParameters, importHistory, HISTORY_MAX } from './history.mjs';
+import { simModel, simScore } from './whatif.mjs';
+import { pyErr, pyRound } from './pycompat.mjs';
 import { startSignIn, readSession, messagePage, SECURITY_HEADERS, CLEAR_SESSION, readCookie, SESSION_COOKIE } from './auth.mjs';
 import { pageHtml } from './page.mjs';
 import PACKS from './packs/index.mjs';
@@ -38,10 +44,10 @@ export const BATCH = { calls: 45, maxChecks: 15, softMs: 20_000, deadlineMs: 30_
 /** Per session and window: runs started (plan calls), POSTs to run and score, and checks run (runs x runnable checks). */
 export const RUN_LIMIT = { runs: 4, requests: 40, windowMs: 10 * 60_000 };
 export const RUN_TTL_S = 600;
-const HISTORY_MAX = 12, BODY_MAX = 200_000, PAGE = 200;
+const BODY_MAX = 200_000, PAGE = 200;
+export { parseHistory, parseStatuses, parseParameters };
 /** Optional catalogue fields passed through to the page with each check (the insight text: why a check matters, who it hits, what to do). */
 const CHECK_TEXT = ['domain', 'why_it_matters', 'business_risk', 'affected', 'next_step', 'source', 'impact_area'];
-const VERSION_RE = /^[\w.-]{1,20}$/;
 
 export const loadPacks = () => PACKS;
 export const loadCatalogue = () => CATALOGUE;
@@ -110,47 +116,7 @@ export function tenantCall(ctx, state) {
   };
 }
 
-const ID_RE = /^[A-Z]{1,6}(-[A-Za-z0-9]{1,10}){1,4}$/;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-/** History from the browser: [{run_id, extracted_at, results: {id: {status}}}], oldest first. Statuses only. */
-export function parseHistory(h) {
-  if (h === undefined || h === null) return [];
-  if (!Array.isArray(h) || h.length > HISTORY_MAX) return null;
-  const out = [];
-  for (const s of h) {
-    if (!isObj(s)) return null;
-    const results = parseStatuses(s.results);
-    if (!results) return null;
-    const str = (v, n) => (typeof v === 'string' && v.length <= n ? v : null);
-    const parameter_set = parseParameters(s.parameter_set);
-    if (parameter_set === undefined) return null;
-    const snap = { run_id: str(s.run_id, 64), extracted_at: str(s.extracted_at, 40), parameter_set, results };
-    // versions the snapshot was taken under (optional): only used to mark restated points on the trend
-    for (const k of ['catalogue_version', 'scoring_version']) if (typeof s[k] === 'string' && VERSION_RE.test(s[k])) snap[k] = s[k];
-    out.push(snap);
-  }
-  return out;
-}
-/** A run's parameter set, cleaned by score.mjs: null when none was given, undefined when malformed. */
-export function parseParameters(p) {
-  if (p === undefined || p === null) return null;
-  try { return checkParameterSet(p); } catch { return undefined; }
-}
-const DETAIL_RE = /^[A-Za-z][A-Za-z0-9]{0,39}$/; // a runner error class name (the reason a check was not tested), nothing else
-/** {check id: {status}} with known statuses only (other fields are dropped, but a result's error class name is kept
- *  as `detail` when keepDetail is set); null when malformed. */
-export function parseStatuses(r, allowed = null, keepDetail = false) {
-  if (!isObj(r)) return null;
-  const e = Object.entries(r);
-  if (e.length > 500) return null;
-  const out = {};
-  for (const [id, x] of e) {
-    if (!ID_RE.test(id) || (allowed && !allowed.has(id)) || !isObj(x) || !VALID_STATUS.has(x.status)) return null;
-    out[id] = { status: x.status };
-    if (keepDetail && typeof x.detail === 'string' && DETAIL_RE.test(x.detail)) out[id].detail = x.detail;
-  }
-  return out;
-}
 
 /** Start a run: the runnable check ids in order, the run date and a sealed run token bound to this session. */
 export function planRun(session, cfg, { packs = PACKS, now = new Date() } = {}) {
@@ -203,10 +169,9 @@ export function scoreRun(run, results, history, { packs = PACKS, catalogue = CAT
     : explain(scoredCatalogue, prev, snapshot, history.slice(0, -1));
   // Trend for the chart: every snapshot the browser kept, scored under today's catalogue and scoring version, so a
   // changed catalogue never shows up as a fall in health (SCORE.md). A point whose own versions differ is `restated`.
-  const point = (snap, sc) => ({ run_id: snap.run_id ?? null, extracted_at: snap.extracted_at ?? null, score: sc.score, uncapped: sc.uncapped, cap: sc.cap, coverage: sc.coverage, band: sc.band,
-    pillars: Object.fromEntries(Object.entries(sc.pillars).map(([k, v]) => [k, v.score])),
-    restated: (!!snap.catalogue_version && snap.catalogue_version !== meta.catalogue_version) || (!!snap.scoring_version && snap.scoring_version !== SCORING_VERSION) || !sameParameterSet(snap.parameter_set, parameters) });
-  const trend = [...history.map((h, i) => point(h, score(scoredCatalogue, h, history.slice(0, i)))), point(snapshot, scored)];
+  const sim = simModel(DEFAULT_CONFIG, scoredChecks);
+  const trend = [...trendOf(history, sim, meta.catalogue_version, parameters),
+    pointOf(meta.catalogue_version, parameters)(snapshot, { ...scored, pillars: Object.fromEntries(Object.entries(scored.pillars).map(([k, v]) => [k, v.score])) })];
   // What the page shows next to a result: catalogue text (definitions, never tenant data) and, for runnable checks,
   // the threshold rule of the pack. Queries stay on the server.
   const checks = Object.fromEntries(catalogue.checks.map((c) => {
@@ -217,7 +182,34 @@ export function scoreRun(run, results, history, { packs = PACKS, catalogue = CAT
     o.rule = { metric: r.metric ?? null, green_max: r.green_max ?? null, amber_max: r.amber_max ?? null };
     return [c.id, o];
   }));
-  return { meta, score: scored, moved, trend, checks };
+  return { meta, score: scored, moved, trend, checks, sim };
+}
+
+/** One trend point from a snapshot and its score. `restated`: taken under another catalogue, scoring version or parameter set. */
+const pointOf = (catalogueVersion, parameters) => (snap, sc) => ({ run_id: snap.run_id ?? null, extracted_at: snap.extracted_at ?? null, score: sc.score, uncapped: sc.uncapped, cap: sc.cap, coverage: sc.coverage, band: sc.band,
+  pillars: sc.pillars,
+  restated: (!!snap.catalogue_version && snap.catalogue_version !== catalogueVersion) || (!!snap.scoring_version && snap.scoring_version !== SCORING_VERSION) || !sameParameterSet(snap.parameter_set, parameters) });
+
+/** Trend points of a history (oldest first), each snapshot scored under today's catalogue and scoring version with
+ *  the snapshots before it as its history. Scored with simScore() (whatif.mjs): the same numbers as score(), which
+ *  mcp/test/health.test.js checks point by point, at a small fraction of its CPU (score() also builds the framework
+ *  table, the not-tested list and the rest for every snapshot), so a longer history fits a Worker's ~10 ms. */
+export function trendOf(history, sim, catalogueVersion, parameters) {
+  const point = pointOf(catalogueVersion, parameters), streak = {};
+  return history.map((h) => {
+    const statuses = {};
+    for (const [id, r] of Object.entries(h.results)) statuses[id] = r.status;
+    const sc = simScore(sim.config, sim.checks, statuses, streak);
+    for (const c of sim.checks) streak[c[0]] = statuses[c[0]] === 'red' ? (streak[c[0]] || 0) + 1 : 0;
+    return point(h, { ...sc, coverage: pyRound(sc.coverage, 3) });
+  });
+}
+
+/** The trend of a history with no new run (after an import). Parameter sets are compared with the newest snapshot's. */
+export function scoreHistory(history, { packs = PACKS, catalogue = CATALOGUE } = {}) {
+  const runnable = planOf(packs).byId;
+  const sim = simModel(DEFAULT_CONFIG, catalogue.checks.filter((c) => runnable.has(c.id)));
+  return { trend: trendOf(history, sim, catalogue.catalogue_version, history.length ? history[history.length - 1].parameter_set : null), sim };
 }
 
 function readBody(req) {
@@ -265,6 +257,11 @@ export async function handleHealth(req, env, opts = {}) {
     const limited = (what) => json(429, { error: 'rate_limited', error_description: `At most ${what} per ${RUN_LIMIT.windowMs / 60000} minutes.` }, { 'Retry-After': '120' });
     if (++w.requests > RUN_LIMIT.requests) return limited(`${RUN_LIMIT.requests} requests`);
     const isPlan = route === 'run' && body.checks === undefined;
+    if (route === 'score' && body.import !== undefined) {
+      const merged = importHistory(body.import, body.history ?? []);
+      if (!merged) return json(400, { error: 'bad_import', error_description: 'import must be a snapshot {run_id, extracted_at, results: {check id: {status}}}, a list of them, or {snapshots: [...]}; history must be a list of snapshots.' });
+      return json(200, { history: merged.snapshots, imported: merged.imported, dropped: merged.dropped, trimmed: merged.trimmed, ...scoreHistory(merged.snapshots, { packs, catalogue }) });
+    }
     let run = null;
     if (!isPlan) {
       run = unseal(cfg, 'hrun', body.run, now.getTime());
