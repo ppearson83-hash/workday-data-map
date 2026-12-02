@@ -44,7 +44,7 @@ The core person is a human (HR-001). The core party (FIN-005, owner Finance) is 
 
 An approval or to-do step that a person or agent decides on. PSA-001 removed PSA approval_task: PSA approvals are core bp_task rows (HR-003 builds the inbox).
 
-- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason, rule_id, rule_version
+- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason, rule_id, rule_version, recommendation, checks_passed, checks_failed, agent_run_id, human_outcome
 - hr: no table
 - finance: no table
 - psa: no table
@@ -63,7 +63,7 @@ Versioned rules for who initiates and approves; HR bp_policy holds who may initi
 Append-only history of state changes. The core event_log replaced HR's and PSA's (HR-001); Finance workflow_event is document state history that FIN-005 can write as event_log rows.
 
 - core `bp_instance`: id, bp_type, bp_version, subject_type, subject_id, initiator_person_id, via_agent, input, status, effective_date, created_at, parent_instance_id
-- core `event_log`: id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, previous, reason_code, actor_person_id, actor_service, via_agent, rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id, load_batch_id
+- core `event_log`: id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, previous, reason_code, actor_person_id, actor_service, via_agent, rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id, load_batch_id, idempotency_key, rule_id, rule_version, agent_run_id
 - hr: no table
 - finance `workflow_event`: id, document_id, from_state, to_state, action, actor, actor_type, policy_id, comment, at
 - psa: no table

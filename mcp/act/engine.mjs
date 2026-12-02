@@ -250,11 +250,13 @@ export function createActServer({ db, policy, commands, env = process.env }) {
          bpStatus, plan.effective_date ?? null, now])).rows[0].id;
       const event_type = `${cmd.event_prefix}.${{ completed: 'completed', draft_saved: 'drafted', awaiting_approval: 'submitted' }[outcome]}`;
       const ev = (await tx.query(
-        `insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, via_agent, rationale, bp_instance_id)
-         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6, $7, $8, $9, $10) returning id`,
+        `insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, via_agent, rationale, bp_instance_id, rule_id, rule_version)
+         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
         [event_type, plan.subject_type, plan.subject_id ?? null, plan.effective_date ?? null, now,
          JSON.stringify(canonical({ command: cmd.id, summary: plan.summary, tier: pol.tier, rule, approver, completed_by: completed_by && { kind: 'rule', rule_id: rule.id, rule_version: rule.version } })),
-         session.person_id, via_agent, req.rationale ? String(req.rationale).slice(0, 2000) : null, bp])).rows[0].id;
+         session.person_id, via_agent, req.rationale ? String(req.rationale).slice(0, 2000) : null, bp,
+         // A rule's completion names the rule in columns too, so the core can require it (AI-028).
+         completed_by ? rule.id : null, completed_by ? rule.version : null])).rows[0].id;
       const event_id = Number(ev);
       if (completed_by) completed_by.ask_for_human.arguments.event_id = event_id;
 
