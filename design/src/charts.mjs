@@ -415,3 +415,50 @@ export function checkRowNode(doc, opts) {
   det.appendChild(insightNode(doc, { ...opts, headingLevel: 4 }));
   return det;
 }
+
+// ---------- Site structure (BRAND-001) ----------
+// One list of sections for every page: the explorer's two-row nav, the Worker pages' header and docs/BRAND.md.
+// Sections follow the job a person comes to do, not the module that does it. Each section opens on its own
+// "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
+export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
+export const SECTIONS = [
+  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'security', 'coverage', 'sql'] },
+  { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
+  { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint'] },
+  { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
+  { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
+];
+/** The section an explorer view belongs to, or '' for a view no section claims (it then shows in every section). */
+export const sectionOf = (view) => SECTIONS.find((s) => s.views.includes(view))?.id || '';
+
+/** The brand mark: a 3 by 3 grid of points with one route through it. Colours come from CSS (.ds-mark). */
+export function brandMark({ size = 22 } = {}) {
+  const dots = [];
+  for (const y of [6, 12, 18]) for (const x of [6, 12, 18]) dots.push(`<circle cx="${x}" cy="${y}" r="1.6"/>`);
+  return `<svg class="ds-mark" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">`
+    + `<rect class="ds-mark__tile" x="0" y="0" width="24" height="24" rx="6"/><g class="ds-mark__dots">${dots.join('')}</g>`
+    + `<path class="ds-mark__route" d="M6 18 L12 12 L18 12 L18 6"/><circle class="ds-mark__pin" cx="18" cy="6" r="2.6"/></svg>`;
+}
+
+/**
+ * The site header for pages outside the explorer (Worker pages, reports): brand, the five sections, and where you are.
+ *   section  which section is current ('check', 'platform', ...)
+ *   page     the page's own name, shown after the section ("Tenant health")
+ *   base     prefix for links, '' on the site itself, the site origin on pages served elsewhere
+ */
+export function siteHeader({ section = '', page = '', base = '', toggle = true } = {}) {
+  const sec = SECTIONS.find((s) => s.id === section);
+  const links = SECTIONS.map((s) => `<a class="ds-sec ds-sec--${s.id}" href="${esc(base + s.href)}"${s.id === section ? ' aria-current="true"' : ''}>${esc(s.label)}</a>`).join('');
+  const crumb = sec && page ? `<span class="ds-crumb"><a href="${esc(base + sec.href)}">${esc(sec.label)}</a><span aria-hidden="true">/</span>${esc(page)}</span>` : '';
+  return `<header class="ds-topbar"><div class="ds-topbar__inner">`
+    + `<a class="ds-brand" href="${esc(base + '/#overview')}">${brandMark()}<span>${esc(BRAND.name)}</span></a>${crumb}`
+    + `<nav class="ds-nav ds-nav--sections" aria-label="Sections">${links}</nav>`
+    + (toggle ? `<button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button>` : '')
+    + `</div></header>`;
+}
+
+/** The footer every page ends with: what this is, and that it is independent of Workday. */
+export function siteFooter() {
+  return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)}</p>`
+    + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer's tenant data.</p></footer>`;
+}

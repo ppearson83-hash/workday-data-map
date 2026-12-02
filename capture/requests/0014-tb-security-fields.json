@@ -1,0 +1,7 @@
+{
+ "note": "TB-008: every field of the security group and domain policy sources, for the guided security checklist's read-back. GET only.",
+ "items": [
+  {"name": "tb_sec_group_fields", "source": "allSecurityGroups", "where": "workday_Owned = false"},
+  {"name": "tb_sec_domain_fields", "source": "domainSecurityPolicies", "where": "domainName = \"Job Information\""}
+ ]
+}

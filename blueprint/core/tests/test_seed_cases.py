@@ -146,8 +146,10 @@ def test_an_ended_employment_keeps_its_org_memberships_as_they_were_known_before
 
 
 def test_every_seed_event_is_marked_as_seed_data(db):
-    # actor_service 'seed' on every row, the delegation event included (it also names the delegator as the actor).
-    assert q(db, "select count(*) from event_log where actor_service is distinct from 'seed'") == '0'
+    # actor_service 'seed' on every seed event, the delegation event included (it also names the delegator as the actor).
+    # Person detail events (HR-024) are written by the detail triggers, not by the seed, so they are not seed events.
+    assert q(db, """select count(*) from event_log where subject_type <> 'person_detail'
+      and actor_service is distinct from 'seed'""") == '0'
     assert q(db, f"""select e.actor_person_id || '|' || e.actor_service from task_delegation d
       join event_log e on e.id = d.event_id""") == f"{pid(214)}|seed"
 
@@ -250,7 +252,8 @@ def test_two_seed_runs_give_identical_row_counts_and_case_ids(db):
     counts = ' union all '.join(f"select '{t}=' || count(*) from {t}" for t in SEEDED)
     ids = """select string_agg(id::text, ',' order by id) from (
   select id from person union all select id from employment union all select id from position union all select id from org_unit) x;
-select string_agg(id || ':' || event_type || ':' || subject_id || ':' || effective_date || ':' || recorded_at, ',' order by id) from event_log;
+select string_agg(id || ':' || event_type || ':' || subject_id || ':' || effective_date || ':' || recorded_at, ',' order by id) from event_log
+where subject_type <> 'person_detail';
 select string_agg(id || ':' || employment_id || ':' || coalesce(position_id::text, '') || ':' || valid_during || ':' || recorded_during
                   || ':' || fte || ':' || event_id, ',' order by id) from assignment;
 select string_agg(id || ':' || delegator_person_id || ':' || delegate_person_id || ':' || valid_during || ':' || event_id, ',' order by id)

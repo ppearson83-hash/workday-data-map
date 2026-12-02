@@ -100,7 +100,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ACT-005",
@@ -123,7 +123,7 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "proposed"
+   "status": "done"
   }
  ]
 }

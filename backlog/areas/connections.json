@@ -26,7 +26,7 @@
    ],
    "depends_on": [],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "CONN-002",
@@ -46,7 +46,9 @@
     "The broker accepts only this repository's identity tokens from main and the tenant-write environment",
     "Tokens are short-lived and scoped to one connection",
     "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
-    "The owner gets the list of GitHub secrets that can then be deleted"
+    "The owner gets the list of GitHub secrets that can then be deleted",
+    "The broker refuses a connection that holds a person's token; it serves service-account connections only",
+    "The owner has confirmed the CONN-001 connection credentials decision before this is built"
    ],
    "depends_on": [
     "CONN-001",
@@ -78,7 +80,7 @@
     "CONN-001"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "CONN-004",

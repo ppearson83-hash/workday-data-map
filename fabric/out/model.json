@@ -66,7 +66,7 @@
    "hidden_columns": {},
    "hidden_tables": [],
    "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"employee_self\" )",
-   "viewers_in_run": 234
+   "viewers_in_run": 294
   },
   {
    "classes": [
@@ -240,7 +240,7 @@
     "country": "internal",
     "parent_company_id": "internal"
    },
-   "rows": 3
+   "rows": 4
   },
   "dim_date": {
    "columns": {
@@ -310,7 +310,7 @@
     "worker_number": "employment",
     "worker_type": "employment"
    },
-   "rows": 236
+   "rows": 296
   },
   "fact_assignment": {
    "columns": {
@@ -325,7 +325,7 @@
     "valid_from": "employment",
     "valid_to": "employment"
    },
-   "rows": 238
+   "rows": 243
   },
   "fact_leave_request": {
    "columns": {
@@ -346,7 +346,7 @@
     "role_code": "internal",
     "viewer_email": "internal"
    },
-   "rows": 1896
+   "rows": 2136
   }
  }
 }

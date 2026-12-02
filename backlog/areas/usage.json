@@ -146,7 +146,7 @@
    "depends_on": [
     "USE-005"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -169,7 +169,7 @@
    "depends_on": [
     "USE-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -191,7 +191,7 @@
    "depends_on": [
     "USE-006"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -263,7 +263,7 @@
    "depends_on": [
     "USE-009"
    ],
-   "status": "in_progress",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -287,7 +287,7 @@
     "USE-009",
     "USE-007"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   },
@@ -311,7 +311,7 @@
     "USE-009",
     "USE-006"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md"
   }

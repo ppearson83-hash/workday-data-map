@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 305,
+  "items": 323,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -781,7 +781,7 @@
     "ASM-016"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -921,7 +921,7 @@
     "In a fresh virtualenv, `pip install -r` the lock file then `pipeline/run.sh` completes with no other setup, and every package in the lock file has an exact version.",
     "data/manifest.json exists and lists a sha256 for both files in pipeline/source/ and a row count for each of the 5 Parquet files; counts match `select count(*)` run by the reviewer in DuckDB.",
     "The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 3,362 operations in apis.parquet (4,571 in the Workday catalogue minus 1,209 in the Core Implementation Service and student segments, with the reconciliation asserted), every relationships.from_table exists in tables, Parquet and Arrow row counts equal.",
-    "Deleting one row from pipeline/source/workday_api_operations.csv and rerunning makes the tests fail with a message naming the broken count.",
+    "Deleting one row from the operations export (private store) and rerunning with PIPELINE_SOURCE_DIR makes the tests fail with a message naming the broken count.",
     "A CI workflow file is in the repo and its latest run on the default branch is green; a pull request that changes data/ without changing manifest.json is red."
    ],
    "depends_on": [],
@@ -1210,7 +1210,7 @@
     "SEC-019"
    ],
    "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -2533,7 +2533,7 @@
    ],
    "depends_on": [],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "connections",
    "recommended": false
   },
@@ -2555,7 +2555,9 @@
     "The broker accepts only this repository's identity tokens from main and the tenant-write environment",
     "Tokens are short-lived and scoped to one connection",
     "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
-    "The owner gets the list of GitHub secrets that can then be deleted"
+    "The owner gets the list of GitHub secrets that can then be deleted",
+    "The broker refuses a connection that holds a person's token; it serves service-account connections only",
+    "The owner has confirmed the CONN-001 connection credentials decision before this is built"
    ],
    "depends_on": [
     "CONN-001",
@@ -2713,7 +2715,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -2827,7 +2829,7 @@
     "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -3410,7 +3412,7 @@
     "MAP-011"
    ],
    "evidence": "finance-kb/README.md (built from the Core Workday Catalog export, doc.workday.com including Workday Education course manuals, and read-only security reports in a tenant); finance-kb/tenant/README_tenant.md (3,628 domain permission rows, 124 BP policies); pipeline/source/SOURCES.json; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding'); no LICENSE file; mcp/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -4378,6 +4380,39 @@
    "recommended": false
   },
   {
+   "id": "SEC-041",
+   "title": "Fabric enforces the core access model",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to show each person what Workday-style security would show them. The core schema has roles, row-level security and a leak suite, but the Fabric copy is secured separately and by hand, so the two can drift.",
+   "outcome": "Fabric's roles, row-level and column-level security are generated from the core access model, default to deny, and are proven by a persona leak test. Built by the Fabric thread as FAB-008 to FAB-011, with a Security review.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Roles, row-level and column-level security in Fabric are generated from core, and CI fails on drift.",
+    "Default deny: bronze and silver are admin-only (FAB-008).",
+    "A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).",
+    "Workspace roles for readers are capped at Viewer.",
+    "Security has reviewed each piece before it is switched on."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009",
+    "FAB-010",
+    "FAB-011",
+    "FAB-007"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "ACT-002",
    "title": "Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account",
    "type": "config",
@@ -4631,7 +4666,7 @@
     "ASM-020"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -4660,7 +4695,7 @@
     "ASM-015"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -4686,7 +4721,7 @@
    "depends_on": [
     "FAB-001"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -4923,7 +4958,7 @@
    ],
    "depends_on": [],
    "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -5119,6 +5154,56 @@
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-037",
+   "title": "Make the credential scan's 'fake' marker match by prefix only",
+   "type": "safeguard",
+   "problem": "The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.",
+   "outcome": "A value counts as fake only when it starts with an agreed marker prefix, and everything else is scanned as a possible real secret.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A secret-shaped value containing test or sample in the middle is flagged.",
+    "Fixtures that start with the agreed prefix still pass.",
+    "Existing fixtures are renamed to the prefix where needed, with no check switched off."
+   ],
+   "depends_on": [
+    "SEC-020"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-040",
+   "title": "Gate the live model eval behind an environment so pull requests cannot use the API key",
+   "type": "safeguard",
+   "problem": "The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.",
+   "outcome": "The key is only available to a job that runs from main or behind a protected environment, in the same two-stage pattern as the tenant workflows.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No pull_request job can read ANTHROPIC_API_KEY.",
+    "The eval still runs on main and reports its result.",
+    "The workflow lint covers this secret."
+   ],
+   "depends_on": [
+    "SEC-034"
+   ],
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -5341,7 +5426,7 @@
    "depends_on": [
     "USE-005"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -5391,7 +5476,7 @@
    "depends_on": [
     "USE-009"
    ],
-   "status": "in_progress",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -5761,7 +5846,7 @@
     "ASM-023"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -5788,7 +5873,7 @@
     "CONN-001"
    ],
    "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "connections",
    "recommended": false
   },
@@ -5815,6 +5900,116 @@
    ],
    "depends_on": [],
    "status": "done",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-008",
+   "title": "Limit bronze and silver in OneLake to admins so everyone else reads through the secured models",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.",
+   "outcome": "OneLake data access roles make bronze and silver readable only by admins; every other person reads through the secured semantic models.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A non-admin persona cannot read any bronze or silver table through OneLake.",
+    "The same persona can still read the gold models within its scope.",
+    "The roles are deployed from the repo, not set by hand."
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "in_progress",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-009",
+   "title": "Apply row-level security on the SQL analytics endpoint with the same scope filters as the model",
+   "type": "safeguard",
+   "problem": "The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.",
+   "outcome": "The SQL analytics endpoint enforces row-level security from the same sec_scope filters as the model, so both paths give the same answer.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A persona's SQL query returns only the rows its model view returns.",
+    "The policies are generated from the same source as the model filters.",
+    "A test compares the two paths for each core persona."
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-010",
+   "title": "Run a persona leak test against the deployed Fabric workspace",
+   "type": "safeguard",
+   "problem": "The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.",
+   "outcome": "A test deploys and then checks that each core persona sees in Fabric exactly what the core leak suite allows, by row and by column.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each core persona is checked through the model and the SQL endpoint.",
+    "Any extra row or column fails the deploy check with the persona and table named.",
+    "The expected results come from the core leak suite, not a second hand-kept list."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009"
+   ],
+   "status": "proposed",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-011",
+   "title": "Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope",
+   "type": "safeguard",
+   "problem": "sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.",
+   "outcome": "sec_scope carries company, cost centre and project scopes, and the Finance and PSA models filter by them.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A finance persona sees only its companies and cost centres.",
+    "A project manager sees only their projects' time and cost.",
+    "Scopes are derived from core role assignments."
+   ],
+   "depends_on": [
+    "FAB-004",
+    "FAB-005"
+   ],
+   "status": "proposed",
    "area": "fabric",
    "recommended": false
   },
@@ -6228,6 +6423,33 @@
    "recommended": false
   },
   {
+   "id": "INT-034",
+   "title": "Extract core.person (with external_ref) through the engine for the Business Central employee load",
+   "type": "build",
+   "problem": "INT-019 makes the engine the migration extractor for core.employment only. The Business Central employee load also needs core.person with its external_ref, which is still read another way. Agreed between the Integration and Dynamics threads.",
+   "outcome": "A core.person spec generated from the DDL, with its report definition and a staging contract v1 run that matches staging/writer.py byte for byte, so the employee load reads both tables from the engine.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The core.person spec is generated from the DDL, not hand-written.",
+    "The staging output is byte-identical to staging/writer.py and loads into Postgres.",
+    "external_ref is carried through so the Business Central load can match people.",
+    "Sensitive columns follow the sensitivity register."
+   ],
+   "depends_on": [
+    "INT-019"
+   ],
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-005",
    "title": "Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist",
    "type": "build",
@@ -6398,7 +6620,7 @@
     "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -6525,6 +6747,34 @@
    "recommended": false
   },
   {
+   "id": "MAP-032",
+   "title": "Replace verbatim Workday catalog descriptions on the public site with our own short summaries",
+   "type": "build",
+   "problem": "columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.",
+   "outcome": "The public map keeps table, column and operation names and flags, and carries descriptions written in our own words. The verbatim text stays in the private store for local use.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No published file contains a verbatim catalog description, checked by a test against the private source when it is present.",
+    "Every column still has a usable description in the explorer.",
+    "The rights register rows for the derived tables are updated.",
+    "The local viewer can still show the original text from the private store."
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "status": "picked",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
    "id": "SEC-023",
    "title": "Make each generated integration security design least-privilege and fail the build when a control is missing",
    "type": "build",
@@ -6589,7 +6839,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -6649,7 +6899,7 @@
     "TB-003"
    ],
    "evidence": "security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-build",
    "recommended": false
   },
@@ -6728,7 +6978,7 @@
    "acceptance_criteria": [
     "Run against the private prototype integration events capture, the pack reproduces its check_results exactly",
     "ISU, API client and certificate checks store account and client ids only, never secrets or passwords, shown by a test",
-    "Every query in the pack uses an operation marked read-only in pipeline/source/workday_api_operations.csv, checked by a CI test",
+    "Every query in the pack uses an operation marked read-only in the operations export (private store since SEC-035), checked by a CI test",
     "Payroll and bank interfaces are tagged so their failures use the stricter red thresholds in checks.json"
    ],
    "depends_on": [
@@ -6877,6 +7127,33 @@
    ],
    "status": "proposed",
    "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "AI-033",
+   "title": "One kill switch covers time approval by rule in both the act engine and PSA",
+   "type": "safeguard",
+   "problem": "PSA-004 added its own switched_off flag for approving time by rule, while the act engine has the autonomy switch AUTONOMY_OFF_R-TIME-001 for the same rule. Turning one off leaves the other on. Found in the Security review of PR #220.",
+   "outcome": "The PSA switched_off state is derived from AUTONOMY_OFF_R-TIME-001, so one switch stops rule approval of time everywhere.",
+   "personas": [
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Setting AUTONOMY_OFF_R-TIME-001 stops PSA rule approval of time, shown by a test.",
+    "There is no second, independent switch for the same rule.",
+    "The autonomy register names the single switch."
+   ],
+   "depends_on": [
+    "PSA-004",
+    "SEC-006"
+   ],
+   "status": "in_progress",
+   "area": "ai-platform",
    "recommended": false
   },
   {
@@ -7120,6 +7397,34 @@
    "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
    "status": "done",
    "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "AI-035",
+   "title": "Five-section site structure (Map, Check, Build, Move, Platform) under the Tenant Atlas brand",
+   "type": "build",
+   "problem": "The site has grown module by module, so a visitor cannot tell what the product is or where a page belongs.",
+   "outcome": "Every page sits in one of five sections (Map, Check, Build, Move, Platform) with a shared header and footer and one brand, Tenant Atlas, described in docs/BRAND.md.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "docs/BRAND.md defines the sections, the name and the mark.",
+    "Every module in architecture/modules.json has a section, checked by tests/test_architecture.py.",
+    "Explorer views are grouped by section in design/src/charts.mjs."
+   ],
+   "depends_on": [
+    "AI-030"
+   ],
+   "status": "in_progress",
+   "area": "ai-platform",
    "recommended": false
   },
   {
@@ -7407,7 +7712,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -7516,6 +7821,32 @@
    "recommended": false
   },
   {
+   "id": "SEC-038",
+   "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
+   "type": "safeguard",
+   "problem": "The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.",
+   "outcome": "The pair check cannot be sidestepped by sequencing: role writes to a position the writer holds are refused, or the pair check applies a cooling-off window.",
+   "personas": [
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A test schedules admin, then a finance role, then admin for one person and the write is refused or flagged.",
+    "A person cannot change role assignments on a position they hold.",
+    "explain_access() gives the reason for the refusal."
+   ],
+   "depends_on": [
+    "SEC-009"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "USE-007",
    "title": "Price idle modules from the order form",
    "type": "build",
@@ -7534,7 +7865,7 @@
    "depends_on": [
     "USE-003"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -7560,7 +7891,7 @@
     "USE-009",
     "USE-007"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -7588,7 +7919,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "in_progress",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -7827,7 +8158,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "fabric",
    "recommended": false
   },
@@ -9112,8 +9443,116 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "proposed",
+   "status": "done",
    "area": "agents-activity",
+   "recommended": false
+  },
+  {
+   "id": "AI-034",
+   "title": "Reword enter_time's 'approved by rule' system task now that it only records submitted time",
+   "type": "safeguard",
+   "problem": "After PSA-004, enter_time in mcp/act only records submitted time and the approval happens by rule in PSA, but its system task text still says the time was approved by rule. The record misleads anyone reading the audit trail. Found in the Security review of PR #220.",
+   "outcome": "The system task text says what happened: time submitted, with approval recorded separately by the PSA rule or a person.",
+   "personas": [
+    "ciso",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "enter_time's system task no longer claims approval.",
+    "A test checks the wording against the action taken."
+   ],
+   "depends_on": [
+    "PSA-004"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-036",
+   "title": "Python-rendered reports use the shared site header and footer",
+   "type": "build",
+   "problem": "The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.",
+   "outcome": "usage/page.py, activity/page.py and assessment/report_html.py take siteHeader and siteFooter from the design system.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The three reports show the shared header and footer.",
+    "No report hand-copies the header markup.",
+    "Regenerated samples are committed."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-037",
+   "title": "Project status page uses the shared site header and the Tenant Atlas mark",
+   "type": "build",
+   "problem": "The project status page is the page the owner opens most and still has its own header.",
+   "outcome": "backlog/status/index.html uses siteHeader and the Tenant Atlas mark, kept in step by backlog/status/sync_design.mjs.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The status page shows the shared header and mark.",
+    "Light and dark themes both work.",
+    "The page still publishes as one file plus status.json."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-038",
+   "title": "Each module page names its section in its eyebrow",
+   "type": "build",
+   "problem": "Module pages do not say which of the five sections they belong to.",
+   "outcome": "Every module page names its section in the eyebrow line, as docs/BRAND.md section 2 describes.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every published module page has a section eyebrow.",
+    "A test fails for a page without one."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
    "recommended": false
   },
   {
@@ -9341,6 +9780,32 @@
    "recommended": false
   },
   {
+   "id": "SEC-039",
+   "title": "Record a 'private' publish decision for raw source rows in the rights register",
+   "type": "safeguard",
+   "problem": "After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.",
+   "outcome": "Source rows carry a 'private' publish decision that check_rights.py understands, and the rights README describes where raw sources live and how to rerun the pipeline with them.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "F-SOURCE rows for the raw exports are marked private and the check passes.",
+    "The check fails if a file matching a private source row appears in the repo.",
+    "The rights README is updated."
+   ],
+   "depends_on": [
+    "SEC-035",
+    "SEC-019"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "TH-010",
    "title": "Ship the data quality and configuration integrity pack",
    "type": "build",
@@ -9434,7 +9899,7 @@
     "USE-009",
     "USE-006"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -9921,7 +10386,7 @@
    "depends_on": [
     "USE-006"
    ],
-   "status": "proposed",
+   "status": "done",
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
@@ -10351,6 +10816,31 @@
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "SEC-042",
+   "title": "Autonomy guard hardening: the remaining low findings from the SEC-006 review",
+   "type": "safeguard",
+   "problem": "The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.",
+   "outcome": "The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.",
+    "Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.",
+    "Tests cover each fix."
+   ],
+   "depends_on": [
+    "SEC-006"
+   ],
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {

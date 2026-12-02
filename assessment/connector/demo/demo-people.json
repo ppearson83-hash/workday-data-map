@@ -1,0 +1,17 @@
+{
+ "about": "ASM-023: the run file template for a gated pull from the Workday demo tenant (dummy data only). It names no tenant: stage 2 (assessment-pull.yml) fills tenant.host and tenant.name from the tenant-write secrets at run time, sets store.delete_by and issues the staff notice. A customer writes their own run file (security/pull_gate/RUNBOOK.md).",
+ "mapping": "people_wql.json",
+ "retention_days": 30,
+ "engine_packs": ["people"],
+ "run": {
+  "run_id": null,
+  "packs": ["Org design", "Job architecture", "Reward", "Pay equity", "Data quality"],
+  "organisation": "Workday demo tenant (dummy data only)",
+  "contact": "the project owner",
+  "tenant": {"host": null, "name": null},
+  "runner": {"role": "Project owner (demo tenant)", "organisation": "workday-data-map project",
+             "integration_user": "Demo tenant API client (read requests only)"},
+  "store": {"held_at": "a sealed 7-day GitHub Actions artifact, then the owner's project store outside any repository", "delete_by": null},
+  "notice": {"issued_on": null, "issuer": null, "notice_sha256": null}
+ }
+}

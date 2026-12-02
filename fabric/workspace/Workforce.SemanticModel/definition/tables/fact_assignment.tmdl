@@ -1,4 +1,4 @@
-/// fact_assignment (gold). 238 rows in the run this was built from.
+/// fact_assignment (gold). 243 rows in the run this was built from.
 table fact_assignment
 	lineageTag: 46692a56-4432-53b1-9739-74aaf4902ccf
 
@@ -6,9 +6,9 @@ table fact_assignment
 		formatString: 0
 		lineageTag: 078e428b-3a8c-5d2b-a226-be0ca750e897
 
-	measure FTE = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )
+	measure 'Total FTE' = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )
 		formatString: 0.00
-		lineageTag: 37b1a181-1cb7-50e1-868f-662d9c99441d
+		lineageTag: fb3b94de-7d23-5a2b-824d-84775edc87d8
 
 	/// Assignment slice key. Class: employment. Source: core.assignment.id.
 	column assignment_id

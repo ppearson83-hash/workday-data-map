@@ -1,0 +1,32 @@
+{
+ "about": "ASM-023: how one WQL worker extract becomes the assessment engine's rows (assessment/engine.py SCHEMA). Field aliases are Workday's WQL names for the data source. Each field stands for one field of the pull plan (stands_for), so the query reads nothing the staff notice does not list. Field names only: no tenant value belongs in this file.",
+ "data_source": "allActiveEmployees",
+ "read_source": "wql:any",
+ "columns": {
+  "id": {"field": "workdayID", "take": "text", "stands_for": null,
+         "note": "the row key: Workday's id of the worker record, not a name or an employee number"},
+  "manager": {"field": "workersManager", "take": "first_id", "stands_for": "worker.workers_manager"},
+  "org": {"field": "costCenter", "take": "descriptor", "stands_for": "worker.cost_center",
+          "note": "the plan names no field for a worker's supervisory organisation, so the cost centre is the organisation unit here"},
+  "mlevel": {"field": "managementLevel", "take": "leading_number", "stands_for": "position.management_level",
+             "note": "an instance whose label starts with the level number; a label with no number needs a level map kept in the private store (level_map.json)"},
+  "profile": {"field": "jobProfile", "take": "descriptor", "stands_for": "worker.job_profile"},
+  "family": {"field": "jobFamily", "take": "first_descriptor", "stands_for": "job_profile.job_family"},
+  "is_manager": {"field": null, "stands_for": null,
+                 "note": "no field of the plan stands for the manager flag; the catalogue's JA-03 compares title with management level instead"},
+  "grade": {"field": "compensationGrade", "take": "descriptor", "stands_for": "position.compensation_grade"},
+  "grade_profile": {"field": "compensationGradeProfile", "take": "descriptor", "stands_for": "position.compensation_grade_profile"},
+  "compa_ratio": {"field": "compa_Ratio", "take": "number", "stands_for": "position.compa_ratio"},
+  "penetration": {"field": "payRangePenetration", "take": "number", "stands_for": "position.pay_range_penetration"},
+  "base_pay": {"field": "totalBasePayAnnualizedInReportingCurrency_Amount", "take": "amount",
+               "stands_for": "position.total_base_pay_annualized_in_reporting_currency_amount",
+               "note": "the reporting-currency amount, so every row is in one currency"},
+  "fte": {"field": "FTE", "take": "fraction", "stands_for": "position.fte"},
+  "gender": {"field": "gender", "take": "descriptor", "stands_for": "worker.gender"},
+  "hire_date": {"field": "hireDate", "take": "date", "stands_for": "worker.hire_date"},
+  "location": {"field": "location", "take": "descriptor", "stands_for": "position.location"},
+  "rating": {"field": "rating_MostRecent", "take": "leading_number", "stands_for": "worker.rating_most_recent"},
+  "project_span": {"field": null, "stands_for": null, "note": "project span needs the project reads (PSA-018), which this run skips"},
+  "combined_span": {"field": null, "stands_for": null, "note": "combined span is never estimated from line span and project span"}
+ }
+}

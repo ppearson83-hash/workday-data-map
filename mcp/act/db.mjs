@@ -29,6 +29,9 @@ async function build() {
   const db = new PGlite({ extensions: EXTENSIONS });
   const mig = path.join(BP, 'core', 'migrations');
   for (const f of fs.readdirSync(mig).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) await db.exec(read(path.join(mig, f)));
+  // SEC-006: the autonomy policy as security/autonomy says it now (migrate.sh applies the same file).
+  const pol = path.join(BP, 'core', 'policy');
+  for (const f of fs.readdirSync(pol).filter((f) => f.endsWith('.sql')).sort()) await db.exec(read(path.join(pol, f)));
   await db.exec(read(path.join(BP, 'core', 'seed', 'seed.sql')));
   await db.exec(hrSchema());
   await db.exec(read(path.join(BP, 'psa', 'schema.sql')));        // PSA-017: creates its tables in schema psa

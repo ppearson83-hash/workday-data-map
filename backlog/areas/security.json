@@ -236,7 +236,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-007",
@@ -681,7 +681,7 @@
     "MAP-011"
    ],
    "evidence": "finance-kb/README.md (built from the Core Workday Catalog export, doc.workday.com including Workday Education course manuals, and read-only security reports in a tenant); finance-kb/tenant/README_tenant.md (3,628 domain permission rows, 124 BP policies); pipeline/source/SOURCES.json; blueprint/README.md ('copies the concepts, not Workday's physical shape, UI or branding'); no LICENSE file; mcp/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-020",
@@ -1013,7 +1013,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-030",
@@ -1189,7 +1189,7 @@
     "SEC-019"
    ],
    "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-036",
@@ -1217,6 +1217,154 @@
     "SEC-035"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-037",
+   "title": "Make the credential scan's 'fake' marker match by prefix only",
+   "type": "safeguard",
+   "problem": "The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.",
+   "outcome": "A value counts as fake only when it starts with an agreed marker prefix, and everything else is scanned as a possible real secret.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A secret-shaped value containing test or sample in the middle is flagged.",
+    "Fixtures that start with the agreed prefix still pass.",
+    "Existing fixtures are renamed to the prefix where needed, with no check switched off."
+   ],
+   "depends_on": [
+    "SEC-020"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-038",
+   "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
+   "type": "safeguard",
+   "problem": "The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.",
+   "outcome": "The pair check cannot be sidestepped by sequencing: role writes to a position the writer holds are refused, or the pair check applies a cooling-off window.",
+   "personas": [
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A test schedules admin, then a finance role, then admin for one person and the write is refused or flagged.",
+    "A person cannot change role assignments on a position they hold.",
+    "explain_access() gives the reason for the refusal."
+   ],
+   "depends_on": [
+    "SEC-009"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-039",
+   "title": "Record a 'private' publish decision for raw source rows in the rights register",
+   "type": "safeguard",
+   "problem": "After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.",
+   "outcome": "Source rows carry a 'private' publish decision that check_rights.py understands, and the rights README describes where raw sources live and how to rerun the pipeline with them.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "F-SOURCE rows for the raw exports are marked private and the check passes.",
+    "The check fails if a file matching a private source row appears in the repo.",
+    "The rights README is updated."
+   ],
+   "depends_on": [
+    "SEC-035",
+    "SEC-019"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-040",
+   "title": "Gate the live model eval behind an environment so pull requests cannot use the API key",
+   "type": "safeguard",
+   "problem": "The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.",
+   "outcome": "The key is only available to a job that runs from main or behind a protected environment, in the same two-stage pattern as the tenant workflows.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No pull_request job can read ANTHROPIC_API_KEY.",
+    "The eval still runs on main and reports its result.",
+    "The workflow lint covers this secret."
+   ],
+   "depends_on": [
+    "SEC-034"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "SEC-041",
+   "title": "Fabric enforces the core access model",
+   "type": "safeguard",
+   "problem": "The owner wants Fabric to show each person what Workday-style security would show them. The core schema has roles, row-level security and a leak suite, but the Fabric copy is secured separately and by hand, so the two can drift.",
+   "outcome": "Fabric's roles, row-level and column-level security are generated from the core access model, default to deny, and are proven by a persona leak test. Built by the Fabric thread as FAB-008 to FAB-011, with a Security review.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Roles, row-level and column-level security in Fabric are generated from core, and CI fails on drift.",
+    "Default deny: bronze and silver are admin-only (FAB-008).",
+    "A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).",
+    "Workspace roles for readers are capped at Viewer.",
+    "Security has reviewed each piece before it is switched on."
+   ],
+   "depends_on": [
+    "FAB-008",
+    "FAB-009",
+    "FAB-010",
+    "FAB-011",
+    "FAB-007"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-042",
+   "title": "Autonomy guard hardening: the remaining low findings from the SEC-006 review",
+   "type": "safeguard",
+   "problem": "The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.",
+   "outcome": "The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.",
+    "Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.",
+    "Tests cover each fix."
+   ],
+   "depends_on": [
+    "SEC-006"
+   ],
    "status": "proposed"
   }
  ]

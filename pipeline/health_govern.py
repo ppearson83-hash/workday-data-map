@@ -11,7 +11,7 @@ What fails (each message starts with its rule name):
             a retired id is active again or dropped from "retired"; a newly retired id's retired_in is not this version
   personas  a raw persona check (backlog/health/checks/*.json) is neither merged (source_checks) nor dropped
   tables    a check names a table that is not in data/tables.parquet
-  operations a check's query names an operation that is not in pipeline/source/workday_api_operations.csv or is
+  operations a check's query names an operation that is not in data/apis.parquet (built from the private operations list) or is
             not marked read_only there, or its query type is not one of the read-only kinds
   shape     severity 5 above the limit, or a pillar below its floor (limits in backlog/health/governance.json)
   basis     a check's threshold has no source tag (threshold_basis) in the ASM-007 benchmark library format
@@ -29,7 +29,8 @@ CATALOGUE = os.path.join(ROOT, 'backlog', 'health', 'checks.json')
 LOCK = os.path.join(ROOT, 'backlog', 'health', 'catalogue_lock.json')
 LIMITS = os.path.join(ROOT, 'backlog', 'health', 'governance.json')
 TABLES = os.path.join(ROOT, 'data', 'tables.parquet')
-OPERATIONS = os.path.join(ROOT, 'pipeline', 'source', 'workday_api_operations.csv')
+# SEC-035: the raw operations list is private; data/apis.parquet is built from it with the same names and flags.
+OPERATIONS = os.path.join(ROOT, 'data', 'apis.parquet')
 
 PILLARS = {'D': 'data', 'C': 'config', 'I': 'integration'}
 ID_RE = re.compile(r'^HC-([DCI])-(\d{3})$')
@@ -55,9 +56,10 @@ def load_tables(path=TABLES):
 
 
 def load_operations(path=OPERATIONS):
-    """{operation name: True when read_only} from the operations list the map is built from."""
-    with open(path, encoding='utf-8', newline='') as f:
-        return {r['name']: r['read_only'].strip().lower() == 'true' for r in csv.DictReader(f)}
+    """{operation name: True when read_only} from the operations the map is built from (data/apis.parquet)."""
+    import pyarrow.parquet as pq
+    t = pq.read_table(path, columns=['name', 'read_only'])
+    return {n: str(r).strip().lower() == 'true' for n, r in zip(t.column('name').to_pylist(), t.column('read_only').to_pylist())}
 
 
 def load_persona_ids(catalogue, root=ROOT):
@@ -197,11 +199,11 @@ def check_operations(catalogue, operations, tables=()):
         named, unknown = operation_tokens(text, operations, set(tables))
         for op in named:
             if not operations[op]:
-                errs.append(f"operations: {c['id']} names {op}, which is not marked read_only in workday_api_operations.csv")
+                errs.append(f"operations: {c['id']} names {op}, which is not marked read_only in data/apis.parquet")
         for op in unknown:
-            errs.append(f"operations: {c['id']} names {op}, which is not in workday_api_operations.csv")
+            errs.append(f"operations: {c['id']} names {op}, which is not in data/apis.parquet")
         if q.get('type') == 'SOAP' and not named:
-            errs.append(f"operations: {c['id']} is a SOAP check but names no operation from workday_api_operations.csv")
+            errs.append(f"operations: {c['id']} is a SOAP check but names no operation from data/apis.parquet")
         if q.get('type') == 'REST' and REST_WRITE_RE.search(str(q.get('source') or '')):
             errs.append(f"operations: {c['id']} is a REST check whose source names a write method")
     return errs

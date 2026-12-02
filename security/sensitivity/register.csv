@@ -1178,6 +1178,26 @@ finance,dimension_value,party_id,internal,Business data with no personal detail 
 finance,dimension_value,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,party_bank_account_history,changed_by,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
 finance,party_bank_account_history,changed_by_role,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
+core,agent_run,id,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,person_id,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,agent,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,model,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,prompt_version,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,tool_schema_version,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,input_tokens,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,output_tokens,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,cost,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,cost_currency,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,recorded_at,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,idempotency_key,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,rule_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,rule_version,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,agent_run_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,recommendation,bank,"Can quote the process input (pay, bank), like ai_recommendation.",blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,checks_passed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,checks_failed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,agent_run_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,human_outcome,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0023_agent_runs.sql
 finance,intercompany_profile,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,intercompany_profile,partner_company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,intercompany_profile,due_from_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -1191,3 +1211,85 @@ core,employment_status,termination_date,employment,"Employment status and dates 
 core,employment_status,valid_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,recorded_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,event_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,autonomy_rule,rule_id,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_rule,version,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_rule,amount_limit,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_rule,review_sample_rate,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_rule,accountable_role,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_rule,kill_switch,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_command,command_id,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_command,tier,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_command,family,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_command,rule_id,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_command,max_rows,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_command,max_amount,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_ceiling,agent,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_ceiling,max_submits_per_hour,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_ceiling,max_amount_per_day,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_switch,scope,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_switch,key,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_switch,off,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_switch,reason,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_switch,set_by,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_switch,set_at,internal,"SEC-006 autonomy policy and kill switches; no personal data beyond the deciding person id.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_usage,id,internal,"Agent usage counts for ceilings; names the person an agent acted for, read by the owner only.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_usage,agent,internal,"Agent usage counts for ceilings; names the person an agent acted for, read by the owner only.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_usage,person_id,internal,"Agent usage counts for ceilings; names the person an agent acted for, read by the owner only.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_usage,command_id,internal,"Agent usage counts for ceilings; names the person an agent acted for, read by the owner only.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_usage,amount,internal,"Agent usage counts for ceilings; names the person an agent acted for, read by the owner only.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,autonomy_agent_usage,at,internal,"Agent usage counts for ceilings; names the person an agent acted for, read by the owner only.",blueprint/core/migrations/0024_autonomy_guard.sql
+core,person,event_id,internal,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact,event_id,contact,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity,event_id,gov_id,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship,event_id,contact,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_statutory,event_id,statutory,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_special_category,event_id,special_category,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_statutory_history,event_id,statutory,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_special_category_history,event_id,special_category,The event that made these values (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,id,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,person_id,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,row_key,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,data,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,change,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,event_id,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,reverses_event_id,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,valid_during,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_history,recorded_during,internal,Every version of person (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,id,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,person_id,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,row_key,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,data,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,change,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,event_id,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,reverses_event_id,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,valid_during,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_contact_history,recorded_during,contact,Every version of person_contact (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,id,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,person_id,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,row_key,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,data,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,change,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,event_id,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,reverses_event_id,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,valid_during,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_identity_history,recorded_during,gov_id,Every version of person_identity (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,id,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,person_id,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,row_key,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,data,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,change,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,event_id,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,reverses_event_id,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,valid_during,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,person_relationship_history,recorded_during,contact,Every version of person_relationship (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,core_detail_restore_marker,xact,internal,Internal marker for person_detail_restore (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,core_detail_restore_marker,target_event_id,internal,Internal marker for person_detail_restore (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
+core,core_detail_writing,xact,internal,Internal marker for the HR-024 detail-event triggers.,blueprint/core/migrations/0022_person_detail_events.sql
+finance,fin_approval_route,doc_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_approval_route,dimension_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_approval_route,role_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,workflow_event,detail,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,document_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,bp_instance_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,routed_hash,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,submitted_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql

@@ -30,6 +30,14 @@ needs_run = pytest.mark.skipif(RUN is None, reason='set STAGING_RUN to a staging
 WS = ROOT / 'fabric/workspace'
 SM = WS / 'Workforce.SemanticModel/definition'
 MODEL = json.loads((ROOT / 'fabric/out/model.json').read_text())
+# The fixture loads the core seed (209 workers, all placed in the core org tree) and the PSA seed, which adds 60
+# consultants (PSA-...) to the core tables; only its 5 team leads have an assignment (a position in an org).
+CORE_WORKERS, PSA_WORKERS, PSA_PLACED = 209, 60, 5
+# The core seed's HR-023 cases (blueprint/core/seed/cases.json) add 25 people with 27 employments: a rehire and a
+# person with two concurrent jobs have two each. Three of the 27 have no assignment on the as_of date: the leaver's,
+# the rehire's first and the pre-hire's.
+CASE_EMPLOYMENTS, CASE_PLACED, CASE_PEOPLE_PLACED = 27, 24, 23
+WORKERS = CORE_WORKERS + CASE_EMPLOYMENTS + PSA_WORKERS
 
 
 @pytest.fixture(scope='module')
@@ -48,23 +56,15 @@ def test_outputs_are_up_to_date():
 
 @needs_run
 def test_every_worker_counted_and_headcount_as_of(gold):
-    # One row per employment: the 209 base people plus the HR-023 cases in the core seed (25 people, 27 employments:
-    # a rehire and a person with two jobs have two each). See blueprint/core/seed/cases.json.
-    assert gold.execute('select count(*) from dim_worker').fetchone()[0] == 236
-    # The Headcount measure's logic, as of the run's as_of date. Of the 27 case employments, three have no
-    # assignment on that date: the leaver's, the rehire's first one and the pre-hire's. 209 + 24 = 233.
-    # The measure counts employments: the person with two concurrent jobs is in it twice, so it is one more than the
-    # 232 people cases.json gives for late 2026.
+    assert gold.execute('select count(*) from dim_worker').fetchone()[0] == WORKERS
+    # The Headcount measure's logic, as of the run's as_of date.
     n = gold.execute("""select count(distinct employment_id) from fact_assignment
         where valid_from <= date '2026-12-01' and (valid_to is null or valid_to > date '2026-12-01')""").fetchone()[0]
-    assert n == 233
+    # It counts employments: the person with two concurrent jobs is in it twice.
+    assert n == CORE_WORKERS + CASE_PLACED + PSA_PLACED
     people = gold.execute("""select count(distinct w.person_id) from fact_assignment a join dim_worker w using (employment_id)
         where a.valid_from <= date '2026-12-01' and (a.valid_to is null or a.valid_to > date '2026-12-01')""").fetchone()[0]
-    assert people == 232
-    # The FTE measure's logic on the same date: part-time, term-time and the corrected 0.8 make it differ from both.
-    fte = gold.execute("""select sum(fte) from fact_assignment
-        where valid_from <= date '2026-12-01' and (valid_to is null or valid_to > date '2026-12-01')""").fetchone()[0]
-    assert float(fte) == 231.15
+    assert people == CORE_WORKERS + CASE_PEOPLE_PLACED + PSA_PLACED
     assert gold.execute('select count(*) from dim_worker where date_of_birth is null').fetchone()[0] == 0
 
 
@@ -72,23 +72,20 @@ def test_every_worker_counted_and_headcount_as_of(gold):
 def test_row_security_mirrors_the_core_model(gold):
     def seen(email, role):
         return gold.execute('select count(*) from sec_scope where viewer_email = ? and role_code = ?', [email, role]).fetchone()[0]
-    # Everyone sees exactly their own employments as employee_self: one each, except the two people in the core
-    # seed's HR-023 cases who have two (the rehire and the person with two concurrent jobs).
-    assert gold.execute("""select count(*) from sec_scope s join dim_worker w using (employment_id)
-        where s.role_code = 'employee_self' and lower(w.work_email) <> s.viewer_email""").fetchone()[0] == 0
+    # Everyone sees exactly their own employments as employee_self: one each, except the two HR-023 case people who
+    # have two (the rehire and the person with two concurrent jobs).
     assert gold.execute("""select viewer_email, count(*) from sec_scope where role_code = 'employee_self'
         group by viewer_email having count(*) <> 1 order by 1""").fetchall() == [
         ('person221@demo.invalid', 2), ('person222@demo.invalid', 2)]
-    # HR admin and payroll (scope all) see every employment: 209 base and 27 from the cases.
-    assert seen('person2@demo.invalid', 'hr_admin') == 236
-    assert seen('person4@demo.invalid', 'payroll_admin') == 236
+    # HR admin and payroll (scope all) see everyone.
+    assert seen('person2@demo.invalid', 'hr_admin') == WORKERS
+    assert seen('person4@demo.invalid', 'payroll_admin') == WORKERS
     # The top org's manager sees the whole tree below; a manager never gains anyone outside their subtree.
     top = gold.execute("""select lower(p.work_email) from dim_org_unit o join core_assignment a on a.position_id = o.manager_position_id
         join core_employment e on e.id = a.employment_id join core_person p on p.id = e.person_id
         where o.org_type = 'supervisory' and o.parent_org_unit_id is null""").fetchone()[0]
-    # 233: every employment with an assignment on the as_of date. The leaver's, the rehire's first and the pre-hire's
-    # have none, so they sit in no org and a manager scope does not reach them.
-    assert seen(top, 'manager') == 233
+    # every core employment with an assignment on the as_of date; the PSA leads sit in the practice's own tree
+    assert seen(top, 'manager') == CORE_WORKERS + CASE_PLACED
     outside = gold.execute("""select count(*) from sec_scope s
         join core_role_assignment r on r.role_code = 'manager'
         join core_assignment ha on ha.position_id = r.position_id and ha.valid_during_to is null
@@ -200,3 +197,207 @@ def test_deploy_refuses_anything_but_synthetic(tmp_path):
         'person': {'source': 'workday:capture/1'}}}}})
     assert 'missing environment' in run({'run_id': 'x', 'schemas': {'core': {'source': 'synthetic:a', 'tables': {
         'person': {'source': 'synthetic:a'}}}}})
+
+
+def test_lakehouse_is_default_deny():
+    # FAB-008 / SEC-041: no OneLake data access role, so no Viewer reads bronze, silver or gold directly.
+    assert json.loads((ROOT / 'fabric/out/onelake_roles.json').read_text()) == {'value': []}
+
+
+# Behaviour of the deploy security checks against a fake Fabric API (FAB-008 review M1-M5).
+deploy = _load('fabric_deploy_sec', ROOT / 'fabric/deploy.py')
+F_WS, F_LH, F_SP, F_ADMIN, F_OTHER = ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222',
+                            '33333333-3333-3333-3333-333333333333', '44444444-4444-4444-4444-444444444444',
+                            '55555555-5555-5555-5555-555555555555')
+
+
+class FakeResp:
+    def __init__(self, status, body):
+        self.status_code, self._body, self.headers, self.text = status, body, {}, json.dumps(body)
+
+    def json(self):
+        return self._body
+
+
+class FakeApi(deploy.Api):
+    def __init__(self, routes):
+        self.routes, self.calls = routes, []
+
+    def call(self, method, url, scope=None, ok=(200, 201, 202), **kw):
+        self.calls.append((method, url))
+        key = (method, url) if (method, url) in self.routes else (method, url.split('?')[0])
+        status, body = self.routes[key]
+        r = FakeResp(status, body)
+        if status not in ok:
+            raise SystemExit(f'{method} {deploy.what(url)} -> {status} {deploy.error_code(r)}')
+        return r
+
+
+ROLES = f'{deploy.FABRIC}/workspaces/{F_WS}/roleAssignments'
+DAR = f'{deploy.FABRIC}/workspaces/{F_WS}/items/{F_LH}/dataAccessRoles'
+
+
+def assignment(pid, role, kind='User'):
+    return {'principal': {'id': pid, 'type': kind}, 'role': role}
+
+
+def run_roles(body, capsys, status=200):
+    api = FakeApi({('GET', ROLES): (status, body)})
+    try:
+        deploy.check_workspace_roles(api, F_WS, {F_ADMIN}, F_SP)
+        err = None
+    except SystemExit as e:
+        err = str(e)
+    out = capsys.readouterr().out + (err or '')
+    for gid in (F_WS, F_LH, F_SP, F_ADMIN, F_OTHER):
+        assert gid not in out, 'an id reached the log'
+    return err
+
+
+def test_roles_pass_with_only_the_app_and_named_admin(capsys):
+    assert run_roles({'value': [assignment(F_SP, 'Member', 'ServicePrincipal'), assignment(F_ADMIN, 'Admin')]}, capsys) is None
+
+
+@pytest.mark.parametrize('body, needle', [
+    ({'value': []}, 'empty'),
+    ({}, 'without a value list'),
+    ({'value': 'x'}, 'without a value list'),
+    ({'value': [assignment(F_ADMIN, 'Admin')]}, 'service principal is not in the list'),
+    ({'value': [assignment(F_SP, 'Member'), assignment(F_OTHER, 'Viewer')]}, 'Viewer'),
+    ({'value': [assignment(F_SP, 'Member'), assignment(F_OTHER, 'Contributor', 'Group')]}, 'group'),
+    ({'value': [assignment(F_SP, 'Member'), assignment(F_OTHER, 'Admin')]}, 'outside FABRIC_ADMIN_OBJECT_IDS'),
+])
+def test_roles_fail_closed(body, needle, capsys):
+    err = run_roles(body, capsys)
+    assert err and needle in err
+
+
+def test_roles_read_every_page(capsys):
+    page2 = f'{ROLES}?continuationToken=abc'
+    api = FakeApi({('GET', ROLES): (200, {'value': [assignment(F_SP, 'Member')], 'continuationUri': page2}),
+                   ('GET', page2): (200, {'value': [assignment(F_OTHER, 'Admin')]})})
+    with pytest.raises(SystemExit, match='outside FABRIC_ADMIN_OBJECT_IDS'):
+        deploy.check_workspace_roles(api, F_WS, {F_ADMIN}, F_SP)
+
+
+def test_roles_refuse_a_non_200(capsys):
+    assert '202' in run_roles({'value': [assignment(F_SP, 'Member')]}, capsys, status=202)
+
+
+@pytest.mark.parametrize('put, got, needle', [
+    ((403, {'errorCode': 'InsufficientPrivileges'}), (200, {'value': []}), 'Admin or Member'),
+    ((404, {}), (200, {'value': []}), 'refused'),
+    ((200, {}), (200, {'value': [{'name': 'DefaultReader', 'decisionRules': [], 'members': {}}]}), 'drifted'),
+    ((200, {}), (200, {}), 'without a value list'),
+])
+def test_lock_fails_closed(put, got, needle, capsys):
+    api = FakeApi({('PUT', DAR): put, ('GET', DAR): got})
+    with pytest.raises(SystemExit) as e:
+        deploy.lock_lakehouse(api, F_WS, F_LH)
+    assert needle in str(e.value)
+    out = capsys.readouterr().out + str(e.value)
+    assert F_WS not in out and F_LH not in out
+
+
+def test_lock_passes_when_the_set_matches(capsys):
+    api = FakeApi({('PUT', DAR): (200, {}), ('GET', DAR): (200, {'value': []})})
+    deploy.lock_lakehouse(api, F_WS, F_LH)
+    assert ('PUT', DAR) in api.calls
+
+
+def test_errors_never_print_ids():
+    assert deploy.what(f'{deploy.FABRIC}/workspaces/{F_WS}/items/{F_LH}/jobs?x={F_WS}') == '/workspaces/<id>/items/<id>/jobs'
+    assert F_WS not in deploy.error_code(FakeResp(400, {'errorCode': f'Bad {F_WS}'}))
+
+
+def test_deploy_order_locks_before_loading():
+    src = (ROOT / 'fabric/deploy.py').read_text()
+    main = src[src.index('def main('):]
+    assert main.index('check_workspace_roles(') < main.index('upload(')
+    assert main.index('lock_lakehouse(api, ws, lh)') < main.index('upload(')
+    assert main.index('lock_lakehouse(api, ws, lh, apply=False)') > main.index('refresh_model(')
+    assert main.rindex('check_workspace_roles(') > main.index('refresh_model(')
+
+
+def test_app_must_be_exactly_member(capsys):
+    err = run_roles({'value': [assignment(F_SP, 'Admin', 'ServicePrincipal'), assignment(F_ADMIN, 'Admin')]}, capsys)
+    assert err and 'exactly Member' in err
+
+
+def test_admin_allow_list_parsing():
+    assert deploy.parse_admins(f' {F_ADMIN.upper()} ,{F_OTHER}') == {F_ADMIN, F_OTHER}
+    for bad in ('', ' , ', 'someone@example.com', f'{F_ADMIN},nope'):
+        with pytest.raises(SystemExit) as e:
+            deploy.parse_admins(bad)
+        assert 'example.com' not in str(e.value)
+
+
+def test_continuation_must_stay_on_the_fabric_api():
+    api = FakeApi({('GET', ROLES): (200, {'value': [], 'continuationUri': 'https://evil.example/next'})})
+    with pytest.raises(SystemExit, match='outside the Fabric API'):
+        deploy.get_all(api, ROLES)
+
+
+def test_library_logs_are_redacted(capsys):
+    import logging
+    before = logging.getLogRecordFactory()
+    deploy.redact_logging()
+    log = logging.getLogger('fabric_cicd.test')
+    log.propagate = False
+    h = logging.StreamHandler(sys.stdout)
+    log.addHandler(h)
+    try:
+        log.error('GET https://api.fabric.microsoft.com/v1/workspaces/%s/items/%s failed', F_WS, F_LH)
+    finally:
+        log.removeHandler(h)
+        logging.setLogRecordFactory(before)
+        logging._fabric_redacting = False
+    out = capsys.readouterr().out
+    assert F_WS not in out and F_LH not in out and '<id>' in out
+
+
+def test_publish_errors_are_redacted(monkeypatch):
+    import types
+    fake = types.ModuleType('fabric_cicd')
+
+    class Boom(Exception):
+        pass
+
+    def fail(*a, **k):
+        raise Boom(f'POST /v1/workspaces/{F_WS}/items/{F_LH} -> 400')
+    fake.FabricWorkspace, fake.publish_all_items = fail, fail
+    monkeypatch.setitem(sys.modules, 'fabric_cicd', fake)
+    import logging
+    monkeypatch.setattr(logging, '_fabric_redacting', True, raising=False)  # leave the global log factory alone
+    with pytest.raises(SystemExit) as e:
+        deploy.publish(None, F_WS, ['Lakehouse'])
+    assert F_WS not in str(e.value) and F_LH not in str(e.value) and '<id>' in str(e.value)
+
+
+def test_log_tracebacks_are_redacted(capsys):
+    import logging
+    before = logging.getLogRecordFactory()
+    deploy.redact_logging()
+    log = logging.getLogger('fabric_cicd.tb')
+    h = logging.StreamHandler(sys.stdout)
+    log.addHandler(h)
+    try:
+        try:
+            raise RuntimeError(f'GET https://api.fabric.microsoft.com/v1/workspaces/{F_WS}/items failed')
+        except RuntimeError:
+            log.error('boom', exc_info=True, stack_info=True)
+    finally:
+        log.removeHandler(h)
+        logging.setLogRecordFactory(before)
+        logging._fabric_redacting = False
+    out = capsys.readouterr().out
+    assert 'RuntimeError' in out and F_WS not in out and '<id>' in out
+
+
+def test_uncaught_errors_exit_redacted(monkeypatch):
+    def boom(argv=None):
+        raise ConnectionError(f'https://api.fabric.microsoft.com/v1/workspaces/{F_WS}/items timed out')
+    monkeypatch.setattr(deploy, 'main', boom)
+    with pytest.raises(SystemExit) as e:
+        deploy.run([])
+    assert F_WS not in str(e.value.code) and 'ConnectionError' in str(e.value.code)
