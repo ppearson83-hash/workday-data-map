@@ -20,6 +20,18 @@ def run(*cmd, check=True):
     return r
 
 
+def seed_base_only(name):
+    """Load only the 209 base people of seed.sql into database `name`, for tests that seed a schema older than the
+    current one. The HR-023 cases at the end of seed.sql need the status functions of 0014 and the delegation table of
+    0020, so seed.sh (which loads everything and checks the counts with the cases in) only works on a fully migrated
+    database. The file is cut at the cases marker."""
+    base, marker, _ = open(os.path.join(CORE, 'seed', 'seed.sql')).read().partition('-- HR-023 AWKWARD CASES')
+    assert marker, 'seed.sql has lost its HR-023 cases marker'
+    r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-f', '-'],
+                       input=base[:base.rindex('\n')] + '\ncommit;\n', capture_output=True, text=True)
+    assert r.returncode == 0, f'base seed failed:\n{r.stdout}\n{r.stderr}'
+
+
 class DB:
     def __init__(self, name):
         self.name = name
@@ -57,7 +69,10 @@ def schema_dump(db):
 
 def test_migrations_apply_once_and_rerun_is_a_no_op(db):
     files = sorted(f for f in os.listdir(os.path.join(CORE, 'migrations')) if f.endswith('.sql'))
-    assert f'core migrations: {len(files)} applied' in db.migrate_out
+    # Under blueprint/core/upgrade_check.sh the released core is applied first, so only the new files apply here.
+    base = os.environ.get('CORE_UPGRADE_FROM')
+    already = len([f for f in os.listdir(os.path.join(base, 'migrations')) if f.endswith('.sql')]) if base else 0
+    assert f'core migrations: {len(files) - already} applied' in db.migrate_out
     before = schema_dump(db)
     second = run(os.path.join(CORE, 'migrate.sh'), '-d', db.name).stdout
     assert f'core migrations: 0 applied, {len(files)} in total' in second
@@ -266,12 +281,13 @@ def test_signed_in_person_reads_no_rows(db, signed_in, table):
 
 def test_signed_in_person_cannot_write_person_data(db, signed_in):
     role, me = signed_in
+    # HR-024: personal details change only through the commands, so direct writes are refused outright.
     err = db.error(f"set role {role}; insert into person_statutory (person_id, legal_sex) values (gen_random_uuid(), 'x')")
-    assert 'row-level security' in err
+    assert 'permission denied' in err
     err = db.error(f"""set role {role}; insert into person_special_category (person_id, category, value, purpose)
       values (gen_random_uuid(), 'ethnicity', '"x"', 'equality_monitoring')""")
-    assert 'row-level security' in err
-    assert db.val(f"set role {role}; update person set preferred_name = 'x' returning id") == ''
+    assert 'permission denied' in err
+    assert 'permission denied' in db.error(f"set role {role}; update person set preferred_name = 'x' returning id")
 
 
 def test_reference_tables_stay_readable(db, signed_in):

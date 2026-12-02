@@ -99,7 +99,7 @@ function party(rows, { role, object, id, name }) {
   return { tables, rejects, cannot_map: [] };
 }
 
-const ORDER = ['currency', 'company', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'external_ref'];
+const ORDER = ['currency', 'company', 'person', 'employment', 'party', 'fiscal_year', 'fiscal_period', 'ledger_account', 'journal', 'journal_line', 'document', 'external_ref', 'bp_definition'];
 export function stageSql(tables) {
   const out = ['begin;'];
   for (const t of ORDER) for (const row of tables[t] || []) {
@@ -213,4 +213,44 @@ export function readJournals(run) {
     for (const [t, v] of Object.entries(obj(l.dimensions))) out[`dim:${t}`] = v;
     return out;
   }).sort((a, b) => (a.postingDate + a.journalKey < b.postingDate + b.journalKey ? -1 : a.postingDate + a.journalKey > b.postingDate + b.journalKey ? 1 : 0));
+}
+
+// ---------- open items (INT-029): unpaid supplier and customer invoices as blueprint documents ----------
+// lines: what planOpenItems made ({ accountType, accountNumber, postingDate, documentNumber, amountCents }).
+// The blueprint has no open-amount column, so the amount still open is staged as the document total; the
+// original invoice total and the payments already made are not migrated. A party is staged by number only
+// (its number stands in for the name, which arrives with the master data step), so no payee name is staged here.
+// Dates are held to the calendar: a day that does not exist is refused here, where the direct route would send it on.
+const OPEN_KINDS = { Vendor: { role: 'supplier', doc_type: 'supplier_invoice' }, Customer: { role: 'customer', doc_type: 'customer_invoice' } };
+export function stageOpenItems(kind, lines, { currency } = {}) {
+  const tables = { currency: [], company: [], party: [], document: [] }, rejects = {}, parties = new Set(), docs = new Set();
+  const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
+  const k = OPEN_KINDS[kind.account_type], ccy = text(currency).toUpperCase();
+  if (!k) { reject('unknown_open_item_kind'); return { tables, rejects, cannot_map: [] }; }
+  if (!/^[A-Z]{3}$/.test(ccy)) { reject('no_base_currency'); return { tables, rejects, cannot_map: [] }; }
+  const company = stableId('company', 'source');
+  tables.currency.push({ code: ccy, name: ccy });
+  tables.company.push({ id: company, code: 'SOURCE', name: 'Source company', base_currency: ccy, valid_during: '[1970-01-01,)', created_at: PINNED });
+  for (const l of lines) {
+    const number = String(l.accountNumber ?? ''), doc = String(l.documentNumber ?? ''), date = day(l.postingDate);
+    if (!number) { reject('no_party_id'); continue; }
+    if (!doc) { reject('no_document_number'); continue; }
+    if (!date) { reject('bad_date'); continue; }
+    if (!Number.isInteger(l.amountCents) || l.amountCents === 0) { reject('zero_open_amount'); continue; }
+    if (docs.has(doc)) { reject('duplicate_document'); continue; }
+    docs.add(doc);
+    const pid = stableId(`party:${k.role}`, number);
+    if (!parties.has(number)) { parties.add(number); tables.party.push({ id: pid, party_number: number, name: number, roles: `{${k.role}}`, valid_during: '[1970-01-01,)', created_at: PINNED }); }
+    tables.document.push({ id: stableId(`document:${k.doc_type}`, doc), doc_type: k.doc_type, company_id: company, party_id: pid, number: doc, doc_date: date, currency: ccy, total: fixed2(l.amountCents), state: 'posted', created_by_type: 'integration', created_at: PINNED });
+  }
+  const cannot_map = tables.document.length ? [{ entity: `open_items.${kind.id}`, source_field: 'invoice total and payments', rows: tables.document.length, reason: 'only the amount still open is staged, as the document total' }] : [];
+  return { tables, rejects, cannot_map };
+}
+export const OPEN_ITEM_TABLES = ['finance.document', 'core.party'];
+export function readOpenItems(run, kind, control) {
+  const k = OPEN_KINDS[kind.account_type], party = new Map((run['core.party'] || []).map(p => [p.id, p.party_number]));
+  return (run['finance.document'] || []).filter(d => d.doc_type === k.doc_type).map(d => {
+    if (!party.has(d.party_id)) throw Object.assign(new Error('a staged document does not join to its party'), { code: 'staging_readback_mismatch' });
+    return { accountType: kind.account_type, accountNumber: party.get(d.party_id), postingDate: String(d.doc_date).slice(0, 10), documentNumber: d.number, amountCents: cents(d.total), control };
+  }).sort((a, b) => (a.documentNumber < b.documentNumber ? -1 : a.documentNumber > b.documentNumber ? 1 : 0));
 }

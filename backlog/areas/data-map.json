@@ -24,7 +24,7 @@
     "In a fresh virtualenv, `pip install -r` the lock file then `pipeline/run.sh` completes with no other setup, and every package in the lock file has an exact version.",
     "data/manifest.json exists and lists a sha256 for both files in pipeline/source/ and a row count for each of the 5 Parquet files; counts match `select count(*)` run by the reviewer in DuckDB.",
     "The test command passes on the committed data and includes named tests for: exactly one PK per table, 1,250 tables, 3,362 operations in apis.parquet (4,571 in the Workday catalogue minus 1,209 in the Core Implementation Service and student segments, with the reconciliation asserted), every relationships.from_table exists in tables, Parquet and Arrow row counts equal.",
-    "Deleting one row from pipeline/source/workday_api_operations.csv and rerunning makes the tests fail with a message naming the broken count.",
+    "Deleting one row from the operations export (private store) and rerunning with PIPELINE_SOURCE_DIR makes the tests fail with a message naming the broken count.",
     "A CI workflow file is in the repo and its latest run on the default branch is green; a pull request that changes data/ without changing manifest.json is red."
    ],
    "depends_on": [],
@@ -161,7 +161,7 @@
     "MAP-004"
    ],
    "evidence": "pipeline/apis.py match(); LESSONS.md '57% of operations map'; psa-kb/apis/op_table_map.csv; hr-kb/data/bp_op_links.csv (status, match_score)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-006",
@@ -194,7 +194,7 @@
     "MAP-017"
    ],
    "evidence": "hr-kb/data/all_tables_classification.csv, hr_tables.csv, security_domains_hr.csv (438 domains); psa-kb/data_model/tables.csv (143), security/domains.csv (418), bp_aliases.csv",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-007",
@@ -688,7 +688,7 @@
     "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-023",
@@ -891,7 +891,7 @@
    ],
    "depends_on": [],
    "evidence": "Owner instruction in the project chat, 2026-12-02 12:48 UTC: 'after doing any additions update the architecture view'; Architecture tab from pull request 175",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-030",
@@ -942,6 +942,57 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-032",
+   "title": "Replace verbatim Workday catalog descriptions on the public site with our own short summaries",
+   "type": "build",
+   "problem": "columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.",
+   "outcome": "The public map keeps table, column and operation names and flags, and carries descriptions written in our own words. The verbatim text stays in the private store for local use.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No published file contains a verbatim catalog description, checked by a test against the private source when it is present.",
+    "Every column still has a usable description in the explorer.",
+    "The rights register rows for the derived tables are updated.",
+    "The local viewer can still show the original text from the private store."
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-033",
+   "title": "Rewrite the knowledge base snapshot column descriptions in our own words",
+   "type": "build",
+   "problem": "kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.",
+   "outcome": "The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.",
+    "kb.validate --all and the conformance checks still pass.",
+    "The rights register rows for the snapshots are updated."
+   ],
+   "depends_on": [
+    "MAP-032"
+   ],
    "status": "proposed"
   }
  ]

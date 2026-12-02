@@ -18,7 +18,8 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 
 ## Run against the demo tenant
 
-Ready today: `foundation` (locations) and `jobs` (job families, job family groups, job profiles).
+Ready today: `foundation` (locations) and `jobs` (job families, job family groups, job profiles) through the API;
+`hr_core` workers as an EIB file and `security` as a guided checklist, both read back (see below).
 
 The integration user needs Get and Put on the domain behind each operation (locations: Location; jobs: Job
 Information), and the API client needs the matching functional areas in its scope (Organizations and Roles; Jobs &
@@ -42,6 +43,68 @@ credentials. Push a new file under `requests/` on a branch that is not main. Two
 names, and the name never appears in the public repo. The output (plan, requests, read-backs, ledger) holds tenant
 records, so the workflow seals it before upload. `tenantbuild/fetch_run.sh <run_id> <store>` unseals it into the
 private project store (`/mnt/project-files/tenant-build/runs/`).
+
+## Steps a person does: EIB files and guided checklists (TB-008)
+
+Some steps are `human_only` under SEC-002, so Tenant Build prepares them and a person does them in Workday. It still
+reads the tenant afterwards to confirm each row landed.
+
+**`eib` steps** (ready: `hr_core` workers). The simplified template becomes an EIB spreadsheet a person loads:
+
+```bash
+cd tenantbuild && python3 -m tb.cli eib worker demo/hr_core/workers.csv /tmp/hire.xlsx
+```
+
+The worker template has 12 plain columns (employee ID, names, name country, hire date and reason, supervisory
+organisation, optional position, job profile, location, employee type, time type). The workbook has an Instructions
+sheet and a Hire Employee sheet: five header rows (area, label, required, type, element path) and one row per worker
+from row 6, keyed by the Spreadsheet Key in column A. Workday's own template for a web service is generated in the
+tenant (Create EIB, then Generate Spreadsheet Template), so the person checks its columns against row 5 and pastes the
+rows in. Every row is also built as the Hire_Employee request it stands for and checked offline against Workday's
+schema (`schemas/Staffing.Hire_Employee.xsd`, cut to the fields the template fills plus every required element).
+Auto Complete is N: the hire goes through the tenant's own approvals. Contact details and pay load later, separately.
+
+Read-back: push a plan request for the step. It reads each Employee_ID (one per call, because Workday faults a whole
+request when any ID in it does not exist yet) and reports each row as `landed`, `differs` (with the fields) or
+`missing`. It reads as of the hire date when that is in the future, and counts only supervisory organisations
+where Workday gives the type. It never writes, under plan or apply. Missing is normal before the file is loaded; add
+`"expect_loaded": true` to make it fail the run. The supervisory organisation passes when the worker belongs to it.
+The workers file names supervisory organisations (`TB_SUP_*`), so load those first (TB-007).
+
+```json
+{"command": "plan", "tenant": "<fingerprint>", "package": "hr_core", "steps": ["workers"], "expect_loaded": true}
+```
+
+**`guided` steps** (ready: `security` groups, domain policies, activation). Workday has no web service to create
+security groups or change domain policies, so the templates become a checklist of the exact Workday tasks:
+
+```bash
+cd tenantbuild && python3 -m tb.cli guided security /tmp/security        # checklist.md, capture-request.json, rejects.json
+```
+
+The checklist runs Maintain Assignable Roles (for role-based groups), Create Security Group per group, Maintain
+Permissions for Security Group per group (Report/Task and Integration permissions per domain), then Activate Pending
+Security Policy Changes. Members and role assignments are left out on purpose: they are personal and human_only.
+Rows the builder can't turn into safe steps are rejected with the reason: a role-based group with no role, a role on
+another type, a permission row that gives no access (removing access is a separate change), or a name with a quote.
+
+Read-back: push `capture-request.json` as a new file in `capture/requests/` (WQL, GET only, through the existing
+capture workflow), fetch it with `capture/fetch_artifact.sh`, then
+
+```bash
+cd tenantbuild && python3 -m tb.cli verify-guided security <store>/bulk/<capture run id>
+```
+
+It reports each group (`done`, or `differs` on type, role or inactive, or `missing`) and each domain permission
+(`done` when the group holds that access and the domain's policy is enabled). It has not yet been shown whether WQL
+shows a permission before Activate Pending Security Policy Changes runs, so the activation step is always reported as
+`unconfirmed` and listed under `needs_person`: the person who activated confirms it.
+It reads `allSecurityGroups` (displayID, type, inactive, assignableRole) and `domainSecurityPolicies` (the four
+group lists: modify, view only, put, get only). Both were checked on the demo tenant on 2026-12-02: the demo groups
+read as missing, and the Get and Put on Job Information granted (and activated) that morning read as done.
+
+Real customer files for the offline commands go in `tenantbuild/local/`, which git ignores. Data paths must stay
+inside `tenantbuild/`, and nothing customer-specific may be committed.
 
 ## Offline
 

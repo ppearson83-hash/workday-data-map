@@ -73,7 +73,7 @@ def test_unknown_table_fails():
 def test_write_operation_fails():
     write = next(n for n, ro in OPERATIONS.items() if not ro and '_put_' in n)
     errs = govern(changed(lambda c: by_id(c, 'HC-C-003')['query'].update(source=f'SOAP {write}')))
-    assert errs == [f'operations: HC-C-003 names {write}, which is not marked read_only in workday_api_operations.csv']
+    assert errs == [f'operations: HC-C-003 names {write}, which is not marked read_only in data/apis.parquet']
 
 
 def test_operation_not_in_the_list_fails():
@@ -81,7 +81,7 @@ def test_operation_not_in_the_list_fails():
         q = by_id(c, 'HC-C-003')['query']
         q['source'] += '; human_resources_get_made_up_thing'
     errs = govern(changed(edit))
-    assert errs == ['operations: HC-C-003 names human_resources_get_made_up_thing, which is not in workday_api_operations.csv']
+    assert errs == ['operations: HC-C-003 names human_resources_get_made_up_thing, which is not in data/apis.parquet']
 
 
 def test_operations_with_hyphens_are_recognised():
@@ -93,7 +93,7 @@ def test_operations_with_hyphens_are_recognised():
 
 def test_soap_check_without_an_operation_and_unknown_query_type_fail():
     errs = govern(changed(lambda c: by_id(c, 'HC-C-003')['query'].update(source='some SOAP call')))
-    assert errs == ['operations: HC-C-003 is a SOAP check but names no operation from workday_api_operations.csv']
+    assert errs == ['operations: HC-C-003 is a SOAP check but names no operation from data/apis.parquet']
     errs = govern(changed(lambda c: by_id(c, 'HC-C-003')['query'].update(type='EIB')))
     assert len(errs) == 1 and errs[0].startswith("operations: HC-C-003 has query type 'EIB'")
     rest = next(c['id'] for c in CATALOGUE['checks'] if c['query']['type'] == 'REST')

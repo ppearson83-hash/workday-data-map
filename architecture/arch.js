@@ -72,7 +72,7 @@ function setup() {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const nav = $('#nav'); const btn = document.createElement('button');
   btn.dataset.v = 'arch'; btn.textContent = 'Architecture';
-  const after = nav.querySelector('[data-v="overview"]');
+  const after = nav.querySelector('[data-v="platform"]');
   after ? after.after(btn) : nav.prepend(btn);
   const sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-arch';
   sec.innerHTML = '<p class="desc">Loading the architecture…</p>';

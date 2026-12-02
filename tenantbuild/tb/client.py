@@ -177,4 +177,4 @@ def fault(xml_bytes):
     if f is None:
         return None
     s = f.find("faultstring")
-    return (s.text if s is not None else "fault").strip()
+    return ((s.text if s is not None else None) or "fault").strip()

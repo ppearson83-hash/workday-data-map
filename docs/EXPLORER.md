@@ -9,6 +9,7 @@ Each tab is a **view**: one file in `explorer/` that registers itself with the c
 | `explorer/core.js` | Shared helpers: `q()` (query), `dataTable()`, `tableLink()`, provenance badges, `registerView()` and hash routing. |
 | `explorer/views.js` | The registry: one import line per view, in nav order. |
 | `explorer/view-<id>.js` | One tab each: overview, map, tables, processes, security, coverage, health, blueprint, sql. |
+| `explorer/view-hubs.js` | The Overview page of the Check, Build, Move and Platform sections, built from `architecture/modules.json`. |
 
 ## Adding a view
 
@@ -28,12 +29,24 @@ Each tab is a **view**: one file in `explorer/` that registers itself with the c
    ```
 
 2. Add `import './view-<id>.js';` to `explorer/views.js`.
+3. Add its id to one section's `views` in `SECTIONS` (`design/src/charts.mjs`), then `node design/build.mjs`.
+   Until it is in a section, its tab shows in every section. Sections and naming: docs/BRAND.md.
 
 Nothing else changes: the core creates the nav button and the `<section>` when `index.html` has none. The publish
 allow-list (`pipeline/publish.json`) already covers `explorer/view-*.js`.
+
+## Sections (BRAND-001)
+
+The header has two rows: the five sections (Map, Check, Build, Move, Platform) and the pages of the current section.
+`core.js` builds the first row from `SECTIONS` and hides second-row tabs that belong to another section. Each
+section button opens the section's first view. See docs/BRAND.md.
 
 ## URLs
 
 Every tab is `#<id>`. Detail views add an argument: `#tables/<table>`, `#processes/<bp_id>` (or `#processes/HR`),
 `#security/<domain>`, `#health/<check id>`, `#coverage/<area>:<kind>`, `#map/<table>`. Reloading a URL restores
-the same tab and selection. The Flows (`procmap.js`) and Architecture (`architecture/arch.js`) tabs route themselves.
+the same tab and selection. `#coverage` alone is the module-level scorecard (one row per module with its coverage
+score); `#coverage/<area>` drills down to that module's tables. The Flows (`procmap.js`) and Architecture (`architecture/arch.js`) tabs route themselves.
+
+The Operating model page (`explorer/view-opmodel.js`, `#opmodel`, `#opmodel/HR`, `#opmodel/team:<id>`) reads
+`opmodel/operating_model.json` and needs no DuckDB, so it renders as soon as it is opened. See opmodel/README.md.

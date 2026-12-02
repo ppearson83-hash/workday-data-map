@@ -4,6 +4,7 @@ A template (tenantbuild/templates/<object>.json) lists plain-named columns with 
 whose header uses the column labels (or names); read() checks every row and returns clean values or row errors.
 Nothing is guessed: a value that fails a rule rejects its row with the reason, and the rest of the file still loads.
 
+Template fields: key is one column name, or a list of names that identify a row together (joined with ' | ').
 Column fields: name, label, required, max, pattern, default, list (several values split on ;), values (plain label ->
 Workday ID; a value not in the map is kept as written when the column also has `ref`, otherwise rejected), ref (the
 Workday reference ID type the value is sent as), type (text | bool | date), help, example.
@@ -18,6 +19,16 @@ def load(obj):
     return json.load(open(os.path.join(HERE, "templates", f"{obj}.json")))
 
 
+def keys(t):
+    """The key column name(s): one name, or a list when a row is identified by several columns together."""
+    return t["key"] if isinstance(t["key"], list) else [t["key"]]
+
+
+def row_key(t, vals):
+    parts = [vals.get(k) for k in keys(t)]
+    return " | ".join(parts) if all(parts) else None
+
+
 def blank_csv(t):
     """Header plus one example row: what a customer downloads to fill in."""
     buf = io.StringIO()
@@ -30,7 +41,7 @@ def blank_csv(t):
 def guide_md(t):
     """A column guide a person can read next to the CSV."""
     L = [f"# {t['title']} template", "", t.get("about", ""), "",
-         f"Loads through `{t['operation']}`. Key column: {next(c['label'] for c in t['columns'] if c['name'] == t['key'])}.", "",
+         f"Loads through `{t['operation']}`. Key column: {' + '.join(c['label'] for k in keys(t) for c in t['columns'] if c['name'] == k)}.", "",
          "| Column | Required | Rules | Help |", "|---|---|---|---|"]
     for c in t["columns"]:
         rules = []
@@ -113,7 +124,7 @@ def read(t, text):
                 v, e = _one(c, r)
                 if e: errs.append(e)
                 vals[c["name"]] = v
-        key = vals.get(t["key"])
+        key = row_key(t, vals)
         if key and key in seen:
             errs.append(f"duplicate key {key} (also on line {seen[key]})")
         if key:

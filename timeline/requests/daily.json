@@ -773,7 +773,7 @@
   },
   {
    "name": "bp_events",
-   "query": "SELECT workdayID, initiator, initiatingPerson, initiatingAgent, initiatedOnBehalfOf, automaticallyInitiated, dateAndTimeInitiated FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"{since}\"",
+   "query": "SELECT workdayID, businessProcessType, initiator, initiatingPerson, initiatingAgent, initiatedOnBehalfOf, automaticallyInitiated, dateAndTimeInitiated FROM businessProcessTransactions WHERE dateAndTimeInitiated >= \"{since}\"",
    "domain": "business_process",
    "mode": "events",
    "feeds": [

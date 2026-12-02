@@ -37,7 +37,7 @@
    "table": "worker",
    "section": "operations"
   },
-  "count": 192
+  "count": 75
  },
  {
   "tool": "describe_table",
@@ -77,7 +77,7 @@
    "table": "project",
    "section": "operations"
   },
-  "count": 57
+  "count": 44
  },
  {
   "tool": "describe_table",
@@ -117,7 +117,7 @@
    "table": "customer_contract",
    "section": "operations"
   },
-  "count": 14
+  "count": 12
  },
  {
   "tool": "describe_table",
@@ -157,7 +157,7 @@
    "table": "job_requisition",
    "section": "operations"
   },
-  "count": 13
+  "count": 11
  },
  {
   "tool": "describe_table",
@@ -197,7 +197,7 @@
    "table": "position_restrictions",
    "section": "operations"
   },
-  "count": 4
+  "count": 6
  },
  {
   "tool": "describe_table",

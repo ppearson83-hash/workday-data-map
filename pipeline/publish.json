@@ -8,7 +8,8 @@
     "procmap.js",
     "nl2sql/guard.mjs",
     "architecture/arch.js",
-    "architecture/modules.json"
+    "architecture/modules.json",
+    "opmodel/operating_model.json"
   ],
   "dirs": {
     "data": [
@@ -55,7 +56,7 @@
   },
   "worker": {
     "main": "worker/index.js",
-    "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js, mcp/data/map.json.gz health/*.mjs and, for the health page, design/dist/design.mjs with charts.mjs (packs/index.mjs holds tenant-observed ids in queries; bundled code, never served)"
+    "why": "Cloudflare Worker: same routes as api/mcp.js and api/live.js (docs/HOSTING.md); bundles mcp/server.js, mcp/live.js, mcp/data/map.json.gz health/*.mjs, connections/*.mjs (the owner-only Tenant connections page, CONN-001) and, for the health and connections pages, design/dist/design.mjs with charts.mjs (packs/index.mjs holds tenant-observed ids in queries; bundled code, never served)"
   },
   "headers": {
     "/*": {
