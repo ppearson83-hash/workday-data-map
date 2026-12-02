@@ -5941,7 +5941,7 @@ Personas: ceo, cio, chro, cfo, caio. From wishes: . Depends on: nothing. Evidenc
 
 ### OPM-004 Map the roles read in a customer pull to the operating model's 24 teams
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status done
 
 **Problem.** A gated pull now reads the roles each step waited on, but the shaper only codes them as manager, hr_partner, finance_partner, employee or other. That is too coarse for the overlay to say which team really does a step.
 

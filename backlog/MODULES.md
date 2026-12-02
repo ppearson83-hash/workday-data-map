@@ -275,4 +275,3 @@ Owns: `opmodel/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | OPM-004 Map the roles read in a customer pull to the operating model's 24 teams | P2 | picked | yes |

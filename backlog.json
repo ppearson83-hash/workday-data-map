@@ -8856,7 +8856,7 @@
     "SEC-043"
    ],
    "evidence": "Asked for by the coordinator after pull request 287, 2026-12-02",
-   "status": "picked",
+   "status": "done",
    "area": "operating-model",
    "recommended": false
   },
