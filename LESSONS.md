@@ -147,3 +147,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+
+## Golden-question eval (AI-003)
+- Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
+- Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
+- Give each case the KB row that justifies it and test that the row is still there; otherwise a KB refresh silently turns a golden answer into a wrong one.
+- Node 22's `node --test <dir>/` treats a directory as a module; name the test files.
