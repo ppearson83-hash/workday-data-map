@@ -54,6 +54,14 @@ test('processes tab lists HR, Finance and PSA processes and opens one', async ({
   await expect(page.locator('#pdetail')).toContainText('Tables touched');
 });
 
+test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
+  await openExplorer(page, 'processes/requisition_event');
+  await expect(page.locator('#pdetail h2')).toHaveText('Requisition Event');
+  const nk = page.locator('#pdetail .not-known');
+  await expect(nk).toContainText('Not documented');
+  await expect(nk).toHaveAttribute('data-reason', /^(no_documentation_source|tenant_only_not_published)$/);
+});
+
 test('security tab lists domains and security groups', async ({ page }) => {
   await openExplorer(page);
   await page.locator('#nav button[data-v="security"]').click();

@@ -248,14 +248,17 @@ async function openProcess(bp) {
   const steps = await q(`select step_name, step_type, "group" from proc_step where bp_id = ? order by step_order`, [bp]);
   const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by all order by max(t.inbound) desc nulls last`, [bp]);
   const apis = await q(`select op_id from proc_api where bp_id = ? order by op_id`, [bp]);
-  const groups = s => (s || '').split(';').map(x => x.trim()).filter(Boolean).map(g => `<span class="pill">${esc(g)}</span>`).join('') || '<span class="desc">Not mapped</span>';
+  // MAP-023: no group published -> say why (same reasons as the map MCP's not_known rows), never a blank cell.
+  const WHY = { no_documentation_source: 'no Workday documentation source names one', tenant_only_not_published: 'only a tenant\'s own configuration has one, and that is not published' };
+  const notDoc = reason => reason ? `<span class="desc not-known" data-reason="${esc(reason)}">Not documented: ${esc(WHY[reason] || reason)} <span class="mono">(${esc(reason)})</span></span>` : '<span class="desc">Not mapped</span>';
+  const groups = (s, reason) => (s || '').split(';').map(x => x.trim()).filter(Boolean).map(g => `<span class="pill">${esc(g)}</span>`).join('') || notDoc(reason);
   const stepHtml = steps.length
     ? `<ul class="steps">${steps.map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li class="${esc(s.step_type)}" title="${esc(s.group)}">${esc(s.step_name)}</li>`).join('')}</ul>`
     : (p.steps ? `<ul class="steps">${p.steps.split('>').map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li>${esc(s.trim())}</li>`).join('')}</ul>` : '<span class="desc">Not mapped</span>');
   $('#pdetail').innerHTML = `<h2>${esc(p.name)}</h2>
     <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · source: ${esc(p.source)}</div>
     <p>${esc(p.purpose)}</p>
-    <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators)}</div><div>Approved by</div><div>${groups(p.approvers)}</div></div>
+    <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators, p.initiators_reason)}</div><div>Approved by</div><div>${groups(p.approvers, p.approvers_reason)}</div></div>
     <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink})}</div>
     <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
 }
