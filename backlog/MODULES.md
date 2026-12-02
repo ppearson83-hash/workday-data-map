@@ -253,8 +253,7 @@ Owns: `activity/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline | P1 | in_progress | yes |
-| 2 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | todo | waits on ACT-001 |
-| 3 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | todo | waits on ACT-001 |
-| 4 | ACT-004 Agent and delegation checks in tenant health | P2 | todo | waits on ACT-001 |
-| 5 | ACT-005 Serve the activity page from the private local viewer | P2 | todo | waits on ACT-001 |
+| 1 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | proposed | yes |
+| 2 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | proposed | yes |
+| 3 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
+| 4 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |

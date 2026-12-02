@@ -4150,7 +4150,7 @@ Show who and what acts in a customer's Workday: the Workday agents they switched
 
 ### ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.
 
@@ -4167,7 +4167,7 @@ Personas: ciso, cio, caio, auditor. From wishes: . Depends on: nothing. Evidence
 
 ### ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account
 
-P1 · value 4 · effort S · config · status todo
+P1 · value 4 · effort S · config · status proposed
 
 **Problem.** agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.
 
@@ -4183,7 +4183,7 @@ Personas: ciso, auditor. From wishes: . Depends on: ACT-001. Evidence: activity/
 
 ### ACT-003 Read the daily change ledger so timelines cover more than the sign-on window
 
-P1 · value 4 · effort S · build · status todo
+P1 · value 4 · effort S · build · status proposed
 
 **Problem.** Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.
 
@@ -4198,7 +4198,7 @@ Personas: auditor, ciso. From wishes: . Depends on: ACT-001. Evidence: Daily led
 
 ### ACT-004 Agent and delegation checks in tenant health
 
-P2 · value 4 · effort M · build · status todo
+P2 · value 4 · effort M · build · status proposed
 
 **Problem.** The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.
 
@@ -4213,7 +4213,7 @@ Personas: ciso, cio. From wishes: . Depends on: ACT-001. Evidence: activity/buil
 
 ### ACT-005 Serve the activity page from the private local viewer
 
-P2 · value 3 · effort S · build · status todo
+P2 · value 3 · effort S · build · status proposed
 
 **Problem.** The page is a file in the private store; people want it next to the other private views.
 

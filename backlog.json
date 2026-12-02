@@ -1948,7 +1948,7 @@
    ],
    "depends_on": [],
    "evidence": "Verified live 2026-12-02; private capture /mnt/project-files/tenant-captures/2026-12-02/activity/",
-   "status": "in_progress",
+   "status": "done",
    "area": "agents-activity",
    "recommended": false
   },
@@ -3735,7 +3735,7 @@
     "ACT-001"
    ],
    "evidence": "activity/README.md",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
@@ -3761,7 +3761,7 @@
     "ACT-001"
    ],
    "evidence": "Daily ledger thread 'Track tenant changes over time'",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
@@ -6266,7 +6266,7 @@
     "ACT-001"
    ],
    "evidence": "activity/build.py findings ACT-F1..F4",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
@@ -7655,7 +7655,7 @@
     "ACT-001"
    ],
    "evidence": "local/serve.mjs",
-   "status": "todo",
+   "status": "proposed",
    "area": "agents-activity",
    "recommended": false
   },
