@@ -5,7 +5,7 @@ import pytest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
-from tb import client as C, eib, guided, runner, template as T   # noqa: E402
+from tb import client as C, eib, guided, runner, schemas, template as T   # noqa: E402
 from tb.xsd import Validator                                      # noqa: E402
 
 WD = "urn:com.workday/bsvc"
@@ -35,7 +35,7 @@ def test_every_eib_column_comes_from_the_template():
 
 def test_eib_rows_match_workdays_hire_employee_schema():
     t, rows = worker_rows()
-    v = Validator(open(os.path.join(HERE, "schemas", "Staffing.Hire_Employee.xsd")).read())
+    v = Validator(schemas.load("Staffing.Hire_Employee"))
     for r in rows:
         x = eib.request_xml(t, r["values"])
         assert v.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{x}</x>')[0]) == [], r["values"]["employee_id"]

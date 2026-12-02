@@ -5,7 +5,7 @@ For each step of the package that is ready (method api):
   2. read what the tenant holds for that object (every page of the Get_ operation)
   3. plan each row: create (key not in the tenant), update (some owned field differs), same (nothing to send), or
      blocked (would lose data the template does not own, or the write budget is spent)
-  4. build each request and check it against Workday's own schema (schemas/<operation>.xsd); a request that fails is
+  4. build each request and check it against Workday's own schema (fetched at run time, tb/schemas.py); a request that fails, or can't be checked, is
      blocked, never sent
   5. apply only: send each create or update once (never retried), then read that record back and compare every owned
      field with the plan. A record that does not match is reported as a failed verification and the step stops.
@@ -20,6 +20,7 @@ import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
 from . import template as T
 from .client import auto_complete_allowed, fault, write_ops
+from .schemas import SchemaUnavailable, load as schema_text
 from .xsd import Validator
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +76,10 @@ def diff(want, have):
 
 def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
     svc, op = step["operation"].split(".")
-    xsd = Validator(open(os.path.join(HERE, "schemas", f"{step['operation']}.xsd")).read())
+    try:   # no schema, no write: a request that can't be checked is blocked, never sent (TB-012)
+        xsd, no_schema = Validator(schema_text(step["operation"])), None
+    except SchemaUnavailable as e:
+        xsd, no_schema = None, str(e)
     out = []
     for r in rows:
         v = r["values"]; key = T.row_key(tmpl, v)
@@ -111,8 +115,10 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
             body = adapter.build(v, add_only=item["action"] == "create")
             if opts.get("_auto_complete"):   # R-SETUP-002: demo tenant only, checked again by the client
                 body = body.replace("<wd:Auto_Complete>false</wd:Auto_Complete>", "<wd:Auto_Complete>true</wd:Auto_Complete>", 1)
-            errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0])
-            if errs:
+            errs = xsd.validate(ET.fromstring(f'<x xmlns:wd="{WD}">{body}</x>')[0]) if xsd else None
+            if no_schema:
+                item["action"], item["reason"] = "blocked", "Workday's schema is not available to check the request: " + no_schema
+            elif errs:
                 item["action"], item["reason"] = "blocked", "request fails Workday's schema: " + "; ".join(errs[:5])
             item["request"] = body
             item["want"] = want
