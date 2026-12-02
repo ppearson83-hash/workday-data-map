@@ -1,5 +1,5 @@
 """Check a produced supplier file against the spec itself (not against our mapping)."""
-import csv, io, json, re
+import copy, csv, io, json, re
 from decimal import Decimal, InvalidOperation
 from lxml import etree
 from . import runtime
@@ -16,6 +16,8 @@ def check_value(f, v):
     errs, t = [], f.get('type', 'string')
     if v == '':
         return ['mandatory field is blank'] if f.get('required') == 'M' else []
+    if f.get('_must_blank'):
+        return ['optional field sent without a send_reason (INT-016)']
     if f.get('max_length') and len(v) > int(f['max_length']):
         errs.append(f'length {len(v)} > {f["max_length"]}')
     if f.get('allowed') and v not in {str(a['code']) for a in f['allowed']}:
@@ -225,9 +227,16 @@ def validate_xml(spec, text):
 VALIDATORS = {'csv': validate_csv, 'json': validate_json, 'xml': validate_xml}
 
 
-def validate(spec, text):
-    """Validate a produced supplier file against its spec. Same report shape for every format."""
+def validate(spec, text, must_be_blank=()):
+    """Validate a produced supplier file against its spec. Same report shape for every format.
+    must_be_blank: field ids that must be empty in every record (INT-016 minimisation)."""
     t = spec['format']['type']
+    if must_be_blank:
+        spec = copy.deepcopy(spec)
+        for rec in spec['records']:
+            for f in rec['fields']:
+                if f['id'] in must_be_blank:
+                    f['_must_blank'] = True
     if t not in VALIDATORS:
         return {**report(t, 0, []), 'status': 'not_checked', 'note': f'no validator for {t} output yet'}
     return VALIDATORS[t](spec, text)

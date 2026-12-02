@@ -44,7 +44,7 @@ def test_papdis():
 
 def test_scim():
     r, t = check('scim')
-    assert r['pattern'] == 'raas_external_pull' and r['summary']['by_kind'] == {'workday': 12}
+    assert r['pattern'] == 'raas_external_pull' and r['summary']['by_kind'] == {'blank': 2, 'workday': 10}   # INT-016: employee_number, cost_center sent blank
     # INT-003: the SCIM JSON output is validated against its spec in the test run
     assert t['validation']['format'] == 'json' and t['validation']['records'] == 6
 

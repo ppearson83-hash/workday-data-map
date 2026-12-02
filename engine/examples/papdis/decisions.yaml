@@ -23,6 +23,7 @@ fields:
       - {op: map, values: {Male: M, Female: F, M: M, F: F}, else: ""}
     note: "Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome)."
   exit_date:
+    send_reason: "The provider stops contributions and closes the membership on the leaving date"
     source: {kind: workday, table: worker, column: termination_date, calculated_field: "CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank"}
     transform: [{op: date, to: YYYY-MM-DD}]
   exit_reason_code:
@@ -32,7 +33,10 @@ fields:
     note: "Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
   # UK auto-enrolment status is not in the Workday core catalog. Decision: hold it on a custom object
   # 'UK Pension Enrolment' on Worker (Extend custom object), maintained by the payroll/pension team.
-  assessment_code:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Assessment Category (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
+  assessment_code:
+    source: {kind: workday, calculated_field: "UK Pension Enrolment > Assessment Category (custom object)", confidence: medium}
+    security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}
+    send_reason: "The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code"
   event_code:
     security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}
     source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)", confidence: medium}
@@ -50,16 +54,23 @@ fields:
   employee_contributions_amount:
     source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date"}
   additional_voluntary_contributions_amount:
+    send_reason: "Members who pay AVCs must have them invested; the amount is the only way the provider learns of them"
     source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC"}
   additional_voluntary_contributions_percent: {source: {kind: blank}}
   pensionable_earnings_amount:
+    send_reason: "The provider checks contributions against pensionable pay for the scheme basis"
     source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment"}
   employer_contributions_percent: {source: {kind: blank}, note: "Amounts are sent; percentages optional"}
   employee_contributions_percent: {source: {kind: blank}}
   salary_sacrifice_indicator: {source: {kind: blank}, note: "No salary sacrifice scheme at this client (assumed)"}
   total_gross_qualifying_earnings_amount:
+    send_reason: "Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it"
     source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS"}
   worker_exclusion_code: {source: {kind: blank}}
+  # INT-016: other optional fields go blank unless a reason is named here. Blank by default: Forename2,
+  # NationalInsuranceNumber (government id: needs sign-off as well), Address3, Address4, Country, EmailAddress.
+  title:    {send_reason: "Provider letters to members are addressed with the member's title"}
+  postcode: {send_reason: "Statutory member letters go by post; an address without a postcode is not deliverable"}
   statutory_letter_code: {source: {kind: blank}}
   is_individual_already_member_of_qps: {source: {kind: blank}}
   reenrolment_indicator: {source: {kind: blank}}
