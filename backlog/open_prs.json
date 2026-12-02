@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 227,
-  "title": "Tenant connections: choose a tenant, Authorise with Workday OAuth or direct login (CONN-001)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/227"
- },
- {
   "number": 230,
   "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
   "state": "Draft",

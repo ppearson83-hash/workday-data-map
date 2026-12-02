@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-309 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+310 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -960,7 +960,7 @@ Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
-P1 · value 3 · effort S · safeguard · status proposed
+P1 · value 3 · effort S · safeguard · status in_progress
 
 **Problem.** PSA-004 added its own switched_off flag for approving time by rule, while the act engine has the autonomy switch AUTONOMY_OFF_R-TIME-001 for the same rule. Turning one off leaves the other on. Found in the Security review of PR #220.
 
@@ -972,7 +972,7 @@ P1 · value 3 · effort S · safeguard · status proposed
 - [ ] There is no second, independent switch for the same rule.
 - [ ] The autonomy register names the single switch.
 
-Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence: 
+Personas: ciso, manager. From wishes: . Depends on: PSA-004, SEC-006. Evidence: 
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
@@ -1744,6 +1744,22 @@ P2 · value 5 · effort L · build · status proposed
 - [ ] An employee can open 'My data' and download the export without raising a ticket
 
 Personas: ciso, chro, employee. From wishes: CISO-09, CHRO-13, EMP-09. Depends on: SEC-004, SEC-007, SEC-008. Evidence: hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains
+
+### SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days
+
+P2 · value 4 · effort S · safeguard · status proposed
+
+**Problem.** The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.
+
+**Outcome.** The pair check cannot be sidestepped by sequencing: role writes to a position the writer holds are refused, or the pair check applies a cooling-off window.
+
+**Acceptance criteria**
+
+- [ ] A test schedules admin, then a finance role, then admin for one person and the write is refused or flagged.
+- [ ] A person cannot change role assignments on a position they hold.
+- [ ] explain_access() gives the reason for the refusal.
+
+Personas: ciso, cfo. From wishes: . Depends on: SEC-009. Evidence: 
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 

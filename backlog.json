@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 309,
+  "items": 310,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -6953,9 +6953,10 @@
     "The autonomy register names the single switch."
    ],
    "depends_on": [
-    "PSA-004"
+    "PSA-004",
+    "SEC-006"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -7593,6 +7594,32 @@
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "SEC-038",
+   "title": "Stop separation of duties being bypassed by holding toxic roles on different days",
+   "type": "safeguard",
+   "problem": "The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.",
+   "outcome": "The pair check cannot be sidestepped by sequencing: role writes to a position the writer holds are refused, or the pair check applies a cooling-off window.",
+   "personas": [
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "A test schedules admin, then a finance role, then admin for one person and the write is refused or flagged.",
+    "A person cannot change role assignments on a position they hold.",
+    "explain_access() gives the reason for the refusal."
+   ],
+   "depends_on": [
+    "SEC-009"
+   ],
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {
