@@ -729,7 +729,7 @@
     "AI-017"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: approving_groups filled 0, initiating_groups filled 92, no view column); kb/reports/finance.md (0 errors, 6 warnings, no statement of absent fact types); mcp/README.md ('Finance publishes initiating groups and the policy domain only', test 'no tenant-read field reaches the bundle'); backlog/ITERATION_3.md and backlog/INBOX.md (AI-017 criterion 1 unmet)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "MAP-024",

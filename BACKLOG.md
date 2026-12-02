@@ -18,12 +18,12 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-017 | Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance | PSA system | 5 | S | cio, caio, ceo | in_progress |
 | SEC-002 | Write up the autonomy policy: draft, rule-completed or human-only per command | Security and trust | 5 | S | caio, ceo, cfo, chro, ciso, manager, employee | proposed |
 | SEC-027 | Make the shared core deny by default: row-level security on with no policies before core_app is granted to anyone, and no delete on person tables | Security and trust | 5 | S | ciso, employee, chro | in_progress |
-| TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | picked |
+| TH-018 | Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | Tenant health | 5 | S | ceo, cio, cfo | in_progress |
 | AI-001 | Ship the read-only map MCP server v1 on Vercel with six intent tools | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo, manager, ciso | done |
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | proposed |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | in_progress |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | in_progress |
-| AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | proposed |
+| AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | in_progress |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | proposed |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | proposed |
@@ -33,7 +33,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | proposed |
-| MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | picked |
+| MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | in_progress |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | proposed |
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
@@ -137,7 +137,7 @@ Personas: caio, cfo, cio, ceo. From wishes: CAIO-02, CFO-04, CIO-06, CIO-08, CEO
 
 ### MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason
 
-P0 · value 5 · effort M · safeguard · status picked
+P0 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** The Finance knowledge base validates with 0 contract errors and still cannot say who approves a journal: security/bp_security.csv has approving_groups filled on 0 of 176 processes, there is no view-groups column at all, and the documented approvers were left out because the master values were tenant reads. The validator checks shape and says nothing about absence, so the live who_can_see and trace_chain return an empty list that an agent or a role designer reads as 'nobody approves this', and AI-017 criterion 1 was written for data the map does not hold. The quickest way to close that criterion, copying the tenant-read approvers into kb/snapshot, would break SEC-003. The tool response shape lives in mcp/ (ai-platform, AI-017); this item owns the published data, the validator and the rule.
 
@@ -619,7 +619,7 @@ Personas: ciso, employee, manager, cio, caio. From wishes: CISO-23, EMP-26, MGR-
 
 ### AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** Each page (explorer, health checks, status page, local hub) styles itself, so the product looks like several products. The owner asked on 2026-12-01 for really nice visuals on everything.
 
@@ -3204,7 +3204,7 @@ Give every Workday tenant owner one honest, evidenced number (the Tenant Health 
 
 ### TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures
 
-P0 · value 5 · effort S · safeguard · status picked
+P0 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** The live tenant server, the health check packs and the migration pipeline all read one borrowed demo tenant that expires on 2026-12-08, and the only place that says so is backlog/waiting.json. Anything not captured by then cannot be recorded later, and the synthetic extract (ASM-001) is not built yet.
 

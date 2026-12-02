@@ -10,8 +10,8 @@ Sole owner of the shared core schema. Other modules change blueprint/core only t
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green | P1 | in_progress | yes |
-| 2 | AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark | P0 | proposed | yes |
+| 1 | AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark | P0 | in_progress | yes |
+| 2 | SEC-018 Make CI the gate to the public site: hash-locked installs, actions pinned by commit, protected paths, deploy only on green | P1 | in_progress | yes |
 | 3 | AI-029 Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks | P1 | proposed | yes |
 | 4 | FIN-025 Write down the events that end free hosting, each with the paid plan it forces | P1 | proposed | yes |
 | 5 | AI-022 Gate MCP releases on CI, check the live map version after deploy, prove the server runs off Vercel, and keep a component register | P1 | proposed | waits on SEC-018, SEC-015, SEC-017 |
@@ -60,8 +60,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer | P1 | in_progress | yes |
-| 2 | MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | P0 | picked | waits on AI-017 |
+| 1 | MAP-023 Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | P0 | in_progress | waits on AI-017 |
+| 2 | MAP-026 Visualise the Workday map from macro to micro as a zoomable city-map view in the explorer | P1 | in_progress | yes |
 | 3 | MAP-004 Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | P0 | proposed | yes |
 | 4 | MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub) | P1 | proposed | yes |
 | 5 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
@@ -205,7 +205,7 @@ Owns: `health/`, `backlog/health/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | picked | yes |
+| 1 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
 | 2 | TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | P0 | proposed | yes |
 | 3 | TH-002 Import Workday's native exception audits as findings with one generic rule type | P0 | proposed | waits on ASM-016, TH-001 |
 | 4 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-001, TH-002, TH-018 |
