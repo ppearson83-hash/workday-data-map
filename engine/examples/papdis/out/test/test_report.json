@@ -3,6 +3,12 @@
   "rows": 6,
   "runtime_vs_xslt": "identical",
   "catalog_check": [],
+  "blueprint_coverage": {
+    "bound": 9,
+    "gap": 19,
+    "unbound": 0,
+    "workday_sourced_fields": 28
+  },
   "validation": {
     "format": "csv",
     "status": "fail",

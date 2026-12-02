@@ -1,0 +1,120 @@
+"""INT-018: the same spec builds against the blueprint schema and gives the same output as the Workday build on
+equivalent synthetic data. The database test needs Postgres (PGHOST set, a user that can create databases, the
+btree_gist and pgcrypto extensions) and is skipped without it; CI runs it with a Postgres service."""
+import json, os, subprocess, uuid
+import pytest, yaml
+from ie import blueprint, runtime
+
+ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(ENGINE)
+SCIM = os.path.join(ENGINE, 'examples', 'scim')
+
+# Synthetic people (fictional names, example.com). Two managers plus workers in each state.
+PEOPLE = [
+    # worker_number, given, family, status, title, department, cost centre, manager
+    ('E10001', 'Grace', 'Okafor', 'active', 'Head of Finance', 'Finance', 'CC100 Finance', None),
+    ('E10002', 'Liam', 'Byrne', 'active', 'People Director', 'People Team', 'CC200 People', 'E10001'),
+    ('E10021', 'Aisha', "O'Neill", 'active', 'Analyst', 'Finance', 'CC100 Finance', 'E10001'),
+    ('E10022', 'Tom', 'Patel', 'terminated', 'Payroll Manager', 'People Team', 'CC200 People', 'E10002'),
+    ('E10023', 'Siobhán', 'Smith-Jones', 'on_leave', 'Consultant', 'Delivery', 'CC300 Delivery', 'E10001'),
+    ('E10024', 'Raj', 'Nowak', 'active', 'Analyst', 'Delivery', None, None),
+]
+
+
+def workday_entries():
+    """What the Workday report returns for these people (Workday's own representations, e.g. Active as 1/0)."""
+    out = []
+    for i, (num, given, family, status, title, dept, cc, mgr) in enumerate(PEOPLE):
+        e = {'external_id': num, 'user_name': f'person{i}@example.com', 'given_name': given, 'family_name': family,
+             'display_name': f'{given} {family}', 'title': title, 'email_work': f'person{i}@example.com',
+             'active': '0' if status == 'terminated' else '1', 'employee_number': num, 'department': dept}
+        if cc:
+            e['cost_center'] = cc
+        if mgr:
+            e['manager_id'] = mgr
+        out.append(e)
+    return out
+
+
+def q(s):
+    return "'" + s.replace("'", "''") + "'"
+
+
+def blueprint_inserts():
+    """The same people in the blueprint schema, written through the event log as the design requires."""
+    sql = ["insert into event_log (id, event_type, subject_type, actor_service) overriding system value "
+           "values (1, 'worker.hired', 'employment', 'int018-test');"]
+    orgs = {}
+    for _, _, _, _, title, dept, cc, _ in PEOPLE:
+        orgs.setdefault(('supervisory', dept), None)
+        if cc:
+            orgs.setdefault(('cost_center', cc), None)
+    for i, (t, name) in enumerate(orgs):
+        orgs[(t, name)] = f'00000000-0000-0000-0001-{i:012d}'
+        sql.append(f"insert into org_unit (id, org_type, code, name) values ('{orgs[(t, name)]}', '{t}', 'O{i}', {q(name)});")
+    jobs = {}
+    for _, _, _, _, title, *_ in PEOPLE:
+        if title not in jobs:
+            jobs[title] = f'00000000-0000-0000-0002-{len(jobs):012d}'
+            sql.append(f"insert into job_profile (id, code, title) values ('{jobs[title]}', 'J{len(jobs)}', {q(title)});")
+    emp = {num: f'00000000-0000-0000-0003-{i:012d}' for i, (num, *_) in enumerate(PEOPLE)}
+    for i, (num, given, family, status, title, dept, cc, mgr) in enumerate(PEOPLE):
+        pid = f'00000000-0000-0000-0004-{i:012d}'
+        sql.append(f"insert into person (id, public_id, preferred_name, legal_name, work_email) values ('{pid}', 'P-{i:06d}', "
+                   f"{q(given + ' ' + family)}, {q(json.dumps({'given': given, 'family': family}))}::jsonb, 'person{i}@example.com');")
+        sql.append(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
+                   f"('{emp[num]}', '{pid}', '{num}', 'employee', '{status}', date '2024-01-0{i + 1}');")
+    for num, given, family, status, title, dept, cc, mgr in PEOPLE:
+        sql.append(f"insert into assignment (employment_id, job_profile_id, supervisory_org_id, manager_employment_id, valid_during, event_id) "
+                   f"values ('{emp[num]}', '{jobs[title]}', '{orgs[('supervisory', dept)]}', {q(emp[mgr]) if mgr else 'null'}, "
+                   f"daterange(date '2024-01-01', null), 1);")
+        if cc:
+            sql.append(f"insert into org_assignment (employment_id, org_unit_id, org_type, valid_during, event_id) values "
+                       f"('{emp[num]}', '{orgs[('cost_center', cc)]}', 'cost_center', daterange(date '2024-01-01', null), 1);")
+    return '\n'.join(sql)
+
+
+def scim():
+    spec = yaml.safe_load(open(os.path.join(SCIM, 'spec.yaml')))
+    mapping = yaml.safe_load(open(os.path.join(SCIM, 'out', 'mapping.yaml')))
+    return spec, mapping
+
+
+def test_bindings_point_at_real_blueprint_columns():
+    assert blueprint.check_bindings() == []
+
+
+def test_coverage_is_reported_for_every_example():
+    for ex, bound in (('scim', 10), ('papdis', 9)):
+        cov = json.load(open(os.path.join(ENGINE, 'examples', ex, 'out', 'blueprint', 'coverage.json')))
+        assert cov['summary']['bound'] == bound and cov['summary']['unbound'] == 0, (ex, cov['summary'])
+        assert all(f['reason'] for f in cov['fields'] if f['blueprint'] == 'gap')
+
+
+def test_extract_sql_is_committed_and_current():
+    spec, mapping = scim()
+    assert open(os.path.join(SCIM, 'out', 'blueprint', 'extract.sql')).read() == blueprint.extract_sql(mapping)
+
+
+@pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
+def test_scim_output_is_identical_from_workday_and_blueprint():
+    spec, mapping = scim()
+    db = f'engine_bp_{uuid.uuid4().hex[:8]}'
+    run = lambda *a: subprocess.run(list(a), capture_output=True, text=True, check=True)
+    run('createdb', db)
+    try:
+        run(os.path.join(ROOT, 'blueprint', 'core', 'migrate.sh'), '-d', db)
+        run('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', blueprint_inserts())
+        bp = blueprint.extract(blueprint.extract_sql(mapping), '-d', db)
+    finally:
+        subprocess.run(['dropdb', '--if-exists', db], capture_output=True)
+    gaps = {f['alias'] for f in blueprint.coverage(mapping)['fields'] if f['blueprint'] == 'gap'}
+    assert gaps == {'given_name', 'family_name'}            # preferred given/family names: see coverage.json
+    wd = [{k: v for k, v in e.items() if k not in gaps} for e in workday_entries()]
+    assert len(bp) == len(PEOPLE)
+    assert runtime.render(spec, mapping, bp) == runtime.render(spec, mapping, wd)
+    # and with the gaps included, only those fields differ
+    full = json.loads(runtime.render(spec, mapping, workday_entries()))['Resources']
+    mine = json.loads(runtime.render(spec, mapping, bp))['Resources']
+    assert [a for a, b in zip(full, mine) if a != b] and all(
+        {k for k in set(a) | set(b) if a.get(k) != b.get(k)} <= {'name'} for a, b in zip(full, mine))
