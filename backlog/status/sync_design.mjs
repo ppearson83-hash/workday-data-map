@@ -18,9 +18,10 @@ const BLOCKS = [
 
 export function sync(html) {
   for (const [file, open, close] of BLOCKS) {
-    const a = html.indexOf(open), b = html.indexOf(close);
+    const a = html.indexOf(open), b = a < 0 ? -1 : html.indexOf(close, a);
     if (a < 0 || b < a) throw new Error(`index.html has no ${file} block`);
     const body = readFileSync(path.join(DIST, file), 'utf8').replace(/<\/(script|style)/gi, '<\\/$1');
+    if (file !== 'design.css' && /<!--|<script/i.test(body)) throw new Error(`${file} holds <!-- or <script, which would break the inline script`);
     html = html.slice(0, a + open.length) + '\n' + body.trimEnd() + '\n' + html.slice(b);
   }
   return html;

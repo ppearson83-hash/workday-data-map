@@ -566,7 +566,8 @@
 
 /* Project status (MAP-027). Every colour comes from the design tokens above, so light and dark both work. */
 html,body{background:var(--bg);color:var(--ink);margin:0}
-.ps{max-width:960px;margin:0 auto;padding:var(--space-8) max(16px,env(safe-area-inset-right,0px)) var(--space-12) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:var(--space-8)}
+.ps,.ps *{box-sizing:border-box}
+.ps{font-family:var(--font-sans);font-size:var(--fs-base);line-height:var(--lh-body);max-width:960px;margin:0 auto;padding:var(--space-8) max(16px,env(safe-area-inset-right,0px)) var(--space-12) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:var(--space-8)}
 .ps-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4)}
 .ps-top h1{margin:var(--space-1) 0 0;font-size:var(--fs-3xl);letter-spacing:var(--tracking-tight);text-wrap:balance}
 .ps-lede{margin:var(--space-2) 0 0;color:var(--ink-2);font-size:var(--fs-lg);max-width:62ch;line-height:var(--lh-snug)}
@@ -1161,22 +1162,22 @@ function headline(D) {
   // Each headline number carries one sentence on what it means.
   document.getElementById('stats').innerHTML =
     statTile({ label: 'Backlog items', value: items.length, note: `Every wish from the personas, turned into a build item across ${D.areas.length} product areas.` }) +
-    statTile({ label: 'Done', value: done, note: `Merged to main and live: ${pct(done, items.length)}% of the backlog.`, color: 'good' }) +
+    statTile({ label: 'Done', value: done, note: `Merged to main and live: ${pct(done, items.length)}% of the backlog.` }) +
     statTile({ label: 'In progress', value: prog, note: 'Being built now, each in its own thread.' }) +
     statTile({ label: 'Do next (P0)', value: p0.length, note: p0open ? `Marked most urgent; ${p0open} ${p0open === 1 ? 'is' : 'are'} still not done.` : 'Marked most urgent; all of them are done.' }) +
     (prs ? statTile({ label: 'Open pull requests', value: prs, note: 'Built and waiting to merge, so not live yet.' }) : '');
   const rest = items.length - done - prog - picked - parked;
   document.getElementById('progress').innerHTML = segmentedBar({ title: 'Progress', table: false,
-    takeaway: `${pct(done, items.length)}% done and ${pct(prog, items.length)}% being built; ${rest} items have not started.`,
+    takeaway: `${pct(done, items.length)}% done and ${pct(prog, items.length)}% being built; ${picked} picked next and ${rest} not started yet.`,
     parts: [{ label: 'Done', value: done, color: 'good' }, { label: 'In progress', value: prog, color: 'warning' },
             { label: 'Picked next', value: picked, color: 'info' }, { label: 'Not started', value: rest, color: 'neutral' }]
-            .concat(parked ? [{ label: 'Parked', value: parked, color: 'neutral' }] : []) });
+            .concat(parked ? [{ label: 'Parked', value: parked, color: 'muted' }] : []) });
   const by = D.areas.map(a => { const all = items.filter(i => i.area === a.key); return { label: a.name, done: all.filter(i => i.status === 'done').length, total: all.length }; })
     .filter(a => a.total);
   const best = [...by].sort((a, b) => b.done / b.total - a.done / a.total)[0];
   const most = [...by].sort((a, b) => (b.total - b.done) - (a.total - a.done))[0];
-  document.getElementById('areachart').innerHTML = barList({ title: 'Done by product area', format: { unit: '%' },
-    takeaway: `${best.label} is furthest along at ${pct(best.done, best.total)}%. ${most.label} has the most left, with ${most.total - most.done} items to go.`,
+  document.getElementById('areachart').innerHTML = !by.length ? '' : barList({ title: 'Done by product area', format: { unit: '%' },
+    takeaway: `${best.label} is furthest along at ${pct(best.done, best.total)}%. ${most.label} has the most left, with ${most.total - most.done} ${most.total - most.done === 1 ? 'item' : 'items'} to go.`,
     rows: by.map(a => ({ label: `${a.label} (${a.done} of ${a.total})`, value: pct(a.done, a.total) })), max: 100 });
 }
 
@@ -1189,7 +1190,7 @@ function render() {
   document.getElementById('wait').hidden = !wl.children.length;
   document.getElementById('waitN').textContent = wl.children.length + (wl.children.length === 1 ? ' item' : ' items');
   headline(D);
-  document.getElementById('streamList').replaceChildren(...D.workstreams.map(w => row(w, true)));
+  document.getElementById('streamList').replaceChildren(...(D.workstreams || []).map(w => row(w, true)));
   const ml = document.getElementById('modList'); ml.replaceChildren();
   (D.modules || []).forEach(m => {
     const r = mk('div', 'row'), act = m.queue.filter(q => q.status !== 'proposed'), nx = m.queue.find(q => q.status === 'proposed' && q.ready);

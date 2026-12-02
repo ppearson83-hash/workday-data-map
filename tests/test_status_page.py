@@ -1,4 +1,5 @@
 """MAP-027: the Project status page inlines the shared design system, so it must match design/dist."""
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,7 +20,6 @@ def test_page_uses_tokens_and_charset():
     html = PAGE.read_text(encoding="utf-8")
     assert '<meta charset="utf-8">' in html
     page_css = html.split("/* ds:end design.css */", 1)[1].split("</style>", 1)[0]
-    import re
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", page_css), "use design tokens, not hex colours"
     # every headline tile carries a one-sentence meaning
     code = html.split("/* ds:end charts.mjs */", 1)[1]
