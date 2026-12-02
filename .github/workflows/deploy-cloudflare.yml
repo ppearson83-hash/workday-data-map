@@ -1,8 +1,12 @@
 name: deploy-cloudflare
-# Deploys the site, /mcp and /live/mcp to Cloudflare Workers (free plan), from main only, then runs the
-# Playwright smoke tests against the deployed URL. See docs/HOSTING.md.
-# Needs secret CLOUDFLARE_API_TOKEN in the GitHub environment "cloudflare" (deployment branches: main only) (template "Edit Cloudflare Workers"); CLOUDFLARE_ACCOUNT_ID is optional.
+# CI is the gate to the public site (SEC-018). On every push to main this workflow first runs the full CI for that
+# commit (pipeline, engine, blueprint-schemas and the local e2e smoke tests, as reusable workflows), and deploys
+# the site, /mcp and /live/mcp to Cloudflare Workers (free plan) only if every one of them passed. Then it runs
+# the Playwright smoke tests against the deployed URL. See docs/HOSTING.md and docs/CI_GATE.md.
+# Needs secret CLOUDFLARE_API_TOKEN in the GitHub environment "cloudflare" (deployment branches: main only)
+# (template "Edit Cloudflare Workers"); CLOUDFLARE_ACCOUNT_ID is optional.
 # Until the token exists the deploy is skipped with a notice, so main stays green.
+# Pull requests never run this file, so no fork or branch can read the deploy token.
 on:
   push:
     branches: [main]
@@ -15,12 +19,21 @@ concurrency:
   group: deploy-cloudflare
   cancel-in-progress: false
 
-env:
-  WRANGLER_VERSION: 4.163.0
-
 jobs:
+  # ---- the gate: the same checks pull requests run, on the exact commit being deployed ----
+  pipeline:
+    uses: ./.github/workflows/pipeline.yml
+  engine:
+    uses: ./.github/workflows/engine.yml
+  blueprint-schemas:
+    uses: ./.github/workflows/blueprint-schemas.yml
+  e2e-local:
+    uses: ./.github/workflows/e2e.yml
+
   deploy:
-    # main only, also for manual runs; the token lives in the "cloudflare" environment, restricted to main
+    needs: [pipeline, engine, blueprint-schemas, e2e-local]
+    # main only, also for manual runs; the token lives in the "cloudflare" environment, restricted to main.
+    # needs: without always() means one red or cancelled gate job skips the deploy.
     if: github.ref == 'refs/heads/main'
     environment: cloudflare
     runs-on: ubuntu-24.04
@@ -28,8 +41,8 @@ jobs:
     outputs:
       url: ${{ steps.deploy.outputs.url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Check for the Cloudflare token
@@ -45,8 +58,9 @@ jobs:
           fi
       - name: Build public/ (SEC-003 publish boundary)
         run: node pipeline/publish.mjs
-      - name: Unit tests for the MCP servers
-        run: npm test
+      - name: Install wrangler from its lock file (hash-checked)
+        if: steps.token.outputs.present == 'true'
+        run: npm ci --prefix .github/deploy --no-audit --no-fund
       - name: Deploy the Worker
         id: deploy
         if: steps.token.outputs.present == 'true'
@@ -57,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || unset CLOUDFLARE_ACCOUNT_ID
-          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --message "main ${GITHUB_SHA::7}" 2>&1 | tee deploy.log
+          .github/deploy/node_modules/.bin/wrangler deploy --message "main ${GITHUB_SHA::7}" 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
           if [ -z "$url" ]; then echo "::error::wrangler printed no workers.dev URL; smoke tests cannot run"; exit 1; fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -69,8 +83,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
           cache: npm
@@ -82,7 +96,7 @@ jobs:
         env:
           BASE_URL: ${{ needs.deploy.outputs.url }}
         run: npx playwright test --trace off
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: playwright-report-cloudflare

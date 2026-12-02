@@ -1,0 +1,13 @@
+{
+  "name": "workday-data-map-evals",
+  "private": true,
+  "type": "module",
+  "description": "Golden-question eval for the map MCP. The scripted run needs no install; model mode needs the Anthropic SDK (npm install --prefix evals).",
+  "scripts": {
+    "test": "node --test test/evals.test.js",
+    "eval": "node run.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.9.0"
+  }
+}
