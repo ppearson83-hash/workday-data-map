@@ -18,7 +18,7 @@ The published reference ID enumerations, string patterns and choice groups are n
 both again when the request is submitted (preview first), and a schema fetched at run time can be checked too:
 `schema_errors()` uses it when the file named by the operation's `xsd:` exists locally (it is gitignored).
 """
-import functools, os, re
+import datetime, functools, os, re
 from lxml import etree
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -56,7 +56,13 @@ def value_error(typ, v):
     """Why v is not a valid value of the field list's type, or None."""
     v = (v or '').strip()
     if typ == 'date':
-        return None if DATE.match(v) else f'{v!r} is not a date (YYYY-MM-DD)'
+        if DATE.match(v):
+            try:
+                datetime.date.fromisoformat(v[:10])
+                return None
+            except ValueError:
+                pass
+        return f'{v!r} is not a date (YYYY-MM-DD)'
     if typ == 'time':
         return None if TIME.match(v) else f'{v!r} is not a time (hh:mm:ss)'
     if typ == 'dateTime':
@@ -136,6 +142,8 @@ def check(op_id, req, op=None):
             if f['kind'] == 'reference':
                 attrs(k, p, set())
                 ids = [x for x in k if isinstance(x.tag, str)]
+                if (k.text or '').strip() or any((x.tail or '').strip() for x in ids):
+                    out.append(f'{p}: text inside a reference element')
                 if not ids:
                     out.append(f'{p}: reference with no ID')
                 for x in ids:

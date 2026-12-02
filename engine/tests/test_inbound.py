@@ -223,6 +223,10 @@ def test_fieldcheck_root_namespace_attributes_order_and_text():
     assert any('unexpected attribute' in e for e in errors(r))
     r = copy.deepcopy(reqs[0]); r.find(W('Enter_Time_Off_Data')).append(etree.Element('{urn:other}Worker_Reference'))
     assert any('outside the' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); r.find(f'.//{W("Worker_Reference")}').text = 'stray'
+    assert any('text inside a reference' in e for e in errors(r))
+    r = copy.deepcopy(reqs[0]); r.find(f'.//{W("Worker_Reference")}/{W("ID")}').tail = 'stray'
+    assert any('text inside a reference' in e for e in errors(r))
     r = copy.deepcopy(reqs[0]); d = r.find(W('Enter_Time_Off_Data')); d.text = 'stray'
     assert any('text inside a group element' in e for e in errors(r))
     r = copy.deepcopy(reqs[0]); d = r.find(W('Enter_Time_Off_Data')); w = d.find(W('Worker_Reference')); d.remove(w); d.append(w)
@@ -235,12 +239,13 @@ def test_decimal_digits_and_scale_are_separate():
     assert value_error('decimal(9,6)', '1234.1234567')
     assert value_error('decimal(9,6)', '1234567.123')
     assert value_error('decimal(9,6)', '123.123456') is None
+    assert value_error('date', '2026-02-31') and value_error('date', '2026-13-01') and value_error('date', '2026-02-28') is None
 
 
 def test_no_copied_workday_schema_in_the_engine():
     """INT-035: copied schema slices stay private; the check runs from our own field list."""
     import subprocess
-    tracked = subprocess.run(['git', '-C', ENGINE, 'ls-files', '--full-name', '*.xsd', '*.wsdl'], capture_output=True, text=True).stdout.split()
+    tracked = subprocess.run(['git', '-C', ENGINE, 'ls-files', '--full-name', '*.xsd', '*.wsdl'], capture_output=True, text=True, check=True).stdout.split()
     assert [p for p in tracked if p != 'engine/ingest/fixtures/group_life.xsd'] == []   # our own synthetic fixture only
 
 
