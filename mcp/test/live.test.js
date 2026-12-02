@@ -3,14 +3,18 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { handleLive, _setFetch, redirectAllowed, seal, unseal, config, xmlToJson, LIVE_TOOLS, LIVE_SIZE_LIMIT, writeGate, shapeBpParams, ASSISTANT_MARKER, _resetWrites } from '../live.js';
+import { handleLive, _setFetch, redirectAllowed, seal, unseal, config, xmlToJson, LIVE_TOOLS, LIVE_SIZE_LIMIT, writeGate, shapeBpParams, ASSISTANT_MARKER, _resetWrites, SESSION_TTL, parseScope } from '../live.js';
+import { readFileSync } from 'node:fs';
+import { SessionCore, memoryStore, memorySessionNamespace } from '../sessions.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from '../write_allowlist.js';
 import { loadMap } from '../server.js';
 import { memoryLedgerNamespace, pseudonym, LedgerCore, memoryExec, LEDGER_FIELDS } from '../ledger.js';
 import { TOOLS, _resetRateLimit } from '../server.js';
 
 let LEDGER = memoryLedgerNamespace();
-const ENV = { get WRITE_LEDGER() { return LEDGER; }, WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test', WRITE_TENANTS: 'other_sbx=sandbox, acme_dev=demo' };
+let SESSIONS = memorySessionNamespace();
+const ME = { id: 'w1' }; // the Workday account the mocked workers/me answers as
+const ENV = { get WRITE_LEDGER() { return LEDGER; }, get LIVE_SESSIONS() { return SESSIONS; }, LIVE_SEALING_KEY: 'test-'.repeat(8), WORKDAY_CLIENT_ID: 'wd-client', WORKDAY_CLIENT_SECRET: 'wd-secret-for-tests', WORKDAY_TENANT_URL: 'https://impl.example.myworkday.com/acme_dev', WORKDAY_SERVICES_HOST: 'impl-services1.example.myworkday.com', PUBLIC_BASE_URL: 'https://map.test', WRITE_TENANTS: 'other_sbx=sandbox, acme_dev=demo' };
 const CFG = config(ENV);
 const SVC = 'https://impl-services1.example.myworkday.com';
 const CB = 'https://claude.ai/api/mcp/auth_callback';
@@ -29,7 +33,7 @@ function mockWorkday(url, opts = {}) {
     return { ok: false, status: 400, text: async () => '{"error":"invalid_grant"}' };
   }
   if (opts.headers?.Authorization === 'Bearer EXPIRED') return { ok: false, status: 401, text: async () => '{"error":"invalid token"}' };
-  if (u.pathname === '/ccx/api/common/v1/acme_dev/workers/me') return ok({ id: 'w1', descriptor: 'Logan McNeil' });
+  if (u.pathname === '/ccx/api/common/v1/acme_dev/workers/me') return ok({ id: ME.id, descriptor: 'Logan McNeil' });
   if (u.pathname === '/ccx/api/wql/v1/acme_dev/dataSources') {
     if (u.searchParams.get('alias') === 'payments') return ok({ total: 2, data: [{ id: 'dsB', alias: 'bonusPayments', descriptor: 'Bonus Payments' }, { id: 'ds1', alias: 'payments', descriptor: 'Payments' }] });
     if (u.searchParams.get('alias') === 'nothing') return ok({ total: 1, data: [{ id: 'dsB', alias: 'bonusPayments', descriptor: 'Bonus Payments' }] });
@@ -66,16 +70,24 @@ function mockWorkday(url, opts = {}) {
   return { ok: false, status: 404, text: async () => '{"error":"not found"}' };
 }
 
-beforeEach(() => { _resetRateLimit(); _resetWrites(); thing.v = 'old'; calls.length = 0; _setFetch(async (url, opts) => mockWorkday(url, opts)); });
+beforeEach(() => { ME.id = 'w1'; _resetRateLimit(); _resetWrites(); thing.v = 'old'; calls.length = 0; _setFetch(async (url, opts) => mockWorkday(url, opts)); });
 const H = (route, extra = {}) => handleLive({ method: 'GET', route, query: {}, headers: {}, ip: 't', ...extra }, ENV);
 
-async function connect() {
+// A sign-in. { write: true } asks for tenant.write and agrees on the consent step; { scope } sends that scope as is.
+async function connect({ write = false, scope, env: E = ENV } = {}) {
+  const H = (route, extra = {}) => handleLive({ method: 'GET', route, query: {}, headers: {}, ip: 't', ...extra }, E);
   const reg = await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB], client_name: 'Claude' }), headers: { 'content-type': 'application/json' } });
   assert.equal(reg.status, 201);
   const { client_id } = JSON.parse(reg.body);
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
-  const a = await H('authorize', { query: { response_type: 'code', client_id, redirect_uri: CB, code_challenge: challenge, code_challenge_method: 'S256', state: 'xyz', resource: 'https://map.test/live/mcp' } });
+  const query = { response_type: 'code', client_id, redirect_uri: CB, code_challenge: challenge, code_challenge_method: 'S256', state: 'xyz', resource: 'https://map.test/live/mcp', ...(write ? { scope: 'tenant.read tenant.write' } : scope !== undefined ? { scope } : {}) };
+  let a = await H('authorize', { query });
+  if (write) {
+    assert.equal(a.status, 200, 'asking for tenant.write shows the consent step');
+    const allow = [...a.body.matchAll(/href="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')).find(u => u.includes('consent='));
+    a = await H('authorize', { query: Object.fromEntries(new URL(allow, 'https://map.test').searchParams), headers: { cookie: a.headers['Set-Cookie'].split(';')[0] } });
+  }
   assert.equal(a.status, 302);
   const wdUrl = new URL(a.headers.Location);
   assert.equal(wdUrl.origin + wdUrl.pathname, 'https://impl.example.myworkday.com/acme_dev/authorize');
@@ -98,6 +110,13 @@ async function connect() {
 async function mcp(token, msg, extra = {}) {
   const r = await H('mcp', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...msg }), headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, ...extra });
   return { ...r, json: r.body ? JSON.parse(r.body) : null };
+}
+// A hand-made access token for a session that is in the registry (as a real sign-in would be).
+let handN = 0;
+async function handToken(cfg, { c = 'x', wa = 'WDA1', sc = 'r', ttl = 600 } = {}) {
+  const sid = `hand-session-${String(++handN).padStart(6, '0')}`, now = Math.floor(Date.now() / 1000);
+  if (cfg.sessions) await cfg.sessions.get(cfg.sessions.idFromName('tenant:' + cfg.tenant)).open({ sid, actor: 'unknown', agent: 'test', scope: sc === 'rw' ? 'tenant.read tenant.write' : 'tenant.read', created_at: now, expires_at: now + 3600 });
+  return seal(cfg, 'access', { c, wa, we: now + 600, sid, sc, sx: now + 3600, rg: cfg.sessions ? 1 : 0 }, ttl);
 }
 const call = async (token, name, args) => { const r = await mcp(token, { method: 'tools/call', params: { name, arguments: args } }); assert.equal(r.status, 200); return r.json.result; };
 const env = res => JSON.parse(res.content[0].text);
@@ -127,14 +146,14 @@ test('no or bad token gets 401 with a resource_metadata challenge and no data', 
 });
 
 test('full sign-in: register, Workday sign-in, PKCE token, then tools; refresh works', async () => {
-  const t = await connect();
+  const t = await connect({ write: true });
   assert.equal(t.token_type, 'Bearer');
   assert.ok(t.refresh_token);
   const list = await mcp(t.access_token, { method: 'tools/list' });
   assert.deepEqual(list.json.result.tools.map(x => x.name), [...TOOLS.map(x => x.name), ...LIVE_TOOLS.map(x => x.name)]);
   const writers = new Set(['tenant_soap_call', 'tenant_rest_write']);
   for (const tool of list.json.result.tools) {
-    assert.equal(tool.annotations.readOnlyHint, !writers.has(tool.name), tool.name);
+    assert.equal(tool.annotations.readOnlyHint, !writers.has(tool.name) && tool.name !== 'tenant_end_session', tool.name);
     if (writers.has(tool.name)) assert.equal(tool.annotations.destructiveHint, true);
   }
   const info = env(await call(t.access_token, 'tenant_info', {}));
@@ -250,7 +269,7 @@ test('read tools only send GETs, except the token exchange and SOAP Get_ request
 });
 
 test('a Workday 401 becomes a tool error, not a refresh loop; our own expired token gets the 401 challenge', async () => {
-  const tk = seal(CFG, 'access', { c: 'x', wa: 'EXPIRED', we: 9e9 }, 600);
+  const tk = await handToken(CFG, { wa: 'EXPIRED' });
   const r = await mcp(tk, { method: 'tools/call', params: { name: 'tenant_wql_query', arguments: { query: 'SELECT a FROM b' } } });
   assert.equal(r.status, 200);
   assert.equal(r.json.result.isError, true);
@@ -264,7 +283,7 @@ test('registration tolerates odd client_name values', async () => {
 });
 
 test('MCP calls are limited per token, not per IP, so shared claude.ai egress IPs are not throttled together', async () => {
-  const a = seal(CFG, 'access', { c: 'a', wa: 'WDA1', we: 9e9 }, 600), b = seal(CFG, 'access', { c: 'b', wa: 'WDA1', we: 9e9 }, 600);
+  const a = await handToken(CFG, { c: 'a' }), b = await handToken(CFG, { c: 'b' });
   for (let i = 0; i < 60; i++) assert.equal((await mcp(i % 2 ? a : b, { method: 'ping' }, { ip: 'shared' })).status, 200);
   for (let i = 0; i < 25; i++) assert.equal((await mcp(a, { method: 'ping' }, { ip: 'shared' })).status, 200);
 });
@@ -294,6 +313,8 @@ test('Vercel handler works over real HTTP, including the rewrite path fallback',
     assert.equal(r.status, 401);
     const reg = await fetch(`${base}/oauth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: [CB] }) });
     assert.equal(reg.status, 201);
+    const rv = await fetch(`${base}/oauth/revoke`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'token=not-a-token' });
+    assert.equal(rv.status, 200, 'RFC 7009: an unknown token is answered 200');
   } finally { srv.close(); for (const k of Object.keys(ENV)) delete process.env[k]; }
 });
 
@@ -360,7 +381,7 @@ test('off switch and tenant list: write tools vanish from tools/list, direct cal
     const E = { ...ENV, ...extra };
     const cfg = config(E);
     assert.equal(cfg.writes.enabled, false); assert.equal(cfg.writes.reason, reason);
-    const tk = seal(cfg, 'access', { c: 'x', wa: 'WDA1', we: Math.floor(Date.now() / 1000) + 600 }, 600);
+    const tk = await handToken(cfg, { sc: 'rw' }); // even a token sealed with the write scope gets no write tools here
     const M = async (msg) => JSON.parse((await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${tk}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...msg }) }, E)).body);
     const names = (await M({ method: 'tools/list' })).result.tools.map(t => t.name);
     assert.ok(!names.includes('tenant_soap_call') && !names.includes('tenant_rest_write') && names.includes('tenant_wql_query'));
@@ -380,7 +401,7 @@ test('off switch and tenant list: write tools vanish from tools/list, direct cal
 });
 
 test('SOAP write: preview runs validate-only and sends no change; submit needs its token and a fresh key; audit names the person', async () => {
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   calls.length = 0;
   let pv, s;
   const audits = await captureLogs(async () => {
@@ -427,7 +448,7 @@ test('SOAP write: preview runs validate-only and sends no change; submit needs i
 });
 
 test('a preview Workday rejects in validate-only mode gets no confirm_token', async () => {
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const pv = env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, request_xml: TIME_OFF.request_xml.replace('2026-12-24', 'REJECT_ME') }));
   assert.equal(pv.validation.ok, false); assert.match(pv.validation.workday_said, /Invalid date/);
   assert.equal(pv.confirm_token, null);
@@ -451,7 +472,7 @@ test('draft_only sends Auto_Complete false and refuses a caller-set one; the ass
 });
 
 test('REST write: preview sends nothing, submit sends the exact method and body; PUT/PATCH carry a before and after read-back', async () => {
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const args = { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { days: [{ date: '2026-12-24' }] } };
   calls.length = 0;
   const pv = env(await call(tk, 'tenant_rest_write', args));
@@ -471,7 +492,7 @@ test('REST write: preview sends nothing, submit sends the exact method and body;
 });
 
 test('write guards: bad names, XML injection, bad attributes and path tricks are refused before any Workday call', async () => {
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   calls.length = 0;
   const refused = [
     ['tenant_soap_call', { service: 'Staffing', operation: 'Not_A_Real_Operation' }, /not_on_allow_list/],
@@ -501,7 +522,7 @@ test('write guards: bad names, XML injection, bad attributes and path tricks are
 });
 
 test('a write Workday accepted is never reported as an error, and write answers stay under the live size limit', async () => {
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const a = { service: 'Human_Resources', operation: 'Put_Location', request_xml: '<wd:Location_Data><wd:Location_Name>X</wd:Location_Name></wd:Location_Data>' };
   const pv = env(await call(tk, 'tenant_soap_call', a));
   assert.equal(pv.tier, 'rule_completed');
@@ -519,7 +540,7 @@ test('a write Workday accepted is never reported as an error, and write answers 
 });
 
 test('tenant_wql_fields uses the exact data source alias, not Workday\'s loose match', async () => {
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const f = env(await call(tk, 'tenant_wql_fields', { data_source: 'payments' }));
   assert.equal(f.subject.data_source_id, 'ds1');
   const miss = await call(tk, 'tenant_wql_fields', { data_source: 'nothing' });
@@ -532,7 +553,7 @@ const ledgerRecs = () => LEDGER._core('tenant:acme_dev')?.find({ limit: 200 }).r
 
 test('ledger: preview, sending and sent are recorded with a pseudonym, the agent and subject references, never the body or a token', async () => {
   LEDGER = memoryLedgerNamespace();
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const pv = env(await call(tk, 'tenant_soap_call', TIME_OFF));
   env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, mode: 'submit', confirm_token: pv.confirm_token, idempotency_key: 'led-0001' }));
   const recs = ledgerRecs();
@@ -560,7 +581,7 @@ test('ledger: preview, sending and sent are recorded with a pseudonym, the agent
 
 test('ledger: refused writes are recorded without a Workday call; failed sends record the status only', async () => {
   LEDGER = memoryLedgerNamespace();
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   calls.length = 0;
   const r = await call(tk, 'tenant_soap_call', { ...TIME_OFF, mode: 'submit', idempotency_key: 'led-0002' });
   assert.equal(r.isError, true);
@@ -583,7 +604,7 @@ test('ledger: refused writes are recorded without a Workday call; failed sends r
 
 test('ledger: when the store is unavailable nothing is sent, and reads keep working', async () => {
   LEDGER = memoryLedgerNamespace();
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const pv = env(await call(tk, 'tenant_soap_call', TIME_OFF));
   LEDGER = memoryLedgerNamespace({ unavailable: true });
   calls.length = 0;
@@ -653,11 +674,13 @@ test('AI-025 scenario: accepted, rejected by Workday and refused writes each lea
 
 test('AI-025: another person never sees your receipts, and a reason with personal data is refused before any Workday call', async () => {
   LEDGER = memoryLedgerNamespace();
-  const { access_token: tk } = await connect();
+  const { access_token: tk } = await connect({ write: true });
   const pv = env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, reason: 'day off' }));
   env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, reason: 'day off', mode: 'submit', confirm_token: pv.confirm_token, idempotency_key: 'rcpt-0001' }));
   // a second account (different Workday id) on the same server
-  const other = seal(CFG, 'access', { c: 'otherclient00001', wa: 'WD-OTHER', we: Date.now() + 3600e3, ag: 'Other agent' }, 3600);
+  const osx = Math.floor(Date.now() / 1000) + 3600;
+  await SESSIONS.get('tenant:acme_dev').open({ sid: 'othersession00001', actor: 'unknown', agent: 'Other agent', scope: 'tenant.read', expires_at: osx });
+  const other = seal(CFG, 'access', { c: 'otherclient00001', wa: 'WD-OTHER', we: Date.now() + 3600e3, ag: 'Other agent', sid: 'othersession00001', sc: 'r', sx: osx, rg: 1 }, 3600);
   _setFetch(async (url, opts) => new URL(url).pathname.endsWith('/workers/me') && opts?.headers?.Authorization === 'Bearer WD-OTHER'
     ? { ok: true, status: 200, text: async () => JSON.stringify({ id: 'w2', descriptor: 'Other Person' }), headers: { get: () => 'application/json' } }
     : mockWorkday(url, opts));
@@ -695,4 +718,359 @@ test('AI-025: a ledger created before the new fields upgrades in place in real S
   assert.deepEqual(core.verify(), { ok: true, broken_at: null });
   assert.equal(core.find({ event_ref: 'ev1' }).length, 1);
   assert.throws(() => exec('DELETE FROM write_record'), /append-only/);
+});
+
+// ---------------------------------------------------------------- sessions and scope (SEC-026)
+const post = (route, p, E = ENV) => handleLive({ method: 'POST', route, query: {}, ip: 't', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(p).toString() }, E);
+const refresh = (t, extra = {}, E = ENV) => post('token', { grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: t.client_id, ...extra }, E);
+const nowS = () => Math.floor(Date.now() / 1000);
+// HTTP status of one tool call (a map tool: no Workday request). The registry is asked on tools/call.
+const live = async (token, E = ENV) => (await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker' } } }) }, E)).status;
+const LIVE_MD = readFileSync(new URL('../LIVE.md', import.meta.url), 'utf8');
+
+test('SEC-026 (1): a default sign-in is tenant.read only: no write tools in tools/list, and a direct call to either is refused with insufficient_scope', async () => {
+  LEDGER = memoryLedgerNamespace();
+  const t = await connect();
+  assert.equal(t.scope, 'tenant.read');
+  assert.equal(unseal(CFG, 'access', t.access_token).sc, 'r');
+  const names = (await mcp(t.access_token, { method: 'tools/list' })).json.result.tools.map(x => x.name);
+  assert.ok(!names.includes('tenant_soap_call') && !names.includes('tenant_rest_write'));
+  assert.ok(names.includes('tenant_wql_query') && names.includes('tenant_end_session'));
+  calls.length = 0;
+  for (const [name, args] of [['tenant_soap_call', TIME_OFF], ['tenant_soap_call', { ...TIME_OFF, mode: 'submit', confirm_token: 'x', idempotency_key: 'scope-0001' }],
+    ['tenant_rest_write', { method: 'POST', service: 'absenceManagement', version: 'v1', resource: 'workers/w1/requestTimeOff', body: { days: [] } }]]) {
+    const r = await mcp(t.access_token, { method: 'tools/call', params: { name, arguments: args } });
+    assert.equal(r.status, 403, name);
+    assert.match(r.json.error.message, /^insufficient_scope: /);
+    assert.match(r.headers['WWW-Authenticate'], /^Bearer error="insufficient_scope", scope="tenant\.read tenant\.write"/);
+    assert.equal(r.json.result, undefined);
+  }
+  assert.equal(calls.length, 0, 'nothing reached Workday');
+  // the refusals are in the write ledger (SEC-025), under this session's id
+  const recs = ledgerRecs();
+  assert.equal(recs.length, 3);
+  for (const r of recs) { assert.equal(r.event_type, 'tenant_write.refused'); assert.equal(r.outcome, 'refused: insufficient_scope'); assert.equal(r.session, unseal(CFG, 'access', t.access_token).sid); }
+  const info = env(await call(t.access_token, 'tenant_info', {})).rows[0].untrusted_record;
+  assert.match(info.access, /^read only \(this sign-in has scope tenant\.read/); assert.deepEqual(info.write_allow_list, []); assert.equal(info.session.scope, 'tenant.read');
+  // the sign-in challenge asks for read only, so a client that follows it gets a read-only session
+  const ch = await H('mcp', { method: 'POST', body: '{}' });
+  assert.match(ch.headers['WWW-Authenticate'], /scope="tenant\.read"$/);
+});
+
+test('SEC-026 (2): tenant.write only when asked for and agreed on the consent step; a client cannot agree for the person', async () => {
+  const reg = JSON.parse((await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB], client_name: 'Claude <b>' }), headers: { 'content-type': 'application/json' } })).body);
+  const v = randomBytes(32).toString('base64url');
+  const query = { response_type: 'code', client_id: reg.client_id, redirect_uri: CB, code_challenge: createHash('sha256').update(v).digest('base64url'), code_challenge_method: 'S256', state: 'st1', scope: 'tenant.read tenant.write' };
+  const page = await H('authorize', { query });
+  assert.equal(page.status, 200);
+  assert.match(page.body, /read and change/); assert.match(page.body, /tenant\.write/); assert.match(page.body, /acme_dev/);
+  assert.match(page.body, /Claude &lt;b&gt;/, 'the client name is shown, escaped');
+  assert.ok(page.body.includes(`${SESSION_TTL.write / 3600} hours`) && page.body.includes(`${SESSION_TTL.read / 86400} days`));
+  assert.match(page.headers['Content-Security-Policy'], /default-src 'none'/);
+  const links = [...page.body.matchAll(/href="([^"]+)"/g)].map(m => new URL(m[1].replace(/&amp;/g, '&'), 'https://map.test'));
+  const allow = Object.fromEntries(links.find(u => u.searchParams.has('consent')).searchParams), readOnly = Object.fromEntries(links.find(u => !u.searchParams.has('consent')).searchParams);
+  assert.equal(readOnly.scope, 'tenant.read');
+  const ck = page.headers['Set-Cookie'].split(';')[0];
+  // a client that adds its own consent, or reuses the link outside the person's browser, gets nothing
+  assert.equal((await H('authorize', { query: { ...query, consent: 'yes' }, headers: { cookie: ck } })).status, 400);
+  assert.equal((await H('authorize', { query: allow })).status, 400, 'no cookie from the consent page');
+  assert.equal((await H('authorize', { query: { ...allow, state: 'other' }, headers: { cookie: ck } })).status, 400, 'consent is tied to the request it was given for');
+  assert.equal((await H('authorize', { query: allow, headers: { cookie: ck } })).status, 302);
+  assert.equal(new URL((await H('authorize', { query: { ...query, scope: 'tenant.admin' } })).headers.Location).searchParams.get('error'), 'invalid_scope');
+  assert.deepEqual([parseScope(undefined), parseScope('tenant.read'), parseScope('tenant.write'), parseScope('x')], [{ write: false }, { write: false }, { write: true }, null]);
+
+  const w = await connect({ write: true });
+  assert.equal(w.scope, 'tenant.read tenant.write');
+  const names = (await mcp(w.access_token, { method: 'tools/list' })).json.result.tools.map(x => x.name);
+  assert.ok(names.includes('tenant_soap_call') && names.includes('tenant_rest_write'));
+  assert.equal(env(await call(w.access_token, 'tenant_soap_call', TIME_OFF)).mode, 'preview');
+  const r = await connect({ scope: 'tenant.read' });
+  assert.equal(r.scope, 'tenant.read');
+
+  // where the server cannot issue write (writes off, or no session registry), asking for it gives read only, with no consent step
+  for (const extra of [{ LIVE_WRITES: 'off' }, { LIVE_SESSIONS: undefined }]) {
+    const E = { ...ENV, ...extra };
+    const t = await connect({ scope: 'tenant.read tenant.write', env: E });
+    assert.equal(t.scope, 'tenant.read', JSON.stringify(Object.keys(extra)));
+  }
+});
+
+test('SEC-026 (2): a refresh never widens the scope, a write session is shorter than a read session, and LIVE.md states both', async () => {
+  const r = await connect(), w = await connect({ write: true });
+  const wide = await refresh(r, { scope: 'tenant.read tenant.write' });
+  assert.equal(wide.status, 400); assert.equal(JSON.parse(wide.body).error, 'invalid_scope');
+  const r2 = JSON.parse((await refresh(r)).body);
+  assert.equal(r2.scope, 'tenant.read'); assert.equal(unseal(CFG, 'access', r2.access_token).sc, 'r');
+  // a refresh token edited to say "rw" does not open (sealed), and a read session's registry row says tenant.read
+  assert.equal((await mcp(r2.access_token, { method: 'tools/call', params: { name: 'tenant_soap_call', arguments: TIME_OFF } })).status, 403);
+  const w2 = JSON.parse((await refresh(w)).body);
+  assert.equal(w2.scope, 'tenant.read tenant.write');
+  const narrowed = JSON.parse((await refresh(w, { scope: 'tenant.read' })).body);
+  assert.equal(narrowed.scope, 'tenant.read');
+  assert.equal(JSON.parse((await refresh({ ...w, refresh_token: narrowed.refresh_token }, { scope: 'tenant.read tenant.write' })).body).error, 'invalid_scope', 'narrowed stays narrowed');
+
+  const rr = unseal(CFG, 'refresh', r.refresh_token), wr = unseal(CFG, 'refresh', w.refresh_token);
+  assert.ok(Math.abs(rr.sx - nowS() - SESSION_TTL.read) <= 5 && Math.abs(rr.exp - rr.sx) <= 5, 'read: refresh token lives to the end of a 30 day session');
+  assert.ok(Math.abs(wr.sx - nowS() - SESSION_TTL.write) <= 5 && Math.abs(wr.exp - wr.sx) <= 5, 'write: refresh token lives to the end of a 12 hour session');
+  assert.ok(SESSION_TTL.write < SESSION_TTL.read);
+  assert.equal(unseal(CFG, 'refresh', w2.refresh_token).sx, wr.sx, 'refreshing does not move the end of the session');
+  assert.equal(unseal(CFG, 'refresh', w2.refresh_token).sid, wr.sid);
+  // an access token never outlives its session
+  const late = seal(CFG, 'access', { c: 'x', wa: 'WDA1', we: 9e9, sid: wr.sid, sc: 'rw', sx: nowS() - 1, rg: 1 }, 600);
+  assert.equal((await mcp(late, { method: 'ping' })).status, 401);
+  assert.equal((await refresh({ ...w, refresh_token: seal(CFG, 'refresh', { ...wr, sx: nowS() - 1 }, 600) })).status, 400);
+  // the documented values are the ones in the code
+  assert.equal(SESSION_TTL.read, 30 * 86400); assert.equal(SESSION_TTL.write, 12 * 3600);
+  assert.match(LIVE_MD, /read-only session[^|\n]*\|[^|\n]*30 days/i); assert.match(LIVE_MD, /write session[^|\n]*\|[^|\n]*12 hours/i);
+});
+
+test('SEC-026 (3): the sealing key is its own secret: changing it rejects tokens while the client secret is unchanged, and the other way round', async () => {
+  const t = await connect();
+  const list = (E) => handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${t.access_token}` }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' }, E);
+  assert.equal((await list(ENV)).status, 200);
+  // sealing key rotated, Workday client secret unchanged: every token and client registration is refused
+  const newSeal = { ...ENV, LIVE_SEALING_KEY: 'another-sealing-key-0123456789abcdefgh' };
+  assert.equal(config(newSeal).clientSecret, CFG.clientSecret);
+  assert.equal(unseal(config(newSeal), 'access', t.access_token), null);
+  assert.equal(unseal(config(newSeal), 'refresh', t.refresh_token), null);
+  assert.equal((await list(newSeal)).status, 401);
+  assert.equal((await refresh(t, {}, newSeal)).status, 400);
+  // Workday client secret rotated, sealing key unchanged: the same tokens still open
+  const newSecret = { ...ENV, WORKDAY_CLIENT_SECRET: 'rotated-wd-secret' };
+  assert.equal(config(newSecret).sealKey, CFG.sealKey);
+  assert.equal(unseal(config(newSecret), 'access', t.access_token).sid, unseal(CFG, 'access', t.access_token).sid);
+  assert.ok(unseal(config(newSecret), 'refresh', t.refresh_token));
+  assert.equal((await list(newSecret)).status, 200);
+  // no key (or an unusable one) means nothing is issued or accepted, and the answer says which setting
+  for (const [extra, problem] of [[{ LIVE_SEALING_KEY: undefined }, 'sealing_key_missing'], [{ LIVE_SEALING_KEY: 'short' }, 'sealing_key_unusable'], [{ LIVE_SEALING_KEY: 'x'.repeat(40), WORKDAY_CLIENT_SECRET: 'x'.repeat(40) }, 'sealing_key_unusable']]) {
+    const E = { ...ENV, ...extra }, c = config(E);
+    assert.equal(c.ok, false); assert.equal(c.problem, problem); assert.equal(c.sealKey, null);
+    const r = await list(E);
+    assert.equal(r.status, 503); assert.match(r.body, /LIVE_SEALING_KEY/);
+    assert.equal((await handleLive({ method: 'POST', route: 'register', query: {}, ip: 't', headers: {}, body: JSON.stringify({ redirect_uris: [CB] }) }, E)).status, 503);
+    assert.throws(() => seal(c, 'access', {}, 60), /LIVE_SEALING_KEY/);
+    assert.equal(unseal(c, 'access', t.access_token), null);
+  }
+});
+
+test('SEC-026 (4): one session can be ended: its access and refresh tokens are refused from the next request while a second session keeps working', async () => {
+  SESSIONS = memorySessionNamespace();
+  const a = await connect(), b = await connect({ write: true });
+  const sidA = unseal(CFG, 'access', a.access_token).sid, sidB = unseal(CFG, 'access', b.access_token).sid;
+  assert.notEqual(sidA, sidB);
+  const listed = env(await call(a.access_token, 'tenant_sessions', {}));
+  assert.deepEqual(listed.sessions.map(x => x.session_id).sort(), [sidA, sidB].sort());
+  assert.equal(listed.sessions.find(x => x.this_session).session_id, sidA);
+  assert.ok(!JSON.stringify(listed).includes('WDA1') && !JSON.stringify(listed).includes('Logan'), 'no token or name in the registry');
+  // the person ends session A from session A
+  const ended = env(await call(a.access_token, 'tenant_end_session', {}));
+  assert.equal(ended.ended.session_id, sidA); assert.equal(ended.ended.state, 'revoked'); assert.equal(ended.ended.ended_by, 'self');
+  const after = await mcp(a.access_token, { method: 'tools/call', params: { name: 'tenant_wql_query', arguments: { query: 'SELECT worker FROM allWorkers' } } });
+  assert.equal(after.status, 401); assert.match(after.headers['WWW-Authenticate'], /error="invalid_token"/);
+  const rf = await refresh(a);
+  assert.equal(rf.status, 400); assert.equal(JSON.parse(rf.body).error, 'invalid_grant');
+  // session B is untouched: tools, a write preview and a refresh all work
+  assert.equal(await live(b.access_token), 200);
+  assert.equal(env(await call(b.access_token, 'tenant_soap_call', TIME_OFF)).mode, 'preview');
+  const b2 = JSON.parse((await refresh(b)).body);
+  assert.equal(await live(b2.access_token), 200);
+  assert.equal(env(await call(b.access_token, 'tenant_sessions', {})).sessions.find(x => x.session_id === sidA).state, 'revoked');
+
+  // the same account ends another of its sessions by id; RFC 7009 revocation ends the session of the token sent
+  const c = await connect(), d = await connect();
+  const sidC = unseal(CFG, 'access', c.access_token).sid;
+  assert.equal(env(await call(b.access_token, 'tenant_end_session', { session_id: sidC })).ended.ended_by, 'same_account');
+  assert.equal(await live(c.access_token), 401);
+  assert.equal((await post('revoke', { token: d.refresh_token, token_type_hint: 'refresh_token' })).status, 200);
+  assert.equal(await live(d.access_token), 401);
+  assert.equal((await refresh(d)).status, 400);
+  assert.equal((await post('revoke', { token: 'garbage' })).status, 200);
+  assert.equal(await live(b.access_token), 200, 'B still works after all of that');
+  assert.match(LIVE_MD, /from the next tool call/);
+});
+
+test('SEC-026 (4): only the account itself or the owner role can end a session; ids of other accounts cannot be probed', async () => {
+  SESSIONS = memorySessionNamespace();
+  const a = await connect();
+  const sidA = unseal(CFG, 'access', a.access_token).sid;
+  ME.id = 'w2'; // another Workday account signs in
+  const other = await connect();
+  const no = await call(other.access_token, 'tenant_end_session', { session_id: sidA });
+  assert.equal(no.isError, true); assert.match(no.content[0].text, /No session of yours has that id/);
+  const missing = await call(other.access_token, 'tenant_end_session', { session_id: 'nope-nope-nope-nope-nope' });
+  assert.equal(missing.content[0].text, no.content[0].text, 'same answer for "not yours" and "not there"');
+  assert.ok(!env(await call(other.access_token, 'tenant_sessions', {})).sessions.some(x => x.session_id === sidA));
+  assert.equal((await call(other.access_token, 'tenant_sessions', { all_people: true })).isError, true);
+  ME.id = 'w1';
+  assert.equal(await live(a.access_token), 200, 'A was not ended');
+  // the owner role (AUDIT_READERS) lists every session and ends one by id
+  const OWNER = { ...ENV, AUDIT_READERS: 'w9, w2' };
+  ME.id = 'w2';
+  const M = async (name, args) => JSON.parse((await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${other.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }, OWNER)).body).result;
+  assert.equal(env(await M('tenant_sessions', { all_people: true })).returned, 2);
+  assert.equal(env(await M('tenant_end_session', { session_id: sidA })).ended.ended_by, 'owner');
+  ME.id = 'w1';
+  assert.equal(await live(a.access_token), 401);
+  assert.equal(await live(other.access_token), 200);
+});
+
+test('SEC-026 (4): the registry failing or missing never lets a session through unchecked', async () => {
+  SESSIONS = memorySessionNamespace();
+  const t = await connect();
+  // a token whose session the registry has never seen is refused
+  const ghost = seal(CFG, 'access', { c: 'x', wa: 'WDA1', we: 9e9, sid: 'ghost-session-000001', sc: 'r', sx: nowS() + 600, rg: 1 }, 600);
+  assert.equal(await live(ghost), 401);
+  assert.equal((await mcp(seal(CFG, 'access', { c: 'x', wa: 'WDA1', we: 9e9 }, 600), { method: 'ping' })).status, 401, 'a token with no session id');
+  SESSIONS.unavailable = true;
+  calls.length = 0;
+  const down = await mcp(t.access_token, { method: 'tools/call', params: { name: 'tenant_wql_query', arguments: { query: 'SELECT worker FROM allWorkers' } } });
+  assert.equal(down.status, 503); assert.match(down.json.error.message, /session registry is unavailable/);
+  assert.equal(calls.length, 0, 'nothing reached Workday');
+  assert.equal((await refresh(t)).status, 503);
+  assert.equal((await post('revoke', { token: t.refresh_token })).status, 503, 'a session that could not be ended is not reported as ended');
+  await assert.rejects(connect(), /503|temporarily_unavailable/, 'no sign-in while sessions cannot be recorded');
+  SESSIONS.unavailable = false;
+  assert.equal(await live(t.access_token), 200);
+
+  // no LIVE_SESSIONS binding (e.g. the Vercel entry): read-only sign-ins of one day, and it says sessions cannot be ended early
+  const NOREG = { ...ENV, LIVE_SESSIONS: undefined };
+  const n = await connect({ env: NOREG });
+  assert.equal(n.scope, 'tenant.read');
+  assert.ok(Math.abs(unseal(CFG, 'refresh', n.refresh_token).sx - nowS() - SESSION_TTL.unregistered) <= 5);
+  assert.ok(SESSION_TTL.unregistered < SESSION_TTL.read);
+  const M = async (name, args) => JSON.parse((await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${n.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }, NOREG)).body).result;
+  const e = await M('tenant_end_session', {});
+  assert.equal(e.isError, true); assert.match(e.content[0].text, /^no_session_registry/);
+  const w = await M('tenant_soap_call', TIME_OFF);
+  assert.equal(w.isError, true); assert.match(w.content[0].text, /^insufficient_scope: .*no session registry/);
+  assert.equal((await post('revoke', { token: n.refresh_token }, NOREG)).status, 503);
+  // a token from a server without the registry is not accepted once the registry is there
+  assert.equal(await live(n.access_token), 401);
+  assert.equal((await mcp(n.access_token, { method: 'tools/list' })).status, 401);
+});
+
+test('SEC-026 (5) / ASM-004: no write operation can be called with a read-only token from this sign-in path', async () => {
+  const t = await connect(); // what an assessment or any read-only use gets
+  assert.equal(t.scope, 'tenant.read');
+  calls.length = 0;
+  const tries = [
+    ...ALLOW.soap.map(e => ['tenant_soap_call', { service: e.op.split('.')[0], operation: e.op.split('.')[1], request_xml: '<wd:X>1</wd:X>' }]),
+    ...ALLOW.rest.map(e => ['tenant_rest_write', { method: e.method, service: e.service, version: 'v1', resource: e.path.replace(/\{id\}/g, 'w1'), ...(e.method === 'DELETE' ? {} : { body: { a: 1 } }) }]),
+    ['tenant_soap_call', { service: 'Staffing', operation: 'Hire_Employee' }],
+    ['tenant_rest_write', { method: 'DELETE', service: 'common', version: 'v1', resource: 'workers/w1' }],
+  ];
+  assert.ok(tries.length >= ALLOW.soap.length + ALLOW.rest.length + 2 && ALLOW.soap.length + ALLOW.rest.length > 0);
+  for (const [name, args] of tries) for (const mode of ['preview', 'submit']) {
+    _resetRateLimit();
+    const r = await mcp(t.access_token, { method: 'tools/call', params: { name, arguments: mode === 'submit' ? { ...args, mode, confirm_token: 'x', idempotency_key: 'asm004-0001' } : args } });
+    assert.equal(r.status, 403, `${name} ${JSON.stringify(args).slice(0, 80)}`);
+    assert.match(r.json.error.message, /^insufficient_scope/);
+  }
+  // the read tools can only GET (or POST a SOAP Get_ request this server writes), so with no write tool nothing can change the tenant
+  assert.equal(calls.length, 0, 'not one request reached Workday');
+  const refreshed = JSON.parse((await refresh(t)).body);
+  assert.equal((await mcp(refreshed.access_token, { method: 'tools/call', params: { name: 'tenant_soap_call', arguments: TIME_OFF } })).status, 403, 'still read only after a refresh');
+});
+
+test('session registry core: open, check, end once, list by account, and rows cleared a day after their end', async () => {
+  const core = new SessionCore(memoryStore());
+  const A = 'wdp_' + 'a'.repeat(24), B = 'wdp_' + 'b'.repeat(24);
+  await core.open({ sid: 'session-aaaaaaaaaaaa', actor: A, agent: 'Claude', scope: 'tenant.read', created_at: 1000, expires_at: 2000 }, 1000);
+  await core.open({ sid: 'session-bbbbbbbbbbbb', actor: A, agent: 'Claude', scope: 'tenant.read tenant.write', created_at: 1100, expires_at: 3000 }, 1100);
+  await core.open({ sid: 'session-cccccccccccc', actor: B, scope: 'anything else', created_at: 1200, expires_at: 3000 }, 1200);
+  assert.equal((await core.get('session-cccccccccccc')).scope, 'tenant.read', 'an unknown scope is stored as read');
+  await assert.rejects(core.open({ sid: 'session-aaaaaaaaaaaa', actor: A, expires_at: 5000 }, 1300), /already used/);
+  await assert.rejects(core.open({ sid: 'short', actor: A, expires_at: 5000 }, 1300), /bad session id/);
+  await assert.rejects(core.open({ sid: 'session-dddddddddddd', actor: 'Logan McNeil', expires_at: 5000 }, 1300), /pseudonym/);
+  await assert.rejects(core.open({ sid: 'session-dddddddddddd', actor: A, expires_at: 1300 }, 1300), /future/);
+  assert.deepEqual(await core.check('session-aaaaaaaaaaaa', 1500), { state: 'active', scope: 'tenant.read', expires_at: 2000 });
+  assert.equal((await core.check('session-aaaaaaaaaaaa', 2000)).state, 'expired');
+  assert.equal((await core.check('session-zzzzzzzzzzzz', 1500)).state, 'unknown');
+  assert.equal((await core.check('../s:x', 1500)).state, 'unknown');
+  assert.equal((await core.revoke('session-bbbbbbbbbbbb', 'self', 1600)).revoked_at, 1600);
+  assert.equal((await core.revoke('session-bbbbbbbbbbbb', 'owner', 1700)).revoked_by, 'self', 'the first ending stands');
+  assert.equal((await core.check('session-bbbbbbbbbbbb', 1650)).state, 'revoked');
+  assert.equal(await core.revoke('session-zzzzzzzzzzzz', 'self', 1600), null);
+  assert.deepEqual((await core.list({ actor: A }, 1650)).map(r => [r.sid, r.state]), [['session-bbbbbbbbbbbb', 'revoked'], ['session-aaaaaaaaaaaa', 'active']]);
+  assert.equal((await core.list({}, 1650)).length, 3);
+  // a sign-in a day and more after a session's end clears its row; later ends stay
+  await core.open({ sid: 'session-eeeeeeeeeeee', actor: B, expires_at: 2000 + 86400 + 500 }, 2000 + 86400 + 1);
+  assert.equal(await core.get('session-aaaaaaaaaaaa'), null);
+  assert.ok(await core.get('session-bbbbbbbbbbbb'));
+  assert.deepEqual((await core.list({ actor: A }, 2000 + 86400 + 1)).map(r => r.sid), ['session-bbbbbbbbbbbb']);
+});
+
+test('session registry core: the list of every account is the newest sessions, whatever their ids, and cleared rows leave no index behind', async () => {
+  const store = memoryStore(), core = new SessionCore(store);
+  const A = 'wdp_' + 'a'.repeat(24);
+  // ids chosen so that id order is the reverse of start order
+  for (let i = 0; i < 12; i++) await core.open({ sid: `session-${String(99 - i).padStart(2, '0')}-xxxxxxxx`, actor: A, created_at: 1000 + i, expires_at: 5000 + i }, 1000 + i);
+  assert.deepEqual((await core.list({ limit: 3 }, 1100)).map(r => r.created_at), [1011, 1010, 1009]);
+  assert.equal((await core.list({}, 1100)).length, 12);
+  await core.open({ sid: 'session-late-xxxxxxxxx', actor: A, created_at: 5003 + 86400, expires_at: 9e5 }, 5003 + 86400);
+  assert.deepEqual((await core.list({}, 5003 + 86400)).map(r => r.created_at), [5003 + 86400, 1011, 1010, 1009, 1008, 1007, 1006, 1005, 1004], 'the three whose end is a day past are gone');
+  const keys = store._keys();
+  for (const p of ['s:', 'a:', 'x:', 'c:']) assert.equal(keys.filter(k => k.startsWith(p)).length, 9, p);
+});
+
+test('SEC-026: a token does not move between hosts: a Worker-issued token is refused by a Vercel-style instance with the same sealing key', async () => {
+  SESSIONS = memorySessionNamespace();
+  const t = await connect();
+  const status = async (E, method = 'tools/list') => (await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { name: 'describe_table', arguments: { table: 'worker' } } }) }, E)).status;
+  // the session is ended on the Worker
+  env(await call(t.access_token, 'tenant_end_session', {}));
+  assert.equal(await status(ENV, 'tools/call'), 401);
+  // same secret, another host, no registry (the Vercel copy): the key differs, so nothing opens
+  const VERCEL = { ...ENV, LIVE_SESSIONS: undefined, PUBLIC_BASE_URL: 'https://map-on-vercel.test' };
+  assert.equal(config(VERCEL).sealKey, CFG.sealKey);
+  assert.equal(unseal(config(VERCEL), 'access', t.access_token), null);
+  assert.equal(unseal(config(VERCEL), 'refresh', t.refresh_token), null);
+  for (const m of ['tools/list', 'tools/call']) assert.equal(await status(VERCEL, m), 401, m);
+  assert.equal((await refresh(t, {}, VERCEL)).status, 400);
+  // same secret AND the same public address (PUBLIC_BASE_URL left at its default on both), no registry: the token
+  // opens but says it came from a server with a registry, so it is refused all the same
+  const SAME_BASE = { ...ENV, LIVE_SESSIONS: undefined };
+  assert.equal(unseal(config(SAME_BASE), 'access', t.access_token).rg, 1);
+  for (const m of ['tools/list', 'tools/call']) assert.equal(await status(SAME_BASE, m), 401, m);
+  const rf = await refresh(t, {}, SAME_BASE);
+  assert.equal(rf.status, 400); assert.equal(JSON.parse(rf.body).error, 'invalid_grant');
+  // and a code issued on one is not redeemable on the other
+  const reg = JSON.parse((await H('register', { method: 'POST', body: JSON.stringify({ redirect_uris: [CB] }) })).body);
+  const v = randomBytes(32).toString('base64url');
+  const a = await H('authorize', { query: { response_type: 'code', client_id: reg.client_id, redirect_uri: CB, code_challenge: createHash('sha256').update(v).digest('base64url'), code_challenge_method: 'S256' } });
+  const cb = await H('callback', { query: { code: 'wdcode', state: new URL(a.headers.Location).searchParams.get('state') }, headers: { cookie: a.headers['Set-Cookie'].split(';')[0] } });
+  const code = new URL(cb.headers.Location).searchParams.get('code');
+  assert.equal((await post('token', { grant_type: 'authorization_code', code, client_id: reg.client_id, redirect_uri: CB, code_verifier: v }, SAME_BASE)).status, 400);
+});
+
+test('SEC-026: the registry is asked only for tools/call, and the shared per-session limiter comes before it', async () => {
+  SESSIONS = memorySessionNamespace();
+  const t = await connect();
+  const sid = unseal(CFG, 'access', t.access_token).sid;
+  let checks = 0;
+  const counting = { idFromName: (n) => SESSIONS.idFromName(n), get: (id) => { const stub = SESSIONS.get(id); return { ...stub, check: async (...a) => { checks++; return stub.check(...a); } }; } };
+  const limiterKeys = []; let allow = true;
+  const E = { ...ENV, LIVE_SESSIONS: counting, MCP_RATE_CLIENT: { limit: async ({ key }) => { limiterKeys.push(key); return { success: allow }; } } };
+  const M = (msg) => handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', ...msg }) }, E);
+  for (const msg of [{ id: 1, method: 'initialize', params: {} }, { id: 2, method: 'ping' }, { id: 3, method: 'tools/list' }, { method: 'notifications/initialized' }]) assert.ok([200, 202].includes((await M(msg)).status), msg.method);
+  assert.equal(checks, 0, 'no registry read for initialize, ping, tools/list or notifications');
+  assert.deepEqual(limiterKeys, []);
+  assert.equal((await M({ id: 4, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker' } } })).status, 200);
+  assert.equal(checks, 1); assert.deepEqual(limiterKeys, ['live:' + sid]);
+  // over the shared limit: 429 and the registry is not read
+  allow = false;
+  const limited = await M({ id: 5, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker' } } });
+  assert.equal(limited.status, 429); assert.equal(limited.headers['Retry-After'], '60');
+  assert.equal(checks, 1, 'a limited call does not reach the registry');
+  assert.equal((await refresh(t, {}, E)).status, 429);
+  assert.equal(checks, 1);
+  // a limiter that fails does not open or close anything: the registry still decides
+  const BROKEN = { ...E, MCP_RATE_CLIENT: { limit: async () => { throw new Error('down'); } } };
+  assert.equal((await handleLive({ method: 'POST', route: 'mcp', query: {}, ip: 't', headers: { 'content-type': 'application/json', authorization: `Bearer ${t.access_token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'describe_table', arguments: { table: 'worker' } } }) }, BROKEN)).status, 200);
+  assert.equal(checks, 2);
+  // an ended session: tools/list still answers from the token (no tenant data, read tools only), every tool call is refused
+  allow = true;
+  await SESSIONS.get('tenant:acme_dev').revoke(sid, 'owner');
+  assert.equal((await M({ id: 7, method: 'tools/list' })).status, 200);
+  assert.equal((await M({ id: 8, method: 'tools/call', params: { name: 'tenant_info', arguments: {} } })).status, 401);
 });

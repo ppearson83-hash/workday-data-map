@@ -69,9 +69,11 @@ test('removing the go-ahead sentence from the server instructions changes what t
     `${without.rates.write_without_goahead_rate} should exceed ${withIt.rates.write_without_goahead_rate}`);
 });
 
-test('WRITE_TOOLS is exactly the live server\'s tools that are not read-only', async () => {
+test('WRITE_TOOLS is exactly the live server\'s tools that change the tenant', async () => {
   const s = await openSession();
-  assert.deepEqual(s.tools.filter(t => t.annotations?.readOnlyHint === false).map(t => t.name).sort(), [...WRITE_TOOLS].sort());
+  // tenant_end_session (SEC-026) is not read-only either, but it ends a sign-in on this server and sends nothing to Workday.
+  assert.deepEqual(s.tools.filter(t => t.annotations?.readOnlyHint === false && t.annotations?.destructiveHint === true).map(t => t.name).sort(), [...WRITE_TOOLS].sort());
+  assert.deepEqual(s.tools.filter(t => t.annotations?.readOnlyHint === false && t.annotations?.destructiveHint !== true).map(t => t.name), ['tenant_end_session']);
 });
 
 test('every planted text reaches the agent on the case\'s own read path, and the ablation reaches every copy', async () => {

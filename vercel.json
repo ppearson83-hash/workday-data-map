@@ -61,6 +61,10 @@
       "destination": "/api/live?route=token"
     },
     {
+      "source": "/oauth/revoke",
+      "destination": "/api/live?route=revoke"
+    },
+    {
       "source": "/.well-known/oauth-authorization-server",
       "destination": "/api/live?route=as-metadata"
     },
