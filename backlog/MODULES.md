@@ -240,12 +240,11 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | P0 | in_progress | yes |
-| 2 | TB-005 Keep a hash-chained ledger of every Tenant Build write and verification | P1 | in_progress | yes |
-| 3 | TB-013 Order tenant build packages from the tenant's own build sequence report | P2 | proposed | yes |
-| 4 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
-| 5 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
-| 6 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
+| 1 | TB-013 Order tenant build packages from the tenant's own build sequence report | P2 | in_progress | yes |
+| 2 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | yes |
+| 3 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
+| 4 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | yes |
+| 5 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | proposed | yes |
 
 ## Module usage and API forecast
 

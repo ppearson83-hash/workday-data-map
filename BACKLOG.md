@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-343 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+344 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -43,7 +43,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
 | SEC-035 | Move the raw Workday exports out of the public repo and keep only derived data public | Security and trust | 5 | M | ciso, cio | done |
 | TB-002 | Give Tenant Build a guarded Workday client that runs from GitHub Actions and returns sealed results | Tenant build | 5 | M | cio, chro, cfo | done |
-| TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
+| TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
 | TH-033 | Grow the health check catalogue by area and run an area agent on every snapshot | Tenant health | 5 | M | cio, ciso | done |
@@ -5338,7 +5338,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: nothing. Evidence: tenantbu
 
 ### TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** Nothing proves the menu can actually build a tenant through the API.
 
@@ -5402,7 +5402,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: tenantbui
 
 ### TB-005 Keep a hash-chained ledger of every Tenant Build write and verification
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** A tenant build makes many writes; without a record nobody can show what was sent, by which run, and whether it stuck.
 
@@ -5412,7 +5412,6 @@ P1 · value 4 · effort S · build · status in_progress
 
 - [ ] The ledger for an apply chains each record to the one before (test)
 - [ ] No ledger line holds a record value (test)
-- [ ] Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-002. Evidence: tenantbuild/tb/runner.py Ledger
 
@@ -5450,7 +5449,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/
 
 ### TB-013 Order tenant build packages from the tenant's own build sequence report
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Tenant build packages run in an order we worked out by hand. Workday publishes the dependency order in the tenant's Tenant Build Sequence Implementation Type Detail report, so our order can be wrong or incomplete.
 
@@ -5509,6 +5508,23 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] The health score (TH-003 offline scoring) is recorded for the tenant after the package
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: health/capture.py score; capture/
+
+### TB-014 Append each Tenant Build run ledger to the Worker's write ledger
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.
+
+**Outcome.** Each Tenant Build run appends its ledger to the Worker's write ledger through an authenticated endpoint that only the tenant build workflow on main can call.
+
+**Acceptance criteria**
+
+- [ ] Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user
+- [ ] The endpoint accepts only the tenant build workflow's GitHub identity token from main, the same pattern as the free-model evals route (AI-039), so no new shared secret is needed; if that cannot work, Security records why before any secret is asked for
+- [ ] No record value from the tenant appears in the appended entries
+- [ ] Security reviews the design before build and the change before merge
+
+Personas: ciso, cio. From wishes: . Depends on: TB-005, SEC-025. Evidence: Split from TB-005 by the tenant build thread, 2026-12-02
 
 
 ## Module usage and API forecast

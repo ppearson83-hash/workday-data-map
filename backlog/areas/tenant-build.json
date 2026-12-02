@@ -103,7 +103,7 @@
     "TB-003"
    ],
    "evidence": "tenantbuild/requests/0003, 0004",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-005",
@@ -122,14 +122,13 @@
    "priority": "P1",
    "acceptance_criteria": [
     "The ledger for an apply chains each record to the one before (test)",
-    "No ledger line holds a record value (test)",
-    "Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user"
+    "No ledger line holds a record value (test)"
    ],
    "depends_on": [
     "TB-002"
    ],
    "evidence": "tenantbuild/tb/runner.py Ledger",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-006",
@@ -334,6 +333,33 @@
     "TB-007"
    ],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "in_progress"
+  },
+  {
+   "id": "TB-014",
+   "title": "Append each Tenant Build run ledger to the Worker's write ledger",
+   "type": "build",
+   "problem": "Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.",
+   "outcome": "Each Tenant Build run appends its ledger to the Worker's write ledger through an authenticated endpoint that only the tenant build workflow on main can call.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Follow-up: the run ledger is appended to the SEC-025 Durable Object ledger with actor_service set to the integration system user",
+    "The endpoint accepts only the tenant build workflow's GitHub identity token from main, the same pattern as the free-model evals route (AI-039), so no new shared secret is needed; if that cannot work, Security records why before any secret is asked for",
+    "No record value from the tenant appears in the appended entries",
+    "Security reviews the design before build and the change before merge"
+   ],
+   "depends_on": [
+    "TB-005",
+    "SEC-025"
+   ],
+   "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
    "status": "proposed"
   }
  ]
