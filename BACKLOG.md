@@ -4332,7 +4332,7 @@ Personas: employee, chro, payroll, ciso. From wishes: EMP-28, HC-D-020, HC-D-032
 
 ### TH-034 Move tenant ids and names out of the health check packs
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status done
 
 **Problem.** health/packs/finance_controls.json, integration.json, area_integrations.json and index.mjs hold demo tenant ids and names. The owner decided tenant-derived content stays private.
 

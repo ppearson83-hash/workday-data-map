@@ -5502,7 +5502,7 @@
     "SEC-044"
    ],
    "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
