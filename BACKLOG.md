@@ -24,7 +24,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | AI-002 | Define the one write contract and a conformance test kit for every act tool | AI/agent platform and MCP | 5 | M | caio, ciso, cfo, chro, employee, manager | done |
 | AI-003 | Build the golden-question eval set for the map and run it in CI | AI/agent platform and MCP | 5 | M | caio, cio, ceo, cfo | done |
 | AI-024 | Put the live tenant write tools behind a server-side allow-list with autonomy tiers, a dry run and an off switch | AI/agent platform and MCP | 5 | M | ciso, employee, manager, cio, caio | done |
-| AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
+| AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | done |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | done |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
@@ -36,7 +36,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | done |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | done |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | done |
-| PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
+| PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | in_progress |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
@@ -636,7 +636,7 @@ Personas: ciso, employee, manager, cio, caio. From wishes: CISO-23, EMP-26, MGR-
 
 ### AI-030 Publish one shared design system: palette, typography, components and chart style, light and dark
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** Each page (explorer, health checks, status page, local hub) styles itself, so the product looks like several products. The owner asked on 2026-12-01 for really nice visuals on everything.
 
@@ -2110,7 +2110,7 @@ Personas: cio, ceo, cfo, manager. From wishes: CIO-01, CEO-14, CIO-17. Depends o
 
 ### PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** Time entry is the one PSA action every consultant does weekly, and late or wrong time is the main cause of unbilled work. Workday needs Import_Reported_Time_Blocks or workerTimeBlocks plus reference-id resolution.
 
@@ -2235,7 +2235,7 @@ Personas: manager, employee, ceo. From wishes: MGR-07, EMP-04, MGR-05, EMP-13. D
 
 ### PSA-010 Add a worker-owned skills profile that staffing can read and explain
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** Staffing depends on skills from day one but the HR roadmap leaves talent until last, and the catalog has no skills or capacity tables. Consultants are staffed on stale data they cannot see or correct.
 

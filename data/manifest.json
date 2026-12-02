@@ -38,7 +38,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "86767754aaeefb0d7c4cabecbefa6d9cd6229d9bc22fd4b42b39b91a50764091",
+      "sha256": "ec40db52f02c689ab0b67730219ccaf4dce0b6309480bf8b80bcee189a122b0f",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "backlog/health/checks.json": {
@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "19c057a658c17291649aa8b1f16fac818756811dfa22b7ef87bc9cd2d9a3e438",
+    "code_sha256": "82ea12d827b076a37c62f7c689bf290c6240c81bd9933187193f5507e7425129",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -57,6 +57,7 @@
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
+      "pipeline/coverage.py",
       "pipeline/to_arrow.py",
       "pipeline/manifest.py",
       "mcp/build_bundle.py",
@@ -90,6 +91,22 @@
     "columns.arrow": {
       "rows": 19331,
       "sha256": "01dd577c7203d28e585cebbcecfe31ac0a491b116fb9f18afc63c02511169fdd"
+    },
+    "coverage.parquet": {
+      "rows": 1250,
+      "sha256": "06e44a0f4b175f97f43e00fe2339e3d007d1130d6ba96a1aa9955d8038480c39"
+    },
+    "coverage.arrow": {
+      "rows": 1250,
+      "sha256": "d8ee5359aabe327c1b6e320321595c43498381a02850347e965c852a28358300"
+    },
+    "coverage_areas.parquet": {
+      "rows": 3,
+      "sha256": "e3c1850d124f9101f00d680cca8f25b83fe063ae8f4425c7be92daef84c0161f"
+    },
+    "coverage_areas.arrow": {
+      "rows": 3,
+      "sha256": "28637f60c7addffe4ec4e975015710a2e8086f6f836be17fd6bb84370c143591"
     },
     "domains.parquet": {
       "rows": 10436,
@@ -164,7 +181,7 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "blueprint.json": {
-      "sha256": "7a09a56d6abd854297d97e7d99582ec6cb80d4d52fe3ad60481777557d5eefdc"
+      "sha256": "36cab66bd8796d87a72789ddb2682d8678dc39a5535ac1cbde4bdba45e695ed2"
     },
     "process_model.json": {
       "sha256": "97b158cbf51d5f8ea73e3572d490f32c7158305ac180f8e1425f771c10eb34b2"

@@ -89,6 +89,18 @@ for each value map, confirmed against a Workday tenant on 2026-12-02, and where 
 change sends one elsewhere. Genders other than Male and Female follow DEC-001, and Semimonthly has no PAPDIS
 frequency code. A customer's own values go in that integration's `decisions.yaml`, never in the repo.
 
+**Ingest adapters (INT-002).** `ie/adapters.py` converts machine-readable supplier specs into the Interface Spec
+Model: `from_openapi` (one OpenAPI 3 component schema becomes a JSON record), `from_xsd` (one repeating element
+becomes an XML record) and `from_field_table` (a CSV field list, for csv or fixed-width files). A small base file
+supplies what a machine spec never says (supplier, transport, population). Every source passes the PII gate in strict
+mode first: a field list holding a real-looking person is refused, not scrubbed. Anything an adapter had to guess is
+marked `unsure: <reason>`, and `ie/specmodel.py` checks the result (`python3 -m ie check-spec`). The build refuses a
+spec that is invalid or still has an unsure field, so a person must review each guess. PDFs go through
+`skills/pdf-spec-ingest.md`, a prompt that drafts a spec from gated text and marks every uncertain field.
+`ingest/conversions.yaml` lists each conversion; `python3 -m ie convert-all` regenerates `ingest/out/`, and a test
+fails when the committed output is stale or when converted PAPDIS and SCIM differ from the hand-written specs
+anywhere not listed in `ingest/differences.yaml`.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.

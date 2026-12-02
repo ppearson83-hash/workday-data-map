@@ -29,11 +29,13 @@ def _detect():
     return mod
 
 
-def prepare(text, name='sample'):
+def prepare(text, name='sample', strict=False):
     """(safe_text, report) for a model to read. Raises SampleRefused when the gate is not ok, so a caller cannot
-    forward unsafe text by forgetting to check. Supplier samples never get the fictional-names allowance."""
+    forward unsafe text by forgetting to check. Supplier samples never get the fictional-names allowance.
+    strict: refuse anything the gate found, even when scrubbing removed it. Use it for material that should hold
+    no people at all (a field list, an OpenAPI file, an XSD): finding one means the wrong file was sent."""
     safe, report = _detect().gate(text, name)
-    if not report['ok']:
+    if not report['ok'] or (strict and report['found']):
         raise SampleRefused(report)
     return safe, report
 
