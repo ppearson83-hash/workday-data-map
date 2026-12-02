@@ -646,8 +646,8 @@
    "path": "security/bp_security.csv",
    "format": "csv",
    "description": "BP -> initiating groups (docs) and tenant initiating/approval groups.",
-   "bytes": 26741,
-   "sha256": "b9081ce724e07928fc08ff6538ea6bae6e83e1270ab6b7a798d5eaadae9dc63d",
+   "bytes": 95870,
+   "sha256": "b7d1ac961a9e50718bc0856f2f7ff671bc9badee8d0bc62af7469723c4eed111",
    "lines": 269,
    "rows": 268,
    "records_path": null,
@@ -660,7 +660,13 @@
     "approving_groups",
     "source",
     "in_docs",
-    "in_tenant"
+    "in_tenant",
+    "approving_source_url",
+    "approving_basis",
+    "view_groups",
+    "view_source_url",
+    "view_basis",
+    "groups_notes"
    ],
    "primary_key": [
     "bp_id"
@@ -687,6 +693,12 @@
     },
     {
      "column": "initiating_groups",
+     "kind": "group_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "view_groups",
      "kind": "group_id",
      "multi": true,
      "separator": " | "
@@ -737,10 +749,10 @@
    "path": "security/security_groups.csv",
    "format": "csv",
    "description": "Finance security groups (delivered defaults) with responsibilities and typical domains.",
-   "bytes": 9884,
-   "sha256": "5ff2f4e6abb9b6325127d5497cca87b427d533474034198763f165e8c72b4110",
-   "lines": 52,
-   "rows": 51,
+   "bytes": 12595,
+   "sha256": "baf727b579ede2ad102307946d566bedbb27ce18508d360cbe2ba981dca17213",
+   "lines": 62,
+   "rows": 61,
    "records_path": null,
    "columns": [
     "group_name",

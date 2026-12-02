@@ -11,7 +11,8 @@ tables = pd.read_parquet(f'{out}/tables.parquet')
 known = set(tables.table_name)
 bo2t = {str(b).lower(): t for t, b in zip(tables.table_name, tables.business_object)}
 def snake(s): return re.sub(r'[^a-z0-9]+', '_', str(s).lower()).strip('_')
-def split(s, sep=r'\s*[|;]\s*'): return [x.strip() for x in re.split(sep, str(s)) if x and x.strip() and str(s) != 'nan']
+# FIN-024: 'none documented' is a KB literal meaning no group is named, so it is never a group (MAP-023 says not_known).
+def split(s, sep=r'\s*[|;]\s*'): return [x.strip() for x in re.split(sep, str(s)) if x and x.strip() and str(s) != 'nan' and x.strip().lower() != 'none documented']
 def j(x): return '; '.join(split(x))
 def clean(v): return '' if pd.isna(v) else str(v)
 # MAP-004: every row says where it came from (source) and how sure we are (confidence); kb/provenance.py has the rule.
