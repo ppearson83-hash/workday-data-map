@@ -35,7 +35,13 @@ export const ERROR_CODES = {
   NOT_AUTHORIZED: 'The signed-in person may not do this for someone else.',
   NO_OTHER_APPROVER: 'Nobody other than the requester can approve this, so it cannot go ahead.',
   NOT_RULE_DECISION: 'That event was not completed by a rule, so there is nothing for a person to review.',
+  CEILING_EXCEEDED: 'The change is bigger than the row or amount ceiling the command declares (security/autonomy/ceilings.csv).',
+  AUTONOMY_OFF: 'A kill switch stops agent writes for this agent, command or everything (SEC-006).',
+  AGENT_RATE_LIMIT: 'The agent made more writes in the last hour than its ceiling allows (security/autonomy/agents.csv).',
+  AGENT_AMOUNT_LIMIT: 'The agent would move more in a day than its ceiling allows (security/autonomy/agents.csv).',
 };
+/** Refusals by the database's autonomy gate (SEC-006); an agent's refusal is recorded as an autonomy.refused event. */
+const GATE_CODES = new Set(['UNKNOWN_COMMAND', 'CEILING_EXCEEDED', 'AUTONOMY_OFF', 'AGENT_RATE_LIMIT', 'AGENT_AMOUNT_LIMIT']);
 
 /** Fields only the server sets. In a request (top level or input) they are dropped and reported. */
 export const SERVER_FIELDS = ['via_agent', 'actor_person_id', 'requesting_person_id', 'actor_service', 'actor',
@@ -123,9 +129,11 @@ export function createActServer({ db, policy, commands, env = process.env }) {
     return { cmd, pol };
   }
 
-  // Plan the change and decide the route. Reads only; runs inside the caller's transaction.
-  async function prepare(tx, session, cmd, pol, input) {
-    const errs = validate(cmd.input_schema, input);
+  // Plan the change and decide the route. Reads only (unless record: an agent's passing submit is counted against its
+  // ceilings); runs inside the caller's transaction.
+  async function prepare(tx, session, cmd, pol, input, { record = false } = {}) {
+    // AI-004: registry commands carry a generated validator; the rest use the engine's schema subset.
+    const errs = cmd.validate ? cmd.validate(input) : validate(cmd.input_schema, input);
     if (errs.length) throw new ActError('INPUT_INVALID', errs.join('; '));
     const actor = { person_id: session.person_id, via_agent: session.via_agent ?? null };
     const plan = await cmd.plan(tx, input, actor);
@@ -144,13 +152,20 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       if (!approverPerson) throw new ActError('NO_OTHER_APPROVER');
       escalated = true;
     }
+    // SEC-006: the database's gate. The command must be in the policy, its declared ceilings hold, and for an agent
+    // the kill switches and the agent's own ceilings hold. It also says whether a kill switch stops the rule.
+    const amount = cmd.amount ? Number(cmd.amount(plan, input)) : 0;
+    if (!Number.isFinite(amount) || amount < 0) throw new ActError('INPUT_INVALID', `${cmd.id}: the amount is not a number of zero or more`);
+    const gate = (await tx.query(`select core_autonomy_gate($1, $2, $3, $4, $5, $6) as g`,
+      [cmd.policy_id ?? cmd.id, plan.changes.length, amount, actor.via_agent, actor.person_id, record])).rows[0].g;
+    if (!gate.ok) throw new ActError(gate.code, gate.reason);
     const adverse = plan.changes.flatMap((c) => STATUS_COLUMNS.filter((k) => typeof c.row[k] === 'string' && ADVERSE_STATUS.test(c.row[k])).map((k) => `${c.table}.${k} = ${c.row[k]}`));
 
     let outcome, rule = null, reason = null;
     if (pol.tier === 'rule_completed') {
       const r = pol.rule;
-      const killed = ON_VALUES.has(String(env[r.kill_switch] ?? '').toLowerCase());
-      const verdict = killed ? { pass: false, reasons: [`Rule ${r.id} is switched off (${r.kill_switch}).`] } : await cmd.rule(tx, input, actor, plan, r);
+      const killed = ON_VALUES.has(String(env[r.kill_switch] ?? '').toLowerCase()) ? r.kill_switch : gate.rule_off;
+      const verdict = killed ? { pass: false, reasons: [`Rule ${r.id} is switched off (${killed}).`] } : await cmd.rule(tx, input, actor, plan, r);
       // A rule may only say yes. If the change itself is against the person, a person decides whatever the rule says.
       const pass = verdict?.pass === true && adverse.length === 0;
       const reasons = pass ? [] : adverse.length ? [`The change is against the person (${adverse.join(', ')}), so a person decides.`]
@@ -198,9 +213,20 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         next: 'Show this preview to the person. Submit with this dry_run_token and a new idempotency_key only after they say go ahead.',
       };
     } catch (e) {
-      if (e instanceof ActError) return errorResponse(e);
+      if (e instanceof ActError) return errorResponse(await audited(session, req, e));
       throw e;
     }
+  }
+
+  // An agent refused by the gate leaves a trace: the refusal rolled back its own transaction, so it is written here.
+  async function audited(session, req, e) {
+    // Only a refusal of a real command is kept: a made-up command name is not written to the permanent log.
+    if (!GATE_CODES.has(e.code) || !byId.has(req?.command) || !session?.via_agent || !session?.person_id) return e;
+    await db.query(
+      `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+       values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+      [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message }), session.person_id, session.via_agent]);
+    return e;
   }
 
   async function submitOnce(session, req) {
@@ -229,7 +255,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       if (tk.used_at) throw new ActError(tk.used_with_key === key ? 'RETRY' : 'TOKEN_USED');
       if (tk.expired) throw new ActError('TOKEN_EXPIRED');
       if (tk.input_sha256 !== sha256(input)) throw new ActError('TOKEN_INPUT_MISMATCH');
-      const { plan, routing, diff, diff_sha256 } = await prepare(tx, session, cmd, pol, input);
+      const { plan, routing, diff, diff_sha256 } = await prepare(tx, session, cmd, pol, input, { record: true });
       if (diff_sha256 !== tk.diff_sha256) throw new ActError('STALE_DIFF');
 
       const now = (await tx.query('select now() as now')).rows[0].now;     // the server's clock: every recorded time below
@@ -238,7 +264,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       const { outcome, rule, approver } = routing;
       const completed_by = outcome === 'completed' ? {
         kind: 'rule', rule_id: rule.id, rule_version: rule.version,
-        statement: `Approved by rule ${rule.id}, not by a person.`,
+        statement: `Approved by rule ${rule.id}, not by a person. Rule ${rule.id} version ${rule.version}: ${rule.threshold}.`,
         ask_for_human: { tool: 'act_request_human', arguments: { event_id: null }, label: 'Ask a person to look at this' },
       } : null;
       const bpStatus = { completed: 'completed', draft_saved: 'draft', awaiting_approval: 'in_progress' }[outcome];
@@ -250,11 +276,13 @@ export function createActServer({ db, policy, commands, env = process.env }) {
          bpStatus, plan.effective_date ?? null, now])).rows[0].id;
       const event_type = `${cmd.event_prefix}.${{ completed: 'completed', draft_saved: 'drafted', awaiting_approval: 'submitted' }[outcome]}`;
       const ev = (await tx.query(
-        `insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, via_agent, rationale, bp_instance_id)
-         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6, $7, $8, $9, $10) returning id`,
+        `insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, via_agent, rationale, bp_instance_id, rule_id, rule_version)
+         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
         [event_type, plan.subject_type, plan.subject_id ?? null, plan.effective_date ?? null, now,
          JSON.stringify(canonical({ command: cmd.id, summary: plan.summary, tier: pol.tier, rule, approver, completed_by: completed_by && { kind: 'rule', rule_id: rule.id, rule_version: rule.version } })),
-         session.person_id, via_agent, req.rationale ? String(req.rationale).slice(0, 2000) : null, bp])).rows[0].id;
+         session.person_id, via_agent, req.rationale ? String(req.rationale).slice(0, 2000) : null, bp,
+         // A rule's completion names the rule in columns too, so the core can require it (AI-028).
+         completed_by ? rule.id : null, completed_by ? rule.version : null])).rows[0].id;
       const event_id = Number(ev);
       if (completed_by) completed_by.ask_for_human.arguments.event_id = event_id;
 
@@ -338,7 +366,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         }
       }
     } catch (e) {
-      if (e instanceof ActError) return errorResponse(e);
+      if (e instanceof ActError) return errorResponse(await audited(session, req, e));
       throw e;
     }
   }

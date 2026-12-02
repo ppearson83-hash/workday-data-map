@@ -7,10 +7,36 @@ import './explorer/views.js';
 
 startRouting();
 
+// The .wasm download from the CDN can stall now and then (seen in production smoke runs: the page stayed on
+// "Loading DuckDB…"). Give up on a download that receives nothing for STALL_MS, and try once more. A slow but moving
+// download is never cut off.
+const STALL_MS = 15_000;
+async function fetchBytes(url, tries = 2) {
+  for (let i = 1; ; i++) {
+    const ctl = new AbortController();
+    let timer;
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS); };
+    try {
+      arm();
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error(`${url} answered ${r.status}`);
+      const reader = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) { arm(); const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; }
+      const out = new Uint8Array(n); let o = 0;
+      for (const x of parts) { out.set(x, o); o += x.length; }
+      return out.buffer;
+    } catch (e) {
+      if (i >= tries) throw new Error(`could not download DuckDB (${ctl.signal.aborted ? 'no data for ' + STALL_MS / 1000 + ' s' : e.message}); reload to try again`);
+      status(`Loading DuckDB… (retrying the download)`);
+    } finally { clearTimeout(timer); }
+  }
+}
+
 async function init() {
   const t0 = performance.now();
   const man = await (await fetch('vendor/duckdb/manifest.json')).json();
-  const wasm = await (await fetch(man.wasm.url)).arrayBuffer();
+  const wasm = await fetchBytes(man.wasm.url);
   const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', wasm))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (got !== man.wasm.sha256) throw new Error(`DuckDB wasm failed its integrity check (sha256 ${got}, expected ${man.wasm.sha256})`);
   const wasmUrl = URL.createObjectURL(new Blob([wasm], {type: 'application/wasm'}));
@@ -67,6 +93,18 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'mig'});
     window.HAS_MIG = true;
   } catch { window.HAS_MIG = false; }
+  // MAP-008: Workday table -> blueprint table crosswalk for the Processes tab; optional like the setup layer
+  try {
+    const r = await fetch('data/target_map.arrow'); if (!r.ok) throw new Error('target_map');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'target_map'});
+    window.HAS_TARGETS = true;
+  } catch { window.HAS_TARGETS = false; }
+  // MAP-005 worklist: operations with no table link (table op_unmapped): optional too
+  try {
+    const r = await fetch('data/op_unmapped.arrow'); if (!r.ok) throw new Error('op_unmapped');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'op_unmapped'});
+    window.HAS_UNMAPPED = true;
+  } catch { window.HAS_UNMAPPED = false; }
   await initViews();
   route();
 }

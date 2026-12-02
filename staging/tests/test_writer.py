@@ -35,11 +35,29 @@ def test_every_file_matches_its_hash_and_row_count(manifest):
 
 
 def test_row_counts_match_the_seed(manifest):
+    # The PSA seed adds its consultants, practice and customer to core tables, so the core seed's counts are a floor.
     tables = manifest['schemas']['core']['tables']
     with (ROOT / 'blueprint/core/seed/expected_counts.csv').open() as f:
         for r in csv.reader(f):
             if r and r[0] in tables:
-                assert tables[r[0]]['rows'] == int(r[1]), r[0]
+                assert tables[r[0]]['rows'] >= int(r[1]), r[0]
+    psa = manifest['schemas']['psa']['tables']
+    with (ROOT / 'blueprint/psa/seed/expected_counts.csv').open() as f:
+        for r in csv.reader(f):
+            if r and r[0] in psa:
+                assert psa[r[0]]['rows'] == int(r[1]), r[0]
+
+
+def test_every_area_is_in_the_run(manifest):
+    import sys
+    sys.path.insert(0, str(ROOT / 'security/sensitivity'))
+    from columns import all_columns
+    owned = {}
+    for area, _, t, _ in all_columns():
+        owned.setdefault(area, set()).add(t)
+    for area, names in owned.items():
+        assert set(manifest['schemas'][area]['tables']) == names - {'core_schema_migration'}, area
+    assert manifest['schemas']['finance']['tables']['ledger_account']['rows'] > 0
 
 
 def test_ranges_are_split_and_every_column_has_a_class(manifest):

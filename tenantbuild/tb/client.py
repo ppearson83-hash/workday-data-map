@@ -46,18 +46,57 @@ def envelope(body_xml):
             '</env:Body></env:Envelope>' % (ENV_NS, WD, body_xml))
 
 
+def _human_only():
+    """SEC-002 human_only families, read from the live server's list so both guards use one pattern."""
+    js = open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "mcp", "write_allowlist.js")).read()
+    m = re.search(r"export const HUMAN_ONLY = /(.+)/i;", js)
+    if not m:
+        raise Refused("human_only pattern not found in mcp/write_allowlist.js")
+    return re.compile(m.group(1), re.I)
+
+
+def request_elements():
+    """Request elements not named <Operation>_Request, from ops.json: element -> operation name. Workday names a few
+    that way (Add_Update_Organization sends Organization_Add_Update); only ones listed on ops.json are accepted, and
+    each must be pinned to its operation: not a *_Request name, one of that operation's elements on schemas.json,
+    listed once, never on a Get_ operation, and neither it nor the operation in a human_only family. Otherwise every
+    request is refused, because a loose alias would route one request under another operation's tier."""
+    pins = {op: set(e.get("elements", [])) for op, e in json.load(open(os.path.join(os.path.dirname(HERE), "schemas.json")))["operations"].items()}
+    human = _human_only()
+    out = {}
+    for e in json.load(open(OPS_PATH))["operations"]:
+        a, op = e.get("request_element"), e["operation"]
+        if not a:
+            continue
+        name = op.split(".", 1)[1]
+        why = ("ends in _Request" if a.endswith("_Request") else
+               "is not a plain element name" if not re.fullmatch(r"[A-Z][A-Za-z_]{0,80}", a) else
+               "is listed twice" if a in out else
+               "is on a Get_ operation" if name.startswith("Get_") else
+               "is in a human_only family" if human.search(a) or human.search(op) else
+               "is not one of the operation's elements on schemas.json" if a not in pins.get(op, ()) else None)
+        if why:
+            raise Refused(f"ops.json request_element {a} for {op} {why}")
+        out[a] = name
+    return out
+
+
 def root_operation(xml_text):
-    """The SOAP body's root element name without _Request, e.g. Put_Location. Parsed, never pattern-matched."""
+    """The SOAP body's root element name without _Request, e.g. Put_Location (or the operation an ops.json
+    request_element stands for). Parsed, never pattern-matched."""
     root = ET.fromstring(xml_text.encode() if isinstance(xml_text, str) else xml_text)
     if root.tag != f"{{{ENV_NS}}}Envelope" or len(root) != 1 or root[0].tag != f"{{{ENV_NS}}}Body":
         raise Refused("SOAP envelope must hold exactly one Body and no Header")
     kids = list(root[0])
-    if len(kids) != 1 or not kids[0].tag.startswith(f"{{{WD}}}") or not kids[0].tag.endswith("_Request"):
+    aliases = request_elements()
+    local = kids[0].tag[len(WD) + 2:] if len(kids) == 1 and kids[0].tag.startswith(f"{{{WD}}}") else ""
+    if len(kids) != 1 or not local or not (local.endswith("_Request") or local in aliases):
         raise Refused("SOAP body must hold exactly one wd:*_Request element")
+    alias_tags = {f"{{{WD}}}{a}" for a in aliases}
     for el in kids[0].iter():   # no second request or envelope smuggled inside the first
-        if el is not kids[0] and (el.tag.endswith("_Request") or el.tag.startswith(f"{{{ENV_NS}}}")):
+        if el is not kids[0] and (el.tag.endswith("_Request") or el.tag in alias_tags or el.tag.startswith(f"{{{ENV_NS}}}")):
             raise Refused("SOAP request must not contain another request or envelope element")
-    return kids[0].tag[len(WD) + 2:-len("_Request")]
+    return aliases[local] if local in aliases else local[:-len("_Request")]
 
 
 def draft_auto_complete(xml_text):
@@ -177,4 +216,4 @@ def fault(xml_bytes):
     if f is None:
         return None
     s = f.find("faultstring")
-    return (s.text if s is not None else "fault").strip()
+    return ((s.text if s is not None else None) or "fault").strip()

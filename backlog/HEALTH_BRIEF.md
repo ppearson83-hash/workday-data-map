@@ -19,7 +19,7 @@ security, integration health, exception audits and delivery-assurance style conf
 ## Ground every check in something real
 - Data model: data/tables.parquet, data/columns.parquet (or the .arrow files; no pyarrow? use
   /mnt/project-files/hr-kb/source/catalog_columns.csv). Name real tables/columns (snake_case catalog names).
-- Operations: pipeline/source/workday_api_operations.csv (`name,segment,read_only`). Only reference read-only ops
+- Operations: data/apis.parquet (`name,segment,read_only`, built from the private operations export). Only reference read-only ops
   (Get_/get_ ops or names marked read_only=true). Name them exactly as in that file.
 - Knowledge bases: /mnt/project-files/hr-kb/, /mnt/project-files/finance-kb/ (security/, tenant/ has a real
   BP policy and domain capture), /mnt/project-files/psa-kb/. Network mount: read only, trailing slash, never search the whole folder.

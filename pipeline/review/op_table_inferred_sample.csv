@@ -1,0 +1,51 @@
+name,object,table_name,access,match_method,score,correct,note
+absence_management_put_absence_input,absence input,absence_input,write,name_exact,1.0,yes,
+create_talentManagement_succession_plan_events,talent management succession plan events,succession_plan,write,name_partial,0.4,yes,trailing 'events' is noise
+financial_management_get_accounting_source_condition_rules,accounting source condition rules,condition_rule,read,name_partial,0.5,yes,generic Condition Rule object
+financial_management_get_basic_gifts,basic gifts,gift,read,name_partial,0.5,yes,
+financial_management_get_basic_sales_items,basic sales items,sales_item,read,name_partial,0.67,yes,
+financial_management_put_basic_gift,basic gift,gift,write,name_partial,0.5,yes,
+financial_management_put_withholding_tax_code,withholding tax code,tax_code,write,name_partial,0.67,no,"Withholding Tax Code is its own object, not Tax Code"
+financial_management_put_withholding_tax_rate,withholding tax rate,tax_rate,write,name_partial,0.67,no,"Withholding Tax Rate is its own object, not Tax Rate"
+find_common_workers_time_off_plans,workers time off plans,time_off_plan,read,name_partial,0.75,yes,
+find_custom_business_process_type,custom business process type,business_process_type,read,name_partial,0.75,yes,
+find_expense_item,expense item,expense_item,read,name_exact,1.0,yes,
+find_staffing_change_job_job_profile,staffing change job job profile,job_profile,read,name_partial,0.4,yes,reads the job profile on the change job event
+get_staffing_organization_assignment_changes_custom_organizations,staffing organization assignment changes custom organizations,custom_organization,read,name_partial,0.33,yes,
+human_resources_end_flexible_work_arrangement,flexible work arrangement,flexible_work_arrangement,write,name_exact,1.0,yes,
+human_resources_get_academic_units,academic units,academic_unit,read,name_exact,1.0,yes,
+human_resources_get_job_categories,job categories,job_category,read,name_exact,1.0,yes,
+human_resources_get_race_ethnicity_details,race ethnicity details,ethnicity_details,read,name_partial,0.67,yes,
+human_resources_get_work_schedule_calendars,work schedule calendars,work_schedule_calendar,read,name_exact,1.0,yes,
+human_resources_put_external_disability_self_identification_record,external disability self identification record,external_disability_self_identification_record,write,name_exact,1.0,yes,
+human_resources_put_gender,gender,gender,write,name_exact,1.0,yes,
+human_resources_put_gender_identity,gender identity,gender_identity,write,name_exact,1.0,yes,
+human_resources_put_job_category,job category,job_category,write,name_exact,1.0,yes,
+human_resources_put_worker_preferred_time_zone,worker preferred time zone,time_zone,write,name_partial,0.5,no,"writes the worker's preference, not the Time Zone reference table"
+inventory_submit_capture_goods_delivery,capture goods delivery,goods_delivery,write,name_partial,0.67,yes,
+learning_manage_external_learning_instructor,external learning instructor,learning_instructor,write,name_partial,0.67,yes,
+learning_put_learning_other_unit_type,learning other unit type,other_unit_type,write,name_partial,0.75,yes,
+list_contract_compliance_supplier_contracts,contract compliance supplier contracts,supplier_contract,read,name_partial,0.5,yes,
+list_work_contact_change_web_addresses,work contact change web addresses,web_address,read,name_partial,0.4,yes,
+list_worker_check_in_topics,worker check in topics,check_in_topic,read,name_partial,0.75,yes,
+payroll_gbr_get_worker_ssp_work_schedule_calendars,worker ssp work schedule calendars,work_schedule_calendar,read,name_partial,0.6,yes,
+payroll_get_payroll_results,payroll results,payroll_result,read,name_exact,1.0,yes,
+recruiting_edit_position_restrictions_additional_data,position restrictions additional data,position_restrictions,write,name_partial,0.5,yes,
+resource_management_get_purchase_item_request_types,purchase item request types,request_type,read,name_partial,0.5,no,"Purchase Item Request Type is its own object, not Request Type"
+scheduling_get_schedule_shifts,schedule shifts,schedule_shift,read,name_exact,1.0,yes,
+staffing_edit_position,position,position,write,name_exact,1.0,yes,
+staffing_get_citizenship_statuses,citizenship statuses,citizenship_status,read,name_exact,1.0,yes,
+staffing_get_collective_agreements,collective agreements,collective_agreement,read,name_exact,1.0,yes,
+staffing_get_staffing_field_defaults_condition_rules,staffing field defaults condition rules,condition_rule,read,name_partial,0.4,yes,generic Condition Rule object
+staffing_maintain_employee_contracts,employee contracts,employee_contract,write,name_exact,1.0,yes,
+staffing_put_edit_notice_periods_event,edit notice periods event,notice_period,write,name_partial,0.5,yes,trailing 'event' is noise
+talent_edit_relocation_preferences,relocation preferences,relocation_preferences,write,name_exact,1.0,yes,
+talent_get_languages,languages,language,read,name_exact,1.0,yes,
+talent_get_succession_strategies,succession strategies,succession_strategy,read,name_exact,1.0,yes,
+talent_get_work_experiences,work experiences,work_experience,read,name_exact,1.0,yes,
+talent_manage_certifications,certifications,certification,write,name_exact,1.0,yes,
+talent_put_development_item_category,development item category,development_item_category,write,name_exact,1.0,yes,
+update_personalData_homeContactInformationChanges_webAddresses,personal data home contact information changes web addresses,web_address,write,name_partial,0.25,yes,
+update_staffing_organization_assignment_changes_business_unit,staffing organization assignment changes business unit,business_unit,write,name_partial,0.33,yes,
+view_payroll_payGroups,payroll pay groups,pay_group,read,name_partial,0.67,yes,
+workforce_planning_get_headcount_plan_structures__do_not_use_,headcount plan structures,plan_structure,read,name_partial,0.67,no,Headcount Plan Structure; plan_structure may be a different plan object

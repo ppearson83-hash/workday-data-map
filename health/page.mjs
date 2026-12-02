@@ -9,7 +9,7 @@
 // skeletons the script fills in). Findings depend on data that arrives in the browser, so the script builds them with
 // the design system's DOM builders, insightNode(), checkRowNode() and badgeNode() (createElement and textContent
 // only), whose source is inlined into the script below: what we found, why it matters, what to do.
-import { css, uiJs, scoreGauge, statTile, badgeNode, insightNode, checkRowNode, STATUSES, STATUS_LABEL } from '../design/dist/design.mjs';
+import { css, uiJs, siteHeader, siteFooter, scoreGauge, statTile, badgeNode, insightNode, checkRowNode, STATUSES, STATUS_LABEL } from '../design/dist/design.mjs';
 import { simScore } from './whatif.mjs';
 
 const PILLAR = {
@@ -179,7 +179,7 @@ const PAGE_CSS = String.raw`
 `;
 
 const BODY = String.raw`
-<body class="ds"><main class="ds-page">
+<body class="ds">${siteHeader({ section: 'check', page: 'Tenant health', toggle: false })}<main class="ds-page">
 <header class="ds-hero">
  <div class="ds-row ds-row--between">
   <div class="ds-stack ds-stack--tight"><span class="ds-eyebrow">Private · read-only</span><h1>Tenant health</h1><p class="ds-meta">Private to your Workday sign-in. Read-only checks; snapshots stay in this browser.</p></div>
@@ -312,7 +312,7 @@ __PILLARS__
 </section>
 </div>
 <footer class="ds-footer">Scores run from 300 to 850. Poor 300 to 579, Fair 580 to 669, Good 670 to 739, Very good 740 to 799, Exceptional 800 to 850. Nothing on this page is stored on the server. The score is a diagnostic of the checks that ran. It is not an audit opinion.</footer>
-</main>`.replace('__GAUGE__', () => GAUGE).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
+</main>${siteFooter()}`.replace('__GAUGE__', () => GAUGE).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
 
 // The DOM builders go into the page script as source (Function.prototype.toString), in their own scope. They lean on
 // three small private helpers in design/dist/charts.mjs; these are copies of them, word for word, and

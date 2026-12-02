@@ -70,7 +70,7 @@ def test_manager_is_the_subject_goes_one_level_up(db):
     setup = f"""
 insert into employment (id, person_id, worker_number, worker_type, status, hire_date, is_primary)
 values ('{uid('employment', 9001)}', '{pid(18)}', 'W09001', 'employee', 'active', '2020-01-01', false);
-insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service) values ('worker.hired', 'employment', '{uid('employment', 9001)}', '2020-01-01', 'test');
+insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service) values ('worker.hired', 'employment', '{uid('employment', 9001)}', '2020-01-01', 'seed');
 insert into assignment (employment_id, supervisory_org_id, manager_employment_id, valid_during, event_id)
 select '{uid('employment', 9001)}', '{uid('sup', 18)}', '{emp(18)}', daterange('2020-01-01', null), max(id) from event_log;"""
     out = q(db, f"begin;\n{setup}\nselect assignee_person_id || '|' || coalesce(normal_assignee_person_id::text, '-') || '|' || fallback_reason "

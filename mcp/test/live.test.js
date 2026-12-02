@@ -10,6 +10,7 @@ import ALLOW, { HUMAN_ONLY, TIERS } from '../write_allowlist.js';
 import { loadMap } from '../server.js';
 import { memoryLedgerNamespace, pseudonym, LedgerCore, memoryExec, LEDGER_FIELDS } from '../ledger.js';
 import { TOOLS, _resetRateLimit } from '../server.js';
+import { ATLAS_TOOLS } from '../atlas.js';
 
 let LEDGER = memoryLedgerNamespace();
 let SESSIONS = memorySessionNamespace();
@@ -150,7 +151,7 @@ test('full sign-in: register, Workday sign-in, PKCE token, then tools; refresh w
   assert.equal(t.token_type, 'Bearer');
   assert.ok(t.refresh_token);
   const list = await mcp(t.access_token, { method: 'tools/list' });
-  assert.deepEqual(list.json.result.tools.map(x => x.name), [...TOOLS.map(x => x.name), ...LIVE_TOOLS.map(x => x.name)]);
+  assert.deepEqual(list.json.result.tools.map(x => x.name), [...ATLAS_TOOLS.map(x => x.name), ...TOOLS.map(x => x.name), ...LIVE_TOOLS.map(x => x.name)]);
   const writers = new Set(['tenant_soap_call', 'tenant_rest_write']);
   for (const tool of list.json.result.tools) {
     assert.equal(tool.annotations.readOnlyHint, !writers.has(tool.name) && tool.name !== 'tenant_end_session', tool.name);
@@ -349,13 +350,14 @@ test('allow-list file: every entry has one SEC-002 tier other than human_only, a
 });
 
 test('sweep: every write operation in the catalogue and every unlisted REST method is refused unless allow-listed, naming the operation and reason', () => {
-  const listed = new Set(ALLOW.soap.map(e => e.op));
+  const listed = new Set(ALLOW.soap.filter(e => !e.tenant_build_only).map(e => e.op));
+  for (const e of ALLOW.soap.filter(e => e.tenant_build_only)) { const [service, operation] = e.op.split('.'); assert.throws(() => writeGate(CFG, 'tenant_soap_call', { service, operation }), /^Error: tenant_build_only: /, e.op); }
   let passed = 0;
   for (const op of loadMap().B.operations.filter(o => o.read_only !== true)) {
     const [service, operation] = op.id.split('.');
     if (!/^[A-Z][A-Za-z_]*$/.test(service) || !/^[A-Z][A-Za-z0-9_]*$/.test(operation)) continue; // REST-style catalogue names can't be sent as SOAP at all
     if (listed.has(op.id)) { writeGate(CFG, 'tenant_soap_call', { service, operation }); passed++; continue; }
-    assert.throws(() => writeGate(CFG, 'tenant_soap_call', { service, operation }), e => /^(not_on_allow_list|human_only): /.test(e.message) && e.message.includes(`${service}.${operation}`), op.id);
+    assert.throws(() => writeGate(CFG, 'tenant_soap_call', { service, operation }), e => /^(not_on_allow_list|human_only|tenant_build_only): /.test(e.message) && e.message.includes(`${service}.${operation}`), op.id);
   }
   assert.equal(passed, listed.size);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) for (const resource of ['workers/w1', 'workers/w1/thing', 'workers/w1/requestTimeOff/x', 'workers', 'jobs/j1/requestTimeOff']) {

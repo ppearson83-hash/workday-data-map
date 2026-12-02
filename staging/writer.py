@@ -41,6 +41,7 @@ from columns import all_columns  # noqa: E402
 CONTRACT_VERSION = 1
 SKIP_TABLES = {'core_schema_migration'}  # migration bookkeeping, not part of the model
 REGISTER = ROOT / 'security/sensitivity/register.csv'
+NAMESPACE = {'psa': 'psa'}  # Postgres schema each blueprint area lives in; the rest share public with core
 
 
 def psql_json(sql: str, psql_args: list[str]) -> list:
@@ -50,23 +51,23 @@ def psql_json(sql: str, psql_args: list[str]) -> list:
     return json.loads(out, parse_float=decimal.Decimal) if out else []
 
 
-def tables(psql_args):
-    return psql_json("""select coalesce(json_agg(c.relname order by c.relname), '[]') from pg_class c
+def tables(psql_args, ns='public'):
+    return psql_json(f"""select coalesce(json_agg(c.relname order by c.relname), '[]') from pg_class c
         join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition""", psql_args)
+        where n.nspname = '{ns}' and c.relkind in ('r', 'p') and not c.relispartition""", psql_args)
 
 
-def columns(table, psql_args):
+def columns(table, psql_args, ns='public'):
     return psql_json(f"""select coalesce(json_agg(json_build_object('name', column_name, 'udt', udt_name,
         'type', data_type, 'scale', numeric_scale, 'nullable', is_nullable = 'YES') order by ordinal_position), '[]')
-        from information_schema.columns where table_schema = 'public' and table_name = '{table}'""", psql_args)
+        from information_schema.columns where table_schema = '{ns}' and table_name = '{table}'""", psql_args)
 
 
-def primary_key(table, psql_args):
+def primary_key(table, psql_args, ns='public'):
     return psql_json(f"""select coalesce(json_agg(a.attname order by k.ord), '[]') from pg_index i
         cross join lateral unnest(i.indkey) with ordinality k(attnum, ord)
         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum
-        where i.indrelid = 'public.{table}'::regclass and i.indisprimary""", psql_args)
+        where i.indrelid = '{ns}.{table}'::regclass and i.indisprimary""", psql_args)
 
 
 def arrow_fields(col):
@@ -139,11 +140,11 @@ def owned_tables(schema):
     return {t for area, _, t, _ in all_columns() if area == schema}
 
 
-def check_bounds(t, cols, psql_args):
+def check_bounds(t, cols, psql_args, ns='public'):
     for c in cols:
         if c['udt'].endswith('range'):
             n = f'"{c["name"]}"'
-            bad = psql_json(f'select count(*) from "{t}" where not isempty({n}) and '
+            bad = psql_json(f'select count(*) from "{ns}"."{t}" where not isempty({n}) and '
                             f'((lower({n}) is not null and not lower_inc({n})) or upper_inc({n}))', psql_args)
             if bad:
                 sys.exit(f'{t}.{c["name"]}: {bad} rows have a range that is not [from, to); the contract cannot carry them')
@@ -153,21 +154,22 @@ def write_schema(schema, out: Path, psql_args, source, pin_after=None, pin_to=No
     classes = sensitivity(schema)
     entries = {}
     owned = owned_tables(schema)
+    ns = NAMESPACE.get(schema, 'public')
     (out / schema).mkdir(parents=True, exist_ok=True)
-    for t in tables(psql_args):
+    for t in tables(psql_args, ns):
         if t in SKIP_TABLES or t not in owned:
             continue
-        cols = columns(t, psql_args)
-        check_bounds(t, cols, psql_args)
+        cols = columns(t, psql_args, ns)
+        check_bounds(t, cols, psql_args, ns)
         exprs, fields, col_meta = [], [], []
         for c in cols:
             e, f = arrow_fields(c)
             exprs += e; fields += f
             col_meta.append({'name': c['name'], 'pg_type': c['udt'], 'columns': [x.name for x in f],
                              'sensitivity_class': classes.get((t, c['name']))})
-        pk = primary_key(t, psql_args) or [c['name'] for c in cols if c['udt'] not in ('jsonb', 'json')]
+        pk = primary_key(t, psql_args, ns) or [c['name'] for c in cols if c['udt'] not in ('jsonb', 'json')]
         order = ', '.join(f'"{k}"' for k in pk) or '1'
-        rows = psql_json(f'select coalesce(json_agg(r), \'[]\') from (select {", ".join(exprs)} from "{t}" '
+        rows = psql_json(f'select coalesce(json_agg(r), \'[]\') from (select {", ".join(exprs)} from "{ns}"."{t}" '
                          f'order by {order}) r', psql_args)
         schema_ = pa.schema(fields)
         data = {f.name: [convert(r.get(f.name), f, pin_after, pin_to) for r in rows] for f in fields}

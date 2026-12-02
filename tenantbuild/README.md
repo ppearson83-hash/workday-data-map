@@ -11,16 +11,17 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 | Package menu | `packages/catalogue.json` | Packages (foundation, jobs, security, business processes, HR core, compensation, absence, Finance core, PSA, integrations), their dependencies, ordered steps and report packs. Each step has a method: `api`, `eib`, `guided` or `delivered`, and a status: `ready`, `next` or `planned`. |
 | Templates | `templates/<object>.json` | Plain column names and rules. `python3 -m tb.cli template location` prints the blank CSV and the column guide. |
 | Demo data | `demo/<package>/*.csv` | Fictional records (keys start `TB_`) that fill a package on a demo tenant. |
-| Workday schemas | `schemas/<Service.Operation>.xsd` | The slice of Workday's own WSDL each operation needs, cut by `tb/xsd.py`. Every request is checked against it before it can be sent. |
+| Workday schemas | `schemas.json`, `tb/schemas.py` | No Workday schema is kept in the repo (TB-012). `schemas.json` names, per operation, the service WSDL in Workday's public API directory, the root elements to cut from it and the sha256 of the cut. At run time `tb/schemas.py` fetches the WSDL, cuts the slice with `tb/xsd.py`, checks the hash and caches it outside the repo (`TB_SCHEMA_CACHE`, default `~/.cache/tenantbuild-schemas`). Every request is checked against it before it can be sent; if the slice can't be fetched or its hash differs, the writes it would have checked are blocked. |
 | Client | `tb/client.py` | Sends only the token call, schema GETs, `Get_` reads, and the writes on `ops.json` when the run is an apply. |
 | Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
 | Write list | `ops.json` | The only write operations Tenant Build may send, each with its SEC-002 tier. Each must be a `security/autonomy/workday_write_ops.csv` row with the same tier, never `human_only`. A `draft_only` operation (one with Business_Process_Parameters, such as Submit_Job_Profile) is refused unless it sends Auto_Complete false. |
 
 ## Run against the demo tenant
 
-Ready today: `foundation` (locations) and `jobs` (job families, job family groups, job profiles).
+Ready today: `foundation` (locations, location hierarchy, cost centres, supervisory organisations) and `jobs` (job families, job family groups, job profiles) through the API;
+`hr_core` workers as an EIB file and `security` as a guided checklist, both read back (see below).
 
-The integration user needs Get and Put on the domain behind each operation (locations: Location; jobs: Job
+The integration user needs Get and Put on the domain behind each operation (locations: Location; organisations: Organization Update Integration; jobs: Job
 Information), and the API client needs the matching functional areas in its scope (Organizations and Roles; Jobs &
 Positions; Integration for `Get_References`). A missing one shows as "The task submitted is not authorized".
 
@@ -42,6 +43,88 @@ credentials. Push a new file under `requests/` on a branch that is not main. Two
 names, and the name never appears in the public repo. The output (plan, requests, read-backs, ledger) holds tenant
 records, so the workflow seals it before upload. `tenantbuild/fetch_run.sh <run_id> <store>` unseals it into the
 private project store (`/mnt/project-files/tenant-build/runs/`).
+
+## Organisations (TB-007)
+
+One template, `organization`, loads the location hierarchy, cost centres and supervisory organisations through
+`Add_Update_Organization` (its request element is `Organization_Add_Update`, listed as `request_element` on
+`ops.json` so the client's one-request guard accepts it). Each row names its superior by organisation ID.
+
+- Rows load parent first, whatever their order in the file. A row is rejected, with the reason, when its superior is
+  neither in the file nor in the tenant, is of another type, is itself rejected, or the rows form a loop.
+- Organisations are created with no manager: a manager is a role assignment, human_only under SEC-002. The read-back
+  checks name, type, subtype, superior, code, primary location and that there is still no manager. An existing
+  organisation that has a manager is reported as a warning and not rewritten.
+- An existing organisation is changed only when the request lists its ID in `update_existing`, never when it has a
+  manager, and never moved under a new superior: those are reorganisations people make in Workday. Each step loads one
+  type (`fixed` on the catalogue step). The live MCP server refuses this operation (`tenant_build_only`): only this
+  fixed builder sends it, never free-form XML.
+- Workday needs a staffing model (job or position management) to create a supervisory organisation and never lets
+  it change. The `Staffing model` column (default Job management) is sent only when a supervisory organisation is
+  created; an existing one whose model differs is refused.
+- Companies (`Put_Company_Organization`) stay planned.
+
+## Steps a person does: EIB files and guided checklists (TB-008)
+
+Some steps are `human_only` under SEC-002, so Tenant Build prepares them and a person does them in Workday. It still
+reads the tenant afterwards to confirm each row landed.
+
+**`eib` steps** (ready: `hr_core` workers). The simplified template becomes an EIB spreadsheet a person loads:
+
+```bash
+cd tenantbuild && python3 -m tb.cli eib worker demo/hr_core/workers.csv /tmp/hire.xlsx
+```
+
+The worker template has 12 plain columns (employee ID, names, name country, hire date and reason, supervisory
+organisation, optional position, job profile, location, employee type, time type). The workbook has an Instructions
+sheet and a Hire Employee sheet: five header rows (area, label, required, type, element path) and one row per worker
+from row 6, keyed by the Spreadsheet Key in column A. Workday's own template for a web service is generated in the
+tenant (Create EIB, then Generate Spreadsheet Template), so the person checks its columns against row 5 and pastes the
+rows in. Every row is also built as the Hire_Employee request it stands for and checked offline against Workday's
+schema (the Staffing Hire_Employee slice, fetched at run time like every other schema).
+Auto Complete is N: the hire goes through the tenant's own approvals. Contact details and pay load later, separately.
+
+Read-back: push a plan request for the step. It reads each Employee_ID (one per call, because Workday faults a whole
+request when any ID in it does not exist yet) and reports each row as `landed`, `differs` (with the fields) or
+`missing`. It reads as of the hire date when that is in the future, and counts only supervisory organisations
+where Workday gives the type. It never writes, under plan or apply. Missing is normal before the file is loaded; add
+`"expect_loaded": true` to make it fail the run. The supervisory organisation passes when the worker belongs to it.
+The workers file names supervisory organisations (`TB_SUP_*`), so load those first (TB-007).
+
+```json
+{"command": "plan", "tenant": "<fingerprint>", "package": "hr_core", "steps": ["workers"], "expect_loaded": true}
+```
+
+**`guided` steps** (ready: `security` groups, domain policies, activation). Workday has no web service to create
+security groups or change domain policies, so the templates become a checklist of the exact Workday tasks:
+
+```bash
+cd tenantbuild && python3 -m tb.cli guided security /tmp/security        # checklist.md, capture-request.json, rejects.json
+```
+
+The checklist runs Maintain Assignable Roles (for role-based groups), Create Security Group per group, Maintain
+Permissions for Security Group per group (Report/Task and Integration permissions per domain), then Activate Pending
+Security Policy Changes. Members and role assignments are left out on purpose: they are personal and human_only.
+Rows the builder can't turn into safe steps are rejected with the reason: a role-based group with no role, a role on
+another type, a permission row that gives no access (removing access is a separate change), or a name with a quote.
+
+Read-back: push `capture-request.json` as a new file in `capture/requests/` (WQL, GET only, through the existing
+capture workflow), fetch it with `capture/fetch_artifact.sh`, then
+
+```bash
+cd tenantbuild && python3 -m tb.cli verify-guided security <store>/bulk/<capture run id>
+```
+
+It reports each group (`done`, or `differs` on type, role or inactive, or `missing`) and each domain permission
+(`done` when the group holds that access and the domain's policy is enabled). It has not yet been shown whether WQL
+shows a permission before Activate Pending Security Policy Changes runs, so the activation step is always reported as
+`unconfirmed` and listed under `needs_person`: the person who activated confirms it.
+It reads `allSecurityGroups` (displayID, type, inactive, assignableRole) and `domainSecurityPolicies` (the four
+group lists: modify, view only, put, get only). Both were checked on the demo tenant on 2026-12-02: the demo groups
+read as missing, and the Get and Put on Job Information granted (and activated) that morning read as done.
+
+Real customer files for the offline commands go in `tenantbuild/local/`, which git ignores. Data paths must stay
+inside `tenantbuild/`, and nothing customer-specific may be committed.
 
 ## Offline
 

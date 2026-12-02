@@ -1,0 +1,24 @@
+name: architecture
+# MAP-029: the Architecture tab (architecture/modules.json) must name every top-level folder, every workflow and every
+# AI model in the code. Standard library only, a few seconds. Runs on every change, because a new folder or workflow
+# anywhere is exactly what it looks for.
+# On main the same check runs inside the deploy gate (pipeline.yml runs tests/test_architecture.py), so no push trigger.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('architecture-pr-{0}', github.event.pull_request.number) || format('architecture-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  modules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: architecture/modules.json names every folder, workflow and AI model
+        run: python3 .github/scripts/check_architecture.py

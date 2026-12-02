@@ -99,7 +99,8 @@ The transaction first takes an advisory lock on (person, command, key), so a ret
 | `summary`, `applied`, `warnings`, `replayed` | As in the dry-run. `applied` is true when the domain rows were written. |
 
 A rule-completed step also does these things:
-- It writes a closed `system` task, "approved by rule R v1", with no deciding person.
+- It writes a closed `system` task, "approved by rule R v1", with no deciding person. The database refuses that task
+  unless the rule is in the loaded policy at that version and no kill switch is on (SEC-006).
 - It sends a `notify` outbox row to the accountable person, so the manager is told at once.
 - At the rule's `review_sample_rate`, it opens a `sample_review` task, chosen deterministically from the event id.
 
@@ -126,6 +127,9 @@ Every error is returned as `{ contract, error: { code, message } }`, and nothing
 | `IDEMPOTENCY_KEY_MISSING` | There is no idempotency key, or it is not 8 to 200 characters. |
 | `IDEMPOTENCY_CONFLICT` | The key was already used for a different request. |
 | `EVENT_NOT_FOUND`, `NOT_REQUESTER`, `NOT_RULE_DECISION` | `requestHuman` was called on a missing event, by someone other than the requester, or on an event a rule did not complete. |
+| `CEILING_EXCEEDED` | The plan writes more rows or moves more than the command declares in `security/autonomy/ceilings.csv` (SEC-006). Nothing is written. |
+| `AUTONOMY_OFF` | A kill switch is on for this agent, this command or everything (SEC-006). An agent's refusal is written as an `autonomy.refused` event. |
+| `AGENT_RATE_LIMIT`, `AGENT_AMOUNT_LIMIT` | The agent is over its writes per hour or amount per day in `security/autonomy/agents.csv` (SEC-006). Also written as `autonomy.refused`. |
 
 ## 6. Worked examples
 
@@ -269,7 +273,7 @@ The test file shows the kit failing a server that writes a refusal, a response w
 ## 8. What the reference implementation does not do yet
 
 - It runs as the database owner with no token, so the SEC-028 stamps (section 1) do not apply to it and it writes `event_log` and `bp_task` directly. In production, the server's writes go through `core_app`, `core_append_event` and `core_decide_task` (SEC-028). Moving the reference engine onto those functions is a follow-up for this module.
-- Approving a step and applying its planned rows belong to the inbox (HR-003). Command registration and the MCP tool shape (`act_*` tools generated from the commands) belong to AI-004.
+- Approving a step and applying its planned rows belong to the inbox (HR-003). Command registration and the MCP tool shape belong to AI-004: see [registry/README.md](registry/README.md). Hire, enter time and the journal draft take their input schema, validator and conformance examples from the registry.
 - `act_dry_run_token` and `act_idempotency` live in [schema.sql](schema.sql). They move into a core migration with AI-004.
 - PSA has no time period table yet, so R-TIME-001's "open period" is checked as a past or current date inside the project's dates.
 - PGlite has no pgvector build, so the reference database loads the HR schema's one embedding column as `real[]`.

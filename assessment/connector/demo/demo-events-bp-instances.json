@@ -1,0 +1,18 @@
+{
+ "about": "ASM-025: the run file template for a gated pull of business process transactions from the Workday demo tenant (dummy data only), shaped into the engine's bp_step table at instance level (assessment/events/README.md) with the secondary mapping. It gives BP-06 (rework per instance); BP-02 is not assessable on instance-level rows and comes from demo-events-bp. One read-only WQL GET; only the mapped fields that stand for a field of the plan are selected, so the process type and the awaiting step and persons are not read here. The dates the query needs are plan fields of BP-02, so BP-02 is in the packs. It names no tenant: stage 2 (assessment-pull.yml) fills tenant.host and tenant.name from the tenant-write secrets at run time, sets store.delete_by and issues the staff notice.",
+ "kind": "events",
+ "mapping": "bp_step_wql.json",
+ "retention_days": 30,
+ "engine_packs": ["events"],
+ "run": {
+  "run_id": null,
+  "packs": ["BP-02", "BP-06"],
+  "organisation": "Workday demo tenant (dummy data only)",
+  "contact": "the project owner",
+  "tenant": {"host": null, "name": null},
+  "runner": {"role": "Project owner (demo tenant)", "organisation": "workday-data-map project",
+             "integration_user": "Demo tenant API client (read requests only)"},
+  "store": {"held_at": "a sealed 7-day GitHub Actions artifact, then the owner's project store outside any repository", "delete_by": null},
+  "notice": {"issued_on": null, "issuer": null, "notice_sha256": null}
+ }
+}

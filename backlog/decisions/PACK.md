@@ -10,29 +10,23 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### One API and event style (ai-platform#3)
-- **Blocks 62** (3 directly: AI-004, AI-005, HR-002)
-- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
-
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 45** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
 
+### Integration engine: product or migration tool (integration#1)
+- **Blocks 35** (1 directly: INT-019)
+- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The engine stays general; only priorities change.
+
 ### Revenue recognition in the first PSA release (psa#1)
 - **Blocks 34** (3 directly: PSA-005, PSA-007, PSA-008)
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
-
-### Integration engine: product or migration tool (integration#1)
-- **Blocks 34** (1 directly: INT-019)
-- **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The engine stays general; only priorities change.
 
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 27** (2 directly: AI-017, MAP-024)
@@ -45,6 +39,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
+
+### One API and event style (ai-platform#3)
+- **Blocks 23** (2 directly: AI-004, AI-005)
+- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### First HR slice (hr#1)
 - **Blocks 14** (1 directly: HR-005)
@@ -176,5 +176,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 | Decision | Taken | By |
 |---|---|---|
+| [CONN-001: stored tenant connection credentials](CONN-001-connection-credentials.md) | 2026-12-02 | standing approval |
 | [SEC-001: agent identity model](SEC-001-agent-identity.md) | 2026-12-01 | you |
 | [SEC-002: autonomy policy](SEC-002-autonomy-policy.md) | 2026-12-01 | standing approval |

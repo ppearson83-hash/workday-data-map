@@ -8,6 +8,13 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)/migrations"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 "$@")
+# AI-028 upgrade test (blueprint/core/upgrade_check.sh): with CORE_UPGRADE_FROM set to an older copy of
+# blueprint/core, a database that has no core yet is first built by that copy, so the rest runs as an upgrade.
+# Only this copy upgrades (CORE_UPGRADE_INTO names it), so a test that copies migrate.sh elsewhere builds from scratch.
+if [ -n "${CORE_UPGRADE_FROM:-}" ] && [ "${CORE_UPGRADE_INTO:-}/migrations" = "$DIR" ] \
+   && [ "$("${PSQL[@]}" -A -t -c "select to_regclass('core_schema_migration') is null")" = t ]; then
+  CORE_UPGRADE_FROM= "$CORE_UPGRADE_FROM/migrate.sh" "$@" >/dev/null
+fi
 "${PSQL[@]}" -c "set client_min_messages = warning; create table if not exists core_schema_migration (
   version text primary key, sha256 text not null, applied_at timestamptz not null default now())"
 for v in $("${PSQL[@]}" -A -t -c "select version from core_schema_migration order by version"); do
@@ -28,3 +35,14 @@ for f in "$DIR"/[0-9]*.sql; do
   applied=$((applied + 1))
 done
 echo "core migrations: $applied applied, $(ls "$DIR"/[0-9]*.sql | wc -l) in total"
+# SEC-006: the autonomy policy from security/autonomy, applied on every run (it replaces itself, keeps kill switches).
+for f in "$(dirname "$DIR")"/policy/*.sql; do
+  # A copy of the core holding only older migrations has no policy tables yet: skip the policy there.
+  [ -f "$f" ] || continue
+  [ "$("${PSQL[@]}" -A -t -c "select to_regprocedure('core_load_autonomy_policy(jsonb)') is not null")" = t ] || continue
+  "${PSQL[@]}" -f "$f" >/dev/null
+done
+# SEC-029: give core_service its policy on any row-secured table added since (idempotent; skipped before 0025).
+if [ "$("${PSQL[@]}" -A -t -c "select to_regprocedure('core_service_sync()') is not null")" = t ]; then
+  "${PSQL[@]}" -A -t -c "select core_service_sync()" >/dev/null
+fi

@@ -64,6 +64,8 @@ async function planRemoval(tx, worker, start, end, source) {
 
 export default {
   id: 'psa/prefill_week',
+  // SEC-006: the billable value this write records, checked against ceilings.csv and the agent's daily ceiling.
+  amount: (plan) => (plan.reads.entries ?? []).reduce((t, e) => t + Number(e.billable_value ?? 0), 0),
   policy_id: 'psa/enter_time',            // the Enter Time process: security/autonomy/commands.csv row psa/enter_time
   title: 'Pre-fill timesheet',
   bp_type: 'enter_time',

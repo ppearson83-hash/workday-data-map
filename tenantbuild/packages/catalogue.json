@@ -10,10 +10,10 @@
    "report_pack": "foundation_reports",
    "steps": [
     {"id": "locations", "object": "location", "method": "api", "operation": "Human_Resources.Put_Location", "template": "location", "demo": "demo/foundation/locations.csv", "status": "ready"},
-    {"id": "location_hierarchy", "object": "location_hierarchy", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "status": "planned"},
+    {"id": "location_hierarchy", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/location_hierarchy.csv", "fixed": {"type": "Location_Hierarchy"}, "status": "ready"},
     {"id": "companies", "object": "company", "method": "api", "operation": "Financial_Management.Put_Company_Organization", "status": "planned"},
-    {"id": "cost_centers", "object": "cost_center", "method": "api", "operation": "Financial_Management.Put_Cost_Center", "status": "planned"},
-    {"id": "supervisory_orgs", "object": "supervisory_organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "supervisory_organization", "status": "next"}
+    {"id": "cost_centers", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/cost_centers.csv", "fixed": {"type": "Cost_Center"}, "status": "ready"},
+    {"id": "supervisory_orgs", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/supervisory_orgs.csv", "fixed": {"type": "Supervisory"}, "status": "ready"}
    ]
   },
   {
@@ -35,9 +35,9 @@
    "depends_on": ["foundation"],
    "report_pack": "security_reports",
    "steps": [
-    {"id": "security_groups", "object": "security_group", "method": "guided", "status": "planned"},
-    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "status": "planned"},
-    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "planned"}
+    {"id": "security_groups", "object": "security_group", "method": "guided", "template": "security_group", "demo": "demo/security/security_groups.csv", "status": "ready"},
+    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "template": "domain_security_policy", "demo": "demo/security/domain_policies.csv", "status": "ready"},
+    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "ready"}
    ]
   },
   {
@@ -58,7 +58,7 @@
    "report_pack": "hr_reports",
    "steps": [
     {"id": "positions", "object": "position", "method": "eib", "operation": "Staffing.Create_Position", "status": "planned"},
-    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "status": "planned"}
+    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "template": "worker", "demo": "demo/hr_core/workers.csv", "status": "ready"}
    ]
   },
   {
