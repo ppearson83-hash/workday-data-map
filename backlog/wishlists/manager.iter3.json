@@ -1,0 +1,86 @@
+[
+  {
+    "id": "MGR-23",
+    "persona": "manager",
+    "title": "Resolve the 'manager' approver to a named person, including when the seat is empty or the manager is the subject",
+    "story": "As a line manager, I want every task routed to role 'manager' to land on a named person at the moment it is created, with a stated fallback (the manager's manager through org_closure) when the seat is vacant, the manager is the subject or initiator, or the manager has left, so that requests from my team never sit on nobody and I am never asked to approve my own change.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql: bp_task has assignee_role and assignee_person_id but no rule tying one to the other, and no on-behalf-of column for the delegation HR-003 promises; seed.sql hire definition uses {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id and org_unit.manager_position_id are two different answers to 'who is the manager'; blueprint/core/design.md has no mention of delegation, escalation or vacancy",
+    "value": 5,
+    "why_now": "The core schema is on main and HR-003, PSA-001 and AI-002 are all about to build on bp_task, so the routing rule and the on-behalf-of column are cheap to add now and a migration later.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "MGR-24",
+    "persona": "manager",
+    "title": "Put a preview and a short allow-list in front of the live tenant write tools before a manager is pointed at them",
+    "story": "As a line manager, I want the live tenant MCP to show me a before and after read-back for a write and to offer only a named short list of operations to people in manager groups, so that I cannot run Hire_Employee or a raw REST DELETE on a real tenant from a chat with nothing but a client prompt between me and the change.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md 'Writes': tenant_soap_call accepts any operation in the catalogue (Put_, Submit_, Hire_Employee) and tenant_rest_write accepts POST, PUT, PATCH or DELETE; the only guard is the client asking before each call; the audit line carries a session hash that 'does not name a person'. This is the opposite of what AI-002 specifies (dry-run diff, token, idempotency key) and of my MGR-13 and MGR-15",
+    "value": 5,
+    "why_now": "You shipped writes to a real tenant before the write contract, the inbox or undo exist, which is the order I asked you not to build in.",
+    "reacts_to": "AI-002"
+  },
+  {
+    "id": "MGR-25",
+    "persona": "manager",
+    "title": "Make the sampled review of rule-completed approvals a weekly digest with pull-back, not a second inbox",
+    "story": "As a line manager, I want one weekly digest of what the rules completed for my team (count, total hours and amount, the rule id, and the three entries nearest each threshold), where I can pull one back for a proper decision and see whether the kill switch is on, so that 'sampled for human review' does not quietly hand me back the approvals the rule was supposed to remove.",
+    "area": "psa",
+    "kind": "build",
+    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md, rule_completed tier: 'logged with the rule id, sampled for human review, and each process has a kill switch' but it names no reviewer, sample size or what happens to a sampled entry that is wrong; PSA-004 (status proposed) builds the rule; bp_task.status has no value for 'completed by rule, later pulled back'",
+    "value": 4,
+    "why_now": "SEC-002 was decided on 2026-12-01 and PSA-004 is the next thing to build on it, so who reviews the sample has to be settled before the rule ships.",
+    "reacts_to": "SEC-002"
+  },
+  {
+    "id": "MGR-26",
+    "persona": "manager",
+    "title": "Turn the manager-owned health checks into warnings 30 days ahead, each with the task to run",
+    "story": "As a line manager, I want the checks I can actually fix (probation and fixed-term end dates, expiring certifications, events ageing in my inbox, my own open-ended delegations) to reach me 30 days before they become findings, each with the Workday task that closes it taken from the map, so that the tenant score falls because of things nobody could prevent and not because nobody told me.",
+    "area": "tenant-health",
+    "kind": "build",
+    "evidence": "backlog/health/checks.json: HC-D-022 'Probation and fixed-term contract end dates passed without outcome', HC-D-023 'Mandatory certifications and training expired', HC-D-021 'HR business process events aged in inboxes', HC-C-009 'Business process delegations open-ended or creating self-approval' are all written as after-the-fact findings; backlog/health/SCORE.md scores them; pull request 23 adds a checks tab and a private score page with no per-manager view; TH-012 explains score movement to leaders, not to the person who could act",
+    "value": 4,
+    "why_now": "The check packs are in an open pull request, so adding a 'due in 30 days' output and a fix path per check is a change to a draft, not to a shipped product.",
+    "reacts_to": "TH-008"
+  },
+  {
+    "id": "MGR-27",
+    "persona": "manager",
+    "title": "Seed the awkward manager cases into the demo organisation and test them",
+    "story": "As a line manager, I want the seeded organisation to include a vacant manager seat, a manager of one, a project manager who is not the line manager, a manager on leave with a dated delegation, and a person who changes manager mid-month, each with a named test, so that the inbox, the pay-visibility rules and the timesheet routing are proven on my real week and not on 24 tidy teams of seven.",
+    "area": "hr",
+    "kind": "build",
+    "evidence": "blueprint/core/seed/seed.sql builds 209 people in a clean four-level tree (manager_k = 18 + (n - 42) / 7) and contains no matrix, vacancy, delegation or leave case, although org_unit.org_type already allows 'matrix' and 'team'; blueprint/core/tests/test_core.py; seed/expected_counts.csv; AI-014 (500-person demo) and PSA-001 (seeded practice) will copy this shape; SEC-005 acceptance needs a project manager who is not line manager",
+    "value": 4,
+    "why_now": "Three planned seeds (HR-001, PSA-001, AI-014) will inherit whatever shape the core seed has, so the hard cases belong in it before the copies are made.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "MGR-28",
+    "persona": "manager",
+    "title": "At cutover, give each manager a list of in-flight approvals and delegations that did not move",
+    "story": "As a line manager, I want the migration to produce a per-manager list of what was open in Workday on cutover day (requisitions, expense reports and supplier invoices awaiting me, job changes mid-route, my active delegations) and say for each whether it was carried, must be re-raised or was closed, so that my team's requests do not vanish between two systems and I am not chased for things I already approved.",
+    "area": "integration",
+    "kind": "build",
+    "evidence": "backlog/open_prs.json pull request 22 'Workday to Business Central pipeline: core library, CLI and tests' (I have read its title and status only, not its code); HR-008 'Load current-state HR data from Workday and reconcile it' covers current state, not open process instances; INT-019 uses the engine as the migration extractor; core bp_instance and bp_task are where carried items would land; the live tenant MCP can already read open inbox items as the signed-in person",
+    "value": 4,
+    "why_now": "A migration pipeline is now in review and it moves balances and master data, while the thing a manager notices on day one is the request that disappeared.",
+    "reacts_to": "INT-019"
+  },
+  {
+    "id": "MGR-29",
+    "persona": "manager",
+    "title": "Say 'approver not known' on Finance chains and source the approvers for the four spend tasks managers touch",
+    "story": "As a line manager, I want trace_chain and the task cards to show 'approver not documented' on a Finance step instead of a blank, and I want documented approver and viewer groups for raising a requisition, submitting an expense report, approving a supplier invoice and amending a budget, so that when I ask who signs off my team's spend I get either a sourced answer or an honest gap.",
+    "area": "data-map",
+    "kind": "explore",
+    "evidence": "backlog/INBOX.md entry from thread 'Serve Finance from the map MCP' (2026-12-01): Finance has no docs-sourced approve or view security groups, so AI-017 acceptance criterion 1 is unmet; ITERATION_3.md repeats it as an open gap; MAP-022 (manager task cards, still 'proposed' after two iterations) defers spend cards 'once Finance is in the chain'; my MGR-22 asked for Finance in trace_chain and got the chain without the one column I asked it for",
+    "value": 3,
+    "why_now": "AI-017 is marked finished in the refresh notes while the approver half is missing, and MAP-022 cannot produce a spend card until it is filled or labelled.",
+    "reacts_to": "AI-017"
+  }
+]

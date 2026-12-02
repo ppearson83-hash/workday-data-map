@@ -1,8 +1,8 @@
 [
  {
-  "title": "Data map explorer live on Vercel",
+  "title": "Data map explorer live",
   "status": "done",
-  "note": "1,250 tables, about 19,300 columns, relationships, security domains and 3,362 in-scope API operations (4,571 in Workday's full catalogue), queryable in the browser at workday-data-map.vercel.app."
+  "note": "1,250 tables, about 19,300 columns, relationships, security domains and 3,362 in-scope API operations (4,571 in Workday's full catalogue), queryable in the browser at workday-data-map.wdmap.workers.dev."
  },
  {
   "title": "PSA knowledge base",
@@ -12,7 +12,7 @@
  {
   "title": "Read-only MCP server over the map",
   "status": "done",
-  "note": "Live at workday-data-map.vercel.app/mcp with six question-shaped tools (backlog item AI-001). Follow-up: adopt the MAP-002 contract ids and the unified processes data that adds Finance."
+  "note": "Live at workday-data-map.wdmap.workers.dev/mcp with six question-shaped tools (backlog item AI-001). Follow-up: adopt the MAP-002 contract ids and the unified processes data that adds Finance."
  },
  {
   "title": "HR knowledge base",
@@ -42,11 +42,16 @@
  {
   "title": "Live tenant connection for the map MCP",
   "status": "in_progress",
-  "note": "Adds seven read-only tenant tools behind Workday sign-in (backlog item ASM-004). Waiting on Phill to create an API client and set four Vercel environment variables. The demo tenant expires on 8 December 2026."
+  "note": "Adds seven read-only tenant tools behind Workday sign-in (backlog item ASM-004). The API client is registered and the connection works end to end, with write tools added. The demo tenant expires on 8 December 2026."
  },
  {
   "title": "Browser smoke tests for the explorer and the MCP endpoint",
   "status": "done",
   "note": "Merged in pull request #10. Tests all six explorer tabs, the public MCP endpoint and a check that nothing outside the allow-list is published, which switches on when SEC-003 lands. Runs on pull requests, after each deploy and daily."
+ },
+ {
+  "title": "Hosting moved to Cloudflare",
+  "status": "done",
+  "note": "The site, the map MCP and the live tenant MCP run on a Cloudflare Worker on the free plan at workday-data-map.wdmap.workers.dev, deployed from main with a smoke test on each deploy. No daily deploy limit. Vercel stays connected as a fallback for now."
  }
 ]

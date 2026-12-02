@@ -1,0 +1,90 @@
+table,column,references_now,references_after,decided_by
+approval_task,assignee_id,psa.worker,core.person.id,PSA-001
+billable_transaction,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-017
+billable_transaction,invoice_line_id,psa.invoice_line,psa.invoice_line.id (unchanged),PSA-017
+billable_transaction,project_id,psa.project,psa.project.id (unchanged),PSA-017
+billable_transaction,project_transaction_id,psa.project_transaction,psa.project_transaction.id (unchanged),PSA-017
+billable_transaction,worker_id,psa.worker,core.employment.id,PSA-001
+billing_installment,billing_schedule_id,psa.billing_schedule,psa.billing_schedule.id (unchanged),PSA-017
+billing_installment,invoice_line_id,psa.invoice_line,psa.invoice_line.id (unchanged),PSA-017
+billing_installment,milestone_task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+billing_schedule,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-017
+contract_amendment,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-017
+contract_line,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-017
+contract_line,project_id,psa.project,psa.project.id (unchanged),PSA-017
+contract_line,rate_card_id,psa.rate_card,psa.rate_card.id (unchanged),PSA-017
+contract_line,service_item_id,psa.service_item,psa.service_item.id (unchanged),PSA-017
+customer_contract,bill_to_customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
+customer_contract,company_id,core.company,core.company.id (unchanged),HR-001
+customer_contract,customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
+customer_contract,opportunity_id,psa.opportunity,psa.opportunity.id (unchanged),PSA-017
+customer_contract,salesperson_id,psa.worker,core.person.id,PSA-001
+expense_line,expense_report_id,psa.expense_report,psa.expense_report.id (unchanged),PSA-017
+expense_line,project_id,psa.project,psa.project.id (unchanged),PSA-017
+expense_line,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+expense_report,company_id,core.company,core.company.id (unchanged),HR-001
+expense_report,worker_id,psa.worker,core.employment.id,PSA-001
+invoice,company_id,core.company,core.company.id (unchanged),HR-001
+invoice,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-017
+invoice,customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
+invoice_line,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-017
+invoice_line,invoice_id,psa.invoice,psa.invoice.id (unchanged),PSA-017
+invoice_line,project_id,psa.project,psa.project.id (unchanged),PSA-017
+invoice_line,service_item_id,psa.service_item,psa.service_item.id (unchanged),PSA-017
+invoice_line,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+note,author_id,psa.worker,core.person.id,PSA-001
+opportunity,customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
+opportunity,owner_id,psa.worker,core.person.id,PSA-001
+project,company_id,core.company,core.company.id (unchanged),HR-001
+project,contract_id,psa.customer_contract,psa.customer_contract.id (unchanged),PSA-017
+project,customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
+project,manager_id,psa.worker,core.person.id,PSA-001
+project,org_unit_id,core.org_unit,core.org_unit.id (unchanged),HR-001
+project,parent_id,psa.project,psa.project.id (unchanged),PSA-017
+project_budget_line,phase_id,psa.project_phase,psa.project_phase.id (unchanged),PSA-017
+project_budget_line,project_id,psa.project,psa.project.id (unchanged),PSA-017
+project_budget_line,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
+project_budget_line,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+project_phase,parent_id,psa.project_phase,psa.project_phase.id (unchanged),PSA-017
+project_phase,project_id,psa.project,psa.project.id (unchanged),PSA-017
+project_task,parent_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+project_task,phase_id,psa.project_phase,psa.project_phase.id (unchanged),PSA-017
+project_task,project_id,psa.project,psa.project.id (unchanged),PSA-017
+project_transaction,project_id,psa.project,psa.project.id (unchanged),PSA-017
+project_transaction,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
+project_transaction,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+project_transaction,worker_id,psa.worker,core.employment.id,PSA-001
+rate_card_line,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
+rate_card_line,rate_card_id,psa.rate_card,psa.rate_card.id (unchanged),PSA-017
+rate_card_line,service_item_id,psa.service_item,psa.service_item.id (unchanged),PSA-017
+rate_card_line,worker_id,psa.worker,core.employment.id,PSA-001
+resource_allocation,resource_assignment_id,psa.resource_assignment,psa.resource_assignment.id (unchanged),PSA-017
+resource_assignment,project_id,psa.project,psa.project.id (unchanged),PSA-017
+resource_assignment,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
+resource_assignment,resource_request_id,psa.resource_request,psa.resource_request.id (unchanged),PSA-017
+resource_assignment,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+resource_assignment,worker_id,psa.worker,core.employment.id,PSA-001
+resource_pool,owner_id,psa.worker,core.person.id,PSA-001
+resource_pool_member,pool_id,psa.resource_pool,psa.resource_pool.id (unchanged),PSA-017
+resource_pool_member,worker_id,psa.worker,core.employment.id,PSA-001
+resource_request,pool_id,psa.resource_pool,psa.resource_pool.id (unchanged),PSA-017
+resource_request,project_id,psa.project,psa.project.id (unchanged),PSA-017
+resource_request,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
+revenue_installment,revenue_schedule_id,psa.revenue_schedule,psa.revenue_schedule.id (unchanged),PSA-017
+revenue_schedule,contract_line_id,psa.contract_line,psa.contract_line.id (unchanged),PSA-017
+task_assignment,resource_request_id,psa.resource_request,psa.resource_request.id (unchanged),PSA-017
+task_assignment,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+task_assignment,worker_id,psa.worker,core.employment.id,PSA-001
+time_entry,project_id,psa.project,psa.project.id (unchanged),PSA-017
+time_entry,project_role_id,psa.project_role,psa.project_role.id (unchanged),PSA-017
+time_entry,task_id,psa.project_task,psa.project_task.id (unchanged),PSA-017
+time_entry,timesheet_id,psa.timesheet,psa.timesheet.id (unchanged),PSA-017
+time_entry,worker_id,psa.worker,core.employment.id,PSA-001
+timesheet,approved_by,psa.worker,core.person.id,PSA-001
+timesheet,worker_id,psa.worker,core.employment.id,PSA-001
+worker,company_id,core.company,core.company.id (unchanged),HR-001
+worker,manager_id,psa.worker,core.assignment.manager_employment_id (worker row dropped),PSA-001
+worker,org_unit_id,core.org_unit,core.org_unit.id (unchanged),HR-001
+worker_skill,skill_id,psa.skill,psa.skill.id (unchanged),PSA-017
+worker_skill,worker_id,psa.worker,core.employment.id,PSA-001
+worker_unavailability,worker_id,psa.worker,core.employment.id,PSA-001

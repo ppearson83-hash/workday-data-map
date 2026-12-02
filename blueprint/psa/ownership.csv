@@ -1,0 +1,42 @@
+table,status,owner_area,replacement,in_schema_sql,transitional_until,shared_table_missing_columns,note
+company,shared-core,finance,core company,no,,"updated_at (PSA name, base_currency, country, attributes, created_at all exist; core adds code, parent_id, valid_during)",Merged into the core by HR-001. PSA foreign keys point at core company(id) unchanged.
+org_unit,shared-core,hr,core org_unit,no,,"updated_at (PSA kind becomes org_type: team, practice, business_unit, cost_center and region are all allowed values; core adds code, manager_position_id, valid_during)",Merged into the core by HR-001. PSA foreign keys point at core org_unit(id) unchanged.
+event_log,shared-core,core,core event_log,no,,"none needed: id uuid becomes bigint; occurred_at -> recorded_at; entity_type/entity_id -> subject_type/subject_id; action -> event_type; actor_type and actor_id -> actor_person_id, actor_service and via_agent (actor_type is derived: agent when via_agent is set, system when actor_service is set, else user); payload and rationale kept",Merged into the core by HR-001. PSA writes events there; nothing in PSA references it by foreign key yet.
+worker,dropped,hr,"core person + employment (+ assignment and org_assignment for manager, job and org)",yes,PSA-001,"weekly_capacity_hours, cost_rate, cost_currency, bio, attributes, updated_at; location is text (core assignment has location_id); worker_type value placeholder (core employment.worker_type is employee | contingent); job_title is text (core uses job_profile_id)","Recommended for PSA-001: keep the PSA-only columns in a psa.worker_profile keyed by employment_id, not in the core. full_name -> person.preferred_name, email -> person.work_email, hire_date/end_date -> employment hire_date/termination_date, active -> employment.status, manager_id -> assignment.manager_employment_id, org_unit_id -> org_assignment, company_id -> org_assignment (org_type company)."
+skill,psa-owned,psa,,yes,,,
+worker_skill,psa-owned,psa,,yes,,,
+project_role,psa-owned,psa,,yes,,,
+resource_pool,psa-owned,psa,,yes,,,
+resource_pool_member,psa-owned,psa,,yes,,,
+customer,dropped,finance,finance party with roles @> {customer},yes,FIN-005,"category, billing_email, billing_address, notes, attributes, created_at, updated_at; status values prospect/active/inactive (party.status is free text, default active)","Finance owns party and is the system of record for customers (bill-to, terms, tax). Until FIN-005 moves party into the core, a PSA foreign key to finance.party would stop PSA loading without Finance, so psa.customer stays as a transitional table."
+opportunity,psa-owned,psa,,yes,,,
+service_item,psa-owned,psa,,yes,,,
+rate_card,psa-owned,psa,,yes,,,
+rate_card_line,psa-owned,psa,,yes,,,
+customer_contract,psa-owned,psa,,yes,,,
+contract_amendment,psa-owned,psa,,yes,,,
+contract_line,psa-owned,psa,,yes,,,
+project,psa-owned,psa,,yes,,,
+project_phase,psa-owned,psa,,yes,,,
+project_task,psa-owned,psa,,yes,,,
+task_assignment,psa-owned,psa,,yes,,,
+project_budget_line,psa-owned,psa,,yes,,,
+resource_request,psa-owned,psa,,yes,,,
+resource_assignment,psa-owned,psa,,yes,,,
+resource_allocation,psa-owned,psa,,yes,,,
+worker_unavailability,psa-owned,psa,,yes,,,
+timesheet,psa-owned,psa,,yes,,,
+time_entry,psa-owned,psa,,yes,,,
+expense_report,psa-owned,psa,,yes,,,
+expense_line,psa-owned,psa,,yes,,,
+project_transaction,psa-owned,psa,,yes,,,
+billing_schedule,psa-owned,psa,,yes,,,
+billing_installment,psa-owned,psa,,yes,,,
+billable_transaction,psa-owned,psa,,yes,,,
+invoice,psa-owned,psa,,yes,,,
+invoice_line,psa-owned,psa,,yes,,,
+revenue_schedule,psa-owned,psa,,yes,,,
+revenue_installment,psa-owned,psa,,yes,,,
+note,psa-owned,psa,,yes,,,Polymorphic notes on PSA records. Candidate for the core later if HR or Finance need notes too.
+ai_embedding,psa-owned,psa,,yes,,,"PSA semantic index (real[] until pgvector is enabled). HR has doc_chunk for policy text; merging the two is a core decision for the Platform module, not this item."
+approval_task,dropped,core,core bp_task (+ bp_instance for the subject),yes,PSA-001,"updated_at; entity_type/entity_id move to bp_instance.subject_type/subject_id; step -> step_key (step_type approval); assignee_id -> assignee_person_id; status pending -> open, rejected -> denied, auto_approved -> approved with decided_by null and via_agent set; delegated has no core value (core models delegation by reassigning assignee_person_id)","The tenant shows most PSA business processes are initiation-only, so most PSA work creates a bp_instance with no bp_task; approvals that exist (for example billing) go to roles such as Project Billing Specialist via assignee_role."

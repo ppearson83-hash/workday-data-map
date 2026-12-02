@@ -111,12 +111,18 @@ def test_cycle_made_in_one_statement_is_refused(db):
 
 
 def test_temp_table_cannot_stand_in_for_org_unit_in_the_closure_rebuild(db):
+    # Row-level security (SEC-027) hides org_unit from core_app, so a policy is added for this test only and rolled back.
     before = db.val('select count(*) from org_closure')
-    db.sql("""set role core_app;
+    out = db.val("""begin;
+      create policy test_all on org_unit to core_app using (true) with check (true);
+      set local role core_app;
       create temp table org_unit (id uuid, parent_id uuid);
       insert into org_unit values (gen_random_uuid(), null);
-      update public.org_unit set parent_id = parent_id where code = 'SUP-002';""")
-    assert db.val('select count(*) from org_closure') == before
+      update public.org_unit set parent_id = parent_id where code = 'SUP-002';
+      reset role;
+      select count(*) from org_closure;
+      rollback;""")
+    assert out.splitlines()[-1] == before
 
 
 def test_app_role_cannot_delete_assignment_history(db):
@@ -154,11 +160,12 @@ def test_event_log_is_append_only_for_the_app_role(db, stmt):
     assert db.val('select count(*) from event_log where id = 1') == '1'
 
 
-def test_app_role_can_append_events(db):
+def test_app_role_cannot_append_events_until_a_policy_allows_it(db):
+    # core_app holds INSERT on event_log, but row-level security has no policy yet (SEC-027 until SEC-005).
     emp = db.val("select id from employment where worker_number = 'W00101'")
-    n = db.val(f"""set role core_app; insert into event_log (event_type, subject_type, subject_id, actor_service)
-      values ('note.added', 'employment', '{emp}', 'test') returning id""")
-    assert n.isdigit()
+    err = db.error(f"""set role core_app; insert into event_log (event_type, subject_type, subject_id, actor_service)
+      values ('note.added', 'employment', '{emp}', 'test')""")
+    assert 'row-level security' in err
 
 
 def test_as_of_differs_by_business_date_and_by_recorded_time(db):
@@ -198,3 +205,109 @@ def test_as_of_differs_by_business_date_and_by_recorded_time(db):
     assert db.val(f"""select j.code from worker_as_of(date '2024-06-01', timestamptz '2024-02-01') w
                       join job_profile j on j.id = w.job_profile_id where w.employment_id = '{emp}'""") == 'CON'
     assert db.val(f'select status from event_log_status where id = {ev1}') == 'corrected'
+
+
+# SEC-027: deny by default until the SEC-005 policies exist.
+
+PERSON_SATELLITES = ('person_contact', 'person_identity', 'person_sensitive', 'person_relationship')
+TABLES_WITHOUT_RLS = """select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind in ('r', 'p') and n.nspname = current_schema() and not c.relrowsecurity
+    and exists (select 1 from aclexplode(c.relacl) a where a.grantee in ('core_app'::regrole, 0))  -- 0 is PUBLIC
+  order by 1"""
+VIEWS_WITHOUT_INVOKER = """select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where c.relkind = 'v' and n.nspname = current_schema()
+    and not coalesce('security_invoker=true' = any(c.reloptions), false)
+    and exists (select 1 from aclexplode(c.relacl) a where a.grantee in ('core_app'::regrole, 0))
+  order by 1"""
+
+
+@pytest.fixture(scope='module')
+def signed_in(db):
+    """A login role for one seeded person, granted core_app the way design.md says to (Supabase: authenticated)."""
+    role = f'core_login_{uuid.uuid4().hex[:8]}'
+    # The seed has no satellite rows: give every person contact, government id and special-category data to hide.
+    if db.val('select count(*) from person_sensitive') == '0':
+        db.sql("""insert into person_contact (person_id, personal_email) select id, public_id || '@example.test' from person;
+          insert into person_identity (person_id, id_type, id_value) select id, 'national_id', 'X' || public_id from person;
+          insert into person_sensitive (person_id, date_of_birth, gender) select id, date '1990-01-01', 'x' from person;
+          insert into person_relationship (person_id, related_person_id, rel_type)
+            select a.id, b.id, 'emergency_contact' from person a join person b on b.public_id = (
+              select min(public_id) from person where public_id > a.public_id);""")
+    me = db.val('select id from person order by public_id limit 1')
+    db.sql(f'create role {role} login; grant core_app to {role}')
+    try:
+        yield role, me
+    finally:
+        db.sql(f'drop owned by {role}; drop role {role}', check=False)
+        db.sql('delete from person_relationship; delete from person_sensitive; delete from person_identity; delete from person_contact', check=False)
+
+
+def test_rls_test_person_has_rows_to_hide(db, signed_in):
+    _, me = signed_in
+    assert int(db.val('select count(*) from person')) > 1
+    for t in PERSON_SATELLITES:
+        assert int(db.val(f'select count(*) from {t}')) > 0, f'seed has no {t} rows, so the next test proves nothing'
+    for t in PERSON_SATELLITES:
+        assert db.val(f"select count(*) from {t} where person_id = '{me}'") == '1', t
+
+
+@pytest.mark.parametrize('table', ('person',) + PERSON_SATELLITES + ('employment', 'assignment', 'event_log', 'event_log_status', 'worker_current', 'bp_task', 'bp_instance'))
+def test_signed_in_person_reads_no_rows(db, signed_in, table):
+    role, me = signed_in
+    who = 'id' if table == 'person' else 'person_id'
+    col = db.val(f"select count(*) from information_schema.columns where table_name = '{table}' and column_name = '{who}'")
+    own = f"select count(*) from {table} where {who} = '{me}'" if col == '1' else 'select 0'
+    out = db.val(f"set role {role}; select count(*) from {table}; {own};").splitlines()
+    assert out == ['0', '0'], f'{table}: {out}'
+
+
+def test_signed_in_person_cannot_write_person_data(db, signed_in):
+    role, me = signed_in
+    err = db.error(f"set role {role}; insert into person_sensitive (person_id, gender) values (gen_random_uuid(), 'x')")
+    assert 'row-level security' in err
+    assert db.val(f"set role {role}; update person set preferred_name = 'x' returning id") == ''
+
+
+def test_reference_tables_stay_readable(db, signed_in):
+    role, _ = signed_in
+    assert int(db.val(f'set role {role}; select count(*) from currency')) > 0
+    err = db.error(f"set role {role}; insert into ref_code (domain, code, label) values ('x', 'x', 'x')")
+    assert 'permission denied' in err
+
+
+def test_every_table_granted_to_core_app_has_row_level_security(db):
+    assert db.val(TABLES_WITHOUT_RLS) == ''
+    # The check catches a new table that ships with a grant and no row-level security.
+    out = db.val(f"""begin;
+      create table rls_probe (id int); grant select on rls_probe to core_app;
+      {TABLES_WITHOUT_RLS};
+      rollback;""")
+    assert out.splitlines() == ['rls_probe']
+    # Views must run as the caller, or they would read past row-level security.
+    assert db.val(VIEWS_WITHOUT_INVOKER) == ''
+    out = db.val(f"""begin;
+      create view rls_probe_v as select 1 as x; grant select on rls_probe_v to core_app;
+      {VIEWS_WITHOUT_INVOKER};
+      rollback;""")
+    assert out.splitlines() == ['rls_probe_v']
+
+
+def test_person_tables_force_row_level_security(db):
+    forced = db.val("""select string_agg(relname, ',' order by relname) from pg_class
+      where relname in ('person', 'person_contact', 'person_identity', 'person_sensitive', 'person_relationship',
+                        'employment', 'assignment') and relkind = 'r' and relforcerowsecurity""")
+    assert forced.split(',') == sorted(('person',) + PERSON_SATELLITES + ('employment', 'assignment'))
+    # Only the reference tables have policies until SEC-005.
+    assert db.val("select string_agg(distinct tablename, ',' order by tablename) from pg_policies where schemaname = current_schema()") \
+        == 'company,currency,ref_code'
+    # ...and those are select-only, for core_app only.
+    assert db.val("""select string_agg(distinct cmd || ':' || array_to_string(roles, ','), ' ')
+      from pg_policies where schemaname = current_schema()""") == 'SELECT:core_app'
+    assert db.val("""select count(*) from information_schema.usage_privileges
+      where grantee = 'core_app' and object_type = 'SEQUENCE'""") == '0'
+
+
+def test_core_app_cannot_delete_people(db):
+    held = db.val("""select string_agg(t, ',') from unnest(array['person', 'person_contact', 'person_identity',
+      'person_sensitive', 'person_relationship']) t where has_table_privilege('core_app', t, 'delete')""")
+    assert held == ''
