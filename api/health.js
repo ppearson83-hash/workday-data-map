@@ -2,6 +2,7 @@
 // /api/health?route=<page|run|score|signout>; the Workday callback stays on /oauth/workday/callback (api/live.js hands
 // health sign-ins to health/auth.mjs). See health/README.md.
 import { handleHealth } from '../health/server.mjs';
+import { clientKey } from '../mcp/server.js';
 
 const ROUTES = new Set(['page', 'run', 'score', 'signout']);
 const PATHS = { '/health': 'page', '/health/': 'page', '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' };
@@ -15,7 +16,7 @@ export default async function handler(req, res) {
     for await (const c of req) { n += c.length; if (n > 200_000) break; chunks.push(c); }
     body = n > 200_000 ? 'x'.repeat(200_001) : Buffer.concat(chunks).toString('utf8');
   }
-  const ip = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const ip = clientKey(req.headers, 'vercel'); // x-forwarded-for is never read (SEC-017)
   let out;
   try {
     out = ROUTES.has(route)

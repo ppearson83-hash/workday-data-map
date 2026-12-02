@@ -295,14 +295,29 @@ test('anonymous tools: read-only, no files, documents, objects or free text over
 
 test('anonymous server reads only mcp/data/map.json.gz', () => {
   const src = readFileSync(path.join(ROOT, 'mcp/server.js'), 'utf8');
-  const imports = [...src.matchAll(/^import .* from '([^']+)';/gm)].map(x => x[1]);
-  assert.deepEqual(imports.filter(x => !x.startsWith('node:')), [], 'server.js may import only Node built-ins');
-  assert.deepEqual(imports.filter(x => !['node:fs', 'node:zlib', 'node:crypto', 'node:url', 'node:path'].includes(x)), []);
-  assert.equal((src.match(/readFileSync\(/g) || []).length, 1, 'one file read: the map');
-  assert.match(src, /path\.join\(here, 'data', 'map\.json\.gz'\)/);
-  for (const banned of [/\bfetch\(/, /process\.env/, /\bimport\(/, /require\(/, /readdirSync|createReadStream|writeFile/, /XMLHttpRequest|WebSocket/])
-    assert.doesNotMatch(src, banned, `server.js must not use ${banned}`);
+  const code = src.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
+  // every module the file names, in any import or export form
+  const mods = [...code.matchAll(/\b(?:from|import)\s*\(?\s*['"`]([^'"`]+)['"`]/g)].map(x => x[1]);
+  assert.deepEqual([...new Set(mods)].sort(), ['node:crypto', 'node:fs', 'node:path', 'node:url', 'node:zlib']);
+  // node:fs gives exactly readFileSync, used once, on the map
+  const fsImports = [...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]node:fs['"]/g)].map(x => x[1].trim());
+  assert.deepEqual(fsImports, ['readFileSync']);
+  assert.doesNotMatch(code, /import\s+\*\s+as|import\s+\w+\s*,?\s*(\{[^}]*\})?\s*from\s*['"]node:fs/, 'no namespace or default import of node:fs');
+  assert.equal((code.match(/readFileSync/g) || []).length, 2, 'imported once, called once');
+  assert.match(code, /readFileSync\(f\)/); assert.match(code, /path\.join\(here, 'data', 'map\.json\.gz'\)/);
+  for (const banned of [/\bfetch\b/, /\bprocess\.\w|\bprocess\s*\[/, /\bglobalThis\b/, /\bimport\s*\(/, /\brequire\b/, /\beval\b/, /\bFunction\s*\(/,
+    /\b(open|read|stat|exists|readdir|lstat|access)Sync\b/, /\bpromises\b/, /createReadStream|writeFile|appendFile/, /XMLHttpRequest|WebSocket|EventSource|\bnet\.|\bhttps?\./])
+    assert.doesNotMatch(code, banned, `server.js must not use ${banned}`);
   assert.equal(ANON_RULE.source, 'mcp/data/map.json.gz');
+});
+
+test('the anonymous endpoint offers only tools: other MCP methods are refused', () => {
+  const init = handleRpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } });
+  assert.deepEqual(Object.keys(init.result.capabilities), ['tools']);
+  for (const method of ['resources/list', 'resources/read', 'resources/templates/list', 'prompts/list', 'prompts/get', 'completion/complete', 'logging/setLevel', 'sampling/createMessage'])
+    assert.equal(handleRpc({ jsonrpc: '2.0', id: 2, method, params: { uri: 'file:///etc/passwd', name: 'x' } }).error.code, -32601, method);
+  const src = readFileSync(path.join(ROOT, 'mcp/server.js'), 'utf8');
+  assert.deepEqual([...src.matchAll(/^\s*case '([^']+)':/gm)].map(x => x[1]).filter(c => c.includes('/') || ['initialize', 'ping'].includes(c)).sort(), ['initialize', 'ping', 'tools/call', 'tools/list']);
 });
 
 test('a forged x-forwarded-for does not change the client key', () => {
@@ -348,6 +363,7 @@ test('CORS does not invite credentials, and the log line holds no address, argum
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'find_object', arguments: { query: 'secret phrase' } } });
   const r = handleHttp({ method: 'POST', body, ip: '203.0.113.7' });
   assert.deepEqual(r.log, { event: 'map_mcp', http: 'POST', rpc: 'tools/call', tool: 'find_object', status: 200 });
+  assert.equal(handleHttp({ method: 'SECRETPHRASE', ip: 'x' }).log.http, 'other');
   const odd = handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'my secret phrase' } }), ip: '203.0.113.7' });
   assert.equal(odd.log.tool, 'unknown');
   assert.equal(handleHttp({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'my secret phrase' }), ip: '203.0.113.7' }).log.rpc, 'other');

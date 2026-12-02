@@ -482,12 +482,13 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 // Transport-agnostic HTTP handling. Returns { status, headers, body }.
 // `limited` is the shared limiter's answer (worker/index.js); the in-memory limiter runs as well.
 // The result carries `log` (JSON-RPC method, tool name, status): no client address, arguments or query text.
+const HTTP_METHODS = ['POST', 'GET', 'OPTIONS', 'DELETE', 'HEAD'];
 const LOGGED_METHODS = ['initialize', 'notifications/initialized', 'ping', 'tools/list', 'tools/call'];
 export function handleHttp({ method, body, ip, limited = false }) {
   const out = handleHttpInner({ method, body, ip, limited });
   const m = out._msg; delete out._msg;
   const tool = m?.method === 'tools/call' ? (TOOLS.some(t => t.name === m.params?.name) ? m.params.name : 'unknown') : undefined;
-  out.log = { event: 'map_mcp', http: method, rpc: m?.method === undefined ? undefined : (LOGGED_METHODS.includes(m.method) ? m.method : 'other'), tool, status: out.status };
+  out.log = { event: 'map_mcp', http: HTTP_METHODS.includes(method) ? method : 'other', rpc: m?.method === undefined ? undefined : (LOGGED_METHODS.includes(m.method) ? m.method : 'other'), tool, status: out.status };
   return out;
 }
 function handleHttpInner({ method, body, ip, limited }) {
@@ -502,7 +503,7 @@ function handleHttpInner({ method, body, ip, limited }) {
     try { msg = JSON.parse(String(body)); } catch { return json(400, rpcError(null, -32700, 'Parse error')); }
   }
   if (Array.isArray(msg)) return json(400, rpcError(null, -32600, 'Batch requests are not supported; send one JSON-RPC message per request.'));
-  if (limited || rateLimited(ip || 'unknown')) return { ...json(429, rpcError(msg?.id, -32029, `Rate limit exceeded: ${RATE_LIMIT.requests} requests per ${RATE_LIMIT.windowMs / 1000} s per client. Retry later.`), { 'Retry-After': String(Math.ceil(RATE_LIMIT.windowMs / 1000)) }), _msg: msg };
+  if (limited || rateLimited(ip || 'unknown')) return { ...json(429, rpcError(msg?.id, -32029, `Rate limit exceeded (${RATE_LIMIT.requests} requests a minute per client, ${RATE_LIMIT.globalRequests} in total). Retry later.`), { 'Retry-After': String(Math.ceil(RATE_LIMIT.windowMs / 1000)) }), _msg: msg };
   const out = handleRpc(msg);
   return { ...(out ? json(200, out) : { status: 202, headers: CORS, body: '' }), _msg: msg };
 }
