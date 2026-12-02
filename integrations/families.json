@@ -42,6 +42,18 @@
    "runs_as": "Integration system user in an integration system security group with Get access to the report's domains"
   },
   {
+   "id": "eib_other",
+   "name": "EIB (direction not recorded)",
+   "group": "Built by you",
+   "pattern": "eib_inbound",
+   "recognise": {
+    "template": "^Enterprise Interface Builder$"
+   },
+   "maps_to": "Whatever its tabs or report reach: an EIB marked both or neither inbound and outbound on its integration system.",
+   "source_kind": "A spreadsheet loaded through public web service operations, or a custom report.",
+   "runs_as": "An integration system user, or the person who launches it."
+  },
+  {
    "id": "document_transformation",
    "name": "Document Transformation",
    "group": "Built by you",

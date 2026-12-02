@@ -63,6 +63,12 @@ def desc(v):
     return v
 
 
+def descs(v):
+    """A reference field as a list of descriptors, whether it came back as one reference, a list or a string."""
+    d = desc(v)
+    return [x for x in (d if isinstance(d, list) else [d]) if x]
+
+
 def families():
     return json.load(open(FAMILIES))['families']
 
@@ -70,10 +76,10 @@ def families():
 def classify(sys_row, fams):
     """First family whose rules all match. Rules: template / category regex, direction, has_operations."""
     template = desc(sys_row.get('integrationTemplate')) or ''
-    cats = desc(sys_row.get('integrationTemplateCategory')) or []
+    cats = descs(sys_row.get('integrationTemplateCategory'))
     inbound, outbound = bool(sys_row.get('inbound')), bool(sys_row.get('outbound'))
     direction = 'inbound' if inbound and not outbound else 'outbound' if outbound and not inbound else 'both' if inbound else 'unknown'
-    transformation = sys_row.get('transformationType') or ''
+    transformation = ' '.join(descs(sys_row.get('transformationType')))
     for f in fams:
         r = f['recognise']
         if 'template' in r and not re.search(r['template'], template):
@@ -128,6 +134,8 @@ def map_index():
 
 
 VERSION = re.compile(r'^v?(\d{2})\.(\d)$')
+RELEASE = re.compile(r'^20\d{2}\.\d{1,2}$')
+VERSION_KEYS = {'currentOMSVersion', 'webServiceVersion', 'version', 'webServiceAPIVersion', 'integrationVersion'}
 
 
 def versions(sys_row, events):
@@ -135,13 +143,16 @@ def versions(sys_row, events):
     A vNN.N value is a web service API version. currentOMSVersion is the tenant's release (e.g. 2026.48), the same for
     every object, so it is reported as the release, not as the integration's API version."""
     api, rel = set(), set()
-    vals = [(k, x) for r in [sys_row] + list(events) for k, x in r.items() if 'version' in k.lower()]
+    vals = [(k, x) for r in [sys_row] + list(events) for k, x in r.items() if k in VERSION_KEYS]
     for k, v in vals:
         for s in (v if isinstance(v, list) else [v]):
             s = desc(s)
             if not s:
                 continue
-            (api if VERSION.match(str(s)) else rel).add(str(s))
+            if VERSION.match(str(s)):
+                api.add(str(s))
+            elif RELEASE.match(str(s)):
+                rel.add(str(s))
     return sorted(api, reverse=True), sorted(rel, reverse=True)
 
 
@@ -219,19 +230,26 @@ def overlay_row(r, fam):
 
 
 def build(store, bulk=None, schema_dir=None):
-    runs = [bulk] if bulk else sorted(os.listdir(os.path.join(store, 'bulk')))
-    run_dir = next(os.path.join(store, 'bulk', r) for r in reversed(runs)
-                   if glob.glob(os.path.join(store, 'bulk', r, 'all_integration_systems_audited.*')))
+    bulk_dir = os.path.join(store, 'bulk')
+    runs = [bulk] if bulk else sorted(os.listdir(bulk_dir)) if os.path.isdir(bulk_dir) else []
+    run_dir = next((os.path.join(store, 'bulk', r) for r in reversed(runs)
+                   if glob.glob(os.path.join(store, 'bulk', r, 'all_integration_systems_audited.*'))), None)
+    if run_dir is None:
+        sys.exit(f'no all_integration_systems_audited capture in {bulk_dir}' + (f' run {bulk}' if bulk else ''))
     systems = [r for r in read(run_dir, 'all_integration_systems_audited') if r.get('systemName') or r.get('integrationSystem')]
     ev_by_system = collections.defaultdict(list)
-    for d in sorted({os.path.dirname(f) for f in glob.glob(os.path.join(store, 'bulk', '*', 'int036_eib_events.*.jsonl.gz'))}):
-        for e in read(d, 'int036_eib_events'):
+    seen = set()
+    for d in sorted({os.path.dirname(f) for f in glob.glob(os.path.join(store, 'bulk', '*', 'int036_eib_events.*.jsonl.gz'))}, reverse=True):
+        for e in read(d, 'int036_eib_events'):   # newest run first; an event captured twice counts once
+            if e.get('workdayID') in seen:
+                continue
+            seen.add(e.get('workdayID'))
             s = desc(e.get('integrationSystem'))
             if s:
                 ev_by_system[s].append(e)
     fams = families()
     fam = {f['id']: f for f in fams}
-    run_dir_ops = next((os.path.dirname(f) for f in sorted(glob.glob(os.path.join(store, 'bulk', '*', 'int036_inbound_eib_operations.0.jsonl.gz')))), None)
+    run_dir_ops = next((os.path.dirname(f) for f in sorted(glob.glob(os.path.join(store, 'bulk', '*', 'int036_inbound_eib_operations.0.jsonl.gz')), reverse=True)), None)
     tables, services, bps, via = map_index()
     out = []
     for s in systems:
@@ -252,10 +270,10 @@ def build(store, bulk=None, schema_dir=None):
         out.append({
             'name': name, 'family': fid, 'family_name': fam[fid]['name'], 'group': fam[fid]['group'], 'direction': direction,
             'template': desc(s.get('integrationTemplate')), 'category': desc(s.get('integrationTemplateCategory')) or [],
-            'operations': ops, 'custom_reports': desc(s.get('customReports')) or [],
+            'operations': ops, 'custom_reports': descs(s.get('customReports')),
             'tables': sorted({t for o in ops for t in o['tables'] + o['tables_via_process']}), 'processes': sorted({p for o in ops for p in o['processes']}),
             'runs_as': desc(s.get('workdayAccount')), 'scheduled': len(s.get('scheduledFutureProcess') or []),
-            'maps': len(s.get('maps') or []), 'delivery': desc(s.get('integrationDeliverySetting')) or [],
+            'maps': len(s.get('maps') or []), 'delivery': descs(s.get('integrationDeliverySetting')),
             'last_completed': s.get('asOfEntryDateTimeOfLastCompletedIntegrationEvent'),
             'created': s.get('createdMoment'), 'versions': vs, 'release': rel,
             'version_flag': (f'older than v{OLDEST_CURRENT:.1f}: check it is still supported' if nums and max(nums) < OLDEST_CURRENT else
@@ -300,7 +318,12 @@ def build(store, bulk=None, schema_dir=None):
                'with_events': sum(1 for r in out if r['events']),
                'operations_with_fields': len({o['operation'] for r in out for o in r['operations'] if (o.get('fields') or {}).get('source')}),
                'distinct_operations': len({o['operation'] for r in out for o in r['operations']})}
-    json.dump({'integrations': [overlay_row(r, fam) for r in out]}, open(os.path.join(store, 'integrations', 'overlay.json'), 'w'), indent=1)
+    rows, ids = [overlay_row(r, fam) for r in out], collections.Counter()
+    for x in rows:   # ids are unique: a repeated or empty slug gets a number
+        base = x['id'] or 'integration'
+        ids[base] += 1
+        x['id'] = base if ids[base] == 1 else f'{base}_{ids[base]}'
+    json.dump({'integrations': rows}, open(os.path.join(store, 'integrations', 'overlay.json'), 'w'), indent=1)
     json.dump({'summary': summary, 'integrations': out}, open(os.path.join(store, 'integrations', 'inventory.json'), 'w'), indent=1)
     open(os.path.join(store, 'integrations', 'inventory.html'), 'w').write(page(summary, out, fams))
     return summary
@@ -328,7 +351,7 @@ def page(summary, out, fams):
             trs.append(f"<tr><td>{e(r['name'] or '')}<br><small>{e(r['template'] or '')}</small></td><td>{e(r['direction'])}</td>"
                        f"<td>{ops}{more}{'<br>'.join(rep(x) for x in r['report_detail'])}</td>"
                        f"<td>{e(', '.join(r['processes'][:4]))}</td><td>{e(r['runs_as'] or '')}</td>"
-                       f"<td>{'yes' if r['scheduled'] else ''}</td><td>{e(', '.join(r['versions'])) or '<span class=n>' + e(r['version_flag'] or '') + '</span>'}"
+                       f"<td>{'yes' if r['scheduled'] else ''}</td><td>{e(', '.join(r['versions']))}{(' <span class=n>' + e(r['version_flag']) + '</span>') if r['version_flag'] else ''}"
                        f"{'<br><small>release ' + e(', '.join(r['release'])) + '</small>' if r['release'] else ''}</td>"
                        f"<td>{e(r['last_event_status'] or '')}{'<br><small>' + e(r['last_event_mode']) + '</small>' if r['last_event_mode'] else ''}</td></tr>")
         parts.append(f"<h2>{e(f['name'])} <small>({len(rs)})</small></h2><p>{e(f['maps_to'])}</p>"

@@ -51,6 +51,6 @@ async function open(arg) {
 registerView({ id: 'integrations', label: 'Integrations', route: (arg) => { routed = true; return open(arg); } });
 // Needs only its JSON, not DuckDB (like the operating model page): renders as soon as it is opened.
 let routed = false;
-const now = () => { if (routed) return; const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/'); if (v === 'integrations') open(arg); };
+const now = () => { if (routed) return; let h; try { h = decodeURIComponent(location.hash.slice(1)); } catch { return; } const [v, arg] = h.split('/'); if (v === 'integrations') open(arg); };
 window.addEventListener('hashchange', now);
 now();

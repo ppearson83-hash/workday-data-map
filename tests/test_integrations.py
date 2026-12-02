@@ -37,6 +37,11 @@ def test_classification():
     assert c('Core Connector: Worker', 'Integration')[0] == 'core_connector'
     assert c('Cloud Integration Template', 'Integration')[0] == 'studio'
     assert c('Something new', None)[0] == 'other_delivered'
+    assert c('Enterprise Interface Builder', 'Integration')[0] == 'eib_other'          # direction not recorded
+    one = sysrow('Generic 834 Connector'); one['integrationTemplateCategory'] = {'descriptor': 'Cloud Connect for Benefits'}
+    assert b.classify(one, FAMS)[0] == 'cloud_connect_benefits'                       # a single reference, not a list
+    dt = sysrow('Document Transformation', 'Integration'); dt['transformationType'] = {'descriptor': 'XSLT'}
+    b.classify(dt, FAMS)                                                               # a reference object does not crash
 
 
 def test_operations_reach_the_data_map():
@@ -49,7 +54,9 @@ def test_operations_reach_the_data_map():
 
 def test_versions_are_read_and_old_ones_flagged():
     api, rel = b.versions({'currentOMSVersion': {'descriptor': '2026.48'}}, [{'webServiceVersion': 'v44.0'}, {'version': 'v38.2'}])
-    assert api == ['v44.0', 'v38.2'] and rel == ['2026.48']   # the OMS version is the tenant release, not an API version
+    assert api == ['v44.0', 'v38.2'] and rel == ['2026.48']
+    api, rel = b.versions({'currentOMSVersion': {'descriptor': '2026.48'}}, [{'isLatestVersion': True, 'currencyConversionVersion': 'x'}])
+    assert api == [] and rel == ['2026.48']                                             # only version fields, only release-shaped values   # the OMS version is the tenant release, not an API version
 
 
 def test_field_counts_read_the_public_field_list_first(tmp_path):
