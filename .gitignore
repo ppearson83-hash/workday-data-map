@@ -22,3 +22,6 @@ capture/out/
 
 # TB-008: real customer files for the offline CLI go here, never committed
 /tenantbuild/local/
+
+# INT-035: Workday schema slices stay private. A schema fetched at run time for the extra check lives here, never committed.
+engine/knowledge/wsdl/
