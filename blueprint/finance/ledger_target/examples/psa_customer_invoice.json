@@ -1,0 +1,61 @@
+{
+ "contract_version": "1.0",
+ "idempotency_key": "customer_invoice:6f1c2a4e-1b7d-4c55-9d1e-0a6b3f2c8e11:v1",
+ "export_id": "FLKING3LRUCIU5",
+ "supersedes": null,
+ "header": {
+  "company_code": "DEMO-US",
+  "accounting_date": "2026-11-30",
+  "period": "2026-11",
+  "journal_source": "customer_invoice",
+  "source_document": {
+   "kind": "customer_invoice",
+   "id": "6f1c2a4e-1b7d-4c55-9d1e-0a6b3f2c8e11",
+   "number": "INV-000123"
+  },
+  "base_currency": "USD",
+  "memo": "PSA invoice INV-000123, November time and materials",
+  "reverses_export_id": null,
+  "posted_by_type": "system"
+ },
+ "lines": [
+  {
+   "line_no": 1,
+   "account": "1200",
+   "debit": "12000.00",
+   "credit": "0.00",
+   "description": "Receivable INV-000123",
+   "dimensions": {
+    "customer_group": "SERVICES"
+   },
+   "party": {
+    "kind": "customer",
+    "code": "C-0042"
+   }
+  },
+  {
+   "line_no": 2,
+   "account": "4000",
+   "debit": "0.00",
+   "credit": "7500.00",
+   "description": "Consulting hours, project P-1001",
+   "dimensions": {
+    "project": "P-1001",
+    "cost_center": "CC300",
+    "customer_group": "SERVICES"
+   }
+  },
+  {
+   "line_no": 3,
+   "account": "4000",
+   "debit": "0.00",
+   "credit": "4500.00",
+   "description": "Consulting hours, project P-1002",
+   "dimensions": {
+    "project": "P-1002",
+    "cost_center": "CC300",
+    "customer_group": "SERVICES"
+   }
+  }
+ ]
+}

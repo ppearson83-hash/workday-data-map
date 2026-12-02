@@ -19,11 +19,13 @@ def by_fact(kb):
 def test_finance_matrix_counts_match_bp_security():
     rows = list(csv.DictReader(open(snapshot.path("finance", "security/bp_security.csv"), encoding="utf-8")))
     m = by_fact("finance")
-    assert m["approve_groups"]["rows"] == sum(1 for r in rows if r["approving_groups"]) == 0
+    documented = lambda col: sum(1 for r in rows if r[col] and r[col] != "none documented")
+    # FIN-024: approve/view groups from Workday docs; 'none documented' rows are not counted
+    assert m["approve_groups"]["rows"] == documented("approving_groups") == 57
+    assert m["view_groups"]["rows"] == documented("view_groups") == 84
     assert m["approve_groups"]["of"] == m["initiate_groups"]["of"] == len(rows)
     assert m["initiate_groups"]["rows"] == sum(1 for r in rows if r["initiating_groups"]) == 92
-    assert m["approve_groups"]["status"] == m["view_groups"]["status"] == "gap"
-    assert m["approve_groups"]["reason"] == m["view_groups"]["reason"] == "no_documentation_source"
+    assert m["approve_groups"]["status"] != "gap" and m["view_groups"]["status"] != "gap"
 
 
 @pytest.mark.parametrize("kb", snapshot.KBS)
@@ -37,8 +39,9 @@ def test_every_fact_type_in_the_committed_report(kb):
 
 def test_finance_report_names_the_gaps():
     rep = json.load(open(REPO / "kb" / "reports" / "finance.json"))
-    assert "approve groups: no documentation source" in rep["coverage_gaps"]
-    assert "view groups: no documentation source" in rep["coverage_gaps"]
+    # FIN-024 filled approve and view groups from Workday docs, so neither is a gap any more
+    assert "approve groups: no documentation source" not in rep["coverage_gaps"]
+    assert "view groups: no documentation source" not in rep["coverage_gaps"]
 
 
 def test_a_fact_type_dropping_to_zero_fails():
@@ -49,13 +52,16 @@ def test_a_fact_type_dropping_to_zero_fails():
     assert "coverage_regression" in validate.INTEGRITY
 
 
-def test_regression_turns_validate_red(tmp_path):
-    """Validate finance into a report dir whose committed report claims approve groups had rows."""
+def test_regression_turns_validate_red(tmp_path, monkeypatch):
+    """Approve groups drop to zero against a committed report that had rows: validate goes red."""
     rep = json.load(open(REPO / "kb" / "reports" / "finance.json"))
-    for e in rep["coverage"]:
-        if e["fact_type"] == "approve_groups":
-            e["rows"] = 5
+    assert next(e for e in rep["coverage"] if e["fact_type"] == "approve_groups")["rows"] > 0  # FIN-024
     (tmp_path / "finance.json").write_text(json.dumps(rep))
+    real = coverage.matrix
+
+    def dropped(kb, d):
+        return [dict(e, rows=0) if e["fact_type"] == "approve_groups" else e for e in real(kb, d)]
+    monkeypatch.setattr(coverage, "matrix", dropped)
     assert validate.main(["finance", "--report-dir", str(tmp_path), "--fail-on", "integrity"]) == 1
     out = json.load(open(tmp_path / "finance.json"))
     assert any(i["code"] == "coverage_regression" for i in out["issues"])

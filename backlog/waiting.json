@@ -10,9 +10,13 @@
   "link_label": "Repository secrets"
  },
  {
-  "title": "Add the other three companies' settings to the MIGRATE_SETTINGS variable",
-  "note": "The Workday to Business Central migration has loaded one company (ledger, suppliers, customers and open invoices). The other three wait on their per-company settings, which only you can add. The migration thread has the exact values to enter.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/variables/actions",
-  "link_label": "Repository variables"
+  "title": "Set the write ledger's two Worker settings: the secret AUDIT_PSEUDONYM_KEY and the text setting AUDIT_READERS",
+  "note": "The live tenant endpoint now keeps a ledger of every write (SEC-025). It needs a secret of 32 or more random bytes, which only you can create and paste, and AUDIT_READERS set to your Workday ID so you can read the ledger. Steps are in mcp/LIVE.md under 'Write ledger'."
+ },
+ {
+  "title": "Add the Worker secret LIVE_SEALING_KEY so session control on the live tenant endpoint can merge",
+  "note": "SEC-026 (pull request 115) makes the live tenant sign-in read-only by default. It is held from merging until this secret exists, because /live/mcp and /health would stop working after the deploy without it. Only you can create and paste it; do it in the same sitting as AUDIT_PSEUDONYM_KEY. It also holds up the tenant pull gate (SEC-020) and the read-only tenant connector (ASM-004).",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/115",
+  "link_label": "Pull request 115"
  }
 ]

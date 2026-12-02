@@ -1,0 +1,221 @@
+{
+  "integration": "INT_SCIM_2_0_USER_Outbound",
+  "spec": "scim-2.0-user",
+  "direction": "outbound",
+  "recipient": "SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)",
+  "issg_name": "ISSG_INT_SCIM_2_0_USER_Outbound",
+  "group": {
+    "type": "unconstrained",
+    "reason": "Every worker needs an account in the target app, so the population is the whole workforce"
+  },
+  "domains": [
+    {
+      "domain": "Public Reporting Items",
+      "permission": "Get",
+      "fields": [
+        "name.givenName",
+        "name.familyName",
+        "displayName",
+        "active",
+        "enterprise:costCenter",
+        "enterprise:department"
+      ],
+      "class": "public",
+      "class_from": "crosswalk",
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 103.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Worker Data: Worker ID",
+      "permission": "Get",
+      "fields": [
+        "externalId",
+        "enterprise:employeeNumber"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 1,
+      "columns_per_mapped_field": 0.5
+    },
+    {
+      "domain": "Worker Data: All Positions",
+      "permission": "Get",
+      "fields": [
+        "title",
+        "enterprise:manager.value"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 479,
+      "columns_per_mapped_field": 239.5,
+      "warning": "Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Manage: Flex Teams",
+      "permission": "Get",
+      "fields": [
+        "userName"
+      ],
+      "class": "internal",
+      "class_from": "crosswalk",
+      "exposes_columns": 1,
+      "columns_per_mapped_field": 1.0
+    },
+    {
+      "domain": "Person Data: Work Email",
+      "permission": "Get",
+      "fields": [
+        "emails.work.value"
+      ],
+      "class": "contact",
+      "class_from": "crosswalk",
+      "exposes_columns": 9,
+      "columns_per_mapped_field": 9.0
+    }
+  ],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "active",
+      "displayName",
+      "enterprise:costCenter",
+      "enterprise:department",
+      "name.familyName",
+      "name.givenName"
+    ],
+    "internal": [
+      "userName"
+    ],
+    "employment": [
+      "enterprise:employeeNumber",
+      "enterprise:manager.value",
+      "externalId",
+      "title"
+    ],
+    "contact": [
+      "emails.work.value"
+    ]
+  },
+  "highest_class": "contact",
+  "fields": [
+    {
+      "record": "user",
+      "field_id": "external_id",
+      "name": "externalId",
+      "source": "workday",
+      "domain": "Worker Data: Worker ID",
+      "class": "employment"
+    },
+    {
+      "record": "user",
+      "field_id": "user_name",
+      "name": "userName",
+      "source": "workday",
+      "domain": "Manage: Flex Teams",
+      "class": "internal"
+    },
+    {
+      "record": "user",
+      "field_id": "given_name",
+      "name": "name.givenName",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "user",
+      "field_id": "family_name",
+      "name": "name.familyName",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "user",
+      "field_id": "display_name",
+      "name": "displayName",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "user",
+      "field_id": "title",
+      "name": "title",
+      "source": "workday",
+      "domain": "Worker Data: All Positions",
+      "class": "employment"
+    },
+    {
+      "record": "user",
+      "field_id": "email_work",
+      "name": "emails.work.value",
+      "source": "workday",
+      "domain": "Person Data: Work Email",
+      "class": "contact"
+    },
+    {
+      "record": "user",
+      "field_id": "active",
+      "name": "active",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "user",
+      "field_id": "employee_number",
+      "name": "enterprise:employeeNumber",
+      "source": "workday",
+      "domain": "Worker Data: Worker ID",
+      "class": "employment"
+    },
+    {
+      "record": "user",
+      "field_id": "cost_center",
+      "name": "enterprise:costCenter",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "user",
+      "field_id": "department",
+      "name": "enterprise:department",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "user",
+      "field_id": "manager_id",
+      "name": "enterprise:manager.value",
+      "source": "workday",
+      "domain": "Worker Data: All Positions",
+      "class": "employment"
+    }
+  ],
+  "transport": {
+    "method": "https_api",
+    "credential_owner": "Identity and access management lead (holds the app's SCIM bearer token)"
+  },
+  "exceptions": [
+    {
+      "setting": "ISU password expiry off",
+      "reason": "Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI",
+      "rotation": "Rotate the ISU password and the SCIM token every 90 days and when anyone who knew them leaves",
+      "owner": "Identity and access management lead"
+    }
+  ],
+  "owners": {
+    "integration_owner": "Identity and access management lead",
+    "data_owner": "Head of HR operations"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [
+    "Public Reporting Items exposes 618 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: All Positions exposes 479 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+  ],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

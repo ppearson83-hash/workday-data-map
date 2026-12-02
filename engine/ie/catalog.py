@@ -14,7 +14,7 @@ PREFER = ['Person Data:', 'Worker Data:', 'Public Reporting Items', 'Reports:', 
 @functools.lru_cache(maxsize=1)
 def con():
     c = duckdb.connect()
-    for t in ('columns', 'tables', 'apis'):
+    for t in ('columns', 'tables', 'apis', 'domains'):
         c.sql(f"create view {t} as select * from '{os.path.join(DATA, t + '.parquet')}'")
     return c
 

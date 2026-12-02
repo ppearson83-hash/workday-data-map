@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "42a702bb7d43dc7e36710cbaca97a42abf5063fa60f80f26ba1af02a00ec7c3d",
-  "manifest_sha256": "6a56a1b753c6c14f68c22373ad8e1a08cf947d9d27d196cb6e9b3767aac9bc40",
+  "snapshot_sha256": "a5fc2544cc058f9a92ebd68a0adfbc17585c70977c6c81e6824002eca8ba582f",
+  "manifest_sha256": "cc95b16da5a874a5c09f062b4ef19cca62802c3402c479a296f65d353298ae48",
   "excluded_from_master": [
    "README.md",
    "scripts/assemble_finance_kb.py",
@@ -107,8 +107,8 @@
     ]
    },
    "security/bp_security.csv": {
-    "master_sha256": "1c2fab2c9b42122cd12e9fa91861fa74acb228cc9c538326d0a4ffc990b82b9c",
-    "sha256": "b9081ce724e07928fc08ff6538ea6bae6e83e1270ab6b7a798d5eaadae9dc63d",
+    "master_sha256": "af9c07a1518d68839ad7bf76112d4faa5c17b30691e6074b5e0bad8d72a37a08",
+    "sha256": "b7d1ac961a9e50718bc0856f2f7ff671bc9badee8d0bc62af7469723c4eed111",
     "redacted": [
      "column tenant_initiating_groups",
      "column tenant_approval_groups",
@@ -124,8 +124,8 @@
     ]
    },
    "security/security_groups.csv": {
-    "master_sha256": "5ff2f4e6abb9b6325127d5497cca87b427d533474034198763f165e8c72b4110",
-    "sha256": "5ff2f4e6abb9b6325127d5497cca87b427d533474034198763f165e8c72b4110"
+    "master_sha256": "baf727b579ede2ad102307946d566bedbb27ce18508d360cbe2ba981dca17213",
+    "sha256": "baf727b579ede2ad102307946d566bedbb27ce18508d360cbe2ba981dca17213"
    },
    "security/table_domain_map.csv": {
     "master_sha256": "867c7bdcb44e4ace34da43a79eec5c089ab657959755751d9260e3ac4797dcef",
