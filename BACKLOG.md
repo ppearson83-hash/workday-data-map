@@ -1176,7 +1176,7 @@ Personas: ciso, caio, cio. From wishes: CISO-17, CAIO-21, CIO-21. Depends on: SE
 
 ### SEC-022 Let only synthetic or scrubbed sample files into the integration engine, and generate every example from a seed
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** The engine's ingest stage takes a supplier sample file and has an AI agent read it, and suppliers routinely send last month's real file as the sample. The two worked examples are a UK pension contribution file with National Insurance numbers and pay, and SCIM user records, and the engine in draft PR #6 will be published with the repo.
 
