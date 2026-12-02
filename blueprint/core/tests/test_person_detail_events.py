@@ -165,3 +165,52 @@ def test_special_category_before_values_stay_in_their_class(w):
     assert w.val(f"""select value ->> 'adjustment' from person_special_category
                      where person_id = '{pid(42)}' and category = 'disability'""") == 'screen reader'
     assert int(w.val(f"select rescinds_event_id from event_log where id = {back}")) == ev
+
+
+def test_a_caller_cannot_make_a_change_rescind_another_event(w):
+    target = w.val("select min(id) from event_log where event_type = 'worker.hired'")
+    r = w.as_(42, f"""set local core.detail_restores = '{target}';
+      select person_set_contact('{pid(42)}', null, 'forged@example.test', null);""")
+    assert r.returncode == 0, r.stderr
+    ev = int(w.last(r))
+    assert w.val(f"select coalesce(rescinds_event_id::text, 'none') from event_log where id = {ev}") == 'none'
+    assert w.val(f"select count(*) from event_log where rescinds_event_id = {target}") == '0'
+
+
+def test_restoring_a_first_version_is_refused_and_removes_nothing(w):
+    ev = int(w.ok(44, f"select person_set_contact('{pid(44)}', null, 'first@example.test', null);"))
+    r = w.as_(44, f"select person_detail_restore({ev});")
+    assert r.returncode and 'nothing earlier' in r.stderr
+    assert w.val(f"select personal_email from person_contact where person_id = '{pid(44)}'") == 'first@example.test'
+    # An event the triggers did not make cannot be restored.
+    forged = w.ok(44, f"""select core_append_event('person.detail.changed', 'person', '{pid(44)}', current_date,
+                          '{{"table": "person_contact", "key": {{}}}}');""")
+    r = w.as_(44, f"select person_detail_restore({forged});")
+    assert r.returncode and 'made no recorded version' in r.stderr
+
+
+def test_statutory_restore_and_a_repeat_keeps_who_declared_it(w):
+    w.ok(6, f"select person_set_statutory('{pid(46)}', '1980-05-05', 'female', 'document');")
+    wrong = int(w.ok(6, f"select person_set_statutory('{pid(46)}', '1980-05-06', 'female', 'document');"))
+    w.ok(6, f"select person_detail_restore({wrong});")
+    assert w.val(f"select date_of_birth from person_statutory where person_id = '{pid(46)}'") == '1980-05-05'
+    # Special category: the person declares; HR sending the same values again changes nothing, not even the declarer.
+    w.ok(46, f"""select person_set_special_category('{pid(46)}', 'ethnicity', '"x"', false, 'equality_monitoring');""")
+    w.ok(6, f"""select person_set_special_category('{pid(46)}', 'ethnicity', '"x"', false, 'equality_monitoring');""")
+    assert w.val(f"""select declared_by from person_special_category where person_id = '{pid(46)}'
+                     and category = 'ethnicity'""") == pid(46)
+
+
+def test_detail_events_and_former_names_are_not_directory_data(w):
+    w.ok(6, f"""select person_set_names('{pid(48)}', 'New Name', null);""")
+    # A colleague reads the current name, but neither the old one nor the detail events.
+    assert w.ok(44, f"select preferred_name from person where id = '{pid(48)}';") == 'New Name'
+    assert w.ok(44, f"select count(*) from person_history where person_id = '{pid(48)}';") == '0'
+    assert w.history(48, 44, 'person') == []
+    assert w.ok(18, f"select count(*) from event_log where subject_id = '{pid(48)}' and event_type = 'person.detail.changed';") == '0'
+    # The person and HR do.
+    mine, hrs = w.history(48, 48, 'person'), w.history(48, 6, 'person')
+    assert mine == hrs and [x['data']['preferred_name'] for x in mine][-2:] == ['Demo Person 48', 'New Name']
+    # A name not passed is kept.
+    w.ok(6, f"select person_set_names('{pid(48)}', null, null, 'Newer');")
+    assert w.val(f"select preferred_name || '|' || preferred_given_name from person where id = '{pid(48)}'") == 'New Name|Newer'

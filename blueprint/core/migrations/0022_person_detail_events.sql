@@ -20,8 +20,12 @@
 --   person_special_category_history (0019) keep their own columns and gain event_id.
 -- * Restoring an earlier value (person_detail_restore) is a new event whose rescinds_event_id points at the change
 --   it reverses. No history row is ever removed, and a relationship is ended, not deleted.
--- * Erasure (SEC-011) is the one planned exception: an owner-run erasure function will blank `data` in a person's
---   history rows and record its own event. Until it exists nothing can remove a value from history.
+-- * The events have subject_type 'person_detail', so the managers and payroll who read a person's events do not
+--   learn from them which details (an ethnicity, a dependent) exist or changed; history is read by class.
+-- * Erasure (SEC-011) is the one planned exception to append-only, and its owner-run function must cover: `data` and
+--   `row_key` (which holds related_person_id) in the four history tables here, the typed columns of 0019's two
+--   histories, and the live rows. Event payloads hold no values, only table, key and field names. Until that
+--   function exists nothing can remove a value from history.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- History tables, one per class.
@@ -121,6 +125,19 @@ insert into sensitivity_register (table_name, class, person_column) values
   ('person_relationship_history', 'contact', 'person_id');
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- The change a restore reverses, for the triggers to record. Only person_detail_restore writes it (core_app has no
+-- grant), and it is keyed by the transaction, so a caller cannot make an ordinary change claim to rescind an event.
+create unlogged table core_detail_restore_marker (
+  xact bigint primary key,
+  target_event_id bigint not null);
+comment on table core_detail_restore_marker is 'Internal to person_detail_restore (HR-024): the event being reversed in this transaction. Never granted.';
+revoke all on core_detail_restore_marker from public;
+alter table core_detail_restore_marker enable row level security;
+create function core_detail_restoring() returns bigint language sql stable security definer as $$
+  select target_event_id from core_detail_restore_marker where xact = txid_current()
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Which history table and key a live row belongs to.
 create function core_detail_history_table(p_table text) returns text language sql immutable as $$
   select case p_table when 'person' then 'person_history' when 'person_contact' then 'person_contact_history'
@@ -143,7 +160,7 @@ declare
   pid uuid := coalesce(n, o) ->> case tg_table_name when 'person' then 'id' else 'person_id' end;
   noise text[] := array['event_id', 'declared_by', 'declared_via_agent', 'declared_at'];
   fields text[];
-  restores bigint := nullif(current_setting('core.detail_restores', true), '')::bigint;
+  restores bigint := core_detail_restoring();
   ev bigint;
   payload jsonb;
 begin
@@ -163,17 +180,16 @@ begin
                                 'change', case tg_op when 'INSERT' then 'insert' when 'UPDATE' then 'update' else 'remove' end,
                                 'fields', to_jsonb(coalesce(fields, '{}')));
   if core_person_id() is not null then
-    ev := core_insert_event('person.detail.changed', 'person', pid, current_date, payload, null, null, null, null,
+    ev := core_insert_event('person.detail.changed', 'person_detail', pid, current_date, payload, null, null, null, null,
                             null, null, restores);
   elsif core_auth_uid() is not null then
     raise exception '%: the signed-in token names no person', tg_table_name using errcode = 'insufficient_privilege';
   else
     -- A load (migration, seed, import) with no session.
     insert into event_log (event_type, subject_type, subject_id, payload, actor_service, rescinds_event_id)
-    values ('person.detail.changed', 'person', pid, payload, 'load', restores)
+    values ('person.detail.changed', 'person_detail', pid, payload, 'load', restores)
     returning id into ev;
   end if;
-  perform set_config('core.detail_event', ev::text, true);
   if tg_op = 'DELETE' then
     return old;
   end if;
@@ -208,7 +224,7 @@ begin
   execute format('insert into %I (person_id, row_key, data, change, event_id, reverses_event_id) values ($1, $2, $3, $4, $5, $6)', h)
     using pid, k, case when tg_op = 'DELETE' then null else r - 'event_id' end,
           case tg_op when 'INSERT' then 'insert' when 'UPDATE' then 'update' else 'remove' end, ev,
-          nullif(current_setting('core.detail_restores', true), '')::bigint;
+          core_detail_restoring();
   return null;
 end $$;
 
@@ -280,7 +296,7 @@ do $$ declare t text; r record; ev bigint; pidcol text; begin
     pidcol := case t when 'person' then 'id' else 'person_id' end;
     for r in execute format('select to_jsonb(x) as j, ctid from %I x', t) loop
       insert into event_log (event_type, subject_type, subject_id, payload, actor_service)
-      values ('person.detail.changed', 'person', (r.j ->> pidcol)::uuid,
+      values ('person.detail.changed', 'person_detail', (r.j ->> pidcol)::uuid,
               jsonb_build_object('table', t, 'key', core_detail_key(t, r.j), 'change', 'insert', 'fields', '[]'::jsonb,
                                  'backfill', true), 'load')
       returning id into ev;
@@ -309,9 +325,14 @@ do $$ declare t text; c text; begin
     execute format('alter table %I force row level security', t);
     execute format('revoke all on %I from public', t);
     execute format('grant select on %I to core_app', t);
-    execute format('create policy %I on %I for select to core_app using (core_can(person_id, %L))', t || '_read', t, c);
+    if t <> 'person_history' then
+      execute format('create policy %I on %I for select to core_app using (core_can(person_id, %L))', t || '_read', t, c);
+    end if;
   end loop;
 end $$;
+-- Former names (a maiden name, a name before transition) are not directory data: only the person and HR see them.
+create policy person_history_read on person_history for select to core_app
+  using (person_id = core_person_id() or core_can(person_id, 'internal', true));
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Commands. Each runs as the signed-in person (or agent for them), checks write access to the person and class,
@@ -394,8 +415,9 @@ returns bigint language plpgsql volatile security definer as $$
 begin
   perform core_detail_writer(p_person, 'internal', 'person_set_names');
   update person set preferred_name = coalesce(p_preferred_name, preferred_name), legal_name = coalesce(p_legal_name, legal_name),
-                    preferred_given_name = p_preferred_given_name, preferred_family_name = p_preferred_family_name
-  where id = p_person;
+                    preferred_given_name = coalesce(p_preferred_given_name, preferred_given_name),
+                    preferred_family_name = coalesce(p_preferred_family_name, preferred_family_name)
+  where id = p_person;                             -- a name not passed is kept; '' clears it (blank counts as unset)
   if not found then
     raise exception 'person_set_names: unknown person %', p_person using errcode = 'no_data_found';
   end if;
@@ -406,9 +428,10 @@ create function person_set_statutory(p_person uuid, p_date_of_birth date, p_lega
 returns bigint language plpgsql volatile security definer as $$
 begin
   perform core_detail_writer(p_person, 'statutory', 'person_set_statutory');
+  -- Same values again is no change, so who declared them stays as it was.
   update person_statutory set date_of_birth = p_date_of_birth, legal_sex = p_legal_sex, source = p_source
-  where person_id = p_person;
-  if not found then
+  where person_id = p_person and (date_of_birth, legal_sex, source) is distinct from (p_date_of_birth, p_legal_sex, p_source);
+  if not found and not exists (select 1 from person_statutory where person_id = p_person) then
     insert into person_statutory (person_id, date_of_birth, legal_sex, source) values (p_person, p_date_of_birth, p_legal_sex, p_source);
   end if;
   return (select event_id from person_statutory where person_id = p_person);
@@ -421,8 +444,9 @@ begin
   perform core_detail_writer(p_person, 'special_category', 'person_set_special_category');
   update person_special_category set value = p_value, prefer_not_to_say = coalesce(p_prefer_not_to_say, false),
                                      purpose = p_purpose
-  where person_id = p_person and category = p_category;
-  if not found then
+  where person_id = p_person and category = p_category
+    and (value, prefer_not_to_say, purpose) is distinct from (p_value, coalesce(p_prefer_not_to_say, false), p_purpose);
+  if not found and not exists (select 1 from person_special_category where person_id = p_person and category = p_category) then
     insert into person_special_category (person_id, category, value, prefer_not_to_say, purpose)
     values (p_person, p_category, p_value, coalesce(p_prefer_not_to_say, false), p_purpose);
   end if;
@@ -430,11 +454,13 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Restore: put back the values from just before event p_event, as a new event that rescinds it.
+-- Restore: put back the values from just before event p_event, as a new event that rescinds it. Only an update
+-- (or the re-adding of a removed row) is ever made: restoring the first version of a row is refused, because that
+-- would remove it.
 create function person_detail_restore(p_event bigint) returns bigint language plpgsql volatile security definer as $$
 declare
-  e event_log; t text; k jsonb; pid uuid; h text; cls text; prev jsonb; prev_change text; cur jsonb; ev bigint;
-  cols text; keycols text; n int;
+  e event_log; t text; k jsonb; pid uuid; h text; cls text; prev jsonb; prev_change text; mine bigint;
+  cols text; keycols text; n int; before_max bigint; ev bigint;
 begin
   select * into e from event_log where id = p_event and event_type = 'person.detail.changed';
   if not found then
@@ -443,50 +469,57 @@ begin
   t := e.payload ->> 'table'; k := e.payload -> 'key'; pid := e.subject_id;
   select class into cls from sensitivity_register where table_name = t;
   perform core_detail_writer(pid, cls, 'person_detail_restore');
-  -- The version that event replaced.
-  if t in ('person_statutory', 'person_special_category') then
-    execute format('select to_jsonb(x) - array[''id'', ''change'', ''recorded_at''], ''update'' from %I x
-                     where person_id = $1 and ($2 = ''{}''::jsonb or category = $2 ->> ''category'')
-                       and id < (select id from %I where event_id = $3) order by id desc limit 1', t || '_history', t || '_history')
-      into prev, prev_change using pid, k, p_event;
-  else
+  -- The version that event made, and the one before it. An event with no version (not made by these triggers) is
+  -- refused.
+  if t = 'person_statutory' then
+    select id into mine from person_statutory_history where event_id = p_event and person_id = pid;
+    select to_jsonb(x) - array['id', 'change', 'recorded_at'], 'update' into prev, prev_change
+    from person_statutory_history x where person_id = pid and id < mine order by id desc limit 1;
+  elsif t = 'person_special_category' then
+    select id into mine from person_special_category_history where event_id = p_event and person_id = pid
+      and category = k ->> 'category';
+    select to_jsonb(x) - array['id', 'change', 'recorded_at'], 'update' into prev, prev_change
+    from person_special_category_history x where person_id = pid and category = k ->> 'category' and id < mine
+    order by id desc limit 1;
+  elsif core_detail_history_table(t) is not null then
     h := core_detail_history_table(t);
-    execute format('select data, change from %I where person_id = $1 and row_key = $2
-                     and id < (select id from %I where event_id = $3) order by id desc limit 1', h, h)
-      into prev, prev_change using pid, k, p_event;
+    execute format('select id from %I where event_id = $1 and person_id = $2 and row_key = $3', h)
+      into mine using p_event, pid, k;
+    execute format('select data, change from %I where person_id = $1 and row_key = $2 and id < $3 order by id desc limit 1', h)
+      into prev, prev_change using pid, k, mine;
   end if;
-  perform set_config('core.detail_restores', p_event::text, true);
+  if mine is null then
+    raise exception 'person_detail_restore: event % made no recorded version', p_event using errcode = 'invalid_parameter_value';
+  end if;
+  if prev is null or prev_change = 'remove' then
+    raise exception 'person_detail_restore: nothing earlier to put back for event %; set a new value instead', p_event
+      using errcode = 'invalid_parameter_value';
+  end if;
   keycols := case t when 'person' then 'id' when 'person_identity' then 'person_id, id_type'
                     when 'person_relationship' then 'person_id, related_person_id, rel_type'
                     when 'person_special_category' then 'person_id, category' else 'person_id' end;
-  if prev is null or prev_change = 'remove' then
-    if t = 'person' then
-      raise exception 'person_detail_restore: a person is never removed' using errcode = 'invalid_parameter_value';
-    end if;
-    if t = 'person_relationship' then
-      raise exception 'person_detail_restore: end the relationship with person_end_relationship instead'
-        using errcode = 'invalid_parameter_value';
-    end if;
-    execute format('delete from %I x where (%s) = (select %s from jsonb_populate_record(null::%I, $1))', t, keycols, keycols, t)
-      using to_jsonb(e.payload -> 'key') || jsonb_build_object(case t when 'person' then 'id' else 'person_id' end, pid);
-  else
-    select string_agg(format('%I = r.%I', a.attname, a.attname), ', ') into cols
-    from pg_attribute a
-    where a.attrelid = t::regclass and a.attnum > 0 and not a.attisdropped
-      and a.attname <> all (string_to_array(replace(keycols, ' ', ''), ',') || array['event_id', 'declared_by', 'declared_via_agent', 'declared_at', 'created_at']);
-    -- Update the row back (or insert it again if it was removed), never an upsert, so one event is written.
-    execute format('update %I x set %s from jsonb_populate_record(null::%I, $1) r where (%s) = (%s)', t, cols, t,
-                   (select string_agg('x.' || trim(c), ', ') from unnest(string_to_array(keycols, ',')) c),
-                   (select string_agg('r.' || trim(c), ', ') from unnest(string_to_array(keycols, ',')) c))
-      using prev - 'event_id';
-    get diagnostics n = row_count;
-    if n = 0 then
-      execute format('insert into %I select * from jsonb_populate_record(null::%I, $1)', t, t) using prev - 'event_id';
-    end if;
+  -- What a restore may put back: the values, never keys, stamps or (for person) the sign-in id, email or public id.
+  select string_agg(format('%I = r.%I', a.attname, a.attname), ', ') into cols
+  from pg_attribute a
+  where a.attrelid = t::regclass and a.attnum > 0 and not a.attisdropped
+    and a.attname <> all (string_to_array(replace(keycols, ' ', ''), ',') || array['event_id', 'declared_by',
+                          'declared_via_agent', 'declared_at', 'created_at'])
+    and (t <> 'person' or a.attname in ('preferred_name', 'legal_name', 'preferred_given_name', 'preferred_family_name'));
+  delete from core_detail_restore_marker where xact = txid_current();
+  insert into core_detail_restore_marker (xact, target_event_id) values (txid_current(), p_event);
+  select max(id) into before_max from event_log;
+  execute format('update %I x set %s from jsonb_populate_record(null::%I, $1) r where (%s) = (%s)', t, cols, t,
+                 (select string_agg('x.' || trim(c), ', ') from unnest(string_to_array(keycols, ',')) c),
+                 (select string_agg('r.' || trim(c), ', ') from unnest(string_to_array(keycols, ',')) c))
+    using prev - 'event_id';
+  get diagnostics n = row_count;
+  if n = 0 then
+    -- The row was removed since (by a load): add it back.
+    execute format('insert into %I select * from jsonb_populate_record(null::%I, $1)', t, t) using prev - 'event_id';
   end if;
-  perform set_config('core.detail_restores', '', true);
-  ev := nullif(current_setting('core.detail_event', true), '')::bigint;
-  return ev;
+  delete from core_detail_restore_marker where xact = txid_current();
+  select max(id) into ev from event_log where id > before_max and rescinds_event_id = p_event;
+  return ev;                                        -- null when the values were already the earlier ones
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -497,27 +530,28 @@ returns table (table_name text, row_key jsonb, change text, data jsonb, valid_du
                actor_service text, via_agent text)
 language sql stable security definer as $$
   with v as (
-    select 'person' t, h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
-      from person_history h where h.person_id = p_person and core_can(p_person, 'internal')
+    select 'person' t, h.id, h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
+      from person_history h where h.person_id = p_person
+       and (core_can(p_person, 'internal', true) or p_person = core_person_id())   -- former names: the person and HR
     union all
-    select 'person_contact', h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
+    select 'person_contact', h.id, h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
       from person_contact_history h where h.person_id = p_person and core_can(p_person, 'contact')
     union all
-    select 'person_relationship', h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
+    select 'person_relationship', h.id, h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
       from person_relationship_history h where h.person_id = p_person and core_can(p_person, 'contact')
     union all
-    select 'person_identity', h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
+    select 'person_identity', h.id, h.row_key, h.change, h.data, h.valid_during, h.recorded_during, h.event_id, h.reverses_event_id
       from person_identity_history h where h.person_id = p_person and core_can(p_person, 'gov_id'))
   select v.t, v.row_key, v.change, v.data, v.valid_during, v.recorded_during, v.event_id, v.reverses_event_id,
          e.actor_person_id, e.actor_service, e.via_agent
   from v join event_log e on e.id = v.event_id
   where core_person_id() is not null
-  order by v.t, v.row_key::text, lower(v.recorded_during), v.event_id
+  order by v.t, v.row_key::text, v.id
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['core_detail_history_table(text)', 'core_detail_key(text, jsonb)', 'core_detail_event()',
+  foreach f in array array['core_detail_restoring()', 'core_detail_history_table(text)', 'core_detail_key(text, jsonb)', 'core_detail_event()',
                            'core_detail_keep()', 'core_person_statutory_keep()', 'core_person_special_category_keep()',
                            'core_detail_history_guard()', 'core_detail_writer(uuid, text, text)',
                            'person_set_contact(uuid, jsonb, text, text)', 'person_set_identity(uuid, text, text, char)',
