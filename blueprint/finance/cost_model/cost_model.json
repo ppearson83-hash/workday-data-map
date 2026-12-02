@@ -756,10 +756,12 @@
   "model_use": "as_listed",
   "tolerance": 0.25,
   "measured_source": "reference runs with a stand-in model (mcp/act/trace_demo.mjs); measures the tracing path, not a real model",
+  "measured_stand_in": true,
   "processes": [
    {
     "process": "question_answered",
     "module": "platform",
+    "listed_tier": "medium",
     "tier": "medium",
     "price": "claude_sonnet_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -772,12 +774,14 @@
     "cost_per_instance": 0.0564,
     "trace_process": null,
     "measured_per_instance": null,
+    "comparison": null,
     "difference": null,
     "outside_tolerance": null
    },
    {
     "process": "time_entry",
     "module": "psa",
+    "listed_tier": "small",
     "tier": "small",
     "price": "claude_haiku_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -793,13 +797,15 @@
      "input_tokens": 1200,
      "output_tokens": 300
     },
-    "difference": -0.4643,
-    "outside_tolerance": true,
+    "comparison": "stand-in, not compared",
+    "difference": null,
+    "outside_tolerance": null,
     "measured_runs": 3
    },
    {
     "process": "hire",
     "module": "hr",
+    "listed_tier": "medium",
     "tier": "medium",
     "price": "claude_sonnet_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -815,13 +821,15 @@
      "input_tokens": 1200,
      "output_tokens": 300
     },
-    "difference": -0.9842,
-    "outside_tolerance": true,
+    "comparison": "stand-in, not compared",
+    "difference": null,
+    "outside_tolerance": null,
     "measured_runs": 1
    },
    {
     "process": "expense_report",
     "module": "finance",
+    "listed_tier": "small",
     "tier": "small",
     "price": "claude_haiku_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -834,12 +842,14 @@
     "cost_per_instance": 0.0014,
     "trace_process": null,
     "measured_per_instance": null,
+    "comparison": null,
     "difference": null,
     "outside_tolerance": null
    },
    {
     "process": "supplier_invoice",
     "module": "finance",
+    "listed_tier": "medium",
     "tier": "medium",
     "price": "claude_sonnet_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -852,12 +862,14 @@
     "cost_per_instance": 0.06,
     "trace_process": null,
     "measured_per_instance": null,
+    "comparison": null,
     "difference": null,
     "outside_tolerance": null
    },
    {
     "process": "customer_invoice_draft",
     "module": "finance",
+    "listed_tier": "medium",
     "tier": "medium",
     "price": "claude_sonnet_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -870,12 +882,14 @@
     "cost_per_instance": 0.036,
     "trace_process": null,
     "measured_per_instance": null,
+    "comparison": null,
     "difference": null,
     "outside_tolerance": null
    },
    {
     "process": "bank_line_matching",
     "module": "finance",
+    "listed_tier": "small",
     "tier": "small",
     "price": "claude_haiku_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -888,12 +902,14 @@
     "cost_per_instance": 0.001,
     "trace_process": null,
     "measured_per_instance": null,
+    "comparison": null,
     "difference": null,
     "outside_tolerance": null
    },
    {
     "process": "month_end_close",
     "module": "finance",
+    "listed_tier": "large",
     "tier": "large",
     "price": "claude_opus_5_5",
     "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -906,8 +922,46 @@
     "cost_per_instance": 9.0,
     "trace_process": null,
     "measured_per_instance": null,
+    "comparison": null,
     "difference": null,
     "outside_tolerance": null
+   }
+  ]
+ },
+ "workers_ai_free_allowance": {
+  "note": "Every process on the free Workers AI tier (model_use free), whatever model_use is set: neurons a month against 30 x the daily free allowance. Under model_use free the excess is charged in the model-call line.",
+  "by_band": [
+   {
+    "headcount": 200,
+    "neurons_per_month": 183549,
+    "allowance_per_month": 300000,
+    "exceeded": false,
+    "over_by_neurons": 0,
+    "over_allowance_charge": 0.0
+   },
+   {
+    "headcount": 500,
+    "neurons_per_month": 449238,
+    "allowance_per_month": 300000,
+    "exceeded": true,
+    "over_by_neurons": 149238,
+    "over_allowance_charge": 1.64
+   },
+   {
+    "headcount": 1000,
+    "neurons_per_month": 892053,
+    "allowance_per_month": 300000,
+    "exceeded": true,
+    "over_by_neurons": 592053,
+    "over_allowance_charge": 6.51
+   },
+   {
+    "headcount": 2000,
+    "neurons_per_month": 1777682,
+    "allowance_per_month": 300000,
+    "exceeded": true,
+    "over_by_neurons": 1477682,
+    "over_allowance_charge": 16.25
    }
   ]
  },

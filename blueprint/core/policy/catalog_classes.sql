@@ -833,6 +833,7 @@ do $catalog$ begin
 ["public", "event_log", "rule_version", "employment"],
 ["public", "event_log", "subject_id", "employment"],
 ["public", "event_log", "subject_type", "employment"],
+["public", "event_log", "txid", "employment"],
 ["public", "event_log", "via_agent", "employment"],
 ["public", "external_ref", "external_id", "internal"],
 ["public", "external_ref", "internal_id", "internal"],

@@ -1,17 +1,30 @@
 // AI-005: read the event stream from a cursor, as CloudEvents 1.0 (GET /events?after=<cursor>&limit=<n>).
 //
 //   const page = await readEvents(db, { person_id, via_agent }, { after: '0', limit: 100 })
-//   // page.events: CloudEvents in event_log id order; page.next_cursor: pass it as `after` to read on
+//   // page.events: CloudEvents; page.next_cursor: pass it as `after` to read on
 //
-// The cursor is the event_log id of the last event read. The reader runs as the signed-in person (core_app with their
-// claims), so row-level security decides which events they see. Reading the same cursor twice returns the same
-// events in the same order: event_log is append-only (core 0005), and only events older than `settle_ms` are
-// returned, so a transaction still in flight (whose id is lower than one already committed) cannot appear later
-// behind a cursor that has moved past it. The reference stack (one PGlite connection) uses settle_ms 0.
+// The reader runs as the signed-in person (core_app with their claims), so row-level security decides which events
+// they see. The cursor is opaque: '<txid>-<id>' of the last event read, '0' for the start. event_log ids come from a
+// sequence, so a transaction still in flight can hold a lower id than one already committed. Core 0037 records the
+// writing transaction on every row (event_log.txid); the feed returns only rows written by transactions older than
+// every transaction still running (pg_snapshot_xmin), ordered by (txid, id). A row that commits later always sorts
+// after the cursor, so reading the same cursor twice returns the same events and pages join up with no gap.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { SOURCE } from './registry/api.mjs';
 
+// The catalogue's schema version per event type, for dataschema. A type not in the catalogue gets no dataschema.
+const CATALOGUE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'registry', 'generated', 'events.json');
+let versions = null;
+function catalogueVersion(type) {
+  versions ??= new Map(JSON.parse(fs.readFileSync(CATALOGUE, 'utf8')).events.map((e) => [e.type, e.version]));
+  return versions.get(type);
+}
+
 export const MAX_LIMIT = 500;
-export const DEFAULT_SETTLE_MS = 5000;
+export const START = '0';
+const CURSOR = /^(0|[0-9]{1,20}-[0-9]{1,18})$/;
 
 function badRequest(message) { const e = new Error(message); e.code = 'INPUT_INVALID'; return e; }
 
@@ -35,12 +48,13 @@ export function toCloudEvent(r) {
     specversion: '1.0', id: String(r.id), source: SOURCE, type: r.event_type,
     subject: r.subject_id ? `${r.subject_type}/${r.subject_id}` : r.subject_type,
     time: new Date(r.recorded_at).toISOString(), datacontenttype: 'application/json',
-    dataschema: `urn:tenant-atlas:events:${r.event_type}:v1`,
+    dataschema: catalogueVersion(r.event_type) ? `urn:tenant-atlas:events:${r.event_type}:v${catalogueVersion(r.event_type)}` : undefined,
     effectivedate: r.effective_date instanceof Date ? r.effective_date.toISOString().slice(0, 10) : s(r.effective_date)?.slice(0, 10),
-    actortype: r.actor_service ? 'service' : r.via_agent ? 'agent' : 'person',
+    actortype: r.actor_service ? 'service' : r.via_agent ? 'agent' : r.actor_person_id ? 'person' : 'system',
     actorid: s(r.actor_service ?? r.actor_person_id),
     viaagent: s(r.via_agent), causationid: s(r.parent_event_id), correctsid: s(r.corrects_event_id),
     rescindsid: s(r.rescinds_event_id), bpinstanceid: s(r.bp_instance_id),
+    ruleid: s(r.rule_id), ruleversion: s(r.rule_version),
     data: r.payload ?? {},
   };
   for (const k of Object.keys(ev)) if (ev[k] === undefined) delete ev[k];
@@ -48,20 +62,22 @@ export function toCloudEvent(r) {
 }
 
 /** A page of events after the cursor. */
-export async function readEvents(db, session, { after = '0', limit = 100, types = null, settle_ms = DEFAULT_SETTLE_MS } = {}) {
+export async function readEvents(db, session, { after = START, limit = 100, types = null } = {}) {
   const a = String(after);
-  if (!/^[0-9]{1,18}$/.test(a)) throw badRequest('after must be an event id (digits), 0 for the start');
+  if (!CURSOR.test(a)) throw badRequest('after must be a cursor from next_cursor, or 0 for the start');
+  const [cx, ci] = a === START ? ['0', '0'] : a.split('-');
   const n = Number(limit);
   if (!Number.isInteger(n) || n < 1 || n > MAX_LIMIT) throw badRequest(`limit must be 1 to ${MAX_LIMIT}`);
   const t = types == null ? null : (Array.isArray(types) ? types : String(types).split(',')).map((x) => x.trim()).filter(Boolean);
   if (t && !t.every((x) => /^[a-z_]+(\.[a-z_]+)+$/.test(x))) throw badRequest('type must be event types such as time_entry.completed');
   const rows = await asReader(db, session, (tx) => tx.query(
-    `select id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, actor_service,
-            via_agent, parent_event_id, corrects_event_id, rescinds_event_id, bp_instance_id
+    `select id, txid::text as txid, event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id,
+            actor_service, via_agent, parent_event_id, corrects_event_id, rescinds_event_id, bp_instance_id, rule_id, rule_version
        from event_log
-      where id > $1::bigint and ($3::text[] is null or event_type = any($3))
-        and recorded_at <= now() - make_interval(secs => $4::float8 / 1000)
-      order by id limit $2`, [a, n, t, Math.max(0, Number(settle_ms) || 0)]));
+      where (txid, id) > ($1::xid8, $2::bigint) and txid < pg_snapshot_xmin(pg_current_snapshot())
+        and ($4::text[] is null or event_type = any($4))
+      order by txid, id limit $3`, [cx, ci, n, t]));
   const events = rows.rows.map(toCloudEvent);
-  return { events, next_cursor: events.length ? events[events.length - 1].id : a };
+  const last = rows.rows.at(-1);
+  return { events, next_cursor: last ? `${last.txid}-${last.id}` : a };
 }

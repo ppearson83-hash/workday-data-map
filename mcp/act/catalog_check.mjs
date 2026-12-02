@@ -2,6 +2,7 @@
 // it) has a comment and a sensitivity class, so the describe tool can explain it and knows who may see it.
 //
 //   node mcp/act/catalog_check.mjs            # exit 1 naming each object that has no comment or no class
+//   node mcp/act/catalog_check.mjs --base <git ref>   # also fail when the baseline has a line the ref's copy lacks
 //   node mcp/act/catalog_check.mjs --write-baseline
 //
 // The module schemas (blueprint/hr, finance, psa schema.sql) predate the rule: the objects they had without a
@@ -10,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { openReferenceDb, SCHEMAS } from './db.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -52,12 +54,26 @@ export function judge({ noComment, noClass }, baseline) {
   return errors;
 }
 
+/** Lines the baseline gained against the copy at a git ref (the base branch in CI): the list may only shrink. */
+export function baselineGrowth(current, baseText) {
+  if (baseText == null) return [];
+  const base = new Set(baseText.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
+  return current.filter((o) => !base.has(o)).map((o) => `${o}: added to mcp/act/catalog_baseline.txt; the baseline only shrinks, add the comment instead`);
+}
+
+function baselineAt(ref) {
+  try {
+    return execFileSync('git', ['show', `${ref}:mcp/act/catalog_baseline.txt`], { cwd: path.join(HERE, '..', '..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch { return null; }   // the ref has no baseline yet (the PR that adds it)
+}
+
 // Core objects are never baselined: the core has a comment on everything (migration 0037).
 let coreTables;
 function isCore(obj) {
   coreTables ??= new Set(fs.readFileSync(path.join(HERE, '..', '..', 'security', 'sensitivity', 'register.csv'), 'utf8')
     .split('\n').filter((l) => l.startsWith('core,')).map((l) => l.split(',')[1]));
-  return coreTables.has(obj.split('.')[1]);
+  const [schema, table] = obj.split('.');
+  return schema === 'public' && coreTables.has(table);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -71,6 +87,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(`wrote ${lines.length} lines to mcp/act/catalog_baseline.txt`);
     } else {
       const errors = judge(gaps, readBaseline());
+      const i = process.argv.indexOf('--base');
+      if (i > 0) errors.push(...baselineGrowth(readBaseline(), baselineAt(process.argv[i + 1])));
       for (const e of errors) console.log(`ERROR ${e}`);
       const base = readBaseline().length;
       console.log(errors.length ? `catalog check: ${errors.length} problems` : `catalog check OK: every table and column has a comment and a class (${base} module objects still on the baseline)`);

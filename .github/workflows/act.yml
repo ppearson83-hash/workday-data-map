@@ -52,9 +52,11 @@ jobs:
         if: always()
         run: |
           python3 security/sensitivity/build_catalog_sql.py --check
-          node mcp/act/catalog_check.mjs
+          git fetch --no-tags --depth=1 origin main
+          node mcp/act/catalog_check.mjs --base FETCH_HEAD
           node --test mcp/act/test/describe.test.mjs
       - name: Measured model use per process for the running-cost model up to date (AI-012)
+        if: always()
         run: node blueprint/finance/cost_model/measure.mjs --check
       - name: Cost per accepted draft by process for the demo company (AI-011, job summary)
         if: always()

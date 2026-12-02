@@ -71,6 +71,7 @@ comment on function core_catalog_tables() is 'Every table of the target schema w
 create function core_describe(p_table text) returns jsonb language plpgsql stable security definer as $$
 declare
   v_schema text; v_name text; v_oid oid; v_cols jsonb; v_hidden int; v_dating jsonb; v_pk jsonb; v_refs jsonb;
+  v_shown int2[];
 begin
   if core_person_id() is null then
     raise exception 'core_describe: sign in first' using errcode = 'insufficient_privilege';
@@ -108,26 +109,28 @@ begin
                     filter (where shown), '[]'),
          count(*) filter (where not shown),
          jsonb_strip_nulls(jsonb_build_object(
-           'effective_dated', bool_or(name = 'valid_during' and type = 'daterange'),
-           'bitemporal', bool_or(name = 'recorded_during'),
+           'effective_dated', bool_or(name = 'valid_during' and type = 'daterange' and shown),
+           'bitemporal', bool_or(name = 'recorded_during' and shown),
            'rule', case
-             when bool_or(name = 'recorded_during') and bool_or(name = 'valid_during') then
+             when bool_or(name = 'recorded_during' and shown) and bool_or(name = 'valid_during' and shown) then
                'Each row is true for valid_during (business dates) and was held by the database for recorded_during. Current rows: valid_during @> current_date and upper_inf(recorded_during). A change closes the old row and adds a new one; history is never updated in place.'
-             when bool_or(name = 'valid_during') then
+             when bool_or(name = 'valid_during' and shown) then
                'Each row is true for valid_during (business dates); rows for the same subject do not overlap. Current rows: valid_during @> current_date.'
-             when bool_or(name = 'recorded_during') then
+             when bool_or(name = 'recorded_during' and shown) then
                'Corrections keep history: the current version has upper_inf(recorded_during).'
-           end))
-    into v_cols, v_hidden, v_dating
+           end)),
+         coalesce(array_agg(attnum) filter (where shown), '{}')
+    into v_cols, v_hidden, v_dating, v_shown
   from col;
+  -- Keys, references and dating are worked out from the shown columns only, so they never name a hidden one.
 
   select jsonb_agg(a.attname order by k.ord) into v_pk
     from pg_constraint p cross join unnest(p.conkey) with ordinality k(attnum, ord)
     join pg_attribute a on a.attrelid = p.conrelid and a.attnum = k.attnum
-   where p.conrelid = v_oid and p.contype = 'p';
+   where p.conrelid = v_oid and p.contype = 'p' and p.conkey <@ v_shown;
   select jsonb_agg(distinct format('%s.%s', rn.nspname, rc.relname)) into v_refs
     from pg_constraint f join pg_class rc on rc.oid = f.confrelid join pg_namespace rn on rn.oid = rc.relnamespace
-   where f.conrelid = v_oid and f.contype = 'f';
+   where f.conrelid = v_oid and f.contype = 'f' and f.conkey <@ v_shown;
 
   return jsonb_strip_nulls(jsonb_build_object(
     'table', format('%s.%s', v_schema, v_name),
@@ -184,6 +187,32 @@ end $$;
 revoke execute on function core_load_catalog_classes(jsonb), core_catalog_classes_visible(), core_catalog_tables(),
   core_describe(text), core_catalog_commands() from public;
 grant execute on function core_catalog_tables(), core_describe(text), core_catalog_commands() to core_app;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- AI-005: the event feed (GET /events, mcp/act/events.mjs) reads event_log in a gap-free order.
+-- event_log ids come from a sequence, so a transaction still in flight can hold a lower id than one that has already
+-- committed; a cursor on the id alone could move past it and miss it for good. Every row now records the id of the
+-- transaction that wrote it, and the feed returns only rows written by transactions older than every transaction
+-- still running (pg_snapshot_xmin), in (txid, id) order. A row that becomes visible later always sorts after the
+-- cursor. Existing rows share the migration's transaction id, so they keep their id order.
+alter table event_log add column txid xid8 not null default pg_current_xact_id();
+comment on column event_log.txid is 'The transaction that wrote the event (server-set). The event feed orders by (txid, id) and reads only finished transactions, so its cursor never skips a late commit. AI-005.';
+create index event_log_feed on event_log (txid, id);
+
+create function core_event_log_txid() returns trigger language plpgsql security definer as $$
+begin
+  new.txid := pg_current_xact_id();
+  -- Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine, which checks the
+  -- dry-run token, the routing and the autonomy policy first. A signed-in session or a service account appending
+  -- one through core_append_event would look like a real command outcome in the feed.
+  if core_writer_kind() in ('app', 'service') and new.event_type ~ '\.(drafted|submitted|completed)$' then
+    raise exception 'event_log: % events are written by the act engine only', new.event_type using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+do $$ begin execute format('alter function core_event_log_txid() set search_path = %I, pg_temp', current_schema()); end $$;
+revoke execute on function core_event_log_txid() from public;
+create trigger event_log_txid before insert on event_log for each row execute function core_event_log_txid();
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Comments for the core tables and columns that had none.

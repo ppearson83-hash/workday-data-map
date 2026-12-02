@@ -39,6 +39,12 @@ test('a caller without a pay grant over others sees no pay columns; one with it 
     const plain = await describe(db, session, 'compensation');
     assert.deepEqual(names(plain), [], 'every compensation column is pay data');
     assert.ok(plain.columns_hidden > 0 && /cannot read/.test(plain.hidden_reason));
+    // Keys, references and dating never name a hidden column.
+    assert.equal(plain.primary_key, undefined);
+    assert.equal(plain.references, undefined);
+    assert.ok(!plain.dating?.effective_dated && !plain.dating?.rule, JSON.stringify(plain.dating));
+    const special = await describe(db, session, 'person_special_category');
+    if (special.ok) { assert.deepEqual(special.columns, []); assert.equal(special.primary_key, undefined); assert.equal(special.references, undefined); }
     const listed = (await catalog(db, session)).tables.find((t) => t.table_name === 'compensation');
     assert.equal(listed.columns_shown, 0);
     await db.query(`insert into role_assignment (position_id, role_code, scope) values ($1, 'payroll_admin', 'all')`, [position_id]);
@@ -50,8 +56,10 @@ test('a caller without a pay grant over others sees no pay columns; one with it 
 });
 
 test('effective dating, keys and references come from the catalogue', async () => {
-  const { db, session } = await setup();
+  const { db, session, position_id } = await setup();
   try {
+    // An HR administrator over everyone sees the employment columns these are worked out from.
+    await db.query(`insert into role_assignment (position_id, role_code, scope) values ($1, 'hr_admin', 'all')`, [position_id]);
     const d = await describe(db, session, 'assignment');
     assert.equal(d.dating.effective_dated, true);
     assert.equal(d.dating.bitemporal, true);
@@ -91,7 +99,19 @@ test('unknown tables and odd input are refused; a signed-out caller gets nothing
     assert.equal((await describe(db, session, 'no_such_table')).code, 'NOT_FOUND');
     assert.equal((await describe(db, session, 'pg_catalog.pg_authid')).code, 'NOT_FOUND');
     await assert.rejects(describe(db, session, "person; drop table person"), /not a table name/);
-    await assert.rejects(db.query(`select core_describe('person')`), /sign in first|permission denied/);
+    // As the application role with no signed-in person: nothing is described or listed.
+    await db.transaction(async (tx) => {
+      await tx.exec('set local role core_app');
+      assert.equal((await tx.query('select count(*)::int as n from core_catalog_tables()')).rows[0].n, 0);
+      assert.equal((await tx.query('select count(*)::int as n from core_catalog_commands()')).rows[0].n, 0);
+    });
+    await assert.rejects(db.transaction(async (tx) => {
+      await tx.exec('set local role core_app');
+      await tx.query(`select core_describe('person')`);
+    }), /sign in first/);
+    // Commands come from what each command declares it writes, plus the engine's own records.
+    assert.deepEqual((await describe(db, session, 'currency')).commands, []);
+    assert.ok((await describe(db, session, 'event_log')).commands.includes('hr/hire'));
     assert.equal(DESCRIBE_TOOLS.length, 2);
   } finally { await db.close(); }
 });

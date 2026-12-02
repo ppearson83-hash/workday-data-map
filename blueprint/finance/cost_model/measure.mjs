@@ -5,7 +5,8 @@
 // Runs the AI-011 traced reference runs (mcp/act/trace_demo.mjs) in a throwaway reference database, then groups
 // agent_run by process: runs, and input and output tokens per run. build.py sets these beside the assumed figures
 // in model_calls.json and flags a difference over the tolerance. The reference runs use a stand-in model, so the
-// figures measure the tracing path, not a real model; real traces replace them once runs record them.
+// figures measure the tracing path, not a real model (meta.stand_in: true, so build.py shows them but does not
+// compare them); real traces replace them once runs record them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,7 @@ export async function measure() {
     return {
       meta: {
         item: 'AI-012',
+        stand_in: true,
         measured_from: 'reference runs with a stand-in model (mcp/act/trace_demo.mjs); measures the tracing path, not a real model',
         how_to_refresh: 'node blueprint/finance/cost_model/measure.mjs, then python3 blueprint/finance/cost_model/build.py',
       },

@@ -11,6 +11,7 @@
 // session is { person_id, via_agent }, as for the act engine and the trace gateway.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { asSession } from './trace.mjs';
 import { ROOT } from './db.mjs';
 import { loadRegistry } from './registry/registry.mjs';
@@ -46,13 +47,15 @@ export function loadCrosswalk(file = CROSSWALK) {
   return map;
 }
 
-// Commands whose implementation names the table: the writes an agent can make to it.
-let implText, registry;
+// Commands that write the table: the tables each command module declares in `writes` (the engine refuses any
+// other, WRITE_NOT_DECLARED), plus the records every submit writes through the engine.
+export const ENGINE_WRITES = ['bp_instance', 'bp_task', 'event_log', 'outbox'];
+let declared, registry;
 const entries = () => (registry ??= Object.fromEntries(loadRegistry().map((e) => [e.id, e])));
-function commandsFor(table) {
-  implText ??= Object.values(entries()).map((c) => ({ c, src: fs.readFileSync(path.join(ROOT, c.implementation), 'utf8') }));
-  const re = new RegExp(`\\b${table}\\b`);
-  return implText.filter(({ src }) => re.test(src)).map(({ c }) => c.id).sort();
+async function commandsFor(table) {
+  declared ??= await Promise.all(Object.values(entries()).map(async (c) =>
+    ({ id: c.id, writes: (await import(pathToFileURL(path.join(ROOT, c.implementation)).href)).default.writes || [] })));
+  return declared.filter((c) => ENGINE_WRITES.includes(table) || c.writes.includes(table)).map((c) => c.id).sort();
 }
 
 let crosswalk;
@@ -68,7 +71,7 @@ export async function describe(db, session, table) {
   return { ok: true, ...d,
     workday_source: src ? src.map((s) => s.workday) : NO_WORKDAY,
     workday_mapping: src || undefined,
-    commands: commandsFor(name) };
+    commands: await commandsFor(name) };
 }
 
 /** Every table (with how many columns the caller may see) and every write command with its routing. */

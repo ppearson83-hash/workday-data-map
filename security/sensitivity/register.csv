@@ -1194,6 +1194,7 @@ core,event_log,idempotency_key,employment,Event payloads carry the subject's dat
 core,event_log,rule_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
 core,event_log,rule_version,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
 core,event_log,agent_run_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,txid,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0037_catalog.sql
 core,bp_task,recommendation,bank,"Can quote the process input (pay, bank), like ai_recommendation.",blueprint/core/migrations/0023_agent_runs.sql
 core,bp_task,checks_passed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
 core,bp_task,checks_failed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql

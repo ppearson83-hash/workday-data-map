@@ -215,6 +215,14 @@
     }
   },
   {
+    "type": "project.closed",
+    "version": 1,
+    "emitted_by": "close_project (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "project",
+    "description": "A project was closed; skill suggestions for the people who worked on it follow (PSA).",
+    "example": {}
+  },
+  {
     "type": "rule_decision.review_requested",
     "version": 1,
     "emitted_by": "mcp/act/engine.mjs requestHuman",
@@ -240,6 +248,49 @@
     }
   },
   {
+    "type": "skill.added",
+    "version": 1,
+    "emitted_by": "set_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "A skill was added to a worker's profile, by the worker or their manager (PSA).",
+    "example": {
+      "skill": "Data migration",
+      "proficiency": 3
+    }
+  },
+  {
+    "type": "skill.changed",
+    "version": 1,
+    "emitted_by": "set_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "The proficiency of a skill on a worker's profile changed; previous holds the old row (PSA).",
+    "example": {
+      "skill": "Data migration",
+      "proficiency": 4
+    }
+  },
+  {
+    "type": "skill.removed",
+    "version": 1,
+    "emitted_by": "remove_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "A skill was removed from a worker's profile (PSA).",
+    "example": {
+      "skill": "Data migration"
+    }
+  },
+  {
+    "type": "skill.suggestion_rejected",
+    "version": 1,
+    "emitted_by": "decide_skill_suggestion (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "A worker turned down a skill suggested from a closed project (PSA).",
+    "example": {
+      "suggestion_id": "6f1c2d4e-0000-4000-8000-000000000001",
+      "skill_id": "6f1c2d4e-0000-4000-8000-000000000002"
+    }
+  },
+  {
     "type": "time_off.accrued",
     "version": 1,
     "emitted_by": "demo seed and fixtures (blueprint/core/seed, mcp/act/fixtures.sql)",
@@ -259,6 +310,30 @@
     "example": {
       "plan_code": "PTO",
       "quantity": -1
+    }
+  },
+  {
+    "type": "timesheet.completed",
+    "version": 1,
+    "emitted_by": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
+    "subject_type": "employment",
+    "description": "Submit timesheet: a rule completed the submission.",
+    "example": {
+      "command": "psa/submit_timesheet",
+      "summary": "Submit timesheet: week of 2026-11-30",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "timesheet.submitted",
+    "version": 1,
+    "emitted_by": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
+    "subject_type": "employment",
+    "description": "Submit timesheet: the week was submitted and waits for a person to decide.",
+    "example": {
+      "command": "psa/submit_timesheet",
+      "summary": "Submit timesheet: week of 2026-11-30",
+      "tier": "rule_completed"
     }
   },
   {

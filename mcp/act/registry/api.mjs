@@ -37,25 +37,27 @@ const COMMAND_EVENT_DATA = {
 export const ENVELOPE = {
   type: 'object',
   description: 'CloudEvents 1.0, structured JSON mode. Extension attributes carry the business date, the actor and the causal chain.',
-  required: ['specversion', 'id', 'source', 'type', 'time', 'datacontenttype', 'dataschema', 'data'],
+  required: ['specversion', 'id', 'source', 'type', 'time', 'datacontenttype', 'data'],
   additionalProperties: false,
   properties: {
     specversion: { const: '1.0' },
-    id: { type: 'string', pattern: '^[0-9]+$', description: 'The event_log id. Also the replay cursor: GET /events?after=<id> returns the events after it.' },
+    id: { type: 'string', pattern: '^[0-9]+$', description: 'The event_log id. To read on, use the page\'s next_cursor, not this id.' },
     source: { const: SOURCE },
     type: { type: 'string', description: 'The event type from the catalogue, such as time_entry.completed.' },
     subject: { type: 'string', description: 'What the event is about: <subject_type>/<subject_id>, such as employment/<uuid>.' },
     time: { type: 'string', format: 'date-time', description: 'When the database recorded the event (transaction time).' },
     datacontenttype: { const: 'application/json' },
-    dataschema: { type: 'string', description: 'urn:tenant-atlas:events:<type>:v<version>: the catalogue entry for the data.' },
+    dataschema: { type: 'string', description: 'urn:tenant-atlas:events:<type>:v<version>: the catalogue entry for the data. Absent for a type the catalogue does not list.' },
     effectivedate: { type: 'string', format: 'date', description: 'The business date the change takes effect (event_log.effective_date).' },
-    actortype: { enum: ['person', 'agent', 'service'], description: 'agent when an agent acted for the person (SEC-001), service for an unattended job.' },
+    actortype: { enum: ['person', 'agent', 'service', 'system'], description: 'agent when an agent acted for the person (SEC-001), service for an unattended job, system for a migration or seed with no actor.' },
     actorid: { type: 'string', description: 'The person id, or the service account name.' },
     viaagent: { type: 'string', description: 'The agent that acted for the person, when actortype is agent.' },
     causationid: { type: 'string', description: 'The event that caused this one (event_log.parent_event_id).' },
     correctsid: { type: 'string', description: 'The event this one corrects.' },
     rescindsid: { type: 'string', description: 'The event this one rescinds.' },
     bpinstanceid: { type: 'string', description: 'The business process instance, when the event belongs to one.' },
+    ruleid: { type: 'string', description: 'The rule that completed the step, when a rule did (event_log.rule_id). Only the act engine can set it.' },
+    ruleversion: { type: 'string', description: 'The version of that rule.' },
     data: { type: 'object', description: 'The event data; its shape is the catalogue entry named by dataschema.' },
   },
 };
@@ -100,7 +102,8 @@ export async function buildEvents(entries, { modules, system } = {}) {
   }
   events.sort((a, b) => a.type.localeCompare(b.type));
   return { catalogue: 'tenant-atlas-events', version: CATALOGUE_VERSION, envelope: 'CloudEvents 1.0 (structured JSON)',
-           envelope_schema: ENVELOPE, replay: 'GET /events?after=<cursor>&limit=<n>', events };
+           envelope_schema: ENVELOPE, replay: 'GET /events?after=<cursor>&limit=<n>', events,
+           note: 'Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine; core 0037 refuses them from a signed-in session or a service account.' };
 }
 
 const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
@@ -125,17 +128,17 @@ export function buildOpenApi(entries) {
       responses: { 200: { description: 'The preview.', content: json(ref('DryRunResponse')) },
                    400: errorResponse('INPUT_INVALID, WRITE_NOT_DECLARED or CEILING_EXCEEDED.'),
                    401: errorResponse('NOT_SIGNED_IN.'), 403: errorResponse('NOT_AUTHORIZED, AUTONOMY_OFF or an agent limit.'),
-                   404: errorResponse('UNKNOWN_COMMAND.') } } };
+                   404: errorResponse('UNKNOWN_COMMAND.'), 409: errorResponse('NO_OTHER_APPROVER.') } } };
     paths[`/commands/${mod}/${name}/submit`] = { post: {
       operationId: `${toolName(e.id)}_submit`, tags: [mod], summary: `Submit: ${e.title}`,
       description: `Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. ${tier}`,
       security: [{ signIn: [] }],
-      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }],
-      requestBody: { required: true, content: json({ type: 'object', required: ['input', 'dry_run_token'], additionalProperties: false,
+      requestBody: { required: true, content: json({ type: 'object', required: ['input', 'dry_run_token', 'idempotency_key'], additionalProperties: false,
         properties: { input: ref(Input), dry_run_token: { type: 'string', description: 'From the dry-run of this input.' },
+                      idempotency_key: { type: 'string', minLength: 8, maxLength: 200, description: '8 to 200 characters, unique per intended change. A retry with the same key returns the first answer.' },
                       rationale: { type: 'string', maxLength: 2000 } } }) },
       responses: { 200: { description: 'Completed, waiting for approval, or saved as a draft.', content: json(ref('SubmitResponse')) },
-                   400: errorResponse('INPUT_INVALID, TOKEN_MISSING, TOKEN_INPUT_MISMATCH or IDEMPOTENCY_KEY_MISSING.'),
+                   400: errorResponse('INPUT_INVALID, WRITE_NOT_DECLARED, CEILING_EXCEEDED, TOKEN_MISSING, TOKEN_INPUT_MISMATCH or IDEMPOTENCY_KEY_MISSING.'),
                    401: errorResponse('NOT_SIGNED_IN.'), 403: errorResponse('NOT_AUTHORIZED, TOKEN_INVALID, AUTONOMY_OFF or an agent limit.'),
                    404: errorResponse('UNKNOWN_COMMAND.'),
                    409: errorResponse('STALE_DIFF, TOKEN_USED, TOKEN_EXPIRED, IDEMPOTENCY_CONFLICT or NO_OTHER_APPROVER.') } } };
@@ -152,10 +155,10 @@ export function buildOpenApi(entries) {
                  404: errorResponse('EVENT_NOT_FOUND.'), 409: errorResponse('NOT_RULE_DECISION.') } } };
   paths['/events'] = { get: {
     operationId: 'list_events', tags: ['events'], summary: 'Read events after a cursor',
-    description: 'Events the signed-in person may see, in id order, after the cursor. Reading the same cursor again returns the same events in the same order. Start with after=0; pass next_cursor to continue.',
+    description: 'Events the signed-in person may see, after the cursor, from transactions that have finished: a late commit always comes after the cursor, never behind it. Reading the same cursor again returns the same events in the same order. Start with after=0; pass next_cursor to continue.',
     security: [{ signIn: [] }],
     parameters: [
-      { name: 'after', in: 'query', required: false, description: 'The cursor: the id of the last event already read (0 for the start).', schema: { type: 'string', pattern: '^[0-9]+$', default: '0' } },
+      { name: 'after', in: 'query', required: false, description: 'The cursor: next_cursor from the last page (0 for the start). Opaque.', schema: { type: 'string', pattern: '^(0|[0-9]{1,20}-[0-9]{1,18})$', default: '0' } },
       { name: 'limit', in: 'query', required: false, description: 'At most this many events (1 to 500).', schema: { type: 'integer', minimum: 1, maximum: 500, default: 100 } },
       { name: 'type', in: 'query', required: false, description: 'Only events of these types (comma-separated).', schema: { type: 'string' } },
     ],
@@ -182,7 +185,8 @@ export function buildOpenApi(entries) {
     DryRunResponse: { type: 'object', required: ['contract', 'mode', 'command', 'tier', 'diff', 'routing', 'dry_run_token'], properties: {
       contract: { const: 'act/1' }, mode: { const: 'dry_run' }, command: { type: 'string' }, tier: { type: 'string' }, summary: { type: 'string' },
       diff: { type: 'array', items: { type: 'object' } }, routing: ref('Routing'), warnings: { type: 'array', items: { type: 'object' } },
-      actor: { type: 'object' }, dry_run_token: { type: 'string' }, expires_at: { type: 'string', format: 'date-time' }, next: { type: 'object' } } },
+      actor: { type: 'object' }, dry_run_token: { type: 'string' }, expires_at: { type: 'string', format: 'date-time' },
+      next: { type: 'string', description: 'What to do next, in words for the person.' } } },
     SubmitResponse: { type: 'object', required: ['contract', 'mode', 'command', 'status', 'requires_approval', 'event_id'], properties: {
       contract: { const: 'act/1' }, mode: { const: 'submit' }, command: { type: 'string' }, tier: { type: 'string' },
       status: { enum: ['completed', 'awaiting_approval', 'draft_saved'] }, requires_approval: { type: 'boolean' },
@@ -193,13 +197,13 @@ export function buildOpenApi(entries) {
     CloudEvent: ENVELOPE,
     EventPage: { type: 'object', required: ['events', 'next_cursor'], properties: {
       events: { type: 'array', items: ref('CloudEvent') },
-      next_cursor: { type: 'string', pattern: '^[0-9]+$', description: 'Pass as after= to read on; the same as after when there are no newer events.' } } },
+      next_cursor: { type: 'string', pattern: '^(0|[0-9]{1,20}-[0-9]{1,18})$', description: 'Pass as after= to read on; the same as after when there are no newer events.' } } },
   });
 
   return {
     openapi: '3.1.0',
     info: { title: 'Tenant Atlas target system API', version: API_VERSION,
-      description: 'Generated from the command registry (mcp/act/registry) by mcp/act/registry/build.mjs; do not edit. Writes are commands that follow the act/1 contract (dry-run, then submit with the token and an idempotency key); every change is an event, read back in order from GET /events. Decision record: docs/decisions/AI-005-api-and-events.md.',
+      description: 'Generated from the command registry (mcp/act/registry) by mcp/act/registry/build.mjs; do not edit. Writes are commands that follow the act/1 contract (dry-run, then submit with the token and an idempotency key); every change is an event, read back in order from GET /events. The reference engine (mcp/act/engine.mjs) returns every answer as a body with contract act/1; an error is {contract, error: {code, message, detail}}, and the HTTP statuses here are the mapping an HTTP adapter applies to those codes. Decision record: docs/decisions/AI-005-api-and-events.md.',
       license: { name: 'Apache-2.0', identifier: 'Apache-2.0' } },
     servers: [{ url: 'https://api.tenant-atlas.invalid/v1', description: 'Placeholder: each deployment serves the API at its own address.' }],
     tags: [...new Set(entries.map((e) => e.id.split('/')[0]))].sort().map((m) => ({ name: m, description: `${m.toUpperCase()} commands.` }))
@@ -209,8 +213,6 @@ export function buildOpenApi(entries) {
     components: {
       securitySchemes: { signIn: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT',
         description: 'The signed-in person\'s token. An agent acting for the person sends the same token; the tool layer adds the via_agent claim (SEC-001).' } },
-      parameters: { IdempotencyKey: { name: 'Idempotency-Key', in: 'header', required: true,
-        description: '8 to 200 characters, unique per intended change. A retry with the same key returns the first answer.', schema: { type: 'string', minLength: 8, maxLength: 200 } } },
       schemas,
     },
   };
