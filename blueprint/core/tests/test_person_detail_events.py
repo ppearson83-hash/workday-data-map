@@ -129,7 +129,7 @@ def test_history_only_grows_and_its_time_is_the_servers(w):
         r = w.sql(q + ';', check=False)                                       # even the owner
         assert r.returncode and 'append-only' in r.stderr, q
     # A history row written by hand (the owner) gets the server's time, not the one it brings.
-    ev = w.val("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'svc') returning id")
+    ev = w.val("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'seed') returning id")
     got = w.val(f"""insert into person_history (person_id, row_key, data, change, event_id, recorded_during)
                     values ('{pid(50)}', '{{"probe": 1}}', '{{}}', 'update', {ev}, tstzrange('2000-01-01', null))
                     returning (lower(recorded_during) > now() - interval '1 minute')::text""")
