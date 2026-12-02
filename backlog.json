@@ -77,7 +77,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 251,
+  "items": 252,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -3846,7 +3846,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -6181,7 +6181,7 @@
     "PSA-001"
    ],
    "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -8128,6 +8128,33 @@
    ],
    "status": "proposed",
    "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "PSA-021",
+   "title": "Move PSA foreign keys from the transitional customer table onto core party, then drop the table",
+   "type": "build",
+   "problem": "PSA-020 linked every psa.customer to a core party but kept psa.customer as a transitional table, so projects, contracts and invoices still point at it. Two places can still drift.",
+   "outcome": "Every PSA table that referred to psa.customer refers to core party directly, and the transitional table is gone. PSA-only customer fields live in one PSA extension table keyed by party.",
+   "personas": [
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "No foreign key in the PSA schema points at psa.customer, and the table no longer exists after the migration.",
+    "Existing seed and demo data migrate with no orphaned rows, and the PSA load check and ownership check pass.",
+    "Access rules on the moved columns still pass the leak suite, and the sensitivity register covers any new columns."
+   ],
+   "depends_on": [
+    "PSA-020"
+   ],
+   "evidence": "blueprint/psa migration 0007 (PSA-020)",
+   "status": "in_progress",
+   "area": "psa",
    "recommended": false
   },
   {

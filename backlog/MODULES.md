@@ -25,7 +25,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first | P1 | in_progress | yes |
-| 2 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | proposed | yes |
+| 2 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | picked | yes |
 | 3 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
 | 4 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
 | 5 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | proposed | waits on SEC-020 |
@@ -144,7 +144,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-020 Point PSA customers at the shared core party record | P1 | in_progress | yes |
+| 1 | PSA-021 Move PSA foreign keys from the transitional customer table onto core party, then drop the table | P2 | in_progress | yes |
 | 2 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
 | 3 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on SEC-009, HR-003 |
 | 4 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003 |

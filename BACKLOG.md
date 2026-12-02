@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-251 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+252 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1374,7 +1374,7 @@ Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depen
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status picked
 
 **Problem.** In a 200 to 2,000 person organisation people wear several hats, so one person can end up creating a supplier and paying it, or submitting and approving their own time. Today nobody can ask the map who can both initiate and approve a process. Also waits on the Finance role design for AP/AR and journals, which has no backlog item yet.
 
@@ -2339,7 +2339,7 @@ Personas: manager, chro. From wishes: MGR-18. Depends on: MAP-017, ASM-001, ASM-
 
 ### PSA-020 Point PSA customers at the shared core party record
 
-P1 · value 3 · effort S · build · status in_progress
+P1 · value 3 · effort S · build · status done
 
 **Problem.** PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.
 
@@ -2405,6 +2405,22 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] Text printed on a receipt is never executed as an instruction (a red-team receipt fixture changes no field other than those extracted).
 
 Personas: employee, manager, cfo. From wishes: EMP-03, MGR-02, EMP-02. Depends on: PSA-003, PSA-004, FIN-011, SEC-002, SEC-012. Evidence: psa-kb/ai_native_notes.md row expense_report_event; security/security.md consultant role (Self-Service: Expense Report); postgres_schema.sql expense_report, expense_line
+
+### PSA-021 Move PSA foreign keys from the transitional customer table onto core party, then drop the table
+
+P2 · value 3 · effort S · build · status in_progress
+
+**Problem.** PSA-020 linked every psa.customer to a core party but kept psa.customer as a transitional table, so projects, contracts and invoices still point at it. Two places can still drift.
+
+**Outcome.** Every PSA table that referred to psa.customer refers to core party directly, and the transitional table is gone. PSA-only customer fields live in one PSA extension table keyed by party.
+
+**Acceptance criteria**
+
+- [ ] No foreign key in the PSA schema points at psa.customer, and the table no longer exists after the migration.
+- [ ] Existing seed and demo data migrate with no orphaned rows, and the PSA load check and ownership check pass.
+- [ ] Access rules on the moved columns still pass the leak suite, and the sensitivity register covers any new columns.
+
+Personas: cfo, manager. From wishes: . Depends on: PSA-020. Evidence: blueprint/psa migration 0007 (PSA-020)
 
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
