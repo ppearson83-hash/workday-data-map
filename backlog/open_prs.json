@@ -1,21 +1,9 @@
 [
  {
-  "number": 69,
-  "title": "FIN-024: Finance approving and viewing groups from Workday docs",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
- },
- {
   "number": 100,
   "title": "Record six owner decisions from cards; keepNames note for design builders",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
- },
- {
-  "number": 102,
-  "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
  },
  {
   "number": 109,
@@ -80,7 +68,19 @@
  {
   "number": 125,
   "title": "HR-027: preferred names, fixed address keys and pay frequency codes",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
+ },
+ {
+  "number": 126,
+  "title": "ASM-006: setup layer on the map",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/126"
+ },
+ {
+  "number": 127,
+  "title": "Finance foundation schema on the shared core (FIN-005)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/127"
  }
 ]
