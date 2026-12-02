@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 224,
+  "items": 225,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5612,6 +5612,33 @@
     "INT-013"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-027",
+   "title": "Make the engine's number transform give the same result in the runtime and the XSLT",
+   "type": "build",
+   "problem": "Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.",
+   "outcome": "One documented rounding rule used by both targets, and a leading plus sign either normalised or rejected the same way in both, so the runtime file and the XSLT file stay byte-identical.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test runs half-way values (0.005, 0.015, 0.025, negative cases) at 0, 2 and 3 decimals through both targets and the outputs are identical",
+    "A leading plus sign gives the same result in both targets, either the normalised number or the same named error",
+    "The rounding rule is stated in the engine docs",
+    "The papdis and scim examples are rebuilt and the two targets are byte-identical"
+   ],
+   "depends_on": [
+    "INT-004"
+   ],
    "status": "proposed",
    "area": "integration",
    "recommended": false

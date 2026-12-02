@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-224 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+225 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3957,6 +3957,23 @@ P1 · value 3 · effort S · explore · status proposed
 - [ ] Any tenant value with no supplier code is listed and raised as an open decision in the register (INT-013), never given a default
 
 Personas: cio, chro, employee. From wishes: CHRO-20, EMP-18. Depends on: INT-001, INT-013. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-027 Make the engine's number transform give the same result in the runtime and the XSLT
+
+P1 · value 3 · effort S · build · status proposed
+
+**Problem.** Found in review of the header and trailer work (INT-004). The number transform rounds half-even in the Python runtime and half-up in the XSLT, so 0.015 at 2 decimals is 0.01 in one and 0.02 in the other. A leading plus sign gives 5.00 in the runtime and a blank in the XSLT. Each file's trailer still matches its own lines, but the two targets are no longer byte-identical.
+
+**Outcome.** One documented rounding rule used by both targets, and a leading plus sign either normalised or rejected the same way in both, so the runtime file and the XSLT file stay byte-identical.
+
+**Acceptance criteria**
+
+- [ ] A test runs half-way values (0.005, 0.015, 0.025, negative cases) at 0, 2 and 3 decimals through both targets and the outputs are identical
+- [ ] A leading plus sign gives the same result in both targets, either the normalised number or the same named error
+- [ ] The rounding rule is stated in the engine docs
+- [ ] The papdis and scim examples are rebuilt and the two targets are byte-identical
+
+Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence: 
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 

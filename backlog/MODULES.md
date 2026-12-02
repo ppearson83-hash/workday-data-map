@@ -264,11 +264,12 @@ Owns: `engine/`.
 | 10 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on ASM-005, INT-020 |
 | 11 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on ASM-005, FIN-004, AI-012 |
 | 12 | INT-006 Confirm value maps against tenant reference values | P1 | proposed | waits on INT-013 |
-| 13 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
-| 14 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017 |
-| 15 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
-| 16 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
-| 17 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-004, INT-017 |
+| 13 | INT-027 Make the engine's number transform give the same result in the runtime and the XSLT | P1 | proposed | waits on INT-004 |
+| 14 | INT-009 Support the inbound direction: supplier to Workday | P2 | proposed | yes |
+| 15 | INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint | P2 | proposed | waits on SEC-017 |
+| 16 | INT-008 Export the generated design documents to Claude Docs or Word | P2 | proposed | waits on INT-014 |
+| 17 | INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail | P2 | proposed | waits on ASM-006 |
+| 18 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-004, INT-017 |
 
 ## Dynamics migration
 
