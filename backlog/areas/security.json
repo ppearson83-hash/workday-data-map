@@ -38,7 +38,7 @@
    ],
    "depends_on": [],
    "evidence": "hr-kb/docs/ai-native-design.md principles ('agents are just users ... never holds a superuser key') and hr-kb/docs/security-model.md s5.6 versus psa-kb/security/security.md s3 'Separate identity' (intersection, never the union)",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "SEC-002",
@@ -81,7 +81,7 @@
     "SEC-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.2 ('approvals stay human; decide_task ... cannot be auto-called by an agent loop') versus psa-kb/security/security.md s3 ('Agent allowed to submit' list) and psa-kb/business_processes/ai_native_notes.md; psa-kb/security/bp_security.csv",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "SEC-003",
@@ -147,13 +147,13 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/security-model.md s2 sensitivity tags and s5.3; hr-kb/data/security_domains_hr.csv; psa-kb/security/domains.csv, table_domain_map.csv; blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (a first register can be written against these now); consumer: data-map MAP-012; blueprint/core/migrations/0002_person.sql (person_sensitive)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-005",
    "title": "Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access",
    "type": "build",
-   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in.",
+   "problem": "Row and field protection is described in both KBs but nothing proves it. A project manager of 30 must not see the pay, bank, ID or health data of people outside their line, and a CISO needs evidence, not assurance. Iteration 3: the core schema is on main with grants and no policies; SEC-027 closes that with a deny-all state first, and this item then adds the policies that let the right people back in. Since SEC-027 merged, the shared core denies everything: core_app cannot insert into event_log or use the four sequences until this item adds policies, so every app slice on the core waits on it.",
    "outcome": "First slice on the HR core and PSA project tables: role_assignment(position, role, org_unit, scope) with scopes self / org / org_subtree / all / segment, RLS on every table, field-class projection through security-barrier views, an explain_access tool, and a test harness that logs in as each of the 9 HR roles and 8 PSA roles (and as an agent on behalf of each) and asserts out-of-scope rows and ungranted classes return nothing through SQL, the rpt views, the REST API and every MCP tool.",
    "personas": [
     "ciso",
@@ -171,13 +171,16 @@
    ],
    "value": 5,
    "effort": "L",
-   "priority": "P1",
+   "priority": "P0",
    "acceptance_criteria": [
     "A query lists every table in the schema with RLS enabled; the count of tables without RLS is 0 and CI fails if one is added",
     "The leak suite runs in CI with at least one positive and one negative case per role per sensitivity class, and its report is published as a build artefact",
     "A named test shows a user who is project manager but not line manager of a person gets no salary, bank, gov_id or special_category value, and sees cost only as a blended or banded rate",
     "Moving a person out of a position removes their access and the successor gains it with no role edit (test)",
-    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result"
+    "explain_access(person, field) returns the role, scope and class chain for an allowed read and 'no grant' for a denied one, matching the leak suite result",
+    "The Supabase setup revokes default anon and authenticated grants on public tables, including TRUNCATE, which row-level security does not cover",
+    "The login role is linked to person.auth_user_id and an own-row policy is proven by a test",
+    "core_app can insert into event_log and use the core sequences through policies, proven by a test"
    ],
    "depends_on": [
     "SEC-001",
@@ -188,7 +191,7 @@
     "SEC-027"
    ],
    "evidence": "hr-kb/docs/security-model.md s3, s5 and the recommended minimal role set; psa-kb/security/security.md s2 principles 1, 2, 4 and role table",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-006",
@@ -654,7 +657,7 @@
     "SEC-003"
    ],
    "evidence": ".github/workflows/pipeline.yml (actions/checkout@v4, setup-python@v5, setup-node@v4 by tag; permissions contents: read; tests and drift check only, no scan, no deploy step); requirements.lock (exact pins, 0 --hash lines); no CODEOWNERS file in the repo",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-019",
@@ -951,7 +954,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0007_app_role.sql (grants; 'Row-level security policies come with SEC-005'); blueprint/core/design.md ('On Supabase, run grant core_app to authenticated; after migrating'); blueprint/core/tests/test_core.py",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-028",

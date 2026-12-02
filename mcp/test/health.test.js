@@ -383,32 +383,161 @@ test('render fills nested report params like runner.py', async () => {
     { owner: 'o', params: { From: '2026-11-01', To: '2026-12-01', n: 3 } });
 });
 
-test('page script: drives a chunked run (plan, batches, score) and stores a snapshot of the same shape', async () => {
+/** A small stand-in for the DOM, enough for the page script: elements keep their children, text and attributes. */
+function fakeDom() {
+  const els = new Map();
+  const mk = (tag) => ({ tag, children: [], style: {}, attrs: {}, hidden: false, disabled: false, textContent: '', value: '', className: '', listeners: {},
+    appendChild(c) { this.children.push(c); return c; }, replaceChildren() { this.children = []; this.textContent = ''; },
+    setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
+    addEventListener(t, f) { this.listeners[t] = f; }, remove() {}, click() {} });
+  const document = { getElementById: (id) => { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); }, createElement: mk, createElementNS: (ns, tag) => mk(tag),
+    createTextNode: (t) => ({ textContent: String(t), children: [] }), body: mk('body'), documentElement: mk('html') };
+  const text = (n) => (n.hidden ? '' : [n.textContent || '', ...(n.children || []).map(text)].join(' '));
+  const find = (n, pred, out = []) => { if (pred(n)) out.push(n); for (const c of n.children || []) find(c, pred, out); return out; };
+  return { els, document, text: (id) => text(els.get(id)).replace(/\s+/g, ' ').trim(), find: (id, pred) => find(els.get(id), pred) };
+}
+/** Load the served page's inline script into a fake DOM, wired to the real handler. */
+async function loadPage(cookie, opts = OPTS, history = null) {
   const vm = await import('node:vm');
-  const cookie = await signIn();
   const html = (await H('page', { headers: { cookie } })).body;
   const script = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
-  const els = new Map();
-  const mk = (tag) => ({ tag, children: [], style: {}, attrs: {}, hidden: false, disabled: false, textContent: '', listeners: {},
-    appendChild(c) { this.children.push(c); return c; }, replaceChildren() { this.children = []; }, setAttribute(k, v) { this.attrs[k] = v; },
-    addEventListener(t, f) { this.listeners[t] = f; }, remove() {}, click() {} });
-  const document = { getElementById: (id) => { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); }, createElement: mk, createTextNode: (t) => ({ t }), body: mk('body') };
-  const store = new Map(), posted = [];
+  const dom = fakeDom(), store = new Map(), posted = [];
+  if (history) store.set('wdmap-health-history', JSON.stringify(history));
   const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
   const fetch = async (path, o) => {
     const route = { '/health/run': 'run', '/health/score': 'score', '/health/signout': 'signout' }[path];
     posted.push(route === 'run' ? (JSON.parse(o.body).checks ? 'batch' : 'plan') : route);
-    const r = await H(route, { method: o.method, body: o.body, headers: { cookie, 'content-type': o.headers?.['Content-Type'], origin: 'https://map.test' } }, OPTS);
+    const r = await H(route, { method: o.method, body: o.body, headers: { cookie, 'content-type': o.headers?.['Content-Type'], origin: 'https://map.test' } }, opts);
     return { ok: r.status < 300, status: r.status, json: async () => JSON.parse(r.body) };
   };
-  vm.runInNewContext(script, { document, localStorage, fetch, setTimeout, Blob: class {}, URL });
-  els.get('run').listeners.click();
-  for (let i = 0; i < 100 && els.get('run').disabled; i++) await new Promise((r) => setTimeout(r, 5));
+  vm.runInNewContext(script, { document: dom.document, localStorage, fetch, setTimeout, clearTimeout, Blob: class {}, URL });
+  const runChecks = async () => {
+    dom.els.get('run').listeners.click();
+    for (let i = 0; i < 200 && dom.els.get('run').disabled; i++) await new Promise((r) => setTimeout(r, 5));
+  };
+  return { ...dom, store, posted, runChecks, html };
+}
+
+test('page script: drives a chunked run (plan, batches, score) and stores a snapshot of the same shape', async () => {
+  const cookie = await signIn();
+  const { els, store, posted, runChecks, text } = await loadPage(cookie);
+  await runChecks();
   assert.match(els.get('status').textContent, /^Done: 3 checks, 2 read calls\./);
   assert.deepEqual(posted, ['plan', 'batch', 'score']);
+  assert.equal(els.get('runcard').hidden, true, 'the progress card goes away after the run');
+  assert.match(text('steps'), /Test pack 3\/3 done/);
+  // one amber, two errors: coverage is too thin to score, and the page says so in words
+  assert.match(text('headline'), /^Not scored yet: only \d+% of the runnable checks returned a result, and a score needs 60%\.$/);
+  assert.match(text('covx'), /2 checks did not return a result.*Error: the check asked for a tool outside the read-only allow-list \(2\): HC-C-001, HC-C-002/);
   const [snap] = JSON.parse(store.get('wdmap-health-history'));
   assert.deepEqual(Object.keys(snap), ['run_id', 'extracted_at', 'as_of', 'scoring_version', 'catalogue_version', 'packs', 'results']);
   assert.deepEqual(Object.keys(snap.results), ['HC-D-001', 'HC-C-001', 'HC-C-002']);
-  assert.deepEqual(Object.keys(snap.results['HC-D-001']), ['status', 'metric', 'population', 'failing', 'evidence', 'pack', 'title']);
-  assert.notEqual(els.get('dnum').textContent, '');
+});
+
+// Three checks that all answer, with and without the catalogue's "why" fields.
+const WQL = (id, title, where, extra = {}) => ({ id, title, population: { tool: 'tenant_wql_query', args: { query: 'SELECT workdayID FROM allWorkers' } }, failing: { tool: 'tenant_wql_query', args: { query: `SELECT workdayID FROM allWorkers WHERE ${where} = true` } }, metric: 'count', green_max: 0, amber_max: 1, evidence_field: 'workdayID', ...extra });
+const PACK2 = { pack: 'v', title: 'Visual pack', checks: [WQL('HC-C-001', 'Leavers with a login', 'bad'), WQL('HC-D-001', 'Unapproved journals', 'bad', { metric: 'rate', amber_max: 0.5 }), WQL('HC-C-002', 'Quiet check', 'ok', { green_max: 10, amber_max: 20 }),
+  ...['HC-C-003', 'HC-C-004', 'HC-D-002'].map((id) => WQL(id, `Filler ${id}`, 'ok', { green_max: 10, amber_max: 20 }))] };
+const WHY = { why_it_matters: 'WHY-TEXT a leaver can still sign in.', business_risk: 'RISK-TEXT failed leaver control.', affected: 'WHO-TEXT IT security', next_step: 'NEXT-TEXT disable the accounts.', source: 'SOURCE-TEXT SOX 404', impact_area: 'Security' };
+const CAT2 = (why) => ({ catalogue_version: 't2', checks: [
+  { id: 'HC-C-001', title: 'C1', pillar: 'config', domain: 'sox_controls', severity: 5, fix_hint: 'FIX-TEXT add a step.', ...(why ? WHY : {}) },
+  { id: 'HC-D-001', title: 'D1', pillar: 'data', severity: 1 }, { id: 'HC-C-002', title: 'C2', pillar: 'config', severity: 2 },
+  ...['HC-C-003', 'HC-C-004', 'HC-D-002'].map((id) => ({ id, title: id, pillar: id[3] === 'C' ? 'config' : 'data', severity: 5 })),
+  { id: 'HC-I-001', title: 'not runnable', pillar: 'integration', severity: 4, ...WHY }] });
+const GREEN6 = Object.fromEntries(PACK2.checks.map((c) => [c.id, { status: 'green' }]));
+
+test('score answer: catalogue "why" fields and the threshold rule for runnable checks only, a restated trend, no queries', async () => {
+  const cookie = await signIn();
+  const opts = { packs: [PACK2], catalogue: CAT2(true) };
+  const old = { run_id: 'o', extracted_at: '2026-10-01T00:00:00Z', catalogue_version: 't1', scoring_version: '1.0', results: GREEN6 };
+  const prev = { ...old, run_id: 'p', extracted_at: '2026-11-01T00:00:00Z', catalogue_version: 't2', results: { ...GREEN6, ...Object.fromEntries(['HC-C-001', 'HC-C-002', 'HC-C-003', 'HC-C-004'].map((id) => [id, { status: 'error' }])) } };
+  const { scored } = await fullRun(cookie, opts, [old, prev]);
+  assert.deepEqual(scored.checks['HC-C-001'], { title: 'C1', pillar: 'config', severity: 5, fix_hint: 'FIX-TEXT add a step.', domain: 'sox_controls', ...WHY, rule: { metric: 'count', green_max: 0, amber_max: 1 } });
+  assert.deepEqual(scored.checks['HC-D-001'], { title: 'D1', pillar: 'data', severity: 1, fix_hint: null, rule: { metric: 'rate', green_max: 0, amber_max: 0.5 } });
+  assert.deepEqual(scored.checks['HC-I-001'], { title: 'not runnable', pillar: 'integration', severity: 4, fix_hint: null });
+  assert.ok(!JSON.stringify(scored).includes('SELECT'), 'no query text reaches the page');
+  assert.deepEqual(scored.trend.map((p) => [p.run_id, p.score, p.restated]), [['o', 850, true], ['p', null, false], [scored.meta.run_id, scored.score.score, false]]);
+  assert.deepEqual(Object.keys(scored.trend[2]), ['run_id', 'extracted_at', 'score', 'uncapped', 'cap', 'coverage', 'band', 'pillars', 'restated']);
+  assert.equal(scored.trend[1].uncapped, 850, 'a thin run is not scored but keeps its uncapped score');
+  // versions in history are optional, short and plain; anything else is dropped, not echoed
+  assert.deepEqual(parseHistory([{ results: {}, catalogue_version: '0.1', scoring_version: '<b>' }])[0], { run_id: null, extracted_at: null, results: {}, catalogue_version: '0.1' });
+});
+
+for (const why of [true, false]) {
+  test(`page script: insights, gauge, trend and drill-down render ${why ? 'with' : 'without'} the catalogue "why" fields`, async () => {
+    const cookie = await signIn();
+    const prev = { run_id: 'p', extracted_at: '2026-11-01T00:00:00Z', as_of: '2026-11-01', scoring_version: '1.0', catalogue_version: 't1', packs: [], results: GREEN6 };
+    const { els, posted, runChecks, text, find, html } = await loadPage(cookie, { packs: [PACK2], catalogue: CAT2(why) }, [prev]);
+    assert.ok(html.includes('id="results" class="stack" hidden') && html.includes('id="runcard" hidden'), 'results and progress start hidden');
+    await runChecks();
+    assert.match(els.get('status').textContent, /^Done: 6 checks, 12 read calls\. 2 snapshot\(s\)/);
+    assert.deepEqual(posted, ['plan', 'batch', 'score']);
+    assert.equal(els.get('results').hidden, false);
+    assert.equal(els.get('intro').hidden, true);
+    // HC-C-001 (severity 5): 2 failing > amber_max 1 -> red and capped; HC-D-001: 2 of 10 = 20% -> amber
+    assert.match(text('headline'), /^Fair, 669 out of 850\. Held at 669 by 1 severity-5 red check; without the cap it would be 7\d\d\. 2 checks lose \d+ points between them\.$/);
+    const gauge = find('gauge', (n) => n.tag === 'svg')[0];
+    assert.match(gauge.attrs['aria-label'], /^Health score 669 out of 850, band Fair, capped at 669$/);
+    assert.equal(find('gauge', (n) => n.tag === 'path').length, 5, 'five band segments');
+    assert.match(text('bands'), /Poor 300–579 Fair 580–669 Good 670–739 Very good 740–799 Exceptional 800–850/);
+    // top risks: every item says why it matters and what to do next, with or without catalogue text
+    const risks = text('risks');
+    assert.match(risks, /Red Sev 5 · Critical Configuration −\d+ pts Leavers with a login HC-C-001/);
+    assert.match(risks, why ? /Why it matters WHY-TEXT a leaver can still sign in\. Next step NEXT-TEXT disable the accounts\./ : /Why it matters \(general guidance\) Configuration checks look at who can do what.* severity 5 check.* Next step FIX-TEXT add a step\./);
+    assert.match(risks, /Amber Sev 1 · Minor Data −\d+ pts Unapproved journals HC-D-001 Why it matters \(general guidance\) Data checks look at the records/);
+    // fix first: points each fix recovers, the cap-lifting fix first
+    const fixes = text('fixes');
+    assert.match(fixes, /^1 Leavers with a login ✕ Red HC-C-001 \+\d+ pts/);
+    assert.match(fixes, /Also clears the last severity-5 red, so the cap is lifted\. Score after: about \d+\./);
+    assert.match(fixes, /2 Unapproved journals ! Amber HC-D-001 \+\d+ pts uncapped .*These points count as soon as the cap lifts/);
+    assert.match(fixes, /All of these together: about 669 to 850 \(Exceptional\), with the cap lifted\./);
+    assert.match(text('capx'), /cannot go above 669 \(the top of Fair\).*HC-C-001 Leavers with a login/);
+    assert.match(text('covx'), /Coverage is 100%.*Every runnable check returned a result\..*6 of the 7 checks in the catalogue can run/);
+    assert.match(text('pillars'), /Configuration · 40% of the score \d+ .*1 red 3 green 4 of 4 checks scored · coverage 100% Data · 35% of the score 825 Exceptional .*Integration · 25% of the score -- No runnable checks yet/);
+    // trend: the earlier snapshot is restated (taken under catalogue t1), and there is a table view
+    assert.equal(find('trend', (n) => n.tag === 'rect' && /t-rest/.test(n.attrs.class)).length, 1);
+    assert.equal(find('trend', (n) => n.tag === 'circle' && /t-dot/.test(n.attrs.class)).length, 1);
+    assert.match(text('trendtable'), /2026-11-01 00:00 UTC 850 Exceptional 850 none 100% Restated/);
+    // what moved: a diverging bar per check with signed points
+    assert.match(text('movedlede'), /^Score 850 to 669 \(−\d+; uncapped −\d+\)/);
+    assert.match(text('moved'), /Cap changed from none to 669; set because HC-C-001 turned red\./);
+    assert.match(text('moved'), /Leavers with a login ✓ Green → ✕ Red HC-C-001 −\d+/);
+    assert.equal(find('moved', (n) => n.className === 'down').length, 2);
+    // drill-down: grouped by pillar and severity; the top risk is open and leads with why it matters
+    const rows = text('rows');
+    assert.match(rows, /^Configuration Sub-score \d+ · 1 red, 3 green Sev 5 · Critical 3 checks ✕ Red Leavers with a login HC-C-001 2 \(2 of 10\) −\d+ pts/);
+    assert.match(rows, /Result ✕ Red Outside the amber threshold\. Earns no credit\. Measured: 2 failing records \(2 of 10\)\. Green: up to 0 Amber: up to 1 Red: above 1 Marker: this run, 2 Costs \d+ points on the uncapped score · one of the severity-5 reds behind the cap · 2 evidence ids kept, hashed\./);
+    if (why) assert.match(rows, /Why it matters WHY-TEXT.*Business risk RISK-TEXT failed leaver control\. Who is affected WHO-TEXT IT security Next step NEXT-TEXT disable the accounts\. How to fix FIX-TEXT add a step\. Source SOURCE-TEXT SOX 404 Impact: Security Domain: sox controls Pack: v/);
+    else { assert.match(rows, /Why it matters \(general guidance\) Configuration checks.*Next step FIX-TEXT add a step\. Domain: sox controls Pack: v/); assert.doesNotMatch(rows, /Business risk|Who is affected|Source|Impact:/); }
+    assert.match(rows, /Sev 2 · Low 1 check ✓ Green Quiet check HC-C-002 10 \(10 of 10\) no points lost › Data Sub-score 825 · 1 amber, 1 green Sev 5 · Critical 1 check ✓ Green Filler HC-D-002 HC-D-002 10 \(10 of 10\) no points lost › Sev 1 · Minor 1 check ! Amber Unapproved journals HC-D-001 20% \(2 of 10\) −\d+ pts ›$/);
+    assert.equal(text('fcount'), '6 checks');
+    // filter by status, search, then expand everything: each row shows its own why
+    const chip = (label) => find('fstatus', (n) => n.tag === 'button' && new RegExp(label).test(text0(n)))[0];
+    chip('Amber').listeners.click();
+    assert.equal(text('fcount'), '1 of 6 checks');
+    assert.match(text('rows'), /^Data .*Unapproved journals HC-D-001/);
+    chip('Amber').listeners.click();
+    els.get('fsort').value = 'id'; els.get('fgroup').value = 'none'; els.get('fq').value = 'quiet'; els.get('fq').listeners.input();
+    assert.match(text('rows'), /^✓ Green Quiet check HC-C-002/);
+    els.get('fq').value = ''; els.get('fq').listeners.input();
+    els.get('expand').listeners.click();
+    assert.equal(find('rows', (n) => n.className === 'rowbody').length, 6);
+    assert.equal(find('rows', (n) => n.tag === 'button' && n.attrs['aria-expanded'] === 'true').length, 6);
+    assert.match(text('rows'), /Quiet check HC-C-002.*Why it matters \(general guidance\).*severity 2 check.*Result ✓ Green Within the green threshold\. Earns full credit\./);
+  });
+}
+const text0 = (n) => [n.textContent || '', ...(n.children || []).map(text0)].join(' ');
+
+test('page: self-contained (no external URL to load), nonce on the one style and the one script, no inline style or handler attributes', async () => {
+  const cookie = await signIn();
+  const r = await H('page', { headers: { cookie } });
+  const nonce = r.headers['Content-Security-Policy'].match(/script-src 'nonce-([^']+)'/)[1];
+  assert.equal(r.body.split(`nonce="${nonce}"`).length - 1, 2);
+  assert.equal((r.body.match(/<script/g) || []).length, 1); assert.equal((r.body.match(/<style/g) || []).length, 1);
+  const markup = r.body.replace(/<script[\s\S]*<\/script>/, '').replace(/<style[\s\S]*<\/style>/, '');
+  assert.doesNotMatch(markup, /\sstyle=|\son[a-z]+=/i, 'the CSP has no unsafe-inline: styles and handlers must come from the nonce blocks');
+  assert.doesNotMatch(r.body.replace('http://www.w3.org/2000/svg', ''), /https?:\/\/|\ssrc=|<link|@import|[^A-Za-z]url\(/);
+  const again = await H('page', { headers: { cookie } });
+  assert.notEqual(again.headers['Content-Security-Policy'], r.headers['Content-Security-Policy'], 'a fresh nonce per response');
+  assert.ok(!again.body.includes(nonce));
 });

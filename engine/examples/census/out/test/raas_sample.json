@@ -1,0 +1,46 @@
+{
+  "Report_Entry": [
+    {
+      "employee_id": "E10021",
+      "surname": "O'Neill",
+      "forename": "Aisha",
+      "date_of_birth": "1960-01-10",
+      "annual_salary": "42935.12"
+    },
+    {
+      "employee_id": "E10022",
+      "surname": "Patel",
+      "forename": "Tom",
+      "date_of_birth": "1965-02-11",
+      "annual_salary": "29615.39"
+    },
+    {
+      "employee_id": "E10023",
+      "surname": "Smith-Jones",
+      "forename": "Siobhán",
+      "date_of_birth": "1970-03-12",
+      "annual_salary": "68121.95"
+    },
+    {
+      "employee_id": "E10024",
+      "surname": "Nowak",
+      "forename": "Raj",
+      "date_of_birth": "1975-04-13",
+      "annual_salary": "23577.59"
+    },
+    {
+      "employee_id": "E10025",
+      "surname": "MacDonald",
+      "forename": "Emma",
+      "date_of_birth": "1980-05-14",
+      "annual_salary": "59262.91"
+    },
+    {
+      "employee_id": "E10026",
+      "surname": "Okafor",
+      "forename": "Kwame",
+      "date_of_birth": "1985-06-15",
+      "annual_salary": "46158.05"
+    }
+  ]
+}

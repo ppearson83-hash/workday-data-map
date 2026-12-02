@@ -45,6 +45,12 @@ the spec relies on (concept hint or decision) no longer exists in `data/`.
 **CI.** The `engine-test` job in `.github/workflows/engine.yml` (also the deploy gate on main) rebuilds both examples, runs `tests/`, and fails if the
 committed `out/` folders are stale, so a catalog refresh can't silently change a delivered integration.
 
+**Header and trailer records (INT-004).** A spec may list records that occur `once` before and after the one
+repeating detail record. Their fields take a fixed `value:` (record type codes) or an `aggregate:` computed from the
+detail lines as written: `{fn: count}` or `{fn: sum, of: <detail field id>}`. The runtime sums with exact decimals;
+the XSLT twin sums with a tail-recursive template that applies the detail field's own transform, so both targets
+agree byte for byte. The validator recomputes every count and total from the detail lines in the file.
+
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec
 (mandatory, type, length, codes, date formats, fields not in the spec) and returns one shape for every format:
 `{format, status: pass|fail, records, issues: [{row, field, error}]}`. Row 0 means the file or header.
@@ -55,6 +61,7 @@ committed `out/` folders are stale, so a catalog refresh can't silently change a
 |---|---|---|---|---|
 | `examples/papdis` | UK PAPDIS 1.1 pension file (public standard, 55 fields) | CSV to SFTP, per pay period | EIB outbound + Document Transformation | 55/55 fields sourced (28 Workday, 7 run parameters, 2 constants, 18 agreed blank); XSLT and runtime outputs identical; Gender taken from Reporting Gender (PAPDIS accepts only M/F); anything else is reported as an exception |
 | `examples/scim` | SCIM 2.0 User + Enterprise extension (RFC 7643) | JSON over HTTPS, delta | RaaS pulled by an external job | 12/12 fields resolved with no decisions file; JSON validated against the spec; the synthetic unknown-status row is sent with `active` blank and reported as an exception |
+| `examples/census` | Salary census with header, detail and trailer records (illustrative, INT-004) | CSV to SFTP, annual | EIB outbound + Document Transformation | Header and trailer from the spec (`value:` record types, `aggregate:` count and control total); trailer count and total computed from the detail lines by both targets, identical byte for byte, and checked again by the validator |
 
 The PAPDIS run found three real problems on synthetic data before anyone looked at a tenant: NINOs with spaces
 were cut to 9 characters (fixed once in the concept library, so every future spec gets it), PAPDIS makes `Address2`
