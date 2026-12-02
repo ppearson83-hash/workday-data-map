@@ -2,6 +2,8 @@
 // explorer/views.js lists them (one line each). The core owns the DuckDB connection, the query helper, the table
 // renderer, the provenance badges and URL hash routing (#<view>/<arg>), so a new view never edits this file.
 
+import { SECTIONS, sectionOf, brandMark, siteFooter } from '../design/dist/charts.mjs';
+
 export const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 export const AREA_BLURB = {
   HR:'People, positions, jobs, organizations, pay, time off, recruiting, talent.',
@@ -87,6 +89,36 @@ export async function initViews() {
 export function show(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-'+v));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  syncSections(v);
+}
+
+// BRAND-001: two rows of navigation. The top row is the five sections (design/src/charts.mjs SECTIONS), the second
+// row the pages of the current section. A view no section claims (a new one, before it is added to SECTIONS)
+// shows in every section, so it is never unreachable.
+let section = 'map';
+export function syncSections(v) {
+  section = sectionOf(v) || section;
+  const top = document.getElementById('sections');
+  if (top && !top.childElementCount) {
+    for (const s of SECTIONS) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.s = s.id; b.className = `ds-sec--${s.id}`; b.textContent = s.label; b.title = s.job;
+      top.append(b);
+    }
+    top.addEventListener('click', e => {
+      const s = SECTIONS.find(x => x.id === e.target.closest('button')?.dataset.s);
+      if (s) location.hash = s.views[0];
+    });
+  }
+  top?.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.s === section;
+    b.classList.toggle('on', on);
+    on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('#nav button[data-v]').forEach(b => {
+    const s = sectionOf(b.dataset.v);
+    b.hidden = !!s && s !== section;
+  });
 }
 // Views that other modules own (procmap.js 'flows', architecture/arch.js 'arch') still get shown here and route themselves.
 export function route() {
@@ -100,4 +132,11 @@ export function route() {
 export function startRouting() {
   $('#nav').addEventListener('click', e => { if (e.target.dataset.v) location.hash = e.target.dataset.v; });
   window.addEventListener('hashchange', route);
+  const mark = document.querySelector('#brand .ds-brand__mark');
+  if (mark) mark.outerHTML = brandMark();
+  if (!document.querySelector('.ds-site-footer')) document.querySelector('main')?.insertAdjacentHTML('afterend', siteFooter());
+  // procmap.js and arch.js add their own tab buttons later; place each new button in its section as it arrives
+  new MutationObserver(() => syncSections(currentView())).observe($('#nav'), { childList: true });
+  route(); // show the linked view and section now; its data fills in once loaded
 }
+const currentView = () => decodeURIComponent(location.hash.slice(1)).split('/')[0] || 'overview';

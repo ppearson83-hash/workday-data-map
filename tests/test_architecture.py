@@ -141,3 +141,23 @@ def test_coverage_check_names_the_entry_to_add(tmp_path):
     assert 'usage/call.py calls a model but no module with an "ai" entry owns it' in found
     assert 'model claude-opus-5-5 is used in migrate/m.py, but its module (migrate) does not list it' in found
     assert 'tests/' not in found and 'claude-haiku-5-5' not in found
+
+
+def _sections():
+    """The section ids from design/src/charts.mjs SECTIONS (BRAND-001), the one list every page's nav uses."""
+    src = open(os.path.join(ROOT, 'design/src/charts.mjs'), encoding='utf-8').read()
+    block = src[src.index('export const SECTIONS'):src.index('];', src.index('export const SECTIONS'))]
+    return re.findall(r"\{ id: '([a-z]+)'", block)
+
+
+def test_every_module_sits_in_a_section():
+    """BRAND-001: every module shows on one section's Overview page, and its links stay inside this site."""
+    secs = set(_sections())
+    assert secs == {'map', 'check', 'build', 'move', 'platform'}, secs
+    for m in A['modules']:
+        if m.get('kind') in ('actor', 'external') or m['layer'] == 'external':
+            assert 'section' not in m, m['id']
+            continue
+        assert m.get('section') in secs, f"{m['id']} needs \"section\": one of {sorted(secs)} (docs/BRAND.md)"
+        for o in m.get('open', []):
+            assert o.get('label') and re.match(r'^(#|/(?!/))', o.get('href', '')), f"{m['id']}: open links must be #view or /path on this site: {o}"

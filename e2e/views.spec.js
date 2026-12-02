@@ -51,14 +51,47 @@ test('every tab shows the same row counts as before the view registry', async ({
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'sql', 'check', 'build', 'move', 'platform']);
   for (const id of ids) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
     await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
     await expect(page.locator(`#v-${id}`)).toHaveClass(/\bon\b/);
     await expect(page.locator(`#nav button[data-v="${id}"]`)).toHaveClass(/\bon\b/);
+    // BRAND-001: the section that owns the view is current, and only its pages show in the second row
+    const sec = await page.evaluate(async v => (await import('/design/dist/charts.mjs')).sectionOf(v), id);
+    await expect(page.locator(`#sections button[data-s="${sec}"]`)).toHaveClass(/\bon\b/);
+    await expect(page.locator(`#nav button[data-v="${id}"]`)).toBeVisible();
   }
+});
+
+test('sections: each opens its overview, lists its modules and hides other sections\' pages', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#sections button[data-s="check"]').click();
+  await expect(page).toHaveURL(/#check$/);
+  await expect(page.locator('#v-check .ds-module[data-id="health"]')).toBeVisible();
+  await expect(page.locator('#v-check .ds-module[data-id="health"] a[href="/health"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="tables"]')).toBeHidden();
+  await expect(page.locator('#nav button[data-v="health"]')).toBeVisible();
+  await page.locator('#sections button[data-s="move"]').click();
+  await expect(page.locator('#v-move .ds-module[data-id="migrate"]')).toBeVisible();
+  await page.locator('#sections button[data-s="map"]').click();
+  await expect(page).toHaveURL(/#overview$/);
+  await expect(page.locator('#nav button[data-v="tables"]')).toBeVisible();
+  await expect(page.locator('.ds-site-footer')).toContainText('not affiliated');
+  // tabs that procmap.js and arch.js add themselves sit in their own sections
+  await expect(page.locator('#nav button[data-v="flows"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="arch"]')).toBeHidden();
+});
+
+test('section overviews render without waiting for the data', async ({ page }) => {
+  await page.route('**/data/*.arrow', r => r.abort());
+  await page.route('**/data/*.parquet', r => r.abort());
+  await page.goto('/#platform');
+  await expect(page.locator('#v-platform')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#v-platform .ds-module[data-id="map_mcp"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="arch"]')).toBeVisible();
+  await expect(page.locator('#nav button[data-v="flows"]')).toBeHidden();
 });
 
 test('a selected table, process, domain and check survive a reload', async ({ page }) => {
