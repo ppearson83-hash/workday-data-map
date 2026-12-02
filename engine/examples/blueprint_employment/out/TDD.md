@@ -1,6 +1,6 @@
 # Technical Design: Free-to-run blueprint schema interface
 
-Integration `INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound` · spec `blueprint-core-employment` · map `map-afa96ce69a` (catalog export 2026-12-01) · DRAFT
+Integration `INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound` · spec `blueprint-core-employment` · map `map-5158ae5021` (catalog export 2026-12-01) · DRAFT
 
 ## 1. Pattern
 **Custom report as RaaS web service (REST/SOAP) pulled by an external iPaaS or serverless job**.
@@ -59,7 +59,7 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 
 RaaS endpoint: `https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_BLUEPRINT_CORE_EMPLOYMENT_Outbound?format=json`. Reference fields are read from `@wd:Descriptor` (XML) or the descriptor string (JSON).
 
-Read APIs over the same tables (for an API-based alternative): `get_common_workers`, `staffing_get_workers`, `staffing_get_positions`, `recruiting_get_positions`, `get_timeTracking_workers`, `get_common_workers_history`, `human_resources_get_workers`, `get_common_workers_pay_slips`.
+Read APIs over the same tables (for an API-based alternative): `get_common_workers`, `staffing_get_workers`, `staffing_get_positions`, `recruiting_get_positions`, `human_resources_get_workers`, `recruiting_get_job_requisitions`, `time_tracking_get_time_requests`, `get_common_workers_organizations`.
 
 ## 4. Transformation
 Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lower, remove_chars, truncate, map, date, number, default) that compiles identically to Python and XSLT 1.0.

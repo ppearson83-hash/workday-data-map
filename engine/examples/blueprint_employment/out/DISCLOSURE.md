@@ -7,7 +7,7 @@
 | Frequency | once per migration run |
 | Delivery | https_api |
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
-| Map version | `map-afa96ce69a` |
+| Map version | `map-5158ae5021` |
 
 ## Personal fields sent (8)
 
