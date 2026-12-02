@@ -70,6 +70,55 @@ test('security tab lists domains and security groups', async ({ page }) => {
   await expect(page.locator('#ddetail h2')).toHaveText(gname);
 });
 
+test('health checks tab filters the catalogue and opens a check with its tables', async ({ page }) => {
+  await openExplorer(page, 'health');
+  await expect(page.locator('#v-health')).toBeVisible();
+  await expect(page.locator('#hcount')).toHaveText(/^\d+ checks$/);
+  const rows = page.locator('#hctable tbody tr[data-id]');
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(50);
+  await expect(page.locator('#hcscore')).toContainText('300 to 850');
+  for (const [sel, value] of [['#hpillar', 'integration'], ['#hsev', '5']]) {
+    const before = await page.locator('#hcount').textContent();
+    await page.locator(sel).selectOption(value);
+    await expect(page.locator('#hcount')).not.toHaveText(before);
+    const n = await rows.count();
+    expect(n, `${sel}=${value}`).toBeGreaterThan(0);
+    expect(n).toBeLessThan(all);
+    await page.locator(sel).selectOption('');
+    await expect(page.locator('#hcount')).toHaveText(`${all} checks`);
+  }
+  await page.locator('#hdomain').selectOption('sox_controls');
+  await expect(page.locator('#hcount')).not.toHaveText(`${all} checks`);
+  const first = rows.first();
+  const id = await first.getAttribute('data-id');
+  await first.click();
+  await expect(page).toHaveURL(new RegExp(`#health/${id}$`));
+  await expect(page.locator('#hdetail .meta')).toContainText(id);
+  await expect(page.locator('#hdetail')).toContainText('Red');
+  await expect(page.locator('#hdetail')).toContainText('Frameworks');
+  const link = page.locator('#hdetail a.pill[href^="#tables/"]').first();
+  const table = decodeURIComponent((await link.getAttribute('href')).split('/')[1]);
+  await link.click();
+  await expect(page.locator('#v-tables')).toBeVisible();
+  await expect(page.locator('#tdetail .meta')).toContainText(table);
+});
+
+test('health checks tab fits a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExplorer(page, 'health');
+  await expect(page.locator('#hctable tbody tr[data-id]').first()).toBeVisible();
+  await page.locator('#hctable tbody tr[data-id]').first().click();
+  await expect(page.locator('#hdetail h2')).toBeVisible();
+  const { overflow, culprits } = await page.evaluate(() => {
+    const w = document.documentElement.clientWidth;
+    const culprits = [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > w + 1 && e.offsetParent)
+      .slice(0, 5).map(e => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${e.className}: ${Math.round(e.getBoundingClientRect().right)}`);
+    return { overflow: document.documentElement.scrollWidth - w, culprits };
+  });
+  expect(overflow, 'horizontal scroll at phone width: ' + culprits.join(' | ')).toBeLessThanOrEqual(0);
+});
+
 test('blueprint tab renders the published blueprint', async ({ page }) => {
   await openExplorer(page, 'blueprint');
   await expect(page.locator('#v-blueprint')).toBeVisible();

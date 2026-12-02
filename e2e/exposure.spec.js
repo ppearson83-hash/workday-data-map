@@ -16,6 +16,8 @@ const NOT_PUBLIC = [
   '/vercel.json',
   '/README.md',
   '/LESSONS.md',
+  '/wrangler.jsonc',
+  '/worker/index.js',
 ];
 const PUBLIC = ['/', '/index.html', '/app.js', '/data/manifest.json', '/data/blueprint.json', '/data/tables.parquet', '/data/tables.arrow'];
 

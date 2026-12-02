@@ -33,7 +33,7 @@
    ]
   },
   "apis/operations.csv": {
-   "description": "223 PSA web service and REST operations with tables and related BP.",
+   "description": "PSA web service and REST operations that resolve in the API catalog, with tables and related BP (REST method and path in http_method / rest_path).",
    "primary_key": [
     "op_id"
    ]
@@ -140,7 +140,8 @@
     "table_id",
     "bp_id",
     "bp_access",
-    "op_id"
+    "op_id",
+    "op_candidate"
    ]
   },
   "security/bp_security.csv": {
@@ -170,6 +171,12 @@
     "table_id",
     "domain_id",
     "level"
+   ]
+  },
+  "apis/operations_unresolved.csv": {
+   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv, plus table_access (table:read|write).",
+   "primary_key": [
+    "candidate_op_id"
    ]
   }
  }

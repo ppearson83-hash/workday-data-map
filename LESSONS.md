@@ -27,9 +27,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 
 ## Knowledge bases (research threads)
 - Each thread chose its own business-process ids; PSA and Finance ship `bp_aliases.csv` to map variants to canonical ids. Apply it before joining, and drop aliases whose canonical id is empty.
-- HR uses BP display names (`bp_type`), Finance/PSA use snake_case `bp_id`; snake_case the HR names to join.
-- HR `web_service_ops` is free text with notes ("verify)", "None direct"); use `bp_op_links.csv` matched ops instead.
+- HR used BP display names (`bp_type`); since MAP-017 every HR file has `bp_name` plus a canonical `bp_id`, so join on `bp_id` in every KB.
+- HR `web_service_ops` was free text with notes ("verify)", "None direct"); it now holds only exact matches from `bp_op_links.csv`, and the text as written is in `web_service_ops_raw`.
 - More DuckDB reserved words to avoid as aliases: `access`, `group` (quote as "group").
+
+- Conforming a KB (MAP-017): fix the masters with an idempotent script (`python3 -m kb.conform hr psa`), never the snapshot, or the next `kb.refresh` undoes it. Back the masters up first; they are shared project files with no history.
+- REST catalog tool names don't follow one pattern (`find_project`, `create_timeTracking_workers_workerTimeBlock`, `update_timeTracking_workers_worker_time_block`), so method+path to op_id needs a checked hand map on top of the `<verb>_<api>_<path>` guess.
+- Renaming an op to its current name can make two chain rows identical (old `Put_Customer_Contract` row vs existing `Submit_Customer_Contract` row); dedupe keeping the higher confidence.
+- A few catalog tool names carry a query string (`find_recruiting_prospects_resume_attachments?type=view_file`); they can't be a contract op_id, so they share the base op's id.
+- The validator counted an unresolved `domain:` typed reference as an error although an unresolved domain_id is only a warning; typed refs now take their prefix's severity.
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
@@ -53,7 +59,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A stateless Streamable HTTP MCP server is just JSON-RPC over POST: answer `initialize`, `tools/list`, `tools/call`, `ping`; return 202 with no body for notifications and 405 for GET (no SSE). The official SDK client connects to that fine, so no SDK dependency is needed server-side.
 - Ship the map to the function as one gzipped JSON bundle (about 1.3 MB, loads in about 0.1 s, about 50 MB heap) and list it in `vercel.json` `functions.includeFiles`; no DuckDB in the function.
 - Page by bytes as well as by row count: a 380-column table fits about 45 rows in 20 KB.
-- psa_chain.csv op ids that are REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) don't resolve to the operation catalogue; they keep `op_id` null and an `inferred` op hop.
+- psa_chain.csv op ids that were REST paths or outdated SOAP names (e.g. `projects.POST_projects`, `Revenue_Management.Put_Customer_Contract`) are now catalog op_ids (`Projects.create_projects_projects`, `Revenue_Management.Submit_Customer_Contract`); the 8 the catalog lacks keep `op_id` empty and the text in `op_candidate`.
 - DuckDB 2.0 Python relations have no `fetchone()`; use `.fetchall()[0][0]`.
 
 ## Reproducibility
@@ -133,6 +139,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Writing the word `tenant` into a bundle provenance field trips scan_public (correctly). Don't clear your own scan hit; carry the fact as a boolean (`in_workday_docs: false`) and leave clearances to SEC-003 review.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
+
+## Moving to Cloudflare Workers (free)
+- Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
+- Workers have no file system for bundled files: import `map.json.gz` as a Data module (wrangler `rules` type Data for `**/*.gz`) and call `loadMapFromGzip`. `nodejs_compat` covers `node:crypto` (AES-GCM, HKDF, timingSafeEqual), `node:zlib` gunzipSync and `Buffer`, so `mcp/live.js` runs unchanged with `env` passed in instead of `process.env`.
+- `wrangler dev` runs the real Workers runtime (workerd) in the cloud sandbox; installing wrangler from npm works there. Test OAuth routes with dummy `--var` values and a sealed token made in Node with the same secret.
+- Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
+- Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
+- The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
 ## Tenant samples (kb/samples/)
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.

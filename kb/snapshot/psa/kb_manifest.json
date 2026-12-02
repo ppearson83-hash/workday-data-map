@@ -74,10 +74,10 @@
    "path": "apis/op_table_map.csv",
    "format": "csv",
    "description": "Operation -> table with access (read/write).",
-   "bytes": 32761,
-   "sha256": "9d8630306b2fd7947c91c72375c4df07a0a2e0c40d5a98bad1467c8273201a6b",
-   "lines": 490,
-   "rows": 489,
+   "bytes": 31991,
+   "sha256": "ed04e432a7b6eec68d2ace1837e854d08e56c782544fab91dfeac72b4f5457eb",
+   "lines": 471,
+   "rows": 470,
    "records_path": null,
    "columns": [
     "op_id",
@@ -106,11 +106,11 @@
   {
    "path": "apis/operations.csv",
    "format": "csv",
-   "description": "223 PSA web service and REST operations with tables and related BP.",
-   "bytes": 70006,
-   "sha256": "872cabd34c96d5430b51cab41cdd0bed583897b54c1a0a48f8e49e82297c037f",
-   "lines": 224,
-   "rows": 223,
+   "description": "PSA web service and REST operations that resolve in the API catalog, with tables and related BP (REST method and path in http_method / rest_path).",
+   "bytes": 67108,
+   "sha256": "d512945f324eb473ded135bb2418d214c5bf26accf2ab04acc222c9a3941ed65",
+   "lines": 213,
+   "rows": 212,
    "records_path": null,
    "columns": [
     "op_id",
@@ -118,6 +118,7 @@
     "operation",
     "kind",
     "protocol",
+    "http_method",
     "rest_path",
     "subdomain",
     "description",
@@ -139,6 +140,52 @@
      "kind": "op_id",
      "multi": false
     },
+    {
+     "column": "primary_table_ids",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "related_bp_id",
+     "kind": "bp_id",
+     "multi": false
+    }
+   ]
+  },
+  {
+   "path": "apis/operations_unresolved.csv",
+   "format": "csv",
+   "description": "PSA operations named in research that are not in the API catalog (yet): candidate_op_id as written, same columns as operations.csv, plus table_access (table:read|write).",
+   "bytes": 2938,
+   "sha256": "1611074efbb6d5c3f391e5cda8899de3c44e1a39c966768d9dfd8415977817c6",
+   "lines": 9,
+   "rows": 8,
+   "records_path": null,
+   "columns": [
+    "candidate_op_id",
+    "service",
+    "operation",
+    "kind",
+    "protocol",
+    "http_method",
+    "rest_path",
+    "subdomain",
+    "description",
+    "primary_table_ids",
+    "related_bp_id",
+    "source",
+    "source_url",
+    "confidence",
+    "table_access"
+   ],
+   "primary_key": [
+    "candidate_op_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
     {
      "column": "primary_table_ids",
      "kind": "table_id",
@@ -530,10 +577,10 @@
    "path": "psa_chain.csv",
    "format": "csv",
    "description": "One row per table x BP x op: the PSA data -> BP -> API -> security chain.",
-   "bytes": 83714,
-   "sha256": "c91b6a3c839abff5bc9e47a65f1e8f74a85aafb102980ce659f50234018ad34b",
-   "lines": 350,
-   "rows": 349,
+   "bytes": 82372,
+   "sha256": "6d99017c674cf4e0ed0238a32f0d53f44d36cdff701cd097b560beb17cd1b2d0",
+   "lines": 344,
+   "rows": 343,
    "records_path": null,
    "columns": [
     "table_id",
@@ -543,6 +590,7 @@
     "bp_access",
     "bp_kind",
     "op_id",
+    "op_candidate",
     "op_confidence",
     "table_domains",
     "bp_initiators",
@@ -552,7 +600,8 @@
     "table_id",
     "bp_id",
     "bp_access",
-    "op_id"
+    "op_id",
+    "op_candidate"
    ],
    "provenance": null,
    "keys": [
@@ -560,7 +609,7 @@
      "column": "bp_approvers",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     },
     {
      "column": "bp_id",
@@ -571,7 +620,7 @@
      "column": "bp_initiators",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     },
     {
      "column": "op_id",
@@ -595,10 +644,10 @@
    "path": "security/bp_security.csv",
    "format": "csv",
    "description": "BP -> initiating, approving, viewing and cancel groups.",
-   "bytes": 8046,
-   "sha256": "08156292f1fa3879d9ab75b4897f2e99b99521b58d4bed5146fbb541607bd12c",
-   "lines": 27,
-   "rows": 26,
+   "bytes": 7939,
+   "sha256": "222bcd5b2936255d97dc58eb9827cba5fd560d6d1a065b52406526e469c02bb2",
+   "lines": 25,
+   "rows": 24,
    "records_path": null,
    "columns": [
     "bp_id",
@@ -622,7 +671,7 @@
      "column": "approving_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     },
     {
      "column": "bp_id",
@@ -633,19 +682,19 @@
      "column": "cancel_rescind_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     },
     {
      "column": "initiating_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     },
     {
      "column": "view_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     }
    ]
   },
@@ -653,8 +702,8 @@
    "path": "security/domains.csv",
    "format": "csv",
    "description": "Security domains touching PSA tables, with typical groups.",
-   "bytes": 120694,
-   "sha256": "f88b224a795010dd95e5f487594c93d596c0df3799cb5c8a04921000f2037616",
+   "bytes": 120741,
+   "sha256": "350e92f71418c9bde9c6714503cc3b3f2fb434602a9baab2ef9765be752eb5f3",
    "lines": 419,
    "rows": 418,
    "records_path": null,
@@ -694,7 +743,7 @@
      "column": "typical_security_groups",
      "kind": "group_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     }
    ]
   },
@@ -716,8 +765,8 @@
    "path": "security/security_groups.csv",
    "format": "csv",
    "description": "PSA security groups with typical domains and BPs.",
-   "bytes": 6438,
-   "sha256": "a8488fb3bc1622207503745db2c21d9f4b636bafd8e1f08323824059cecc99e1",
+   "bytes": 6662,
+   "sha256": "bc2d0e80686077c2a0bcfab1acb513f216ed6b653beca8e91bdf8b6d10dbb69c",
    "lines": 29,
    "rows": 28,
    "records_path": null,
@@ -727,6 +776,7 @@
     "assigned_on",
     "typical_domains",
     "typical_bps",
+    "typical_bps_note",
     "source"
    ],
    "primary_key": [
@@ -745,13 +795,13 @@
      "column": "typical_bps",
      "kind": "bp_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     },
     {
      "column": "typical_domains",
      "kind": "domain_id",
      "multi": true,
-     "separator": "; "
+     "separator": " | "
     }
    ]
   },

@@ -37,7 +37,7 @@ async function init() {
   await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
   URL.revokeObjectURL(workerUrl);
   conn = await db.connect();
-  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups'};
+  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks'};
   let mode = 'Parquet';
   try {
     for (const f of Object.values(files)) await db.registerFileURL(`${f}.parquet`, new URL(`data/${f}.parquet`, location.href).href, duckdb.DuckDBDataProtocol.HTTP, false);
@@ -58,7 +58,7 @@ async function init() {
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
-  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initSql(), renderBlueprint()]);
+  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint()]);
   route();
 }
 
@@ -75,6 +75,7 @@ function route() {
   show(view);
   if (view === 'tables' && arg) openTable(arg);
   if (view === 'security' && arg) openDomain(arg);
+  if (view === 'health' && arg) openCheck(arg);
   if (view === 'processes' && arg) { if (['HR','Finance','PSA'].includes(arg)) { $('#parea').value = arg; loadProcList(); } else openProcess(arg); }
 }
 const tableLink = t => `<a class="tl" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
@@ -271,6 +272,57 @@ async function openProcess(bp) {
     <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
 }
 
+/* ---------- health checks ---------- */
+const PILLAR_LABEL = {config:'Configuration', data:'Data', integration:'Integration'};
+const sevPill = n => `<span class="sev s${n}" title="Severity ${n} of 5">${n}</span>`;
+async function initHealth() {
+  const opts = async col => (await q(`select ${col} v, count(*)::int n from hc group by 1 order by 1`))
+    .map(r => `<option value="${esc(r.v)}">${esc(PILLAR_LABEL[r.v] || String(r.v).replace(/_/g, ' '))} (${r.n})</option>`).join('');
+  $('#hpillar').innerHTML += await opts('pillar');
+  $('#hdomain').innerHTML += await opts('domain');
+  $('#hsev').innerHTML += (await q(`select severity v, count(*)::int n from hc group by 1 order by 1 desc`))
+    .map(r => `<option value="${r.v}">Severity ${r.v} (${r.n})</option>`).join('');
+  let tm; $('#hq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadChecks, 150); });
+  for (const s of ['#hpillar', '#hdomain', '#hsev']) $(s).addEventListener('change', loadChecks);
+  $('#hctable').addEventListener('click', e => { const r = e.target.closest('tr[data-id]'); if (r) location.hash = 'health/' + encodeURIComponent(r.dataset.id); });
+  await loadChecks();
+}
+async function loadChecks() {
+  const t = `%${$('#hq').value.trim().toLowerCase()}%`, p = $('#hpillar').value, d = $('#hdomain').value, s = $('#hsev').value;
+  const rows = await q(`select id, title, pillar, domain, severity from hc
+     where (lower(id) like ? or lower(title) like ? or lower(risk) like ? or lower(metric) like ? or lower(array_to_string(tables, ' ')) like ?)
+       and (? = '' or pillar = ?) and (? = '' or domain = ?) and (? = '' or severity::varchar = ?)
+     order by severity desc, id`, [t, t, t, t, t, p, p, d, d, s, s]);
+  $('#hcount').textContent = `${rows.length} checks`;
+  const sel = decodeURIComponent(location.hash).split('/')[1];
+  $('#hctable').innerHTML = rows.length ? `<table class="data"><thead><tr><th>Check</th><th>Pillar</th><th>Sev</th></tr></thead><tbody>${rows.map(r =>
+    `<tr data-id="${esc(r.id)}" class="${r.id === sel ? 'sel' : ''}"><td>${esc(r.title)}<br><small class="mono desc">${esc(r.id)} · ${esc(r.domain.replace(/_/g, ' '))}</small></td><td>${esc(PILLAR_LABEL[r.pillar] || r.pillar)}</td><td>${sevPill(r.severity)}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="desc" style="padding:10px">No checks match.</p>';
+}
+async function openCheck(id) {
+  document.querySelectorAll('#hctable tr[data-id]').forEach(r => r.classList.toggle('sel', r.dataset.id === id));
+  const [c] = await q(`select * from hc where id = ?`, [id]);
+  if (!c) { $('#hdetail').innerHTML = `<p>Unknown check ${esc(id)}</p>`; return; }
+  const known = new Set((await q(`select t as table_name from (select unnest(tables) t from hc where id = ?) where t in (select table_name from tbl)`, [id])).map(r => r.table_name));
+  const tables = c.tables.map(t => known.has(t) ? `<a class="pill" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>` : `<span class="pill k mono" title="Not in the catalog export">${esc(t)}</span>`).join('') || '<span class="desc">None listed</span>';
+  const pills = (xs, k = '') => xs.map(x => `<span class="pill ${k}">${esc(x)}</span>`).join('') || '<span class="desc">None listed</span>';
+  $('#hdetail').innerHTML = `<h2>${esc(c.title)}</h2>
+    <div class="meta"><span class="mono">${esc(c.id)}</span> · ${esc(PILLAR_LABEL[c.pillar] || c.pillar)} · ${esc(c.domain.replace(/_/g, ' '))} · severity ${sevPill(c.severity)}</div>
+    <p>${esc(c.risk)}</p>
+    <div class="kv">
+      <div>Metric</div><div>${esc(c.metric)}</div>
+      <div class="band g">Green</div><div>${esc(c.threshold_green)}</div>
+      <div class="band a">Amber</div><div>${esc(c.threshold_amber)}</div>
+      <div class="band r">Red</div><div>${esc(c.threshold_red)}</div>
+      <div>Query</div><div><span class="pill k">${esc(c.query_type)}</span> <span class="mono">${esc(c.query_source)}</span></div>
+      <div>Tables</div><div>${tables}</div>
+      <div>Frameworks</div><div>${pills(c.frameworks)}</div>
+      <div>Who asks</div><div>${pills(c.personas, 'k')}</div>
+      <div>Fix</div><div>${esc(c.fix_hint)}</div>
+      ${c.existing_ref ? `<div>Related</div><div class="desc">${esc(c.existing_ref)}</div>` : ''}
+    </div>`;
+}
+
 /* ---------- blueprint ---------- */
 async function renderBlueprint() {
   let bp;
@@ -292,6 +344,8 @@ const EXAMPLES = {
   'Find fields by keyword (e.g. salary)': `select table_name, column_name, field, data_type, description\nfrom col where lower(field) like '%salary%' limit 100;`,
   'Process to API to security chain': `select p.area, p.name process, pa.op_id api, p.initiators, p.approvers\nfrom proc p left join proc_api pa using(bp_id)\norder by p.area, p.name limit 500;`,
   'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
+  'Health checks by pillar and severity': `select pillar, severity, count(*) checks, string_agg(id, ', ' order by id) ids\nfrom hc group by all order by pillar, severity desc;`,
+  'Tables most health checks read': `select table_name, count(*) checks, any_value(tb.area) area\nfrom (select unnest(tables) table_name from hc) left join tbl tb using(table_name)\ngroup by 1 order by 2 desc limit 30;`,
   'Data types used in PSA': `select c.data_type, count(*) n from col c join tbl t using(table_name)\nwhere t.area = 'PSA' group by 1 order by n desc;`,
 };
 async function initSql() {
