@@ -150,6 +150,18 @@ def test_a_person_who_is_not_the_approver_cannot_see_or_decide_the_task(db):
     assert db.as_person(manager_of(47), f"select count(*) from leave_my_approvals() where bp_task_id = '{r['bp_task_id']}'") == 1
 
 
+def test_reassigning_the_task_row_does_not_let_someone_else_decide(db):
+    # Under 0007 core_app may update bp_task; under SEC-027's row-level security the update finds no row. Either way the
+    # function checks the approver recorded in leave_request, which core_app cannot write.
+    r = db.submit(60, monday(11), monday(11))
+    other = 19
+    assert manager_of(60) != other
+    db.psql(f"begin; set local role core_app; set local app.person_id = '{pid(other)}'; "
+            f"update bp_task set assignee_person_id = '{pid(other)}' where id = '{r['bp_task_id']}'; commit;", check=False)
+    assert 'no leave task' in db.as_person_error(other, f"select leave_decide('{r['bp_task_id']}', 'approve', null, '{uuid.uuid4().hex}')")
+    assert db.val(f"select status from leave_request where id = '{r['leave_request_id']}'") == 'submitted'
+
+
 @pytest.mark.parametrize('stmt', [
     "insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, leave_request_id, bp_task_id, submit_event_id, decision_event_id) "
     "select employment_id, plan_code, 'taken', -1, start_date, id, bp_task_id, submit_event_id, submit_event_id from leave_request limit 1",

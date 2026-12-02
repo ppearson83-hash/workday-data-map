@@ -5,7 +5,7 @@
 | Integration | `INT_SCIM_2_0_USER_Outbound` |
 | Supplier / standard | System for Cross-domain Identity Management, Core Schema RFC 7643 (User + Enterprise User extension) (https://datatracker.ietf.org/doc/html/rfc7643) |
 | Direction | outbound (Workday to supplier) |
-| Status | DRAFT, generated 2026-12-01 by the spec-to-integration engine. Needs functional sign-off. |
+| Status | DRAFT, generated 2026-12-02 by the spec-to-integration engine. Needs functional sign-off. |
 
 ## 1. Purpose
 Provision and deprovision worker accounts in a SaaS application that exposes a SCIM 2.0 /Users endpoint, so joiners get access on day one and leavers lose it on termination.

@@ -170,6 +170,8 @@ begin
 
   select e.id into emp from employment e
   where e.person_id = me and e.status = 'active' and e.is_primary order by e.hire_date limit 1;
+  -- One submit at a time per employment, so two concurrent requests cannot both pass the overlap and balance checks.
+  perform pg_advisory_xact_lock(hashtext('leave_submit'), hashtext(coalesce(emp::text, me::text)));
   if emp is null then
     raise exception 'you have no active employment' using errcode = 'insufficient_privilege';
   end if;
@@ -249,11 +251,12 @@ begin
 
   select * into t from bp_task where id = p_bp_task_id for update;
   -- A task you are not assigned looks the same as one that does not exist: no hint that it is there.
-  if not found or t.assignee_person_id is distinct from me
-     or not exists (select 1 from leave_request lr where lr.bp_task_id = t.id) then
+  -- The approver is checked against leave_request, which only these functions write, as well as bp_task, which
+  -- core_app could still update under 0007's grants: changing a task's assignee does not let anyone decide it.
+  select * into r from leave_request where bp_task_id = p_bp_task_id for update;
+  if t.id is null or r.id is null or t.assignee_person_id is distinct from me or r.approver_person_id is distinct from me then
     raise exception 'no leave task % for you', p_bp_task_id using errcode = 'no_data_found';
   end if;
-  select * into r from leave_request where bp_task_id = t.id for update;
   if r.requester_person_id = me then
     raise exception 'you cannot decide your own leave request' using errcode = 'insufficient_privilege';
   end if;
