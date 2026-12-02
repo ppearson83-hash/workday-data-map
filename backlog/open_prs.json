@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  },
  {
-  "number": 161,
-  "title": "Keep tenant details out of public Actions logs (secret-first settings, mask step, lint)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/161"
- },
- {
   "number": 169,
   "title": "FIN-015: multi-company design note and reserved columns",
   "state": "Draft",
@@ -40,12 +34,6 @@
   "title": "INT-015: no live run without a named owner sign-off on the current mapping",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/173"
- },
- {
-  "number": 174,
-  "title": "ASM-004: read-only tenant connector through the pull gate",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/174"
  },
  {
   "number": 175,
