@@ -1396,11 +1396,21 @@ begin
     end if;
     -- A document starts as a draft. Only a load of history (core_loader) may bring one in at a later state. (FIN-032)
     if tg_op = 'INSERT' then
+      -- Who created it is set by the server for an app session, never taken from the caller. (FIN-033)
+      if core_writer_kind() = 'app' then
+        new.created_by := core_person_id();
+        if core_person_id() is not null then
+          new.created_by_type := case when core_via_agent() is not null then 'agent' else 'human' end;
+        end if;
+      end if;
       if new.state <> 'draft' and core_writer_kind() <> 'loader' then
         raise exception 'document %: a new document starts as draft, not %', coalesce(new.number, new.id::text), new.state
           using errcode = 'check_violation';
       end if;
       return new;
+    end if;
+    if core_writer_kind() = 'app' and (new.created_by, new.created_by_type) is distinct from (old.created_by, old.created_by_type) then
+      raise exception 'document %: who created it cannot be changed', coalesce(old.number, old.id::text) using errcode = 'check_violation';
     end if;
     -- State moves only along the lifecycle, and in and out of submitted only with the bound approval process.
     if new.state is distinct from old.state then
@@ -1677,7 +1687,7 @@ create function fin_submit_for_approval(p_document uuid) returns jsonb
 language plpgsql volatile security definer as $$
 declare
   me uuid := core_person_id(); d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
-  people uuid[]; subj uuid; bad text;
+  people uuid[]; subj uuid; bad text; rr jsonb;
 begin
   if me is null then
     raise exception 'submit for approval: no signed-in person' using errcode = 'insufficient_privilege';
@@ -1690,12 +1700,15 @@ begin
   if d.state <> 'draft' then
     raise exception 'submit for approval: document % is %, not draft', coalesce(d.number, d.id::text), d.state using errcode = 'check_violation';
   end if;
-  if not exists (select 1 from fin_resolve_approvers(p_document, current_date, array[me])) then
+  -- One resolver pass: the tasks, the fallbacks and the routed coverage all come from the same rows, so a role change
+  -- cannot land between them. (FIN-033)
+  rr := (select coalesce(jsonb_agg(to_jsonb(r0)), '[]') from fin_resolve_approvers(p_document, current_date, array[me]) r0);
+  if not exists (select 1 from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text)) then
     raise exception 'submit for approval: no line of % has a routed dimension (fin_approval_route)', coalesce(d.number, d.id::text)
       using errcode = 'check_violation';
   end if;
   select string_agg(distinct x.dimension_type || ' ' || x.value_code || ' (' || x.fallback_reason || ')', ', ') into bad
-    from fin_resolve_approvers(p_document, current_date, array[me]) x where x.approver_person_id is null;
+    from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) where x.approver_person_id is null;
   if bad is not null then
     raise exception 'submit for approval: no approver for %: no active holder, no parent holder and no finance_controller for the company, or a value that is ambiguous or from another company',
       bad using errcode = 'check_violation';
@@ -1720,7 +1733,7 @@ begin
                                                         round(x.share * 100, 2), x.amount))
                      order by x.line_no, x.dimension_type) as diff,
            count(distinct x.line_id) as n
-      from fin_resolve_approvers(p_document, current_date, array[me]) x group by x.approver_person_id order by x.approver_person_id
+      from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) group by x.approver_person_id order by x.approver_person_id
   loop
     insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, diff, waiting_on,
                          owning_role, normal_assignee_person_id, fallback_reason)
@@ -1739,12 +1752,12 @@ begin
                                                'value', x.value_code, 'role', x.role_code, 'approver', x.approver_person_id,
                                                'normal', x.normal_person_id, 'reason', x.fallback_reason)
                             order by x.line_no, x.dimension_type), '[]')
-    into fallbacks from fin_resolve_approvers(p_document, current_date, array[me]) x where x.fallback_reason is not null;
+    into fallbacks from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) where x.fallback_reason is not null;
   insert into fin_document_approval (document_id, bp_instance_id, routed_hash, submitted_on, routed)
   values (d.id, inst, fin_document_hash(d.id), current_date,
           (select coalesce(jsonb_agg(jsonb_build_object('task_id', t.id, 'line_id', x.line_id, 'dimension_type', x.dimension_type,
                                                         'value_id', x.value_id)), '[]')
-             from fin_resolve_approvers(p_document, current_date, array[me]) x
+             from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text)
              join bp_task t on t.bp_instance_id = inst and t.assignee_person_id = x.approver_person_id))
   on conflict (document_id) do update set bp_instance_id = excluded.bp_instance_id, routed_hash = excluded.routed_hash,
                                           submitted_on = excluded.submitted_on, routed = excluded.routed;
@@ -1765,7 +1778,10 @@ comment on function fin_submit_for_approval(uuid) is 'FIN-021: submit a draft fi
 -- Checked per line and dimension value, so keeping one of two cost centers does not cover the one that moved on.
 create function fin_task_still_routed(p_document uuid, p_task uuid, p_on date) returns boolean
 language sql stable security definer as $$
-  select not exists (
+  -- Fails closed: a task with no routed rows is not still routed. (FIN-033)
+  select exists (select 1 from fin_document_approval b cross join lateral jsonb_array_elements(b.routed) w
+                  where b.document_id = p_document and (w->>'task_id')::uuid = p_task)
+     and not exists (
     select 1
       from bp_task t join bp_instance i on i.id = t.bp_instance_id
       join fin_document_approval b on b.bp_instance_id = i.id and b.document_id = p_document

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-325 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+326 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3171,6 +3171,22 @@ P1 · value 3 · effort S · build · status in_progress
 - [ ] Inserting a document in any state but draft is refused, except for a history load as core_loader.
 
 Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-021, SEC-009. Evidence: /mnt/project-files/security-reviews/pr217-fin021.md round 3 findings R3-L1, R3-L2, R3-L3
+
+### FIN-033 Finance approvals: fail closed without routed rows, one resolver pass at submit, server-set document creator
+
+P1 · value 2 · effort S · build · status in_progress
+
+**Problem.** The FIN-032 security review (PR #276) found that a task with no recorded coverage counted as still routed, that submission resolved approvers several times so a role change could land between the tasks and the recorded coverage, and that document.created_by was taken from the caller.
+
+**Outcome.** A task with no routed rows is treated as moved on and the document is rerouted. Submission resolves approvers once and builds tasks, fallbacks and coverage from the same rows. For an app session the server sets created_by and created_by_type on insert and refuses to change them.
+
+**Acceptance criteria**
+
+- [ ] Deciding a task whose routed coverage is empty takes no decision and returns the document to draft.
+- [ ] fin_submit_for_approval calls the resolver once.
+- [ ] An app session cannot choose or change a document's created_by or created_by_type.
+
+Personas: cfo, ciso. From wishes: CFO-22. Depends on: FIN-032. Evidence: /mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3
 
 ### FIN-003 Build the finance lineage chain: source document to ledger and payment
 

@@ -165,6 +165,7 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-027 | Payroll operations for Finance in the KB | needed | Mode-independent: KB research. |
 | FIN-028 | Intercompany journals and eliminated consolidation | not needed | The external ledger owns intercompany and consolidation. |
 | FIN-032 | Harden finance approvals (void, re-route, draft start) | needed | Mode-independent. Part of the one approvals inbox. |
+| FIN-033 | Approvals fail closed, one resolver pass, server-set creator | needed | Mode-independent. Part of the one approvals inbox. |
 
 **The first shippable slice in keep-your-ledger mode is an approved supplier invoice posted to Business Central.** It needs:
 

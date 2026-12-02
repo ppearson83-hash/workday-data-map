@@ -524,3 +524,21 @@ def test_approval_dates_are_utc_days_whatever_the_caller_time_zone(db):
                                               'fin_task_still_routed', 'fin_void_approvals')
                             and not ('TimeZone=UTC' = any (coalesce(p.proconfig, '{}')))""")
     assert unpinned == ''
+
+
+# ---- FIN-033 ---------------------------------------------------------------------------------------------------------
+
+def test_a_task_with_no_routed_rows_fails_closed(db):
+    doc = document(db, [(22, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    who, task = next(iter(tasks(db, doc).items()))
+    covered = db.run(f"select jsonb_array_length(routed) from fin_document_approval where document_id = '{doc}'")
+    assert covered == '1'
+    db.run(f"update fin_document_approval set routed = '[]' where document_id = '{doc}'")
+    out = json.loads(db.decide(who, task['id']).stdout.strip())
+    assert out['decided'] is False and out['document_state'] == 'draft'
+
+
+def test_submission_resolves_approvers_once(db):
+    body = db.run("select prosrc from pg_proc where proname = 'fin_submit_for_approval'")
+    assert body.count('fin_resolve_approvers(') == 1
