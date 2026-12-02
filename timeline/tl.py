@@ -113,7 +113,11 @@ def minimise(row: dict, item: dict) -> dict:
             out[f] = v
     if mode == "hashed":  # volatile fields stay out of the hash, or every sign-in would read as a change
         vol = [re.compile(p) for p in item.get("volatile", [])] + [GLOBAL_VOLATILE]
-        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS and not any(p.search(f) for p in vol)})
+        # hash_fields limits the hash to stable fields: worker rows carry thousands of date-relative fields (age,
+        # days since, hours in the last 12 months) that change every day without anything happening
+        hf = [re.compile(p) for p in item.get("hash_fields", [])]
+        out["_row"] = h({f: v for f, v in row.items() if f not in KEY_FIELDS and not any(p.search(f) for p in vol)
+                         and (not hf or any(p.search(f) for p in hf))})
     return out
 
 

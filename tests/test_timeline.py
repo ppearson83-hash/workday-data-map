@@ -233,3 +233,11 @@ def test_monthly_sources_run_only_on_their_days():
     assert not any(i["name"] == "usage_metrics" for i in mid["items"])
     raas = next(i for i in mid["items"] if i["name"] == "wql_raas_usage")
     assert raas["filter"] == 'startDate = "2026-12-14", endDate = "2026-12-15"'
+
+
+def test_hash_fields_ignore_date_relative_fields():
+    item = {"mode": "hashed", "hash_fields": ["(?i)^(location|jobProfile)$"]}
+    a = tl.minimise({"workdayID": "w", "location": "A", "jobProfile": "P", "age": 40, "daysSinceHire": 100}, item)
+    b = tl.minimise({"workdayID": "w", "location": "A", "jobProfile": "P", "age": 41, "daysSinceHire": 101}, item)
+    c = tl.minimise({"workdayID": "w", "location": "B", "jobProfile": "P", "age": 41, "daysSinceHire": 101}, item)
+    assert a["_row"] == b["_row"] != c["_row"]
