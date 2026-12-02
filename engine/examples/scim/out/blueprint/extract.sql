@@ -12,7 +12,8 @@ from (
     (cc.name)::text as "cost_center",
     (sup.name)::text as "department",
     (mgr.worker_number)::text as "manager_id"
-  from worker_current e
+  from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary
+    order by w.person_id, (w.status <> 'terminated') desc, w.hire_date desc nulls last, w.worker_number desc) e
   join person p on p.id = e.person_id
   left join job_profile jp on jp.id = e.job_profile_id
   left join org_unit sup on sup.id = e.supervisory_org_id
@@ -20,5 +21,4 @@ from (
   left join lateral (select o.* from org_assignment oa join org_unit o on o.id = oa.org_unit_id
     where oa.employment_id = e.id and oa.org_type = 'cost_center' and oa.valid_during @> current_date
       and upper_inf(oa.recorded_during) order by oa.id limit 1) cc on true
-  where e.is_primary
   order by e.worker_number) r;

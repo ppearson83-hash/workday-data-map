@@ -11,9 +11,9 @@ from (
     (pi_nino.id_value)::text as "national_insurance_number",
     (p.work_email)::text as "email_address",
     (to_char(e.hire_date, 'YYYY-MM-DD'))::text as "employment_start_date"
-  from worker_current e
+  from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary
+    order by w.person_id, (w.status <> 'terminated') desc, w.hire_date desc nulls last, w.worker_number desc) e
   join person p on p.id = e.person_id
   left join person_sensitive ps on ps.person_id = p.id
   left join person_identity pi_nino on pi_nino.person_id = p.id and pi_nino.id_type = 'NINO'
-  where e.is_primary
   order by e.worker_number) r;

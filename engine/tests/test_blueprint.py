@@ -61,10 +61,21 @@ def blueprint_inserts():
     emp = {num: f'00000000-0000-0000-0003-{i:012d}' for i, (num, *_) in enumerate(PEOPLE)}
     for i, (num, given, family, status, title, dept, cc, mgr) in enumerate(PEOPLE):
         pid = f'00000000-0000-0000-0004-{i:012d}'
+        legal = {'given': given, 'family': family, **({'middle': 'Rose'} if i == 4 else {})}
         sql.append(f"insert into person (id, public_id, preferred_name, legal_name, work_email) values ('{pid}', 'P-{i:06d}', "
-                   f"{q(given + ' ' + family)}, {q(json.dumps({'given': given, 'family': family}))}::jsonb, 'person{i}@example.com');")
+                   f"{q(given + ' ' + family)}, {q(json.dumps(legal))}::jsonb, 'person{i}@example.com');")
         sql.append(f"insert into employment (id, person_id, worker_number, worker_type, status, hire_date) values "
                    f"('{emp[num]}', '{pid}', '{num}', 'employee', '{status}', date '2024-01-0{i + 1}');")
+    # A rehire: person 0 also holds an older, terminated employment that is still marked primary (the default).
+    sql.append("insert into employment (id, person_id, worker_number, worker_type, status, hire_date, termination_date) values "
+               "('00000000-0000-0000-0003-999999999999', '00000000-0000-0000-0004-000000000000', 'E09001', 'employee', "
+               "'terminated', date '2019-05-01', date '2021-06-30');")
+    # Sensitive satellites for the PAPDIS-only bindings (fictional values).
+    sql.append("insert into person_sensitive (person_id, date_of_birth, gender) values "
+               "('00000000-0000-0000-0004-000000000004', date '1990-02-03', 'Female');")
+    sql.append("insert into person_identity (person_id, id_type, id_value, country) values "
+               "('00000000-0000-0000-0004-000000000004', 'NINO', 'QQ123456C', 'GB'), "
+               "('00000000-0000-0000-0004-000000000004', 'PASSPORT', 'X1', 'GB');")
     for num, given, family, status, title, dept, cc, mgr in PEOPLE:
         sql.append(f"insert into assignment (employment_id, job_profile_id, supervisory_org_id, manager_employment_id, valid_during, event_id) "
                    f"values ('{emp[num]}', '{jobs[title]}', '{orgs[('supervisory', dept)]}', {q(emp[mgr]) if mgr else 'null'}, "
@@ -97,25 +108,42 @@ def test_extract_sql_is_committed_and_current():
     assert open(os.path.join(SCIM, 'out', 'blueprint', 'extract.sql')).read() == blueprint.extract_sql(mapping)
 
 
-@pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
-def test_scim_output_is_identical_from_workday_and_blueprint():
-    spec, mapping = scim()
-    db = f'engine_bp_{uuid.uuid4().hex[:8]}'
+@pytest.fixture(scope='module')
+def db():
+    if not os.environ.get('PGHOST'):
+        pytest.skip('needs a Postgres server (set PGHOST)')
+    name = f'engine_bp_{uuid.uuid4().hex[:8]}'
     run = lambda *a: subprocess.run(list(a), capture_output=True, text=True, check=True)
-    run('createdb', db)
+    run('createdb', name)
     try:
-        run(os.path.join(ROOT, 'blueprint', 'core', 'migrate.sh'), '-d', db)
-        run('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', blueprint_inserts())
-        bp = blueprint.extract(blueprint.extract_sql(mapping), '-d', db)
+        run(os.path.join(ROOT, 'blueprint', 'core', 'migrate.sh'), '-d', name)
+        run('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-c', blueprint_inserts())
+        yield name
     finally:
-        subprocess.run(['dropdb', '--if-exists', db], capture_output=True)
+        subprocess.run(['dropdb', '--if-exists', name], capture_output=True)
+
+
+def test_scim_output_is_identical_from_workday_and_blueprint(db):
+    spec, mapping = scim()
+    bp = blueprint.extract(blueprint.extract_sql(mapping), '-d', db)
     gaps = {f['alias'] for f in blueprint.coverage(mapping)['fields'] if f['blueprint'] == 'gap'}
     assert gaps == {'given_name', 'family_name'}            # preferred given/family names: see coverage.json
     wd = [{k: v for k, v in e.items() if k not in gaps} for e in workday_entries()]
-    assert len(bp) == len(PEOPLE)
+    assert len(bp) == len(PEOPLE)                           # one row per person: the rehire's old employment is not sent
     assert runtime.render(spec, mapping, bp) == runtime.render(spec, mapping, wd)
     # and with the gaps included, only those fields differ
     full = json.loads(runtime.render(spec, mapping, workday_entries()))['Resources']
     mine = json.loads(runtime.render(spec, mapping, bp))['Resources']
     assert [a for a, b in zip(full, mine) if a != b] and all(
         {k for k in set(a) | set(b) if a.get(k) != b.get(k)} <= {'name'} for a, b in zip(full, mine))
+
+
+def test_every_binding_runs_against_the_schema(db):
+    """Every bound expression (not only the SCIM ones) runs on the migrated schema and reads the right value."""
+    rows = {r['worker.employee_id']: r for r in blueprint.extract(blueprint.all_bindings_sql(), '-d', db)}
+    assert set(rows) == {p[0] for p in PEOPLE}
+    r = rows['E10023']
+    assert (r['person.legal_first_name'], r['person.legal_middle_name'], r['person.legal_last_name']) == ('Siobhán', 'Rose', 'Smith-Jones')
+    assert (r['person.date_of_birth'], r['person.gender'], r['person.national_insurance_number']) == ('1990-02-03', 'Female', 'QQ123456C')
+    assert (r['worker.hire_date'], r['identity.active'], r['job.manager_id']) == ('2024-01-05', 'true', 'E10001')
+    assert rows['E10001']['identity.active'] == 'true' and 'person.gender' not in rows['E10001']
