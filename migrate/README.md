@@ -183,3 +183,28 @@ from the documents read back. The blueprint has no open-amount column, so the am
 the document total; the original invoice total and payments already made are not migrated, and the report says
 so under `cannot_map`. A party is staged here by number only (no payee name is staged); its name arrives with the master data step.
 A date that is not a real calendar day is refused at staging. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+
+Staged files are byte for byte the same for the same source rows on one database; `staging/writer.py` sorts by the
+database's own text ordering, so two databases with different locales can order rows differently and give
+different sha256 values for the same rows. Compare hashes only between runs built on the same kind of database.
+
+## Target adapters (INT-029)
+
+Everything Business Central specific in the master data step sits behind five calls (`src/adapter.js`):
+
+| Call | What it does | Writes |
+|---|---|---|
+| `capabilities()` | what the target can take, per entity, and what it cannot hold | no |
+| `inspect()` | what the target holds now, as counts | no |
+| `plan(entity, rows)` | compares rows with the target: create, update, skip, reject | no |
+| `apply(entity, plan)` | carries out a plan | yes |
+| `reconcile(entity, keys)` | reads back and says pass or fail | no |
+
+`masters` takes an adapter (Business Central when none is given) and keeps everything else for itself: the
+extract, the staging run and its read-back check, the people scope gate, the reject rules and the stops. So a
+second target is added by writing those five calls against staged (blueprint) columns and nothing else. A test
+shows it with a made-up in-memory target: the same staged rows load into it, a second run skips every row, a row
+refused at staging never reaches its `apply`, and no worker reaches it without a signed-off people scope. An
+adapter missing a call is refused with `adapter_incomplete`. A target other than Business Central only runs
+through staging. Ledger history and open invoices still call Business Central directly; they move behind the same
+five calls next.

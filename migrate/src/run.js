@@ -11,6 +11,7 @@ import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
 import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
 import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES, stageOpenItems, readOpenItems, OPEN_ITEM_TABLES } from './stage.js';
+import { businessCentral, checkAdapter } from './adapter.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -145,10 +146,12 @@ export function throughStaging(e, rows, { runId, asOf, build } = {}) {
   }
 }
 
-export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging } = {}) {
+export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging, target } = {}) {
   // An unknown route never falls back to the direct one: the run record must say which route really ran.
   if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
-  await bc.useCompany();
+  // The target is an adapter of five calls; Business Central is the default. Another target reads the same staged rows.
+  const custom = !!target; target = custom ? checkAdapter(target) : businessCentral(bc, cfg);
+  if (!custom) await bc.useCompany();
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
@@ -164,11 +167,11 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     // via=staging: the rows go through the blueprint tables first and the target maps from the staged columns.
     let entity = e, staging = null;
     if (via === 'staging') {
-      if (!STAGERS[e.id] || !e.staging_fields) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'entity_has_no_staging_path'; return report; }
+      if (!STAGERS[e.id] || (!custom && !e.staging_fields)) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'entity_has_no_staging_path'; return report; }
       let sourceRows; ({ rows, info: staging, source_rows: sourceRows } = stage(e, rows, { runId: runId || `run-${new Date().toISOString().slice(0, 10)}`, asOf: asOf || new Date().toISOString().slice(0, 10) }));
-      entity = { ...e, fields: e.staging_fields }; staging.source_rows = sourceRows ?? null;
+      staging.source_rows = sourceRows ?? null;
     }
-    const plan = await planEntity(entity, rows, bc, { crosswalks: cfg.crosswalks || {} });
+    const plan = await target.plan(entity, rows, { staged: !!staging });
     const step = slim(plan);
     if (staging) { step.staging = staging; if (Object.keys(staging.stage_rejects).length) step.rejects = { ...step.rejects, ...Object.fromEntries(Object.entries(staging.stage_rejects).map(([k, v]) => [`staging_${k}`, v])) }; }
     if (blank.length) step.skipped_blank = before - (staging ? afterBlank : rows.length);
@@ -177,10 +180,10 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
     if (apply && (plan.rejects.length || Object.keys(staging?.stage_rejects || {}).length)) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
-      const done = await applyPlan(entity, plan, bc);
+      const done = await target.apply(entity, plan, { staged: !!staging });
       step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.code || ''}`.trim()) };
       const keys = plan.actions.map(a => a.key);
-      step.reconcile = await reconcileCounts(bc, entity, keys); delete step.reconcile.missing_keys;
+      step.reconcile = await target.reconcile(entity, keys); delete step.reconcile.missing_keys;
       if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     }
     report.steps.push(step);
