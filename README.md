@@ -32,6 +32,15 @@ The explorer's **Coverage** view shows, for HR, Finance and PSA, how many catalo
 
 A **stub** is a table with 3 columns or fewer (`n_columns <= 3`). The catalog publishes only its ids, so it has no business fields to map. Each area also says what, if anything, was read from a live system, linking to the KB file that says so. Finance process rows read from a demo system are counted separately and never added to the inferred figures.
 
+## Rights and licence (SEC-019)
+
+The code and documents written in this project are licensed under the Apache License 2.0 ([LICENSE](LICENSE)).
+Everything else is not cleared for commercial use: the parts that describe Workday's product, or come from Workday material (the catalog export, the MCP tool catalogue, public web service
+schemas, documentation, course manuals and demo tenant reads), are covered by Workday's terms. The register
+[security/rights/register.csv](security/rights/register.csv) records each source and file group, the terms relied on
+and the decision to publish, rewrite or withdraw it; `python3 security/rights/check_rights.py` fails when a file or a
+source has no row. See [NOTICE](NOTICE) and [security/rights/README.md](security/rights/README.md).
+
 ## Publish boundary (SEC-003)
 
 The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the published data files hold cleared Workday catalog metadata only: no tenant host names, workers, e-mail addresses, security group membership, row counts or configuration read from a tenant. Vercel runs `node pipeline/publish.mjs`, which copies only the files named in `pipeline/publish.json` (index.html, app.js, data/*) into `public/` and serves that folder; backlog/, pipeline/, kb/, tests/ and blueprint/ are never served, and a file in a published folder that the allow-list does not name fails the build. `python pipeline/scan_public.py --kb kb/snapshot` then scans every published file cell by cell and fails on any hit not cleared with a reason in `pipeline/publish_clearances.json`. Both run in CI on every push and pull request. The knowledge-base snapshot in `kb/snapshot/` carries no tenant files or `tenant_*` columns (`kb.refresh` strips them); `source=tenant` rows keep only the Workday-delivered BP type name.
