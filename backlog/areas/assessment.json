@@ -255,7 +255,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G5; check_catalogue.csv",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-008",
@@ -699,7 +699,7 @@
     "ASM-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-05, DQ-02, BP-02",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-021",
