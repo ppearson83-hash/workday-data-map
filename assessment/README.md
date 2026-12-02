@@ -1,0 +1,43 @@
+# People-side assessment engine
+
+First slice of the "consultant in a box" (backlog ASM-001, ASM-002, ASM-019, part of ASM-003). It runs the checks a reward or org design consultancy would run in a diagnostic, straight from one extract, and says which threshold each finding uses and why.
+
+## Run it
+
+```sh
+python3 assessment/engine.py assessment/packs/people.json extract.tsv 2026-12-01 > results.json
+python3 assessment/report.py results.json > report.md          # insights first, then each check
+python3 assessment/report_html.py results.json > report.html  # same, with charts (self-contained page)
+python3 -m pytest tests/test_assessment.py     # seeded synthetic tenant, privacy rules
+```
+
+Stdlib only (SQLite in memory). Keep real extracts and results out of this repo and off the public site.
+
+## Extract schema
+
+One row per worker, tab separated: `id manager org mlevel profile family is_manager grade grade_profile compa_ratio penetration base_pay fte gender hire_date location rating`. `base_pay_usd` is accepted as `base_pay`. The engine derives `span`, `layer`, `top`, `female` and `pay_fte`. On a Workday tenant the fields come from the WQL data source `allWorkers` (see the Workday field aliases in LESSONS.md).
+
+## Every finding explains itself
+
+Each check carries `why_it_matters` (business impact) and `fix_hint` (what to do); the tests fail if either is missing. Both reports open with the key insights (reds first), then a scorecard by area, then a card per check with a gauge of the metric against its green and amber thresholds. `sample/` holds both reports for the synthetic tenant.
+
+## Packs
+
+A pack is JSON. Each check has `id`, `pack`, `title`, `catalogue_ref` (row in the consultant-in-a-box catalogue), `output_level`, `basis {type, source}`, `green_max`, `amber_max`, `fix_hint`, and either:
+
+- `metric_sql` returning one row with `metric` and `population`, plus optional `detail_sql` (group rows; include `n` so small groups are suppressed) and `evidence_sql` (first column = worker id, hashed), or
+- `builtin` + `params` for checks that need more than SQL: `headline_gap`, `category_gaps` (EU 2023/970 5% trigger by category), `adjusted_gap` (OLS on log pay per FTE with one-hot controls), `new_hire_premium`.
+
+`basis.type` is `benchmark`, `regulation` or `heuristic`. Heuristics are defaults to tune per customer.
+
+## Privacy (enforced in the engine)
+
+- `organisation` and `aggregate` results show group rows only; groups under 5 people are dropped and counted in `suppressed_groups`.
+- `restricted` results add keyed (HMAC-SHA256, per-run random salt unless one is passed) truncated worker ids, never names or pay.
+- Non-restricted detail rows must carry `n` (group size) or a `measure`/`field` label, and may not carry id, pay or rating columns; otherwise the check is refused.
+- Gender gaps need at least 5 women and 5 men in the group (category) or population (adjusted gap).
+- No individual pay amount leaves the engine at any level.
+
+## The synthetic tenant
+
+`assessment/synthetic.py` builds about 140 workers with planted findings (managers of one, IC-level manager titles, out-of-range pay, new-hire compression, a 12% category gap, missing data) and the status each check must report. The tests fail with the check id if a rule stops catching its finding.

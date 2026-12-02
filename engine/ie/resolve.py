@@ -108,9 +108,17 @@ def resolve(spec, concepts, decisions=None):
                     if key in idx:
                         cid, match = idx[key], 'synonym'
                         break
+            # Values the supplier spec itself fixes (record type codes) or computes over the detail rows
+            # (trailer counts and control totals, INT-004): never looked up in Workday.
+            spec_src = ({'kind': 'aggregate', **f['aggregate'], 'confidence': 'high'} if f.get('aggregate') else
+                        {'kind': 'constant', 'value': f['value'], 'confidence': 'high'} if 'value' in f else None)
+            if spec_src:
+                cid = None
             row['concept'] = cid or f.get('concept')
             src = None
-            if d:
+            if spec_src:
+                src, match = spec_src, 'spec'
+            elif d:
                 match = 'decision'
                 src = dict(d.get('source') or {})
                 if src.get('kind') == 'workday' and not src.get('table'):

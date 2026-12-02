@@ -1,0 +1,12 @@
+{
+  "map_version": "map-4483e601a0",
+  "rows": 6,
+  "runtime_vs_xslt": "identical",
+  "catalog_check": [],
+  "validation": {
+    "format": "csv",
+    "status": "pass",
+    "records": 6,
+    "issues": []
+  }
+}

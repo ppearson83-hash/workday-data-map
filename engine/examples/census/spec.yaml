@@ -1,0 +1,50 @@
+# Third example (INT-004): a header / detail / trailer file. Illustrative, not a named supplier standard: it has the
+# shape most insurer, broker and bank files share (record type in column 1, one header, one line per person, and a
+# trailer whose record count and control total the receiver checks against the detail lines before loading).
+spec_id: salary-census-hdt
+supplier:
+  name: "Group risk insurer salary census (illustrative)"
+  standard: "Header / detail / trailer CSV census"
+  version: "1.0 (engine example)"
+  source_url: "engine/examples/census/spec.yaml"
+  source_notes: >
+    Written for the engine as the smallest realistic multi-record file. Group life and income protection insurers
+    take an annual salary census like this to price cover; payroll and bank files use the same header/trailer rules.
+    Assumptions: the trailer count is detail records only (header and trailer not counted); the control total is the
+    sum of AnnualSalary exactly as written in the detail lines; no title row.
+direction: outbound
+business_purpose: >
+  Send the insurer every covered employee's annual salary once a year (and on request) so group life and income
+  protection cover is priced on current salaries.
+domain: benefits
+format: {type: csv, delimiter: ",", quote: '"', header_row: false, encoding: utf-8, line_ending: crlf}
+transport: {method: sftp, frequency: "annual, on the policy renewal date", file_name_pattern: "CENSUS_{employer_id}_{file_date}.csv"}
+mode: full
+population:
+  description: "Active employees covered by the group risk policy"
+  rules: ["All active employees in the covered benefit plan"]
+records:
+  - id: header
+    name: "File header"
+    occurs: once
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, type: string, required: M, max_length: 1, value: "H", description: "Always H"}
+      - {id: policy_number, name: PolicyNumber, seq: 2, type: string, required: M, max_length: 12, description: "Insurer's policy number for the employer"}
+      - {id: file_date, name: FileDate, seq: 3, type: date, format: YYYYMMDD, required: M, description: "Date the census is taken"}
+  - id: member
+    name: "Member record"
+    occurs: per_worker
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, type: string, required: M, max_length: 1, value: "D", description: "Always D"}
+      - {id: employee_id, name: EmployeeId, seq: 2, type: string, required: M, max_length: 20, description: "Employer's payroll or employee number", concept: worker.employee_id}
+      - {id: surname, name: Surname, seq: 3, type: string, required: M, max_length: 35, description: "Legal surname", concept: person.legal_last_name}
+      - {id: forename, name: Forename, seq: 4, type: string, required: M, max_length: 35, description: "Legal first name", concept: person.legal_first_name}
+      - {id: date_of_birth, name: DateOfBirth, seq: 5, type: date, format: YYYYMMDD, required: M, description: "Date of birth", concept: person.date_of_birth}
+      - {id: annual_salary, name: AnnualSalary, seq: 6, type: decimal, format: "0.00", required: M, description: "Basic annual salary in the policy currency, two decimals", concept: compensation.annual_salary}
+  - id: trailer
+    name: "File trailer"
+    occurs: once
+    fields:
+      - {id: record_type, name: RecordType, seq: 1, type: string, required: M, max_length: 1, value: "T", description: "Always T"}
+      - {id: record_count, name: RecordCount, seq: 2, type: integer, required: M, aggregate: {fn: count}, description: "Number of D records in the file"}
+      - {id: total_salary, name: TotalAnnualSalary, seq: 3, type: decimal, format: "0.00", required: M, aggregate: {fn: sum, of: annual_salary}, description: "Sum of AnnualSalary over the D records"}
