@@ -65,7 +65,37 @@ def test_party_fields_follow_psa_edits_and_a_new_customer_gets_its_party(q):
     q("insert into customer (name, status) values ('Orchid Foods', 'prospect')")
     assert q("select p.roles::text || ' ' || p.status || ' ' || left(p.party_number, 3) from customer c join party p on p.id = c.party_id "
              "where c.name = 'Orchid Foods'") == '{customer} prospect C-P'
-    # An existing Finance party (a supplier) can become a PSA customer: it keeps its roles and gains customer.
-    pid = q("insert into party (party_number, name, roles) values ('S-000900', 'Heron Print', '{supplier}') returning id").split('\n')[0]
-    q(f"insert into customer (name, party_id) values ('Heron Print', '{pid}')")
-    assert q(f"select roles::text from party where id = '{pid}'") == '{supplier,customer}'
+    # An existing Finance party (a supplier) can become a PSA customer: it keeps its values and roles and gains
+    # customer; the customer takes the party's values, and a blocked party stays blocked.
+    pid = q("insert into party (party_number, name, roles, status, tax_id, payment_terms_days) "
+            "values ('S-000900', 'Heron Print Ltd', '{supplier}', 'blocked', 'GB123', 60) returning id").split('\n')[0]
+    q(f"insert into customer (name, party_id, payment_terms_days) values ('Heron Print', '{pid}', 30)")
+    assert q(f"select roles::text || ' ' || status || ' ' || tax_id || ' ' || payment_terms_days || ' ' || name from party where id = '{pid}'") \
+        == '{supplier,customer} blocked GB123 60 Heron Print Ltd'
+    assert q(f"select name || ' ' || status || ' ' || payment_terms_days from customer where party_id = '{pid}'") == 'Heron Print Ltd inactive 60'
+    q(f"update customer set status = 'active', notes = 'x' where party_id = '{pid}'")
+    assert q(f"select status from party where id = '{pid}'") == 'blocked'
+
+
+def test_a_finance_edit_is_not_undone_and_the_party_cannot_be_swapped(q):
+    pid = q("select party_id from customer where name = 'Bluefin Insurance'")
+    q(f"update party set payment_terms_days = 60 where id = '{pid}'")
+    q("update customer set category = 'insurance', name = 'Bluefin Insurance plc' where name = 'Bluefin Insurance'")
+    assert q(f"select name || ' ' || payment_terms_days from party where id = '{pid}'") == 'Bluefin Insurance plc 60'
+    for new in ('null', "(select id from party where party_number = 'S-000900')"):
+        r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', 'set search_path = psa, public',
+                            '-c', f"update customer set party_id = {new} where party_id = '{pid}'"], capture_output=True, text=True)
+        assert r.returncode != 0 and 'cannot change' in r.stderr, r.stderr
+    # The writer cannot be pointed at a party its customer does not name.
+    r = subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', 'set search_path = psa, public', '-c',
+                        "select customer_party_write('update', row(c.id, c.name, c.status, c.category, c.default_currency, c.payment_terms_days, "
+                        "c.billing_email, c.billing_address, c.tax_id, c.notes, c.attributes, c.created_at, c.updated_at, "
+                        "(select id from party where party_number = 'S-000900'))::customer, '{name}') from customer c limit 1"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and 'does not name party' in r.stderr, r.stderr
+
+
+def test_seeding_again_adds_no_parties(q):
+    before = q("select count(*) from party")
+    sh('psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-f', os.path.join(ROOT, 'blueprint', 'psa', 'seed', 'seed.sql'))
+    assert q("select count(*) from party") == before

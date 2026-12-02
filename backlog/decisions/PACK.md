@@ -11,28 +11,28 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### First HR slice (hr#1)
-- **Blocks 77** (2 directly: HR-003, HR-005)
+- **Blocks 75** (2 directly: HR-003, HR-005)
 - **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The order of HR items can change at any refresh.
 
 ### One API and event style (ai-platform#3)
-- **Blocks 63** (3 directly: AI-004, AI-005, HR-002)
+- **Blocks 61** (3 directly: AI-004, AI-005, HR-002)
 - **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
-
-### Finance v1: one entity or many (finance#1)
-- **Blocks 62** (4 directly: FIN-005, FIN-006, FIN-015, FIN-020)
-- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Revenue recognition in the first PSA release (psa#1)
 - **Blocks 54** (4 directly: FIN-006, PSA-005, PSA-007, PSA-008)
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
+
+### Finance v1: one entity or many (finance#1)
+- **Blocks 45** (3 directly: FIN-006, FIN-015, FIN-020)
+- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Ledger of record or beside an existing one (finance#2)
 - **Blocks 43** (2 directly: FIN-006, FIN-016)
@@ -47,7 +47,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. The reviewer and the share are settings.
 
 ### Integration engine: product or migration tool (integration#1)
-- **Blocks 35** (1 directly: INT-019)
+- **Blocks 33** (1 directly: INT-019)
 - **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
@@ -88,23 +88,23 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
-### Real PSA data for migration tests (psa#2)
-- **Blocks 4** (2 directly: PSA-015, PSA-016)
-- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Consent to read later only adds a source.
-
-### Assessment: own product or front door (assessment#2)
-- **Blocks 3** (2 directly: ASM-010, ASM-022)
-- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
-
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)
 - **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
+
+### Real PSA data for migration tests (psa#2)
+- **Blocks 2** (2 directly: PSA-015, PSA-016)
+- **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Consent to read later only adds a source.
+
+### Assessment: own product or front door (assessment#2)
+- **Blocks 2** (1 directly: ASM-010)
+- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
 
 ### Events that end free hosting, and the paid plan (finance#3)
 - **Blocks 2** (1 directly: SEC-014)

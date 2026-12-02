@@ -88,7 +88,8 @@ select pg_temp.uid('customer', n), c.name, 'active', c.category, 'GBP', 30,
 from (values (1, 'Northwind Retail', 'retail'), (2, 'Bluefin Insurance', 'financial_services'),
              (3, 'Meridian Health Trust', 'public_sector'), (4, 'Atlas Logistics', 'logistics'),
              (5, 'Kestrel Energy', 'energy')) c(n, name, category)
-on conflict do nothing;
+-- not "on conflict": the customer's core party is written before a conflict is found (PSA-020), so skip existing rows
+where not exists (select 1 from customer x where x.id = pg_temp.uid('customer', n));
 
 insert into service_item (id, name, line_type, unit, unit_price, revenue_category)
 values (pg_temp.uid('service', 1), 'Consulting time', 'time_and_materials', 'hour', null, 'professional_services')
@@ -254,8 +255,8 @@ end $$;
 -- projects to choose between, and every worker can book internal time to the internal project, which needs no
 -- assignment (a project with no customer is internal).
 insert into customer (id, name, status, category, default_currency, payment_terms_days, billing_email)
-values (pg_temp.uid('customer', 6), 'Acme Manufacturing', 'active', 'manufacturing', 'GBP', 30, 'accounts6@customer.invalid')
-on conflict do nothing;
+select pg_temp.uid('customer', 6), 'Acme Manufacturing', 'active', 'manufacturing', 'GBP', 30, 'accounts6@customer.invalid'
+where not exists (select 1 from customer x where x.id = pg_temp.uid('customer', 6));
 insert into project (id, code, name, company_id, customer_id, manager_person_id, org_unit_id, status, billing_type, currency,
                      start_date, end_date, budget_hours)
 values (pg_temp.uid('project', 21), 'PRJ-021', 'Acme discovery', pg_temp.uid('company', 1), pg_temp.uid('customer', 6),

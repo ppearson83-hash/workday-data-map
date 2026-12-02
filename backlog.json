@@ -77,7 +77,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 244,
+  "items": 245,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1572,7 +1572,7 @@
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -2228,7 +2228,7 @@
     "ASM-019"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-04 and the replaces_consulting_service and threshold_basis columns; gaps.csv G7, G8",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -2269,7 +2269,7 @@
     "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -6023,6 +6023,34 @@
    "recommended": false
   },
   {
+   "id": "PSA-020",
+   "title": "Point PSA customers at the shared core party record",
+   "type": "build",
+   "problem": "PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.",
+   "outcome": "psa.customer refers to core party, so a project, its time and its invoices all name the same customer record. Existing PSA seed data is carried over with no orphaned rows.",
+   "personas": [
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every psa.customer row maps to exactly one core party row after the migration, and the PSA load check passes.",
+    "A PSA project and a Finance invoice for the same customer join on the core party id with no name matching.",
+    "The sensitivity register and the PSA ownership check pass with the new columns."
+   ],
+   "depends_on": [
+    "FIN-005",
+    "PSA-001"
+   ],
+   "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
+   "status": "in_progress",
+   "area": "psa",
+   "recommended": false
+  },
+  {
    "id": "SEC-007",
    "title": "Make the event log and audit log tamper-evident and exported out of reach",
    "type": "build",
@@ -6647,10 +6675,10 @@
    "depends_on": [
     "ASM-002",
     "MAP-007",
-    "PSA-015"
+    "PSA-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
-   "status": "proposed",
+   "status": "picked",
    "area": "assessment",
    "recommended": false
   },
@@ -8053,7 +8081,7 @@
     "ASM-022"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -8248,7 +8276,7 @@
     "PSA-002"
    ],
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
