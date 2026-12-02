@@ -62,9 +62,15 @@ def _salt(store):
         return salt
 
 
-def pack_query_hash(chk, as_of):
+def pack_query_hash(chk, as_of, settings=None):
     """One hash of every query a pack check sends (population, failing, join), with the run date filled in, and every rule field (fail_when, metric, thresholds, the join's on and how,
-    max_rows, evidence_field): the same catalogue version and run date give the same hash, so two runs show they asked the same thing."""
+    max_rows, evidence_field): the same catalogue version and run date give the same hash, so two runs show they asked the same thing.
+    Tenant settings are filled in first (TH-034), so two tenants' runs differ when their queries do; with a setting
+    missing the check is not run and its template is hashed."""
+    try:
+        chk = capture.runner.fill_tenant(chk, settings) if capture.runner.tenant_keys(chk) else chk
+    except KeyError:
+        pass
     qs = [chk[k] for k in ("population", "failing") if k in chk] + ([chk["join"]["query"]] if "join" in chk else [])
     rule = {k: v for k, v in chk.items() if k not in ("id", "title", "notes", "population", "failing", "join")}
     if "join" in chk:  # how the two answers are joined (on, how, prefix, ...), its query is in queries
@@ -93,7 +99,7 @@ def run_packs(store, as_of):
                 f["rows"] += u["rows"]
             results[chk["id"]] = dict({k: v for k, v in r.items() if k != "id"}, pack=pk["pack"],
                                       title=chk.get("title") or chk["id"], sources=list(files.values()),
-                                      query_hash=pack_query_hash(chk, as_of))
+                                      query_hash=pack_query_hash(chk, as_of, settings))
     return results, meta
 
 

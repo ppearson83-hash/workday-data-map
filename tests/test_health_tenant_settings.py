@@ -47,7 +47,8 @@ def test_filled_from_settings():
 
 @pytest.mark.parametrize("settings", [None, {}, {"a.b": "inv-ab"}, {"a.b": "inv-ab", "c_d": ""},
                                       {"a.b": "x') OR 1=1 --", "c_d": "inv-cd"}, {"a.b": "inv-ab", "c_d": 5},
-                                      {"a.b": "inv\nab", "c_d": "inv-cd"}, {"a.b": "invé", "c_d": "inv-cd"}])
+                                      {"a.b": "inv\nab", "c_d": "inv-cd"}, {"a.b": "inv-ab\n", "c_d": "inv-cd"},
+                                      {"a.b": "invé", "c_d": "inv-cd"}, {"a.b": "x" * 121, "c_d": "inv-cd"}])
 def test_missing_or_unsafe_is_skipped_without_a_call(settings):
     seen = []
     r = hr.run_check(CHECK, _call(seen), "2026-12-01", settings)
@@ -82,10 +83,35 @@ def test_settings_file(tmp_path, monkeypatch):
     other.write_text(json.dumps({"c_d": "inv-cd"}))
     monkeypatch.setenv("HEALTH_TENANT_SETTINGS_FILE", str(other))
     assert cap.tenant_settings(str(tmp_path / "none")) == {"c_d": "inv-cd"}
+    for bad in ({"settings": ["x"]}, ["x"], {"settings": "x"}):  # a malformed file means no settings, never a crash
+        other.write_text(json.dumps(bad))
+        assert cap.tenant_settings(str(tmp_path / "none")) == {}
+
+
+def test_query_hash_follows_the_filled_queries():
+    snap = _load("health_snapshot_ts", "health/snapshot.py")
+    a, b = {"a.b": "inv-ab", "c_d": "inv-cd"}, {"a.b": "inv-other", "c_d": "inv-cd"}
+    h = lambda s: snap.pack_query_hash(CHECK, "2026-12-01", s)
+    assert h(a) == h(dict(a)) != h(b)
+    literal = json.loads(json.dumps(CHECK).replace("{{tenant:a.b}}", "inv-ab").replace("{{tenant:c_d}}", "inv-cd"))
+    literal["title"], literal["notes"] = CHECK["title"], CHECK["notes"]
+    assert h(a) == snap.pack_query_hash(literal, "2026-12-01")  # the same hash as the ids written into the pack
+    assert h(None) == h({"a.b": "inv-ab"})  # not runnable: the template
+
+
+def test_pull_plan_reads_the_filled_source():
+    plan = _load("pull_plan_ts", "security/pull_gate/pull_plan.py")
+    keys = {"report.integration_messages": "Inv_Report", "report_owner.integration_messages": "inv-owner"}
+    hc = {c["id"]: c for cs in plan.load_health(settings=keys).values() for c in cs}
+    assert hc["HC-I-019"]["sources"] == ["report:Inv_Report"] and plan.valid_source("report:Inv_Report")
+    hc = {c["id"]: c for cs in plan.load_health(settings={}).values() for c in cs}
+    assert not any(plan.valid_source(s) for s in hc["HC-I-019"]["sources"])  # a missing setting is never read
 
 
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
-@pytest.mark.parametrize("settings", [{"a.b": "inv-ab", "c_d": "inv-cd"}, None, {"a.b": "x') OR 1=1", "c_d": "inv-cd"}])
+@pytest.mark.parametrize("settings", [{"a.b": "inv-ab", "c_d": "inv-cd"}, None, {"a.b": "x') OR 1=1", "c_d": "inv-cd"},
+                                      {"a.b": "inv-ab\n", "c_d": "inv-cd"}, {"a.b": "inv-ab", "c_d": "x" * 121},
+                                      {"a.b": "inv-ab", "c_d": "\u0661"}, {"a.b": "constructor", "c_d": "inv-cd"}])
 def test_js_agrees(tmp_path, settings):
     fx = {"as_of": "2026-12-01", "responses": [{"tool": "tenant_wql", "match": "", "total": 2, "rows": ROWS}]}
     if settings is not None:
@@ -101,7 +127,8 @@ def test_js_agrees(tmp_path, settings):
 def test_worker_secret_parsing():
     js = ("import { tenantSettings as t } from './health/server.mjs';"
           "console.log(JSON.stringify([t({}), t({HEALTH_TENANT_SETTINGS: 'nope'}), t({HEALTH_TENANT_SETTINGS: '[1]'}),"
-          "t({HEALTH_TENANT_SETTINGS: '{\"a.b\":\"inv-ab\"}'}), t({HEALTH_TENANT_SETTINGS: '{\"settings\":{\"c_d\":\"inv-cd\"}}'})]))")
+          "t({HEALTH_TENANT_SETTINGS: '{\"a.b\":\"inv-ab\"}'}), t({HEALTH_TENANT_SETTINGS: '{\"settings\":{\"c_d\":\"inv-cd\"}}'}),"
+          "t({HEALTH_TENANT_SETTINGS: '{\"settings\":[\"x\"]}'})]))")
     out = subprocess.run([NODE, "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
-    assert json.loads(out.stdout) == [None, None, None, {"a.b": "inv-ab"}, {"c_d": "inv-cd"}]
+    assert json.loads(out.stdout) == [None, None, None, {"a.b": "inv-ab"}, {"c_d": "inv-cd"}, None]

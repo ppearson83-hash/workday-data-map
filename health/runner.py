@@ -61,7 +61,7 @@ _TOKEN = re.compile(r"\{\{as_of(?:-(\d+)d)?\}\}")
 # pack says {{tenant:<key>}} and the run fills it from a private setting (TH-034). A check whose setting is missing
 # is skipped, never guessed. A value is an id or a name: letters, digits, _ . - only, so it cannot change a query.
 _TENANT = re.compile(r"\{\{tenant:([a-z0-9_.]+)\}\}")
-_SETTING = re.compile(r"^[A-Za-z0-9_.-]{1,120}$")
+_SETTING = re.compile(r"[A-Za-z0-9_.-]{1,120}")  # always fullmatch: "$" would let a final newline through
 _DESCRIBE = ("id", "title", "notes")
 
 
@@ -74,7 +74,7 @@ def fill_tenant(chk, settings):
     """The check with every {{tenant:<key>}} filled from settings. Raises KeyError for a missing or unsafe value."""
     def get(m):
         v = (settings or {}).get(m.group(1))
-        if not isinstance(v, str) or not _SETTING.match(v):
+        if not isinstance(v, str) or not _SETTING.fullmatch(v):
             raise KeyError(m.group(1))
         return v
 
@@ -175,7 +175,7 @@ def _join(rows, chk, call, as_of):
 def run_check(chk, call, as_of, settings=None):
     need = tenant_keys(chk)
     if need:
-        missing = [k for k in need if not (isinstance((settings or {}).get(k), str) and _SETTING.match(settings[k]))]
+        missing = [k for k in need if not (isinstance((settings or {}).get(k), str) and _SETTING.fullmatch(settings[k]))]
         if missing:
             return {"id": chk["id"], "status": "skipped", "metric": None, "population": None, "failing": None,
                     "evidence": [], "detail": "needs tenant setting " + ", ".join(missing)}

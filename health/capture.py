@@ -384,7 +384,7 @@ def tenant_settings(store=None):
             with open(p) as f:
                 d = json.load(f)
             d = d.get("settings", d) if isinstance(d, dict) else {}
-            return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str)}
+            return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(d, dict) else {}
     return {}
 
 

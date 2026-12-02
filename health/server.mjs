@@ -230,7 +230,8 @@ function readBody(req) {
 export function tenantSettings(env) {
   const raw = env?.HEALTH_TENANT_SETTINGS;
   if (!raw) return null;
-  try { const v = JSON.parse(raw); return v && typeof v === 'object' && !Array.isArray(v) ? (v.settings ?? v) : null; } catch { return null; }
+  const obj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  try { const v = JSON.parse(raw); const s = obj(v) ? (v.settings ?? v) : null; return obj(s) ? s : null; } catch { return null; }
 }
 
 export async function handleHealth(req, env, opts = {}) {
