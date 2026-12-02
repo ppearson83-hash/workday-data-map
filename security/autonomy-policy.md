@@ -1,0 +1,55 @@
+# Autonomy policy (SEC-002)
+
+**Status:** decided 2026-12-01 under the owner's standing approval to take the recommended option; sign-off recorded in `security/autonomy/policy.json` for the owner to confirm. Decision record: `backlog/decisions/SEC-002-autonomy-policy.md`.
+
+## The rule in one line
+
+Every command has exactly one tier, and **an agent is never the deciding actor in any tier**.
+
+| Tier | What an agent may do | Who decides |
+|---|---|---|
+| `draft_only` | Prepare and draft. The draft is saved, not submitted. | A person submits or decides in the system. |
+| `rule_completed` | Submit a step that a **named deterministic rule** may complete. No model is in the decision. | The rule, within its threshold and amount limit. Anything outside goes to the rule's exception route, where a person decides. |
+| `human_only` | Prepare information only. Never submits, approves or completes. | A named person, in the system, as themselves. |
+
+`human_only` covers these families whatever the process is called: employment (hire, termination, job change, leave), identity records (legal name, government ids), pay and benefits, bank details (supplier, customer and worker bank accounts), payments and settlements, journals and accounting, customer invoices and billing, supplier invoices, revenue and the contracts behind it, and security role assignment. PSA auto-approval of invoices and revenue is rejected.
+
+## The data (machine-readable, read by the tools)
+
+| File | What it holds |
+|---|---|
+| `security/autonomy/policy.json` | Tiers, the human_only families, the files, the owner sign-off. |
+| `security/autonomy/commands.csv` | One row per business process in the HR, PSA and Finance knowledge bases (254): `command_id` (`kb/bp_id`), tier, family, rule. |
+| `security/autonomy/rules.csv` | Each rule: id, version, what it applies to, threshold, amount limit and currency, accountable role, exception route, review sample rate, kill switch. |
+| `security/autonomy/workday_write_ops.csv` | The tier of each Workday operation the live tenant MCP may send (SEC-024). Must match `mcp/write_allowlist.js`. |
+
+`python security/check_policy.py` fails when a knowledge-base process has no tier, a tier is unknown, a row in a human_only family is anything but human_only, a rule_completed row names no rule or its rule misses a field, or the sign-off has no name and date. It runs in CI through `pytest` (`security/tests/`). When a knowledge base gains a process, the check fails until someone gives it a tier.
+
+## Rules in force (version 1)
+
+| Rule | Completes | Threshold | Amount limit | Accountable | Sampled |
+|---|---|---|---|---|---|
+| R-TIME-001 | PSA time entry | within scheduled hours, at most 40 a week, open project the worker is on, open period | 2,000 billable per entry | Project Manager | 10% |
+| R-TOFF-001 | Request time off (HR, PSA) | within balance, at most 5 days, no overlap, for oneself | 0 (no pay change) | Manager | 10% |
+| R-EXP-001 | Expense report (PSA, Finance) | every line within its item limit, receipt over 25, for oneself | 250 report total | Manager | 20% |
+| R-SETUP-001 | Live tenant setup writes (location, project task) | demo or sandbox tenant only, after the person confirms the preview | 0 | Tenant owner | 100% |
+
+Each completion is logged with the rule id and version. Each rule has its own kill switch (`kill_switch` column); switching it off turns the step back into draft_only.
+
+## How assessment check BP-04 tells these apart
+
+BP-04 (auto-approval on a money event) reports three cases separately:
+
+1. **No approval step** on a money process: a finding.
+2. **The initiator can also approve:** a finding.
+3. **The step is completed by a rule:** not a finding when the rule is in `rules.csv`, the process is `rule_completed` in `commands.csv`, the amount is within `amount_limit`, and the completion log carries the rule id and version. Any auto-completion on a `human_only` process is always a finding, and one with no rule id is case 1.
+
+## Knowledge-base passages that must change to agree
+
+- `psa-kb/business_processes/ai_native_notes.md` and `psa-kb/security/security.md` ("Agent allowed to submit" list): remove auto-approval of invoices, revenue and billable transactions; time and expenses complete only under R-TIME-001 and R-EXP-001.
+- `hr-kb/docs/ai-native-design.md` s7.2 ("approvals stay human; decide_task cannot be auto-called") stands and agrees.
+- These are master-KB edits followed by `python -m kb.refresh` in their own PR; they are listed here and not made in `security/`.
+
+## Live tenant tools
+
+The live MCP write tools apply this policy to Workday (SEC-024, AI-024): they send only the operations in `workday_write_ops.csv` and `mcp/write_allowlist.js`, never a human_only family, and every write is a person-confirmed preview then submit. See `mcp/LIVE.md`.
