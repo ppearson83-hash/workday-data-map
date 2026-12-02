@@ -287,8 +287,9 @@ begin
       exception when sqlstate 'P0001' then
         if m is not null then insert into fuzz_fail values (m); end if;
                 when others then
-                  -- Refused by design: a status other than terminated over a termination already in effect.
-                  if sqlerrm not like '%is terminated from%clear or move termination_date%' then
+                  -- Refused by design: a status over a termination in effect, or a termination before the hire.
+                  if sqlerrm not like '%is terminated from%clear or move termination_date%'
+                     and sqlerrm not like '%is before the hire date%' then
                     insert into fuzz_fail values (format('%s -> %s: %s', a, b, sqlerrm));
                   end if;
       end;
@@ -358,3 +359,23 @@ select employment_status_daily();
 select status from employment where id = '{emp(120)}';
 rollback;""")
     assert out == 'terminated'
+
+
+def test_unrelated_writes_keep_plans_and_early_terminations_can_be_undone(db):
+    # A return from leave planned for today, before the daily run: an unrelated write must not undo it.
+    out = last(db, f"""begin;
+select employment_status_put('{emp(121)}', 'on_leave', current_date - 10, null, null, null, current_date - 10);
+update employment set status = 'on_leave' where id = '{emp(121)}';
+select employment_status_put('{emp(121)}', 'active', current_date, null, null);
+update employment set termination_date = current_date + 60 where id = '{emp(121)}';
+select status from employment_status_as_of('{emp(121)}', current_date);
+rollback;""")
+    assert out == 'active'
+    # Terminated ahead of a planned date, then back to active: active until the planned date.
+    q(db, f"update employment set status = 'terminated', termination_date = current_date + 30 where id = '{emp(122)}';")
+    q(db, f"update employment set status = 'active' where id = '{emp(122)}';")
+    assert worker_current(db, 122) == f"active|{last(db, 'select current_date + 30;')}"
+    assert last(db, f"select status from worker_as_of(current_date + 31) where employment_id = '{emp(122)}';") == 'terminated'
+    # A termination before the hire date is refused.
+    r = q(db, f"update employment set termination_date = hire_date - 200 where id = '{emp(123)}';", check=False)
+    assert r.returncode and 'is before the hire date' in r.stderr

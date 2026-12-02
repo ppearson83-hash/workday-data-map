@@ -333,6 +333,10 @@ begin
   if new.termination_date is distinct from term.termination_date then
     if term.id is null then
       perform employment_status_put(new.id, 'terminated', new.termination_date, null, null, new.termination_date);
+    elsif new.termination_date is not null and new.status = 'terminated' and new.termination_date > d
+          and lower(term.valid_during) <= d then
+      -- Already terminated and staying so, with a later date: terminated ahead of that date, from the same start.
+      perform employment_status_put(new.id, 'terminated', lower(term.valid_during), null, null, new.termination_date);
     elsif new.termination_date is not null then
       perform employment_status_correct_core(new.id, new.termination_date, null);
     elsif new.status = 'terminated' then
@@ -353,7 +357,9 @@ begin
       today := first;
     end if;
   end if;
-  if today.id is not null and new.status <> today.status then
+  -- Only an explicit status change moves the status: the column can lag history until employment_status_daily()
+  -- runs (a planned return or leave whose date has come), and an unrelated write must not undo that plan.
+  if today.id is not null and new.status <> today.status and new.status is distinct from old.status then
     if new.status = 'terminated' then
       if term.id is null or lower(term.valid_during) > d then
         -- Terminated now (a withdrawn hire, or ahead of a planned date): from today, keeping the date given.
@@ -365,11 +371,15 @@ begin
                  else greatest(d, lower(today.valid_during)) end;
       -- The termination only moves with the termination date: a status never runs over it. Writing a status over a
       -- termination already in effect would leave the column (which access control reads) and history apart.
-      if term.id is not null and lower(term.valid_during) <= d then
+      if term.id is not null and lower(term.valid_during) <= d and term.termination_date > d then
+        -- Terminated ahead of its date, and now not: the status runs until the termination date, which stays planned.
+        perform employment_status_put(new.id, new.status, st, term.termination_date, null, null,
+                                      case when new.status = 'on_leave' then st end);
+        perform employment_status_put(new.id, 'terminated', term.termination_date, null, term.event_id, term.termination_date);
+      elsif term.id is not null and lower(term.valid_during) <= d then
         raise exception 'employment % is terminated from %: clear or move termination_date to make it %',
-          new.id, lower(term.valid_during), new.status using errcode = 'invalid_parameter_value';
-      end if;
-      if term.id is null or st < lower(term.valid_during) then
+          new.id, coalesce(term.termination_date, lower(term.valid_during)), new.status using errcode = 'invalid_parameter_value';
+      elsif term.id is null or st < lower(term.valid_during) then
         select min(lower(s.valid_during)) into nxt from employment_status s
         where s.employment_id = new.id and upper_inf(s.recorded_during) and lower(s.valid_during) > st;
         perform employment_status_put(new.id, new.status, st, nxt, null, null,
@@ -383,6 +393,10 @@ end $$;
 -- reads, 0009) and history agree. Setting a status other than terminated over it is refused: clear or move the date.
 create function employment_status_normalise() returns trigger language plpgsql as $$
 begin
+  if new.termination_date < new.hire_date then
+    raise exception 'employment %: termination date % is before the hire date %', new.id, new.termination_date, new.hire_date
+      using errcode = 'invalid_parameter_value';
+  end if;
   if new.termination_date <= current_date and new.status <> 'terminated' then
     if tg_op = 'UPDATE' and new.status is distinct from old.status and old.termination_date is not distinct from new.termination_date then
       raise exception 'employment % is terminated from %: clear or move termination_date to make it %',
