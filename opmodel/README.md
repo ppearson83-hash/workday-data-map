@@ -52,7 +52,10 @@ python3 opmodel/overlay.py <private out dir> <input> [<input> ...]
 - **Gated pulls and the routed group (SEC-043).** Security approved reading the roles a step waits on
   (`awaitingRoles`, plan field `event_record.awaiting_roles` in `security/pull_gate/source_fields.json`) at role
   level only, with a line in the staff notice. The event shaper turns each role into a fixed code (manager,
-  hr_partner, finance_partner, employee, other) and never writes the label, so a shaped pull says which kind of
-  role each step waits on, not which team. Matching roles to the 24 teams from a customer pull needs a team code in
-  the shaper's vocabulary (next step, OPM-003); until then the overlay's team columns come from the demo capture,
-  which holds the group.
+  hr_partner, finance_partner, employee, other) and never writes the label.
+- **Teams from a customer pull (OPM-004).** The overlay reads the pull's raw extract in the private store and turns
+  each awaiting role into a team: by the group names in `teams.json` (most roles are named like the groups, such as
+  HR Partner or Accounts Payable Specialist), then `aliases.json`, then the shaper's role words via `role_codes`
+  (counted separately as "matched by a role word only"). It writes team ids and counts only: no role name, and roles
+  no team claims are counted, not named. To claim them, read the names from the raw extract and add them to
+  `aliases.json`. A completed step may carry no awaiting role, so expect more "not recorded" than from the capture.

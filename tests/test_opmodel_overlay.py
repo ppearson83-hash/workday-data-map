@@ -83,3 +83,48 @@ def test_names_with_notes_and_initiator_only_steps():
     assert p['Hire for Some Org']['compare']['approves']['confirmed'] == ['hrbp']
     si = overlay.build([row('Supplier Invoice Event', 'Initiation', ['Initiator'])], MODEL, TEAMS, {})
     assert si['process_rows'][0]['compare']['initiates'] == {'not_recorded': ['ap']}
+
+
+def gated(defn, st, roles):
+    return {'businessProcessName': {'descriptor': defn}, 'stepType': {'descriptor': st},
+            'awaitingRoles': [{'descriptor': g} for g in roles]}
+
+
+def test_a_gated_pull_shows_teams_from_awaiting_roles_and_writes_no_role_name(tmp_path):
+    # OPM-004: roles become teams by group name, alias or role word; no role name reaches the output (SEC-043)
+    secret = 'Zqxalpha Close Committee'
+    rows = [gated('Supplier Invoice Event', 'Initiation', ['Accounts Payable Specialist']),
+            gated('Supplier Invoice Event', 'Approval', ['Accounts Payable Operations Lead']),
+            gated('Supplier Invoice Event', 'Approval', [secret]),
+            gated('Hire', 'Approval', ['Regional HR Partner']),          # a role word: hr partner -> hrbp
+            gated('Hire', 'Approval', [])]                              # a completed step may carry no role
+    o = overlay.build(rows, MODEL, TEAMS, {})
+    assert o['who_from'] == 'awaiting roles (gated pull)' and o['group_read']
+    p = {x['process']: x for x in o['process_rows']}
+    assert p['Supplier Invoice Event']['compare']['approves']['confirmed'] == ['ap']
+    assert p['Supplier Invoice Event']['compare']['initiates']['confirmed'] == ['ap']
+    assert p['Hire']['compare']['approves']['confirmed'] == ['hrbp']
+    assert o['teams_by_role_word'] == {'hrbp': 1}
+    assert o['unmapped_groups'] == {'roles': 1, 'steps': 1}, 'unclaimed roles are counted, never named'
+    assert all('groups' not in x for x in o['process_rows'])
+    model = dict(MODEL, teams=MODEL['teams'])
+    for text in (json.dumps(o), overlay.report(o, model)):
+        assert 'Zqxalpha' not in text and 'Regional' not in text and 'Operations Lead' not in text
+    # an alias claims it on the next run, still without writing its name
+    o2 = overlay.build(rows, MODEL, TEAMS, {secret: 'controllership'})
+    assert o2['unmapped_groups'] == {'roles': 0, 'steps': 0} and 'Zqxalpha' not in json.dumps(o2)
+
+
+def test_a_gated_same_role_start_and_approve_is_named_by_team_only():
+    rows = [gated('Supplier Invoice Event', 'Initiation', ['Odd Role']), gated('Supplier Invoice Event', 'Approval', ['Odd Role']),
+            gated('Hire', 'Initiation', ['HR Partner']), gated('Hire', 'Approval', ['HR Partner'])]
+    p = {x['process']: x for x in overlay.build(rows, MODEL, TEAMS, {})['process_rows']}
+    assert p['Supplier Invoice Event']['same_group_start_and_approve'] == ['unclaimed']
+    assert p['Hire']['same_group_start_and_approve'] == ['hrbp']
+
+
+def test_every_role_code_names_a_team():
+    ids = {t['id'] for t in TEAMS['teams']}
+    assert set(TEAMS['role_codes'].values()) <= ids
+    words = overlay.role_words()
+    assert words and all(t in ids for _, t in words)
