@@ -43,7 +43,7 @@ def test_key_classes_hold():
     assert reg[('core', 'person_statutory', 'date_of_birth')] == 'statutory'
     assert reg[('core', 'person_statutory', 'legal_sex')] == 'statutory'
     assert ('core', 'person_sensitive', 'ethnicity') not in reg
-    assert reg[('hr', 'person_bank_account', 'iban')] == 'bank'
+    assert reg[('core', 'person_bank_account', 'iban')] == 'bank'
     assert reg[('finance', 'party_bank_account', 'account_number')] == 'bank'
     assert reg[('core', 'compensation', 'amount')] == 'compensation'
     assert reg[('core', 'person_identity', 'id_value')] == 'gov_id'

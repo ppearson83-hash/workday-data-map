@@ -168,7 +168,7 @@ comment on column dimension_rule.requirement is 'required, optional or not_allow
 
 -- ---------- parties ----------
 -- party is in the shared core (0016_party.sql). Worker payees are parties with the worker role and a person_id;
--- their pay account is HR's person_bank_account, so party_bank_account below holds counterparty accounts only.
+-- their pay account is the core person_bank_account (SEC-030), so party_bank_account below holds counterparty accounts only.
 -- Bank details are a fraud target (FIN-018): each version has validity dates, who entered it and who approved it
 -- (never the same person), changing the details clears the approval, and every earlier version is kept.
 create table party_bank_account (id uuid primary key default gen_random_uuid(), party_id uuid not null references party,
@@ -1311,7 +1311,7 @@ revoke all on party_bank_account, party_bank_account_history from public;
 -- when the document is submitted. Role holders are ordinary shared-core role assignments (HR-001 / SEC-005
 -- role_assignment) with scope 'segment' and segment {"dimension_value_id": ...}: dated by role_assignment.valid_during
 -- and by who sits in the position on that date. Finance defines no second role structure. A segment assignment grants
--- no data access (core access ignores scope 'segment').
+-- no data access (a dimension_value_id segment matches no person in core access, SEC-030).
 --
 -- Stated fallback when a value has no active holder on the date, or its holder is the submitter or a person the document
 -- is for: the holder of the same role on the nearest parent value in the same company, then the holder of
