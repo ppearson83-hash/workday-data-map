@@ -44,7 +44,7 @@ def q(s):
 def blueprint_inserts():
     """The same people in the blueprint schema, written through the event log as the design requires."""
     sql = ["insert into event_log (id, event_type, subject_type, actor_service) overriding system value "
-           "values (1, 'worker.hired', 'employment', 'int018-test');",
+           "values (1, 'worker.hired', 'employment', 'seed');",
            # Later events (HR-024 records every change to a person's details) take ids after it.
            "select setval(pg_get_serial_sequence('event_log', 'id'), 1);"]
     orgs = {}

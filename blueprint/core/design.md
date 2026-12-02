@@ -87,6 +87,31 @@ Migration `0023` gives the write contract what AI-002, SEC-002 and AI-011 need b
 
 **Upgrades.** `blueprint/core/upgrade_check.sh [base-ref]` builds the core at the base (the released core: a PR's base, or main before a push) with its seed, applies this branch's migrations, prints every core table's row count before and after and fails if one changed, requires the upgraded schema to equal a fresh build, and runs the core, Finance and PSA database tests on cores built that way (`CORE_UPGRADE_FROM`). CI runs it as the `upgrade` job of blueprint-schemas. `blueprint/core/supabase/check.sh [base-ref]` repeats the upgrade on Supabase's own Postgres image (the `supabase` job), as its postgres role, which is not a superuser, with `supabase/setup.sql` applied before and after. It then checks that anon reaches no core table or sequence, that authenticated reaches them only through core_app, and that a person signed in through `request.jwt.claims` reads their own employment row and not everyone's.
 
+## Unattended jobs: service accounts (SEC-029)
+
+A scheduled job has no signed-in person, so it runs as a **service account** from `service_account` (migration 0028).
+
+- **Registration.** A security admin registers each account with `core_register_service_account`, never through an agent. An account has:
+  - a purpose and one named owner;
+  - the database login the job connects as;
+  - the autonomy commands and the tables it may use;
+  - row and amount ceilings;
+  - an expiry within a year;
+  - a secret rotation date.
+
+  The deployer creates that login and grants it `core_service`.
+- **Grants.** `core_service` cannot log in. On each row-secured table it mirrors the application, column by column: it reads what `core_app` reads, and inserts or updates only the columns `core_app` may insert or update. A table the application changes only through commands stays read-only to a job. Because a job's policy covers every row of a listed table, the tables that say who a person is, what they hold and who approves for them (`person`, `employment`, `position`, `org_unit`, `org_closure`, `party`, `job_profile`, the role tables and the approval settings) are always read-only to a job. A job never reads or writes `auth_user_id`, and on `outbox` it sees, queues and marks processed only messages that carry one of its own events. Every such table has a `core_service_access` policy, so an account reaches only the tables on its list, and nothing once it expires. It is never given delete, special category tables, the security tables, `event_log`, the process and approval tables, bank account details, the core's internal `*_writing` markers or the bitemporal assignment tables. `core_service_sync()` revokes and regrants on every run, so a table added, narrowed or forbidden later is handled, and `migrate.sh` runs it.
+- **The login.** A job's login must be its own. Registration refuses, and the session check ignores, a login that is a superuser, holds BYPASSRLS, is or belongs to the schema owner, or belongs to `core_app` or `core_loader`. `core_writer_kind()` reports a job as `service`, never `owner`, so owner-only paths refuse it.
+- **Events.** A job appends events with `core_service_append_event`. The event type must be `svc.<account>.<what>`, so a job's event is never read as a business event (a hire, a job change, a decision, a personal detail) that the core's own commands record. A job queues outbox messages only for its own events, stamped now and unprocessed. In a service session the database sets `actor_service` to the account, with no person, no agent and server time. `event_log.actor_service` references the register, so an event that names an unknown or expired account is refused, whoever writes it. Built-in accounts (`seed`, `load`, `finance_journal_load`) cover the core's owner-run seeds and loads.
+- **Before a write.** A job calls `core_service_gate(command, rows, amount)`. It refuses:
+  - a human_only command;
+  - a command not on the account's list;
+  - a command missing from the autonomy policy;
+  - anything over the account's or the command's ceiling.
+
+  A service session can never decide a process step.
+- **Review.** `core_service_account_review` lists each account with its owner, grants, ceilings, last use and days to expiry. It flags no owner, expired, expiring within 30 days, rotation overdue and never used. A security admin sees every account; an owner sees their own.
+
 ## Who is the manager (HR-026)
 
 One source: the person holding, today, the manager position (`org_unit.manager_position_id`) of the worker's supervisory org. When the worker holds that position themselves, it is the manager of the parent org. `assignment.manager_employment_id` is a projection of that answer for reporting; the view `manager_source_disagreement` lists every current employment where the two differ without a reason in `manager_source_exception`, and a test keeps it empty on the seed.
