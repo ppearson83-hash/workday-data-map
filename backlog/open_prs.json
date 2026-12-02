@@ -60,15 +60,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/242"
  },
  {
-  "number": 254,
-  "title": "USE-007: price idle modules from the order form",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/254"
- },
- {
   "number": 255,
   "title": "AI-028: prove the core upgrade on Supabase's Postgres image in CI",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
+ },
+ {
+  "number": 256,
+  "title": "USE-012: renewal pack (modules to drop, pool to buy)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/256"
  }
 ]
