@@ -88,5 +88,11 @@
   "title": "Tenant Build: EIB file for hires and guided security checklist, both read back (TB-008)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/267"
+ },
+ {
+  "number": 268,
+  "title": "MAP-006: reconcile the HR, PSA and Finance knowledge bases",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/268"
  }
 ]
