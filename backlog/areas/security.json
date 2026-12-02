@@ -1218,6 +1218,29 @@
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed"
+  },
+  {
+   "id": "SEC-037",
+   "title": "Make the credential scan's 'fake' marker match by prefix only",
+   "type": "safeguard",
+   "problem": "The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.",
+   "outcome": "A value counts as fake only when it starts with an agreed marker prefix, and everything else is scanned as a possible real secret.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A secret-shaped value containing test or sample in the middle is flagged.",
+    "Fixtures that start with the agreed prefix still pass.",
+    "Existing fixtures are renamed to the prefix where needed, with no check switched off."
+   ],
+   "depends_on": [
+    "SEC-020"
+   ],
+   "status": "proposed"
   }
  ]
 }
