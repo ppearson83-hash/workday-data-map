@@ -1,6 +1,6 @@
 # Technical Design: {{ spec.supplier.name }} interface
 
-Integration `{{ name }}` · spec `{{ spec.spec_id }}` · generated {{ today }} · DRAFT
+Integration `{{ name }}` · spec `{{ spec.spec_id }}` · map `{{ pin.map_version }}` (catalog export {{ pin.built_at }}) · DRAFT
 
 ## 1. Pattern
 **{{ pat.pattern.name }}**{% for a in pat.add_on_patterns %} + **{{ a.name }}**{% endfor %}.
@@ -79,7 +79,7 @@ ISU: password expiry off, UI sessions disabled. Transport credentials and PGP ke
 - Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
 
 ## 9. Test results (automated, synthetic data)
-- Rows: {{ test.rows }}; spec violations: {{ test.validation.issues | length }}
+- Rows: {{ test.rows }}; {{ test.validation.format | upper }} output validated against the spec: **{{ test.validation.status }}**, {{ test.validation.issues | length }} violations
 - Runtime vs in-Workday XSLT output: **{{ test.runtime_vs_xslt }}**
 {% for i in test.validation.issues[:20] %}
 - row {{ i.row }} · {{ i.field }}: {{ i.error }}
