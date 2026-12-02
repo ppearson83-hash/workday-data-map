@@ -329,3 +329,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A worker who holds their own org's manager position is managed by the parent org's manager. Treat that skip as the normal case, not a fallback, or every team lead's approvals report a false reason.
 - Core migration PRs race main all day: each merge of main needs pipeline/run.sh, the engine examples, `blueprint/psa/check_ownership.py --load` and `security/sensitivity/check_register.py` rerun, so script the rebuild rather than hand-resolving generated files.
 - `SET search_path FROM CURRENT` on a SECURITY DEFINER function is not safe: the saved path omits `pg_temp`, and Postgres then searches temporary tables first, so a caller's `create temp table approval_setting` redirected approvals. Pin `search_path = <schema>, pg_temp` (pg_temp last), as `org_closure_rebuild()` does. A fresh reviewer found this; the unit tests did not.
+
+## Agents and activity (ACT-001)
+- Workday exposes agents as WQL sources: allAgentDefinitions (what exists, who built it, skills) and allAgentRegistrations (what the customer switched on; skillConfiguration descriptors end in "(Enabled)" or "(Disabled)"). Search data sources for "agent" and "adoption", not "AI".
+- Delegated agents are visible in oAuth20RefreshTokenDataSource: each descriptor reads "Refresh Token belonging to <account> for <API client>". Our own map MCP and the migration pipeline appear there exactly as a customer's AI agent would, which made a good live test.
+- Sign-ons say who was acting: authenticationType "OAuth 2.0" with originator Internal (REST/WQL) or Web Services (SOAP) is the API client; "UI" is the person. Workday keeps sign-on history for a limited window, so capture it daily.
+- `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
+- The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
+- A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.

@@ -29,25 +29,26 @@ $ bash blueprint/psa/migrate.sh -d psa_seed_check
 applied 0001_core_slice
 applied 0002_full_blueprint
 applied 0003_skills_profile
-psa migrations: 3 applied, 3 in total
+applied 0004_timesheet_submission
+psa migrations: 4 applied, 4 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 3 in total
+psa migrations: 0 applied, 4 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
 team_memberships 60
 worker_profile 60
 project_role 4
-customer 5
+customer 6
 service_item 1
 rate_card 5
 rate_card_line 20
 customer_contract 5
 contract_line 20
-project 20
-project_phase 40
-project_task 80
-resource_assignment 74
+project 22
+project_phase 42
+project_task 86
+resource_assignment 75
 timesheet 432
 time_entry 2160
 approved_hours 14175
@@ -60,6 +61,7 @@ resource_allocation 252
 resource_request 3
 staffing_ranking 30
 skill_suggestion 0
+timesheet_submission 0
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -67,16 +69,16 @@ practice_org_units 4
 team_memberships 60
 worker_profile 60
 project_role 4
-customer 5
+customer 6
 service_item 1
 rate_card 5
 rate_card_line 20
 customer_contract 5
 contract_line 20
-project 20
-project_phase 40
-project_task 80
-resource_assignment 74
+project 22
+project_phase 42
+project_task 86
+resource_assignment 75
 timesheet 432
 time_entry 2160
 approved_hours 14175
@@ -89,6 +91,7 @@ resource_allocation 252
 resource_request 3
 staffing_ranking 30
 skill_suggestion 0
+timesheet_submission 0
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
@@ -99,9 +102,9 @@ $ python -m pytest -q blueprint/psa/tests
 ```
 
 ```
-psa schema: 41 tables, 3 views; PSA tables outside psa: 0
-foreign keys on psa tables: 96 (28 to the shared core)
-columns with a sensitivity class: 466 of 466
+psa schema: 42 tables, 3 views; PSA tables outside psa: 0
+foreign keys on psa tables: 98 (29 to the shared core)
+columns with a sensitivity class: 476 of 476
 definitions of shared names (table count): company 1, customer 1, event_log 1, org_unit 1
 result: pass
 ```

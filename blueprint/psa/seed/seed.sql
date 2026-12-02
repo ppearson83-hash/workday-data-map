@@ -250,4 +250,31 @@ do $$ begin
   where not exists (select 1 from staffing_ranking x where x.resource_request_id = md5('psa:request:' || r)::uuid);
 end $$;
 
+-- PSA-002 time entry. Consultant 1 (Alex Archer) also works on a second customer project, so free text has two
+-- projects to choose between, and every worker can book internal time to the internal project, which needs no
+-- assignment (a project with no customer is internal).
+insert into customer (id, name, status, category, default_currency, payment_terms_days, billing_email)
+values (pg_temp.uid('customer', 6), 'Acme Manufacturing', 'active', 'manufacturing', 'GBP', 30, 'accounts6@customer.invalid')
+on conflict do nothing;
+insert into project (id, code, name, company_id, customer_id, manager_person_id, org_unit_id, status, billing_type, currency,
+                     start_date, end_date, budget_hours)
+values (pg_temp.uid('project', 21), 'PRJ-021', 'Acme discovery', pg_temp.uid('company', 1), pg_temp.uid('customer', 6),
+        pg_temp.uid('person', 56), pg_temp.uid('team', 1), 'active', 'time_and_materials', 'GBP', date '2026-11-02', date '2026-12-18', 150),
+       (pg_temp.uid('project', 22), 'INT-001', 'Internal time', pg_temp.uid('company', 1), null,
+        pg_temp.uid('person', 55), pg_temp.uid('practice', 1), 'active', 'non_billable', 'GBP', date '2026-01-01', date '2027-12-31', null)
+on conflict do nothing;
+insert into project_phase (id, project_id, name, sort_order, start_date, end_date)
+values (pg_temp.uid('phase', 41), pg_temp.uid('project', 21), 'Discovery', 1, date '2026-11-02', date '2026-12-18'),
+       (pg_temp.uid('phase', 42), pg_temp.uid('project', 22), 'Internal', 1, date '2026-01-01', date '2027-12-31')
+on conflict do nothing;
+insert into project_task (id, project_id, phase_id, name, sort_order, estimated_hours, is_billable)
+select pg_temp.uid('task', t.n), pg_temp.uid('project', t.p), pg_temp.uid('phase', t.ph), t.name, t.n, t.est, t.p = 21
+from (values (81, 21, 41, 'Discovery workshops', 150), (82, 22, 42, 'Training', null), (83, 22, 42, 'Admin', null),
+             (84, 22, 42, 'Team meetings', null), (85, 22, 42, 'Presales', null), (86, 22, 42, 'Recruiting', null)) t(n, p, ph, name, est)
+on conflict do nothing;
+insert into resource_assignment (id, project_id, employment_id, project_role_id, task_id, booking_type, source)
+values (pg_temp.uid('assignment', 201), pg_temp.uid('project', 21), pg_temp.uid('employment', 1), pg_temp.uid('role', 1),
+        pg_temp.uid('task', 81), 'hard', 'manual')
+on conflict do nothing;
+
 commit;

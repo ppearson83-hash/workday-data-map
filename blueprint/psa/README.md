@@ -7,6 +7,7 @@ The PSA module's schema on the shared core (blueprint/core). Owned by the PSA ap
 | `migrations/0001_core_slice.sql` | PSA-001 core slice: worker_profile, customer, roles, rate cards, contracts and lines, projects, phases, tasks, resource assignments, timesheets, time entries |
 | `migrations/0002_full_blueprint.sql` | The rest: skills, pools, opportunities, planning, resource requests, expenses, actuals, billing, revenue, notes, embeddings, views, grants to `core_app` |
 | `migrations/0003_skills_profile.sql` | PSA-010 skills profile: levels and last confirmed on worker_skill, resource managers, project skills, suggestions pending the worker's decision, ranking history with its factors, the staffing view and the functions that edit, suggest, decide and rank |
+| `migrations/0004_timesheet_submission.sql` | PSA-002: `timesheet_submission`, one row per submitted week; its trigger marks the week's timesheet and draft entries submitted |
 | `migrate.sh` | Applies the migrations once each (after `blueprint/core/migrate.sh`) |
 | `schema.sql` | Generated from the migrations by `build_schema.py`, for blueprint/check and the Blueprint tab. Do not edit |
 | `seed.sh`, `seed/` | Rerunnable demo consulting practice: 60 consultants, 5 customers, 20 projects, 8 weeks of time, 54 open timesheet approvals in the core inbox. `seed/expected_counts.csv` holds the counts |
@@ -34,3 +35,8 @@ core `bp_task` inbox for the project manager role, which is how PSA approvals wo
 - Staffing reads only `v_staffing_profile`: name, location, capacity and skills. A test traces every column it reads to the sensitivity register and fails on compensation, bank, gov_id or special_category, so cost rate, leave reasons and notes stay out.
 - `rank_resource_request` ranks by rules (0.7 skill, 0.3 availability) and stores every ranking with its per-skill detail; a required skill without a name or a min level of 1 to 5 is refused; `my_rankings(actor)` shows a worker every request they were ranked for and why.
 - The functions take the acting person as an argument, so `core_app` cannot execute them until SEC-005 can supply the signed-in person. Their search_path ends in pg_temp, so a temporary table cannot stand in for a real one.
+
+## Time entry (PSA-002)
+
+`psa/log_time` and `psa/submit_timesheet` live in [apps/psa/act](../../apps/psa/act/README.md) and run on the act write contract (mcp/act). Both are previewed before they write anything. The seed gives consultant 1 a second customer project (PRJ-021 Acme discovery), and gives every worker an internal project (INT-001: Training, Admin, Team meetings, Presales, Recruiting), so free text has real choices to make.
+
