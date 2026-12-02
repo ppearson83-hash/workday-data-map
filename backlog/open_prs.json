@@ -70,5 +70,17 @@
   "title": "ASM-025: event extract step for the events pack",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/259"
+ },
+ {
+  "number": 260,
+  "title": "Fabric: lock the lakehouse to the model's roles (FAB-008)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/260"
+ },
+ {
+  "number": 261,
+  "title": "Manager task cards generated from the map (MAP-022)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
  }
 ]
