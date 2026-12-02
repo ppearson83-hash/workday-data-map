@@ -218,6 +218,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
+
+- A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
+- Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
+- A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
+- Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
 ## MAP-023 (coverage matrix, not known with a reason)
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
 - An empty list from a tool reads as "nobody". Return an explicit not_known row with a reason code (no_documentation_source, tenant_only_not_published) instead.
