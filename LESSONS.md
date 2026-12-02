@@ -252,3 +252,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
+## Process map (L1 to L5 swimlanes)
+- Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
+- Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
+- Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
