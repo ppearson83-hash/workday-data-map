@@ -3,7 +3,9 @@
 
 usage: report.py results.json > report.md   (see report_html.py for the visual page)
 Every red or amber finding says what we found, why it matters and what to do."""
-import json, sys
+import json, pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
+import library  # noqa: E402
 
 ICON = {"red": "🔴 Red", "amber": "🟠 Amber", "green": "🟢 Green", "not_assessable": "⚪ Not assessable"}
 PACKS = {"org_design": "Org design", "job_architecture": "Job architecture", "reward": "Reward",
@@ -74,7 +76,7 @@ def render(res):
             out += ["", f"### {ICON[r['status']]}: {r['title']}", "", f"**Found:** {finding(r)}"]
             if r["status"] in ("red", "amber", "not_assessable"):
                 out += ["", f"**Why it matters:** {r['why_it_matters']}", "", f"**What to do:** {r['fix_hint']}"]
-            out += ["", f"*Threshold basis ({r['basis']['type']}):* {r['basis']['source']}"]
+            out += ["", f"*Threshold basis ({r['basis']['type']}):* {r['basis']['source'].rstrip('.')}. {library.basis_line(r)}".rstrip()]
             if r.get("detail") and r["status"] in ("red", "amber"):
                 keys = list(r["detail"][0])
                 out += ["", "| " + " | ".join(k.replace("_", " ") for k in keys) + " |", "|" + "---|" * len(keys)]

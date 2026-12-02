@@ -4,14 +4,16 @@
   "files": [
     "index.html",
     "app.js",
-    "map.js"
+    "map.js",
+    "procmap.js"
   ],
   "dirs": {
     "data": [
       "*.parquet",
       "*.arrow",
       "blueprint.json",
-      "manifest.json"
+      "manifest.json",
+      "process_model.json"
     ],
     "design/dist": [
       "design.css",
