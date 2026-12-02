@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
  },
  {
-  "number": 214,
-  "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
- },
- {
   "number": 217,
   "title": "FIN-021: route finance approvals to dated role holders on dimension values",
   "state": "Ready for review",
@@ -50,14 +44,8 @@
  {
   "number": 225,
   "title": "MAP-029: check that the Architecture tab names every folder, workflow and AI model",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/225"
- },
- {
-  "number": 226,
-  "title": "Architecture: Fabric module lists its workflow",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/226"
  },
  {
   "number": 227,
@@ -88,5 +76,11 @@
   "title": "Agents and activity in the local viewer (ACT-005)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/234"
+ },
+ {
+  "number": 235,
+  "title": "Daily snapshot: name the business process type in bp_events",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/235"
  }
 ]
