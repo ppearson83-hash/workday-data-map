@@ -52,5 +52,23 @@
   "title": "MAP-009: migration field coverage report",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
+ },
+ {
+  "number": 207,
+  "title": "ASM-011: event and transaction layer (BP history, close, journals, time blocks) with six cycle-time and leakage checks",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/207"
+ },
+ {
+  "number": 208,
+  "title": "MAP-013: explorer view registry, one file per tab",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/208"
+ },
+ {
+  "number": 209,
+  "title": "SEC-034: tenant credentials only in main's code, from the tenant-write environment",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/209"
  }
 ]
