@@ -17,12 +17,18 @@ Each sheet has three lines:
 
 | Line | What it shows |
 |---|---|
-| ORG-01 narrow spans | Managers below this manager who have 1 or 2 direct reports. The bands come from ASM-ORG-01. |
+| ORG-01 narrow spans | Managers in this organisation, the manager included, who have 1 or 2 direct reports. It runs ASM-ORG-01's own SQL. |
 | ORG-05 vacancy load | Marked not assessable until a positions extract (staffing status, vacated date) is added. |
-| DQ-02 missing data | People missing gender, location, job profile or grade. The bands come from ASM-DQ-01. Cost centre is not in the extract. |
+| DQ-02 missing data | People missing a mandatory field. It runs ASM-DQ-01's own SQL: gender, grade, grade profile, rating, compa-ratio. Cost centre is not in the extract. |
 
-A sheet covers only the manager's own organisation (everyone below them). It shows counts only: no pay, and no names or ids of reports. Every line says what was found, why it matters, what to do, and who can fix it. Until ASM-021 works out who that is, each line says "owner not yet determined" and never falls back to the manager.
+A sheet covers only the manager's own organisation: the manager and everyone below them. Spans are taken from the whole extract. For the top manager, the organisation is the whole extract, so their numbers equal the leadership pack run. A test checks this.
 
-`board_pack_allowed(out, today)` blocks the board pack (ASM-010) until every manager's sheet has been issued, so managers see their own numbers before the board does.
+Sheets show counts only: no pay, and no names or ids of reports. A per-field count of 1 or 2 shows as "fewer than 3". An organisation under 5 people gets no band and no missing-data split, because either could point at one person.
+
+Managers named in the extract but missing from it get no sheet. `leadership.json` counts them. Every line says what was found, why it matters, what to do, and who can fix it. Until ASM-021 works out who that is, each line says "owner not yet determined" and never falls back to the manager.
+
+`board_pack_allowed(out, today)` returns false until every manager's sheet is issued and the issue date has passed. It also returns false if the issue record comes from a different run. The board pack (ASM-010) does not exist yet. It must call this and stop when it returns false. A rerun keeps the earlier issue dates in `issued.json` history.
+
+ORG-05 stays not assessable until a positions extract is added.
 
 The `sample/` folder has one sheet from the synthetic tenant.

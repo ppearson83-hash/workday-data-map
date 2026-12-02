@@ -12,7 +12,7 @@ worker extract) and DQ-02 missing mandatory attributes. A sheet covers only the 
 below them), and never shows pay or names a report. Until ASM-021 attributes findings, every line says the owner is
 not yet determined: it never defaults to the manager.
 """
-import argparse, datetime, html, json, pathlib, re, sys
+import argparse, datetime, hashlib, html, json, pathlib, re, sys
 from collections import defaultdict
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -32,9 +32,17 @@ OWNER = "owner not yet determined"
 e = html.escape
 
 
-def band(v, chk):
+MIN_ORG = 5    # below this an organisation gets counts only, never a band or a per-field split
+MIN_COUNT = 3  # a per-field count of 1 or 2 is shown as "fewer than 3", so it cannot point at one report
+DQ_WHAT = ("Ask HR operations to complete the missing records for your organisation: gender (self-declared where "
+           "the law allows), grade and grade profile on each position, current rating and the pay range fit.")
+
+
+def band(v, chk, population):
     if v is None:
         return "not_assessable"
+    if population < MIN_ORG:
+        return "too_small"
     return "green" if v <= chk["green_max"] else "amber" if v <= chk["amber_max"] else "red"
 
 
@@ -49,52 +57,78 @@ def subtree(children, mid):
     return seen
 
 
+def safe(n):
+    return n if n == 0 or n >= MIN_COUNT else f"fewer than {MIN_COUNT}"
+
+
+def run_sql(db, chk, key):
+    return [dict(r) for r in db.execute(chk[key])]
+
+
 def leadership(rows, as_of):
-    """Every manager's numbers. Sheets are cut from this table and nothing else."""
+    """Every manager's numbers, computed by running the engine's own ASM-ORG-01 and ASM-DQ-01 SQL over the manager's
+    organisation (the manager plus everyone below them, spans taken from the whole extract). The top manager's
+    organisation is the whole extract, so their numbers equal the leadership pack run. Sheets are cut from this."""
     rows = engine.derive(engine.normalise(rows))
     by = {r["id"]: r for r in rows}
     children = defaultdict(list)
+    absent = set()
     for r in rows:
-        if r["manager"] and r["manager"] != r["id"] and r["manager"] in by:
-            children[r["manager"]].append(r["id"])
+        if r["manager"] and r["manager"] != r["id"]:
+            if r["manager"] in by:
+                children[r["manager"]].append(r["id"])
+            else:
+                absent.add(r["manager"])
     out = []
-    for mid in sorted(m for m in children):
-        org_ids = subtree(children, mid)
-        team = [by[i] for i in org_ids]
-        mgrs = [r for r in team if r["span"] > 0]
-        narrow = sum(NARROW[0] <= r["span"] <= NARROW[1] for r in mgrs)
-        missing = {label: sum(r[f] is None for r in team) for f, label in DQ_FIELDS.items()}
-        any_missing = sum(any(r[f] is None for f in DQ_FIELDS) for r in team)
-        share_narrow = narrow / len(mgrs) if mgrs else None
-        share_missing = any_missing / len(team) if team else None
+    for mid in sorted(children):
+        team = [by[mid]] + [by[i] for i in sorted(subtree(children, mid))]
+        db = engine.load(team)
+        o1 = run_sql(db, ORG01, "metric_sql")[0]
+        dq = run_sql(db, DQ02, "metric_sql")[0]
+        fields = {d["field"]: d["missing"] for d in run_sql(db, DQ02, "detail_sql")}
+        n, mgrs = len(team), int(o1["population"] or 0)
+        narrow = round((o1["metric"] or 0) * mgrs)
+        people_missing = round((dq["metric"] or 0) * n)
+        own = by[mid]["span"]
+        own_note = (f" You have {own} direct report{'s' if own != 1 else ''} yourself, which counts as narrow."
+                    if NARROW[0] <= own <= NARROW[1] else "")
+        small = n < MIN_ORG
         out.append({
-            "manager": mid, "org": by[mid]["org"], "direct_reports": by[mid]["span"], "organisation_size": len(team),
+            "manager": mid, "org": by[mid]["org"], "direct_reports": own, "organisation_size": n,
             "lines": [
-                {"check": "ORG-01", "title": "Narrow spans in your organisation", "status": band(share_narrow, ORG01),
-                 "found": (f"{narrow} of {len(mgrs)} managers below you have 1 or 2 direct reports"
-                           if mgrs else "No managers below you, so spans below you do not apply"),
-                 "values": {"narrow_span_managers": narrow, "managers": len(mgrs), "own_span": by[mid]["span"],
-                            "own_span_narrow": NARROW[0] <= by[mid]["span"] <= NARROW[1]},
+                {"check": "ORG-01", "title": "Narrow spans in your organisation", "status": band(o1["metric"], ORG01, mgrs),
+                 "found": (f"{narrow} of {mgrs} manager{'s' if mgrs != 1 else ''} in your organisation, you included, have 1 or 2 direct "
+                           f"reports.{own_note}"),
+                 "values": {"narrow_span_managers": narrow, "managers": mgrs, "metric": o1["metric"],
+                            "own_span": own, "own_span_narrow": bool(own_note)},
                  "why_it_matters": ORG01["why_it_matters"], "what_to_do": ORG01["fix_hint"], "owner": OWNER},
                 {"check": "ORG-05", "title": "Vacancies and acting managers", "status": "not_assessable",
-                 "found": "Not assessable from a worker extract: it needs open positions and their vacancy dates",
+                 "found": "Not assessable from a worker extract: it needs open positions and their vacancy dates.",
                  "values": {},
                  "why_it_matters": "A team that runs on vacancies or an interim manager carries work nobody is "
                                    "accountable for, and its spans look healthier than they are.",
                  "what_to_do": "Add the positions extract (staffing status and vacated date) to the next run.",
                  "owner": OWNER},
-                {"check": "DQ-02", "title": "Records missing mandatory data", "status": band(share_missing, DQ02),
-                 "found": (f"{any_missing} of {len(team)} people in your organisation are missing at least one of "
-                           f"{', '.join(DQ_FIELDS.values())}; cost centre is not in this extract"),
-                 "values": {"people_missing_any": any_missing, "missing_by_field": missing,
+                {"check": "DQ-02", "title": "Records missing mandatory data", "status": band(dq["metric"], DQ02, n),
+                 "found": (f"{safe(people_missing)} of {n} people in your organisation are missing at least one "
+                           "mandatory field; cost centre is not in this extract." if not small else
+                           f"Your organisation has {n} people, too few to show missing-data counts without pointing "
+                           "at someone. HR sees the detail."),
+                 "values": {"people_missing_any": None if small else safe(people_missing), "metric": dq["metric"],
+                            "missing_by_field": {} if small else {k: safe(v) for k, v in fields.items()},
                             "not_in_extract": NOT_IN_EXTRACT},
-                 "why_it_matters": DQ02["why_it_matters"], "what_to_do": DQ02["fix_hint"], "owner": OWNER},
+                 "why_it_matters": DQ02["why_it_matters"], "what_to_do": DQ_WHAT, "owner": OWNER},
             ]})
-    return {"as_of": as_of, "library_version": library.load()["version"], "managers": out}
+    return {"as_of": as_of, "library_version": library.load()["version"], "managers": out,
+            "managers_not_in_extract": len(absent),
+            "note": (f"{len(absent)} managers named in the extract are not in it, so they get no sheet." if absent else "")}
 
 
-def slug(mid):
-    return re.sub(r"[^A-Za-z0-9_-]", "_", mid)[:60]
+def slug(mid, taken=None):
+    s = re.sub(r"[^A-Za-z0-9_-]", "_", mid)[:60]
+    if taken is not None and s in taken:
+        s = f"{s}-{hashlib.sha256(mid.encode()).hexdigest()[:8]}"
+    return s
 
 
 def sheet_md(m, as_of, issued):
@@ -102,7 +136,7 @@ def sheet_md(m, as_of, issued):
          f"As of {as_of}. Issued {issued}. Your organisation: {m['organisation_size']} people, "
          f"{m['direct_reports']} direct reports. No pay data and no names of your reports are shown.", ""]
     for ln in m["lines"]:
-        o += [f"## {ln['check']}: {ln['title']} ({ln['status'].replace('_', ' ')})", "", f"**Found:** {ln['found']}.", "",
+        o += [f"## {ln['check']}: {ln['title']} ({ln['status'].replace('_', ' ')})", "", f"**Found:** {ln['found']}", "",
               f"**Why it matters:** {ln['why_it_matters']}", "", f"**What to do:** {ln['what_to_do']}", "",
               f"**Who can fix it:** {ln['owner']}.", ""]
         if ln["check"] == "DQ-02":
@@ -110,25 +144,28 @@ def sheet_md(m, as_of, issued):
     return "\n".join(o)
 
 
-COL = {"red": "var(--critical)", "amber": "var(--warning)", "green": "var(--good)", "not_assessable": "var(--na)"}
-LAB = {"red": "Red", "amber": "Amber", "green": "Green", "not_assessable": "Not assessable"}
+COL = {"red": "var(--critical)", "amber": "var(--warning)", "green": "var(--good)", "not_assessable": "var(--na)",
+       "too_small": "var(--na)"}
+LAB = {"red": "Red", "amber": "Amber", "green": "Green", "not_assessable": "Not assessable", "too_small": "Too small to rate"}
 
 
 def sheet_html(m, as_of, issued):
     n = max(m["organisation_size"], 1)
     dq = next(x for x in m["lines"] if x["check"] == "DQ-02")["values"]["missing_by_field"]
     bars = "".join(f'<div class="score-row"><span>{e(k)}</span><div style="height:10px;background:var(--track);border-radius:3px;'
-                   f'overflow:hidden"><div style="height:100%;width:{v / n * 100:.1f}%;background:var(--warning)"></div></div>'
-                   f'<span class="muted" style="font-size:13px">{v} missing</span></div>' for k, v in dq.items())
+                   f'overflow:hidden"><div style="height:100%;width:{(v / n * 100) if isinstance(v, int) else 0:.1f}%;'
+                   f'background:var(--warning)"></div></div><span class="muted" style="font-size:13px">{e(str(v))} missing</span></div>'
+                   for k, v in dq.items())
     org01 = next(x for x in m["lines"] if x["check"] == "ORG-01")["values"]
     tiles = "".join(f'<div class="tile"><div class="n">{v}</div><div class="l">{e(k)}</div></div>' for k, v in [
         ("people in your organisation", m["organisation_size"]), ("direct reports", m["direct_reports"]),
-        ("managers below you with 1-2 reports", org01["narrow_span_managers"]),
-        ("people missing data", next(x for x in m["lines"] if x["check"] == "DQ-02")["values"]["people_missing_any"])])
+        ("managers with 1-2 reports", org01["narrow_span_managers"]),
+        ("people missing data", next(x for x in m["lines"] if x["check"] == "DQ-02")["values"]["people_missing_any"]
+         if m["organisation_size"] >= MIN_ORG else "–")])
     cards = "".join(
         f'<article class="card"><header><h3>{e(ln["check"])}: {e(ln["title"])}</h3><span class="pill">'
         f'<span class="dot" style="background:{COL[ln["status"]]}"></span>{LAB[ln["status"]]}</span></header>'
-        f'<p style="margin:10px 0 0"><span class="k">Found:</span> {e(ln["found"])}.</p>'
+        f'<p style="margin:10px 0 0"><span class="k">Found:</span> {e(ln["found"])}</p>'
         + (bars if ln["check"] == "DQ-02" else "") +
         f'<div class="why"><div><b>Why it matters</b>{e(ln["why_it_matters"])}</div><div><b>What to do</b>{e(ln["what_to_do"])}</div></div>'
         f'<p class="basis">Who can fix it: {e(ln["owner"])}.</p></article>' for ln in m["lines"])
@@ -139,36 +176,54 @@ def sheet_html(m, as_of, issued):
             f'</main><div id="tip"></div><script>{JS}</script></body></html>')
 
 
-def run(extract, out_dir, as_of, issue_on):
-    lead = leadership(engine.read_tsv(extract) if str(extract).endswith(".tsv") else extract, as_of)
+def iso(d):
+    return datetime.date.fromisoformat(d).isoformat()  # raises on 12/3/2026 or 2026-12-3
+
+
+def run(rows, out_dir, as_of, issue_on):
+    """rows: worker dicts (the CLI reads them from the extract)."""
+    as_of, issue_on = iso(as_of), iso(issue_on)
+    lead = leadership(rows, as_of)
     out = pathlib.Path(out_dir)
     (out / "sheets").mkdir(parents=True, exist_ok=True)
+    old = {}
+    if (out / "issued.json").exists():
+        prev = json.loads((out / "issued.json").read_text(encoding="utf-8"))
+        old = prev.get("history", []) + [{"as_of": prev.get("as_of"), "issued": prev.get("issued")}]
+    (out / "issued.json").unlink(missing_ok=True)  # a crash below leaves no issue record, so the gate stays shut
     (out / "leadership.json").write_text(json.dumps(lead, indent=1) + "\n", encoding="utf-8")
-    issued = {}
+    issued, taken = {}, set()
     for m in lead["managers"]:
-        s = slug(m["manager"])
+        s = slug(m["manager"], taken)
+        taken.add(s)
+        m["sheet"] = s
         (out / "sheets" / f"{s}.json").write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
         (out / "sheets" / f"{s}.md").write_text(sheet_md(m, as_of, issue_on), encoding="utf-8")
         (out / "sheets" / f"{s}.html").write_text(sheet_html(m, as_of, issue_on), encoding="utf-8")
         issued[m["manager"]] = issue_on
-    (out / "issued.json").write_text(json.dumps({"as_of": as_of, "issued": issued}, indent=1) + "\n", encoding="utf-8")
+    (out / "leadership.json").write_text(json.dumps(lead, indent=1) + "\n", encoding="utf-8")
+    (out / "issued.json").write_text(json.dumps({"as_of": as_of, "issued": issued, "history": old or []}, indent=1) + "\n",
+                                     encoding="utf-8")
     return lead, issued
 
 
 def board_pack_allowed(out_dir, today):
-    """The board pack (ASM-010) may only be generated once every manager has had their own sheet: managers see
-    their numbers before the board does. Returns (allowed, reason)."""
-    p = pathlib.Path(out_dir) / "issued.json"
-    if not p.exists():
+    """The board pack (ASM-010) must call this and stop when it returns False: every manager sees their own sheet
+    before the board sees the numbers. Returns (allowed, reason)."""
+    out = pathlib.Path(out_dir)
+    if not (out / "issued.json").exists() or not (out / "leadership.json").exists():
         return False, "no team sheets have been issued for this run"
-    lead = json.loads((pathlib.Path(out_dir) / "leadership.json").read_text(encoding="utf-8"))
-    issued = json.loads(p.read_text(encoding="utf-8"))["issued"]
+    lead = json.loads((out / "leadership.json").read_text(encoding="utf-8"))
+    rec = json.loads((out / "issued.json").read_text(encoding="utf-8"))
+    if rec.get("as_of") != lead.get("as_of"):
+        return False, "the issued sheets are from a different run than the leadership output"
+    issued = rec["issued"]
     missing = [m["manager"] for m in lead["managers"] if m["manager"] not in issued]
     if missing:
         return False, f"{len(missing)} managers have no issued sheet"
-    last = max(issued.values()) if issued else None
-    if last and today < last:
-        return False, f"team sheets are issued on {last}; the board pack cannot be generated before then"
+    last = max(datetime.date.fromisoformat(d) for d in issued.values()) if issued else None
+    if last and datetime.date.fromisoformat(iso(today)) < last:
+        return False, f"team sheets are issued on {last.isoformat()}; the board pack cannot be generated before then"
     return True, "every manager's sheet was issued first"
 
 
@@ -178,5 +233,5 @@ if __name__ == "__main__":
     ap.add_argument("--as-of", default=datetime.date.today().isoformat())
     ap.add_argument("--issue-on", default=datetime.date.today().isoformat())
     a = ap.parse_args()
-    lead, issued = run(a.extract, a.out_dir, a.as_of, a.issue_on)
+    lead, issued = run(engine.read_tsv(a.extract), a.out_dir, a.as_of, a.issue_on)
     print(f"{len(lead['managers'])} team sheets issued on {a.issue_on} in {a.out_dir}/sheets")
