@@ -123,14 +123,17 @@ def test_the_cli_writes_markdown_and_json(tmp_path, capsys):
         f.write("\t".join(engine.SCHEMA) + "\n")
         for r in ROWS:
             f.write("\t".join("" if r.get(k) is None else str(r[k]) for k in engine.SCHEMA) + "\n")
-    scenario.main([str(path), "range", "0.9", "1.1"])
+    g = ["--guard-store", str(tmp_path / "store")]
+    scenario.main([str(path), "range", "0.9", "1.1"] + g)
     assert "# Scenario: a 0.90-1.10 compa-ratio range" in capsys.readouterr().out
-    scenario.main([str(path), "span", "6", "--format", "json"])
+    scenario.main([str(path), "span", "6", "--format", "json"] + g)
     assert json.loads(capsys.readouterr().out)["target_span"] == 6
     for bad in (["range", "0.9"], ["span", "6.5"], ["range", "0.9", "inf"], ["span", "6", "7"],
                 ["range", "0.9", "1.1", "--annotations", "x.json"]):
         with pytest.raises(SystemExit):
-            scenario.main([str(path)] + bad)
+            scenario.main([str(path)] + bad + g)
+    with pytest.raises(SystemExit):  # the guard is not optional on the command line
+        scenario.main([str(path), "range", "0.9", "1.1"])
 
 
 def test_span_counts_project_span_and_annotations_never_change_a_figure():

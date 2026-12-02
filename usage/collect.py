@@ -19,13 +19,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EVENTS = {"businessProcessTransactions", "allIntegrationEvents", "allSystemAccountSignons", "WQLRaaSUsage_Daily",
-          "countOfAllAgentSessionsByDay", "workdayUsageMetrics", "PCCActivityMonthlyTotalAPICount"}
+          "countOfAllAgentSessionsByDay", "workdayUsageMetrics", "PCCActivityMonthlyTotalAPICount", "indexedReportRunHistory"}
 # Rolling sources re-report the same period in every snapshot: the latest snapshot wins per natural key.
 NATURAL_KEYS = {"PCCActivityMonthlyTotalAPICount": ("yearMonth",),
                 "WQLRaaSUsage_Daily": ("date", "source", "mode", "status", "environment"),
                 "countOfAllAgentSessionsByDay": ("agent", "agentSessionStartDate")}
 # Event sources whose rows carry no workdayID: fields every read of them returns (bulk reads have no sessionID).
-EVENT_KEYS = {"allSystemAccountSignons": ("sign_OnTime", "systemAccount1", "authenticationType", "requestOriginator", "failedSignOn")}
+EVENT_KEYS = {"allSystemAccountSignons": ("sign_OnTime", "systemAccount1", "authenticationType", "requestOriginator", "failedSignOn"),
+              "indexedReportRunHistory": ("reportName", "requestedBy", "startDateAndTime", "completedDateAndTime", "executionType")}
 
 
 def event_key(alias: str, r: dict) -> str:

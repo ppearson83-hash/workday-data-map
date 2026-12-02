@@ -52,6 +52,8 @@ def main(argv=None) -> int:
     (out / "model.json").write_text(json.dumps(m, indent=1))
     from usage.page import render
     (out / "usage.html").write_text(render(m))
+    # spike alerts in the tenant timeline ledger's row shape, for the timeline to pick up (private, like everything here)
+    (out / "credit_alerts.jsonl").write_text("".join(json.dumps(a) + "\n" for a in (m.get("credit_meter") or {}).get("alerts", [])))
     print(f"wrote {out / 'model.json'} and {out / 'usage.html'}: {len(m['heat_map']['areas'])} areas, {len(m['proposals'])} proposals")
     return 0
 
