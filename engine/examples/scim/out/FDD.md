@@ -16,7 +16,7 @@
 | Frequency | every 15 minutes (changes) |
 | Delivery | https_api |
 | Retention at the recipient | ⚠ Not recorded yet: agree it in the data processing terms with the recipient |
-| Map version | `map-bca21afb98` |
+| Map version | `map-afa96ce69a` |
 
 ### Personal fields sent (10)
 
