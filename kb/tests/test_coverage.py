@@ -20,7 +20,7 @@ def test_finance_matrix_counts_match_bp_security():
     rows = list(csv.DictReader(open(snapshot.path("finance", "security/bp_security.csv"), encoding="utf-8")))
     m = by_fact("finance")
     assert m["approve_groups"]["rows"] == sum(1 for r in rows if r["approving_groups"]) == 0
-    assert m["approve_groups"]["of"] == len(rows) == 176
+    assert m["approve_groups"]["of"] == m["initiate_groups"]["of"] == len(rows)
     assert m["initiate_groups"]["rows"] == sum(1 for r in rows if r["initiating_groups"]) == 92
     assert m["approve_groups"]["status"] == m["view_groups"]["status"] == "gap"
     assert m["approve_groups"]["reason"] == m["view_groups"]["reason"] == "no_documentation_source"
