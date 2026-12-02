@@ -1865,7 +1865,7 @@
     "ASM-009"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-03, JA-01, JA-02, RW-06; Directive (EU) 2023/970 Art 4 (stated in the wish, not in the knowledge base); blueprint/hr/schema.sql job_profile (lines 45 to 48)",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
