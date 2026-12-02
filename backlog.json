@@ -1800,7 +1800,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/README.md ('No sign-in'; rate limit 'best-effort', counters in memory per instance); mcp/server.js RATE_LIMIT and CORS (Allow-Origin *, Authorization allowed); api/mcp.js (client key falls back to x-forwarded-for; 64,000 byte body cap; no request log); mcp/test/server.test.js 'exactly the six documented tools, all read-only, none takes SQL'; integration INT-007",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -4321,7 +4321,7 @@
     "SEC-017"
    ],
    "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },

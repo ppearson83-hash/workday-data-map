@@ -760,7 +760,7 @@ Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP
 
 ### AI-019 Return typed results and keep an anonymous miss log that feeds the eval set
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Each tool returns its envelope as one JSON string in a text item, with no outputSchema or structuredContent, so clients must parse text. Nothing is recorded when find_object misses or an agent stops paging, so the questions agents really fail on are lost. SEC-017 must approve what is logged. Whether the anonymous server may keep a miss log at all (normalised query text, no IP address, published as counts) is an owner decision not yet taken: typed results do not wait for it, and the log ships switched off until it is.
 
@@ -1159,7 +1159,7 @@ Personas: caio, ciso, ceo, employee, manager. From wishes: CAIO-13, CISO-04, CEO
 
 ### SEC-017 Hold the anonymous /mcp endpoint to public map metadata: written rule, standing test, global rate limit and threat model
 
-P1 · value 5 · effort S · safeguard · status in_progress
+P1 · value 5 · effort S · safeguard · status done
 
 **Problem.** The live /mcp endpoint has no sign-in, a rate limit kept in memory per server instance, CORS open to any origin with an Authorization header that nothing checks, and no request log. AI-001 shipped with its security lock-down review never done, and INT-007 plans to add engine tools that take a customer's spec on the same server. Iteration 3: this item covers the anonymous /mcp only; the signed-in /live/mcp endpoint is covered by SEC-024 to SEC-026.
 

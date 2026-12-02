@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/29"
  },
  {
-  "number": 38,
-  "title": "Finance: running-cost model by headcount band (FIN-004)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/38"
- },
- {
   "number": 39,
   "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
   "state": "Draft",
@@ -54,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
  },
  {
-  "number": 63,
-  "title": "Hold the anonymous map MCP to public metadata (SEC-017)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/63"
- },
- {
   "number": 64,
   "title": "Engine: one number rounding rule in the runtime and the XSLT (INT-027)",
   "state": "Ready for review",
@@ -70,12 +58,6 @@
   "title": "Owner decision pack: ranked by what each decision blocks (AI-029)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
- },
- {
-  "number": 66,
-  "title": "FIN-025: write down the events that end free hosting",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/66"
  },
  {
   "number": 67,

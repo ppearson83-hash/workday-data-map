@@ -602,7 +602,7 @@
     "SEC-017"
    ],
    "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "AI-020",
