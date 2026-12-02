@@ -140,7 +140,7 @@
     {
       "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)"],
       "paths": ["pipeline", "data", "kb"],
       "workflows": ["pipeline"],
       "ai": [],
