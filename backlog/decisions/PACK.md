@@ -17,7 +17,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### Who reviews rule-completed time (psa#3)
-- **Blocks 43** (2 directly: PSA-004, PSA-019)
+- **Blocks 45** (2 directly: PSA-004, PSA-019)
 - **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The reviewer and the share are settings.
