@@ -44,10 +44,10 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 |---|---|---|---|---|
 | 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
 | 2 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | in_progress | yes |
-| 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
-| 4 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
-| 5 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019 |
-| 6 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | waits on FIN-002 |
+| 3 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | proposed | yes |
+| 4 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
+| 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
+| 6 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | proposed | waits on MAP-005, MAP-019 |
 | 7 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | proposed | waits on MAP-013 |
 | 8 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | waits on MAP-013 |
 | 9 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
@@ -117,15 +117,15 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-002 Derive the Finance coverage and gap inventory from the knowledge base | P1 | in_progress | yes |
-| 2 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | in_progress | yes |
-| 3 | FIN-001 Score the Finance knowledge base against a written question set | P1 | in_progress | yes |
+| 1 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | in_progress | yes |
+| 2 | FIN-026 Link Finance operations to their business processes in the Finance chain | P1 | in_progress | yes |
+| 3 | FIN-027 Add the Payroll operations Finance needs to the Finance knowledge base | P2 | picked | yes |
 | 4 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-017, HR-008 |
 | 5 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on PSA-005 |
 | 6 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
-| 7 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
+| 7 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on MAP-005, MAP-009 |
 | 8 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on HR-003, SEC-009 |
-| 9 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
+| 9 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | yes |
 | 10 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
 | 11 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-012, PSA-008, HR-003 |
 | 12 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003 |
@@ -133,7 +133,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | 14 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
 | 15 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013, HR-007 |
 | 16 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
-| 17 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
+| 17 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | yes |
 
 ## PSA app
 
@@ -192,10 +192,10 @@ Owns: `assessment/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | yes |
-| 2 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
-| 3 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 4 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 5 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
+| 2 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | picked | yes |
+| 3 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
+| 4 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
+| 5 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004 |
 | 6 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
 | 7 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003 |
 

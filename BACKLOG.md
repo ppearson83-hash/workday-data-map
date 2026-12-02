@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-271 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+273 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -2539,7 +2539,7 @@ Personas: ceo, cfo, cio. From wishes: CEO-19, CEO-09. Depends on: nothing. Evide
 
 ### FIN-002 Derive the Finance coverage and gap inventory from the knowledge base
 
-P1 · value 5 · effort S · explore · status in_progress
+P1 · value 5 · effort S · explore · status done
 
 **Problem.** The Finance KB already lists all 684 tables with column count and a stub flag (515 stubs, 75%) and says journals are API-only, but it gives no verdict per object, no row for objects that exist only in the API (journal, ledger balance, budget header), and no statement of what would close each gap. The CFO still cannot read off which parts of ledger, AP, AR and cash rest on real structure.
 
@@ -2680,6 +2680,22 @@ P1 · value 4 · effort S · safeguard · status done
 
 Personas: ceo, cio, ciso, cfo. From wishes: CEO-29. Depends on: nothing. Evidence: backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions
 
+### FIN-026 Link Finance operations to their business processes in the Finance chain
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** Submit_Accounting_Journal, Import_Bank_Statement and Put_Customer_Payment exist in the Finance knowledge base but carry no related business process, so the chain cannot answer which operation posts a journal or loads a bank statement.
+
+**Outcome.** Each of those operations names its business process in finance_chain.csv, with the source of the link recorded, and the three questions that failed for this reason pass.
+
+**Acceptance criteria**
+
+- [ ] Known gap KG-08 is closed: questions FQ-01, FQ-18 and FQ-24 pass in kb/snapshot/finance/quality.
+- [ ] Every new link records its documented source; none is inferred from a name match alone without saying so.
+- [ ] python3 -m kb.validate exits 0 and the quality outputs are rebuilt and committed.
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-08
+
 ### FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects
 
 P1 · value 4 · effort M · build · status proposed
@@ -2713,6 +2729,7 @@ P1 · value 4 · effort M · explore · status proposed
 - [ ] Each field is labelled as read from a published WSDL or OpenAPI document, from the tenant, or inferred; no field is labelled as read from community.workday.com (the KB records that source as blocked).
 - [ ] A coverage table shows, per target table in the Finance schema (journal, journal_line, asset, budget, tax), how many columns have an API field as source and how many have none.
 - [ ] No tenant data values appear in the file: field names and types only (checked by SEC-003's test).
+- [ ] The captures close known gaps KG-01 (journal and ledger balance), KG-02 (budget header) and KG-04 (tax stubs), so questions FQ-06, FQ-07, FQ-31, FQ-34 and FQ-43 in kb/snapshot/finance/quality/known_gaps.csv pass.
 
 Personas: cio, cfo. From wishes: CIO-20. Depends on: FIN-002, MAP-005, MAP-009, SEC-003. Evidence: finance-kb/README.md key finding 1 and Known gaps (about 31% of operations hit a catalog table); finance-kb/apis/operations.csv (1,395 resolved operations, 184 unresolved); blueprint/finance/apis.md sources table (Resource_Management WSDL v45.2 mirror, REST manifest, community.workday.com blocked)
 
@@ -2736,7 +2753,7 @@ Personas: cfo, manager, ciso. From wishes: CFO-22, CFO-14. Depends on: FIN-005, 
 
 ### FIN-001 Score the Finance knowledge base against a written question set
 
-P1 · value 3 · effort S · research · status in_progress
+P1 · value 3 · effort S · research · status done
 
 **Problem.** The Finance knowledge base now exists and meets the shared contract (kb/validate.py reports 0 errors), but there is still no written list of the questions it must answer, so nobody can say which CFO and CEO questions it answers and which it cannot. The file and join-key part of this item was met by MAP-002 and the KB itself; the question set and the scoring were not.
 
@@ -2912,6 +2929,22 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] The person who created a supplier cannot approve that supplier's first invoice (rule owned by security, tested here).
 
 Personas: cfo, employee. From wishes: CFO-11, EMP-03. Depends on: FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003. Evidence: Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)
+
+### FIN-027 Add the Payroll operations Finance needs to the Finance knowledge base
+
+P2 · value 3 · effort S · build · status picked
+
+**Problem.** Finance needs payroll balances and payroll accounting options to post payroll to the ledger, but the Finance knowledge base holds neither operation nor a payroll result object.
+
+**Outcome.** Payroll.Get_Payroll_Balances and Get_Payroll_Accounting_Options are in the Finance knowledge base, linked to payroll accounting, with a payroll_result object, and the two questions that failed for this reason pass.
+
+**Acceptance criteria**
+
+- [ ] Known gap KG-03 is closed: questions FQ-36 and FQ-40 pass in kb/snapshot/finance/quality.
+- [ ] The new rows follow the knowledge base contract and python3 -m kb.validate exits 0.
+- [ ] Any new business processes get rows in security/autonomy/commands.csv, and the engine examples are rebuilt.
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-03
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
@@ -3139,7 +3172,7 @@ Personas: cfo, chro, ceo. From wishes: CEO-21. Depends on: ASM-002. Evidence: /m
 
 ### ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status picked
 
 **Problem.** The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.
 
