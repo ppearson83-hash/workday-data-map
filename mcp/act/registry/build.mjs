@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { HERE, loadRegistry, lint, build } from './registry.mjs';
+import { buildApi } from './api.mjs';
 
 const check = process.argv.includes('--check');
 const OUT = path.join(HERE, 'generated');
@@ -14,7 +15,7 @@ if (problems.length) {
   console.error(`The command registry has ${problems.length} problem(s):\n${problems.map((p) => `  ${p}`).join('\n')}`);
   process.exit(1);
 }
-const files = build(entries);
+const files = { ...build(entries), ...(await buildApi(entries)) };
 const existing = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile()) : []);
 if (check) {
   const drift = [];
