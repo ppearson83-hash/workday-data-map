@@ -41,8 +41,12 @@ def h(v) -> str:
 # ---------------------------------------------------------------- prepare
 def prepare(template: dict, now: dt.datetime) -> dict:
     since = now - dt.timedelta(hours=template.get("window_hours", 26))
-    subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d")}
+    month_end = now.date().replace(day=1) - dt.timedelta(days=1)
+    subs = {"{since}": iso(since), "{until}": iso(now), "{since_date}": since.strftime("%Y-%m-%d"),
+            "{until_date}": now.strftime("%Y-%m-%d"), "{prev_month_end}": month_end.isoformat()}
     out = json.loads(json.dumps(template))
+    # monthly sources carry days_of_month: they are read only on those days
+    out["items"] = [it for it in out["items"] if now.day in it.get("days_of_month", range(1, 32))]
     # per-account sources need account ids from this run's sign-ons, so they wait for `expand` after the first pass
     out["deferred"] = [it for it in out["items"] if it.get("per_account")]
     out["items"] = [it for it in out["items"] if not it.get("per_account")]

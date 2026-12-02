@@ -777,6 +777,106 @@
    "feeds": [
     "agents"
    ]
+  },
+  {
+   "fields": "*",
+   "name": "api_activity_monthly",
+   "source": "PCCActivityMonthlyTotalAPICount",
+   "domain": "integration",
+   "mode": "full",
+   "feeds": [
+    "usage"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "api_activity_top10_names",
+   "source": "APIActivityReport_Top10APINames",
+   "domain": "integration",
+   "mode": "full",
+   "feeds": [
+    "usage"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "api_activity_top10_requests",
+   "source": "APIActivityReportTop10APIRequests",
+   "domain": "integration",
+   "mode": "full",
+   "feeds": [
+    "usage"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "usage_metrics",
+   "source": "workdayUsageMetrics",
+   "filter": "metricDate = \"{prev_month_end}\"",
+   "days_of_month": [
+    1,
+    2,
+    3
+   ],
+   "domain": "usage",
+   "mode": "full",
+   "feeds": [
+    "usage"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "functional_areas",
+   "source": "allFunctionalAreas",
+   "domain": "usage",
+   "mode": "full",
+   "feeds": [
+    "usage",
+    "assessment"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "adoption_items_history",
+   "source": "allAdoptionItemsHistorical",
+   "domain": "usage",
+   "mode": "full",
+   "feeds": [
+    "usage"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "wql_raas_usage",
+   "source": "WQLRaaSUsage_Daily",
+   "filter": "startDate = \"{since_date}\", endDate = \"{until_date}\"",
+   "domain": "usage",
+   "mode": "events",
+   "feeds": [
+    "usage"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "agent_sessions_by_day",
+   "source": "countOfAgentSessionsByDay",
+   "domain": "agents",
+   "mode": "full",
+   "feeds": [
+    "usage",
+    "agents"
+   ]
+  },
+  {
+   "fields": "*",
+   "name": "agent_skill_invocations",
+   "source": "allAgentSkillInvocationsByUniqueUser",
+   "domain": "agents",
+   "mode": "full",
+   "feeds": [
+    "usage",
+    "agents"
+   ]
   }
  ]
 }
