@@ -2,6 +2,7 @@
 
 Needs STAGING_RUN (CI builds it with staging/fixture/build.sh); the file-only checks run without it.
 """
+import importlib.util
 import json
 import os
 import re
@@ -12,8 +13,17 @@ import duckdb
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'fabric'))
-import build  # noqa: E402
+
+
+def _load(name, path):
+    # Unique module names: a bare `import build` would shadow other tests' build modules in the same pytest run.
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+build = _load('fabric_build', ROOT / 'fabric/build.py')
 
 RUN = Path(os.environ['STAGING_RUN']) if os.environ.get('STAGING_RUN') else None
 needs_run = pytest.mark.skipif(RUN is None, reason='set STAGING_RUN to a staging run folder')
@@ -161,7 +171,7 @@ def test_no_role_hides_a_relationship_column_or_filters_a_hidden_table():
 
 
 def test_deploy_refuses_anything_but_synthetic(tmp_path):
-    import deploy
+    deploy = _load('fabric_deploy', ROOT / 'fabric/deploy.py')
     def run(manifest):
         (tmp_path / 'manifest.json').write_text(json.dumps(manifest))
         with pytest.raises(SystemExit) as e:
