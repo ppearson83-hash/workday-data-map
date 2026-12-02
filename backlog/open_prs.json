@@ -40,11 +40,5 @@
   "title": "AI-010, AI-005, AI-012: describe tool (core 0036), OpenAPI and event feed, model-call costs",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/321"
- },
- {
-  "number": 322,
-  "title": "Name each module page's section in its eyebrow",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/322"
  }
 ]
