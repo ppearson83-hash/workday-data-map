@@ -13,7 +13,7 @@ contract_line,20
 project,22
 project_phase,42
 project_task,86
-resource_assignment,75
+resource_assignment,79
 timesheet,432
 time_entry,2160
 approved_hours,14175
@@ -27,3 +27,4 @@ resource_request,3
 staffing_ranking,30
 skill_suggestion,0
 timesheet_submission,0
+line_reports,5
