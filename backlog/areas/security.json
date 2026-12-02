@@ -186,7 +186,6 @@
     "SEC-001",
     "SEC-004",
     "HR-001",
-    "HR-002",
     "PSA-001",
     "SEC-027"
    ],
@@ -343,7 +342,6 @@
    "depends_on": [
     "SEC-002",
     "SEC-005",
-    "MAP-012",
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
@@ -415,8 +413,7 @@
    "depends_on": [
     "SEC-004",
     "SEC-007",
-    "SEC-008",
-    "SEC-015"
+    "SEC-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md event_log ('rows are never updated in place', bitemporal) and pgvector notes; hr-kb/docs/security-model.md Candidate Data / Pre-Hire Data domains",
    "status": "proposed"
@@ -450,8 +447,7 @@
    "depends_on": [
     "SEC-001",
     "SEC-005",
-    "AI-003",
-    "AI-008"
+    "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
    "status": "proposed"
@@ -481,11 +477,9 @@
     "A secret scan of the repo and its history reports no keys, and the scan runs on every push",
     "Changing one byte of a vendored or pinned script makes the page refuse to load it (demonstrated)"
    ],
-   "depends_on": [
-    "MAP-010"
-   ],
+   "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-014",
@@ -591,8 +585,7 @@
     "SEC-005",
     "SEC-009",
     "HR-002",
-    "HR-006",
-    "HR-009"
+    "HR-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)",
    "status": "proposed"
@@ -627,7 +620,7 @@
     "SEC-003"
    ],
    "evidence": "mcp/README.md ('No sign-in'; rate limit 'best-effort', counters in memory per instance); mcp/server.js RATE_LIMIT and CORS (Allow-Origin *, Authorization allowed); api/mcp.js (client key falls back to x-forwarded-for; 64,000 byte body cap; no request log); mcp/test/server.test.js 'exactly the six documented tools, all read-only, none takes SQL'; integration INT-007",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-018",
@@ -785,7 +778,7 @@
     "INT-001"
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-023",

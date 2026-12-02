@@ -205,8 +205,23 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
 - Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
 
+## Locking down the anonymous map MCP (SEC-017)
 
-## Decision register (INT-013)
+- Cloudflare's rate limiting binding counts per location and approximately; say so in the docs rather than calling it global. A strict count needs a Durable Object.
+- Turn off invocation logs when the request metadata would store client addresses; console lines you write yourself are still kept.
+- Log only names from a fixed list (known methods and tools). Logging what the caller sent, even a method name, puts caller text in the logs.
+- A rule test is more convincing with a dummy tool that breaks it: it shows the check bites, not just that today's tools pass.
+
+
 - Key decisions about unrepresentable values by code set (concept plus allowed codes), not by interface: the second interface with M/F gender picked up the first one's decision for free.
 - Treat a value map's `else` and default() on a coded field as recodes that need a recorded decision. A blank sent as the supplier's own "not known" code is still a decision, just an easy one; write it down anyway.
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
+- data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
+- A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
+
+- A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
+- Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
+- A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
+- Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
