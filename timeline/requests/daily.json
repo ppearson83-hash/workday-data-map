@@ -1,0 +1,740 @@
+{
+ "about": "TH-024 daily tenant snapshot. Rendered by timeline/prepare.py ({since}, {until}, {since_date}), read by capture/bulk.py, reduced by timeline/reduce.py, sealed by timeline/seal.sh. mode: full = every field (personal fields hashed), hashed = row hash plus 'keep' fields only, events = append-only rows in the window. volatile = fields that change without meaning a change.",
+ "window_hours": 26,
+ "items": [
+  {
+   "source": "allSecurityGroups",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "all_security_groups",
+   "domain": "security",
+   "mode": "full",
+   "feeds": [
+    "who_can_see",
+    "health",
+    "assessment"
+   ]
+  },
+  {
+   "source": "allDomainSecurityPolicies",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "all_domain_security_policies",
+   "domain": "security",
+   "mode": "full",
+   "feeds": [
+    "who_can_see",
+    "health"
+   ]
+  },
+  {
+   "source": "domainSecurityPolicies",
+   "fields": "*",
+   "skip_fields": [
+    "cf_dbTFGet_OnlySecurityGroupEqualToPromptDomain",
+    "cf_dbTFModifySecurityGroupEqualToPromptDomain",
+    "cf_dbTFPutSecurityGroupEqualToPromptDomain",
+    "cf_dbTFView_OnlySecurityGroupEqualToPromptDomain",
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "domain_security_policies",
+   "domain": "security",
+   "mode": "full",
+   "feeds": [
+    "who_can_see",
+    "health"
+   ]
+  },
+  {
+   "source": "allConstrainedUserProxyPolicies",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "all_constrained_user_proxy_policies",
+   "domain": "security",
+   "mode": "full",
+   "feeds": [
+    "health",
+    "agents"
+   ]
+  },
+  {
+   "source": "allWorkdayAccounts",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "forUnitTestingMulti"
+   ],
+   "name": "all_workday_accounts",
+   "domain": "security",
+   "mode": "hashed",
+   "keep": [
+    "(?i)disabled|locked|expir|lastsignon|accounttype|integration|system"
+   ],
+   "volatile": [
+    "(?i)lastsignon|lastfunctional"
+   ],
+   "feeds": [
+    "who_can_see",
+    "agents",
+    "health"
+   ]
+  },
+  {
+   "name": "oauth_refresh_tokens",
+   "source": "oAuth20RefreshTokenDataSource",
+   "fields": "*",
+   "domain": "security",
+   "mode": "full",
+   "feeds": [
+    "agents",
+    "health"
+   ]
+  },
+  {
+   "source": "businessProcessDefinitions",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "business_process_definitions",
+   "domain": "business_process",
+   "mode": "full",
+   "feeds": [
+    "process_maps",
+    "health",
+    "assessment"
+   ]
+  },
+  {
+   "source": "allBusinessProcessTypes",
+   "fields": "*",
+   "skip_fields": [
+    "cf_CFEMIAllowedActionsSecurityGroupIsPrompted",
+    "cf_CFEMIAllowedInitiatingActionsSecurityGroupIsPrompted",
+    "cf_dbTFAdHocApprovableByEqualToPromptBPType",
+    "cf_dbTFApprovableByEqualToPromptBPType",
+    "cf_dbTFCancelableByEqualToPromptBPType",
+    "cf_dbTFCorrectableByEqualToPromptBPType",
+    "cf_dbTFRescindableByEqualToPromptBPType",
+    "cf_dbTFViewableByEqualToPromptBPType",
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "all_business_process_types",
+   "domain": "business_process",
+   "mode": "full",
+   "feeds": [
+    "process_maps",
+    "health"
+   ]
+  },
+  {
+   "source": "allIntegrationSystemsAudited",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "all_integration_systems_audited",
+   "domain": "integration",
+   "mode": "full",
+   "feeds": [
+    "engine",
+    "health"
+   ]
+  },
+  {
+   "source": "allCertificates",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "all_certificates",
+   "domain": "integration",
+   "mode": "full",
+   "feeds": [
+    "health"
+   ]
+  },
+  {
+   "source": "allIntegrationEvents",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "integration_events",
+   "domain": "integration",
+   "mode": "events",
+   "feeds": [
+    "engine",
+    "health",
+    "migration"
+   ],
+   "where": "sentOn >= \"{since_date}\""
+  },
+  {
+   "name": "agent_definitions",
+   "source": "allAgentDefinitions",
+   "fields": "*",
+   "domain": "agents",
+   "mode": "full",
+   "feeds": [
+    "agents"
+   ]
+  },
+  {
+   "name": "agent_registrations",
+   "source": "allAgentRegistrations",
+   "fields": "*",
+   "domain": "agents",
+   "mode": "full",
+   "volatile": [
+    "(?i)lastactivation|lastdeactivation"
+   ],
+   "feeds": [
+    "agents"
+   ]
+  },
+  {
+   "name": "sign_ons",
+   "query": "SELECT workdayID, sign_OnTime, systemAccount1, authenticationType, requestOriginator, UIClientType, deviceType, failedSignOn, multi_Factor, SAMLIdentityProvider, sessionID FROM allSystemAccountSignons(dataSourceFilter = workdaySystemAccountSignonsInRange, fromMoment = \"{since}\", toMoment = \"{until}\")",
+   "domain": "activity",
+   "mode": "events",
+   "feeds": [
+    "agents",
+    "health"
+   ]
+  },
+  {
+   "source": "companies",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "externalIDForSystemID",
+    "hireEvents",
+    "nameHistoryItem",
+    "order1",
+    "payerPhone",
+    "positionChangeEventsInbound",
+    "positionChangeEventsOutbound",
+    "primaryJobSwitchHistory",
+    "roleAssignedToWorkers",
+    "terminationEvents",
+    "terminationEventsWithEffectiveDate",
+    "transferInEvents",
+    "transferOutEvents"
+   ],
+   "name": "companies",
+   "domain": "finance_setup",
+   "mode": "full",
+   "feeds": [
+    "migration",
+    "engine",
+    "assessment"
+   ]
+  },
+  {
+   "source": "costCenters",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "externalIDForSystemID",
+    "hireEvents",
+    "inactiveWorktags_Disallowed",
+    "nameHistoryItem",
+    "order1",
+    "positionChangeEventsInbound",
+    "positionChangeEventsOutbound",
+    "primaryJobSwitchHistory",
+    "relatedWorktagsForOperationalTransactionType",
+    "roleAssignedToWorkers",
+    "terminationEvents",
+    "terminationEventsWithEffectiveDate",
+    "transferInEvents",
+    "transferOutEvents"
+   ],
+   "name": "cost_centers",
+   "domain": "finance_setup",
+   "mode": "full",
+   "feeds": [
+    "migration",
+    "engine",
+    "process_maps"
+   ]
+  },
+  {
+   "source": "ledgerAccounts",
+   "fields": "*",
+   "skip_fields": [
+    "YTDActivity",
+    "beginningBalance",
+    "currentPeriodActivity",
+    "endingBalance",
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "ledgerAccountHasActivityForCompanyLedgerFiscalYearAndIntervals",
+    "totalCredits",
+    "totalDebits",
+    "translatedBeginningBalance",
+    "translatedCurrentPeriodActivity",
+    "translatedEndingBalance",
+    "translatedTotalCredits",
+    "translatedTotalDebits",
+    "translatedYTDActivity"
+   ],
+   "name": "ledger_accounts",
+   "domain": "finance_setup",
+   "mode": "full",
+   "feeds": [
+    "migration",
+    "engine"
+   ]
+  },
+  {
+   "source": "currencies",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "currencies",
+   "domain": "finance_setup",
+   "mode": "full",
+   "feeds": [
+    "migration"
+   ]
+  },
+  {
+   "source": "suppliers1",
+   "fields": "*",
+   "filter": "dataSourceFilter = defaultFilter",
+   "skip_fields": [
+    "companyAddressWithCountry",
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "taxAuthorityFormTypeAssigned",
+    "totalAmountFromPurchaseOrders"
+   ],
+   "name": "suppliers",
+   "domain": "finance_setup",
+   "mode": "hashed",
+   "keep": [
+    "(?i)status|category|currency|paymentterms|paymenttype|supplier$|^supplierid"
+   ],
+   "feeds": [
+    "migration",
+    "assessment"
+   ]
+  },
+  {
+   "source": "allActiveEmployees",
+   "fields": "*",
+   "skip_fields": [
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForApril",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForAugust",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForDecember",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForFebruary",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForJanuary",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForJuly",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForJune",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForMarch",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForMay",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForOctober",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForSeptember",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForApril",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForAugust",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForDecember",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForFebruary",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForJanuary",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForJuly",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForJune",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForMarch",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForMay",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForNovember",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForOctober",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForSeptember",
+    "ACAIRS1095_CReporting_IncludedInTotalEmployeeCountForNovember",
+    "EEOW2Box1",
+    "EEO_1Box1FederalWagesTipsAndOtherCompensation",
+    "EEO_1PayBandForWorker",
+    "EffectivePositionsinSchedulingOrganizations",
+    "EmployeePAYEReference",
+    "SSPAverageWeeklyEarnings",
+    "SSPAverageWeeklyEarningsBelowLEL",
+    "SSPEntitlementExpired",
+    "UKPayrollIDAsOfPaymentDateForWorker",
+    "allowancePlans_",
+    "benefitChanges",
+    "benefitChangesByPlan",
+    "bonusPlans_",
+    "calculatedPlanAssignments",
+    "cf_AdditionalAmountAsOfPromptDate1",
+    "cf_AdditionalAmountAsOfPromptDate2",
+    "cf_BenefitElectionsAsOfDatePrompt1",
+    "cf_BenefitElectionsAsOfDatePrompt2",
+    "cf_BenefitElectionsChanged",
+    "cf_FTEAsOfDatePrompt1",
+    "cf_FTEAsOfDatePrompt2",
+    "cf_FTEChanged",
+    "cf_NewTotalBasePayAmount",
+    "cf_NumberOfAllowancesAsOfPromptDate1",
+    "cf_NumberOfAllowancesAsOfPromptDate2",
+    "cf_OldTotalBasePayAmount",
+    "cf_PayrollWithholdingStatusAsOfPromptDate1",
+    "cf_PayrollWithholdingStatusAsOfPromptDate2",
+    "cf_RPTACWorkerAllHoursWorkedAndTimeOff",
+    "cf_RPTSRIWorkerTimeIsDT",
+    "cf_RPTSRIWorkerTimeIsHoliday",
+    "cf_RPTSRIWorkerTimeIsOT",
+    "cf_RPTSRIWorkerTimeIsRegular",
+    "cf_TTCFSRIWorkerTimeIsAllHoursBasedOnShiftDate",
+    "cf_TTCFSRIWorkerTimeIsAllHoursOnCalendarDate",
+    "cf_TotalBasePayChanged",
+    "cf_W_4ElectionsChanged",
+    "commissionPlans_",
+    "compensationPlanAssignmentsForCurrentYear",
+    "compensationPlansWithEmployeeDetails_",
+    "completedTimeOffByDateAndType",
+    "complianceRate",
+    "consistencyCalculatedValue",
+    "consistencyLookBackCycleCalculatedValue",
+    "customLengthInPosition",
+    "customLengthOfService",
+    "customTimeInJobProfile",
+    "dateAddedToTalentPool",
+    "eligibleTimeOffPlansForWorkerAsOfDate",
+    "eligibleTimeOffsAndAbsenceTablesForWorkerAsOfDate",
+    "estimatedBasePay",
+    "estimatedPrimaryCompensationBasis",
+    "estimatedSalaryAndAllowances",
+    "externalCompensationBenchmarkCompositeForWorker",
+    "externalCompensationBenchmarkForWorker",
+    "externalEEOPayrollData",
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "externalIDForSystemID",
+    "firstDayOfSSPOnOrBeforeEmploymentStartDate",
+    "hourlyPlans_",
+    "indicatesIfAWorkerIsEuropeanEconomicAreaCitizen",
+    "indicatesIfAWorkerIsOfAnEPM6ModifiedScheme",
+    "insuranceElectionChanges",
+    "internalCompensationBenchmarkForWorker",
+    "internalCompensationBenchmarkPCBForWorker",
+    "laborCostMinimizationCalculatedValue",
+    "lessThan8WeeksSSPAWE",
+    "maximumWeeklyHoursEnabledForWorkerOverride",
+    "maximumWeeklyHoursWorkerCalculatedValidationWorkingHoursConfig",
+    "maximumWeeklyHoursWorkerCalculatedValue",
+    "meritPlans_",
+    "minimumRestBetweenShiftsHoursEnabledForWorkerOverride",
+    "minimumRestBetweenShiftsHoursWorkerCalculatedValue",
+    "minimumWeeklyHoursEnabledForWorkerOverride",
+    "minimumWeeklyHoursWorkerCalculatedValidationWorkingHoursConfig",
+    "minimumWeeklyHoursWorkerCalculatedValue",
+    "nonPrimaryCompensationBasisContexts",
+    "numberOfPeriodsWithTotalHoursEqualToOrGreaterThanStandardHours",
+    "numberOfPeriodsWithTotalHoursLessThanStandardHours",
+    "numberOfPeriodsWithTotalHoursNotEqualToStandardHours",
+    "order1",
+    "organization_Roll_UpToMyLevel1Organizations",
+    "organizationsViewable",
+    "p45LeaverIssueDate",
+    "payrollResultLinesWithinDateRangeAll",
+    "payrollResultLinesWithinDateRangeCompleted",
+    "periodSalaryPlans_",
+    "preferredScheduleTagsCalculatedValue",
+    "preferredWeeklyHoursCalculatedValue",
+    "preferredWorkTimesCalculatedValue",
+    "projectTimesheetLines_AllStatusesForDateParms",
+    "reviewSectionRating_MostRecent",
+    "salaryPlans_",
+    "scheduleBlocksForDateRange",
+    "scheduleBlocksForDateRangeOldVersion",
+    "scheduleShiftsForDateRangeWorkdayScheduling",
+    "scheduledHoursByWeekdays",
+    "scheduledWeeklyHoursTimesNumberOfPeriods",
+    "schedulingWorkScheduleCalendars",
+    "schedulingWorkerOrganizationSettingsOverride",
+    "schedulingWorkerPreferences",
+    "schedulingWorkerWorkScheduleAssignments",
+    "selectedOrganizationForHeadcount",
+    "selectedOrganizationForHeadcountForFilters",
+    "shiftProfilesForWorker",
+    "stockPlans_",
+    "talentPoolMembershipTrackingByWorker",
+    "timeClockEventsForDateRange",
+    "totalCompensation",
+    "totalHoursInPeriod",
+    "totalProjectTimesheetHours_SubmittedOrApproved",
+    "totalRewardsInSpecifiedCurrency",
+    "totalRewardsItems",
+    "totalRewardsItemsNew",
+    "unitSalaryPlans_",
+    "workerDateOfMostRecentCountryLocationChangeAsPeriodEndDate",
+    "workerDateOfMostRecentCountryLocationChangeAsPeriodStartDate",
+    "workerDateOfRecentCountryLocationChangeAsOfPeriodEndDate",
+    "workerDateOfRecentCountryLocationChangeAsOfPeriodStartDate",
+    "workerFullyBurdenedCostRate",
+    "workerHasBenefitsBillingStatus",
+    "workerHasLinkedSSPPIWsForMoreThanA3YearPeriod",
+    "workerHistory_Filterable",
+    "workerIntendsToLiveInTheUKFor183DaysOrMore",
+    "workerIntendsToLiveInTheUKForLessThan183Days",
+    "workerWillBeWorkingBothInAndOutOfTheUKButWillBeLivingAbroad",
+    "workerYearsOfServiceBasedOnRecentLocationAsOfPeriodEndDate",
+    "workerYearsOfServiceBasedOnRecentLocationAsOfPeriodStartDate",
+    "workersOptedOutTimeAccumulatorThresholdRules",
+    "workersTimeAccumulatorThresholdRules",
+    "workersTimeAccumulatorThresholdRulesOpt_OutEvents",
+    "workteamMembershipEffectiveDate"
+   ],
+   "name": "all_active_employees",
+   "domain": "people",
+   "mode": "hashed",
+   "keep": [
+    "(?i)hire|termination|location|company|costcenter|supervisory|organization|jobprofile|jobfamily|position|workertype|employeetype|timetype|fte|status|manager$"
+   ],
+   "feeds": [
+    "migration",
+    "assessment",
+    "health"
+   ]
+  },
+  {
+   "source": "allTerminatedEmployees",
+   "fields": "*",
+   "skip_fields": [
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForApril",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForAugust",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForDecember",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForFebruary",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForJanuary",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForJuly",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForJune",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForMarch",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForMay",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForOctober",
+    "ACAIRS1094_CReporting_IncludedInTotalEmployeeCountForSeptember",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForApril",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForAugust",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForDecember",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForFebruary",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForJanuary",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForJuly",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForJune",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForMarch",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForMay",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForNovember",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForOctober",
+    "ACAIRS1094_CReporting_WorkerIncludedInFullTimeCountForSeptember",
+    "ACAIRS1095_CReporting_IncludedInTotalEmployeeCountForNovember",
+    "EEOW2Box1",
+    "EEO_1Box1FederalWagesTipsAndOtherCompensation",
+    "EEO_1PayBandForWorker",
+    "EffectivePositionsinSchedulingOrganizations",
+    "EmployeePAYEReference",
+    "SSPAverageWeeklyEarnings",
+    "SSPAverageWeeklyEarningsBelowLEL",
+    "SSPEntitlementExpired",
+    "UKPayrollIDAsOfPaymentDateForWorker",
+    "allowancePlans_",
+    "benefitChanges",
+    "benefitChangesByPlan",
+    "bonusPlans_",
+    "calculatedPlanAssignments",
+    "cf_AdditionalAmountAsOfPromptDate1",
+    "cf_AdditionalAmountAsOfPromptDate2",
+    "cf_BenefitElectionsAsOfDatePrompt1",
+    "cf_BenefitElectionsAsOfDatePrompt2",
+    "cf_BenefitElectionsChanged",
+    "cf_FTEAsOfDatePrompt1",
+    "cf_FTEAsOfDatePrompt2",
+    "cf_FTEChanged",
+    "cf_NewTotalBasePayAmount",
+    "cf_NumberOfAllowancesAsOfPromptDate1",
+    "cf_NumberOfAllowancesAsOfPromptDate2",
+    "cf_OldTotalBasePayAmount",
+    "cf_PayrollWithholdingStatusAsOfPromptDate1",
+    "cf_PayrollWithholdingStatusAsOfPromptDate2",
+    "cf_RPTACWorkerAllHoursWorkedAndTimeOff",
+    "cf_RPTSRIWorkerTimeIsDT",
+    "cf_RPTSRIWorkerTimeIsHoliday",
+    "cf_RPTSRIWorkerTimeIsOT",
+    "cf_RPTSRIWorkerTimeIsRegular",
+    "cf_TTCFSRIWorkerTimeIsAllHoursBasedOnShiftDate",
+    "cf_TTCFSRIWorkerTimeIsAllHoursOnCalendarDate",
+    "cf_TotalBasePayChanged",
+    "cf_W_4ElectionsChanged",
+    "commissionPlans_",
+    "compensationPlanAssignmentsForCurrentYear",
+    "compensationPlansWithEmployeeDetails_",
+    "completedTimeOffByDateAndType",
+    "complianceRate",
+    "consistencyCalculatedValue",
+    "consistencyLookBackCycleCalculatedValue",
+    "customLengthInPosition",
+    "customLengthOfService",
+    "customTimeInJobProfile",
+    "dateAddedToTalentPool",
+    "eligibleTimeOffPlansForWorkerAsOfDate",
+    "eligibleTimeOffsAndAbsenceTablesForWorkerAsOfDate",
+    "estimatedBasePay",
+    "estimatedPrimaryCompensationBasis",
+    "estimatedSalaryAndAllowances",
+    "externalCompensationBenchmarkCompositeForWorker",
+    "externalCompensationBenchmarkForWorker",
+    "externalEEOPayrollData",
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST",
+    "externalIDForSystemID",
+    "firstDayOfSSPOnOrBeforeEmploymentStartDate",
+    "hourlyPlans_",
+    "indicatesIfAWorkerIsEuropeanEconomicAreaCitizen",
+    "indicatesIfAWorkerIsOfAnEPM6ModifiedScheme",
+    "insuranceElectionChanges",
+    "internalCompensationBenchmarkForWorker",
+    "internalCompensationBenchmarkPCBForWorker",
+    "laborCostMinimizationCalculatedValue",
+    "lessThan8WeeksSSPAWE",
+    "maximumWeeklyHoursEnabledForWorkerOverride",
+    "maximumWeeklyHoursWorkerCalculatedValidationWorkingHoursConfig",
+    "maximumWeeklyHoursWorkerCalculatedValue",
+    "meritPlans_",
+    "minimumRestBetweenShiftsHoursEnabledForWorkerOverride",
+    "minimumRestBetweenShiftsHoursWorkerCalculatedValue",
+    "minimumWeeklyHoursEnabledForWorkerOverride",
+    "minimumWeeklyHoursWorkerCalculatedValidationWorkingHoursConfig",
+    "minimumWeeklyHoursWorkerCalculatedValue",
+    "nonPrimaryCompensationBasisContexts",
+    "numberOfPeriodsWithTotalHoursEqualToOrGreaterThanStandardHours",
+    "numberOfPeriodsWithTotalHoursLessThanStandardHours",
+    "numberOfPeriodsWithTotalHoursNotEqualToStandardHours",
+    "order1",
+    "organization_Roll_UpToMyLevel1Organizations",
+    "organizationsViewable",
+    "p45LeaverIssueDate",
+    "payrollResultLinesWithinDateRangeAll",
+    "payrollResultLinesWithinDateRangeCompleted",
+    "periodSalaryPlans_",
+    "preferredScheduleTagsCalculatedValue",
+    "preferredWeeklyHoursCalculatedValue",
+    "preferredWorkTimesCalculatedValue",
+    "projectTimesheetLines_AllStatusesForDateParms",
+    "reviewSectionRating_MostRecent",
+    "salaryPlans_",
+    "scheduleBlocksForDateRange",
+    "scheduleBlocksForDateRangeOldVersion",
+    "scheduleShiftsForDateRangeWorkdayScheduling",
+    "scheduledHoursByWeekdays",
+    "scheduledWeeklyHoursTimesNumberOfPeriods",
+    "schedulingWorkScheduleCalendars",
+    "schedulingWorkerOrganizationSettingsOverride",
+    "schedulingWorkerPreferences",
+    "schedulingWorkerWorkScheduleAssignments",
+    "selectedOrganizationForHeadcount",
+    "selectedOrganizationForHeadcountForFilters",
+    "shiftProfilesForWorker",
+    "stockPlans_",
+    "talentPoolMembershipTrackingByWorker",
+    "timeClockEventsForDateRange",
+    "totalCompensation",
+    "totalHoursInPeriod",
+    "totalProjectTimesheetHours_SubmittedOrApproved",
+    "totalRewardsInSpecifiedCurrency",
+    "totalRewardsItems",
+    "totalRewardsItemsNew",
+    "unitSalaryPlans_",
+    "workerDateOfMostRecentCountryLocationChangeAsPeriodEndDate",
+    "workerDateOfMostRecentCountryLocationChangeAsPeriodStartDate",
+    "workerDateOfRecentCountryLocationChangeAsOfPeriodEndDate",
+    "workerDateOfRecentCountryLocationChangeAsOfPeriodStartDate",
+    "workerFullyBurdenedCostRate",
+    "workerHasBenefitsBillingStatus",
+    "workerHasLinkedSSPPIWsForMoreThanA3YearPeriod",
+    "workerHistory_Filterable",
+    "workerIntendsToLiveInTheUKFor183DaysOrMore",
+    "workerIntendsToLiveInTheUKForLessThan183Days",
+    "workerWillBeWorkingBothInAndOutOfTheUKButWillBeLivingAbroad",
+    "workerYearsOfServiceBasedOnRecentLocationAsOfPeriodEndDate",
+    "workerYearsOfServiceBasedOnRecentLocationAsOfPeriodStartDate",
+    "workersOptedOutTimeAccumulatorThresholdRules",
+    "workersTimeAccumulatorThresholdRules",
+    "workersTimeAccumulatorThresholdRulesOpt_OutEvents",
+    "workteamMembershipEffectiveDate"
+   ],
+   "name": "all_terminated_employees",
+   "domain": "people",
+   "mode": "hashed",
+   "keep": [
+    "(?i)hire|termination|location|company|costcenter|supervisory|organization|jobprofile|jobfamily|position|workertype|employeetype|timetype|fte|status|manager$"
+   ],
+   "feeds": [
+    "migration",
+    "assessment"
+   ]
+  },
+  {
+   "source": "scheduledFutureReportsWithExceptions",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "scheduled_future_reports_with_exceptions",
+   "domain": "health",
+   "mode": "full",
+   "feeds": [
+    "health"
+   ]
+  },
+  {
+   "source": "scheduledFutureEIBsWithExceptions",
+   "fields": "*",
+   "skip_fields": [
+    "externalFieldResultAsOfHST",
+    "externalFieldResultAsOfJST",
+    "externalFieldResultAsOfPST"
+   ],
+   "name": "scheduled_future_eibs_with_exceptions",
+   "domain": "health",
+   "mode": "full",
+   "feeds": [
+    "health"
+   ]
+  }
+ ]
+}

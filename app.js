@@ -1,6 +1,7 @@
 // SEC-013: DuckDB-WASM's module and worker are self-hosted (vendor/duckdb, built by vendor/duckdb-build). The .wasm is too
 // big for Workers static assets, so it comes from jsDelivr at a pinned version and is checked against its sha256 first.
 import * as duckdb from './vendor/duckdb/duckdb-browser.mjs';
+import { insight, barList } from './design/dist/charts.mjs';
 
 const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 const AREA_BLURB = {
@@ -43,7 +44,7 @@ async function init() {
   await db.instantiate(wasmUrl);
   URL.revokeObjectURL(wasmUrl);
   conn = await db.connect();
-  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks'};
+  const files = {tbl:'tables', col:'columns', rel:'relationships', dom:'domains', api:'apis', proc:'processes', proc_tbl:'process_tables', proc_api:'process_apis', proc_step:'process_steps', sgroup:'security_groups', hc:'health_checks', chain:'chain'};
   // SEC-013: load Arrow IPC, which DuckDB reads natively. Parquet needs an extension downloaded at run time from
   // extensions.duckdb.org, which the Content-Security-Policy no longer allows.
   const mode = 'Arrow';
@@ -58,7 +59,15 @@ async function init() {
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
-  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint()]);
+  // MAP-003 coverage scorecard: loaded on its own so an older data/ without it still renders everything else
+  try {
+    for (const [t, f] of [['cov', 'coverage'], ['cov_area', 'coverage_areas']]) {
+      const r = await fetch(`data/${f}.arrow`); if (!r.ok) throw new Error(f);
+      await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: t});
+    }
+    window.HAS_COV = true;
+  } catch { window.HAS_COV = false; }
+  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint(), initCoverage()]);
   route();
 }
 
@@ -73,9 +82,11 @@ function route() {
   const [v, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
   const view = v || 'overview';
   show(view);
+  if (view === 'map' && conn) import('./map.js').then(m => m.openMap(q, arg));
   if (view === 'tables' && arg) openTable(arg);
   if (view === 'security' && arg) openDomain(arg);
   if (view === 'health' && arg) openCheck(arg);
+  if (view === 'coverage' && arg) { const [a, k] = arg.split(':'); $('#covq').value = ''; $('#covarea').value = a || ''; $('#covkind').value = k || ''; loadCoverage(); }
   if (view === 'processes' && arg) { if (['HR','Finance','PSA'].includes(arg)) { $('#parea').value = arg; loadProcList(); } else openProcess(arg); }
 }
 const tableLink = t => `<a class="tl" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
@@ -97,7 +108,35 @@ async function renderOverview() {
     $('#tarea').value = li.dataset.a + '|' + li.dataset.s; location.hash = 'tables'; loadTableList();
   });
   const hubs = await q(`select table_name, business_object, area, subarea, inbound, outbound, n_columns from tbl order by inbound desc limit 25`);
+  await renderOverviewInsights(hubs);
   $('#hubs').innerHTML = dataTable(hubs, {table_name: tableLink});
+}
+
+// Overview insights and charts (shared design system): what the map shows, why it matters, what to do next.
+async function renderOverviewInsights(hubs) {
+  const [cov] = await q(`with api_t as (select distinct unnest(tables) t from api), proc_t as (select distinct table_name t from proc_tbl)
+    select count(*)::int n,
+      count(*) filter (where area <> 'Student')::int core,
+      count(*) filter (where area <> 'Student' and table_name not in (select t from api_t) and table_name not in (select t from proc_t))::int blind
+    from tbl`);
+  const byArea = await q(`select area, count(*)::int n, sum(n_columns)::int c from tbl group by 1 order by 2 desc`);
+  const top = hubs[0];
+  $('#ovinsights').innerHTML =
+    insight({ status: 'warning', title: `${cov.blind} tables outside Student have no API and no process`,
+      found: `${cov.blind} of ${cov.core} HR, Finance, PSA, Platform and Shared tables (${Math.round(100 * cov.blind / cov.core)}%) are not named by any API operation and not touched by any mapped business process.`,
+      why: 'For these tables we cannot say how data gets in, who changes it or how to move it out, so a replacement system would have to guess.',
+      todo: 'Open the Map tab, colour it by Coverage gaps, and take the red blocks in HR, Finance and PSA as the next knowledge base work.',
+      evidence: { href: '#map', label: 'Open the map' } }) +
+    insight({ status: 'info', title: `${top.business_object || top.table_name} is the busiest junction`,
+      found: `${top.table_name} has ${top.inbound} relationships pointing at it, more than any other table. The 25 busiest are listed below.`,
+      why: 'Every module depends on these tables, so they have to be built first in a replacement and changed with the most care.',
+      todo: 'Use the list below as the build order for the shared core, starting at the top.',
+      evidence: { href: '#map/' + encodeURIComponent(top.table_name), label: 'Show it on the map' } });
+  $('#ovcharts').innerHTML =
+    barList({ title: 'Tables by area', takeaway: `${byArea[0].area} and ${byArea[1].area} hold ${Math.round(100 * (byArea[0].n + byArea[1].n) / cov.n)}% of the ${cov.n.toLocaleString()} tables.`,
+      rows: byArea.map(r => ({ label: r.area, value: r.n })) }) +
+    barList({ title: 'Columns by area', takeaway: `The biggest area by columns is ${[...byArea].sort((a, b) => b.c - a.c)[0].area}, so most fields to map live there.`,
+      rows: byArea.map(r => ({ label: r.area, value: r.c })), color: 's2' });
 }
 
 function dataTable(rows, fmt = {}) {
@@ -178,11 +217,11 @@ async function renderTab(t) {
     const rows = d.rows.map(r => Object.fromEntries((d.fields || Object.keys(r)).map(f => [f, typeof r[f] === 'object' && r[f] !== null ? JSON.stringify(r[f]) : r[f]])));
     el.innerHTML = `<p class="desc">${rows.length} example rows (WQL source <span class="mono">${esc(d.data_source || meta?.data_source || '')}</span>). Local only: never published.</p><div class="tablewrap">${dataTable(rows)}</div>`;
   } else if (tabState === 'proc') {
-    const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by all order by p.area, p.name`, [t]);
-    el.innerHTML = `<div class="tablewrap">${dataTable(rows, {bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`})}</div>`;
+    const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators, any_value(pt.source) source, any_value(pt.confidence) confidence, any_value(p.evidence_grade) grade from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by p.bp_id, p.name, p.area, p.initiators order by p.area, p.name`, [t]);
+    el.innerHTML = `<div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`, grade: gradeBadge})}</div>`;
   } else if (tabState === 'api') {
-    const rows = await q(`select name, segment, read_only from api where list_contains(tables, ?) order by read_only desc, name`, [t]);
-    el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p><div class="tablewrap">${dataTable(rows, {name: v=>`<span class="mono">${esc(v)}</span>`})}</div>`;
+    const rows = await q(`select name, segment, read_only, source, confidence from api where list_contains(tables, ?) order by read_only desc, name`, [t]);
+    el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p><div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, name: v=>`<span class="mono">${esc(v)}</span>`})}</div>`;
   } else {
     el.innerHTML = `<div class="graphwrap">${await egoGraph(t)}</div><p class="desc">Left: tables that point to this one. Right: tables this one points to. Top 24 each side by connectivity. Click a node to move.</p>`;
   }
@@ -233,7 +272,7 @@ async function openGroup(g, area) {
   const procs = await q(`select bp_id, name, area, case when initiators ilike ? then 'initiates' else '' end || case when approvers ilike ? then ' approves' else '' end as role
      from proc where initiators ilike ? or approvers ilike ? order by area, name`, [`%${g}%`,`%${g}%`,`%${g}%`,`%${g}%`]);
   const doms = (r.typical_domains || '').split(';').map(x => x.trim()).filter(Boolean);
-  $('#ddetail').innerHTML = `<h2>${esc(g)}</h2><div class="meta">${esc(area)} · ${esc(r.group_type)} · source ${esc(r.source)}</div>
+  $('#ddetail').innerHTML = `<h2>${esc(g)}</h2><div class="meta">${esc(area)} · ${esc(r.group_type)} · source ${prov(r.source, r.confidence)}</div>
     <h3>Typical domains</h3><div>${doms.map(d => `<a class="pill" href="#security/${encodeURIComponent(d)}">${esc(d)}</a>`).join('') || '<span class="desc">None listed</span>'}</div>
     <p class="desc">${esc(r.typical_processes)}</p>
     <h3>Processes this group initiates or approves (${procs.length})</h3>
@@ -241,25 +280,34 @@ async function openGroup(g, area) {
 }
 
 /* ---------- processes ---------- */
+// MAP-004: where a row came from and how sure the map is (kb/kb-contract.md section 5).
+const prov = (source, confidence) => source ? `<span class="prov c-${esc(confidence)}" data-source="${esc(source)}" title="source: ${esc(source)} · confidence: ${esc(confidence)}">${esc(source)} · ${esc(confidence)}</span>` : '';
+const GRADE_TEXT = { A: 'every link documented', B: 'operation link documented, another link inferred', C: 'operation link inferred', D: 'no operation link' };
+// rows with source + confidence -> one 'source' column holding the badge (render it with RAW_SOURCE)
+const withProv = rows => rows.map(({ source, confidence, ...r }) => ({ ...r, source: prov(source, confidence) }));
+const RAW_SOURCE = { source: v => v };
+const gradeBadge = g => g ? `<span class="grade g-${esc(g)}" title="Evidence grade ${esc(g)}: ${esc(GRADE_TEXT[g] || '')}">${esc(g)}</span>` : '';
 async function initProcesses() {
   let tm; $('#pq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadProcList, 150); });
   $('#parea').addEventListener('change', loadProcList);
+  $('#psort').addEventListener('change', loadProcList);
   $('#plist').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) location.hash = 'processes/' + encodeURIComponent(r.dataset.p); });
   await loadProcList();
 }
 async function loadProcList() {
   const t = `%${$('#pq').value.trim().toLowerCase()}%`, a = $('#parea').value;
-  const rows = await q(`select bp_id, name, area, subarea, n_tables, n_apis from proc where (lower(name) like ? or lower(initiators) like ? or lower(approvers) like ? or lower(purpose) like ?) and (? = '' or area = ?) order by area, subarea, name`, [t,t,t,t,a,a]);
+  const order = $('#psort').value === 'grade' ? 'evidence_grade, area, subarea, name' : 'area, subarea, name';
+  const rows = await q(`select bp_id, name, area, subarea, n_tables, n_apis, evidence_grade from proc where (lower(name) like ? or lower(initiators) like ? or lower(approvers) like ? or lower(purpose) like ?) and (? = '' or area = ?) order by ${order}`, [t,t,t,t,a,a]);
   $('#pcount').textContent = `${rows.length} processes`;
-  $('#plist').innerHTML = rows.map(r => `<div class="row" data-p="${esc(r.bp_id)}"><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.name)}<br><small>${esc(r.subarea)}</small></span><small>${r.n_tables} tables · ${r.n_apis} APIs</small></div>`).join('');
+  $('#plist').innerHTML = rows.map(r => `<div class="row" data-p="${esc(r.bp_id)}" data-grade="${esc(r.evidence_grade)}"><span><span class="area-dot" style="background:${AREA_COLOR[r.area]}"></span>${esc(r.name)}<br><small>${esc(r.subarea)}</small></span><small>${r.n_tables} tables · ${r.n_apis} APIs ${gradeBadge(r.evidence_grade)}</small></div>`).join('');
 }
 async function openProcess(bp) {
   document.querySelectorAll('#plist .row').forEach(r => r.classList.toggle('sel', r.dataset.p === bp));
   const [p] = await q(`select * from proc where bp_id = ?`, [bp]);
   if (!p) { $('#pdetail').innerHTML = `<p>Unknown process ${esc(bp)}</p>`; return; }
   const steps = await q(`select step_name, step_type, "group" from proc_step where bp_id = ? order by step_order`, [bp]);
-  const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by all order by max(t.inbound) desc nulls last`, [bp]);
-  const apis = await q(`select op_id from proc_api where bp_id = ? order by op_id`, [bp]);
+  const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area, any_value(pt.source) source, any_value(pt.confidence) confidence from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by pt.table_name, t.business_object, t.area order by max(t.inbound) desc nulls last`, [bp]);
+  const apis = await q(`select op_id, source, confidence from proc_api where bp_id = ? order by op_id`, [bp]);
   // MAP-023: no group published -> say why (same reasons as the map MCP's not_known rows), never a blank cell.
   const WHY = { no_documentation_source: 'no Workday documentation source names one', tenant_only_not_published: 'only a tenant\'s own configuration has one, and that is not published' };
   const notDoc = reason => reason ? `<span class="desc not-known" data-reason="${esc(reason)}">Not documented: ${esc(WHY[reason] || reason)} <span class="mono">(${esc(reason)})</span></span>` : '<span class="desc">Not mapped</span>';
@@ -268,11 +316,11 @@ async function openProcess(bp) {
     ? `<ul class="steps">${steps.map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li class="${esc(s.step_type)}" title="${esc(s.group)}">${esc(s.step_name)}</li>`).join('')}</ul>`
     : (p.steps ? `<ul class="steps">${p.steps.split('>').map((s, i) => `${i ? '<span class="desc">›</span>' : ''}<li>${esc(s.trim())}</li>`).join('')}</ul>` : '<span class="desc">Not mapped</span>');
   $('#pdetail').innerHTML = `<h2>${esc(p.name)}</h2>
-    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · source: ${esc(p.source)} · <a href="#flows/bp:${encodeURIComponent(p.bp_id)}">Open swimlane (L4) ›</a></div>
+    <div class="meta"><span class="area-dot" style="background:${AREA_COLOR[p.area]}"></span>${esc(p.area)} / ${esc(p.subarea)} · <span class="mono">${esc(p.bp_id)}</span> · evidence ${gradeBadge(p.evidence_grade)} · source ${prov(p.source, p.confidence)} <span class="desc">${esc(p.source_note)}</span> · <a href="#flows/bp:${encodeURIComponent(p.bp_id)}">Open swimlane (L4) ›</a></div>
     <p>${esc(p.purpose)}</p>
     <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators, p.initiators_reason)}</div><div>Approved by</div><div>${groups(p.approvers, p.approvers_reason)}</div></div>
-    <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(tabs, {table_name: tableLink})}</div>
-    <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
+    <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(withProv(tabs), {...RAW_SOURCE, table_name: tableLink})}</div>
+    <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}${prov(a.source, a.confidence)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
 }
 
 /* ---------- health checks ---------- */
@@ -406,6 +454,8 @@ const EXAMPLES = {
   'Tables with the most security domains': `select table_name, area, n_domains from tbl order by n_domains desc limit 30;`,
   'Find fields by keyword (e.g. salary)': `select table_name, column_name, field, data_type, description\nfrom col where lower(field) like '%salary%' limit 100;`,
   'Process to API to security chain': `select p.area, p.name process, pa.op_id api, p.initiators, p.approvers\nfrom proc p left join proc_api pa using(bp_id)\norder by p.area, p.name limit 500;`,
+  'Trace one process: tables, operations, domains (chain)': `select kb, table_id, bp_access, op_id, domain_ids, evidence_grade, src_table_to_bp, src_bp_to_op\nfrom chain where bp_id = 'expense_report_event'\norder by evidence_grade, table_id nulls last, op_id;`,
+  'Chain rows by knowledge base and evidence grade': `select kb, origin, evidence_grade, count(*) n\nfrom chain group by all order by all;`,
   'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
   'Health checks by pillar and severity': `select pillar, severity, count(*) checks, string_agg(id, ', ' order by id) ids\nfrom hc group by all order by pillar, severity desc;`,
   'Tables most health checks read': `select table_name, count(*) checks, any_value(tb.area) area\nfrom (select unnest(tables) table_name from hc) left join tbl tb using(table_name)\ngroup by 1 order by 2 desc limit 30;`,
@@ -423,7 +473,55 @@ async function runSql() {
     const rows = await q($('#sqlq').value);
     $('#sqlstat').textContent = `${rows.length} rows · ${Math.round(performance.now()-t0)} ms`;
     $('#sqlout').innerHTML = dataTable(rows.slice(0, 2000));
-  } catch (e) { $('#sqlstat').textContent = ''; $('#sqlout').innerHTML = `<pre class="mono" style="padding:10px;color:#c33">${esc(e.message)}</pre>`; }
+  } catch (e) { $('#sqlstat').textContent = ''; $('#sqlout').innerHTML = `<pre class="mono" style="padding:10px;color:var(--critical-ink)">${esc(e.message)}</pre>`; }
 }
 
 init().catch(e => { status('Failed to load: ' + e.message); console.error(e); });
+
+/* ---------- coverage (MAP-003) ---------- */
+const REPO_FILE = p => `https://github.com/ppearson83-hash/workday-data-map/blob/main/${p}`;
+const COV_KIND = {stub: 'is_stub', api: 'has_api', kb: 'in_own_kb', anykb: 'in_kb is not null', nokb: 'in_kb is null'};
+let covSeq = 0;
+async function initCoverage() {
+  if (!window.HAS_COV) { $('#covareas').innerHTML = '<p class="desc">Coverage data is not in this build.</p>'; return; }
+  const areas = await q(`select * from cov_area order by case area when 'HR' then 1 when 'Finance' then 2 else 3 end`);
+  const all = await q(`select distinct area from cov order by 1`);
+  $('#covarea').innerHTML += all.map(a => `<option value="${esc(a.area)}">${esc(a.area)}</option>`).join('');
+  const stat = (a, kind, n, label) => `<div class="stat"><span>${label}</span><button class="n" data-a="${esc(a)}" data-k="${kind}" title="List these tables">${n.toLocaleString()}</button></div>`;
+  $('#covareas').innerHTML = areas.map(a => `<div class="card" style="border-top:3px solid ${AREA_COLOR[a.area] || 'var(--muted)'}">
+    <h3>${esc(a.area)}</h3>
+    ${stat(a.area, '', a.tables, 'Tables in the catalog')}
+    ${stat(a.area, 'stub', a.stub_tables, 'Stub tables (3 columns or fewer)')}
+    ${stat(a.area, 'api', a.api_tables, 'With a mapped API operation')}
+    ${stat(a.area, 'kb', a.kb_tables, `In the ${esc(a.area)} knowledge base`)}
+    <div class="stat"><span>KB conformance</span><span>${a.kb_loaded ? `${a.kb_errors} errors, ${a.kb_warnings} warnings` : 'KB: not loaded'}</span></div>
+    ${a.live_read_rows ? `<div class="stat"><span>Business process rows read from a demo system (kept separate)</span><span>${a.live_read_rows}</span></div>` : ''}
+    <p class="live desc"><strong>Read from a live system:</strong> ${esc(a.live_read)} <a href="${REPO_FILE(a.evidence_file)}" target="_blank" rel="noopener">Source: ${esc(a.evidence_file)}</a></p>
+  </div>`).join('');
+  $('#covareas').addEventListener('click', e => {
+    const b = e.target.closest('button.n'); if (!b) return;
+    $('#covq').value = ''; $('#covarea').value = b.dataset.a; $('#covkind').value = b.dataset.k; loadCoverage();
+    $('#covlist').scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+  let tm; $('#covq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadCoverage, 150); });
+  for (const s of ['#covarea', '#covkind']) $(s).addEventListener('change', loadCoverage);
+  await loadCoverage();
+}
+async function loadCoverage() {
+  if (!window.HAS_COV) return;
+  const seq = ++covSeq;
+  const where = [], params = [];
+  const area = $('#covarea').value, kind = $('#covkind').value, text = $('#covq').value.trim().toLowerCase();
+  if (area) { where.push('area = ?'); params.push(area); }
+  if (COV_KIND[kind]) where.push(COV_KIND[kind]);
+  if (text) { where.push('contains(lower(table_name), ?)'); params.push(text); }
+  const w = where.length ? `where ${where.join(' and ')}` : '';
+  const sub = await q(`select subarea, count(*)::int n_tables, sum(is_stub::int)::int stubs, sum(has_api::int)::int with_api, count(in_kb)::int in_kb from cov ${w} group by 1 order by 2 desc`, params.length ? params : undefined);
+  const rows = await q(`select table_name, area, subarea, n_columns, is_stub stub, has_api, coalesce(in_kb, '') in_kb, coalesce(kb_confidence, '') kb_confidence from cov ${w} order by area, table_name limit 2000`, params.length ? params : undefined);
+  const inCatalog = !rows.length && text ? (await q(`select count(*)::int n from cov where contains(lower(table_name), ?)`, [text]))[0].n : 0;
+  if (seq !== covSeq) return;  // a newer filter change has already started
+  $('#covcount').textContent = `${rows.length.toLocaleString()} tables`;
+  $('#covsub').innerHTML = sub.length > 1 ? `<details class="card"><summary>By sub-area (${sub.length})</summary>${dataTable(sub)}</details>` : '';
+  $('#covlist').innerHTML = rows.length ? dataTable(rows, {table_name: tableLink, stub: v => v ? 'stub' : '', has_api: v => v ? 'yes' : ''})
+    : `<p class="desc" style="padding:10px">No tables match${text ? ` "${esc(text)}"` : ''}. ${text && !inCatalog ? 'This name is not in the catalog.' : 'No tables match these filters.'}</p>`;
+}

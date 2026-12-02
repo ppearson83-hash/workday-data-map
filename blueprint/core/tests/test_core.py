@@ -297,17 +297,15 @@ def test_person_tables_force_row_level_security(db):
       where relname in ('person', 'person_contact', 'person_identity', 'person_sensitive', 'person_relationship',
                         'employment', 'assignment') and relkind = 'r' and relforcerowsecurity""")
     assert forced.split(',') == sorted(('person',) + PERSON_SATELLITES + ('employment', 'assignment'))
-    # Only the reference tables have policies until SEC-005.
-    assert db.val("select string_agg(distinct tablename, ',' order by tablename) from pg_policies where schemaname = current_schema()") \
-        == 'company,currency,ref_code'
-    # ...and those are select-only, for core_app only.
-    assert db.val("""select string_agg(distinct cmd || ':' || array_to_string(roles, ','), ' ')
-      from pg_policies where schemaname = current_schema()""") == 'SELECT:core_app'
-    assert db.val("""select count(*) from information_schema.usage_privileges
-      where grantee = 'core_app' and object_type = 'SEQUENCE'""") == '0'
+    # Every policy is for core_app only (SEC-005 added the rest); reference tables stay select-only.
+    assert db.val("select string_agg(distinct array_to_string(roles, ','), ' ') from pg_policies where schemaname = current_schema()") \
+        == 'core_app'
+    assert db.val("""select string_agg(distinct cmd, ',') from pg_policies
+      where schemaname = current_schema() and tablename in ('ref_code', 'currency', 'company')""") == 'SELECT'
+
 
 
 def test_core_app_cannot_delete_people(db):
-    held = db.val("""select string_agg(t, ',') from unnest(array['person', 'person_contact', 'person_identity',
-      'person_sensitive', 'person_relationship']) t where has_table_privilege('core_app', t, 'delete')""")
+    # SEC-005 gives back delete on person_contact and person_relationship (people move house), policed by class.
+    held = db.val("""select string_agg(t, ',') from unnest(array['person', 'person_identity', 'person_sensitive']) t where has_table_privilege('core_app', t, 'delete')""")
     assert held == ''

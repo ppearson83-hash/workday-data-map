@@ -420,10 +420,13 @@ function fakeDom() {
   const els = new Map();
   const mk = (tag) => ({ tag, children: [], style: {}, attrs: {}, hidden: false, disabled: false, textContent: '', value: '', className: '', listeners: {},
     appendChild(c) { this.children.push(c); return c; }, replaceChildren() { this.children = []; this.textContent = ''; },
+    insertBefore(c, ref) { const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; },
+    removeChild(c) { this.children = this.children.filter((x) => x !== c); return c; }, get childNodes() { return this.children; },
     setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; },
     addEventListener(t, f) { this.listeners[t] = f; }, remove() {}, click() {} });
   const document = { getElementById: (id) => { if (!els.has(id)) els.set(id, mk(id)); return els.get(id); }, createElement: mk, createElementNS: (ns, tag) => mk(tag),
-    createTextNode: (t) => ({ textContent: String(t), children: [] }), body: mk('body'), documentElement: mk('html') };
+    createTextNode: (t) => ({ textContent: String(t), children: [] }), body: mk('body'), documentElement: mk('html'),
+    querySelectorAll: () => [], addEventListener() {} }; // enough for the design system's ui.js to wire up (no toggle, no tooltip targets)
   const text = (n) => (n.hidden ? '' : [n.textContent || '', ...(n.children || []).map(text)].join(' '));
   const find = (n, pred, out = []) => { if (pred(n)) out.push(n); for (const c of n.children || []) find(c, pred, out); return out; };
   return { els, document, text: (id) => text(els.get(id)).replace(/\s+/g, ' ').trim(), find: (id, pred) => find(els.get(id), pred) };
@@ -442,7 +445,7 @@ async function loadPage(cookie, opts = OPTS, history = null) {
     const r = await H(route, { method: o.method, body: o.body, headers: { cookie, 'content-type': o.headers?.['Content-Type'], origin: 'https://map.test' } }, opts);
     return { ok: r.status < 300, status: r.status, json: async () => JSON.parse(r.body) };
   };
-  vm.runInNewContext(script, { document: dom.document, localStorage, fetch, setTimeout, clearTimeout, Blob: class {}, URL });
+  vm.runInNewContext(script, { document: dom.document, localStorage, fetch, setTimeout, clearTimeout, Blob: class {}, URL, addEventListener() {} });
   const runChecks = async () => {
     dom.els.get('run').listeners.click();
     for (let i = 0; i < 200 && dom.els.get('run').disabled; i++) await new Promise((r) => setTimeout(r, 5));
@@ -465,12 +468,12 @@ test('page script: drives a chunked run (plan, batches, score) and stores a snap
   assert.deepEqual(Object.keys(snap), ['run_id', 'extracted_at', 'as_of', 'scoring_version', 'catalogue_version', 'parameter_set', 'packs', 'results']);
   assert.deepEqual(Object.keys(snap.results), ['HC-D-001', 'HC-C-001', 'HC-C-002']);
   // TH-001: not scored shows coverage, never a number or a pointer
-  const gauge = find('gauge', (n) => n.tag === 'svg')[0];
-  assert.match(gauge.attrs['aria-label'], /^Not scored: coverage \d+% is under 60%$/);
-  assert.match(text('gauge'), /\d+% coverage · not scored$/);
-  assert.equal(find('gauge', (n) => n.tag === 'polygon').length, 0, 'no pointer without a score');
+  assert.match(els.get('gsvg').attrs['aria-label'], /^Not scored: coverage \d+% is under 60%$/);
+  assert.match(`${els.get('gval').textContent} ${els.get('gband').textContent}`, /^\d+% coverage · not scored$/);
+  assert.equal(els.get('gneedle').attrs.visibility, 'hidden', 'no pointer without a score');
   assert.match(text('gaugenote'), /^Coverage is \d+% of the runnable checks, by weight\. A score needs 60%, so no number is shown\.$/);
-  assert.match(text('facts'), /Uncapped score not scored Cap 669 \(HC-C-001 not tested\)/);
+  assert.deepEqual(['sv-unc', 'sv-cap', 'sn-cap'].map((id) => els.get(id).textContent), ['Not scored', '669', 'HC-C-001 not tested']);
+  assert.match(els.get('sn-cov').textContent, /^Under the 60% a score needs/);
   assert.equal(text('disclaimer'), 'This score is a diagnostic of the checks that ran. It is not an audit opinion.');
   assert.ok(html.includes('It is not an audit opinion.</footer>'));
   // the severity-5 check that errored is listed as not tested with its reason, and named as what caps the score
@@ -479,7 +482,8 @@ test('page script: drives a chunked run (plan, batches, score) and stores a snap
   assert.match(text('nottested'), /^In this run HC-C-001 .* · severity 5 · error: the query failed \(RefusedTool\): the check asked for a tool outside the read-only allow-list · caps the score at 669 HC-C-002 .* · severity 2 · error: the query failed \(RefusedTool\)/);
   assert.match(text('nottested'), /People and payroll checks not run: none\. Critical checks we can't run yet None: every severity-5 check in the catalogue can run\.$/);
   assert.match(text('frameworks'), /^No check in this run is mapped to a framework\.$/);
-  assert.match(text('pillars'), /Data · 35% of the score -- Not scored: coverage of the run is under 60%/);
+  assert.ok(html.includes('>Data · 35% of the score</span>'));
+  assert.deepEqual(['sv-p-data', 'sn-p-data'].map((id) => els.get(id).textContent), ['--', 'Not scored: coverage of the run is under 60%']);
   assert.match(text('trendtable'), /-- Not scored -- 669 \d+%/);
   assert.equal(find('trend', (n) => n.tag === 'circle' && /t-null/.test(n.attrs.class)).length, 1);
 });
@@ -497,8 +501,9 @@ test('page script: framework table, people and payroll line, critical checks we 
   const { els, runChecks, text, find } = await loadPage(cookie, { packs: [pack], catalogue });
   await runChecks();
   assert.match(text('headline'), /^Fair, 669 out of 850\. Held at 669 by 1 severity-5 check not tested; without the cap it would be \d+\./);
-  assert.match(find('gauge', (n) => n.tag === 'svg')[0].attrs['aria-label'], /^Health score 669 out of 850, band Fair, capped at 669$/);
-  assert.match(text('facts'), /Cap 669 \(HC-C-001 not tested\)/);
+  assert.match(els.get('gsvg').attrs['aria-label'], /^Health score 669 out of 850, band Fair, capped at 669$/);
+  assert.equal(els.get('gneedle').attrs.visibility, 'visible');
+  assert.deepEqual(['sv-cap', 'sn-cap'].map((id) => els.get(id).textContent), ['669', 'HC-C-001 not tested']);
   assert.match(text('capx'), /capped: \d+ points held back A severity-5 check that did not run is not a pass\. While one is not tested, the score cannot go above 669 \(the top of Fair\), even when every check that ran is green\. Severity-5 checks not tested HC-C-001 Leavers with a login$/);
   assert.match(text('fixes'), /These points count as soon as the cap lifts\. Until then the total stays at 669, held by 1 severity-5 check not tested\./);
   assert.match(text('nottested'), /^In this run HC-C-001 Leavers with a login · severity 5 · error: the query failed \(RefusedTool\): the check asked for a tool outside the read-only allow-list · caps the score at 669 People and payroll checks not run: Payroll: HC-C-001\./);
@@ -553,7 +558,7 @@ for (const why of [true, false]) {
     const cookie = await signIn();
     const prev = { run_id: 'p', extracted_at: '2026-11-01T00:00:00Z', as_of: '2026-11-01', scoring_version: '1.0', catalogue_version: 't1', packs: [], results: GREEN6 };
     const { els, posted, runChecks, text, find, html } = await loadPage(cookie, { packs: [PACK2], catalogue: CAT2(why) }, [prev]);
-    assert.ok(html.includes('id="results" class="stack" hidden') && html.includes('id="runcard" hidden'), 'results and progress start hidden');
+    assert.ok(html.includes('id="results" class="ds-stack ds-stack--loose" hidden') && html.includes('id="runcard" hidden'), 'results and progress start hidden');
     await runChecks();
     assert.match(els.get('status').textContent, /^Done: 6 checks, 12 read calls\. 2 snapshot\(s\)/);
     assert.deepEqual(posted, ['plan', 'batch', 'score']);
@@ -561,24 +566,31 @@ for (const why of [true, false]) {
     assert.equal(els.get('intro').hidden, true);
     // HC-C-001 (severity 5): 2 failing > amber_max 1 -> red and capped; HC-D-001: 2 of 10 = 20% -> amber
     assert.match(text('headline'), /^Fair, 669 out of 850\. Held at 669 by 1 severity-5 red check; without the cap it would be 7\d\d\. 2 checks lose \d+ points between them\.$/);
-    const gauge = find('gauge', (n) => n.tag === 'svg')[0];
-    assert.match(gauge.attrs['aria-label'], /^Health score 669 out of 850, band Fair, capped at 669$/);
-    assert.equal(find('gauge', (n) => n.tag === 'path').length, 5, 'five band segments');
+    assert.match(els.get('gsvg').attrs['aria-label'], /^Health score 669 out of 850, band Fair, capped at 669$/);
+    assert.deepEqual([els.get('gval').textContent, els.get('gband').textContent], ['669', 'Fair']);
+    assert.equal((html.match(/<path class="ds-b/g) || []).length, 5, 'five band segments, drawn by the design system');
+    assert.deepEqual(find('gextra', (n) => n.attrs && n.attrs.class).map((n) => n.attrs.class), ['h-gcap', 'h-gghost'], 'cap mark and uncapped score');
     assert.match(text('bands'), /Poor 300–579 Fair 580–669 Good 670–739 Very good 740–799 Exceptional 800–850/);
-    // top risks: every item says why it matters and what to do next, with or without catalogue text
+    // top risks: every item says what we found, why it matters and what to do, with or without catalogue text
     const risks = text('risks');
-    assert.match(risks, /Red Sev 5 · Critical Configuration −\d+ pts Leavers with a login HC-C-001/);
-    assert.match(risks, why ? /Why it matters WHY-TEXT a leaver can still sign in\. Next step NEXT-TEXT disable the accounts\./ : /Why it matters \(general guidance\) Configuration checks look at who can do what.* severity 5 check.* Next step FIX-TEXT add a step\./);
-    assert.match(risks, /Amber Sev 1 · Minor Data −\d+ pts Unapproved journals HC-D-001 Why it matters \(general guidance\) Data checks look at the records/);
+    assert.match(risks, /Red Sev 5 · Critical Configuration HC-C-001 −\d+ pts Leavers with a login What we found Red: Outside the amber threshold\. Earns no credit\. Measured: 2 failing records \(2 of 10\)\./);
+    assert.match(risks, why ? /Why it matters WHY-TEXT a leaver can still sign in\. What to do NEXT-TEXT disable the accounts\./ : /Why it matters \(general guidance\) Configuration checks look at who can do what.* severity 5 check.* What to do FIX-TEXT add a step\./);
+    assert.match(risks, /Amber Sev 1 · Minor Data HC-D-001 −\d+ pts Unapproved journals What we found Amber: .*Measured: 20% of the population fails \(2 of 10\)\. Why it matters \(general guidance\) Data checks look at the records/);
+    assert.equal(find('risks', (n) => n.tag === 'article' && /^ds-insight ds-insight--(critical|warning)$/.test(n.className)).length, 2);
     // fix first: points each fix recovers, the cap-lifting fix first
     const fixes = text('fixes');
-    assert.match(fixes, /^1 Leavers with a login ✕ Red HC-C-001 \+\d+ pts/);
+    assert.match(fixes, /^1 Leavers with a login Red HC-C-001 \+\d+ pts/);
     assert.match(fixes, /Also clears the last severity-5 red, so the cap is lifted\. Score after: about \d+\./);
-    assert.match(fixes, /2 Unapproved journals ! Amber HC-D-001 \+\d+ pts uncapped .*These points count as soon as the cap lifts/);
+    assert.match(fixes, /2 Unapproved journals Amber HC-D-001 \+\d+ pts uncapped .*These points count as soon as the cap lifts/);
     assert.match(fixes, /All of these together: about 669 to 850 \(Exceptional\), with the cap lifted\./);
     assert.match(text('capx'), /cannot go above 669 \(the top of Fair\).*HC-C-001 Leavers with a login/);
     assert.match(text('covx'), /Coverage is 100%.*Every runnable check returned a result\..*6 of the 7 checks in the catalogue can run/);
-    assert.match(text('pillars'), /Configuration · 40% of the score \d+ .*1 red 3 green 4 of 4 checks scored · coverage 100% Data · 35% of the score 825 Exceptional .*Integration · 25% of the score -- No runnable checks yet/);
+    assert.ok(['Configuration · 40%', 'Data · 35%', 'Integration · 25%'].every((l) => html.includes(`>${l} of the score</span>`)));
+    assert.match(els.get('sv-p-config').textContent, /^\d+$/);
+    assert.match(text('p-config'), /1 red 3 green 4 of 4 checks scored · coverage 100%$/);
+    assert.deepEqual(['sv-p-data', 'sn-p-data', 'sv-p-integration', 'sn-p-integration'].map((id) => els.get(id).textContent), ['825', 'Exceptional', '--', 'No runnable checks yet']);
+    assert.deepEqual(['sv-cov', 'sv-cap', 'sn-cap'].map((id) => els.get(id).textContent), ['100%', '669', 'HC-C-001 red']);
+    assert.match(`${els.get('sv-unc').textContent} ${els.get('sn-unc').textContent} ${els.get('sv-lost').textContent} ${els.get('sn-lost').textContent}`, /^7\d\d \d+ points held back by the cap\. \d+ 2 checks lose points on the uncapped score\.$/);
     // trend: the earlier snapshot is restated (taken under catalogue t1), and there is a table view
     assert.equal(find('trend', (n) => n.tag === 'rect' && /t-rest/.test(n.attrs.class)).length, 1);
     assert.equal(find('trend', (n) => n.tag === 'circle' && /t-dot/.test(n.attrs.class)).length, 1);
@@ -586,15 +598,18 @@ for (const why of [true, false]) {
     // what moved: a diverging bar per check with signed points
     assert.match(text('movedlede'), /^Score 850 to 669 \(−\d+; uncapped −\d+\)/);
     assert.match(text('moved'), /Cap changed from none to 669; set because HC-C-001 turned red\./);
-    assert.match(text('moved'), /Leavers with a login ✓ Green → ✕ Red HC-C-001 −\d+/);
-    assert.equal(find('moved', (n) => n.className === 'down').length, 2);
-    // drill-down: grouped by pillar and severity; the top risk is open and leads with why it matters
+    assert.match(text('moved'), /Leavers with a login Green → Red HC-C-001 .*−\d+/);
+    assert.equal(find('moved', (n) => n.attrs && n.attrs.class === 'h-down' && n.attrs['data-tip']).length, 2);
+    // drill-down: grouped by pillar and severity; each line carries its why, and the top risk is open on the full insight
     const rows = text('rows');
-    assert.match(rows, /^Configuration Sub-score \d+ · 1 red, 3 green Sev 5 · Critical 3 checks ✕ Red Leavers with a login HC-C-001 2 \(2 of 10\) −\d+ pts/);
-    assert.match(rows, /Result ✕ Red Outside the amber threshold\. Earns no credit\. Measured: 2 failing records \(2 of 10\)\. Green: up to 0 Amber: up to 1 Red: above 1 Marker: this run, 2 Costs \d+ points on the uncapped score · one of the severity-5 reds behind the cap · 2 evidence ids kept, hashed\./);
-    if (why) assert.match(rows, /Why it matters WHY-TEXT.*Business risk RISK-TEXT failed leaver control\. Who is affected WHO-TEXT IT security Next step NEXT-TEXT disable the accounts\. How to fix FIX-TEXT add a step\. Source SOURCE-TEXT SOX 404 Impact: Security Domain: sox controls Pack: v/);
-    else { assert.match(rows, /Why it matters \(general guidance\) Configuration checks.*Next step FIX-TEXT add a step\. Domain: sox controls Pack: v/); assert.doesNotMatch(rows, /Business risk|Who is affected|Source|Impact:/); }
-    assert.match(rows, /Sev 2 · Low 1 check ✓ Green Quiet check HC-C-002 10 \(10 of 10\) no points lost › Data Sub-score 825 · 1 amber, 1 green Sev 5 · Critical 1 check ✓ Green Filler HC-D-002 HC-D-002 10 \(10 of 10\) no points lost › Sev 1 · Minor 1 check ! Amber Unapproved journals HC-D-001 20% \(2 of 10\) −\d+ pts ›$/);
+    assert.match(rows, /^Configuration Sub-score \d+ · 1 red, 3 green Sev 5 · Critical 3 checks Leavers with a login HC-C-001 (WHY-TEXT|Configuration checks).* 2 \(2 of 10\) −\d+ pts Red /);
+    assert.match(rows, /What we found Red: Outside the amber threshold\. Earns no credit\. Measured: 2 failing records \(2 of 10\)\. Why it matters/);
+    assert.match(rows, /Result against the thresholds Green: up to 0 Amber: up to 1 Red: above 1 Marker: this run, 2 Costs \d+ points on the uncapped score · one of the severity-5 reds behind the cap · 2 evidence ids kept, hashed\./);
+    if (why) assert.match(rows, /Why it matters WHY-TEXT.*What to do NEXT-TEXT disable the accounts\..*Business risk RISK-TEXT failed leaver control\. Who is affected WHO-TEXT IT security How to fix FIX-TEXT add a step\. Source SOURCE-TEXT SOX 404 Impact: Security Domain: sox controls Pack: v/);
+    else { assert.match(rows, /Why it matters \(general guidance\) Configuration checks.*What to do FIX-TEXT add a step\..*Domain: sox controls Pack: v/); assert.doesNotMatch(rows, /Business risk|Who is affected|Source|Impact:/); }
+    assert.match(rows, /Sev 2 · Low 1 check Quiet check HC-C-002 .* 10 \(10 of 10\) no points lost Green Data Sub-score 825 · 1 amber, 1 green Sev 5 · Critical 1 check Filler HC-D-002 HC-D-002 .* 10 \(10 of 10\) no points lost Green Sev 1 · Minor 1 check Unapproved journals HC-D-001 .* 20% \(2 of 10\) −\d+ pts Amber$/);
+    assert.equal(find('rows', (n) => n.tag === 'details' && n.className === 'ds-check').length, 6);
+    assert.equal(find('rows', (n) => n.tag === 'details' && n.open).length, 1, 'only the top risk starts open');
     assert.equal(text('fcount'), '6 checks');
     // filter by status, search, then expand everything: each row shows its own why
     const chip = (label) => find('fstatus', (n) => n.tag === 'button' && new RegExp(label).test(text0(n)))[0];
@@ -603,15 +618,52 @@ for (const why of [true, false]) {
     assert.match(text('rows'), /^Data .*Unapproved journals HC-D-001/);
     chip('Amber').listeners.click();
     els.get('fsort').value = 'id'; els.get('fgroup').value = 'none'; els.get('fq').value = 'quiet'; els.get('fq').listeners.input();
-    assert.match(text('rows'), /^✓ Green Quiet check HC-C-002/);
+    assert.match(text('rows'), /^Quiet check HC-C-002 /);
     els.get('fq').value = ''; els.get('fq').listeners.input();
     els.get('expand').listeners.click();
-    assert.equal(find('rows', (n) => n.className === 'rowbody').length, 6);
-    assert.equal(find('rows', (n) => n.tag === 'button' && n.attrs['aria-expanded'] === 'true').length, 6);
-    assert.match(text('rows'), /Quiet check HC-C-002.*Why it matters \(general guidance\).*severity 2 check.*Result ✓ Green Within the green threshold\. Earns full credit\./);
+    assert.equal(find('rows', (n) => n.tag === 'article' && /^ds-insight /.test(n.className)).length, 6);
+    assert.equal(find('rows', (n) => n.tag === 'details' && n.open).length, 6);
+    assert.match(text('rows'), /Quiet check HC-C-002.*What we found Green: Within the green threshold\. Earns full credit\. Measured: 10 failing records \(10 of 10\)\. Why it matters \(general guidance\).*severity 2 check/);
+    // a row opened by hand fills in its insight then, not before
+    els.get('expand').listeners.click();
+    const row = find('rows', (n) => n.tag === 'details')[1];
+    assert.equal(find('rows', (n) => n.tag === 'article').length, 0);
+    row.open = true; row.listeners.toggle();
+    assert.equal(row.children.filter((n) => n.tag === 'article').length, 1);
   });
 }
 const text0 = (n) => [n.textContent || '', ...(n.children || []).map(text0)].join(' ');
+
+test('page: on the shared design system (AI-030): its CSS and ui.js inline, gauge and stat tiles from its builders, findings in its insight markup', async () => {
+  const { css, insight, checkRow } = await import('../../design/dist/design.mjs');
+  const html = (await H('page', { headers: { cookie: await signIn() } })).body;
+  const style = html.match(/<style nonce="[^"]+">([\s\S]*?)<\/style>/)[1], script = html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1];
+  assert.ok(style.startsWith(css), 'the design system CSS, whole and first');
+  assert.doesNotMatch(style.slice(css.length), /#[0-9a-f]{3,8}\b|rgba?\(|:root/i, 'page-only rules use tokens, never a colour of their own');
+  assert.ok(html.includes('<body class="ds">') && html.includes('data-theme-toggle') && script.includes("'ds-theme'") && script.includes('data-tip'), 'ui.js: theme toggle and tooltips');
+  // what the script fills in: the gauge and the stat tiles the builders drew when the module loaded
+  for (const id of ['gsvg', 'gextra', 'gneedle', 'gval', 'gband', ...['cov', 'unc', 'cap', 'lost', 'p-config', 'p-data', 'p-integration'].flatMap((k) => [`sv-${k}`, `sn-${k}`]), 'p-config', 'p-data', 'p-integration'])
+    assert.equal(html.split(`id="${id}"`).length - 1, 1, id);
+  assert.equal((html.match(/class="ds-stat"/g) || []).length, 7);
+  assert.match(script, /GEO = \{"cx":130,"cy":130,"r":96\}/, 'needle geometry read back from scoreGauge()');
+  assert.doesNotMatch(script, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+  // findings are built in the browser with the same classes insight() and checkRow() emit
+  const made = checkRow({ status: 'critical', id: 'X-1', title: 't', found: 'f', why: 'w', todo: 'd' });
+  const classes = new Set([...made.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)));
+  assert.ok(classes.size >= 12);
+  for (const c of classes) assert.ok(script.includes(`'${c}`) || script.includes(` ${c}`) || script.includes(c.replace(/--[a-z]+$/, '--')), `${c} is not used by the page script`);
+  for (const label of ['What we found', 'Why it matters', 'What to do']) assert.ok(insight({ title: 't', found: 'f', why: 'w', todo: 'd' }).includes(label) && script.includes(`'${label}'`), label);
+  assert.throws(() => insight({ title: 't', found: 'f', todo: 'd' }), /why/); // the builder refuses a finding without a why; the page always has one (general guidance)
+  // the DOM builders go in as their own source, with word-for-word copies of the private helpers they use
+  const { badgeNode, insightNode, checkRowNode } = await import('../../design/dist/design.mjs');
+  for (const fn of [badgeNode, insightNode, checkRowNode]) assert.ok(script.includes(String(fn)), fn.name);
+  const charts = (await import('node:fs')).readFileSync(new URL('../../design/dist/charts.mjs', import.meta.url), 'utf8');
+  for (const name of ['safeHref', 'el', 'proseNode']) {
+    const m = new RegExp(`^const ${name} = .*?(?:;|\\n\\};)$`, 'ms').exec(charts);
+    assert.ok(m && script.includes(m[0]), `the page's copy of ${name} matches design/dist/charts.mjs`);
+  }
+  assert.doesNotMatch(script, /\bel\('article'|\bel\('details', 'ds-check'|'ds-insight ds-insight--'/, 'findings come from the DOM builders, not built by hand');
+});
 
 test('page: self-contained (no external URL to load), nonce on the one style and the one script, no inline style or handler attributes', async () => {
   const cookie = await signIn();
@@ -621,7 +673,7 @@ test('page: self-contained (no external URL to load), nonce on the one style and
   assert.equal((r.body.match(/<script/g) || []).length, 1); assert.equal((r.body.match(/<style/g) || []).length, 1);
   const markup = r.body.replace(/<script[\s\S]*<\/script>/, '').replace(/<style[\s\S]*<\/style>/, '');
   assert.doesNotMatch(markup, /\sstyle=|\son[a-z]+=/i, 'the CSP has no unsafe-inline: styles and handlers must come from the nonce blocks');
-  assert.doesNotMatch(r.body.replace('http://www.w3.org/2000/svg', ''), /https?:\/\/|\ssrc=|<link|@import|[^A-Za-z]url\(/);
+  assert.doesNotMatch(r.body.replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\/|\ssrc=|<link|@import|[^A-Za-z]url\(/);
   const again = await H('page', { headers: { cookie } });
   assert.notEqual(again.headers['Content-Security-Policy'], r.headers['Content-Security-Policy'], 'a fresh nonce per response');
   assert.ok(!again.body.includes(nonce));

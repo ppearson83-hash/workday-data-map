@@ -98,7 +98,8 @@ def test_fails_on_a_missing_default_date_or_cost(monkeypatch, tmp_path, field):
 
 
 def test_fails_when_a_question_has_no_entry(monkeypatch, tmp_path):
-    _with_register(monkeypatch, tmp_path, lambda d: d.pop("finance#1"))
+    # Drop an entry whose question is still in an area file. Taken questions leave the area files, so pick an open one.
+    _with_register(monkeypatch, tmp_path, lambda d: d.pop(next(k for k, v in d.items() if v["status"] == "owner")))
     with pytest.raises(dp.PackError, match="0 register entries match"):
         dp.build()
 

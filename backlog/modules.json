@@ -23,7 +23,8 @@
    "SEC-015",
    "SEC-018",
    "FIN-025",
-   "AI-030"
+   "AI-030",
+   "AI-031"
   ],
   "note": "Sole owner of the shared core schema. Other modules change blueprint/core only through a pull request this module reviews, and it hands out migration numbers."
  },
@@ -145,6 +146,16 @@
    "INT-024",
    "INT-025",
    "INT-026"
+  ]
+ },
+ {
+  "key": "agents-activity",
+  "name": "Agents and activity",
+  "owns": [
+   "activity/"
+  ],
+  "areas": [
+   "agents-activity"
   ]
  }
 ]

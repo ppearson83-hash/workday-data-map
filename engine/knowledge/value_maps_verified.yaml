@@ -1,0 +1,45 @@
+# INT-006: value maps checked against Workday's delivered reference values; confirmed against a Workday tenant on
+# 2026-12-02. Only delivered defaults are listed here. A customer's own values (renamed or added genders, extra
+# frequencies) are configuration: put them in that integration's decisions.yaml transform map at build time,
+# never in this file. tests/test_examples.py checks every value below still lands where this file says.
+#   lands: the code the engine sends, or "exception DEC-nnn" (sent blank and listed for HR, see decision_register.yaml)
+checked: "2026-12-02"
+maps:
+  person.gender:
+    used_by: [papdis.Gender, census.Gender]
+    delivered_values:
+      Male: M
+      Female: F
+      Not Declared: exception DEC-001
+    finding: >-
+      RaaS sends the gender descriptor, so the map keys Male and Female match the delivered values. Any other
+      value, delivered or added by a customer, has no M/F code and follows DEC-001.
+  identity.active:
+    used_by: [scim.active]
+    delivered_values: {"1": "true", "0": "false"}
+    finding: >-
+      Currently Active is a boolean, not a reference list. RaaS JSON sends 1 and 0; the map also accepts true/false
+      and Active/Inactive so XML and older report definitions work.
+  payroll.pay_frequency:
+    used_by: [papdis.FrequencyCode]
+    delivered_values:
+      Weekly: W1
+      Biweekly: W2
+      Monthly: M1
+      Quarterly: M3
+      Semiannual: M6
+      Annual: MA
+      Semimonthly: no PAPDIS code
+      Daily: not a pay period
+      Hourly: not a pay period
+    finding: >-
+      FrequencyCode is a launch parameter (one pay group per run), so the engine maps nothing per worker. A run
+      passes the code above for its pay group's frequency; a customer's added frequencies are mapped in its
+      decisions.yaml. Semimonthly has no PAPDIS code (W4 is 4-weekly, not twice a month): the payroll owner must
+      confirm with the provider before a semimonthly group is enrolled. Daily and Hourly are pay-rate frequencies.
+  pension.assessment_category:
+    used_by: [papdis.AssessmentCode]
+    delivered_values: {}
+    finding: >-
+      Not checkable: UK auto-enrolment status is a custom object, not delivered (INT-010). DEC-002 (unknown, sent
+      blank) stands until it exists.

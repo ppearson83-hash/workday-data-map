@@ -262,6 +262,15 @@ def migrate_and_seed(schema_dir, env):
             rate = [l for l in out.splitlines()[1:] if l.startswith('PSA-0001')]
             if rc or not rate or any(not x.strip() for x in rate[0].split(' | ')[4:6]):
                 errs.append('the consultant rate query returned no bill rate and cost rate for PSA-0001')
+        if not errs:  # PSA-010 and later behaviour tests, each on its own fresh database
+            mark = len(shown)
+            rc, out = run([sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', os.path.join(HERE, 'tests')], env, shown)
+            raw = '\n'.join(shown[mark + 1:])
+            summary = (re.findall(r'^(?:\d+ \w+(?:, )?)+.*$', raw, re.M) or ['no pytest summary'])[-1]
+            summary = re.sub(r' in [\d.]+s.*$', '', summary)
+            shown[mark:] = ['$ python -m pytest -q blueprint/psa/tests', summary]
+            if rc or 'passed' not in summary or re.search(r'skipped|failed|error', summary):
+                errs.append(f'blueprint/psa/tests did not all pass (a skip counts as a failure): {summary}')
         defs = []
         for line in subprocess.run(q + ['-A', '-t', '-F', '|', '-c',
                                         "select table_name, count(*) from information_schema.tables where table_name in "

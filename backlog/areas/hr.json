@@ -2,7 +2,6 @@
  "area": "hr",
  "vision": "A small, event-sourced HR core (about 30 tables, one event log, business processes as data) that runs hire to retire for a 200 to 2,000 person organisation, where every change is previewed as a diff, approved by a named person and answerable as of any date. It is the shared person and organisation spine that Finance and PSA build on, and it can be loaded from Workday and reconciled to zero before anyone cuts over.",
  "open_questions_for_owner": [
-  "First usable slice: do you confirm leave request to manager approval (HR-021) as the one slice to finish before any other HR build item is picked, by what date, and which organisation is the first real team to use it?",
   "Which identity provider and which payroll provider do we build against first (Entra ID or Google; which payroll bureau file format)? HR-009 and HR-010 cannot be accepted without one named target each.",
   "Pay transparency: which country's transposition of Directive (EU) 2023/970 do we build HR-017 and HR-018 against first, and does 'pay' in the employee statement mean base pay only or base plus variable pay and benefits in kind? This fixes the category criteria, the two-month clock and what HR-012 must store."
  ],
@@ -772,7 +771,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations 0001 to 0007 and blueprint/core/design.md (bp_task, event_log, assignment, next steps for HR-003); blueprint/core/seed/seed.sql (209 people, one bp_definition); BACKLOG.md 'Suggested first picks' is blank; backlog/areas/*.json status counts (9 done, 7 in progress, 167 proposed).",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-022",
@@ -929,6 +928,32 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.",
+   "status": "in_progress"
+  },
+  {
+   "id": "HR-027",
+   "title": "Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes",
+   "type": "build",
+   "problem": "With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.",
+   "outcome": "The HR blueprint carries preferred given and family name on person, a documented fixed key set for home_address, and a fixed code list for compensation frequency, so the engine's blueprint build fills those fields without guessing.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "person has preferred given name and preferred family name, with a stated fallback to legal name",
+    "home_address keys are fixed and listed in the schema, and a check rejects an unknown key",
+    "compensation frequency is a fixed code list enforced by the schema",
+    "Every new column has a row in security/sensitivity/register.csv",
+    "The engine's blueprint build of the SCIM example fills the two gap fields, and its coverage numbers are re-stated"
+   ],
+   "depends_on": [
+    "INT-018"
+   ],
    "status": "proposed"
   }
  ]

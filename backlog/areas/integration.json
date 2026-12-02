@@ -1,11 +1,7 @@
 {
  "area": "integration",
  "vision": "Turn a supplier's interface spec into a tested integration, its design documents and its personal data disclosure without a consultant writing them by hand. The same spec later builds against the free system, and one staged extract feeds every migration, whether the target is the free system or a ledger the customer keeps, such as Business Central.",
- "open_questions_for_owner": [
-  "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
-  "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?",
-  "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?"
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "INT-001",
@@ -61,7 +57,7 @@
     "SEC-022"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-003",
@@ -172,7 +168,7 @@
     "INT-013"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-007",
@@ -205,7 +201,7 @@
     "SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-008",
@@ -260,7 +256,7 @@
     "SEC-002"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-010",
@@ -540,7 +536,7 @@
     "HR-001"
    ],
    "evidence": "ENGINE_README.md stage 2 RESOLVE (field to concept to Workday column); blueprint/hr/schema.sql, blueprint/finance/schema.sql",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-019",
@@ -668,7 +664,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main); FIN-019 (keep-your-ledger mode); INT-018, INT-019; BACKLOG.md has no mention of Business Central",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-023",
@@ -732,7 +728,7 @@
     "FIN-016"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (src/journals.js balance checks before posting and comparison after; src/reconcile.js counts per entity and trial balance by period); FIN-019; FIN-016; INT-017",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-025",
@@ -848,7 +844,7 @@
    "depends_on": [
     "SEC-022"
    ],
-   "status": "proposed"
+   "status": "done"
   }
  ]
 }

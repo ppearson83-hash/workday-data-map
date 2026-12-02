@@ -2,7 +2,7 @@
 
 The tables that HR, Finance and PSA all build on, defined once. `blueprint/core/migrations/` is the canonical definition: the three area schemas load on top of it and must not redefine any of its tables, views or functions. The collision check (`blueprint/check`) treats the core as a fourth area, so a module that redefines a core table fails CI.
 
-Version 1 is migrations `0001` to `0008`. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
+Version 1 is migrations `0001` to `0009`. Later migrations add to it: `0010_leave_request.sql` is the first leave slice (HR-021, see `apps/leave/README.md`): `leave_plan`, `leave_request`, `leave_ledger` and the functions `leave_submit` and `leave_decide`, the only way to write them. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
 
 ## Tables, views and functions
 
@@ -47,6 +47,9 @@ The owner area decides changes to a table. Any area may read it and add rows thr
 - **One event log.** Every area writes its business events to `event_log` (`subject_type`, `subject_id`, `event_type`), and its integrations to `outbox` in the same transaction.
 - **Append-only, enforced.** `event_log` has triggers that raise on `UPDATE`, `DELETE` and `TRUNCATE` for every role including the owner, and `core_app` holds only `SELECT` and `INSERT` on it. A correction is a new event with `corrects_event_id`; a rescind is a new event with `rescinds_event_id`. `event_log_status` derives the status, so nothing in the log is ever updated. Only a migration (run by the owner) could drop the triggers.
 - **Deny by default (SEC-027).** Migration `0008` turns row-level security on for every table `core_app` holds a grant on. Only `ref_code`, `currency` and `company` have a policy (read-only); every other table has none, so a role granted `core_app` reads and writes no rows until the SEC-005 policies land. Tables that hold or point at a person also force it, so the owner is held to it too: run `migrate.sh` and `seed.sh` as a role with `BYPASSRLS` (a superuser, or a role given it). `org_unit` and `org_closure` are not forced, because the closure rebuild runs as the owner. `core_app` cannot delete from `person` or its four satellites. A test fails when any table granted to `core_app` has row-level security off, so a new table must turn it on in the same migration.
+- **Access by position and scope (SEC-005).** Migration `0009` adds `role_definition`, `role_class_grant` (role to sensitivity class, read or write) and `role_assignment` (role to a position, with scope `self`, `org`, `org_subtree` or `all`; `segment` is reserved). Whoever holds the position today, through a current `assignment`, holds its roles, so moving a person moves the access without a role edit. Every signed-in person also holds `employee_self` (own record) and `all_staff` (the directory: `person` only). Each class is its own table (`person` internal, `person_contact` and `person_relationship` contact, `person_identity` gov_id, `person_sensitive` special_category, `employment`/`assignment`/`org_assignment` employment), so table policies are the field-class projection; `sensitivity_register` records the mapping. `explain_access(person, 'table.column')` returns the role, scope and class chain or `no grant`. Events are appended only as yourself (`actor_person_id` = you, `via_agent` = the agent the API layer named); tasks are seen by their initiator and assignee and decided by the assignee; roles are managed by `security_admin` only.
+- **Who you are.** The API layer verifies the token and sets `request.jwt.claims` (PostgREST and Supabase do this); `core_person_id()` maps its `sub` to `person.auth_user_id`, and an agent acting for a person sets `app.via_agent` as well. Never give end users a database login with `core_app`: whoever can set `request.jwt.claims` can claim to be anyone. On Supabase, run `blueprint/core/supabase/setup.sql` after migrating: it removes Supabase's default grants to `anon` and `authenticated` (TRUNCATE included, which row-level security does not cover) and grants `core_app` to `authenticated`.
+- **Leak suite.** `blueprint/core/tests/test_access.py` signs in as each role, as that person and as an agent for them, and checks every class for self, an in-scope and an out-of-scope person against a matrix written in the test. CI uploads its report as the `core-access-leak-report` artefact.
 - **The signed-in person acts (SEC-001).** `actor_person_id` is the person, also when an agent acted for them; `via_agent` names the agent; `rationale` holds the agent's explanation. `actor_service` names a service account for unattended jobs, which SEC-001 leaves open: every event has a person or a service account.
 
 ## Effective dating
@@ -72,7 +75,7 @@ select * from assignment_as_of(:employment_id, date '2024-06-01', timestamptz '2
 | FIN-005 | Map cost center `dimension_value` rows to `org_unit`; write `approval_policy` as `bp_definition`; decide whether worker payees use HR `person_bank_account` or `party_bank_account` |
 | AI-002 | Build the write contract on `event_log`, `bp_instance` and `bp_task`, with `via_agent` and `rationale` set by the tool layer |
 | HR-003 | Build the inbox on `bp_task` |
-| SEC-004, SEC-005 | Add the sensitivity-class register and the row-level security policies (SEC-027 already turned it on with no policies, so nothing is readable until then) |
+| SEC-004 | Extend `sensitivity_register` to column level for the area tables (compensation and bank live in HR-002 tables) |
 
 ## Demo data
 
@@ -86,4 +89,4 @@ blueprint/core/seed.sh -d mydb        # demo organisation, prints and checks row
 PGHOST=... python -m pytest blueprint/core/tests -q
 ```
 
-Both scripts take any `psql` connection arguments and read `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`. On Supabase you may run `grant core_app to authenticated;` after migrating, but until the SEC-005 policies land every signed-in user then reads no rows except `ref_code`, `currency` and `company`, and can write none (SEC-027).
+Both scripts take any `psql` connection arguments and read `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `PGDATABASE`. On Supabase, run `psql "$SUPABASE_DB_URL" -f blueprint/core/supabase/setup.sql` after migrating (SEC-005).

@@ -1,0 +1,55 @@
+# What the papdis machine-readable spec does not say (ids, supplier, transport, population, format options).
+spec_id: papdis-1.1
+supplier:
+  name: PAPDIS (UK workplace pension providers)
+  standard: Payroll and Pension Data Interface Standard (PAPDIS)
+  version: '1.1'
+  source_url: https://pensionsync.zendesk.com/hc/en-us/article_attachments/360020133078/PAPDIS_Version_1.1_FINAL__1_.pdf
+  source_notes: 'Source: official PAPDIS Version 1.1 FINAL (Pensions BIB / BCS-IReeN-BASDA, dated 29 June 2015, PAPDISVersion
+    value PAP11), read from a public copy hosted by pensionsync because papdis.org and plsa.co.uk could not be reached from
+    this environment. No later public version (1.2 / PAP12) was found. Cross-checked against Smart Pension''s "CSV Specification
+    - PAPDIS 1.0 - PAP01" (Oct 2025) and its valid-papdis.csv template. Smart Pension uses only fields 1-43 (PAPDIS 1.0);
+    the header spellings in that template match the 1.1 names used here. Assumptions and ambiguities: (1) M/C/O status is
+    taken from Appendix D for MessageFunctionCode 0 (Enrol/ReceiveContributions), the normal per-pay-period file. Other message
+    functions (1-4) change some statuses, for example TotalGrossQualifyingEarningsAmount and IsIndividualAlreadyMemberOfQPS
+    are mandatory for 2 (assessment request). (2) The standard says CSV files have a title row of column names and "no header
+    row and no trailer row", so this spec has one record type with header_row true. (3) Encoding and line ending are not specified.
+    We assume utf-8 restricted to the HMRC character set, and CRLF line endings. File naming is "not specified, check with
+    the recipient". (4) Quoting: text values (especially addresses) should be quoted, blank columns are left unquoted, and
+    embedded quotes are not supported, so strip " from text values. (5) Every column must be present even when blank, because
+    some recipients read by position. (6) Providers differ from the standard. Smart Pension marks AssessmentCode mandatory
+    (the standard has O), uses Postcode length 12 (the standard has 10), treats PensionProviderId as rejected if wrong, and
+    its sample CSV uses DD/MM/YYYY dates while every spec says YYYY-MM-DD. We follow the standard: YYYY-MM-DD, Postcode 10,
+    AssessmentCode O. Override per provider. (7) Appendix D makes AEOptOutDate "C (28)", conditional on ExitReasonCode, although
+    the notes say it is required whenever a member opts out. The condition text records both. (8) Gender allows only M/F (current
+    legal gender). Workday values outside M/F need a client mapping decision. (9) Negative amounts are allowed with a leading
+    minus but may be treated as zero, and must not be used for amendments. (10) TaxPeriod: monthly 01-12; weekly-based 01-56,
+    never 55. Two digits, assumed zero-padded. (11) Defined contribution schemes only.'
+direction: outbound
+business_purpose: 'Each pay period, send per-worker pension data from Workday payroll to a UK workplace pension provider (or
+  middleware) in the PAPDIS CSV format: worker identity and address, employment dates, automatic enrolment assessment and
+  events, opt-outs and exits, pensionable or qualifying earnings, and the employer, employee and AVC contributions deducted,
+  so the provider can enrol members and reconcile contributions.'
+domain: payroll
+format:
+  delimiter: ','
+  quote: '"'
+  header_row: true
+  encoding: utf-8
+  line_ending: crlf
+transport:
+  method: sftp
+  frequency: per pay period (one file per recipient per pay period; aggregate multiple pay runs in a tax period)
+  file_name_pattern: PAPDIS_{employer_id}_{date:YYYYMMDD}_{seq}.csv
+mode: full
+population:
+  description: Workers paid in the pay period who are in scope of automatic enrolment or in the pension scheme, for the employer(s)
+    the recipient accepts.
+  rules:
+  - Workers paid in the pay period whose pay is assessed for automatic enrolment, including excluded workers when the recipient
+    wants them (AssessmentCode 0)
+  - Active pension scheme members with contributions deducted in the period
+  - Leavers and members who ceased membership or opted out in the period (ExitDate / AEOptOutDate set)
+  - Full data in every submission, including unchanged address data
+  - Defined contribution schemes only
+  - Multiple employers in one file only if the recipient accepts it
