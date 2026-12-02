@@ -77,7 +77,7 @@
     "SEC-009"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 4 (hire bp_definition, engine loop), 5 (POST /events?dry_run=true) and 7.2 (diff example); hr-kb/docs/business-processes.md Hire and Change Job flows; data/bp_steps_hr.csv",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-003",
@@ -865,7 +865,7 @@
     "SEC-004"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql (four satellite tables with no event_id; only person_relationship has valid_during); 0005_events_and_processes.sql (assignment and org_assignment: 'event_id bigint not null references event_log' and recorded_during); 0007_app_role.sql line 12 (select, insert, update, delete on person tables to core_app); design.md rule 'One event log'; backlog/INBOX.md entry from 'Publish the shared HR core schema'.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-025",

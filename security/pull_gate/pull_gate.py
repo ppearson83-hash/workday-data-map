@@ -88,6 +88,10 @@ def load_config(path_or_dict):
     for k in ('held_at', 'delete_by'):
         if not cfg['store'].get(k):
             bad.append(f'store.{k} is required')
+    scope = cfg.get('read_scope', [])
+    if not (isinstance(scope, list) and len(scope) <= 12 and all(isinstance(s, str) and 0 < len(s) <= 600 and '\n' not in s
+                                                                  for s in scope)):
+        bad.append('read_scope, when given, is a short list of one-line sentences saying what the run reads')
     for i, d in enumerate(cfg.get('data_source_domains') or []):
         if not (isinstance(d, dict) and d.get('domain') and planmod.valid_source(str(d.get('source', '')))):
             bad.append(f'data_source_domains[{i}] needs domain and source (wql:<alias>, op:<operation>, report:<name> or rest:<path>)')
