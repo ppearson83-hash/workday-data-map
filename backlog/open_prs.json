@@ -88,5 +88,17 @@
   "title": "Gated pull reads the routed role of a step, role level only (SEC-043)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/287"
+ },
+ {
+  "number": 288,
+  "title": "Tenant Build: fetch Workday schema slices at run time, remove the copied XSDs (TB-012)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/288"
+ },
+ {
+  "number": 289,
+  "title": "INT-035: remove the copied Workday XSD, check inbound requests against our field list",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/289"
  }
 ]
