@@ -60,7 +60,7 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'integrations', 'sql', 'check', 'build', 'move', 'platform']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform']);
   for (const id of ids) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
@@ -149,4 +149,16 @@ test('operating model: teams grid, function filter and team detail', async ({ pa
   await expect(page.locator('#v-opmodel .opm-grid')).toContainText('Ledger and close');
   await page.goto('/#opmodel/team:ap');
   await expect(page.locator('#opm-team h2')).toHaveText('Accounts payable');
+});
+
+test('industry models: decisions, a model and an insurance sub-sector', async ({ page }) => {
+  await openExplorer(page, 'industry');
+  await expect(page.locator('#v-industry .ind-dec')).toHaveCount(8);
+  await page.locator('#v-industry a.ind-card', { hasText: 'Insurance' }).click();
+  await expect(page).toHaveURL(/#industry\/insurance$/);
+  await expect(page.locator('#ind-detail h2')).toHaveText('Insurance');
+  await expect(page.locator('#v-industry .ind-recipe').first()).toContainText('RC-01');
+  await page.goto('/#industry/insurance/pc');
+  await expect(page.locator('#ind-detail h2')).toHaveText('P&C carrier');
+  await expect(page.locator('#v-industry')).toContainText('Annual statement line');
 });
