@@ -33,7 +33,7 @@ decided approval or review that carries `via_agent`. `bp_definition` changes by 
 
 ## 2. The tier decides the route
 
-A command's tier, and its rule, are read from `security/autonomy/commands.csv` and `rules.csv`. They are never read from the command's code. A command that is not listed there returns `UNKNOWN_COMMAND`.
+A command's tier, and its rule, are read from `security/autonomy/commands.csv` and `rules.csv`. They are never read from the command's code. A command that is not listed there returns `UNKNOWN_COMMAND`. A command that is one step of a listed process, such as `psa/log_time` and `psa/submit_timesheet` within Enter Time (PSA-002), sets `policy_id` to that process's command id (`psa/enter_time`). The engine and the kit then read the tier and rule from that row. Tokens and idempotency keys stay per command.
 
 | Tier | Submitted by an agent | Submitted by the person directly |
 |---|---|---|

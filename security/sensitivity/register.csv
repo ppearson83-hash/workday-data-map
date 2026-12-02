@@ -866,6 +866,16 @@ psa,timesheet,approved_by_person_id,employment,Time.,blueprint/psa/schema.sql
 psa,timesheet,approved_at,employment,Time.,blueprint/psa/schema.sql
 psa,timesheet,created_at,employment,Time.,blueprint/psa/schema.sql
 psa,timesheet,updated_at,employment,Time.,blueprint/psa/schema.sql
+psa,timesheet_submission,id,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,employment_id,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,period_start,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,period_end,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,timesheet_id,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,entry_count,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,total_hours,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,submitted_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,created_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,timesheet_submission,updated_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,worker_profile,employment_id,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,weekly_capacity_hours,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,cost_rate,compensation,An individual hourly cost reveals pay.,blueprint/psa/schema.sql

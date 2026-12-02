@@ -256,8 +256,7 @@
       "record": null,
       "direct": [
         "HR-003",
-        "HR-005",
-        "HR-021"
+        "HR-005"
       ],
       "blocks": [
         "AI-004",
@@ -299,7 +298,6 @@
         "HR-016",
         "HR-018",
         "HR-019",
-        "HR-021",
         "HR-025",
         "INT-011",
         "INT-017",
@@ -339,7 +337,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 78
+      "blocks_count": 77
     },
     {
       "key": "ai-platform#3",
@@ -631,7 +629,6 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "INT-002",
         "INT-009",
         "INT-019"
       ],
@@ -657,7 +654,6 @@
         "HR-015",
         "HR-016",
         "HR-018",
-        "INT-002",
         "INT-009",
         "INT-011",
         "INT-017",
@@ -684,7 +680,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 47
+      "blocks_count": 46
     },
     {
       "key": "psa#3",
@@ -973,7 +969,6 @@
       "record": null,
       "direct": [
         "ASM-006",
-        "MAP-003",
         "TH-018"
       ],
       "blocks": [
@@ -995,54 +990,12 @@
         "INT-010",
         "INT-011",
         "INT-017",
-        "MAP-003",
         "SEC-016",
         "TH-003",
         "TH-010",
         "TH-018"
       ],
-      "blocks_count": 23
-    },
-    {
-      "key": "data-map#2",
-      "area": "data-map",
-      "short": "What 'covered' is measured against",
-      "question": "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.",
-      "default": "The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "MAP-003"
-      ],
-      "blocks": [
-        "ASM-006",
-        "FIN-009",
-        "FIN-010",
-        "FIN-012",
-        "FIN-013",
-        "FIN-014",
-        "FIN-022",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-012",
-        "HR-013",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "INT-010",
-        "INT-011",
-        "INT-017",
-        "MAP-003",
-        "SEC-016",
-        "TH-010"
-      ],
-      "blocks_count": 21
+      "blocks_count": 22
     },
     {
       "key": "integration#3",
@@ -1207,6 +1160,23 @@
         "TH-013"
       ],
       "blocks_count": 1
+    },
+    {
+      "key": "data-map#2",
+      "area": "data-map",
+      "short": "What 'covered' is measured against",
+      "question": "What is the baseline for 'covered': the whole Workday catalog, or only the modules a target 200 to 2,000 person organisation actually uses (and is Student formally out of scope)? This sets the denominator of the coverage scorecard and of the MAP-023 coverage matrix.",
+      "default": "The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
     },
     {
       "key": "tenant-health#3",

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-229 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+234 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -30,7 +30,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
-| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
+| HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | done |
 | MAP-001 | Make the pipeline reproducible: lock file, data manifest, assertion tests, CI | Data map and explorer | 5 | M | cio, caio | done |
 | MAP-002 | Define one knowledge base manifest and join-key contract, with a validator for HR and PSA | Data map and explorer | 5 | M | caio, cio | done |
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | done |
@@ -173,7 +173,7 @@ Personas: cio, caio. From wishes: CAIO-03, CIO-06. Depends on: MAP-002, MAP-011.
 
 ### MAP-003 Publish a coverage and evidence scorecard per area (evidenced, inferred, stub)
 
-P1 · value 5 · effort M · explore · status in_progress
+P1 · value 5 · effort M · explore · status done
 
 **Problem.** Nobody can see which parts of the blueprint rest on catalog fact and which on inference: 247 of 380 HR tables are stubs, 515 of 684 Finance tables are id-only stubs with no journal, ledger or balance table at all, and only the Finance knowledge base holds anything read from a tenant. CEO, CFO and CHRO all asked for this before they sign anything.
 
@@ -299,7 +299,7 @@ Personas: chro, manager, ceo, cfo. From wishes: CHRO-11, MGR-12, CEO-15, CFO-02.
 
 ### MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** check_catalogue.csv (62 checks) names its data in free text ('human_resources_get_organizations; WQL allActiveEmployees', 'supervisory_organization.supervisory_manager, worker_count') and hand-labels map_support; the engine's knowledge/concepts.yaml (127 concepts) is 'verified against the map' only by a check inside the engine. Neither can be joined to tables, operations or security domains with the keys HR, PSA and Finance use, and ASM-002 and INT-001 are about to harden both into code. ASM-002 (the check engine) waits on this item and should adopt the keyed catalogue before check SQL is written.
 
@@ -1649,7 +1649,7 @@ Personas: caio, ceo, chro, employee, manager, cfo. From wishes: CAIO-07, CEO-05,
 
 ### HR-021 Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** After three iterations 9 of 183 items are done and all of them are plumbing; nobody can use anything. HR-001 is on main with 209 seeded people, so one thin end-to-end slice is possible now, and without a named one HR-003 and HR-005 will each start wide. The CEO also asks for a limit on work in progress until it is live: no other HR build item should be picked before this one is done.
 
@@ -1701,7 +1701,7 @@ Personas: chro, cfo, ceo. From wishes: CHRO-23. Depends on: HR-001. Evidence: bl
 
 ### HR-026 Resolve the 'manager' approver to a named person, with a stated fallback when the seat is empty or the manager is the subject
 
-P1 · value 5 · effort S · build · status proposed
+P1 · value 5 · effort S · build · status in_progress
 
 **Problem.** bp_task has assignee_role and assignee_person_id with no rule tying one to the other and no on-behalf-of column for the delegation HR-003 promises. assignment.manager_employment_id and org_unit.manager_position_id give two different answers to 'who is the manager', and design.md says nothing about vacancy, escalation or delegation. HR-003, PSA-004 and AI-002 are about to build on bp_task, so tasks routed to role 'manager' can land on nobody or on the person asking.
 
@@ -3750,7 +3750,7 @@ Personas: employee, chro, ciso. From wishes: EMP-17. Depends on: INT-001, INT-00
 
 ### INT-002 Add ingest adapters for machine-readable specs and an AI ingest skill for PDFs
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Specs arrive as OpenAPI, XSD, CSV field tables or PDFs, and are typed into the spec model by hand.
 
@@ -4029,7 +4029,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only. No backlog item yet provides a signed-in MCP server host in the AI platform area; SEC-017 only rules that such tools must live on one, so this item has to stand one up or wait for it.
 
@@ -4142,4 +4142,87 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] Bank account and government id values in committed test output are masked or plainly synthetic
 
 Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-004, INT-017. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+
+## Agents and activity
+
+Show who and what acts in a customer's Workday: the Workday agents they switched on, the tools that act as named people through OAuth, and any one person's actions over time, from data Workday already keeps. Per-person views stay private.
+
+### ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline
+
+P1 · value 5 · effort M · build · status in_progress
+
+**Problem.** Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.
+
+**Outcome.** activity/ builds one private page from a tenant capture: Workday agents and their skills, API clients holding refresh tokens per person, sign-ons split into in-person and by-API-client, and a timeline per person by day and event type.
+
+**Acceptance criteria**
+
+- [ ] Every source is a verified WQL query in activity/sources.json
+- [ ] Findings carry found, why and todo
+- [ ] Real captures cannot be written inside the repo
+- [ ] Tests run on a synthetic fixture only
+
+Personas: ciso, cio, caio, auditor. From wishes: . Depends on: nothing. Evidence: Verified live 2026-12-02; private capture /mnt/project-files/tenant-captures/2026-12-02/activity/
+
+### ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account
+
+P1 · value 4 · effort S · config · status todo
+
+**Problem.** agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.
+
+**Outcome.** The domains that secure these sources are identified and granted to the capture account's group (same pattern as the SOAP domains on 2026-12-02), or the tenant setting (User Activity Logging) is confirmed off; each source is then marked verified or blocked with the reason.
+
+**Acceptance criteria**
+
+- [ ] Each of the four sources has a named domain or setting
+- [ ] Sources that run are marked verified in activity/sources.json
+- [ ] The tenant change is recorded with who approved it
+
+Personas: ciso, auditor. From wishes: . Depends on: ACT-001. Evidence: activity/README.md
+
+### ACT-003 Read the daily change ledger so timelines cover more than the sign-on window
+
+P1 · value 4 · effort S · build · status todo
+
+**Problem.** Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.
+
+**Outcome.** activity/build.py reads the daily ledger in the private store (sign-ons, refresh tokens, agents, BP events, keyed by account) and merges days without duplicates.
+
+**Acceptance criteria**
+
+- [ ] Two overlapping days of sign-ons produce no duplicate events
+- [ ] A token revoked between days shows as revoked on the timeline
+
+Personas: auditor, ciso. From wishes: . Depends on: ACT-001. Evidence: Daily ledger thread 'Track tenant changes over time'
+
+### ACT-004 Agent and delegation checks in tenant health
+
+P2 · value 4 · effort M · build · status todo
+
+**Problem.** The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.
+
+**Outcome.** Health checks for non-expiring refresh tokens on customer API clients, API clients without an owner, people who are both an interactive user and a delegated agent target with admin rights, and paid agents left inactive.
+
+**Acceptance criteria**
+
+- [ ] Each check names its WQL source from activity/sources.json
+- [ ] Checks follow the health catalogue governance (TH-016)
+
+Personas: ciso, cio. From wishes: . Depends on: ACT-001. Evidence: activity/build.py findings ACT-F1..F4
+
+### ACT-005 Serve the activity page from the private local viewer
+
+P2 · value 3 · effort S · build · status todo
+
+**Problem.** The page is a file in the private store; people want it next to the other private views.
+
+**Outcome.** npm run local serves /private/activity built from the latest private capture, never from the public site.
+
+**Acceptance criteria**
+
+- [ ] Not reachable on the public Worker
+- [ ] The publish allow-list rejects activity output
+
+Personas: cio. From wishes: . Depends on: ACT-001. Evidence: local/serve.mjs
 

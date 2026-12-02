@@ -53,7 +53,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ## Taken, ranked by what it blocks
 
 ### First HR slice (hr#1)
-- **Blocks 78** (3 directly: HR-003, HR-005, HR-021)
+- **Blocks 77** (2 directly: HR-003, HR-005)
 - **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The order of HR items can change at any refresh.
@@ -77,7 +77,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Integration engine: product or migration tool (integration#1)
-- **Blocks 47** (3 directly: INT-002, INT-009, INT-019)
+- **Blocks 46** (2 directly: INT-009, INT-019)
 - **Default**: Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
@@ -113,16 +113,10 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
 ### Capture HR and PSA setup before the tenant expires (data-map#1)
-- **Blocks 23** (3 directly: ASM-006, MAP-003, TH-018)
+- **Blocks 22** (2 directly: ASM-006, TH-018)
 - **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.
-
-### What 'covered' is measured against (data-map#2)
-- **Blocks 21** (1 directly: MAP-003)
-- **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
 
 ### What the Business Central route is for (integration#3)
 - **Blocks 4** (4 directly: INT-023, INT-024, INT-025, INT-026)
@@ -165,6 +159,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Showing it later is a release.
+
+### What 'covered' is measured against (data-map#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
 
 ### Untested severity 5 checks (tenant-health#3)
 - **Blocks 0** (0 directly: none)
