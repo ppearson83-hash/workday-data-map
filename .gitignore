@@ -10,4 +10,8 @@ test-results/
 .wrangler/
 mcp/act/out/
 tenant-captures/
+# scored health snapshots and the audit hash key are tenant data (TH-003); assessment/snapshots is source code
+snapshots/
+!/assessment/snapshots/
+native_audit_salt
 capture/out/

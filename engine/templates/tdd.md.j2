@@ -26,7 +26,7 @@ Alternatives considered: {% for a in pat.alternative_patterns %}**{{ a.name }}**
 | Component | Name | Built from |
 |---|---|---|
 | Integration System User | `ISU_{{ name }}` | manual (tenant) |
-| Integration System Security Group (unconstrained) | `{{ sec.issg_name }}` | `out/TDD.md` section 6 |
+| Integration System Security Group ({{ sec.group.type }}) | `{{ sec.issg_name }}` | `out/TDD.md` section 6, `out/security/summary.json` |
 | Custom report, web-service enabled | `{{ name }}` | `out/build/report_definition.yaml` |
 {% if has_xslt %}
 | Document transformation (XSLT 1.0) | `{{ name }}_XSLT` | `out/build/transform.xslt` |
@@ -60,15 +60,37 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 Format **{{ spec.format.type }}**{% if spec.format.type == 'csv' %}, delimiter `{{ spec.format.delimiter }}`, quote `{{ spec.format.quote }}` (only when needed, inner quotes doubled), header row {{ spec.format.header_row }}{% endif %}, encoding {{ spec.format.encoding }}, line ending {{ spec.format.line_ending }}. One record per {{ spec.records[0].occurs }}.
 
 ## 6. Security
-ISSG `{{ sec.issg_name }}` needs **Get** on these domains (one domain per field chosen from the catalog; confirm in the tenant's domain policy):
+ISSG `{{ sec.issg_name }}` ({{ sec.group.type }}{% if sec.group.scope %}, scoped to {{ sec.group.scope }}{% endif %}) needs **Get** only, on the smallest domain set that covers the fields sent. Domain classes come from the SEC-004 crosswalk (inferred, not read from a tenant); confirm each domain in the tenant's policy before go-live.
+{% if sec.group.reason %}
 
-| Domain | Fields |
-|---|---|
+Why unconstrained: {{ sec.group.reason }}
+{% endif %}
+
+| Domain | Class | Fields | Catalog columns it exposes | Per mapped field |
+|---|---|---|---|---|
 {% for d in sec.domains %}
-| {{ d.domain }} | {{ d.fields | join(', ') }} |
+| {{ d.domain }} | {{ d.class }}{% if d.class_from != 'crosswalk' %} (set in decisions){% endif %} | {{ d.fields | join(', ') }} | {{ d.exposes_columns if d.exposes_columns is not none else 'not in catalog' }} | {{ d.columns_per_mapped_field if d.columns_per_mapped_field is not none else 'n/a' }}{% if d.warning %} ⚠{% endif %} |
 {% endfor %}
 
-ISU: password expiry off, UI sessions disabled. Transport credentials and PGP keys held in the integration's attachments / credential store, never in the repo.
+{% for wn in sec.warnings %}
+- ⚠ {{ wn }}
+{% endfor %}
+
+Classes sent: {% for c, fs in sec.classes_sent.items() %}**{{ c }}** ({{ fs | length }}){{ ', ' if not loop.last }}{% endfor %}. Highest: **{{ sec.highest_class }}**.
+
+Transport: {{ sec.transport.method }}{% if sec.transport.encryption %}, payload encrypted with {{ sec.transport.encryption }}, key owner {{ sec.transport.key_owner }}{% endif %}{% if sec.transport.credential_owner %}, credential owner {{ sec.transport.credential_owner }}{% endif %}. Keys and credentials live in the tenant's credential store, never in the repository.
+
+Owners: integration {{ sec.owners.integration_owner }}; data {{ sec.owners.data_owner }}.
+
+{% if sec.exceptions %}
+| Exception setting | Reason | Rotation | Owner |
+|---|---|---|---|
+{% for e in sec.exceptions %}
+| {{ e.setting }} | {{ e.reason }} | {{ e.rotation }} | {{ e.owner }} |
+{% endfor %}
+{% else %}
+No exception settings.
+{% endif %}
 
 ## 7. Change detection
 {{ pat.pattern.delta_requirements }}

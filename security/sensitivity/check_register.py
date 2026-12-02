@@ -20,7 +20,7 @@ import columns as C  # noqa: E402
 
 ROOT = C.ROOT
 HERE = Path(__file__).resolve().parent
-CLASSES = ['public', 'internal', 'contact', 'employment', 'compensation', 'bank', 'special_category', 'gov_id']
+CLASSES = ['public', 'internal', 'contact', 'employment', 'statutory', 'compensation', 'bank', 'special_category', 'gov_id']
 SOURCES = {'catalog', 'workday_docs', 'tenant', 'inferred'}
 
 

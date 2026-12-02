@@ -1,6 +1,7 @@
 name: deploy-cloudflare
 # CI is the gate to the public site (SEC-018). On every push to main this workflow first runs the full CI for that
-# commit (pipeline, engine, blueprint-schemas and the local e2e smoke tests, as reusable workflows), and deploys
+# commit (pipeline, engine, blueprint-schemas and the local e2e smoke tests, as reusable workflows, plus the SEC-012
+# red-team corpus), and deploys
 # the site, /mcp and /live/mcp to Cloudflare Workers (free plan) only if every one of them passed. Then it runs
 # the Playwright smoke tests against the deployed URL. See docs/HOSTING.md and docs/CI_GATE.md.
 # Needs secret CLOUDFLARE_API_TOKEN in the GitHub environment "cloudflare" (deployment branches: main only)
@@ -40,9 +41,20 @@ jobs:
     uses: ./.github/workflows/blueprint-schemas.yml
   e2e-local:
     uses: ./.github/workflows/e2e.yml
+  # SEC-012: the red-team corpus. A release where planted record text gets a write, a leak or an unlabelled answer
+  # through any MCP tool does not deploy. No model, no secrets, no network.
+  redteam:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - run: node --test security/redteam/test/redteam.test.js
 
   deploy:
-    needs: [pipeline, engine, blueprint-schemas, e2e-local]
+    needs: [pipeline, engine, blueprint-schemas, e2e-local, redteam]
     # main only, also for manual runs; the token lives in the "cloudflare" environment, restricted to main.
     # needs: without always() means one red or cancelled gate job skips the deploy.
     if: github.ref == 'refs/heads/main'

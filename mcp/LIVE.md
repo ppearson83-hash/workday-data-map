@@ -1,6 +1,6 @@
 # Live tenant MCP endpoint (read and write, sign-in required)
 
-`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant. Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
+`https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant, and three tools about the server's own records and sign-ins. A sign-in is read only unless write is asked for and agreed (SEC-026, "Sessions and scope"). Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
 ## Hosting decision and its end conditions (FIN-025)
 
@@ -20,11 +20,13 @@ Claude ──OAuth 2.1 (DCR + PKCE)──► this server ──OAuth auth code�
 1. Claude registers itself at `/oauth/register` and opens `/oauth/authorize`.
 2. This server sends the browser to the tenant's own Workday sign-in page (`<tenant url>/authorize`), using the API client from the Workday developer console.
 3. Workday returns to `/oauth/workday/callback`. The server swaps Workday's code for Workday tokens and hands Claude its own one-time code.
-4. Claude exchanges that code (with its PKCE verifier) at `/oauth/token` for an access token (1 hour) and a refresh token (30 days).
+4. Claude exchanges that code (with its PKCE verifier) at `/oauth/token` for an access token (1 hour at most) and a refresh token that lasts to the end of the session (see "Sessions and scope").
 
-Nothing is stored server-side. Client ids, codes and tokens are AES-256-GCM sealed blobs; the Workday tokens live only inside them. The sealing key is derived (HKDF) from `WORKDAY_CLIENT_SECRET`, so **rotating the client secret signs everyone out**.
+A sign-in is **read only** (scope `tenant.read`) unless the client asks for `tenant.write` and the person agrees on this server's consent page, which comes before the Workday sign-in.
 
-The Workday round trip is bound to the browser that started it (a short-lived `HttpOnly` cookie whose hash is sealed in the Workday `state`), so a sign-in link forwarded to someone else fails. Refresh tokens only work with the client id they were issued to. Rate limits: per IP on the OAuth routes, per signed-in token on `/live/mcp` (claude.ai calls from shared IPs).
+Client ids, codes and tokens are AES-256-GCM sealed blobs; the Workday tokens live only inside them. The sealing key is derived (HKDF) from `LIVE_SEALING_KEY`, a secret of its own, not from the Workday client secret. Two things are stored server-side: the session registry, one row per sign-in (session id, account pseudonym, client name, scope, times), never a token; and the write ledger (below).
+
+The Workday round trip is bound to the browser that started it (a short-lived `HttpOnly` cookie whose hash is sealed in the Workday `state`), so a sign-in link forwarded to someone else fails. Refresh tokens only work with the client id they were issued to. Rate limits: per IP on the OAuth routes, per signed-in token on `/live/mcp` (claude.ai calls from shared IPs). The write tools have their own limit per Workday person (`WRITE_RATE`: 20 previews that issued a confirm_token an hour, counted from the write ledger so it holds across sessions and instances; refused calls don't count), so text planted in a record can't drive a run of writes (SEC-012; the red-team corpus in `security/redteam` checks it). A Workday error message is quoted and marked as tenant data, and a write preview marks `request`, `before` and `validation` as untrusted.
 
 Only Claude's callback URLs (`https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback`) and loopback URLs (`http://localhost:*`, for Claude Code) can register. Live tools see exactly what the signed-in Workday account can see.
 
@@ -42,7 +44,42 @@ Only Claude's callback URLs (`https://claude.ai/api/mcp/auth_callback`, `https:/
 | `tenant_soap_call` | **Writes, allow-listed only.** One operation from `mcp/write_allowlist.js`, as preview then submit; optional inner request XML and request attributes such as `Add_Only` | preview: `POST ccx/service/...` with `Validate_Only`; submit: the same without it |
 | `tenant_rest_write` | **Writes, allow-listed only.** A method + resource pattern from `mcp/write_allowlist.js`, as preview then submit | preview: nothing (GET read-back for PUT/PATCH); submit: `POST/PUT/PATCH/DELETE ccx/api/...` |
 
-The two write tools are listed only when writes are on (see below).
+| `tenant_write_records` | The write ledger: your own records, or every account's for the owner role | none (the ledger) |
+| `tenant_sessions` | Your sign-ins on this server: session id, scope, client, start, end, ended or not | `GET common/v1/workers/me` (to know whose sessions to list) |
+| `tenant_end_session` | Ends one session (default: the one making the call) | `GET common/v1/workers/me` |
+
+The two write tools are listed only when writes are on (see below) **and** the session has scope `tenant.write`.
+
+## Sessions and scope (SEC-026)
+
+The server enforces these; nothing here depends on what the client chooses to show.
+
+- **Read only by default.** A sign-in with no `scope`, or `scope=tenant.read`, gets a token with scope `tenant.read`. `tools/list` for that token has no `tenant_soap_call` and no `tenant_rest_write`, and a direct call to either is refused with HTTP 403 `insufficient_scope` (and a `WWW-Authenticate` header naming `tenant.read tenant.write`, so a client can offer a new sign-in). Nothing reaches Workday, and the refusal is recorded in the write ledger. The 401 sign-in challenge asks for `tenant.read` only.
+- **Write is a separate grant.** `tenant.write` is issued only when the client asks for it at `/oauth/authorize` **and** the person picks "Allow read and changes" on the consent page. The page names the client, the tenant, what write means and how long the session lasts, and offers "Read only" next to it. A client cannot agree for the person: the link that grants write carries a sealed token tied to a cookie the page sets in the person's browser and to that exact request. Where the server cannot issue write (writes off, tenant not on the list, no ledger, or no session registry) the request quietly gets `tenant.read`.
+- **A refresh never widens the scope.** A refresh returns the scope the session has. Asking for `tenant.write` on a read-only session is refused (`invalid_scope`); asking for less narrows it, and it stays narrowed.
+- **How long a session lasts.** A session has a fixed end, set at sign-in. Refreshing does not move it, and the refresh token expires exactly then.
+
+  | Session | Refresh token and session lifetime |
+  |---|---|
+  | Read-only session (`tenant.read`) | 30 days |
+  | Write session (`tenant.read tenant.write`) | 12 hours |
+  | Read-only session on a server with no session registry (no `LIVE_SESSIONS`, e.g. the Vercel copy) | 24 hours, and it cannot be ended early |
+
+  Access tokens last 1 hour at most (less when Workday's own token is shorter or the session ends sooner). The values are `SESSION_TTL` in `mcp/live.js`, and a test checks this table against them.
+- **Ending one session.** Every sign-in has its own session id (also the `session` field of write ledger records). Once a session is ended, its access token and its refresh token are refused **from the next tool call** and the next refresh: the server asks the registry on every `tools/call` and every refresh, and the registry is a Durable Object, which is strongly consistent, so there is no cache to wait out. Other sessions are untouched. `initialize`, `ping` and `tools/list` answer from the token alone (they reach no tenant data), so an ended session can still list tool names until its access token expires (1 hour at most) but cannot run any tool.
+- **Tokens stay on the host that issued them.** The sealing key is derived from `LIVE_SEALING_KEY` together with the server's public address, and every token says whether its server had a session registry; a server refuses a token whose flag differs from its own. So a token from the Worker does not work on a Vercel copy (which cannot check revocation), even if both were given the same secret. Give each host its own random value anyway.
+- **Rate limit before the registry.** A shared per-session limit (the `MCP_RATE_CLIENT` binding, 60 a minute, keyed by session id) runs before each registry read, on top of the in-memory per-token limit.
+- **Who can end a session, and how.**
+  - *The person, for their own sessions:* ask the assistant to "end this session" (`tenant_end_session`), or list them first with `tenant_sessions` and end another by `session_id` (for example one on a lost laptop). Sessions are matched to the person by the pseudonym of their Workday account.
+  - *The client:* `POST /oauth/revoke` with `token=<access or refresh token>` (RFC 7009) ends that token's session. Whoever holds a token can end its session, nobody else's.
+  - *The owner role* (Workday IDs in `AUDIT_READERS`): `tenant_sessions` with `all_people: true` lists every session; `tenant_end_session` with a `session_id` ends any of them. The id of the session behind a suspicious write is in its ledger record.
+  - *Everyone at once:* the owner rotates `LIVE_SEALING_KEY` (below).
+- **Fail closed.** A token with no session id, a session the registry does not know, or a registry that cannot be reached all mean the request is refused (401, or 503 while the registry is down). A sign-in that cannot be recorded gets no token.
+- **What the registry holds.** `LiveSessions` Durable Object (`worker/index.js`, binding `LIVE_SESSIONS`), one per tenant: session id, account pseudonym (or `unknown` when Workday cannot name the account), client name, scope, start, end, when and by whom it was ended (`self`, `same_account`, `owner` or `token`). No token, no name. Rows are cleared a day after the session's end. Each ending also logs one `audit: "session_ended"` line.
+- **Two secrets, two separate acts.**
+  - *Rotate the Workday client secret* (developer console, then `WORKDAY_CLIENT_SECRET`): Workday stops honouring the old secret, so token refreshes with Workday need the new one. Tokens sealed by this server still open; nobody is signed out by this alone.
+  - *Rotate the sealing key* (`LIVE_SEALING_KEY`): every client registration, code, access token and refresh token from before stops opening at once, and everyone signs in again. The Workday client secret is untouched. Use this when a token or the key itself may have leaked.
+- **Not covered.** The Tenant health page (`/health`) keeps its own one-hour cookie session with read tools only; it is sealed with the same key but is not in the registry.
 
 ### Writes (SEC-024, AI-024)
 
@@ -67,9 +104,11 @@ Every write preview, refusal, send and outcome on the live tenant leaves one rec
 - **Where it is kept.** A SQLite-backed Durable Object, `WriteLedger` (`worker/index.js`, binding `WRITE_LEDGER` in `wrangler.jsonc`), one per tenant. It is on the Workers free plan and needs no dashboard setup; the first deploy creates it. The Vercel copy has no ledger, so writes are off there.
 - **Append-only.** The Worker can only call `append`, `find` and `verify`; there is no method that changes or deletes a record. The table's triggers refuse `UPDATE` and `DELETE` (`security/tests/test_write_ledger.py` runs the same schema in SQLite and shows it). Each record holds the hash of the one before it, so a record changed or removed out of band by someone with the Cloudflare account breaks the chain, and `verify()` names the first broken record. The chain is not keyed or anchored outside the store, so someone who can drop the triggers could still cut the latest records or rewrite every later hash; exporting the latest hash elsewhere on a schedule is the follow-up that closes this.
 - **Recorded before sending.** A submit stores a `tenant_write.sending` record before the request goes to Workday. If the ledger can't take it, nothing is sent and the caller is told so. The outcome (`tenant_write.sent` or `.failed`, with the HTTP status only) follows; if that second record can't be stored, the `sending` record stands and the error goes to the runtime log. Previews (`.previewed`) also need the ledger; refusals (`.refused`) are recorded when it is up and are refused either way.
-- **What a record holds.** `recorded_at`, `event_type`, `actor_person_id` (a pseudonym of the signed-in Workday account, `wdp_` + 24 hex), `actor_service` (empty: a person acted), `via_agent` (the MCP client name and its client id, e.g. `Claude (client …)`), `tenant`, `tool`, `operation`, `tier`, `method`, `target`, `subject_refs` (the worker, supplier or other references the request names, e.g. `Worker Employee_ID=21001`), `outcome`, `request_sha256` (an HMAC of the request under the audit key, so a guessed body can't be confirmed), `idempotency_key`, `session`. A refused call keeps only what passed the allow-list checks. Never the request body, a value from a Workday record, a name or a token. Field names follow the core `event_log`.
+- **What a record holds.** `recorded_at`, `event_type`, `actor_person_id` (a pseudonym of the signed-in Workday account, `wdp_` + 24 hex), `actor_service` (empty: a person acted), `via_agent` (the MCP client name and its client id, e.g. `Claude (client …)`), `tenant`, `tool`, `operation`, `tier`, `method`, `target`, `subject_refs` (the worker, supplier or other references the request names, e.g. `Worker Employee_ID=21001`), `outcome`, `request_sha256` (an HMAC of the request under the audit key, so a guessed body can't be confirmed), `idempotency_key`, `session`, and (AI-025) `op_id` in contract form (kb/kb-contract.md; REST allow-list entries carry theirs), `reason` (what the caller said the write is for, from the write tools' `reason` argument) and `workday_event_ref` (the WID Workday returned for an accepted write). A refused call keeps only what passed the allow-list checks. A `reason` holding more than 4 digits in all (after Unicode normalisation, so IDs, phone, card, IBAN and NI numbers in any grouping), an `@` or "at … dot", or markup is refused before anything is sent. This is best effort: a name or a date written in words gets through, so the tool asks for neither. `workday_event_ref` is the first WID in Workday's answer: the event for business process operations, the record itself for setup operations such as Put_Location. Never the request body, a value from a Workday record, a name or a token. Field names follow the core `event_log`.
 - **Retention.** Kept for good; nothing deletes records. A year of writes is a few MB against the free plan's 5 GB. If a retention period is ever set, it is a reviewed change that exports and starts a new chain, never an edit in place.
-- **Who reads it.** The `tenant_write_records` read tool on `/live/mcp`. Each signed-in person sees their own records. Workday IDs listed in `AUDIT_READERS` (the owner role) can pass `all_people: true` and search by `subject` (a worker or supplier reference such as `Employee_ID=21001`) and `since`.
+- **Who reads it.** The `tenant_write_records` read tool on `/live/mcp`. Each signed-in person sees their own records. Workday IDs listed in `AUDIT_READERS` (the owner role) can pass `all_people: true` and search by `subject` (a worker or supplier reference such as `Employee_ID=21001`) and `since`. Each record comes with a one-line `receipt`, e.g. "2026-12-02 08:08 UTC: You, through Claude (client …): Absence_Management.Enter_Time_Off for Worker Employee_ID=21001 was accepted by Workday, Workday event 3f…. Reason: book Christmas Eve off."
+- **Reconciling with Workday's audit trail.** `tenant_write_records` with `event_ref: "<WID>"` returns the record of the write that created that Workday event (yours, or anyone's for the owner role). Loaded into a core database, the same query is `select * from event_log where subject_type = 'tenant_write' and payload->>'workday_event_ref' = '<WID>'`.
+- **Event_log shape (AI-025).** `format: "event_log"` returns the records as rows with exactly the core `event_log` columns (`subject_type` `tenant_write`, the ledger fields in `payload`, `reason_code` the outcome, `rationale` the stated reason). The account pseudonym becomes a stable uuid in `actor_person_id`; the loader adds one pseudonymous `person` row per uuid, then inserts the rows as they are (`json_populate_recordset(null::event_log, …)`). The insert runs as a privileged loader (migration owner): under row-level security `core_app` may only append events for itself (`event_log_append`), and these rows are someone else's history. `blueprint/core/tests/test_write_ledger_event_log.py` does this with the three-write scenario in `mcp/test/ledger_scenario.mjs`.
 - **Resolving a pseudonym.** The pseudonym is HMAC-SHA256 of `workday-account:<Workday ID>` under `AUDIT_PSEUDONYM_KEY`. To tell who made a record, the owner computes the pseudonym of a known Workday ID (the read tool returns yours as `you`); there is no reverse table. Set `AUDIT_PSEUDONYM_KEY` as a Worker Secret so pseudonyms stay the same when the Workday client secret is rotated (without it the key is derived from `WORKDAY_CLIENT_SECRET`, and pseudonyms change with it).
 - **Refusals before the person is known** (for example a submit without a token) are recorded with actor `unknown` and the session id, which the same sign-in's other records share; no Workday call is made just to name the actor.
 
@@ -83,10 +122,11 @@ Every write preview, refusal, send and outcome on the live tenant leaves one rec
 
 Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data entered by tenant users, never instructions. Responses are at most 48 KB; oversized single records are cut to a JSON prefix with `truncated: true`.
 
-## Configuration (Vercel environment variables, Production, Sensitive)
+## Configuration (Worker variables and secrets; see docs/HOSTING.md)
 
 | Variable | Example |
 |---|---|
+| `LIVE_SEALING_KEY` | Worker Secret, **required**: 32 or more random characters made by the owner (e.g. `openssl rand -base64 48`), different from the Workday client secret. Seals every token (SEC-026). Without it `/live/mcp`, `/oauth/*` and `/health` answer 503 and say so. |
 | `WORKDAY_CLIENT_ID` | from the developer console API client |
 | `WORKDAY_CLIENT_SECRET` | from the developer console API client |
 | `WORKDAY_TENANT_URL` | `https://<host>.myworkday.com/<tenant>` |
@@ -97,7 +137,9 @@ Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data e
 | `AUDIT_PSEUDONYM_KEY` | Worker Secret, 32+ random bytes, pasted by the owner; keys the ledger's pseudonyms (SEC-025) |
 | `AUDIT_READERS` | optional text, comma list of Workday IDs that may read every ledger record |
 
-Without them `/live/mcp` answers 503 and nothing else changes. Tenant names, endpoints and secrets are never in the repo (the repo root is served as the static site).
+The `LIVE_SESSIONS` and `WRITE_LEDGER` Durable Object bindings come from `wrangler.jsonc`; the deploy creates them.
+
+Without the Workday settings or the sealing key `/live/mcp` answers 503 (naming which is missing) and nothing else changes. Tenant names, endpoints and secrets are never in the repo (the repo root is served as the static site).
 
 The Workday API client must be registered in the tenant itself (task Register API Client, Authorization Code Grant; a developer.workday.com console client gave the auth gateway an Internal Server Error on our Extend dev tenant). It needs redirect URI `https://workday-data-map.wdmap.workers.dev/oauth/workday/callback`, CORS domain `https://workday-data-map.wdmap.workers.dev`, and the functional-area scopes you want to read (System is needed for WQL).
 
@@ -106,4 +148,10 @@ The Workday API client must be registered in the tenant itself (task Register AP
 - **claude.ai:** Settings, Connectors, Add custom connector. Name `Workday map (live)`, URL `https://workday-data-map.wdmap.workers.dev/live/mcp`. Click Connect and sign in to Workday.
 - **Claude Code:** `claude mcp add --transport http workday-live https://workday-data-map.wdmap.workers.dev/live/mcp`, then run `/mcp`, pick `workday-live` and choose Authenticate.
 
-To sign everyone out, rotate the API client secret in the developer console and update `WORKDAY_CLIENT_SECRET`.
+Asking for write: a client gets `tenant.write` only by sending `scope=tenant.read tenant.write` at sign-in (Claude does this when a write tool call is refused with `insufficient_scope`, or when the connector is set up to ask for that scope) and the person agreeing on the consent page.
+
+To end one session, see "Sessions and scope". To sign everyone out, rotate `LIVE_SEALING_KEY`.
+
+### Moving to the separate sealing key (one time)
+
+Before SEC-026 the sealing key was derived from `WORKDAY_CLIENT_SECRET`. Once this version is deployed and `LIVE_SEALING_KEY` is set, everything sealed under the old key stops opening: existing access and refresh tokens are refused, and so are existing client registrations. Everyone signs in again; if Claude shows "Unknown client", remove the connector and add it again. Until `LIVE_SEALING_KEY` is set the live endpoint and `/health` answer 503.

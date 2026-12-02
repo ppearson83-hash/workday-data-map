@@ -35,6 +35,6 @@ vendored file no longer matches its recorded hash, when `index.html` gains a `<s
 
 ## Secrets
 
-`pipeline / secret-scan` runs gitleaks (release tarball checked against its sha256) over the whole git history on every
+`pipeline / secret-scan` runs gitleaks (release tarball checked against its sha256) over the history of the commit being checked (`--log-opts=HEAD`, so another branch cannot fail it) on every
 pull request and every push to `main`. Because it runs inside the deploy gate, a found secret also blocks the deploy.
 A secret that was ever committed must be rotated, not just deleted (LESSONS.md).

@@ -35,3 +35,12 @@ company, currency, fiscal_period, ledger_account (+ account_set hierarchy), dime
 - The catalog has **no journal, ledger or balance tables**; they exist only as API objects (`Financial_Management.Get_Journals`, `Submit_Accounting_Journal`). The GL design above is therefore from docs + APIs, not the data catalog.
 - 75% of Finance tables are attribute-less stubs (business_asset, project, award, fiscal_schedule, every tax table).
 - Billing, revenue recognition, customer contracts and projects are marked `scope = psa_owned` and are designed in the PSA KB.
+
+## Foundation (FIN-005)
+The settled base that posting code builds on, in `schema.sql` (foundation section), with `crosswalk.csv` naming the Workday KB table and column behind every foundation column, and `seed/seed.sql` (one company, a starter chart, twelve periods).
+- **Shared, not copied.** Company, currency, org_unit, person and employment come from the shared core. `party` (supplier, customer, payee) moved into the core in migration `0016_party.sql`, so a customer is one row for Finance and PSA.
+- **Fiscal calendar.** `fiscal_year` and `fiscal_period` reject overlapping dates for one company (exclusion constraints), and a period must lie inside its year.
+- **Chart of accounts.** Every account has a type. Summary accounts (`is_posting` false) replace Workday's account summaries, and a journal line on a summary account, or on an account outside its valid dates, is refused.
+- **Dimensions.** A dimension value that is a core object points at it: cost center to `org_unit`, worker to `employment`, customer and supplier to `party`. A project points at PSA's project (no foreign key, because Finance loads without PSA). Approval routing will read dated role holders on the org_unit (FIN-021), so `dimension_value` has no manager column.
+- **Keep-your-ledger.** `ledger_target_setting` picks the target per company, and `ledger_account.external_code` and `dimension_type.external_code` are the account and dimension maps (FIN-019).
+- **Out of scope for version 1.** Tax codes are still the free-text `document_line.tax_code`, which FIN-020 replaces with a dated tax code table. Adjustment periods are not included.

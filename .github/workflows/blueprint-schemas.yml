@@ -7,7 +7,7 @@ name: blueprint-schemas
 on:
   workflow_call:
   pull_request:
-    paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
+    paths: ['blueprint/**', 'mcp/ledger.js', 'mcp/live.js', 'mcp/write_allowlist.js', 'mcp/server.js', 'mcp/data/**', 'mcp/test/ledger_scenario.mjs', '.github/workflows/blueprint-schemas.yml']
   workflow_dispatch:
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
@@ -58,6 +58,8 @@ jobs:
           name: core-access-leak-report
           path: ${{ runner.temp }}/leak-report/
           if-no-files-found: error
+      - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
+        run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
       - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance

@@ -252,10 +252,15 @@ for r in fbp.itertuples():
     s = fsec.loc[r.bp_id]
     bp_from = origins(r.source)
     grp_from = origins(s.source)
-    # Group columns hold only what Workday docs state: kb.refresh drops the tenant's groups (SEC-003),
-    # so groups are workday_docs when the docs had any, and there are no approve or view groups.
+    # Group columns hold only what Workday docs state: kb.refresh drops the tenant's groups (SEC-003).
+    # Approve and view groups come from FIN-024 (docs, mostly group descriptions; see approving_basis /
+    # view_basis); the literal 'none documented' means the docs name no group.
+    fgroups = lambda v: [g for g in split(v, ' | ') if g != 'none documented']
     bps.append(dict(kb='finance', bp_id=r.bp_id, name=r.bp_name, area=r.subdomain, purpose=blank(r.purpose),
-                    initiators=split(s.initiating_groups, ' | '), approvers=split(s.approving_groups, ' | '), viewers=[],
+                    initiators=split(s.initiating_groups, ' | '),
+                    approvers=fgroups(getattr(s, 'approving_groups', None)),
+                    viewers=fgroups(getattr(s, 'view_groups', None)),
+                    approve_basis=blank(getattr(s, 'approving_basis', None)), view_basis=blank(getattr(s, 'view_basis', None)),
                     policy_domain=blank(s.bp_policy_domain),
                     source='workday_docs' if 'workday_docs' in bp_from else 'inferred',
                     groups_source='workday_docs' if split(s.initiating_groups, ' | ') and 'workday_docs' in grp_from else 'inferred',

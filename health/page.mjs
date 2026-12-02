@@ -10,6 +10,7 @@
 // the design system's DOM builders, insightNode(), checkRowNode() and badgeNode() (createElement and textContent
 // only), whose source is inlined into the script below: what we found, why it matters, what to do.
 import { css, uiJs, scoreGauge, statTile, badgeNode, insightNode, checkRowNode, STATUSES, STATUS_LABEL } from '../design/dist/design.mjs';
+import { simScore } from './whatif.mjs';
 
 const PILLAR = {
   config: { label: 'Configuration', weight: 40, why: 'Configuration checks look at who can do what: security groups, approvals on business processes and tenant set-up. A failure here usually means a control is missing, so every transaction that relies on it is exposed.' },
@@ -137,6 +138,44 @@ const PAGE_CSS = String.raw`
 .h-dgrid p{font-size:var(--fs-md)}
 .h-tags{display:flex;flex-wrap:wrap;gap:6px}
 @media print{.h-actions,.h-toolbar,#runcard{display:none}}
+
+/* score factors (the credit-report panel) */
+.h-fac{padding:var(--space-3) 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.h-fac:first-child{border-top:0;padding-top:0}
+.h-fac-h{display:flex;flex-wrap:wrap;gap:4px var(--space-3);align-items:baseline;justify-content:space-between}
+.h-fac-n{display:flex;flex-wrap:wrap;gap:6px var(--space-2);align-items:center;min-width:0}
+.h-fac-name{font-weight:var(--fw-semibold);overflow-wrap:anywhere}
+.h-grade{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius-pill);padding:2px 9px;white-space:nowrap}
+.h-grade i{width:8px;height:8px;border-radius:50%;flex:none}
+.h-gb0{background:var(--band-poor)}.h-gb1{background:var(--band-fair)}.h-gb2{background:var(--band-good)}.h-gb3{background:var(--band-very-good)}.h-gb4{background:var(--band-exceptional)}
+.h-fac-foot{display:flex;flex-wrap:wrap;gap:4px var(--space-3);align-items:baseline;font-size:var(--fs-sm);color:var(--ink-2)}
+.h-link{font:inherit;font-size:var(--fs-sm);color:var(--accent-ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-align:left}
+
+/* what-if simulator */
+.h-out{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);align-items:baseline;padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-2)}
+.h-out .h-big{line-height:1.1}
+.h-simrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px var(--space-3);align-items:start;padding:9px 0;border-top:1px solid var(--line)}
+.h-simrow:first-child{border-top:0}
+.h-simrow input[type=checkbox]{width:18px;height:18px;margin:1px 0;accent-color:var(--accent);flex:none}
+.h-simrow label{font-weight:var(--fw-semibold);overflow-wrap:anywhere;cursor:pointer}
+.h-simrow .h-st{grid-column:2}
+.h-sum{padding-top:var(--space-3);border-top:1px solid var(--line)}
+
+/* progress: streaks, milestones, badges */
+.h-streak{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-5);align-items:baseline}
+.h-badges{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.h-badge{display:flex;gap:var(--space-2);align-items:center;border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 10px;background:var(--surface-2);flex:1 1 210px;min-width:0}
+.h-badge.off{opacity:.55}
+.h-badge div{min-width:0}
+.h-badge b{display:block;font-size:var(--fs-sm);overflow-wrap:anywhere}
+.h-badge em{display:block;font-size:var(--fs-xs);color:var(--ink-2);font-style:normal;overflow-wrap:anywhere}
+.h-medal{width:28px;height:28px;border-radius:50%;background:var(--surface-sunken);color:var(--ink-3);display:flex;align-items:center;justify-content:center;font-weight:var(--fw-bold);flex:none}
+.h-badge.on .h-medal{background:var(--accent-soft);color:var(--accent-ink)}
+.h-badge.new{border-color:var(--accent);animation:h-pop 1.4s ease-out 1}
+@keyframes h-pop{0%{transform:scale(.97)}35%{transform:scale(1.025)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.h-badge.new{animation:none}.h-steps li.now .h-dot{animation:none}}
+.h-imp{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;padding-top:var(--space-3);border-top:1px solid var(--line)}
+.h-imp input[type=file]{font-size:var(--fs-xs);max-width:100%}
 `;
 
 const BODY = String.raw`
@@ -177,6 +216,7 @@ const BODY = String.raw`
   <span class="ds-eyebrow">Health score</span>
   <div id="gauge">__GAUGE__</div>
   <ul class="h-bands" id="bands"></ul>
+  <div id="nextband" class="ds-stack ds-stack--tight"></div>
   <p class="ds-card__sub" id="gaugenote"></p>
   <div id="facts" class="h-facts"></div>
   <p class="ds-meta" id="disclaimer"></p>
@@ -192,6 +232,42 @@ const BODY = String.raw`
 
 <section class="ds-grid ds-grid--stats" aria-label="Score in numbers">
 __TILES__
+</section>
+
+<section class="ds-card" id="faccard">
+ <span class="ds-eyebrow">What moves the score</span>
+ <h2>Score factors</h2>
+ <p class="ds-card__sub">The checks in six groups, read like the factors on a credit report: a grade, how far the group can move the score, the points it is losing today, and which way it went since the last run.</p>
+ <div id="faclist"></div>
+ <p class="ds-meta" id="facnote"></p>
+</section>
+
+<section class="ds-grid ds-grid--2">
+ <div class="ds-card" id="simcard">
+  <span class="ds-eyebrow">What if</span>
+  <h2>Try a fix</h2>
+  <p class="ds-card__sub">Tick what you could put right and watch the score, the band and the cap move. The same arithmetic as the server, run in this browser on today's results.</p>
+  <div class="h-out" id="simout"></div>
+  <div id="simband"></div>
+  <div class="ds-row"><button id="simtop" class="ds-btn">Tick the top three</button><button id="simclear" class="ds-btn ds-btn--ghost">Clear</button></div>
+  <div id="simrows"></div>
+  <p class="ds-meta" id="simnote"></p>
+ </div>
+ <div class="ds-card" id="nbfcard">
+  <span class="ds-eyebrow">Best value first</span>
+  <h2>Next best fix</h2>
+  <p class="ds-card__sub">Ranked by points for the work: what a fix recovers against a rough size for the job. The sizes are estimates from the failing records, not quotes.</p>
+  <div id="nbf" class="ds-stack ds-stack--tight"></div>
+ </div>
+</section>
+
+<section class="ds-card" id="gamecard">
+ <span class="ds-eyebrow">Your progress</span>
+ <h2>Streaks, milestones and badges</h2>
+ <p class="ds-card__sub">Worked out from the snapshots this browser holds. Nothing here leaves the browser, and clearing the history clears it.</p>
+ <div class="h-streak" id="streak"></div>
+ <div id="milestones" class="ds-stack ds-stack--tight"></div>
+ <div class="h-badges" id="badges"></div>
 </section>
 
 <section class="ds-grid ds-grid--2">
@@ -213,7 +289,9 @@ __PILLARS__
 
 <section class="ds-grid ds-grid--2">
  <div class="ds-card"><h2>Trend</h2><p class="ds-card__sub">Score of each snapshot kept in this browser, scored under today's catalogue.</p>
-  <div class="h-trend" id="trend"></div><ul class="ds-legend" id="trendkey"></ul><div id="trendtable"></div></div>
+  <p class="h-small" id="trendsum"></p>
+  <div class="h-trend" id="trend"></div><ul class="ds-legend" id="trendkey"></ul><div id="trendtable"></div>
+  <div class="h-imp"><label class="h-small" for="imp">Add runs from a snapshot file</label><input type="file" id="imp" accept="application/json,.json" disabled><span class="ds-meta" id="impnote"></span></div></div>
  <div class="ds-card" id="movedcard"><h2>What moved since the last run</h2><p class="ds-card__sub" id="movedlede"></p><div id="moved" class="ds-stack ds-stack--tight"></div></div>
 </section>
 
@@ -270,15 +348,39 @@ ${Object.values(DS_FNS).map(String).join('\n')}
 return { badgeNode: badgeNode, insightNode: insightNode, checkRowNode: checkRowNode };
 })();`;
 
+// health/whatif.mjs simScore() goes into the page script as source too (same bundler guard as the builders above):
+// it is one self-contained function with no outside names, so the browser can re-score a what-if without a request.
+const SIM_FN = String(simScore);
+if (!SIM_FN.startsWith('function simScore(cfg, checks, statuses, prior)') || /\bsimScore\d/.test(SIM_FN))
+  throw new Error('health/page: whatif simScore() cannot be inlined as source (renamed by a bundler?)');
+const SIM_SRC = `var SIMFN = (function () {
+var __name = function (f) { return f; };
+${SIM_FN}
+return simScore;
+})();`;
+
 const SCRIPT = String.raw`
 (function () {
   'use strict';
-  var KEY = 'wdmap-health-history', MAX = 12, last = null;
+  var KEY = 'wdmap-health-history', MAX = 36, last = null; // health/history.mjs HISTORY_MAX (the server refuses more); a test holds the two together
   var SVGNS = 'http://www.w3.org/2000/svg';
   var view = { q: '', pillar: '', group: 'pillar', sort: 'impact', status: {}, open: {}, all: false };
   var BANDS = [[300, 580, 'Poor', 'poor'], [580, 670, 'Fair', 'fair'], [670, 740, 'Good', 'good'], [740, 800, 'Very good', 'very-good'], [800, 850, 'Exceptional', 'exceptional']];
   var PILLARS = ['config', 'data', 'integration'];
   var PILLAR = __PILLAR__, GEO = __GEO__;
+  // The server's scoring arithmetic (health/whatif.mjs simScore), inlined so the what-if simulator costs no request.
+  __SIM__
+  // The six factors, read like the factors on a credit report. A check belongs to one by its catalogue impact area.
+  var FACTORS = [
+    { key: 'access', label: 'Access control', areas: ['Security'], what: 'Who can sign in, what they can reach, and whether leavers lose access the same day.' },
+    { key: 'financial', label: 'Financial controls', areas: ['Financial accuracy'], what: 'Journals, suppliers and payments: the controls the reported numbers rest on.' },
+    { key: 'payroll', label: 'Payroll accuracy', areas: ['Payroll accuracy'], what: 'Pay results, costing and the inputs that drive them.' },
+    { key: 'quality', label: 'Data quality', areas: ['Data quality'], what: 'Whether the records themselves are complete, current and consistent.' },
+    { key: 'integration', label: 'Integration reliability', areas: ['Operational resilience'], what: 'Feeds in and out of Workday finishing on time and in full.' },
+    { key: 'compliance', label: 'Compliance', areas: ['Compliance', 'Employee experience'], what: 'The evidence an auditor or a regulator asks to see.' },
+    { key: 'other', label: 'Other checks', areas: [], what: 'Checks whose impact area is not set in the catalogue.' }
+  ];
+  var PKEY = 'wdmap-health-progress';
   // The design system's DOM builders: badgeNode, insightNode, checkRowNode.
   __DSNODES__
   // The page's five statuses on the design system's status colours. Error and skipped are "not scored": neutral.
@@ -307,6 +409,7 @@ const SCRIPT = String.raw`
     ToolError: 'Workday refused or failed the read (often a missing scope or permission)',
     UnknownTotal: 'Workday did not say how many rows there are',
     JoinTruncated: 'the joined data was too large to match in full',
+    PopulationTruncated: 'there were more rows than the check reads, so it could not be tested in full',
     ValueError: 'the check definition is not valid',
     Exception: 'an unexpected error'
   };
@@ -316,7 +419,7 @@ const SCRIPT = String.raw`
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
   function sv(tag, attrs, text) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = String(text); return e; }
-  function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object' && x.results && typeof x.results === 'object'; }) : []; } catch (e) { return []; } }
+  function loadHist() { try { var h = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && typeof x === 'object' && x.results && typeof x.results === 'object'; }).slice(-MAX) : []; } catch (e) { return []; } }
   function saveHist(h) { try { localStorage.setItem(KEY, JSON.stringify(h.slice(-MAX))); } catch (e) { /* private window or blocked storage: history just is not kept */ } }
   // What goes to /health/score: statuses, a result's error class name (the reason it was not tested, this run only)
   // and each snapshot's versions and parameter set, so runs under different parameter sets are not compared.
@@ -460,9 +563,8 @@ const SCRIPT = String.raw`
 
   /* ---------- insights ---------- */
   function capFor(n) { return n >= 3 ? 579 : n >= 1 ? 669 : 850; }
-  // Severity-5 checks that were not tested cap the score too (at 669), whatever the reds do.
+  // The severity-5 checks that were not tested, which cap the score at 669 whatever the reds do.
   function untested(s) { return s.not_tested_cap_by || []; }
-  function capAfter(reds, unt) { return Math.min(capFor(reds), unt ? 669 : 850); }
   function capWhy(s) {
     var parts = [], u = untested(s).length;
     if (s.capped_by.length) parts.push(plural(s.capped_by.length, 'severity-5 red check'));
@@ -470,14 +572,15 @@ const SCRIPT = String.raw`
     return parts.join(' and ');
   }
   function losers(s) { return Object.keys(s.contributions).filter(function (id) { return s.contributions[id] < 0; }).sort(function (a, b) { return s.contributions[a] - s.contributions[b] || (a < b ? -1 : 1); }); }
-  // What fixing one check would do to the score: its lost points come back and, if it is one of the severity-5 reds,
-  // the cap may lift. An estimate (weights shift a little when a repeat red clears), so the page says "about".
+  // What fixing one check would do to the score: re-scored with the server's own arithmetic (simWith), so the points
+  // it recovers and any move in the cap are exact for today's results. A future run can still differ, hence "about".
   function fixes(data) {
     var s = data.score;
+    // without the browser's own scoring (derive), only the server's points per check are shown
+    if (!data.base) return losers(s).map(function (id) { return { id: id, back: -s.contributions[id], gain: null, after: null, lifts: false, newCap: null, plain: true }; });
     return losers(s).map(function (id) {
-      var back = -s.contributions[id], capIds = s.capped_by.filter(function (c) { return c !== id; });
-      var newCap = capAfter(capIds.length, untested(s).length), unc = s.uncapped === null ? null : Math.min(850, Math.round(s.uncapped + back)), after = unc === null ? null : Math.min(unc, newCap);
-      return { id: id, back: back, gain: s.score === null ? null : after - s.score, after: after, lifts: s.capped_by.indexOf(id) >= 0, newCap: newCap < 850 ? newCap : null };
+      var one = gainOf(data, [id]), back = -s.contributions[id];
+      return { id: id, back: back, gain: one.gain, after: one.after.score, lifts: s.capped_by.indexOf(id) >= 0, newCap: one.after.cap };
     }).sort(function (a, b) { return ((b.gain || 0) - (a.gain || 0)) || ((b.lifts ? 1 : 0) - (a.lifts ? 1 : 0)) || (b.back - a.back); });
   }
   // One "top risk" insight: status, severity, points lost, what we found, why it matters and what to do.
@@ -494,7 +597,8 @@ const SCRIPT = String.raw`
     add(hd, nm, big);
     add(body, hd, el('p', 'h-small', nextOf(c)));
     var others = s.capped_by.length - 1, unt = untested(s).length, note;
-    if (f.gain === null) note = 'These points come back on the next scored run. No total is shown until coverage reaches 60%.';
+    if (f.plain) note = 'The points this check loses on the uncapped score. What clearing it does to the total and the cap is not worked out here.';
+    else if (f.gain === null) note = 'These points come back on the next scored run. No total is shown until coverage reaches 60%.';
     else if (f.lifts && f.gain > 0) note = (f.newCap ? 'Also moves the cap up to ' + f.newCap : 'Also clears the last severity-5 red, so the cap is lifted') + '. Score after: about ' + f.after + '.';
     else if (f.lifts && !others && unt) note = 'Clears the last severity-5 red. The total stays at ' + s.cap + ' until the ' + (unt === 1 ? 'severity-5 check that was not tested is' : unt + ' severity-5 checks that were not tested are') + ' run.';
     else if (f.lifts) note = 'Clears one of the ' + s.capped_by.length + ' severity-5 reds behind the cap. The total stays at ' + s.cap + ' until the other ' + (others === 1 ? 'one is' : others + ' are') + ' cleared too; then these points count.';
@@ -580,9 +684,9 @@ const SCRIPT = String.raw`
     var fb = $('fixes'); fb.replaceChildren();
     if (!top3.length) add(fb, callout('good', 'Nothing to fix: every scored check is green.'));
     top3.forEach(function (f, i) { fb.appendChild(fixCard(data, f, i)); });
-    if (top3.length > 1 && s.score !== null) {
+    if (top3.length > 1 && s.score !== null && data.base) {
       var left = s.capped_by.filter(function (c) { return !top3.some(function (f) { return f.id === c; }); });
-      var unc = Math.min(850, Math.round(s.uncapped + top3.reduce(function (t, f) { return t + f.back; }, 0))), untLeft = untested(s).length, after = Math.min(unc, capAfter(left.length, untLeft));
+      var untLeft = untested(s).length, after = gainOf(data, top3.map(function (f) { return f.id; })).after.score;
       add(fb, el('p', 'h-small h-together', 'All ' + (top3.length === 3 ? 'three' : 'of these') + ' together: about ' + s.score + ' to ' + after + ' (' + BANDS[bandOf(after)][2] + ')' + (left.length ? ', still capped by ' + left.join(', ') + '.' : untLeft ? ', still capped until ' + plural(untLeft, 'severity-5 check') + (untLeft === 1 ? ' is' : ' are') + ' tested.' : s.cap ? ', with the cap lifted.' : '.')));
     }
 
@@ -655,10 +759,294 @@ const SCRIPT = String.raw`
     });
   }
 
-  /* ---------- trend ---------- */
+  /* ---------- what-if: the same scoring in the browser (health/whatif.mjs) ---------- */
+  function statusesOf(snap) { var o = {}, r = (snap && snap.results) || {}; Object.keys(r).forEach(function (id) { o[id] = r[id].status; }); return o; }
+  // Runs in a row each check was red at the end of this list of snapshots: simScore's prior argument (the repeat weight).
+  function redRunsOf(snaps) {
+    var out = {};
+    if (!snaps.length) return out;
+    Object.keys((snaps[snaps.length - 1] || {}).results || {}).forEach(function (id) {
+      var n = 0;
+      for (var i = snaps.length - 1; i >= 0; i--) { var r = (snaps[i].results || {})[id]; if (r && r.status === 'red') n++; else break; }
+      if (n) out[id] = n;
+    });
+    return out;
+  }
+  // The score if the ticked checks came back green. Exact: same arithmetic, same weights, same caps as the server.
+  function simWith(data, fixed) {
+    var st = statusesOf(data.snapshot), ids = Object.keys(fixed || {});
+    for (var i = 0; i < ids.length; i++) if (fixed[ids[i]]) st[ids[i]] = 'green';
+    return SIMFN(data.sim.config, data.sim.checks, st, data.prior || {});
+  }
+  // Everything the browser works out for itself: the base score (which must equal the server's), the previous run's
+  // points per check (for the factor arrows) and the statuses of every run kept here (for streaks and badges).
+  function derive(data, hist) {
+    data.snaps = hist.concat([data.snapshot]);
+    // An answer with no scoring model (an older server) leaves the browser nothing to re-score with, so the three
+    // cards that need one are left out rather than guessing.
+    if (!data.sim || !data.sim.checks) { data.simOk = false; data.base = null; return data; }
+    data.prior = redRunsOf(hist);
+    data.prevSim = hist.length ? SIMFN(data.sim.config, data.sim.checks, statusesOf(hist[hist.length - 1]), redRunsOf(hist.slice(0, -1))) : null;
+    data.base = simWith(data, {});
+    var s = data.score;
+    // If the browser and the server ever disagreed, its numbers would mislead: every card that uses them is left out.
+    data.simOk = data.base.score === s.score && data.base.uncapped === s.uncapped && (data.base.cap || null) === (s.cap || null) && data.base.band === s.band;
+    if (!data.simOk) data.base = null; // factors, next best fix and Fix first then show nothing worked out in the browser
+    return data;
+  }
+  function fixable(data) { // what the simulator offers: the checks losing points, then the untested ones behind the cap
+    var s = data.score, out = losers(s).slice();
+    untested(s).forEach(function (id) { if (out.indexOf(id) < 0 && data.snapshot.results[id]) out.push(id); });
+    return out;
+  }
+  function gainOf(data, ids) {
+    var fixed = {}; ids.forEach(function (id) { fixed[id] = true; });
+    var after = simWith(data, fixed), base = data.base;
+    return { after: after, gain: after.score === null || base.score === null ? null : after.score - base.score };
+  }
+
+  /* ---------- score factors: a grade, an impact level, points lost and the move since the last run ---------- */
+  function factorOf(data, id) {
+    var a = list(chk(data, id).impact_area)[0] || '';
+    for (var i = 0; i < FACTORS.length; i++) if (FACTORS[i].areas.indexOf(a) >= 0) return FACTORS[i];
+    return FACTORS[FACTORS.length - 1];
+  }
+  function factorRows(data) {
+    var base = data.base, prev = data.prevSim, s = data.score, by = {}, rows = [];
+    FACTORS.forEach(function (f) { by[f.key] = { f: f, ids: [], scored: 0, lost: 0, max: 0, was: null, caps: [] }; rows.push(by[f.key]); });
+    data.sim.checks.forEach(function (c) {
+      var id = c[0], r = by[factorOf(data, id).key];
+      r.ids.push(id);
+      if (base.contributions[id] !== undefined) { r.scored++; r.lost += -base.contributions[id]; r.max += base.stake[id]; }
+      if (s.capped_by.indexOf(id) >= 0 || untested(s).indexOf(id) >= 0) r.caps.push(id);
+      if (prev && prev.contributions[id] !== undefined) r.was = (r.was || 0) + -prev.contributions[id];
+    });
+    var total = rows.reduce(function (t, r) { return t + r.max; }, 0) || 1;
+    rows.forEach(function (r) {
+      r.share = r.max ? 1 - r.lost / r.max : null;                       // what this group earned of what it could
+      r.grade = r.share === null ? null : bandOf(300 + 550 * r.share);    // the same five bands as the score itself
+      r.weight = r.max / total;                                          // how far it can move the score
+      r.level = r.weight >= 0.25 ? 'High' : r.weight >= 0.1 ? 'Medium' : 'Low';
+      r.move = r.was === null ? null : r.was - r.lost;                   // points it stopped losing since last run
+    });
+    return rows.filter(function (r) { return r.ids.length; }).sort(function (a, b) { return b.lost - a.lost || b.max - a.max; });
+  }
+  function arrow(move) {
+    if (move === null) return el('span', 'ds-delta', 'first run');
+    if (Math.abs(move) < 0.05) return el('span', 'ds-delta', 'No change'); // under what one decimal shows
+    return el('span', 'ds-delta ds-delta--' + (move > 0 ? 'good' : 'bad'), (move > 0 ? '▲ ' : '▼ ') + pts(move) + ' pts vs last run');
+  }
+  function gradeChip(i, word) { var g = el('span', 'h-grade'); add(g, el('i', 'h-gb' + i)); g.appendChild(document.createTextNode(word)); return g; }
+  function factorCard(data, r) {
+    var d = el('div', 'h-fac'), h = el('div', 'h-fac-h'), nm = el('div', 'h-fac-n');
+    add(nm, el('span', 'h-fac-name', r.f.label), r.grade === null ? el('span', 'ds-tag ds-tag--plain', 'Not scored') : gradeChip(r.grade, BANDS[r.grade][2]),
+      el('span', 'ds-tag ds-tag--plain', r.level + ' impact'));
+    add(h, nm, el('span', 'h-pts' + (r.lost > 0 ? ' h-loss' : ''), r.lost > 0 ? '−' + pts(r.lost) + ' pts' : 'no points lost'));
+    add(d, h, el('p', 'h-small h-muted', r.f.what));
+    if (r.max) add(d, meterBar(r.share * 100, r.grade >= 3 ? 'good' : r.grade >= 1 ? 'warning' : 'critical', r.f.label + ': earning ' + Math.round(r.share * 100) + '% of its points'));
+    var foot = el('div', 'h-fac-foot');
+    add(foot, el('span', null, r.scored + ' of ' + plural(r.ids.length, 'check') + ' scored · worth up to ' + pts(r.max) + ' points'), arrow(r.move));
+    add(d, foot);
+    if (r.caps.length) add(d, el('p', 'h-small', 'Holds the cap: ' + r.caps.join(', ') + '.'));
+    if (r.lost > 0 && data.simOk) {
+      var mine = fixable(data).filter(function (id) { return factorOf(data, id).key === r.f.key; });
+      if (mine.length) {
+        var b = el('button', 'h-link', 'Simulate fixing this group (' + plural(mine.length, 'check') + ')');
+        b.setAttribute('type', 'button');
+        b.addEventListener('click', function () { simSet(data, Object.keys(simOn).filter(function (id) { return simOn[id]; }).concat(mine)); });
+        add(d, b);
+      }
+    }
+    return d;
+  }
+  function renderFactors(data) {
+    var box = $('faclist');
+    $('faccard').hidden = !data.base;
+    if (!data.base) return;
+    var rows = factorRows(data); box.replaceChildren();
+    if (data.score.score === null) add(box, callout('warning', 'This run is not scored: coverage is under 60%. The grades below cover only the checks that returned a result, so they are not a verdict on the tenant.'));
+    rows.forEach(function (r) { box.appendChild(factorCard(data, r)); });
+    var worst = rows.filter(function (r) { return r.lost > 0; })[0];
+    $('facnote').textContent = 'A grade compares what a group earned with what it could earn, on the same five bands as the score. Impact is the share of the score the group can move: '
+      + (worst ? worst.f.label + ' is costing the most today (' + pts(worst.lost) + ' points).' : 'no group is losing points today.');
+  }
+
+  /* ---------- what-if simulator ---------- */
+  var simOn = {}, simBox = {};
+  function simRow(data, id) {
+    var r = data.snapshot.results[id] || {}, c = chk(data, id), row = el('div', 'h-simrow'), body = el('div'), cb = el('input');
+    var one = gainOf(data, [id]), untested_ = r.status === 'error' || r.status === 'skipped';
+    cb.setAttribute('type', 'checkbox'); cb.setAttribute('id', 'sim-' + id); cb.checked = !!simOn[id];
+    simBox[id] = cb;
+    // only the projection is redrawn on a tick, so the box the person just used keeps the focus
+    cb.addEventListener('change', function () { simOn[id] = !!cb.checked; simOut(data); });
+    var lb = el('label', null, title(data, id)); lb.setAttribute('for', 'sim-' + id);
+    add(body, lb, add(el('div', 'h-st'), badge(r.status), el('span', 'ds-insight__id', id), c.severity ? sevChip(c.severity) : null,
+      el('span', 'h-m', untested_ ? 'run it and pass it' : '−' + pts(data.base.contributions[id] || 0) + ' pts now')));
+    add(row, cb, body, el('span', 'h-pts h-gainc', one.gain === null ? '+?' : '+' + pts(one.gain) + ' pts'));
+    return row;
+  }
+  // The projection: the number, the band, the move and the cap. Redrawn on every tick; the rows are not.
+  function simOut(data) {
+    var out = $('simout'), bandbox = $('simband'), s = data.score;
+    var ids = fixable(data), picked = ids.filter(function (id) { return simOn[id]; }), now = gainOf(data, picked), after = now.after;
+    out.replaceChildren(); bandbox.replaceChildren();
+    if (!ids.length) { add(out, callout('good', 'Nothing to simulate: every scored check is green and nothing severity-5 is untested.')); $('simnote').textContent = ''; return; }
+    var head = el('div');
+    add(head, el('div', 'h-big', after.score === null ? 'Not scored' : String(after.score)), el('div', 'ds-score__band', after.band));
+    add(out, head);
+    if (s.score !== null && after.score !== null) add(out, add(el('div'), el('div', 'ds-delta' + (now.gain > 0 ? ' ds-delta--good' : ''), (now.gain > 0 ? '▲ +' : '') + (now.gain ? pts(now.gain) : 'No change') + (now.gain ? ' points' : '')), el('div', 'ds-meta', 'from ' + s.score + ' today')));
+    add(out, add(el('div'), el('div', 'h-small', plural(picked.length, 'fix', 'fixes') + ' ticked of ' + ids.length), el('div', 'ds-meta', after.cap ? 'cap ' + after.cap + (after.uncapped !== null && after.uncapped > after.cap ? ', holding back ' + (after.uncapped - after.cap) + ' points' : '') : 'no cap')));
+    add(bandbox, bandScale(after.score), add(el('div', 'h-ends'), el('span', null, '300'), el('span', null, '850')));
+    var note;
+    if (data.base.uncapped === null) note = after.score === null
+      ? 'Today\'s run is not scored, and it still would not be with ' + (picked.length ? 'these ticked' : 'nothing ticked') + ': coverage would be ' + pct(after.coverage) + ', and a score needs 60%. Tick the checks that did not run.'
+      : 'Today\'s run is not scored, so there is nothing to compare with. With these ticked, coverage would reach ' + pct(after.coverage) + ' and the run would score ' + after.score + '.';
+    else if (!picked.length) note = 'Nothing ticked, so this is today\'s score. Tick a check to see what clearing it would do.';
+    else if (after.cap && after.uncapped !== null && after.uncapped > after.cap) note = 'These fixes earn ' + pts(after.uncapped - data.base.uncapped) + ' points, but the cap at ' + after.cap + ' holds the total down until ' + (after.capped_by.length ? plural(after.capped_by.length, 'severity-5 red') + ' clears' : plural(after.not_tested_cap_by.length, 'untested severity-5 check') + ' is run') + '.';
+    else note = 'The arithmetic is the server\'s, on today\'s results. A real run can differ: the tenant moves, and a red that has been open three runs carries extra weight until it clears.';
+    $('simnote').textContent = note;
+  }
+  function renderSim(data) {
+    var card = $('simcard'), box = $('simrows');
+    if (!data.simOk || !data.base) { card.hidden = true; return; }
+    card.hidden = false;
+    simBox = {}; box.replaceChildren();
+    fixable(data).forEach(function (id) { box.appendChild(simRow(data, id)); });
+    simOut(data);
+  }
+  // Tick a set of fixes from somewhere else on the page (the factor panel, "tick the top three") and redraw.
+  function simSet(data, ids) {
+    simOn = {};
+    ids.forEach(function (id) { simOn[id] = true; });
+    Object.keys(simBox).forEach(function (id) { simBox[id].checked = !!simOn[id]; });
+    simOut(data);
+  }
+
+  /* ---------- next best fix: points for the work ---------- */
+  // The catalogue carries no effort, so the size of the job is estimated from the failing records and labelled as one.
+  function effortOf(data, id) {
+    var r = data.snapshot.results[id] || {}, n = r.failing;
+    if (r.status === 'error' || r.status === 'skipped') return { label: 'Unknown', weight: 2.5, why: 'the check has not run yet, so there is nothing to size' };
+    if (n === null || n === undefined) return { label: 'Medium', weight: 2.5, why: 'no record count, so this is a middling estimate' };
+    if (n <= 5) return { label: 'Small', weight: 1, why: plural(n, 'record') + ' to put right' };
+    if (n <= 50) return { label: 'Medium', weight: 2.5, why: n + ' records to put right' };
+    return { label: 'Large', weight: 5, why: n + ' records to put right, so plan it as a piece of work' };
+  }
+  function renderNBF(data) {
+    var box = $('nbf');
+    $('nbfcard').hidden = !data.base;
+    if (!data.base) return;
+    box.replaceChildren();
+    var rows = fixable(data).map(function (id) {
+      var one = gainOf(data, [id]), e = effortOf(data, id), gain = one.gain === null ? -data.base.contributions[id] || 0 : one.gain;
+      return { id: id, gain: gain, e: e, value: gain / e.weight, lifts: data.score.capped_by.indexOf(id) >= 0 || untested(data.score).indexOf(id) >= 0 };
+    }).sort(function (a, b) { return b.value - a.value || b.gain - a.gain || (a.id < b.id ? -1 : 1); }).slice(0, 5);
+    if (!rows.length) { add(box, callout('good', 'Nothing to rank: every scored check is green.')); return; }
+    var top = rows[0].value || 1;
+    rows.forEach(function (r, i) {
+      var d = el('div', 'h-fix'), body = el('div', 'ds-stack ds-stack--tight'), hd = el('div', 'h-fix-head'), nm = el('div');
+      add(nm, el('div', 'h-t', title(data, r.id)), add(el('div', 'h-st'), badge((data.snapshot.results[r.id] || {}).status), el('span', 'ds-insight__id', r.id),
+        el('span', 'h-m', r.e.label + ' job (estimate)')));
+      add(hd, nm, el('div', 'h-gain', '+' + pts(r.gain) + ' pts'));
+      add(body, hd, meterBar(r.value / top * 100, '1', title(data, r.id) + ': ' + pts(r.value) + ' points per unit of work'),
+        el('p', 'h-small', nextOf(chk(data, r.id))),
+        el('p', 'ds-meta', 'Sized ' + r.e.label.toLowerCase() + ' because ' + r.e.why + '. ' + (r.lifts ? 'It also moves the cap, which is why it ranks here. ' : '') + 'Effort is an estimate from the result, not a quote.'));
+      add(d, el('div', 'h-n', i + 1), body);
+      box.appendChild(d);
+    });
+  }
+
+  /* ---------- progress: streaks, milestones, badges (this browser only) ---------- */
+  function loadProg() { try { var p = JSON.parse(localStorage.getItem(PKEY) || '{}'); return p && typeof p === 'object' && !Array.isArray(p) ? p : {}; } catch (e) { return {}; } }
+  function saveProg(p) { try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch (e) { /* blocked storage: progress just is not remembered */ } }
+  function newReds(a, b) { return Object.keys(b).filter(function (id) { return b[id] === 'red' && a[id] !== 'red'; }); }
+  function progressOf(data) {
+    var snaps = (data.snaps || []).map(statusesOf), tr = (data.trend || []).filter(function (p) { return p && typeof p.coverage === 'number'; });
+    var fixed = 0, streak = 0, i;
+    // a fix is a check that was red or amber in one run and green in the next, counted every time it happens
+    for (i = 1; i < snaps.length; i++) Object.keys(snaps[i]).forEach(function (id) { if (snaps[i][id] === 'green' && (snaps[i - 1][id] === 'red' || snaps[i - 1][id] === 'amber')) fixed++; });
+    for (i = snaps.length - 1; i >= 1; i--) { if (newReds(snaps[i - 1], snaps[i]).length) break; streak++; }
+    var scores = tr.map(function (p) { return p.score; }).filter(function (v) { return v !== null; });
+    var best = scores.length ? Math.max.apply(null, scores) : null, first = scores.length ? scores[0] : null;
+    var firstIn = {}; // the first snapshot that reached each band
+    tr.forEach(function (p, k) { if (p.score === null) return; var b = bandOf(p.score); for (var j = 0; j <= b; j++) if (firstIn[j] === undefined) firstIn[j] = k; });
+    var s = data.score, n = { green: 0, amber: 0, red: 0 };
+    Object.keys(data.snapshot.results).forEach(function (id) { var st = data.snapshot.results[id].status; if (n[st] !== undefined) n[st]++; });
+    return { runs: snaps.length, fixed: fixed, streak: streak, best: best, first: first, firstIn: firstIn, trend: tr,
+      noCritical: s.score !== null && s.capped_by.length === 0 && untested(s).length === 0, // nothing severity-5 red, and none left untested
+      clean: n.green > 0 && n.amber === 0 && n.red === 0,                                      // of the checks that gave a result
+      band: s.score === null ? null : bandOf(s.score) };
+  }
+  function badgeList(p) {
+    var list_ = [
+      { key: 'run1', label: 'First run', on: p.runs >= 1, note: 'You have read the tenant once.', todo: 'Run the checks once.' },
+      { key: 'fix1', label: 'First fix', on: p.fixed >= 1, note: 'A check that was red or amber came back green.', todo: 'Turn one failing check green.' },
+      { key: 'fix5', label: 'Five fixes', on: p.fixed >= 5, note: p.fixed + ' checks turned green across the runs kept here.', todo: 'Turn 5 checks green in total (' + p.fixed + ' so far).' },
+      { key: 'fix10', label: 'Ten fixes', on: p.fixed >= 10, note: p.fixed + ' checks turned green across the runs kept here.', todo: 'Turn 10 checks green in total (' + p.fixed + ' so far).' },
+      { key: 'streak3', label: 'Three clean runs', on: p.streak >= 3, note: p.streak + ' runs in a row with no new red.', todo: 'Three runs in a row with no new red (' + p.streak + ' so far).' },
+      { key: 'good', label: 'Into Good', on: p.firstIn[2] !== undefined, note: 'The score reached 670 or more.', todo: 'Reach 670.' },
+      { key: 'verygood', label: 'Into Very good', on: p.firstIn[3] !== undefined, note: 'The score reached 740 or more.', todo: 'Reach 740.' },
+      { key: 'c700', label: '700 club', on: p.best !== null && p.best >= 700, note: 'Best score so far: ' + (p.best === null ? '--' : p.best) + '.', todo: 'Reach 700.' },
+      { key: 'nocrit', label: 'No critical reds', on: p.noCritical, note: 'No severity-5 check is red and none was left untested, so no cap applies.', todo: 'Clear every severity-5 red and get every severity-5 check to run.' },
+      { key: 'allgreen', label: 'All green', on: p.clean, note: 'Every check that gave a result is green.', todo: 'Get every check that gives a result to green.' }
+    ];
+    return list_;
+  }
+  function renderGame(data) {
+    var p = progressOf(data), bl = badgeList(p), prog = loadProg(), seen = prog.seen && typeof prog.seen === 'object' ? prog.seen : {};
+    var st = $('streak'); st.replaceChildren();
+    function cell(k, v, note) { var d = el('div'); add(d, el('div', 'ds-stat__label', k), el('div', 'h-big', v), el('div', 'ds-meta', note)); return d; }
+    add(st, cell('Streak', p.streak ? plural(p.streak, 'run') : 'None yet', p.streak ? 'in a row with no new red' : p.runs < 2 ? 'a streak starts on your second run' : 'the last run brought a new red'),
+      cell('Checks turned green', String(p.fixed), 'from red or amber, across the ' + plural(p.runs, 'run') + ' kept here'),
+      cell('Best score', p.best === null ? '--' : String(p.best), p.first !== null && p.best !== null && p.best > p.first ? pts(p.best - p.first) + ' points above your first scored run' : 'of the runs kept here'));
+    var ms = $('milestones'); ms.replaceChildren();
+    var lines = [];
+    if (p.band !== null) {
+      var nextTop = p.band >= 4 ? null : BANDS[p.band + 1][0];
+      lines.push('Band today: ' + BANDS[p.band][2] + (nextTop === null ? ', the top band.' : '. ' + (nextTop - data.score.score) + ' points to ' + BANDS[p.band + 1][2] + '.'));
+    }
+    [2, 3, 4].forEach(function (b) { if (p.firstIn[b] !== undefined) lines.push('First reached ' + BANDS[b][2] + ' on ' + when((p.trend[p.firstIn[b]] || {}).extracted_at) + '.'); });
+    if (p.noCritical) lines.push('No severity-5 check is red or untested: no cap applies.');
+    if (!lines.length) lines.push('No milestone yet. The first one is a scored run: 60% coverage.');
+    var ul = el('ul', 'h-plain');
+    lines.forEach(function (t) { ul.appendChild(el('li', null, t)); });
+    add(ms, lab('Milestones'), ul);
+    var box = $('badges'); box.replaceChildren();
+    var fresh = [];
+    bl.forEach(function (b) {
+      var isNew = b.on && !seen[b.key];
+      if (isNew) fresh.push(b.label);
+      var d = el('div', 'h-badge ' + (b.on ? 'on' : 'off') + (isNew ? ' new' : ''));
+      add(d, el('span', 'h-medal', b.on ? '★' : '·'), add(el('div'), el('b', null, b.label), el('em', null, b.on ? b.note : b.todo)));
+      if (!b.on) d.setAttribute('aria-disabled', 'true');
+      box.appendChild(d);
+    });
+    if (fresh.length) { bl.forEach(function (b) { if (b.on) seen[b.key] = true; }); prog.seen = seen; saveProg(prog); }
+    data.fresh = fresh;
+  }
+
+  /* ---------- progress to the next band, under the gauge ---------- */
+  function renderNextBand(s) {
+    var box = $('nextband'); box.replaceChildren();
+    if (s.score === null) return;
+    var bi = bandOf(s.score);
+    if (bi >= 4) { add(box, el('p', 'h-small', 'Exceptional is the top band. Keep every severity-5 check green to stay here.')); return; }
+    var lo = BANDS[bi][0], hi = BANDS[bi + 1][0], need = hi - s.score, held = s.cap !== null && s.cap !== undefined && s.cap < hi;
+    add(box, lab('Progress to ' + BANDS[bi + 1][2]), meterBar((s.score - lo) / (hi - lo) * 100, held ? 'warning' : '1', s.score + ' of ' + hi + ' needed for ' + BANDS[bi + 1][2]),
+      el('p', 'h-small', plural(need, 'point') + ' to ' + BANDS[bi + 1][2] + ' (' + hi + ')' + (held ? ', and the cap at ' + s.cap + ' has to lift first: nothing above it counts.' : '.')));
+  }
   function renderTrend(data) {
     var box = $('trend'), key = $('trendkey'), tt = $('trendtable'); box.replaceChildren(); key.replaceChildren(); tt.replaceChildren();
     var pts_ = (data.trend || []).filter(function (p) { return p && typeof p.coverage === 'number'; }), n = pts_.length;
+    var scored = pts_.filter(function (p) { return p.score !== null; });
+    $('trendsum').textContent = !scored.length ? 'No scored run yet.'
+      : scored.length === 1 ? 'One scored run so far: ' + scored[0].score + ', ' + scored[0].band + '. Run again later to see the line move.'
+      : (function () {
+        var a = scored[0], b = scored[scored.length - 1], d = b.score - a.score, best = Math.max.apply(null, scored.map(function (p) { return p.score; }));
+        return (d > 0 ? 'Up ' + d + ' points' : d < 0 ? 'Down ' + Math.abs(d) + ' points' : 'Level') + ' over ' + plural(scored.length, 'scored run')
+          + ', from ' + a.score + ' (' + a.band + ') to ' + b.score + ' (' + b.band + '). Best so far: ' + best + '.';
+      })();
     if (!n) { add(box, el('p', 'h-small h-muted', 'No snapshots yet.')); return; }
     var W = Math.max(280, Math.min(900, box.clientWidth || 520)), H = 236, wide = W >= 430, m = { l: 36, r: wide ? 86 : 14, t: 18, b: 30 };
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -847,20 +1235,25 @@ const SCRIPT = String.raw`
     // open the check that loses the most points the first time, so its full insight is one glance away
     view.open = {}; view.all = false; $('expand').textContent = 'Expand all';
     if (data.score.reason_codes.length) view.open[data.score.reason_codes[0]] = true;
-    renderGauge(data.score); renderFacts(data); renderInsights(data); renderPillars(data); renderNotTested(data); renderFrameworks(data); renderTrend(data); renderMoved(data); renderChecks(data);
+    simOn = {};
+    renderGauge(data.score); renderNextBand(data.score); renderFacts(data); renderInsights(data); renderFactors(data); renderSim(data); renderNBF(data);
+    renderGame(data); renderPillars(data); renderNotTested(data); renderFrameworks(data); renderTrend(data); renderMoved(data); renderChecks(data);
+
   }
 
   /* ---------- run (chunked: plan, batches until none remain, then a light scoring call; health/server.mjs) ---------- */
   function fail(msg) { var e = new Error(msg); e.shown = true; return e; }
-  function post(path, body) {
+  // errs: the words for a failed call that is not a run ({status: text, other: text, none: text}).
+  function post(path, body, errs) {
     return fetch(path, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) {
         if (r.ok) return r.json();
+        if (errs && r.status !== 401) throw fail(errs[r.status] || errs.other + ' (HTTP ' + r.status + ').');
         throw fail(r.status === 401 ? 'Your Workday sign-in has expired. Reload the page to sign in again.'
           : r.status === 429 ? 'Too many runs in the last few minutes. Wait a little and try again.'
           : r.status === 409 ? 'The run took too long and expired. Press Run checks to start again.'
           : 'The run failed (HTTP ' + r.status + ').');
-      }, function () { throw fail('The run failed: no answer from the server.'); });
+      }, function () { throw fail(errs ? errs.none : 'The run failed: no answer from the server.'); });
   }
   function run() {
     $('run').disabled = true; setStatus('Starting a run against your tenant.');
@@ -917,10 +1310,11 @@ const SCRIPT = String.raw`
             var snap = {};
             Object.keys(sc.meta).forEach(function (k) { snap[k] = sc.meta[k]; });
             snap.results = ordered; // same snapshot shape as a one-request run: meta fields, then results
-            var data = { snapshot: snap, score: sc.score, moved: sc.moved, trend: sc.trend || [], checks: sc.checks || {}, calls: calls };
+            var data = derive({ snapshot: snap, score: sc.score, moved: sc.moved, trend: sc.trend || [], checks: sc.checks || {}, sim: sc.sim, calls: calls }, hist);
             last = data; hist.push(snap); saveHist(hist);
-            render(data); $('dl').disabled = false;
-            setStatus('Done: ' + Object.keys(snap.results).length + ' checks, ' + calls + ' read calls. ' + loadHist().length + ' snapshot(s) kept in this browser.');
+            render(data); $('dl').disabled = false; $('imp').disabled = false;
+            setStatus('Done: ' + Object.keys(snap.results).length + ' checks, ' + calls + ' read calls. ' + loadHist().length + ' snapshot(s) kept in this browser.'
+              + (data.fresh && data.fresh.length ? ' New: ' + data.fresh.slice(0, 3).join(', ') + (data.fresh.length > 3 ? ' and ' + (data.fresh.length - 3) + ' more badges.' : '.') : ''));
           });
       })
       .catch(function (e) { setStatus(e && e.shown ? e.message : 'The run failed.'); })
@@ -935,7 +1329,68 @@ const SCRIPT = String.raw`
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
   function introHist() { var n = loadHist().length; $('introhist').textContent = n ? plural(n, 'earlier snapshot') + ' kept in this browser. Run the checks to see today\'s score, the trend and what moved.' : 'Press Run checks. It reads your tenant with read-only calls, takes about a minute, and keeps the snapshot in this browser only.'; }
-  $('clear').addEventListener('click', function () { try { localStorage.removeItem(KEY); } catch (e) {} setStatus('History cleared in this browser.'); introHist(); });
+  $('clear').addEventListener('click', function () {
+    try { localStorage.removeItem(KEY); localStorage.removeItem(PKEY); } catch (e) {}
+    setStatus('History cleared in this browser: snapshots, streaks and badges.'); introHist();
+  });
+  $('simtop').addEventListener('click', function () { if (last && last.simOk) simSet(last, fixes(last).slice(0, 3).map(function (f) { return f.id; })); });
+  $('simclear').addEventListener('click', function () { if (last) simSet(last, []); });
+  // Importing runs: only the fields the score needs are read out of the file here, so nothing else in it is sent on,
+  // and only the newest MAX runs by extract time go to the server (it keeps no more). Returns {rows, skipped, older}.
+  function trim(x) {
+    if (!x || typeof x !== 'object') return null;
+    var rows = Array.isArray(x) ? x : Array.isArray(x.snapshots) ? x.snapshots : Array.isArray(x.history) ? x.history
+      : x.snapshot && x.snapshot.results ? [x.snapshot] : x.results ? [x] : null;
+    if (!rows) return null;
+    var dated = [];
+    rows.forEach(function (r, i) {
+      if (!r || typeof r !== 'object' || !r.results || typeof r.results !== 'object') return;
+      var t = typeof r.extracted_at === 'string' ? Date.parse(r.extracted_at) : NaN;
+      if (isFinite(t)) dated.push([t, i, r]);
+    });
+    dated.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var keep = dated.slice(-MAX);
+    return { skipped: rows.length - dated.length, older: dated.length - keep.length, rows: keep.map(function (d) {
+      var r = d[2], o = { results: {} };
+      ['run_id', 'extracted_at', 'catalogue_version', 'scoring_version'].forEach(function (k) { if (typeof r[k] === 'string') o[k] = r[k]; });
+      if (r.parameter_set && typeof r.parameter_set === 'object') o.parameter_set = r.parameter_set;
+      Object.keys(r.results).slice(0, 500).forEach(function (id) { var v = r.results[id]; if (v && typeof v === 'object' && typeof v.status === 'string') o.results[id] = { status: v.status }; });
+      return o;
+    }) };
+  }
+  var IMPORT_ERR = {
+    400: 'The server could not read that file as snapshots. It needs a run with {run_id, extracted_at, results: {check id: {status}}}, a list of them, or {snapshots: [...]}.',
+    413: 'That file is too large to import in one go. Split it into fewer runs and try again.',
+    429: 'Too many requests in the last few minutes. Wait a little, then choose the file again.',
+    other: 'The import failed', none: 'The import failed: no answer from the server.'
+  };
+  $('imp').addEventListener('change', function () {
+    var f = $('imp').files && $('imp').files[0], cut = null;
+    $('impnote').textContent = '';
+    if (!f || !last) return;
+    if (f.size > 4000000) { $('impnote').textContent = 'That file is too large to read here.'; return; }
+    f.text().then(function (t) {
+      cut = trim(JSON.parse(t));
+      if (!cut) throw new Error('shape');
+      // today's run goes along even when the browser no longer holds it (history cleared, or storage blocked)
+      var mine = loadHist().map(function (h) { return statusOnly(h); });
+      if (!mine.some(function (h) { return h.run_id === last.snapshot.run_id; })) mine.push(statusOnly(last.snapshot));
+      return post('/health/score', { 'import': cut.rows, history: mine.slice(-MAX) }, IMPORT_ERR);
+    }).then(function (r) {
+      saveHist(r.history);
+      last.trend = r.trend || [];
+      last.snaps = r.history.filter(function (h) { return h.run_id !== last.snapshot.run_id; }).concat([last.snapshot]);
+      renderTrend(last); renderGame(last);
+      var ignored = r.dropped + cut.skipped, older = (r.trimmed || 0) + cut.older;
+      $('impnote').textContent = plural(r.imported, 'run') + ' read' + (ignored ? ', ' + plural(ignored, 'entry', 'entries') + ' ignored (not a run, or no ISO extract time)' : '')
+        + (older ? ', ' + plural(older, 'older run') + ' left out to stay inside the ' + MAX + ' this page keeps' : '')
+        + (r.local_dropped ? ', ' + plural(r.local_dropped, 'damaged run') + ' already in this browser dropped' : '') + '. '
+        + plural(r.history.length, 'run') + ' kept here now. Today\'s score is unchanged: the next run will take the imported runs into account.';
+      setStatus('Imported ' + plural(r.imported, 'run') + ' into this browser\'s history.');
+    }).catch(function (e) {
+      $('impnote').textContent = e && e.shown ? e.message : 'That file is not a snapshot file. It needs a run with {run_id, extracted_at, results: {check id: {status}}}, a list of them, or {snapshots: [...]}.';
+    }).then(function () { $('imp').value = ''; });
+  });
   ['fq', 'fpillar', 'fgroup', 'fsort'].forEach(function (id) {
     $(id).addEventListener(id === 'fq' ? 'input' : 'change', function () {
       view.q = String($('fq').value || '').trim(); view.pillar = $('fpillar').value || ''; view.group = $('fgroup').value || 'pillar'; view.sort = $('fsort').value || 'impact';
@@ -954,7 +1409,7 @@ const SCRIPT = String.raw`
   introHist();
   setStatus('Press Run checks to read your tenant now.');
 })();
-`.replace('__PILLAR__', () => JSON.stringify(PILLAR)).replace('__GEO__', () => JSON.stringify(GEO)).replace('__DSNODES__', () => DS_NODES);
+`.replace('__PILLAR__', () => JSON.stringify(PILLAR)).replace('__GEO__', () => JSON.stringify(GEO)).replace('__DSNODES__', () => DS_NODES).replace('__SIM__', () => SIM_SRC);
 
 // The page's earlier theme choice (its own key) carries over to the design system's, once.
 const THEME_MOVE = `try{var o=localStorage.getItem('wdmap-health-theme');if(o){if((o==='light'||o==='dark')&&!localStorage.getItem('ds-theme'))localStorage.setItem('ds-theme',o);localStorage.removeItem('wdmap-health-theme');}}catch(e){}`;

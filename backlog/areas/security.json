@@ -146,7 +146,7 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/security-model.md s2 sensitivity tags and s5.3; hr-kb/data/security_domains_hr.csv; psa-kb/security/domains.csv, table_domain_map.csv; blueprint/hr/schema.sql, blueprint/finance/schema.sql, blueprint/psa/schema.sql (a first register can be written against these now); consumer: data-map MAP-012; blueprint/core/migrations/0002_person.sql (person_sensitive)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-005",
@@ -449,7 +449,7 @@
     "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-013",
@@ -714,7 +714,7 @@
     "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-021",
@@ -809,7 +809,7 @@
     "INT-003"
    ],
    "evidence": "integration-engine/PAPDIS_TDD.md section 6 (ISSG_INT_PAPDIS_1_1_Outbound, unconstrained; 'one domain per field chosen from the catalog; confirm in the tenant's domain policy'; 'ISU: password expiry off'; PGP keys held in a credential store); data/domains.parquet and the who_can_see MCP tool",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-024",
@@ -884,7 +884,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/LIVE.md (audit line: session hash, 'does not name a person', Vercel runtime logs); backlog/decisions/SEC-001-agent-identity.md open point 1; blueprint/core/migrations/0005_events_and_processes.sql (actor_person_id, via_agent); backlog/ITERATION_3.md (free Vercel plan)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-026",
@@ -915,7 +915,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-027",
@@ -980,7 +980,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-029",
@@ -1049,6 +1049,37 @@
    ],
    "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
    "status": "proposed"
+  },
+  {
+   "id": "SEC-031",
+   "title": "Split person_sensitive: date of birth and legal sex in one granted table, special-category values in another",
+   "type": "build",
+   "problem": "The sensitivity register (SEC-004, pull request 56) tags every column, but the core still holds date of birth, legal sex, ethnicity, disability and gender identity together, so one grant opens all of them. Payroll needs date of birth and legal sex and must not see the rest.",
+   "outcome": "Date of birth and legal sex sit in their own table and grant. Ethnicity, disability and gender identity sit in a separately granted special_category table, with legal sex kept apart from gender identity, and each value records who declared it, when, for what purpose, a 'prefer not to say' state, and history.",
+   "personas": [
+    "ciso",
+    "chro",
+    "employee"
+   ],
+   "source_wishes": [
+    "CISO-02",
+    "EMP-09"
+   ],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A core migration (number from Platform) creates the two tables and moves the columns; the sensitivity register has a row for every new column and its check passes",
+    "Each special-category value stores who declared it, when, the purpose, and a 'prefer not to say' state, and changes keep history",
+    "A test shows the payroll role reads date of birth and legal sex and nothing from the special_category table",
+    "Legal sex and gender identity are separate fields in separate tables"
+   ],
+   "depends_on": [
+    "SEC-004",
+    "SEC-028"
+   ],
+   "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
+   "status": "in_progress"
   }
  ]
 }

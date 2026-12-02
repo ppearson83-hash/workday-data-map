@@ -1,56 +1,56 @@
 [
  {
-  "number": 69,
-  "title": "FIN-024: Finance approving and viewing groups from Workday docs",
+  "number": 109,
+  "title": "Migration: one-command sync and a daily scheduled run",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
+ },
+ {
+  "number": 114,
+  "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
+ },
+ {
+  "number": 116,
+  "title": "Agents and activity: parameterised sources and daily ledger (ACT-002, ACT-003)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/69"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/116"
  },
  {
-  "number": 74,
-  "title": "Finance: close the control holes in the published schema (FIN-018)",
+  "number": 122,
+  "title": "FIN-001 + FIN-002: Finance question scores and coverage inventory",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/122"
  },
  {
-  "number": 80,
-  "title": "TH-018: capture the demo tenant and replay the health score offline",
+  "number": 123,
+  "title": "Make employment status and dates answerable as-of (HR-022)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/123"
  },
  {
-  "number": 93,
-  "title": "SEC-025: append-only write ledger for live tenant writes",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
- },
- {
-  "number": 100,
-  "title": "Record six owner decisions from cards; keepNames note for design builders",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
- },
- {
-  "number": 102,
-  "title": "SEC-028: the database sets actor, agent marker and timestamps (core 0012)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
- },
- {
-  "number": 103,
-  "title": "Tenant timeline: daily snapshot, sealed upload, change ledger (TH-024, TH-025)",
+  "number": 125,
+  "title": "HR-027: preferred names, fixed address keys and pay frequency codes",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 107,
-  "title": "Publish one chain dataset: table to process to operation to domain (MAP-007)",
+  "number": 132,
+  "title": "TH-018: run each capture request once",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/107"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
  },
  {
-  "number": 108,
-  "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
+  "number": 138,
+  "title": "SEC-031: split person_sensitive into statutory and special-category tables",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/108"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/138"
+ },
+ {
+  "number": 141,
+  "title": "ASM-010: maturity score and board pack from findings",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/141"
  }
 ]

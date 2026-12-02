@@ -19,10 +19,12 @@ transport:
   file_name_pattern: null
 security:
   issg: ISSG_INT_SCIM_2_0_USER_Outbound
+  group: unconstrained
   domains:
+  - Public Reporting Items
+  - 'Worker Data: Worker ID'
+  - 'Worker Data: All Positions'
   - 'Manage: Flex Teams'
   - 'Person Data: Work Email'
-  - Public Reporting Items
-  - 'Worker Data: All Positions'
-  - 'Worker Data: Current Staffing Information'
+  summary: security/summary.json
 runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)
