@@ -82,5 +82,17 @@
   "title": "Map: underground of APIs, connectors and implementation services by access level",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/295"
+ },
+ {
+  "number": 296,
+  "title": "Tenant Atlas connector: map first, stored history, provenance (AI-040)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/296"
+ },
+ {
+  "number": 297,
+  "title": "HR-005: time off on a ledger with projection, team overlap and cancel (core 0030)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/297"
  }
 ]
