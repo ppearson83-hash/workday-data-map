@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 132,
-  "title": "TH-018/TH-032: capture requests run once; business process transactions by year; consent checks by WQL",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/132"
- },
- {
   "number": 144,
   "title": "PSA-020: point PSA customers at the shared core party",
   "state": "Ready for review",
@@ -58,5 +52,23 @@
   "title": "Ask the explorer's SQL tab in plain English (AI-032)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/149"
+ },
+ {
+  "number": 151,
+  "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
+ },
+ {
+  "number": 152,
+  "title": "ASM-014: guided interview that skips checks and reorders findings",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/152"
+ },
+ {
+  "number": 153,
+  "title": "SEC-020: gate every tenant pull",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/153"
  }
 ]
