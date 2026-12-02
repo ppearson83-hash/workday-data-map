@@ -94,17 +94,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Consent to read later only adds a source.
 
-### Assessment: own product or front door (assessment#2)
-- **Blocks 3** (2 directly: ASM-010, ASM-022)
-- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
-
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)
 - **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
+
+### Assessment: own product or front door (assessment#2)
+- **Blocks 2** (1 directly: ASM-010)
+- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
 
 ### Events that end free hosting, and the paid plan (finance#3)
 - **Blocks 2** (1 directly: SEC-014)

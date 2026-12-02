@@ -3010,7 +3010,7 @@ Personas: employee, chro, ceo, manager, ciso. From wishes: EMP-19, CHRO-22, CEO-
 
 ### ASM-022 Price each finding as a range and give a stay, fix or leave verdict
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** The fix plan and the maturity score put no money on a finding and do not say whether fixing it needs the customer to leave Workday, which is the question a board asks.
 
@@ -3174,7 +3174,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** The assessment report is the consultancy's deliverable.
 
