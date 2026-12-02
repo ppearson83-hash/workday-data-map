@@ -134,7 +134,7 @@
   },
   {
    "name": "th_integration_messages_raas",
-   "report": "wd-implementer01/TH_Integration_Messages_RaaS",
+   "report": "{{tenant:report.integration_messages}}",
    "params": {}
   },
   {
