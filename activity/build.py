@@ -103,6 +103,8 @@ def delegated_access(cap: dict) -> dict:
     accounts: dict[str, dict] = defaultdict(lambda: {"interactive": 0, "delegated": 0, "other": 0, "failed": 0, "first": None, "last": None, "auth": Counter()})
     for s in rows(cap, "allSystemAccountSignons"):
         acct = _d(s.get("systemAccount") or s.get("systemAccount1"))
+        if not acct:
+            continue
         auth, origin = _d(s.get("authenticationType")), _d(s.get("requestOriginator"))
         a = accounts[acct]
         a["auth"][f"{auth} via {origin}"] += 1
@@ -115,7 +117,8 @@ def delegated_access(cap: dict) -> dict:
         else:
             a["other"] += 1
         t = s.get("sign_OnTime")
-        a["first"] = min(filter(None, [a["first"], t])); a["last"] = max(filter(None, [a["last"], t]))
+        if t:
+            a["first"] = min(filter(None, [a["first"], t])); a["last"] = max(filter(None, [a["last"], t]))
     clients_by_account = defaultdict(set)
     for t in tokens:
         if not is_delivered_client(t["api_client"]):
@@ -133,12 +136,14 @@ def delegated_access(cap: dict) -> dict:
     return {"clients": client_rows, "accounts": acct_rows, "tokens": tokens}
 
 
-def timeline(cap: dict, account: str) -> list[dict]:
-    """Every event for one account, newest first: sign-ons, OAuth grants and business processes they started."""
+def timeline(cap: dict, account: str, ambiguous: frozenset = frozenset()) -> list[dict]:
+    """Every event for one account, newest first: sign-ons, OAuth grants and business processes they started.
+    Business processes carry a person's name, not the account, so names shared by more than one account (ambiguous)
+    get no process events rather than someone else's."""
     who = person_name(account)
     ev = []
     for s in rows(cap, "allSystemAccountSignons"):
-        if _d(s.get("systemAccount") or s.get("systemAccount1")) != account:
+        if _d(s.get("systemAccount") or s.get("systemAccount1")) != account or not s.get("sign_OnTime"):
             continue
         auth, origin = _d(s.get("authenticationType")), _d(s.get("requestOriginator"))
         kind = "failed" if s.get("failedSignOn") else "delegated" if auth in DELEGATED_AUTH else "signon"
@@ -149,7 +154,9 @@ def timeline(cap: dict, account: str) -> list[dict]:
         if t["account"] == account and t["created"]:
             ev.append({"at": t["created"], "kind": "grant", "source": "refresh_tokens", "title": f"Granted {t['api_client']} access",
                        "detail": "Refresh token never expires" if t["non_expiring"] else f"Refresh token expires {(t['expires'] or '')[:10]}"})
-    for b in rows(cap, "businessProcessTransactions"):
+    for b in ([] if who in ambiguous else rows(cap, "businessProcessTransactions")):
+        if not b.get("dateAndTimeInitiated"):
+            continue
         starters = {_d(b.get(k)) for k in ("initiator", "initiatingPerson", "initiatingWorker")} - {None}
         on_behalf = _d(b.get("initiatedOnBehalfOf"))
         if who in starters or on_behalf == who:
@@ -199,19 +206,23 @@ def model(cap: dict) -> dict:
     inv = agent_inventory(cap)
     deleg = delegated_access(cap)
     accounts = sorted({a["account"] for a in deleg["accounts"]} | {t["account"] for t in deleg["tokens"] if not is_delivered_client(t["api_client"])})
+    names = Counter(person_name(a) for a in accounts)
+    ambiguous = frozenset(n for n, c in names.items() if c > 1)
     return {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")),
             "agents": inv, "clients": deleg["clients"], "accounts": deleg["accounts"],
             "adoption": [{"name": r.get("name") or r.get("adoptionItemName"), "status": _d(r.get("status") or r.get("adoptionItemStatus")),
                           "release": _d(r.get("release") or r.get("adoptionItemTiedToWorkdayRelease"))} for r in rows(cap, "allAdoptionItems")],
-            "timelines": {a: timeline(cap, a) for a in accounts},
+            "timelines": {a: timeline(cap, a, ambiguous) for a in accounts},
+            "ambiguous_names": sorted(ambiguous),
             "findings": findings(inv, deleg),
             "blocked": cap.get("blocked", {})}
 
 
-def guard_out(out: Path, cap: dict) -> None:
-    """SEC-003: a real capture's output never lands in the repo."""
+def guard_out(out: Path, cap: dict, from_fixture: bool = False) -> None:
+    """SEC-003: a real capture's output never lands in the repo. Only a synthetic capture read from activity/fixtures/ may."""
     out = out.resolve()
-    if not cap.get("synthetic") and (out == ROOT or ROOT in out.parents):
+    inside = out == ROOT or ROOT in out.parents
+    if inside and not (cap.get("synthetic") and from_fixture):
         raise SystemExit(f"refusing to write tenant-derived output inside the repo ({out}); use the private store")
 
 
@@ -221,7 +232,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     cap = json.loads(Path(args.capture).read_text())
     out = Path(args.out)
-    guard_out(out, cap)
+    src = Path(args.capture).resolve()
+    guard_out(out, cap, from_fixture=(ROOT / "activity/fixtures") in src.parents)
     out.mkdir(parents=True, exist_ok=True)
     m = model(cap)
     (out / "model.json").write_text(json.dumps(m, indent=1))

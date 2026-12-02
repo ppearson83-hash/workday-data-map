@@ -121,8 +121,8 @@ def render(m: dict) -> str:
                   "ui": a["interactive"], "api": a["delegated"], "fail": a["failed"], "clients": e(", ".join(a["api_clients"])),
                   "last": e((a["last"] or "")[:16].replace("T", " "))} for a in m["accounts"]]
     adoption = "".join(f"<li>{e(r['name'] or '')} <span class=\"ds-meta\">{e(r['status'] or '')}, {e(r['release'] or '')}</span></li>" for r in m["adoption"])
-    blocked = "".join(f"<li><code>{e(k)}</code>: {e(v)}</li>" for k, v in m["blocked"].items())
-    data = json.dumps(m["timelines"]).replace("</", "<\\/")
+    blocked = "".join(f"<li><code>{e(str(k))}</code>: {e(str(v))}</li>" for k, v in m["blocked"].items())
+    data = json.dumps(m["timelines"]).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
     banner = ("Synthetic sample data: every name, account and client here is made up." if m.get("synthetic")
               else "PRIVATE: tenant data, including named people. Do not publish or commit this page (SEC-003).")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -147,6 +147,7 @@ def render(m: dict) -> str:
 <div class="act-controls"><label for="act-person">Person</label><select id="act-person"></select></div>
 <div class="act-controls" id="act-kinds" role="group" aria-label="Event types"></div>
 <p class="act-sum" id="act-sum" aria-live="polite"></p><div id="act-list"></div></section>
+{('<p class="act-sum">Names shared by more than one account, so their business processes are left off the timeline: ' + e(', '.join(m.get('ambiguous_names', []))) + '</p>') if m.get('ambiguous_names') else ''}
 <section class="ds-section" aria-labelledby="h-gaps"><div class="ds-section__head"><h2 id="h-gaps">Not in this capture yet</h2><p>Sources that exist but the capture account could not read. Each needs a security domain or tenant setting first.</p></div><ul class="act-gaps">{blocked or '<li>None</li>'}</ul></section>
 <footer class="ds-footer">Built by activity/build.py from a tenant capture. Sources and queries: activity/sources.json.</footer>
 </main>

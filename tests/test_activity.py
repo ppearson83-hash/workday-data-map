@@ -91,8 +91,34 @@ def test_page_rejects_finding_without_why(m):
 def test_real_capture_never_written_into_repo(tmp_path):
     with pytest.raises(SystemExit):
         build.guard_out(ROOT / "activity/out", {"synthetic": False})
+    with pytest.raises(SystemExit):  # a copied fixture keeps its flag, so the flag alone is not enough
+        build.guard_out(ROOT / "activity/out", {"synthetic": True})
     build.guard_out(tmp_path, {"synthetic": False})  # outside the repo is fine
-    build.guard_out(ROOT / "activity/out", {"synthetic": True})
+    build.guard_out(ROOT / "activity/out", {"synthetic": True}, from_fixture=True)
+
+
+def test_hostile_and_incomplete_rows(cap):
+    import copy
+    c = copy.deepcopy(cap)
+    c["allSystemAccountSignons"]["rows"] += [
+        {"sign_OnTime": "2030-01-15T05:00:00Z", "systemAccount1": {"descriptor": "x / <!--<script>"}, "authenticationType": {"descriptor": "SAML"}, "requestOriginator": {"descriptor": "UI"}},
+        {"sign_OnTime": "2030-01-15T05:00:00Z", "authenticationType": {"descriptor": "SAML"}},
+        {"systemAccount1": {"descriptor": "adoe / Alex Doe"}, "authenticationType": {"descriptor": "SAML"}, "requestOriginator": {"descriptor": "UI"}}]
+    c["blocked"] = {"x": {"error": "WQL error"}}
+    m = build.model(c)
+    html = page.render(m)
+    data = html.split('id="act-data">', 1)[1].split("</script>", 1)[0]
+    assert "<" not in data and json.loads(data)["x / <!--<script>"]
+
+
+def test_shared_names_get_no_process_events(cap):
+    import copy
+    c = copy.deepcopy(cap)
+    c["allSystemAccountSignons"]["rows"].append({"sign_OnTime": "2030-01-15T05:00:00Z", "systemAccount1": {"descriptor": "adoe2 / Alex Doe"},
+                                                 "authenticationType": {"descriptor": "SAML"}, "requestOriginator": {"descriptor": "UI"}})
+    m = build.model(c)
+    assert m["ambiguous_names"] == ["Alex Doe"]
+    assert not any(e["source"] == "bp_events" for e in m["timelines"]["adoe / Alex Doe"] + m["timelines"]["adoe2 / Alex Doe"])
 
 
 def test_sources_catalogue_is_query_only():
