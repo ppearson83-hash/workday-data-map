@@ -40,7 +40,7 @@ Each failure names the command and the rule.
 | R3 | No approval behaviour (tier, approver, agent), or rule_completed with no rule |
 | R4 | An example fails the generated validator |
 | R5 | The command is not in security/autonomy/commands.csv, or its tier differs from it |
-| R6 | An unknown type, a repeated or missing field name, or a field with no description |
-| R7 | The file is not named after the id, or the implementation does not exist |
+| R6 | An unknown type; a field name that is missing, repeated or not lower_snake_case; no description; a limit that is not a number or does not apply to the type; an enum that is not plain text; a format other than email; an array with no item fields |
+| R7 | The id is not module/name, the file is not named after it, two commands share an MCP tool name, or the implementation does not exist |
 
 The tier is never decided here: security/autonomy/commands.csv (SEC-002) is the source and R5 checks the entry agrees.

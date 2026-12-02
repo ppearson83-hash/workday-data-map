@@ -55,7 +55,7 @@ export const REGISTRY = {
     return e;
   },
     examples: {"valid":{"company_code":"DEMO-UK","accounting_date":"2026-11-30","memo":"Accrue November travel","lines":[{"account_code":"6100","debit":120},{"account_code":"2100","credit":120}]},"variant":{"company_code":"DEMO-UK","accounting_date":"2026-11-30","memo":"Accrue November taxis","lines":[{"account_code":"6100","debit":80},{"account_code":"2100","credit":80}]}},
-    approval: {"tier":"human_only","approver":"An accountant of the company","agent":"An agent may draft the journal only; the person submits it, and an accountant decides."},
+    approval: {"tier":"human_only","approver":"An accountant of the company","agent":"An agent may prepare the journal and submit it once the person says go ahead; an accountant decides and posts it."},
   },
   "hr/hire": {
     input_schema: {"type":"object","required":["given_name","family_name","work_email","job_profile_code","supervisory_org_code","hire_date","worker_type"],"properties":{"given_name":{"type":"string","maxLength":100},"family_name":{"type":"string","maxLength":100},"preferred_name":{"type":"string","maxLength":200},"work_email":{"type":"string","maxLength":254,"format":"email"},"job_profile_code":{"type":"string","maxLength":40},"supervisory_org_code":{"type":"string","maxLength":40},"hire_date":{"type":"date"},"worker_type":{"type":"string","enum":["employee","contingent"]},"fte":{"type":"number","minimum":0.1,"maximum":1}}},
@@ -111,7 +111,7 @@ export const REGISTRY = {
     return e;
   },
     examples: {"valid":{"given_name":"Ada","family_name":"Example","work_email":"ada.example@demo.invalid","job_profile_code":"ENG","supervisory_org_code":"SUP-018","hire_date":"2027-01-04","worker_type":"employee"},"variant":{"given_name":"Ben","family_name":"Example","work_email":"ben.example@demo.invalid","job_profile_code":"CON","supervisory_org_code":"SUP-018","hire_date":"2027-02-01","worker_type":"contingent"}},
-    approval: {"tier":"human_only","approver":"The manager most members of the supervisory organisation report to","agent":"An agent may prepare the hire and show the preview; the person submits it, and the manager decides."},
+    approval: {"tier":"human_only","approver":"The manager most members of the supervisory organisation report to","agent":"An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."},
   },
   "psa/enter_time": {
     input_schema: {"type":"object","required":["project_code","work_date","hours"],"properties":{"project_code":{"type":"string","maxLength":40},"work_date":{"type":"date"},"hours":{"type":"number","minimum":0.25,"maximum":24},"is_billable":{"type":"boolean"},"comment":{"type":"string","maxLength":500}}},

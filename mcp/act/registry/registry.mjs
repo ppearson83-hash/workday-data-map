@@ -18,12 +18,20 @@ const DATE = '^\\d{4}-\\d{2}-\\d{2}$';
 const EMAIL = '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$';
 
 export function loadRegistry(dir = path.join(HERE, 'commands')) {
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
-    .map((f) => ({ file: f, ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }));
+  return fs.readdirSync(dir).sort().map((f) => {
+    if (!f.endsWith('.json')) throw new Error(`commands/${f}: registry entries are .json files; rename or remove it.`);
+    try { return { file: f, ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) }; }
+    catch (err) { throw new Error(`commands/${f}: not valid JSON (${err.message})`); }
+  });
 }
 
-const countFields = (fields = []) => fields.reduce((n, f) => n + 1 + (f.type === 'array' ? countFields(f.items) : 0), 0);
+const countFields = (fields = []) => (Array.isArray(fields) ? fields : []).reduce((n, f) => n + 1 + (f.type === 'array' ? countFields(f.items) : 0), 0);
 export const fileStem = (id) => id.replace('/', '.');
+const ID = /^[a-z]+\/[a-z0-9_]+$/;
+const NAME = /^[a-z_][a-z0-9_]*$/;
+const ENUM_VALUE = /^[A-Za-z0-9_. -]+$/;
+const FORMATS = new Set(['email']);
+const NUMERIC = { minimum: ['number', 'integer'], maximum: ['number', 'integer'], max_length: ['string'], min_items: ['array'], max_items: ['array'] };
 export const toolName = (id) => id.replace(/[^a-z0-9]+/gi, '_');
 
 // ---------- lint ----------
@@ -31,11 +39,18 @@ export const toolName = (id) => id.replace(/[^a-z0-9]+/gi, '_');
 //   R1 at most MAX_FIELDS input fields (nested fields count)      R2 at least one example
 //   R3 a declared approval behaviour (tier, approver, agent)       R4 every example passes the generated validator
 //   R5 the tier matches security/autonomy/commands.csv             R6 known field types, unique names, a description each
-//   R7 the file name matches the id and the implementation exists
+//   R6 also: names are lower_snake_case, limits are numbers on a type they apply to, enums are plain text, the only
+//      format is email, and an array declares its item fields
+//   R7 the id is module/name, the file name matches it, the MCP tool name is unique and the implementation exists
 export function lint(entries, { policyTiers = loadPolicyTiers() } = {}) {
   const problems = [];
   const bad = (e, rule, msg) => problems.push(`${e.id || e.file}: ${rule} ${msg}`);
+  const tools = new Map();
   for (const e of entries) {
+    const before = problems.length;
+    if (typeof e.id !== 'string' || !ID.test(e.id)) bad(e, 'R7', `id ${e.id} must be module/name in lower case, as in security/autonomy/commands.csv.`);
+    else if (tools.has(toolName(e.id))) bad(e, 'R7', `has the same MCP tool name (${toolName(e.id)}) as ${tools.get(toolName(e.id))}.`);
+    else tools.set(toolName(e.id), e.id);
     const n = countFields(e.fields);
     if (n > MAX_FIELDS) bad(e, 'R1', `has ${n} input fields; the limit is ${MAX_FIELDS}. Split the command or move detail to a follow-up step.`);
     if (!Array.isArray(e.examples) || !e.examples.length) bad(e, 'R2', 'has no example. Add at least one under "examples".');
@@ -49,18 +64,28 @@ export function lint(entries, { policyTiers = loadPolicyTiers() } = {}) {
     }
     const walk = (fields, at) => {
       const seen = new Set();
-      for (const f of fields || []) {
-        if (!f.name || seen.has(f.name)) bad(e, 'R6', `${at}: a field has no name or a repeated name (${f.name}).`);
+      if (!Array.isArray(fields) || !fields.length) { bad(e, 'R6', `${at}: declares no fields.`); return; }
+      for (const f of fields) {
+        if (typeof f.name !== 'string' || !NAME.test(f.name) || seen.has(f.name)) bad(e, 'R6', `${at}: field name ${JSON.stringify(f.name)} is missing, repeated or not lower_snake_case.`);
         seen.add(f.name);
         if (!TYPES.has(f.type)) bad(e, 'R6', `${at}.${f.name}: unknown type ${f.type}.`);
         if (!f.description) bad(e, 'R6', `${at}.${f.name}: no description.`);
+        for (const [k, types] of Object.entries(NUMERIC)) if (f[k] !== undefined) {
+          if (!types.includes(f.type)) bad(e, 'R6', `${at}.${f.name}: ${k} does not apply to type ${f.type}.`);
+          else if (typeof f[k] !== 'number' || !Number.isFinite(f[k]) || (k !== 'minimum' && k !== 'maximum' && (!Number.isInteger(f[k]) || f[k] < 0)))
+            bad(e, 'R6', `${at}.${f.name}: ${k} must be a ${k.startsWith('m') && k !== 'minimum' && k !== 'maximum' ? 'whole number' : 'number'}.`);
+        }
+        if (f.format !== undefined && (f.type !== 'string' || !FORMATS.has(f.format))) bad(e, 'R6', `${at}.${f.name}: format ${f.format} is not supported (only email, on a string).`);
+        if (f.enum !== undefined && (!Array.isArray(f.enum) || !f.enum.length || !f.enum.every((x) => typeof x === 'string' && ENUM_VALUE.test(x))))
+          bad(e, 'R6', `${at}.${f.name}: enum must be a list of plain text values.`);
         if (f.type === 'array') walk(f.items, `${at}.${f.name}[]`);
+        else if (f.items !== undefined) bad(e, 'R6', `${at}.${f.name}: items applies only to arrays.`);
       }
     };
     walk(e.fields, 'input');
     if (e.file && e.id && e.file !== `${fileStem(e.id)}.json`) bad(e, 'R7', `is in ${e.file}; name the file ${fileStem(e.id)}.json.`);
     if (!e.implementation || !fs.existsSync(path.join(ROOT, e.implementation))) bad(e, 'R7', `implementation ${e.implementation} does not exist.`);
-    if (!problems.some((p) => p.startsWith(`${e.id}: R6`))) {
+    if (!problems.slice(before).some((p) => p.includes(': R6 ') || p.includes(': R7 id '))) {
       const validate = compileValidator(e);
       for (const [i, x] of (e.examples || []).entries()) {
         const errs = validate(x.input);
@@ -111,11 +136,18 @@ export function jsonSchema(fields) {
   return { type: 'object', properties: props, required, additionalProperties: false };
 }
 
+// What a submit does under each SEC-002 tier, so no tool description claims more than the engine allows.
+const TIER_TEXT = {
+  human_only: () => 'A submit only files the request: a named person decides it, and nothing changes until they approve.',
+  draft_only: () => 'A submit only files a draft: a person submits or decides it in the system.',
+  rule_completed: (a) => `A submit is completed by rule ${a.rule} when it is in policy; anything else goes to a person to decide.`,
+};
+
 export function toolDefinition(e) {
   return {
     name: toolName(e.id),
     title: e.title,
-    description: `${e.summary} ${e.description} Approval: ${e.approval.agent} Call with mode "dry_run" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.`,
+    description: `${e.summary} ${e.description} Approval: ${e.approval.agent} ${TIER_TEXT[e.approval.tier]?.(e.approval) ?? ''} Call with mode "dry_run" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.`.replace(/  +/g, ' '),
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -176,7 +208,18 @@ function validatorCode(fields, v, at, out, depth = 0) {
   out.push(`${ind}}`);
 }
 
+// Generated code only ever holds lint-checked names, numbers and plain-text enum values; refuse anything else.
+function assertSafe(fields) {
+  for (const f of fields || []) {
+    if (typeof f.name !== 'string' || !NAME.test(f.name)) throw new Error(`unsafe field name ${JSON.stringify(f.name)}`);
+    for (const k of Object.keys(NUMERIC)) if (f[k] !== undefined && (typeof f[k] !== 'number' || !Number.isFinite(f[k]))) throw new Error(`${f.name}.${k} is not a number`);
+    if (f.enum !== undefined && !(Array.isArray(f.enum) && f.enum.every((x) => typeof x === 'string' && ENUM_VALUE.test(x)))) throw new Error(`${f.name}.enum is not plain text`);
+    if (f.type === 'array') { if (!Array.isArray(f.items)) throw new Error(`${f.name} has no items`); assertSafe(f.items); }
+  }
+}
+
 export function validatorSource(e) {
+  assertSafe(e.fields);
   const out = [];
   validatorCode(e.fields, 'input', 'input', out, 1);
   return `(input) => {\n    const e = [];\n${out.join('\n')}\n    return e;\n  }`;

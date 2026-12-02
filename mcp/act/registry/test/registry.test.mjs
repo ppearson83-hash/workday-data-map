@@ -71,6 +71,25 @@ test('the lint fails unknown types, fields without descriptions and a misnamed f
   assert.ok(lint([b]).some((x) => x.startsWith('hr/hire: R7')));
 });
 
+test('the lint refuses names, limits and enums that could reach generated code (R6), and colliding tool names (R7)', () => {
+  globalThis.PWNED = undefined;
+  const a = byId('hr/hire'); a.fields[0].name = 'a${globalThis.PWNED=1}';
+  assert.ok(lint([a]).some((x) => x.includes('R6') && x.includes('not lower_snake_case')));
+  assert.equal(globalThis.PWNED, undefined, 'lint ran code from a field name');
+  assert.throws(() => build([a]), /unsafe field name/);
+  const b = byId('psa/enter_time'); b.fields.find((f) => f.name === 'hours').minimum = '-Infinity || 1';
+  assert.ok(lint([b]).some((x) => x.includes('R6') && x.includes('minimum must be a number')));
+  const c = byId('hr/hire'); c.fields.find((f) => f.name === 'worker_type').enum = ['a`b'];
+  assert.ok(lint([c]).some((x) => x.includes('R6') && x.includes('plain text')));
+  const d = byId('hr/hire'); d.fields[0].format = 'uuid'; d.fields[1].minimum = 3;
+  const pd = lint([d]);
+  assert.ok(pd.some((x) => x.includes('format uuid is not supported')) && pd.some((x) => x.includes('minimum does not apply to type string')));
+  const f = byId('finance/accounting_journal_event'); delete f.fields[3].items;
+  assert.ok(lint([f]).some((x) => x.includes('R6') && x.includes('lines[]: declares no fields')));
+  const g = byId('hr/hire'); g.id = 'hr.hire';
+  assert.ok(lint([byId('hr/hire'), g]).some((x) => x.startsWith('hr.hire: R7')));
+});
+
 test('changing one field changes the schema, the validator, the MCP tool and the docs', () => {
   const before = build([byId('psa/enter_time')]);
   const e = byId('psa/enter_time');
@@ -112,9 +131,16 @@ for (const e of entries) {
   test(`${e.id} (from the registry) passes the AI-002 conformance kit`, async () => {
     const command = (await import(path.join(ROOT, e.implementation))).default;
     assert.equal(command.id, e.id);
-    assert.equal(command.input_schema, (await import('../generated/commands.mjs')).REGISTRY[e.id].input_schema, 'the module does not use the registry schema');
-    for (const use of ['valid', 'variant', 'out_of_policy'])
-      assert.deepEqual(command.conformance[use], e.examples.find((x) => x.use === use)?.input, `conformance ${use} is not the registry example`);
+    const { REGISTRY } = await import('../generated/commands.mjs');
+    assert.equal(command.input_schema, REGISTRY[e.id].input_schema, 'the module does not use the registry schema');
+    assert.equal(command.validate, REGISTRY[e.id].validate, 'the module does not use the generated validator');
+    const uses = e.examples.filter((x) => x.use).map((x) => x.use);
+    assert.ok(uses.includes('valid') && uses.includes('variant'), 'the kit needs valid and variant examples');
+    for (const use of ['valid', 'variant', 'out_of_policy']) {
+      const x = e.examples.find((y) => y.use === use);
+      if (x) assert.equal(command.conformance[use], REGISTRY[e.id].examples[use], `conformance ${use} is not the registry example`);
+      else assert.equal(command.conformance[use], undefined, `conformance ${use} is not from the registry`);
+    }
     const r = await runConformance(command);
     const bad = r.checks.filter((c) => !c.pass).map((c) => `${c.id}: ${c.detail.join('; ')}`);
     assert.deepEqual(bad, [], bad.join('\n'));

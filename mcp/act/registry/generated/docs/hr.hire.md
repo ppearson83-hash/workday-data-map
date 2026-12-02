@@ -12,7 +12,7 @@ Hire a new worker into a supervisory organisation with a job profile. Creates th
 
 - Tier: `human_only`, from security/autonomy/commands.csv.
 - Who decides: The manager most members of the supervisory organisation report to.
-- Agents: An agent may prepare the hire and show the preview; the person submits it, and the manager decides.
+- Agents: An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then.
 
 ## Input
 

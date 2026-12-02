@@ -8,7 +8,7 @@
   "approval": {
     "tier": "human_only",
     "approver": "The manager most members of the supervisory organisation report to",
-    "agent": "An agent may prepare the hire and show the preview; the person submits it, and the manager decides."
+    "agent": "An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then."
   },
   "fields": [
     { "name": "given_name", "type": "string", "required": true, "max_length": 100, "description": "The worker's legal given name." },

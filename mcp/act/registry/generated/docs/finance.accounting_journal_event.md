@@ -12,7 +12,7 @@ Draft a balanced manual journal for an accountant to post. Prepares a journal wi
 
 - Tier: `human_only`, from security/autonomy/commands.csv.
 - Who decides: An accountant of the company.
-- Agents: An agent may draft the journal only; the person submits it, and an accountant decides.
+- Agents: An agent may prepare the journal and submit it once the person says go ahead; an accountant decides and posts it.
 
 ## Input
 

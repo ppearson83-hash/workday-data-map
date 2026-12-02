@@ -8,7 +8,7 @@
   "approval": {
     "tier": "human_only",
     "approver": "An accountant of the company",
-    "agent": "An agent may draft the journal only; the person submits it, and an accountant decides."
+    "agent": "An agent may prepare the journal and submit it once the person says go ahead; an accountant decides and posts it."
   },
   "fields": [
     { "name": "company_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the company, such as DEMO-UK." },
