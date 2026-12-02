@@ -1,4 +1,4 @@
-"""STG-001: the staging run that staging/fixture/build.sh writes. Needs STAGING_RUN (CI sets it); skips without."""
+"""INT-029: the staging run that staging/fixture/build.sh writes. Needs STAGING_RUN (CI sets it); skips without."""
 import csv
 import hashlib
 import json
@@ -55,3 +55,23 @@ def test_ranges_are_split_and_every_column_has_a_class(manifest):
 def test_load_time_stamps_are_pinned(manifest):
     t = pq.read_table(RUN / manifest['schemas']['core']['tables']['person']['file'])
     assert {v.as_py().date().isoformat() for v in t.column('created_at')} == {manifest['as_of']}
+
+
+def test_conversion_keeps_numeric_digits_and_floats():
+    import decimal
+    import json as _json
+    import sys
+    import pyarrow as pa
+    sys.path.insert(0, str(ROOT))
+    from staging.writer import convert
+    v = _json.loads('[12345678901234567.123456]', parse_float=decimal.Decimal)[0]
+    assert convert(v, pa.field('x', pa.decimal128(38, 6)), None, None) == decimal.Decimal('12345678901234567.123456')
+    assert convert(decimal.Decimal('1.5'), pa.field('x', pa.float64()), None, None) == 1.5
+
+
+def test_writer_only_takes_the_schemas_own_tables():
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from staging.writer import owned_tables
+    core, hr = owned_tables('core'), owned_tables('hr')
+    assert 'person' in core and 'person' not in hr and not core & hr

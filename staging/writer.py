@@ -1,4 +1,4 @@
-"""Write one staging run: every base table of a blueprint schema in Postgres to Parquet, plus manifest.json (STG-001).
+"""Write one staging run: every base table of a blueprint schema in Postgres to Parquet, plus manifest.json (INT-029).
 
 Staging is the hub between source extractors (Workday today) and target adapters (Business Central in migrate/,
 Microsoft Fabric in fabric/). An adapter only ever reads a staging folder; it never talks to the source.
@@ -8,9 +8,12 @@ Microsoft Fabric in fabric/). An adapter only ever reads a staging folder; it ne
 
 Layout: <out>/<schema>/<table>.parquet and <out>/manifest.json. A second call with another --schema adds to the same
 manifest. Type rules (so every target reads the same thing):
-  - range columns (daterange, tstzrange) become two columns <col>_from and <col>_to, upper bound exclusive, null = open
+  - range columns (daterange, tstzrange) become two columns <col>_from and <col>_to, upper bound exclusive, null = open;
+    an empty range becomes from = to = 1970-01-01 (zero length, so it is never current); a range with an inclusive
+    upper or exclusive lower bound is refused (blueprint ranges are all [) )
   - uuid -> string, jsonb/json/arrays -> JSON text, numeric -> decimal128(38, scale) (scale 6 when unconstrained)
   - rows are sorted by primary key (or every column), so the same database gives the same bytes
+  - only the tables the chosen schema owns (CREATE TABLE in its SQL, read by security/sensitivity/columns.py)
 --pin-after replaces any timestamp at or after that instant with --as-of midnight UTC. Use it only for synthetic
 fixtures, whose load-time stamps (created_at = now()) would otherwise change every run.
 
@@ -33,6 +36,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'security/sensitivity'))
+from columns import all_columns  # noqa: E402
 CONTRACT_VERSION = 1
 SKIP_TABLES = {'core_schema_migration'}  # migration bookkeeping, not part of the model
 REGISTER = ROOT / 'security/sensitivity/register.csv'
@@ -41,7 +46,8 @@ REGISTER = ROOT / 'security/sensitivity/register.csv'
 def psql_json(sql: str, psql_args: list[str]) -> list:
     out = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *psql_args, '-c', sql],
                          check=True, capture_output=True, text=True).stdout.strip()
-    return json.loads(out) if out else []
+    # parse_float keeps numeric digits exact (a float would round anything past ~15 significant digits)
+    return json.loads(out, parse_float=decimal.Decimal) if out else []
 
 
 def tables(psql_args):
@@ -70,7 +76,12 @@ def arrow_fields(col):
     if udt in ('daterange', 'tsrange', 'tstzrange', 'int4range', 'int8range', 'numrange'):
         inner = {'daterange': pa.date32(), 'tsrange': pa.timestamp('us'), 'tstzrange': pa.timestamp('us', tz='UTC'),
                  'int4range': pa.int32(), 'int8range': pa.int64(), 'numrange': pa.decimal128(38, 6)}[udt]
-        return ([f'lower({q}) as "{n}_from"', f'upper({q}) as "{n}_to"'],
+        empty = "'1970-01-01'" + ('::date' if udt == 'daterange' else '::timestamptz') if udt in ('daterange', 'tstzrange', 'tsrange') else None
+        lo, hi = f'lower({q})', f'upper({q})'
+        if empty:
+            lo = f'case when isempty({q}) then {empty} else lower({q}) end'
+            hi = f'case when isempty({q}) then {empty} else upper({q}) end'
+        return ([f'{lo} as "{n}_from"', f'{hi} as "{n}_to"'],
                 [pa.field(f'{n}_from', inner), pa.field(f'{n}_to', inner)])
     simple = {'uuid': pa.string(), 'text': pa.string(), 'varchar': pa.string(), 'bpchar': pa.string(),
               'citext': pa.string(), 'bool': pa.bool_(), 'int2': pa.int16(), 'int4': pa.int32(), 'int8': pa.int64(),
@@ -99,6 +110,8 @@ def convert(value, field: pa.Field, pin_after, pin_to):
         if pin_after is not None and v.tzinfo is not None and v >= pin_after:
             v = pin_to
         return v
+    if pa.types.is_floating(t):
+        return float(value)
     if pa.types.is_decimal(t):
         return decimal.Decimal(str(value)).quantize(decimal.Decimal(1).scaleb(-t.scale))
     return value
@@ -122,14 +135,30 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def owned_tables(schema):
+    return {t for area, _, t, _ in all_columns() if area == schema}
+
+
+def check_bounds(t, cols, psql_args):
+    for c in cols:
+        if c['udt'].endswith('range'):
+            n = f'"{c["name"]}"'
+            bad = psql_json(f'select count(*) from "{t}" where not isempty({n}) and '
+                            f'((lower({n}) is not null and not lower_inc({n})) or upper_inc({n}))', psql_args)
+            if bad:
+                sys.exit(f'{t}.{c["name"]}: {bad} rows have a range that is not [from, to); the contract cannot carry them')
+
+
 def write_schema(schema, out: Path, psql_args, source, pin_after=None, pin_to=None):
     classes = sensitivity(schema)
     entries = {}
+    owned = owned_tables(schema)
     (out / schema).mkdir(parents=True, exist_ok=True)
     for t in tables(psql_args):
-        if t in SKIP_TABLES:
+        if t in SKIP_TABLES or t not in owned:
             continue
         cols = columns(t, psql_args)
+        check_bounds(t, cols, psql_args)
         exprs, fields, col_meta = [], [], []
         for c in cols:
             e, f = arrow_fields(c)

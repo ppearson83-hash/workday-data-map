@@ -1,12 +1,16 @@
--- One row per employment, with the current assignment and org memberships (current = open in valid and recorded time).
+-- One row per employment, with the assignment and org memberships current on the run's as_of date
+-- (valid on that date and still open in recorded time).
 with cur as (
-  select a.* from core_assignment a where a.valid_during_to is null and a.recorded_during_to is null
+  select a.* from core_assignment a
+  where a.valid_during_from <= {{as_of}} and (a.valid_during_to is null or a.valid_during_to > {{as_of}})
+    and a.recorded_during_to is null
 ), org as (
   select m.employment_id,
          max(case when m.org_type = 'company' then u.company_id end) as company_id,
          max(case when m.org_type = 'cost_center' then m.org_unit_id end) as cost_center_id
   from core_org_assignment m join core_org_unit u on u.id = m.org_unit_id
-  where m.valid_during_to is null and m.recorded_during_to is null
+  where m.valid_during_from <= {{as_of}} and (m.valid_during_to is null or m.valid_during_to > {{as_of}})
+    and m.recorded_during_to is null
   group by m.employment_id
 )
 select e.id as employment_id, e.person_id, e.worker_number, p.public_id as person_public_id, p.preferred_name,

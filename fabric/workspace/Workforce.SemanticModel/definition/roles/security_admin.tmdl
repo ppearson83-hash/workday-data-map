@@ -14,7 +14,7 @@ role security_admin
 	tablePermission dim_org_unit
 		metadataPermission: none
 
-	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "security_admin" )
+	tablePermission dim_worker
 		metadataPermission: none
 
 	tablePermission fact_assignment

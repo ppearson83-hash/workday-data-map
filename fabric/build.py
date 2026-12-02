@@ -49,12 +49,18 @@ def tag(*parts) -> str:
     return str(uuid.uuid5(NS, '/'.join(parts)))
 
 
-def render(sql: str, dialect: str) -> str:
-    """The only dialect difference the gold SQL needs: adding days to a date."""
+def render(sql: str, dialect: str, as_of: str | None = None) -> str:
+    """Two macros: {{date_add(d, n)}} (the one dialect difference) and {{as_of}}, the run's as_of date. With as_of
+    None the {{as_of}} macro stays, and the notebook fills it from the manifest at load time."""
     def date_add(m):
         a, b = [x.strip() for x in m.group(1).rsplit(',', 1)]
         return f'date_add({a}, {b})' if dialect == 'spark' else f'({a} + {b})'
-    return re.sub(r'\{\{date_add\((.*?)\)\}\}', date_add, sql)
+    sql = re.sub(r'\{\{date_add\((.*?)\)\}\}', date_add, sql)
+    if as_of is not None:
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', as_of):
+            raise SystemExit(f'as_of {as_of!r} is not a date')
+        sql = sql.replace('{{as_of}}', f"date '{as_of}'")
+    return sql
 
 
 def gold_specs():
@@ -116,7 +122,7 @@ def build(run: Path, dest: Path):
     # 1. Gold tables in DuckDB: proves the SQL, gives types and row counts.
     tables = {}
     for name, sql in gold_specs():
-        con.execute(f'create table {name} as {render(sql, "duckdb")}')
+        con.execute(f'create table {name} as {render(sql, "duckdb", manifest["as_of"])}')
         cols = [(r[0], r[1]) for r in con.execute(f'describe {name}').fetchall()]
         rows = con.execute(f'select count(*) from {name}').fetchone()[0]
         tables[name] = {'rows': rows, 'columns': []}
@@ -151,6 +157,7 @@ def build(run: Path, dest: Path):
     visible = {code: {'public'} for code, _, _ in roles_def}
     for role, cls in grants:
         visible.setdefault(role, {'public'}).add(cls)
+    rel_cols = {(r[t + '_table'], r[t + '_column']) for r in rels for t in ('from', 'to')}
     roles = []
     for code, implicit, desc in roles_def:
         hidden_cols, hidden_tables = {}, []
@@ -165,7 +172,11 @@ def build(run: Path, dest: Path):
                 hidden_tables.append(t)
             elif secured:
                 hidden_cols[t] = secured
-        if implicit == 'all':
+        for t, cols in hidden_cols.items():
+            for c in cols:
+                if (t, c) in rel_cols:
+                    errors.append(f'role {code} hides {t}.{c}, which a relationship uses: relate on an _id key instead')
+        if implicit == 'all' or 'dim_worker' in hidden_tables:
             row_filter = None
         else:
             row_filter = ('[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), '
@@ -174,6 +185,8 @@ def build(run: Path, dest: Path):
         roles.append({'code': code, 'description': desc, 'classes': sorted(visible[code]), 'row_filter': row_filter,
                       'hidden_tables': hidden_tables, 'hidden_columns': hidden_cols,
                       'viewers_in_run': None if implicit == 'all' else n_viewers})
+    if errors:
+        raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
 
     # 3. Write the items.
     ws = dest / 'workspace'
@@ -270,10 +283,13 @@ for schema, s in manifest["schemas"].items():
         df.write.mode("overwrite").option("overwriteSchema", "true").format("delta").saveAsTable(f"{schema}_{table}")
         loaded[f"{schema}_{table}"] = e["rows"]
 
+import re
+if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", manifest["as_of"]):
+    raise ValueError(f"manifest as_of {manifest['as_of']!r} is not a date")
 GOLD = %(gold)s
 gold_rows = {}
 for name, sql in GOLD:
-    df = spark.sql(sql)
+    df = spark.sql(sql.replace("{{as_of}}", f"date '{manifest['as_of']}'"))
     df.write.mode("overwrite").option("overwriteSchema", "true").format("delta").saveAsTable(name)
     gold_rows[name] = spark.table(name).count()
 
@@ -347,7 +363,7 @@ def write_model(ws: Path, tables, rels, measures, roles):
         lines = [f'/// {r["description"]}. Classes it can see: {", ".join(r["classes"])}. Generated from the core access model.',
                  f'role {r["code"]}', '\tmodelPermission: read', '']
         perms = {}
-        if r['row_filter']:
+        if r['row_filter'] and 'dim_worker' not in r['hidden_tables']:
             perms['dim_worker'] = {'filter': r['row_filter']}
         perms['sec_scope'] = {'filter': '[viewer_email] = LOWER ( USERPRINCIPALNAME () )'}
         for t in r['hidden_tables']:

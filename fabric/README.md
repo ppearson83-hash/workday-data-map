@@ -29,11 +29,13 @@ staging run (Parquet + manifest)
 - **Columns (object-level security)**: each core role becomes a Power BI role. A column whose class (from
   `security/sensitivity/register.csv`, via `model/columns.csv`) the role is not granted in `role_class_grant` gets
   `columnPermission = none`; a table with nothing visible gets `metadataPermission: none`. Opaque `_id` keys stay so
-  relationships work. Measures that use a hidden column are hidden with it.
+  relationships work; the build fails if a role would hide any other column a relationship uses. Measures that use a hidden column are hidden with it.
 - **Rows (row-level security)**: `gold/09_sec_scope.sql` mirrors `core_access_chain` (whoever holds a position holds
   its role assignments; scopes self, org, org_subtree, all). Each role filters `dim_worker` to the employments in
   `sec_scope` for `LOWER(USERPRINCIPALNAME())` and that role, and the filter flows to the facts. `all_staff` has no
   row filter: it is the directory, with everything but internal columns hidden.
+- **As of the run**: current assignments and role grants are judged on the run's `as_of` date, so a grant that ends
+  after a load still applies until the next load. Reload at least daily where that matters.
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.

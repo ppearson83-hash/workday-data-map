@@ -2,11 +2,11 @@
 table dim_worker
 	lineageTag: 13698965-9a77-5691-993a-2d056914fe1c
 
-	measure Hires = CALCULATE ( COUNTROWS ( dim_worker ), USERELATIONSHIP ( dim_worker[hire_date], dim_date[date_key] ) )
+	measure Hires = CALCULATE ( COUNTROWS ( dim_worker ), TREATAS ( VALUES ( dim_date[date_key] ), dim_worker[hire_date] ) )
 		formatString: 0
 		lineageTag: 7be68a51-8ea7-5e94-ae7a-de609ffe18ea
 
-	measure Leavers = CALCULATE ( COUNTROWS ( dim_worker ), USERELATIONSHIP ( dim_worker[termination_date], dim_date[date_key] ) )
+	measure Leavers = CALCULATE ( COUNTROWS ( dim_worker ), TREATAS ( VALUES ( dim_date[date_key] ), dim_worker[termination_date] ) )
 		formatString: 0
 		lineageTag: 3720849e-426d-5e46-aa2a-45e6a6e965b2
 

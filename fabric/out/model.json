@@ -187,7 +187,7 @@
     "fact_assignment",
     "fact_leave_request"
    ],
-   "row_filter": "[employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = \"security_admin\" )",
+   "row_filter": null,
    "viewers_in_run": 1
   }
  ],

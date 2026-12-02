@@ -1,5 +1,5 @@
 name: fabric
-# FAB-001/002 and STG-001: build the synthetic staging run from the core seed, check the shared staging contract,
+# FAB-001/002 and INT-029: build the synthetic staging run from the core seed, check the shared staging contract,
 # rebuild the Microsoft Fabric items from it and fail if the committed fabric/workspace or fabric/out are stale.
 # Deploy (FAB-002) runs only by hand from main, in the `fabric` environment, so no fork or PR can reach its secrets.
 on:
@@ -46,7 +46,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install --require-hashes -r requirements.lock -q
-      - name: Build the synthetic staging run (STG-001)
+      - name: Build the synthetic staging run (INT-029)
         run: |
           createdb staging_fixture
           staging/fixture/build.sh "$STAGING_RUN" -d staging_fixture

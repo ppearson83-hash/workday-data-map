@@ -1,7 +1,7 @@
 table,name,format,expression
 fact_assignment,Headcount,0,"VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( DISTINCTCOUNT ( fact_assignment[employment_id] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )"
 fact_assignment,FTE,0.00,"VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )"
-dim_worker,Hires,0,"CALCULATE ( COUNTROWS ( dim_worker ), USERELATIONSHIP ( dim_worker[hire_date], dim_date[date_key] ) )"
-dim_worker,Leavers,0,"CALCULATE ( COUNTROWS ( dim_worker ), USERELATIONSHIP ( dim_worker[termination_date], dim_date[date_key] ) )"
+dim_worker,Hires,0,"CALCULATE ( COUNTROWS ( dim_worker ), TREATAS ( VALUES ( dim_date[date_key] ), dim_worker[hire_date] ) )"
+dim_worker,Leavers,0,"CALCULATE ( COUNTROWS ( dim_worker ), TREATAS ( VALUES ( dim_date[date_key] ), dim_worker[termination_date] ) )"
 fact_leave_request,Leave days,0.0,SUM ( fact_leave_request[leave_days] )
 fact_leave_request,Leave days approved,0.0,"CALCULATE ( SUM ( fact_leave_request[leave_days] ), fact_leave_request[leave_status] = ""approved"" )"

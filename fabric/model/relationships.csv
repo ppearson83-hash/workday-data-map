@@ -6,5 +6,3 @@ dim_worker,company_id,dim_company,company_id,active
 fact_assignment,employment_id,dim_worker,employment_id,active
 fact_leave_request,employment_id,dim_worker,employment_id,active
 fact_leave_request,start_date,dim_date,date_key,active
-dim_worker,hire_date,dim_date,date_key,inactive
-dim_worker,termination_date,dim_date,date_key,inactive

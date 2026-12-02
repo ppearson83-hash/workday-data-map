@@ -3,10 +3,11 @@
     python3 fabric/deploy.py --staging <staging run folder> [--run-id demo-seed] [--skip-publish] [--skip-load]
 
 Steps, each a documented Fabric or Power BI REST call (no portal clicks):
-  1. publish fabric/workspace with fabric-cicd (Lakehouse, Notebook, SemanticModel; parameter.yml swaps in the ids)
+  1. publish the Lakehouse and Notebook with fabric-cicd (parameter.yml swaps in the ids)
   2. upload the staging run to the lakehouse at Files/staging/<run_id>/ (OneLake, ADLS Gen2 DFS API)
-  3. run the LoadStaging notebook with run_id (Job Scheduler API) and wait for it
-  4. refresh the Workforce semantic model, which for Direct Lake reframes it onto the new Delta versions
+  3. run the LoadStaging notebook with run_id (Job Scheduler API) and wait for it: this creates the gold tables
+  4. publish the SemanticModel, now that the Delta tables its Direct Lake partitions name exist
+  5. refresh the Workforce semantic model, which for Direct Lake reframes it onto the new Delta versions
 
 Environment (GitHub environment `fabric`; Phill adds the values, Claude never sees them):
   FABRIC_TENANT_ID, FABRIC_CLIENT_ID, FABRIC_CLIENT_SECRET   an Entra app (service principal)
@@ -23,8 +24,6 @@ import sys
 import time
 from pathlib import Path
 
-import requests
-from azure.identity import ClientSecretCredential
 
 ROOT = Path(__file__).resolve().parents[1]
 FABRIC = 'https://api.fabric.microsoft.com/v1'
@@ -35,6 +34,7 @@ LAKEHOUSE, NOTEBOOK, MODEL = 'WorkdayLakehouse', 'LoadStaging', 'Workforce'
 
 class Api:
     def __init__(self, cred):
+        import requests
         self.cred = cred
         self.s = requests.Session()
 
@@ -62,10 +62,10 @@ def item_id(api, ws, item_type, name):
     sys.exit(f'{item_type} {name} not found in workspace {ws}: publish first')
 
 
-def publish(cred, ws):
+def publish(cred, ws, item_types):
     from fabric_cicd import FabricWorkspace, publish_all_items
     target = FabricWorkspace(workspace_id=ws, repository_directory=str(ROOT / 'fabric/workspace'),
-                             item_type_in_scope=['Lakehouse', 'Notebook', 'SemanticModel'], environment='demo',
+                             item_type_in_scope=item_types, environment='demo',
                              token_credential=cred)
     publish_all_items(target)
 
@@ -127,21 +127,25 @@ def main(argv=None):
     manifest = json.loads((args.staging / 'manifest.json').read_text())
     run_id = args.run_id or manifest['run_id']
     sources = {s['source'] for s in manifest['schemas'].values()}
-    if not all(s.startswith('synthetic:') for s in sources):
+    sources |= {e['source'] for s in manifest['schemas'].values() for e in s['tables'].values()}
+    if not sources or not all(s.startswith('synthetic:') for s in sources):
         sys.exit(f'refusing to load {sources}: this public repo deploys synthetic staging runs only (SEC-003)')
     missing = [k for k in ('FABRIC_TENANT_ID', 'FABRIC_CLIENT_ID', 'FABRIC_CLIENT_SECRET', 'FABRIC_WORKSPACE_ID') if not os.environ.get(k)]
     if missing:
         sys.exit(f'missing environment: {", ".join(missing)}')
+    from azure.identity import ClientSecretCredential
     cred = ClientSecretCredential(os.environ['FABRIC_TENANT_ID'], os.environ['FABRIC_CLIENT_ID'], os.environ['FABRIC_CLIENT_SECRET'])
     ws = os.environ['FABRIC_WORKSPACE_ID']
     api = Api(cred)
     if not args.skip_publish:
-        publish(cred, ws)
-    if args.skip_load:
-        return
-    upload(api, ws, item_id(api, ws, 'Lakehouse', LAKEHOUSE), args.staging, run_id)
-    run_notebook(api, ws, item_id(api, ws, 'Notebook', NOTEBOOK), run_id)
-    refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
+        publish(cred, ws, ['Lakehouse', 'Notebook'])
+    if not args.skip_load:
+        upload(api, ws, item_id(api, ws, 'Lakehouse', LAKEHOUSE), args.staging, run_id)
+        run_notebook(api, ws, item_id(api, ws, 'Notebook', NOTEBOOK), run_id)
+    if not args.skip_publish:
+        publish(cred, ws, ['SemanticModel'])
+    if not args.skip_load:
+        refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
     print(f'done: run {run_id} is in workspace {ws}')
 
 

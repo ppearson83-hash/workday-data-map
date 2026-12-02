@@ -1,4 +1,4 @@
-# Staging: the hub between sources and targets (STG-001)
+# Staging: the hub between sources and targets (INT-029)
 
 Every migration or analytics target reads one thing: a **staging run**, the blueprint tables written as files.
 Source extractors (Workday today) write it; target adapters (Business Central in `migrate/`, Microsoft Fabric in

@@ -27,7 +27,7 @@ def gold():
     con = duckdb.connect()
     build.load_run(con, RUN)
     for name, sql in build.gold_specs():
-        con.execute(f'create table {name} as {build.render(sql, "duckdb")}')
+        con.execute(f'create table {name} as {build.render(sql, "duckdb", "2026-12-01")}')
     return con
 
 
@@ -107,7 +107,7 @@ def test_every_role_file_filters_rows_or_is_directory_only():
         if role['row_filter']:
             assert f'sec_scope[role_code] = "{code}"' in text
         else:
-            assert code == 'all_staff'
+            assert code == 'all_staff' or 'dim_worker' in role['hidden_tables'], code
 
 
 def test_tmdl_references_resolve():
@@ -127,7 +127,8 @@ def test_tmdl_references_resolve():
 def test_notebook_carries_the_gold_sql_for_spark():
     nb = (WS / 'LoadStaging.Notebook/notebook-content.py').read_text()
     assert nb.startswith('# Fabric notebook source')
-    assert '{{' not in nb and 'date_add(date' in nb
+    assert '{{date_add' not in nb and 'date_add(date' in nb
+    assert '{{as_of}}' in nb and 'sql.replace("{{as_of}}"' in nb
     for name, _ in build.gold_specs():
         assert f"('{name}'," in nb
     compile(nb, 'notebook-content.py', 'exec')
@@ -145,3 +146,29 @@ def test_platform_files_and_placeholders():
 def test_no_tenant_data_in_outputs():
     text = '\n'.join(p.read_text() for p in WS.rglob('*') if p.is_file()) + (ROOT / 'fabric/out/model.json').read_text()
     assert 'myworkday.com' not in text and '@' not in text.replace('@demo.invalid', '')
+
+
+def test_no_role_hides_a_relationship_column_or_filters_a_hidden_table():
+    import csv
+    rels = list(csv.DictReader((ROOT / 'fabric/model/relationships.csv').open()))
+    rel_cols = {(r[t + '_table'], r[t + '_column']) for r in rels for t in ('from', 'to')}
+    for code, role in roles().items():
+        for t, cols in role['hidden_columns'].items():
+            assert not rel_cols & {(t, c) for c in cols}, code
+        text = (SM / f'roles/{code}.tmdl').read_text()
+        for t in role['hidden_tables']:
+            assert f'tablePermission {t} =' not in text, (code, t)
+
+
+def test_deploy_refuses_anything_but_synthetic(tmp_path):
+    import deploy
+    def run(manifest):
+        (tmp_path / 'manifest.json').write_text(json.dumps(manifest))
+        with pytest.raises(SystemExit) as e:
+            deploy.main(['--staging', str(tmp_path)])
+        return str(e.value)
+    assert 'refusing' in run({'run_id': 'x', 'schemas': {}})
+    assert 'refusing' in run({'run_id': 'x', 'schemas': {'core': {'source': 'synthetic:a', 'tables': {
+        'person': {'source': 'workday:capture/1'}}}}})
+    assert 'missing environment' in run({'run_id': 'x', 'schemas': {'core': {'source': 'synthetic:a', 'tables': {
+        'person': {'source': 'synthetic:a'}}}}})

@@ -1,4 +1,4 @@
--- Extra synthetic rows for the staging fixture (STG-001), loaded after blueprint/core/seed. Fictional: no tenant data.
+-- Extra synthetic rows for the staging fixture (INT-029), loaded after blueprint/core/seed. Fictional: no tenant data.
 -- Deterministic: every value is arithmetic on the person's number, so each run gives the same rows.
 -- Gives the analytics targets (fabric/) statutory columns to protect: date of birth and legal sex for every person.
 begin;

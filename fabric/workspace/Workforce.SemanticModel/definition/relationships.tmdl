@@ -25,13 +25,3 @@ relationship cd078799-c8c9-54f3-94b5-0c650ca1c97b
 relationship 3e3e2cce-eebd-5e25-8ada-105bb2c845ca
 	fromColumn: fact_leave_request.start_date
 	toColumn: dim_date.date_key
-
-relationship 552c306f-22c3-5487-81ba-ef42ffbfd19c
-	isActive: false
-	fromColumn: dim_worker.hire_date
-	toColumn: dim_date.date_key
-
-relationship 968b9190-cfac-5362-8a30-71b5fb133ab8
-	isActive: false
-	fromColumn: dim_worker.termination_date
-	toColumn: dim_date.date_key

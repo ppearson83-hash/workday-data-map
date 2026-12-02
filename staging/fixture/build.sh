@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the synthetic staging fixture run (STG-001): migrate an EMPTY Postgres database, load the demo seed and
+# Build the synthetic staging fixture run (INT-029): migrate an EMPTY Postgres database, load the demo seed and
 # staging/fixture/extra.sql, then write the run with staging/writer.py.
 #   staging/fixture/build.sh <out_dir> -d <empty_db>     psql connection via PGHOST/PGPORT/PGUSER/PGPASSWORD
 # The fixture is generated, never committed: CI builds it, adapters' tests read it, deploys upload it.
