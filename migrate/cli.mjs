@@ -46,6 +46,6 @@ export async function run(command, args, env = process.env) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   let { command, args } = parse(process.argv.slice(2));
   if (command === 'request') { const req = JSON.parse(readFileSync(args._, 'utf8')); command = req.command; args = req.args || {}; }
-  run(command, args).then(r => { console.log(JSON.stringify(r, null, 2)); if (r.status && !['ok', 'pass'].includes(r.status)) process.exitCode = 2; })
+  run(command, args).then(r => { console.log(JSON.stringify(r, null, 2)); if (r.status && !['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) process.exitCode = 2; })
     .catch(e => { console.error(`failed: ${e.message}`); process.exitCode = 1; });
 }
