@@ -104,3 +104,11 @@ gross before the allowance. A day is a spike when it is at least twice the media
 meter started) and at least 10 credits above it (`credit_meter` in [levers.json](levers.json)). `build.py` also writes the spikes to
 `credit_alerts.jsonl` in the private output folder, one row per alert in the tenant timeline ledger's shape (op `alert`, domain `usage`),
 naming the meter, the source and the date filter for the rows behind it. Month-on-month change per meter is on the page.
+
+## Heat map layers (USE-008)
+
+Below the module heat map, extra rows on the same months, each naming its source and how long Workday keeps it:
+people signing in (distinct accounts from sign-ons, API sign-ons left out), report runs and distinct reports run (indexedReportRunHistory,
+about 6 months in Workday, so capture it monthly), and per area the number of Workday Usage Metrics in use when the tenant has values.
+Read report runs with one query of the needed fields (capture/requests/0012-usage-report-runs.json): an all-fields read splits this
+source into column chunks with no workdayID to join them on.
