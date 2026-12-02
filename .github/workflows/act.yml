@@ -9,10 +9,10 @@ on:
   push:
     branches: [main]
     paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', '.github/workflows/act.yml']
+            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', 'blueprint/finance/cost_model/**', '.github/workflows/act.yml']
   pull_request:
     paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', '.github/workflows/act.yml']
+            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', 'blueprint/finance/cost_model/**', '.github/workflows/act.yml']
   workflow_dispatch:
 
 permissions:
@@ -54,6 +54,8 @@ jobs:
           python3 security/sensitivity/build_catalog_sql.py --check
           node mcp/act/catalog_check.mjs
           node --test mcp/act/test/describe.test.mjs
+      - name: Measured model use per process for the running-cost model up to date (AI-012)
+        run: node blueprint/finance/cost_model/measure.mjs --check
       - name: Cost per accepted draft by process for the demo company (AI-011, job summary)
         if: always()
         run: mkdir -p mcp/act/out && node mcp/act/trace_demo.mjs --out mcp/act/out/cost_per_accepted_draft.md && cat mcp/act/out/cost_per_accepted_draft.md >> "$GITHUB_STEP_SUMMARY"

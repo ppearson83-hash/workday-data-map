@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "item": "AI-012",
+    "feeds": "FIN-004 (build.py reads this file for the model-call line)",
+    "currency": "USD",
+    "how_to_change": "Edit this file (every figure is an input), then run: python3 blueprint/finance/cost_model/build.py. To refresh the measured figures, run: node blueprint/finance/cost_model/measure.mjs.",
+    "note": "Token counts are per call. Status assumed until a trace store measures them (AI-011); measured figures sit beside them in measured.json. No Workday price is used anywhere in this file."
+  },
+  "model_use": "as_listed",
+  "model_use_options": {
+    "as_listed": "each process at its tier below",
+    "free": "every process on the free tier (Cloudflare Workers AI allowance): the owner's no-paid-services setting",
+    "none": "no model calls at all: the no-model cost"
+  },
+  "tolerance": 0.25,
+  "tiers": {
+    "none": {"price": null, "note": "No model: the person does the step through the command directly."},
+    "free": {"price": "workers_ai_free", "note": "A free open model on Workers AI, inside the daily allowance."},
+    "small": {"price": "claude_haiku_5_5", "note": "Claude Haiku 5.5."},
+    "medium": {"price": "claude_sonnet_5_5", "note": "Claude Sonnet 5.5."},
+    "large": {"price": "claude_opus_5_5", "note": "Claude Opus 5.5."}
+  },
+  "prices": {
+    "claude_haiku_5_5": {"value": {"input": 0.1, "cache_write_5m": 0.125, "cache_read": 0.01, "output": 0.5}, "unit": "USD per million tokens, prompts up to 100,000 tokens", "plan": "Claude API, Claude Haiku 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "claude_sonnet_5_5": {"value": {"input": 2.0, "cache_write_5m": 2.5, "cache_read": 0.1, "output": 10.0}, "unit": "USD per million tokens", "plan": "Claude API, Claude Sonnet 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "claude_opus_5_5": {"value": {"input": 4.0, "cache_write_5m": 5.0, "cache_read": 0.2, "output": 20.0}, "unit": "USD per million tokens", "plan": "Claude API, Claude Opus 5.5", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "claude_batch_discount": {"value": 0.5, "unit": "share of every token price paid on the Batch API", "plan": "Claude API Batch", "source": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-01"},
+    "workers_ai_free": {"value": {"input": 0.0, "cache_write_5m": 0.0, "cache_read": 0.0, "output": 0.0}, "unit": "USD per million tokens, inside the free daily allowance (10,000 neurons a day)", "plan": "Cloudflare Workers AI, free allowance", "source": "https://developers.cloudflare.com/workers-ai/platform/pricing/", "read_on": "2026-12-01"}
+  },
+  "rows": [
+    {"process": "question_answered", "module": "platform", "trace_process": null, "tier": "medium", "per": "employee_month", "instances": 5, "calls_per_instance": 4, "input": 500, "cache_write": 3000, "cache_read": 6000, "output": 500, "batch": false, "status": "assumed"},
+    {"process": "time_entry", "module": "psa", "trace_process": "psa/enter_time", "tier": "small", "per": "employee_month", "instances": 4.33, "calls_per_instance": 1, "input": 2500, "cache_write": 0, "cache_read": 0, "output": 300, "batch": false, "status": "assumed"},
+    {"process": "hire", "module": "hr", "trace_process": "hr/hire", "tier": "medium", "per": "employee_month", "instances": 0.0167, "calls_per_instance": 10, "input": 8000, "cache_write": 0, "cache_read": 0, "output": 1500, "batch": false, "status": "assumed"},
+    {"process": "expense_report", "module": "finance", "trace_process": null, "tier": "small", "per": "employee_month", "instances": 0.5, "calls_per_instance": 2, "input": 4000, "cache_write": 0, "cache_read": 0, "output": 600, "batch": false, "status": "assumed"},
+    {"process": "supplier_invoice", "module": "finance", "trace_process": null, "tier": "medium", "per": "employee_month", "instances": 1.5, "calls_per_instance": 3, "input": 6000, "cache_write": 0, "cache_read": 0, "output": 800, "batch": false, "status": "assumed"},
+    {"process": "customer_invoice_draft", "module": "finance", "trace_process": null, "tier": "medium", "per": "employee_month", "instances": 0.3, "calls_per_instance": 2, "input": 5000, "cache_write": 0, "cache_read": 0, "output": 800, "batch": false, "status": "assumed"},
+    {"process": "bank_line_matching", "module": "finance", "trace_process": null, "tier": "small", "per": "employee_month", "instances": 0.15, "calls_per_instance": 1, "input": 10000, "cache_write": 0, "cache_read": 0, "output": 2000, "batch": true, "status": "assumed"},
+    {"process": "month_end_close", "module": "finance", "trace_process": null, "tier": "large", "per": "month", "instances": 1, "calls_per_instance": 50, "input": 30000, "cache_write": 0, "cache_read": 0, "output": 3000, "batch": false, "status": "assumed"}
+  ]
+}

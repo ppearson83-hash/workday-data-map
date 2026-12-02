@@ -92,9 +92,9 @@
     },
     {
      "line": "model_calls",
-     "label": "Model calls (Claude API)",
+     "label": "Model calls",
      "monthly": 87.12,
-     "formula": "sum of the processes in ai_processes"
+     "formula": "sum of the processes in model_calls.json (model_use as_listed)"
     }
    ],
    "model_calls_by_process": [
@@ -240,9 +240,9 @@
     },
     {
      "line": "model_calls",
-     "label": "Model calls (Claude API)",
+     "label": "Model calls",
      "monthly": 204.29,
-     "formula": "sum of the processes in ai_processes"
+     "formula": "sum of the processes in model_calls.json (model_use as_listed)"
     }
    ],
    "model_calls_by_process": [
@@ -388,9 +388,9 @@
     },
     {
      "line": "model_calls",
-     "label": "Model calls (Claude API)",
+     "label": "Model calls",
      "monthly": 399.56,
-     "formula": "sum of the processes in ai_processes"
+     "formula": "sum of the processes in model_calls.json (model_use as_listed)"
     }
    ],
    "model_calls_by_process": [
@@ -538,9 +538,9 @@
     },
     {
      "line": "model_calls",
-     "label": "Model calls (Claude API)",
+     "label": "Model calls",
      "monthly": 790.11,
-     "formula": "sum of the processes in ai_processes"
+     "formula": "sum of the processes in model_calls.json (model_use as_listed)"
     }
    ],
    "model_calls_by_process": [
@@ -751,6 +751,165 @@
    },
    "note": "After cut-over the monthly cost is the band total."
   }
+ },
+ "model_calls": {
+  "model_use": "as_listed",
+  "tolerance": 0.25,
+  "measured_source": "reference runs with a stand-in model (mcp/act/trace_demo.mjs); measures the tracing path, not a real model",
+  "processes": [
+   {
+    "process": "question_answered",
+    "module": "platform",
+    "tier": "medium",
+    "price": "claude_sonnet_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 38000,
+     "output_tokens": 2000
+    },
+    "cost_per_instance": 0.0564,
+    "trace_process": null,
+    "measured_per_instance": null,
+    "difference": null,
+    "outside_tolerance": null
+   },
+   {
+    "process": "time_entry",
+    "module": "psa",
+    "tier": "small",
+    "price": "claude_haiku_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 2500,
+     "output_tokens": 300
+    },
+    "cost_per_instance": 0.0004,
+    "trace_process": "psa/enter_time",
+    "measured_per_instance": {
+     "input_tokens": 1200,
+     "output_tokens": 300
+    },
+    "difference": -0.4643,
+    "outside_tolerance": true,
+    "measured_runs": 3
+   },
+   {
+    "process": "hire",
+    "module": "hr",
+    "tier": "medium",
+    "price": "claude_sonnet_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 80000,
+     "output_tokens": 15000
+    },
+    "cost_per_instance": 0.31,
+    "trace_process": "hr/hire",
+    "measured_per_instance": {
+     "input_tokens": 1200,
+     "output_tokens": 300
+    },
+    "difference": -0.9842,
+    "outside_tolerance": true,
+    "measured_runs": 1
+   },
+   {
+    "process": "expense_report",
+    "module": "finance",
+    "tier": "small",
+    "price": "claude_haiku_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 8000,
+     "output_tokens": 1200
+    },
+    "cost_per_instance": 0.0014,
+    "trace_process": null,
+    "measured_per_instance": null,
+    "difference": null,
+    "outside_tolerance": null
+   },
+   {
+    "process": "supplier_invoice",
+    "module": "finance",
+    "tier": "medium",
+    "price": "claude_sonnet_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 18000,
+     "output_tokens": 2400
+    },
+    "cost_per_instance": 0.06,
+    "trace_process": null,
+    "measured_per_instance": null,
+    "difference": null,
+    "outside_tolerance": null
+   },
+   {
+    "process": "customer_invoice_draft",
+    "module": "finance",
+    "tier": "medium",
+    "price": "claude_sonnet_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 10000,
+     "output_tokens": 1600
+    },
+    "cost_per_instance": 0.036,
+    "trace_process": null,
+    "measured_per_instance": null,
+    "difference": null,
+    "outside_tolerance": null
+   },
+   {
+    "process": "bank_line_matching",
+    "module": "finance",
+    "tier": "small",
+    "price": "claude_haiku_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 10000,
+     "output_tokens": 2000
+    },
+    "cost_per_instance": 0.001,
+    "trace_process": null,
+    "measured_per_instance": null,
+    "difference": null,
+    "outside_tolerance": null
+   },
+   {
+    "process": "month_end_close",
+    "module": "finance",
+    "tier": "large",
+    "price": "claude_opus_5_5",
+    "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "price_read_on": "2026-12-01",
+    "status": "assumed",
+    "assumed_per_instance": {
+     "input_tokens": 1500000,
+     "output_tokens": 150000
+    },
+    "cost_per_instance": 9.0,
+    "trace_process": null,
+    "measured_per_instance": null,
+    "difference": null,
+    "outside_tolerance": null
+   }
+  ]
  },
  "owner_inputs": {
   "note": "Open question on FIN-004 in backlog/areas/finance.json. Left empty until the owner supplies figures; never invented.",

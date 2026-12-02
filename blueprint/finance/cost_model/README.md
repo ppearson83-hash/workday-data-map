@@ -32,7 +32,7 @@ Operating staff and the Workday comparison stay empty until the owner supplies f
 | Database egress over 250 GB | $0.00 | $0.00 | $0.00 | $0.00 |
 | Sign-ins over 100,000 monthly active users | $0.00 | $0.00 | $0.00 | $0.00 |
 | Nightly backup job in GitHub Actions | $0.54 | $0.54 | $0.54 | $0.54 |
-| Model calls (Claude API) | $87.12 | $204.29 | $399.56 | $790.11 |
+| Model calls | $87.12 | $204.29 | $399.56 | $790.11 |
 | **Total** | **$117.79** | **$235.37** | **$436.47** | **$874.52** |
 
 Model calls by process:
@@ -130,18 +130,33 @@ Reviewer hours are shown; their cost stays empty until the owner gives a rate.
 | neon_active_hours_per_month | 300 | assumed | Business hours plus nightly jobs; Neon scales to zero the rest of the time. |
 | compute size by band | up to 500: micro, up to 1,000: small, up to 2,500: medium | assumed | Supabase compute size each band needs. Not yet load-tested; HR/Finance/PSA load tests should replace this. |
 
-Model calls per process (Format AI-012 fills in. Token counts are per call and assumed until AI-011 traces measure them. Set ai_enabled to false for the no-model cost.):
+## Model calls per process (AI-012)
 
-| Process | Per | Instances | Calls each | Model | Input | Cache write | Cache read | Output | Batch | Status |
+From model_calls.json. Token counts are per call. Status assumed until a trace store measures them (AI-011); measured figures sit beside them in measured.json. No Workday price is used anywhere in this file. Model use: **as_listed** (each process at its tier below). Tiers: none: No model: the person does the step through the command directly.; free: A free open model on Workers AI, inside the daily allowance.; small: Claude Haiku 5.5.; medium: Claude Sonnet 5.5.; large: Claude Opus 5.5.
+
+| Process | Per | Instances | Calls each | Tier | Input | Cache write | Cache read | Output | Batch | Status |
 |---|---|---:|---:|---|---:|---:|---:|---:|---|---|
-| question_answered | employee month | 5 | 4 | claude_sonnet_5_5 | 500 | 3,000 | 6,000 | 500 | no | assumed |
-| time_entry | employee month | 4.33 | 1 | claude_haiku_5_5 | 2,500 | 0 | 0 | 300 | no | assumed |
-| hire | employee month | 0.0167 | 10 | claude_sonnet_5_5 | 8,000 | 0 | 0 | 1,500 | no | assumed |
-| expense_report | employee month | 0.5 | 2 | claude_haiku_5_5 | 4,000 | 0 | 0 | 600 | no | assumed |
-| supplier_invoice | employee month | 1.5 | 3 | claude_sonnet_5_5 | 6,000 | 0 | 0 | 800 | no | assumed |
-| customer_invoice_draft | employee month | 0.3 | 2 | claude_sonnet_5_5 | 5,000 | 0 | 0 | 800 | no | assumed |
-| bank_line_matching | employee month | 0.15 | 1 | claude_haiku_5_5 | 10,000 | 0 | 0 | 2,000 | yes | assumed |
-| month_end_close | month | 1 | 50 | claude_opus_5_5 | 30,000 | 0 | 0 | 3,000 | no | assumed |
+| question_answered | employee month | 5 | 4 | medium | 500 | 3,000 | 6,000 | 500 | no | assumed |
+| time_entry | employee month | 4.33 | 1 | small | 2,500 | 0 | 0 | 300 | no | assumed |
+| hire | employee month | 0.0167 | 10 | medium | 8,000 | 0 | 0 | 1,500 | no | assumed |
+| expense_report | employee month | 0.5 | 2 | small | 4,000 | 0 | 0 | 600 | no | assumed |
+| supplier_invoice | employee month | 1.5 | 3 | medium | 6,000 | 0 | 0 | 800 | no | assumed |
+| customer_invoice_draft | employee month | 0.3 | 2 | medium | 5,000 | 0 | 0 | 800 | no | assumed |
+| bank_line_matching | employee month | 0.15 | 1 | small | 10,000 | 0 | 0 | 2,000 | yes | assumed |
+| month_end_close | month | 1 | 50 | large | 30,000 | 0 | 0 | 3,000 | no | assumed |
+
+Assumed against measured, tokens per instance (input including cache, then output). A difference over 25% is flagged. Measured: reference runs with a stand-in model (mcp/act/trace_demo.mjs); measures the tracing path, not a real model.
+
+| Process | Tier | Price | Price source | Read on | Cost per instance | Assumed | Measured | Difference |
+|---|---|---|---|---|---:|---|---|---|
+| question_answered | medium | claude_sonnet_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.0564 | 38,000 in, 2,000 out | not traced yet |  |
+| time_entry | small | claude_haiku_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.0004 | 2,500 in, 300 out | 1,200 in, 300 out (3 runs) | -46% **outside tolerance** |
+| hire | medium | claude_sonnet_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.3100 | 80,000 in, 15,000 out | 1,200 in, 300 out (1 run) | -98% **outside tolerance** |
+| expense_report | small | claude_haiku_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.0014 | 8,000 in, 1,200 out | not traced yet |  |
+| supplier_invoice | medium | claude_sonnet_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.0600 | 18,000 in, 2,400 out | not traced yet |  |
+| customer_invoice_draft | medium | claude_sonnet_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.0360 | 10,000 in, 1,600 out | not traced yet |  |
+| bank_line_matching | small | claude_haiku_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $0.0010 | 10,000 in, 2,000 out | not traced yet |  |
+| month_end_close | large | claude_opus_5_5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 | $9.0000 | 1,500,000 in, 150,000 out | not traced yet |  |
 
 ## Prices
 
@@ -177,5 +192,6 @@ Model calls per process (Format AI-012 fills in. Token counts are per call and a
 | claude_sonnet_5_5 | input 2.0, cache_write_5m 2.5, cache_read 0.1, output 10.0 | USD per million tokens | Claude API, Claude Sonnet 5.5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 |
 | claude_opus_5_5 | input 4.0, cache_write_5m 5.0, cache_read 0.2, output 20.0 | USD per million tokens | Claude API, Claude Opus 5.5 | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 |
 | claude_batch_discount | 0.5 | share of every token price paid on the Batch API | Claude API Batch | https://platform.claude.com/docs/en/about-claude/pricing | 2026-12-01 |
+| workers_ai_free | input 0.0, cache_write_5m 0.0, cache_read 0.0, output 0.0 | USD per million tokens, inside the free daily allowance (10,000 neurons a day) | Cloudflare Workers AI, free allowance | https://developers.cloudflare.com/workers-ai/platform/pricing/ | 2026-12-01 |
 
 Token counts assume the tokenizer of Claude 4.7 and later models. Cache writes use the 5-minute price.

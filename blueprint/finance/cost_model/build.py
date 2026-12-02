@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """FIN-004 running-cost model.
 
-Reads inputs.json (prices with sources, drivers marked measured or assumed) and writes
+Reads inputs.json (prices with sources, drivers marked measured or assumed), model_calls.json (AI-012: model
+calls per process, by tier, with sourced prices) and measured.json (what the traced reference runs used), and writes
 cost_model.json (every band's lines and totals, rung unit costs, plan limits) and README.md
 (the short page). Run with --check to fail when the committed outputs are stale.
 """
@@ -12,6 +13,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INPUTS = HERE / "inputs.json"
+MODEL_CALLS = HERE / "model_calls.json"
+MEASURED = HERE / "measured.json"
 OUT_JSON = HERE / "cost_model.json"
 OUT_MD = HERE / "README.md"
 
@@ -21,9 +24,11 @@ def cents(x):
 
 
 class Model:
-    def __init__(self, inputs):
+    def __init__(self, inputs, calls=None):
         self.i = inputs
+        self.c = calls if calls is not None else json.loads(MODEL_CALLS.read_text())
         self.p = {k: v["value"] for k, v in inputs["prices"].items()}
+        self.p.update({k: v["value"] for k, v in self.c["prices"].items()})
         self.d = {k: v["value"] for k, v in inputs["drivers"].items()}
 
     # ---------- usage per headcount ----------
@@ -64,17 +69,26 @@ class Model:
             per_call *= self.p["claude_batch_discount"]
         return calls * per_call
 
+    def tier(self, r):
+        """The tier a process runs at under the chosen model_use (as_listed, free or none)."""
+        use = self.c["model_use"]
+        if use not in self.c["model_use_options"]:
+            raise ValueError(f"model_use must be one of {', '.join(self.c['model_use_options'])}")
+        if use == "none" or r["tier"] == "none":
+            return "none"
+        return "free" if use == "free" else r["tier"]
+
     def ai_rows(self, h, module=None):
-        ai = self.i["ai_processes"]
         out = []
-        for r in ai["rows"]:
+        for r in self.c["rows"]:
             if module and r["module"] != module:
                 continue
             n = r["instances"] * (h if r["per"] == "employee_month" else 1)
+            price = self.c["tiers"][self.tier(r)]["price"]
             cost = 0.0
-            if ai["ai_enabled"]:
-                cost = self.call_cost(r["model"], n * r["calls_per_instance"], r["input"], r["output"],
-                                      r["cache_write"], r["cache_read"], r["batch"])
+            if price:
+                cost = self.call_cost(price, n * r["calls_per_instance"], r["input"], r["output"],
+                                      r["cache_write"], r["cache_read"], r["batch"] and price.startswith("claude_"))
             out.append((r["process"], cents(cost)))
         return out
 
@@ -127,8 +141,8 @@ class Model:
         add("backup_job", "Nightly backup job in GitHub Actions", mins * p["github_actions_linux_minute"],
             f"{mins} min x {p['github_actions_linux_minute']}")
         ai = self.ai_rows(h)
-        add("model_calls", "Model calls (Claude API)", sum(c for _, c in ai),
-            "sum of the processes in ai_processes")
+        add("model_calls", "Model calls", sum(c for _, c in ai),
+            f"sum of the processes in model_calls.json (model_use {self.c['model_use']})")
 
         infra = cents(sum(l["monthly"] for l in lines if l["line"] != "model_calls"))
         total = cents(sum(l["monthly"] for l in lines))
@@ -248,7 +262,36 @@ class Model:
             nxt = next(l for l in limits if l["headcount"] > h and "pilot" not in l["limit"])
             bd["next_limit"] = nxt
         return {"meta": self.i["meta"], "stack": self.i["stack"], "bands": bands, "plan_limits": limits,
-                "rungs": self.rungs(bands), "owner_inputs": self.i["owner_inputs"]}
+                "rungs": self.rungs(bands), "model_calls": self.model_calls(), "owner_inputs": self.i["owner_inputs"]}
+
+    # ---------- AI-012: model calls per process, assumed against measured ----------
+    def model_calls(self, measured=None):
+        if measured is None:
+            measured = json.loads(MEASURED.read_text()) if MEASURED.exists() else {"processes": {}}
+        tol = self.c["tolerance"]
+        rows = []
+        for r in self.c["rows"]:
+            tier = self.tier(r)
+            price = self.c["tiers"][tier]["price"]
+            src = self.c["prices"].get(price) if price else None
+            per = r["calls_per_instance"]
+            assumed = {"input_tokens": per * (r["input"] + r["cache_write"] + r["cache_read"]), "output_tokens": per * r["output"]}
+            m = measured["processes"].get(r["trace_process"]) if r["trace_process"] else None
+            row = {"process": r["process"], "module": r["module"], "tier": tier,
+                   "price": price, "price_source": src["source"] if src else None, "price_read_on": src["read_on"] if src else None,
+                   "status": r["status"], "assumed_per_instance": assumed,
+                   "cost_per_instance": round(self.call_cost(price, per, r["input"], r["output"], r["cache_write"],
+                                                             r["cache_read"], r["batch"] and price.startswith("claude_")) if price else 0, 4),
+                   "trace_process": r["trace_process"], "measured_per_instance": None, "difference": None, "outside_tolerance": None}
+            if m:
+                got = {"input_tokens": m["input_tokens_per_run"], "output_tokens": m["output_tokens_per_run"]}
+                a, g = sum(assumed.values()), sum(got.values())
+                diff = round((g - a) / a, 4) if a else None
+                row.update(measured_per_instance=got, measured_runs=m["runs"], difference=diff,
+                           outside_tolerance=diff is not None and abs(diff) > tol)
+            rows.append(row)
+        return {"model_use": self.c["model_use"], "tolerance": tol, "measured_source": measured.get("meta", {}).get("measured_from"),
+                "processes": rows}
 
 
 def usd(x):
@@ -352,18 +395,37 @@ def render_md(m, inputs):
     cb = inputs["compute_by_band"]
     w(f"| compute size by band | " + ", ".join(f"up to {s['up_to_headcount']:,}: {s['supabase']}" for s in cb["sizes"]) + f" | {cb['status']} | {cb['note']} |")
     w("")
-    w("Model calls per process (" + inputs["ai_processes"]["note"] + "):")
+    calls = json.loads(MODEL_CALLS.read_text())
+    mc = m["model_calls"]
+    w("## Model calls per process (AI-012)")
     w("")
-    w("| Process | Per | Instances | Calls each | Model | Input | Cache write | Cache read | Output | Batch | Status |")
+    w(f"From model_calls.json. {calls['meta']['note']} Model use: **{mc['model_use']}** "
+      f"({calls['model_use_options'][mc['model_use']]}). Tiers: "
+      + "; ".join(f"{k}: {v['note']}" for k, v in calls["tiers"].items()))
+    w("")
+    w("| Process | Per | Instances | Calls each | Tier | Input | Cache write | Cache read | Output | Batch | Status |")
     w("|---|---|---:|---:|---|---:|---:|---:|---:|---|---|")
-    for x in inputs["ai_processes"]["rows"]:
-        w(f"| {x['process']} | {x['per'].replace('_', ' ')} | {x['instances']} | {x['calls_per_instance']} | {x['model']} | {x['input']:,} | {x['cache_write']:,} | {x['cache_read']:,} | {x['output']:,} | {'yes' if x['batch'] else 'no'} | {x['status']} |")
+    for x in calls["rows"]:
+        w(f"| {x['process']} | {x['per'].replace('_', ' ')} | {x['instances']} | {x['calls_per_instance']} | {x['tier']} | {x['input']:,} | {x['cache_write']:,} | {x['cache_read']:,} | {x['output']:,} | {'yes' if x['batch'] else 'no'} | {x['status']} |")
+    w("")
+    w(f"Assumed against measured, tokens per instance (input including cache, then output). A difference over "
+      f"{mc['tolerance']:.0%} is flagged. Measured: {mc['measured_source'] or 'nothing measured yet'}.")
+    w("")
+    w("| Process | Tier | Price | Price source | Read on | Cost per instance | Assumed | Measured | Difference |")
+    w("|---|---|---|---|---|---:|---|---|---|")
+    for x in mc["processes"]:
+        a = x["assumed_per_instance"]
+        g = x["measured_per_instance"]
+        meas = f"{g['input_tokens']:,} in, {g['output_tokens']:,} out ({x['measured_runs']} run{'s' if x['measured_runs'] != 1 else ''})" if g else "not traced yet"
+        diff = "" if x["difference"] is None else f"{x['difference']:+.0%}" + (" **outside tolerance**" if x["outside_tolerance"] else "")
+        w(f"| {x['process']} | {x['tier']} | {x['price'] or 'none'} | {x['price_source'] or ''} | {x['price_read_on'] or ''} | "
+          f"${x['cost_per_instance']:,.4f} | {a['input_tokens']:,} in, {a['output_tokens']:,} out | {meas} | {diff} |")
     w("")
     w("## Prices")
     w("")
     w("| Price | Value | Unit | Plan | Source | Read on |")
     w("|---|---|---|---|---|---|")
-    for k, v in inputs["prices"].items():
+    for k, v in {**inputs["prices"], **calls["prices"]}.items():
         val = v["value"] if not isinstance(v["value"], dict) else ", ".join(f"{a} {b}" for a, b in v["value"].items())
         w(f"| {k} | {val} | {v['unit']} | {v['plan']} | {v['source']} | {v['read_on']} |")
     w("")
