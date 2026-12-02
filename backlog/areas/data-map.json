@@ -463,7 +463,7 @@
     "AI-003"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-015",
@@ -652,7 +652,7 @@
     "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-022",
