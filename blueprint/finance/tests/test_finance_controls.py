@@ -205,6 +205,11 @@ def test_bank_details_carry_dates_approver_and_history(db):
     assert db.val(f"select approved_by is null from party_bank_account where id = '{bid}'") == 't'
     assert int(db.val(f"select count(*) from party_bank_account_history where id = '{bid}'")) == 2
     assert db.fails(f"delete from party_bank_account_history where id = '{bid}'")
+    # The actor comes from the session: an owner load has no signed-in person, and the login is recorded.
+    assert db.val(f"select bool_and(changed_by is null and changed_by_role = session_user) from party_bank_account_history where id = '{bid}'") == 't'
+    # The trigger function cannot be run on its own, and its search_path ends with pg_temp.
+    assert db.val("select has_function_privilege('core_app', 'fin_bank_account_change()', 'execute')") == 'f'
+    assert db.val("select array_to_string(proconfig, ';') like '%pg_temp' from pg_proc where proname = 'fin_bank_account_change'") == 't'
 
 
 def test_application_role_with_full_grants_still_cannot_change_posted_rows(db):

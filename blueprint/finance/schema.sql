@@ -181,7 +181,9 @@ create table party_bank_account (id uuid primary key default gen_random_uuid(), 
 create table party_bank_account_history (  -- one row per earlier version, written by a trigger; append-only
   id uuid not null, party_id uuid not null, iban text, account_number text, routing text, currency char(3), is_default boolean,
   valid_from date not null, valid_to date, created_by uuid not null, created_at timestamptz not null, approved_by uuid, approved_at timestamptz,
-  operation text not null check (operation in ('UPDATE','DELETE')), recorded_at timestamptz not null default now());
+  operation text not null check (operation in ('UPDATE','DELETE')), recorded_at timestamptz not null default now(),
+  changed_by uuid,                -- core_person_id() of the session that made the change; null for an owner load
+  changed_by_role text not null); -- the database login (session_user) that made the change
 create table category (  -- spend categories, revenue categories, expense items, purchase items
   id uuid primary key default gen_random_uuid(), kind text not null check (kind in ('spend','revenue','expense_item','purchase_item')),
   code text unique not null, name text not null);
@@ -352,23 +354,33 @@ create table audit_log (id bigserial primary key, table_name text not null, row_
   actor uuid, actor_type text not null, before jsonb, after jsonb, at timestamptz not null default now());
 
 -- Bank details: a change to the account clears the approval; every earlier version goes to the history, which is append-only.
--- security definer: search_path is pinned to pg_catalog and the history table is qualified with the trigger table's own
--- schema, so a role that can create objects elsewhere cannot plant a same-named table or function.
-create function fin_bank_account_change() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+-- security definer: search_path is pinned below (pg_temp last) and the history table is qualified with the trigger
+-- table's own schema, so a role that can create objects elsewhere cannot plant a same-named table or function.
+create function fin_bank_account_change() returns trigger language plpgsql security definer as $$
 begin
   if tg_op = 'UPDATE' and (new.iban, new.account_number, new.routing, new.currency)
                           is distinct from (old.iban, old.account_number, old.routing, old.currency) then
     new.approved_by := null; new.approved_at := null;
   end if;
   execute format('insert into %I.party_bank_account_history (id, party_id, iban, account_number, routing, currency, is_default,
-                    valid_from, valid_to, created_by, created_at, approved_by, approved_at, operation)
-                  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)', tg_table_schema)
+                    valid_from, valid_to, created_by, created_at, approved_by, approved_at, operation, changed_by, changed_by_role)
+                  values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)', tg_table_schema)
     using old.id, old.party_id, old.iban, old.account_number, old.routing, old.currency, old.is_default, old.valid_from, old.valid_to,
-          old.created_by, old.created_at, old.approved_by, old.approved_at, tg_op;
+          old.created_by, old.created_at, old.approved_by, old.approved_at, tg_op, core_person_id(), session_user::text;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
 create trigger party_bank_account_versions before update or delete on party_bank_account
   for each row execute function fin_bank_account_change();
+-- Exempt from SEC-028's rule that an area's security definer function refuses to run without core_person_id():
+-- it is a trigger function only (nobody can call it on its own, and execute is revoked), it runs inside an update or
+-- delete the caller was already allowed to make, and it only writes history. The actor comes from the session
+-- (core_person_id(), or the login for an owner load), never from a column the caller sets.
+-- search_path is pinned to the schemas this file was loaded with (the finance and core schemas), pg_temp last.
+revoke execute on function fin_bank_account_change() from public;
+do $$ begin
+  execute format('alter function fin_bank_account_change() set search_path = %s, pg_temp',
+                 (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n));
+end $$;
 create trigger party_bank_account_history_immutable before update or delete on party_bank_account_history
   for each row execute function fin_refuse_change();
 create trigger party_bank_account_history_no_truncate before truncate on party_bank_account_history

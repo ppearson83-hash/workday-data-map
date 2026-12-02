@@ -1043,3 +1043,5 @@ finance,dimension_value,org_unit_id,internal,Business data with no personal deta
 finance,dimension_value,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,party_bank_account_history,changed_by,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
+finance,party_bank_account_history,changed_by_role,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
