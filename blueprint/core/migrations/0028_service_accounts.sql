@@ -91,13 +91,37 @@ end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The service session.
+-- A login that could act as the owner or a person is never a job's login: a superuser or BYPASSRLS role, the owner of
+-- event_log or a member of it, or a member of core_app or core_loader. (A superuser and, on Postgres 16, the role
+-- that created core_service both count as its members, so membership alone proves nothing.)
+create function core_service_login_unsafe(p_login text) returns boolean language sql stable security definer as $$
+  select exists (select 1 from pg_roles r where r.rolname = p_login
+                 and (r.rolsuper or r.rolbypassrls
+                      or pg_has_role(r.oid, (select relowner from pg_class where oid = 'event_log'::regclass), 'member')
+                      or pg_has_role(r.oid, 'core_app', 'member') or pg_has_role(r.oid, 'core_loader', 'member')))
+$$;
+comment on function core_service_login_unsafe(text) is 'SEC-029: the login is a superuser, holds BYPASSRLS, is or belongs to the schema owner, or belongs to core_app or core_loader, so it can never be a service account''s login.';
+
 create function core_service_account() returns text language sql stable security definer as $$
   -- The account whose login this session uses, or null. Token claims always win: a signed-in request is a person.
   select a.name from service_account a
   where a.login_role = session_user and not a.built_in and not core_in_session()
-    and pg_has_role(session_user, 'core_service', 'member')
+    and pg_has_role(session_user, 'core_service', 'member') and not core_service_login_unsafe(session_user)
 $$;
 comment on function core_service_account() is 'SEC-029: the service account this session runs as (its login is the account''s login_role and a member of core_service), or null.';
+
+-- 0013's writer kind counted a job's login as the owner (it is neither core_app nor core_loader). It is now 'service',
+-- so owner-only paths (0021's report, 0024's switch) refuse it, and 0013's stamps leave its events to the stamp below.
+create or replace function core_writer_kind() returns text language sql stable security definer as $$
+  select case
+    when core_in_session() then 'app'
+    when core_service_account() is not null then 'service'
+    when (select rolsuper or rolbypassrls from pg_roles where rolname = session_user) then 'owner'
+    when pg_has_role(session_user, (select relowner from pg_class where oid = 'event_log'::regclass), 'usage') then 'owner'
+    when pg_has_role(session_user, 'core_app', 'member') then 'app'
+    when pg_has_role(session_user, 'core_loader', 'member') then 'loader'
+    else 'owner' end
+$$;
 
 create function core_service_live(p_name text) returns boolean language sql stable security definer as $$
   select exists (select 1 from service_account a where a.name = p_name
@@ -121,40 +145,61 @@ create function core_service_forbidden_table(p_table text) returns boolean langu
       or p_table in ('service_account', 'role_assignment', 'role_definition', 'role_permission', 'sensitivity_register',
                      'sensitivity_class', 'core_schema_migration', 'load_batch', 'assignment', 'org_assignment',
                      'event_log', 'bp_task', 'bp_instance', 'bp_definition', 'agent_run')
+      -- Approval routes and decisions, process history, and bank details (a changed bank account diverts a payment).
+      or p_table in ('fin_document_approval', 'fin_approval_route', 'workflow_event', 'party_bank_account')
+      or p_table like '%approval%' or p_table like '%bank\_account%'
+      -- Internal markers the core's own triggers set while they write (never granted to anyone).
+      or p_table like '%\_writing'
       or p_table like 'sod\_%' or p_table like 'autonomy\_%'
 $$;
 comment on function core_service_forbidden_table(text) is 'SEC-029: special category, security, audit and bitemporal tables are never in a service account''s grant. event_log and process tables are written through core functions, not granted.';
 
--- Grant core_service select (and insert/update where the application may write) and a policy on every row-secured
--- table it may ever be given. What an
--- account actually reaches is its tables list (core_service_may). Rerun after a migration adds tables; it is idempotent.
+-- Grant core_service on every row-secured table it may ever be given, mirroring what the application may do there,
+-- column by column: select where core_app may select, and insert or update only on the columns core_app may insert or
+-- update (so a table the application changes through commands, such as person, stays read-only to a job). A job never
+-- writes a person's sign-in id. Each table gets a policy that checks the account's tables list (core_service_may).
+-- Every run first revokes what it granted before, so a table that becomes read-only or forbidden loses the grant.
+-- Rerun after a migration adds tables; it is idempotent.
 create function core_service_sync() returns int language plpgsql security definer as $$
-declare t record; n int := 0; w boolean;
+declare t record; n int := 0; cols text; ins text; upd text;
 begin
-  for t in select c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace
-           where s.nspname = current_schema() and c.relkind in ('r', 'p') and c.relrowsecurity
-             and not core_service_forbidden_table(c.relname) order by 1 loop
-    -- A table the application may only read (reference data) a job may only read too.
-    w := has_table_privilege('core_app', t.relname::regclass, 'insert') or has_table_privilege('core_app', t.relname::regclass, 'update');
-    execute format('grant select%s on %I to core_service', case when w then ', insert, update' else '' end, t.relname);
-    if not exists (select 1 from pg_policy where polrelid = t.relname::regclass and polname = 'core_service_access') then
-      if w then
-        execute format('create policy core_service_access on %I to core_service using (core_service_may(%L)) with check (core_service_may(%L))',
-                       t.relname, t.relname, t.relname);
-      else
-        execute format('create policy core_service_access on %I for select to core_service using (core_service_may(%L))',
-                       t.relname, t.relname);
-      end if;
+  for t in select c.oid, c.relname, c.relkind, core_service_forbidden_table(c.relname) as forbidden,
+                  c.relkind in ('r', 'p') and c.relrowsecurity as secured
+           from pg_class c join pg_namespace s on s.oid = c.relnamespace
+           where s.nspname = current_schema() and c.relkind in ('r', 'p', 'v', 'm') order by 2 loop
+    select string_agg(quote_ident(attname), ', ' order by attnum) into cols
+      from pg_attribute where attrelid = t.oid and attnum > 0 and not attisdropped;
+    execute format('revoke all on %I from core_service', t.relname);
+    if cols is not null and t.relkind <> 'm' then
+      execute format('revoke all (%s) on %I from core_service', cols, t.relname);
+    end if;
+    if t.relkind in ('r', 'p') then
+      execute format('drop policy if exists core_service_access on %I', t.relname);
+    end if;
+    continue when t.forbidden or not t.secured or not has_table_privilege('core_app', t.oid, 'select');
+    select string_agg(quote_ident(attname), ', ' order by attnum) filter (where has_column_privilege('core_app', t.oid, attnum, 'insert')),
+           string_agg(quote_ident(attname), ', ' order by attnum) filter (where has_column_privilege('core_app', t.oid, attnum, 'update'))
+      into ins, upd
+      from pg_attribute where attrelid = t.oid and attnum > 0 and not attisdropped and attname <> 'auth_user_id';
+    execute format('grant select on %I to core_service', t.relname);
+    if ins is not null then
+      execute format('grant insert (%s) on %I to core_service', ins, t.relname);
+    end if;
+    if upd is not null then
+      execute format('grant update (%s) on %I to core_service', upd, t.relname);
+    end if;
+    if ins is not null or upd is not null then
+      execute format('create policy core_service_access on %I to core_service using (core_service_may(%L)) with check (core_service_may(%L))',
+                     t.relname, t.relname, t.relname);
+    else
+      execute format('create policy core_service_access on %I for select to core_service using (core_service_may(%L))',
+                     t.relname, t.relname);
     end if;
     n := n + 1;
   end loop;
-  for t in select c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace
-           where s.nspname = current_schema() and c.relkind in ('r', 'p', 'v', 'm') and core_service_forbidden_table(c.relname) loop
-    execute format('revoke all on %I from core_service', t.relname);
-  end loop;
   return n;
 end $$;
-comment on function core_service_sync() is 'SEC-029: (re)grants core_service on every row-secured table a service account may be given, each behind a policy that checks the account''s tables list. Owner only; migrate.sh runs it after each migration run.';
+comment on function core_service_sync() is 'SEC-029: (re)grants core_service on every row-secured table a service account may be given, mirroring core_app column by column (never auth_user_id), each behind a policy that checks the account''s tables list. Revokes first, so a narrowed or forbidden table loses the grant. Owner only; migrate.sh runs it after each migration run.';
 select core_service_sync();
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -260,6 +305,17 @@ begin
   if not core_service_live(me) then
     raise exception 'core_service_append_event: % has expired or has no owner', me using errcode = 'insufficient_privilege';
   end if;
+  -- A job records its own work: the event type is 'job.<anything>' or starts with a table in its list. It never writes
+  -- process, decision, personal-detail or security events, which the core's own commands record.
+  if p_event_type is null or p_subject_type is null
+     or not (p_event_type like 'job.%'
+             or exists (select 1 from service_account a where a.name = me and split_part(p_event_type, '.', 1) = any (a.tables)))
+     or p_event_type ~ '^(bp_|person\.detail|hr_event|service_account|role_|sod_|autonomy|agent_run|security)'
+     or p_subject_type in ('person_detail', 'bp_task', 'bp_instance', 'service_account', 'role_assignment',
+                           'autonomy_switch', 'agent_run', 'sod_rule') then
+    raise exception 'core_service_append_event: % about % is not a job''s event (use job.* or a table in the account''s list)',
+      p_event_type, p_subject_type using errcode = 'insufficient_privilege';
+  end if;
   insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service)
   values (p_event_type, p_subject_type, p_subject_id, coalesce(p_effective_date, current_date), coalesce(p_payload, '{}'::jsonb), me)
   returning event_log.id into id;
@@ -301,6 +357,10 @@ begin
   if bad is not null then
     raise exception 'core_register_service_account: % is human_only or not in the autonomy policy', bad using errcode = 'insufficient_privilege';
   end if;
+  if p_login is not null and core_service_login_unsafe(p_login) then
+    raise exception 'core_register_service_account: % can act as the owner or a person; a job needs a login of its own', p_login
+      using errcode = 'insufficient_privilege';
+  end if;
   if exists (select 1 from service_account where name = p_name and built_in) then
     raise exception 'core_register_service_account: % is built in', p_name using errcode = 'insufficient_privilege';
   end if;
@@ -321,6 +381,27 @@ end $$;
 comment on function core_register_service_account(text, text, uuid, text, text[], text[], int, numeric, date, date) is
   'SEC-029: adds or changes a service account. A security_admin person, never an agent; one owner; expiry within a year; no special category, security or audit table; no human_only command. The deployer then creates the login and grants it core_service.';
 
+-- outbox (0012): a job queues messages only for events it wrote, stamped now and unprocessed, as a person's session does.
+create or replace function core_outbox_stamp() returns trigger language plpgsql security definer as $$
+declare me text := core_service_account();
+begin
+  if me is not null then
+    if new.event_id is not null and not exists (select 1 from event_log where id = new.event_id and actor_service = me) then
+      raise exception 'outbox: event % was not written by %', new.event_id, me using errcode = 'insufficient_privilege';
+    end if;
+  elsif not core_in_session() then
+    return new;
+  elsif new.event_id is not null and not exists (
+       select 1 from event_log where id = new.event_id and actor_person_id = core_person_id()) then
+    raise exception 'outbox: event % was not written by you', new.event_id using errcode = 'insufficient_privilege';
+  end if;
+  new.created_at := now();
+  new.processed_at := null;
+  new.attempts := 0;
+  new.last_error := null;
+  return new;
+end $$;
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- The review.
 create view core_service_account_review with (security_invoker = true) as
@@ -337,7 +418,7 @@ comment on view core_service_account_review is 'SEC-029: each service account wi
 grant select on core_service_account_review to core_app;
 
 do $$ declare f text; begin
-  foreach f in array array['core_service_account()', 'core_service_live(text)', 'core_service_may(text)',
+  foreach f in array array['core_service_login_unsafe(text)', 'core_writer_kind()', 'core_outbox_stamp()', 'core_service_account()', 'core_service_live(text)', 'core_service_may(text)',
                            'core_service_forbidden_table(text)', 'core_service_sync()', 'core_event_log_service()',
                            'core_bp_task_no_service_decision()', 'core_service_gate(text, int, numeric)',
                            'core_service_append_event(text, text, uuid, date, jsonb)', 'core_autonomy_switch_audit()',

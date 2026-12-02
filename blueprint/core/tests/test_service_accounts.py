@@ -149,7 +149,7 @@ def test_a_login_registered_for_no_account_sees_nothing(w, job):
 
 
 def test_a_job_event_names_its_account_and_owner(w, job):
-    ev = out(w.as_job(f"select core_service_append_event('contact.refreshed', 'person', '{w.other}', null, '{{}}');"))
+    ev = out(w.as_job(f"select core_service_append_event('person_contact.refreshed', 'person', '{w.other}', null, '{{}}');"))
     # Writing event_log directly is not in any grant.
     r = w.as_job("insert into event_log (event_type, subject_type, actor_service) values ('x', 'person', 'seed');")
     assert r.returncode and 'permission denied' in r.stderr
@@ -201,6 +201,71 @@ def test_a_job_never_decides_a_step(w, job):
 def test_signed_in_requests_are_people_not_services(w, job):
     # Token claims win: a person's request through any login is never a service session.
     assert out(w.person(w.owner, "select coalesce(core_service_account(), '-');")) == '-'
+
+
+def test_a_job_cannot_write_a_sign_in_id_or_tables_the_app_changes_through_commands(w):
+    # person is written by commands (person_set_*): core_app may insert but not update it, so a job may not either,
+    # and a job never writes auth_user_id (moving a sign-in onto another person would hand over their roles).
+    login = f'svc_per_{uuid.uuid4().hex[:8]}'
+    w.sql(f"create role {login} login; grant core_service to {login};")
+    try:
+        out(register(w, 'person-job', login, tables="array['person', 'outbox']"))
+        before = w.val(f"select auth_user_id from person where id = '{w.admin}'")
+        r = w.as_job(f"update person set auth_user_id = (select auth_user_id from person where id = '{w.other}') where id = '{w.admin}';", login=login)
+        assert r.returncode and 'permission denied' in r.stderr
+        r = w.as_job("insert into person (public_id, preferred_name, legal_name, auth_user_id) values ('P-X', 'X', '{}', gen_random_uuid());", login=login)
+        assert r.returncode and 'permission denied' in r.stderr
+        assert w.val(f"select auth_user_id from person where id = '{w.admin}'") == before
+        assert w.val("select has_column_privilege('core_service', 'person', 'auth_user_id', 'insert')") == 'f'
+        assert w.val("select has_table_privilege('core_service', 'person', 'update')") == 'f'
+        # A job queues messages only for its own events, stamped now and unprocessed.
+        seed_ev = w.val("select min(id) from event_log where actor_service = 'seed'")
+        r = w.as_job(f"insert into outbox (event_id, topic, payload) values ({seed_ev}, 'x', '{{}}');", login=login)
+        assert r.returncode and 'was not written by' in r.stderr
+        ev = out(w.as_job("select core_service_append_event('job.ran', 'person', null, null, '{}');", login=login))
+        oid = out(w.as_job(f"insert into outbox (event_id, topic, payload, created_at, processed_at) "
+                           f"values ({ev}, 'x', '{{}}', now() - interval '9 days', now()) returning id;", login=login))
+        assert w.val(f"select (created_at > now() - interval '1 hour') || '|' || (processed_at is null) from outbox where id = {oid}") == 'true|true'
+    finally:
+        w.sql(f"drop owned by {login}; drop role {login};", check=False)
+
+
+def test_a_job_writes_only_its_own_kind_of_event(w, job):
+    for etype, subject in (('bp_task.decided', 'bp_task'), ('person.detail.changed', 'person_detail'),
+                           ('employment.terminated', 'employment'), ('service_account.registered', 'service_account')):
+        r = w.as_job(f"select core_service_append_event('{etype}', '{subject}', null, null, '{{}}');")
+        assert r.returncode and "not a job's event" in r.stderr, etype
+    out(w.as_job("select core_service_append_event('job.finished', 'person', null, null, '{}');"))
+
+
+def test_an_owner_or_app_login_is_never_a_job_login(w):
+    for login in ('postgres', w.app):
+        r = register(w, 'hijack', login)
+        assert r.returncode and 'act as the owner or a person' in r.stderr, login
+    # Even written into the register by hand, the owner's session stays the owner's.
+    w.sql(f"insert into service_account (name, purpose, owner_person_id, login_role, expires_on) "
+          f"values ('hijack', 'Probe', '{w.owner}', current_user, current_date + 5)")
+    try:
+        assert w.val("select coalesce(core_service_account(), '-') || '|' || core_writer_kind()") == '-|owner'
+    finally:
+        w.sql("delete from service_account where name = 'hijack'")
+
+
+def test_a_job_is_its_own_kind_of_writer(w, job):
+    # core_writer_kind is internal (not granted); the probe grants it to this login for the check only.
+    w.sql(f"grant execute on function core_writer_kind() to {w.job}")
+    try:
+        assert out(w.as_job("select core_writer_kind();")) == 'service'
+    finally:
+        w.sql(f"revoke execute on function core_writer_kind() from {w.job}")
+
+
+def test_process_bank_and_internal_tables_are_never_granted(w):
+    for t in ('fin_document_approval', 'fin_approval_route', 'workflow_event', 'party_bank_account',
+              'core_detail_writing', 'hr_event_writing'):
+        assert w.val(f"select core_service_forbidden_table('{t}')") == 't', t
+        if w.val(f"select to_regclass('{t}') is not null") == 't':
+            assert w.val(f"select has_table_privilege('core_service', '{t}', 'select')") == 'f', t
 
 
 # --- the review ---------------------------------------------------------------------------------------------------
