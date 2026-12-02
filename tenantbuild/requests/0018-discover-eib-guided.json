@@ -1,0 +1,13 @@
+{
+ "note": "TB-008 discovery: the Hire_Employee schema for the worker EIB, and which read operations exist for security groups, domain policies and business process policies (for the guided checklists' read-back). Read only.",
+ "command": "discover",
+ "tenant": "7caff83d6888",
+ "items": [
+  {"name": "staffing_operations", "schema": "Staffing", "operations_matching": "Hire|Position|Worker|Applicant|Pre_Hire"},
+  {"name": "staffing_hire_employee", "schema": "Staffing", "elements": ["Hire_Employee_Request"]},
+  {"name": "hr_security_operations", "schema": "Human_Resources", "operations_matching": "Security|Domain|Policy|Business_Process|Role"},
+  {"name": "int_security_operations", "schema": "Integrations", "operations_matching": "Security|Domain|Policy|Business_Process|Role"},
+  {"name": "idm_security_operations", "schema": "Identity_Management", "operations_matching": "Security|Domain|Policy|Business_Process|Role|User"},
+  {"name": "tenant_operations", "schema": "Tenant_Data_Translation", "operations_matching": "Security|Domain|Policy"}
+ ]
+}

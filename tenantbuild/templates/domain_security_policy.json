@@ -1,0 +1,18 @@
+{
+ "object": "domain_security_policy",
+ "title": "Domain permissions",
+ "about": "One row per security group per domain: what the group may do in that domain. Changing domain security policies is human_only under SEC-002, so Tenant Build turns this file into a checklist (Maintain Permissions for Security Group, then Activate Pending Security Policy Changes) and reads the active policies back to confirm every permission.",
+ "operation": "guided: Maintain Permissions for Security Group",
+ "method": "guided",
+ "key": ["domain", "group_name"],
+ "columns": [
+  {"name": "domain", "label": "Domain", "required": true, "max": 150, "pattern": "^[^\"\\\\|]+$", "help": "The domain's name exactly as Workday shows it, for example Job Information or Worker Data: Public Worker Reports.", "example": "Job Information"},
+  {"name": "group_name", "label": "Group name", "required": true, "max": 100, "pattern": "^[^\"\\\\|]+$", "help": "The security group, by name. It must exist first (the security groups step).", "example": "TB HR Partner"},
+  {"name": "report_access", "label": "Report and task access", "default": "None", "values": {"View and modify": "modify", "View only": "view", "None": "none"}, "help": "Access through reports and tasks in the Workday UI.", "example": "View only"},
+  {"name": "integration_access", "label": "Integration access", "default": "None", "values": {"Get and put": "put", "Get only": "get", "None": "none"}, "help": "Access through web services and integrations.", "example": "None"}
+ ],
+ "notes": [
+  "A row with no access at all is rejected by the checklist builder: removing a permission is a separate, deliberate change.",
+  "The read-back checks the active policy, so it only passes once the pending changes are activated."
+ ]
+}
