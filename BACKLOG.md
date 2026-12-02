@@ -3576,7 +3576,7 @@ Personas: cio, security_admin. From wishes: . Depends on: TH-024. Evidence: time
 
 ### TH-004 Run checks.json through the ASM-002 check engine
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** The 87 health checks are a catalogue; the ASM-002 engine runs assessment rules but does not read checks.json, emit the five statuses or the evidence fields the score and ledger need.
 
@@ -3764,7 +3764,7 @@ Personas: cio, ciso, payroll, cfo. From wishes: HC-I-001, HC-I-006, HC-I-007, HC
 
 ### TH-020 Build one tenant access layer and make the health checks read through it
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Each tool that reads a tenant is growing its own client: mcp/live.js holds the read-only rules for WQL, REST, SOAP Get and reports, ASM-004 plans a separate connector with a customer API client, the migration extractor (INT-019, pull request 22) needs its own extract path, and the inbox proposes a fourth route, a short-lived token from wdcli tenant token for local pipeline runs. SEC-020 asks for a signed pull record on every pull but there is no single place to write one, so the owner would approve five credential patterns.
 

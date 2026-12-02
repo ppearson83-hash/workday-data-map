@@ -155,7 +155,7 @@
     "TH-002"
    ],
    "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TH-005",
@@ -725,7 +725,7 @@
     "SEC-020"
    ],
    "evidence": "mcp/live.js; mcp/test/live.test.js; backlog/health/checks.json (87 checks typed WQL, RaaS, SOAP Get or REST); backlog/INBOX.md (wdcli tenant token); ASM-004; SEC-020; INT-019",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-021",
