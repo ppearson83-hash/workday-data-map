@@ -7,9 +7,13 @@ from __future__ import annotations
 
 import html
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from design.chrome import site_footer, site_header  # noqa: E402  (AI-036: the shared header and footer)
 CSS = (ROOT / "design/dist/design.css").read_text()
 UI_JS = (ROOT / "design/dist/ui.js").read_text()
 e = html.escape
@@ -366,7 +370,7 @@ def render(m: dict) -> str:
     roll = m["rollup"]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Module usage and API forecast</title><style>{CSS}{EXTRA_CSS}</style></head>
-<body class="ds"><main class="ds-page">
+<body class="ds">{site_header("check", "Module usage")}<main class="ds-page">
 <section class="ds-hero"><p class="ds-eyebrow">Check · Module usage</p><h1 class="ds-title">What the customer has, what they use, and what their APIs will cost</h1>
 <p class="ds-lede">Functional areas switched on against business process activity per month, work done by people, automation and agents, and integration and API volume with a 12-month forecast. Captured {e(str(m.get('captured_at') or ''))}.</p>
 <div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div></section>
@@ -410,7 +414,7 @@ def render(m: dict) -> str:
 {meter_section(m.get('credit_meter'))}
 {orderform_section(m.get('order_form'))}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
-</main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
+</main>{site_footer()}<script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
 
 
 def render_renewal(m: dict) -> str:
@@ -443,7 +447,7 @@ def render_renewal(m: dict) -> str:
     agents = ", ".join(r["agents_not_worth_it"])
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Renewal pack</title><style>{CSS}{EXTRA_CSS}</style></head>
-<body class="ds"><main class="ds-page">
+<body class="ds">{site_header("check", "Renewal pack")}<main class="ds-page">
 <section class="ds-hero"><p class="ds-eyebrow">Check · Renewal pack</p><h1 class="ds-title">What to drop, and how many Flex Credits to buy</h1>
 <p class="ds-lede">{e(r["headline"])} Captured {e(str(m.get('captured_at') or ''))}.</p>
 <div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div>{('<p>' + badges + '</p>') if badges else ''}</section>
@@ -459,4 +463,4 @@ def render_renewal(m: dict) -> str:
 <p>From the 12-month credit forecast: API calls above the allowance and agent use at their meters.</p></div>{pool_txt or '<p>No credit forecast in this build.</p>'}
 {('<p>Agents whose credit cost beats the time they save at current settings: ' + e(agents) + '. Leave them out of the pool or change how they are used.</p>') if agents else ''}</section>
 <footer class="ds-footer">Built by usage/build.py from model.json (levers {e(m['levers_version'])}). Full detail: usage.html.</footer>
-</main></body></html>"""
+</main>{site_footer()}<script>{UI_JS}</script></body></html>"""
