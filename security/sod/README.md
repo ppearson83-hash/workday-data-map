@@ -42,7 +42,7 @@ their own event. It shows where that rule is the only control.
   they would hold both, so the roles must end by the override's end. Agent grants are checked the same way. Checks
   for one person or position take a transaction advisory lock, so two concurrent grants cannot both pass.
 - **Overrides**: the approver is the signed-in person (stamped from the session), never the beneficiary or an
-  agent's owner. An edit keeps the approver and may only shorten the override or reword its reason. An override cannot be deleted or shortened while the roles it covers still conflict from today on.
+  agent's owner (checked both when the override is written and when the agent's grant or its owner changes). An edit keeps the approver and may only shorten the override or reword its reason. An override cannot be deleted or shortened while the roles it covers still conflict from today on.
 - **Audit**: every change to the five tables goes to `sod_audit` (append-only, no update, delete or truncate), with the signed-in person and agent.
 - **Report**: `v_sod_conflict` lists every person or agent holding both duties of an active pair today, through which
   roles or grants, and the override that allows it. A pair added later shows existing holders straight away. It
@@ -68,5 +68,6 @@ Fixed with a test each: H1 (move into a position with roles), H2 (override appro
 weakening is migration-only), H3 (report as owner, security_admin only), M1 (advisory lock), M2 (override removal),
 payroll bank write, employment status changes, override edits keep their approver, and no truncate on the audit.
 
-Left for the backlog: the act layer does not pre-check (a refused decision or grant surfaces as a database error),
+Left for the backlog: switching a rule on or adding a mapping does not refuse people who already hold both duties
+(they show in the report instead); a second admin can approve 90-day overrides back to back; the act layer does not pre-check (a refused decision or grant surfaces as a database error),
 and the review's other medium and low items.

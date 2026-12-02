@@ -313,3 +313,40 @@ def test_an_override_cannot_be_removed_while_the_roles_it_covers_remain(db):
     # Once the roles end, the override can go.
     q(f"update role_assignment set valid_during = daterange(current_date - 5, current_date) where id = {uid('sod_role', 2)}")
     q(f"delete from sod_override where id = {uid('sod_override', 1)}")
+
+
+@db_test
+def test_an_agent_owner_never_owns_a_grant_covered_by_their_own_override(db):
+    # Route (a): the override comes first, then the approver makes themselves owner of the agent's grant.
+    q(f"insert into sod_override (rule_code, agent, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', 'quote-bot', 'Pilot', {uid('person', 80)}, daterange(current_date, current_date + 5))")
+    refused(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+            f"('quote-bot', {uid('person', 80)}, 'create_rate_card', daterange(current_date, current_date + 5))", 'cannot own its grant')
+    # Route (b): someone else owns the grant, then ownership moves to the approver.
+    for duty in ('create_rate_card', 'approve_invoice'):
+        q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+          f"('quote-bot', {uid('person', 81)}, '{duty}', daterange(current_date, current_date + 5))")
+    refused(f"update sod_agent_duty set owner_person_id = {uid('person', 80)} where agent = 'quote-bot'", 'cannot own its grant')
+
+
+@db_test
+def test_other_weakening_routes_are_refused(db):
+    # A rehire from terminated is checked like a start.
+    emp = q(f"select id from employment where person_id = {uid('person', 71)}")
+    q(f"update employment set status = 'terminated' where id = '{emp}'")
+    q(role(71, 'billing_admin'))
+    q(role(71, 'invoice_approver'))
+    refused(f"update employment set status = 'active' where id = '{emp}'", 'rate_card_and_invoice')
+    # An override cannot be pointed at another person, rule or agent.
+    oid = q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+            f"('bank_and_payroll', {uid('person', 72)}, 'cover', {uid('person', 2)}, daterange(current_date, current_date + 5)) returning id").split('\n')[0]
+    for change in (f"person_id = {uid('person', 73)}", "rule_code = 'rate_card_and_invoice'"):
+        refused(f"update sod_override set {change} where id = '{oid}'", 'only be shortened')
+    # From the app: a rule's duties or kind cannot change, and a duty cannot be renamed or deleted.
+    q(role(54, 'security_admin'))
+    for sql in ("update sod_rule set duty_b = 'approve_time' where code = 'bank_and_payroll'",
+                "update sod_rule set code = 'x' where code = 'bank_and_payroll'",
+                "update sod_duty set code = 'x' where code = 'run_payroll'",
+                "delete from sod_duty where code = 'approve_time'"):
+        r = session(54, sql)
+        assert r.returncode != 0 and 'reviewed migration' in r.stderr, (sql, r.stderr)

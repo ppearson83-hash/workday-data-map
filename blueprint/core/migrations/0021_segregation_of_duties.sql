@@ -294,6 +294,12 @@ create function sod_check_agent_duty() returns trigger language plpgsql security
 declare r record; theirs text[];
 begin
   perform pg_advisory_xact_lock(hashtext('sod:agent:' || new.agent));
+  -- The owner of an agent never benefits from an exception they approved, whichever was written first.
+  if exists (select 1 from sod_override o where o.agent = new.agent and o.approved_by_person_id = new.owner_person_id
+                                           and o.valid_during && new.valid_during) then
+    raise exception 'segregation of duties: person % approved an override for agent % and cannot own its grant',
+      new.owner_person_id, new.agent using errcode = 'check_violation';
+  end if;
   select coalesce(array_agg(duty_code), '{}') into theirs from sod_agent_duty
    where agent = new.agent and valid_during && new.valid_during;
   for r in select * from sod_rule where active and kind = 'toxic_pair' loop
