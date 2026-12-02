@@ -4063,7 +4063,7 @@
     "FIN-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.1 (act-tool schemas generated from bp_definition.input_schema, under about 30 fields versus Workday's 860 KB Hire schema); psa-kb/apis/api_design_ai_native.md section 3 (19 tools, no generator)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8328,7 +8328,7 @@
     "AI-028"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },

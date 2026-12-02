@@ -816,7 +816,7 @@ Personas: caio, cfo, manager, cio. From wishes: CAIO-16, CFO-16, MGR-22, CFO-29.
 
 ### AI-004 Stand up the single command registry that generates MCP tools, validators and docs
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** PSA lists 19 hand-specified tools and HR says tool schemas are generated from bp_definition.input_schema, but no generator exists. Hand-written schemas will drift from the API as soon as a process changes.
 
@@ -1165,7 +1165,7 @@ Personas: caio, chro, manager. From wishes: CAIO-12, CHRO-10. Depends on: AI-004
 
 ### AI-011 Trace every agent run and enforce model-cost budgets
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The design covers hosting cost cliffs but not model spend, and nothing records which tools an agent called or whether its draft was accepted. A system sold as free to run could be quietly expensive. The hosting quota and health page this would feed has no item id in any area (others call it 'ai-platform: quota and health dashboard'), so criterion 5 only exposes the number for whichever page is built. The monthly model-spend ceiling to design for, including zero, has not been set by the owner; budgets therefore ship as configuration with no built-in figure. AI-028 adds the agent_run table these traces are stored in.
 

@@ -281,50 +281,6 @@
       "blocks_count": 27
     },
     {
-      "key": "ai-platform#3",
-      "area": "ai-platform",
-      "short": "One API and event style",
-      "question": "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice.",
-      "default": "Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "AI-004",
-        "AI-005"
-      ],
-      "blocks": [
-        "AI-004",
-        "AI-005",
-        "AI-009",
-        "AI-010",
-        "AI-013",
-        "FIN-007",
-        "FIN-009",
-        "FIN-010",
-        "FIN-011",
-        "FIN-012",
-        "FIN-022",
-        "HR-005",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-011",
-        "HR-015",
-        "HR-018",
-        "PSA-008",
-        "PSA-009",
-        "PSA-011",
-        "PSA-012",
-        "SEC-016"
-      ],
-      "blocks_count": 23
-    },
-    {
       "key": "hr#1",
       "area": "hr",
       "short": "First HR slice",
@@ -391,6 +347,35 @@
         "SEC-016"
       ],
       "blocks_count": 12
+    },
+    {
+      "key": "ai-platform#3",
+      "area": "ai-platform",
+      "short": "One API and event style",
+      "question": "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice.",
+      "default": "Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "AI-005"
+      ],
+      "blocks": [
+        "AI-005",
+        "FIN-007",
+        "FIN-009",
+        "FIN-010",
+        "FIN-011",
+        "FIN-012",
+        "FIN-022",
+        "PSA-008",
+        "PSA-012"
+      ],
+      "blocks_count": 9
     },
     {
       "key": "security#1",

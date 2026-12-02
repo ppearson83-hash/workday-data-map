@@ -40,12 +40,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
-### One API and event style (ai-platform#3)
-- **Blocks 23** (2 directly: AI-004, AI-005)
-- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
-
 ### First HR slice (hr#1)
 - **Blocks 14** (1 directly: HR-005)
 - **Default**: Confirmed: HR-021 (leave request to manager approval) finishes before any other HR build item is picked, by 15 December 2026, first used by the seeded demo organisation. A real team is named once one exists.
@@ -57,6 +51,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
+
+### One API and event style (ai-platform#3)
+- **Blocks 9** (1 directly: AI-005)
+- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)
