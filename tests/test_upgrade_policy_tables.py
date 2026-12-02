@@ -16,12 +16,18 @@ def loader_tables():
     policy = ' '.join(p.read_text() for p in (ROOT / 'blueprint/core/policy').glob('*.sql'))
     loaders = set(re.findall(r'\b(core_load_\w+)\(', policy))
     assert loaders, 'no policy loaders found'
-    tables = set()
+    latest = {}  # the last definition of each loader across the migrations, as the database ends up with it
     for f in sorted(MIGRATIONS.glob('*.sql')):
         src = f.read_text()
         for name in loaders:
-            for m in re.finditer(rf'create (?:or replace )?function {name}\(.*?\$\$(.*?)\$\$', src, re.S | re.I):
-                tables |= set(re.findall(r'(?:delete from|insert into|update|truncate)\s+(\w+)', m.group(1), re.I))
+            for m in re.finditer(rf'create (?:or replace )?function {name}\(.*?(\$\w*\$)(.*?)\1', src, re.S | re.I):
+                latest[name] = m.group(2)
+    assert set(latest) == loaders, f'loader not defined in a migration: {loaders - set(latest)}'
+    tables = set()
+    for body in latest.values():
+        body = re.sub(r'--[^\n]*', '', body)
+        tables |= set(re.findall(r'(?:delete from|insert into|truncate)\s+(\w+)', body, re.I))
+        tables |= set(re.findall(r'(?<!do )\bupdate\s+(\w+)\s+set\b', body, re.I))
     return tables
 
 

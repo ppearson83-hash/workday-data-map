@@ -6,7 +6,7 @@
 #    Any table that lost or gained rows fails the check, as does a base migration edited since (migrate.sh's checksum).
 #    The one exception: a NEW migration may add rows to a table it names in blueprint/core/upgrade_growth.csv
 #    (a backfill or registration, with its reason). Losing rows always fails.
-#    Policy tables are not compared: migrate.sh reloads them from repo files on every run (blueprint/core/policy:
+#    Policy tables may change without failing (tagged 'policy'): migrate.sh reloads them from repo files on every run (blueprint/core/policy:
 #    the autonomy policy from security/autonomy, the column classes from security/sensitivity/register.csv), so
 #    they follow those files, not the migrations. A new register row or command must not need a core migration.
 # 3. Compares the upgraded schema with a core built fresh from this branch: they must be the same.
