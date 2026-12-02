@@ -1,6 +1,6 @@
 {
  "version": "2026.12.1",
- "consultation_text": "Fewer manager roles or posts can mean redundancies. Before any decision about individuals, check the collective consultation duty that applies (for example 20 or more proposed redundancies at one establishment within 90 days in the UK, TULRCA s.188, or the EU Collective Redundancies Directive 98/59/EC) and consult employee representatives. This plan stops at the organisation and does not name people or roles to remove.",
+ "consultation_text": "Fewer manager roles or posts can mean redundancies. The collective consultation duty starts when the restructure is proposed, before it is decided, and must cover ways of avoiding or reducing dismissals: for example 20 or more proposed redundancies at one establishment within 90 days in the UK (TULRCA s.188, at least 30 days before the first dismissal, or 45 days for 100 or more, with form HR1 to the Secretary of State under s.193), or the EU Collective Redundancies Directive 98/59/EC when redundancies are contemplated. Consult employee representatives at that point. This plan stops at the organisation and does not name people or roles to remove.",
  "forbidden_bps": [
   "termination",
   "change_job",
@@ -89,7 +89,7 @@
      "bp_id": "edit_position_restrictions",
      "op_id": "Staffing.Edit_Position_Restrictions",
      "object": "position_restrictions",
-     "action": "Point positions on single-incumbent profiles at the generic profile for their family and level."
+     "action": "Point vacant positions on single-incumbent profiles at the generic profile for their family and level. Position restrictions do not change the job of anyone already in a filled position; those incumbents stay as they are until a separate, individual decision."
     }
    ],
    "config": [
@@ -106,7 +106,7 @@
      "bp_id": "edit_position_restrictions",
      "op_id": "Staffing.Edit_Position_Restrictions",
      "object": "position_restrictions",
-     "action": "Move positions with manager or director titles on individual-contributor levels to a correctly named profile, or to a management-level profile if they manage people."
+     "action": "For vacant positions with manager or director titles on individual-contributor levels, point the restrictions at a correctly named profile, or at a management-level profile if they really manage. Restrictions do not change the job of anyone already in a filled position; rename the profile itself (below) to fix those."
     }
    ],
    "config": [
@@ -133,9 +133,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Apply the agreed grade structure at the next compensation review. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Apply the agreed grade structure at the next compensation review. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "config": [
@@ -150,9 +150,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Set review guidelines that move compa-ratios below 0.80 toward range over one or two cycles and hold those above 1.20. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Set review guidelines that move compa-ratios below 0.80 toward range over one or two cycles and hold those above 1.20. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -162,9 +162,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Set review guidelines for pay outside the range: move to minimum, or lump-sum only above maximum. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Set review guidelines for pay outside the range: move to minimum, or lump-sum only above maximum. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "config": [
@@ -179,9 +179,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Review manager pay against their reports' market rates at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Review manager pay against their reports' market rates at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -191,9 +191,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Budget a remediation pool for longer-serving incumbents in the flagged profiles at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Budget a remediation pool for longer-serving incumbents in the flagged profiles at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -203,9 +203,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Use a merit matrix that gives more to high performers low in range. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Use a merit matrix that gives more to high performers low in range. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -215,9 +215,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Explain the gap by grade mix first (ASM-PE-03); budget remediation for what is left at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Explain the gap by grade mix first (ASM-PE-03); budget remediation for what is left at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -227,9 +227,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "For each flagged category, document the objective factors or budget remediation within six months. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "For each flagged category, document the objective factors or budget remediation within six months. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -239,9 +239,9 @@
    "steps": [
     {
      "bp_id": "compensation_review",
-     "op_id": "Compensation.Request_Compensation_Change",
-     "object": "position",
-     "action": "Cost remediation for the unexplained gap and fund it in the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report."
+     "op_id": "Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets",
+     "object": "compensation_review_process",
+     "action": "Cost remediation for the unexplained gap and fund it in the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope."
     }
    ],
    "consultation": false,
@@ -259,7 +259,10 @@
      "bp_id": "change_personal_information",
      "op_id": "Human_Resources.Change_Personal_Information",
      "object": "person",
-     "action": "Invite workers to self-declare gender where the law allows (self-service)."
+     "action": "Invite workers to self-declare gender where the law allows. Workers enter it themselves; HR does not edit it for them.",
+     "initiators_only": [
+      "Employee As Self"
+     ]
     },
     {
      "bp_id": "performance_review",
@@ -271,5 +274,20 @@
    "consultation": false,
    "config": []
   }
- }
+ },
+ "forbidden_ops": [
+  "Compensation.Request_Compensation_Change",
+  "Compensation.Propose_Compensation_Change",
+  "Staffing.Change_Job",
+  "Staffing.Move_Workers_By_Organization",
+  "Staffing.Terminate_Employee",
+  "Staffing.End_Contingent_Worker_Contract",
+  "Staffing.End_Additional_Job"
+ ],
+ "forbidden_op_prefixes": [
+  "Staffing.Terminate",
+  "Staffing.Change_Job",
+  "Compensation.Request_Compensation",
+  "Compensation.Propose_Compensation"
+ ]
 }

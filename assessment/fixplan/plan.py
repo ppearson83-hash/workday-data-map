@@ -16,7 +16,7 @@ data/chain.parquet (MAP-007):
 - evidence: whether the step is evidenced or inferred, and which hops are inferred
 
 Templates are in fixes.json. The builder refuses (FixPlanError) a template that
-points at a process not in the chain, at a forbidden process (termination, job
+points at a process not in the chain, at a forbidden process or operation (termination, job
 change and the other per-person processes), or at a step with no role in the map,
 so a plan never drafts a termination, a job change or a list of people or roles.
 Org design plans stop at the organisation and carry the consultation duty when
@@ -46,9 +46,7 @@ def load_map(data_dir):
     chain = con.execute(f"select * from read_parquet('{Path(data_dir) / 'chain.parquet'}') where bp_id is not null and op_id is not null").fetchdf()
     rows = {}
     for r in chain.to_dict("records"):
-        key = (r["bp_id"], r["op_id"])
-        if key not in rows or GRADE_ORDER.get(r["evidence_grade"], 9) < GRADE_ORDER.get(rows[key]["evidence_grade"], 9):
-            rows[key] = r
+        rows.setdefault((r["bp_id"], r["op_id"]), []).append(r)
     doms = {}
     for t, d in con.execute(f"select distinct table_name, domain from read_parquet('{Path(data_dir) / 'domains.parquet'}')").fetchall():
         doms.setdefault(t, set()).add(d)
@@ -60,19 +58,38 @@ def roles(row):
     return [g for g in (row.get("initiators") if row.get("initiators") is not None else []) if g and not str(g).startswith("(")]
 
 
+def _tables(row):
+    return list(row["table_ids"]) if row.get("table_ids") is not None else ([row["table_id"]] if row.get("table_id") else [])
+
+
+def pick_row(rows, obj):
+    """Best-evidenced chain row for (bp, op) whose tables include the object; ties go to the lowest id."""
+    fit = [r for r in rows if obj in _tables(r)]
+    return min(fit, key=lambda r: (GRADE_ORDER.get(r["evidence_grade"], 9), str(r["id"]))) if fit else None
+
+
+def is_forbidden_op(op, forbidden):
+    return op in forbidden["ops"] or any(op.startswith(p) for p in forbidden["op_prefixes"])
+
+
 def build_step(n, tpl, chain, doms, forbidden):
     bp, op, obj = tpl["bp_id"], tpl["op_id"], tpl["object"]
-    if bp in forbidden:
+    if bp in forbidden["bps"]:
         raise FixPlanError(f"{bp} is a per-person process; a fix plan may not draft it")
-    row = chain.get((bp, op))
-    if row is None:
+    if is_forbidden_op(op, forbidden):
+        raise FixPlanError(f"{op} is a per-person operation (pay, job change or termination); a fix plan may not draft it")
+    rows = chain.get((bp, op))
+    if not rows:
         raise FixPlanError(f"no chain row for {bp} -> {op}")
-    tables = list(row["table_ids"]) if row.get("table_ids") is not None else ([row["table_id"]] if row.get("table_id") else [])
-    if obj not in tables:
+    row = pick_row(rows, obj)
+    if row is None:
+        tables = sorted({t for r in rows for t in _tables(r)})
         raise FixPlanError(f"{obj} is not one of the tables the chain links to {bp}: {tables}")
     who = roles(row)
+    if tpl.get("initiators_only"):
+        who = [g for g in who if g in tpl["initiators_only"]]
     if not who:
-        raise FixPlanError(f"the map names no initiating group for {bp}")
+        raise FixPlanError(f"the map names no permitted initiating group for {bp}")
     row_doms = list(row["domain_ids"]) if row.get("domain_ids") is not None else []
     secured = sorted(d for d in row_doms if d in doms.get(obj, set()))
     inferred = [h[4:] for h in HOPS if row.get(h) == "inferred"]
@@ -94,7 +111,8 @@ def build_step(n, tpl, chain, doms, forbidden):
 def build(results, data_dir=REPO / "data", fixes=None):
     fixes = fixes or json.load(open(FIXES, encoding="utf-8"))
     chain, doms = load_map(data_dir)
-    forbidden = set(fixes["forbidden_bps"])
+    forbidden = {"bps": set(fixes["forbidden_bps"]), "ops": set(fixes.get("forbidden_ops", [])),
+                 "op_prefixes": tuple(fixes.get("forbidden_op_prefixes", []))}
     plans = []
     for r in results["results"]:
         if r.get("pack") not in PEOPLE_PACKS or r.get("status") not in ("red", "amber"):

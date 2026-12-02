@@ -40,7 +40,7 @@ def test_every_people_check_gets_a_plan_from_the_map(doc):
             assert s["object"] and s["bp_id"] and s["op_id"] and s["chain_id"], (p["finding"], s)
             assert s["role"] and all(not r.startswith("(") for r in s["role"]), (p["finding"], s)
             assert s["evidence"] in ("evidenced", "inferred")
-            assert s["evidence"] == "evidenced" or s["inferred_hops"]
+            assert (s["evidence"] == "inferred") == bool(s["inferred_hops"]), (p["finding"], s)
 
 
 def test_plans_state_inferred_steps(doc):
@@ -56,6 +56,7 @@ def test_no_plan_drafts_a_termination_job_change_or_list_of_people(doc):
     for p in doc["plans"]:
         for s in p["steps"]:
             assert s["bp_id"] not in forbidden and "Terminate" not in s["op_id"] and "Change_Job" not in s["op_id"]
+            assert s["op_id"] not in FIXES["forbidden_ops"] and "Request_Compensation_Change" not in s["op_id"], (p["finding"], s)
     assert not re.search(r"\b(terminate|dismiss|fire|lay off|make redundant)\b", text, re.I)
     assert "a1b2c3" not in text and "Sales" not in text      # no evidence ids or detail rows copied
 
@@ -85,6 +86,24 @@ def test_refuses_forbidden_or_unmapped_processes():
     bad["fixes"]["ASM-ORG-02"]["steps"][0].update(op_id="Human_Resources.No_Such_Operation")
     with pytest.raises(plan.FixPlanError, match="no chain row"):
         plan.build(all_red(), fixes=bad)
+
+
+def test_refuses_a_per_person_operation_under_an_allowed_process():
+    bad = copy.deepcopy(FIXES)
+    bad["fixes"]["ASM-RW-01"]["steps"][0].update(op_id="Compensation.Request_Compensation_Change", object="position")
+    with pytest.raises(plan.FixPlanError, match="per-person operation"):
+        plan.build(all_red(), fixes=bad)
+
+
+def test_self_service_step_is_started_by_the_worker_only(doc):
+    s = next(s for p in doc["plans"] for s in p["steps"] if s["op_id"] == "Human_Resources.Change_Personal_Information")
+    assert s["role"] == ["Employee As Self"]
+
+
+def test_chain_row_is_chosen_by_object():
+    a = {"id": "b", "evidence_grade": "A", "table_ids": ["worker"]}
+    b = {"id": "a", "evidence_grade": "C", "table_ids": ["position"]}
+    assert plan.pick_row([a, b], "position") is b and plan.pick_row([a, b], "location") is None
 
 
 def test_only_red_and_amber_people_findings():

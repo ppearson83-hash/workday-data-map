@@ -6,7 +6,7 @@ Each step is one row of the map chain: the table it changes, the business proces
 
 **Why it matters.** A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.
 
-> **Consultation duty.** Fewer manager roles or posts can mean redundancies. Before any decision about individuals, check the collective consultation duty that applies (for example 20 or more proposed redundancies at one establishment within 90 days in the UK, TULRCA s.188, or the EU Collective Redundancies Directive 98/59/EC) and consult employee representatives. This plan stops at the organisation and does not name people or roles to remove.
+> **Consultation duty.** Fewer manager roles or posts can mean redundancies. The collective consultation duty starts when the restructure is proposed, before it is decided, and must cover ways of avoiding or reducing dismissals: for example 20 or more proposed redundancies at one establishment within 90 days in the UK (TULRCA s.188, at least 30 days before the first dismissal, or 45 days for 100 or more, with form HR1 to the Secretary of State under s.193), or the EU Collective Redundancies Directive 98/59/EC when redundancies are contemplated. Consult employee representatives at that point. This plan stops at the organisation and does not name people or roles to remove.
 
 1. Remove the extra layer above managers of one, or give each a real team, by changing the organisation structure (Assign Superior).
    - Object: [`supervisory_organization`](https://workday-data-map.wdmap.workers.dev/#tables/supervisory_organization)
@@ -20,7 +20,7 @@ Each step is one row of the map chain: the table it changes, the business proces
 
 **Why it matters.** Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong.
 
-1. Move positions with manager or director titles on individual-contributor levels to a correctly named profile, or to a management-level profile if they manage people.
+1. For vacant positions with manager or director titles on individual-contributor levels, point the restrictions at a correctly named profile, or at a management-level profile if they really manage. Restrictions do not change the job of anyone already in a filled position; rename the profile itself (below) to fix those.
    - Object: [`position_restrictions`](https://workday-data-map.wdmap.workers.dev/#tables/position_restrictions)
    - Process: [Edit Position Restrictions](https://workday-data-map.wdmap.workers.dev/#processes/edit_position_restrictions) via `Staffing.Edit_Position_Restrictions`
    - Security domains: Worker Data: All Positions
@@ -45,50 +45,50 @@ Each step is one row of the map chain: the table it changes, the business proces
 
 **Why it matters.** People far below midpoint are a flight risk; people far above are paying a premium that is hard to justify. Both are where pay review budget goes wrong.
 
-1. Set review guidelines that move compa-ratios below 0.80 toward range over one or two cycles and hold those above 1.20. Apply through the review cycle's rules; do not draft individual pay changes from this report.
-   - Object: [`position`](https://workday-data-map.wdmap.workers.dev/#tables/position)
-   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation.Request_Compensation_Change`
-   - Security domains: Worker Data: All Positions, Worker Data: Compensation by Organization, Worker Data: Stock Grants
+1. Set review guidelines that move compa-ratios below 0.80 toward range over one or two cycles and hold those above 1.20. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope.
+   - Object: [`compensation_review_process`](https://workday-data-map.wdmap.workers.dev/#tables/compensation_review_process)
+   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets`
+   - Security domains: Process: Compensation Management Plan Employee Management, Process: Compensation Plan Employee Management by Organization
    - Who may start it: Compensation Administrator; approved by Manager (chain), Compensation Partner, Compensation Administrator
-   - Evidence: inferred, grade B, confidence medium (inferred: table_to_bp)
-   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation.Request_Compensation_Change';`
+   - Evidence: inferred, grade C, confidence low (inferred: table_to_bp, bp_to_op)
+   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets';`
 
 ## ASM-RW-02: Pay outside the range (green or red circled) (red)
 
 **Why it matters.** Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show.
 
-1. Set review guidelines for pay outside the range: move to minimum, or lump-sum only above maximum. Apply through the review cycle's rules; do not draft individual pay changes from this report.
-   - Object: [`position`](https://workday-data-map.wdmap.workers.dev/#tables/position)
-   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation.Request_Compensation_Change`
-   - Security domains: Worker Data: All Positions, Worker Data: Compensation by Organization, Worker Data: Stock Grants
+1. Set review guidelines for pay outside the range: move to minimum, or lump-sum only above maximum. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope.
+   - Object: [`compensation_review_process`](https://workday-data-map.wdmap.workers.dev/#tables/compensation_review_process)
+   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets`
+   - Security domains: Process: Compensation Management Plan Employee Management, Process: Compensation Plan Employee Management by Organization
    - Who may start it: Compensation Administrator; approved by Manager (chain), Compensation Partner, Compensation Administrator
-   - Evidence: inferred, grade B, confidence medium (inferred: table_to_bp)
-   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation.Request_Compensation_Change';`
+   - Evidence: inferred, grade C, confidence low (inferred: table_to_bp, bp_to_op)
+   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets';`
 - Configuration outside a business process: `Compensation.Put_Compensation_Grade`, to regrade where a range is wrong rather than the pay (a task, not a business process). The map has no role for it; your security administrator grants it.
 
 ## ASM-RW-04: Recent hires paid above longer-serving peers (red)
 
 **Why it matters.** New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.
 
-1. Budget a remediation pool for longer-serving incumbents in the flagged profiles at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report.
-   - Object: [`position`](https://workday-data-map.wdmap.workers.dev/#tables/position)
-   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation.Request_Compensation_Change`
-   - Security domains: Worker Data: All Positions, Worker Data: Compensation by Organization, Worker Data: Stock Grants
+1. Budget a remediation pool for longer-serving incumbents in the flagged profiles at the next cycle. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope.
+   - Object: [`compensation_review_process`](https://workday-data-map.wdmap.workers.dev/#tables/compensation_review_process)
+   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets`
+   - Security domains: Process: Compensation Management Plan Employee Management, Process: Compensation Plan Employee Management by Organization
    - Who may start it: Compensation Administrator; approved by Manager (chain), Compensation Partner, Compensation Administrator
-   - Evidence: inferred, grade B, confidence medium (inferred: table_to_bp)
-   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation.Request_Compensation_Change';`
+   - Evidence: inferred, grade C, confidence low (inferred: table_to_bp, bp_to_op)
+   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets';`
 
 ## ASM-PE-02: Worker categories with a gap of 5% or more (red)
 
 **Why it matters.** Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives.
 
-1. For each flagged category, document the objective factors or budget remediation within six months. Apply through the review cycle's rules; do not draft individual pay changes from this report.
-   - Object: [`position`](https://workday-data-map.wdmap.workers.dev/#tables/position)
-   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation.Request_Compensation_Change`
-   - Security domains: Worker Data: All Positions, Worker Data: Compensation by Organization, Worker Data: Stock Grants
+1. For each flagged category, document the objective factors or budget remediation within six months. Apply through the review cycle's rules; do not draft individual pay changes from this report. Set this in the compensation review cycle (its guidelines, budget and eligibility rules), not as individual pay changes; read the cycle's participation rules through this operation to check who is in scope.
+   - Object: [`compensation_review_process`](https://workday-data-map.wdmap.workers.dev/#tables/compensation_review_process)
+   - Process: [Compensation Review](https://workday-data-map.wdmap.workers.dev/#processes/compensation_review) via `Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets`
+   - Security domains: Process: Compensation Management Plan Employee Management, Process: Compensation Plan Employee Management by Organization
    - Who may start it: Compensation Administrator; approved by Manager (chain), Compensation Partner, Compensation Administrator
-   - Evidence: inferred, grade B, confidence medium (inferred: table_to_bp)
-   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation.Request_Compensation_Change';`
+   - Evidence: inferred, grade C, confidence low (inferred: table_to_bp, bp_to_op)
+   - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->compensation_review>Compensation_Review.Get_Compensation_Review_Participation_Rule_Sets';`
 
 ## ASM-DQ-01: Missing fields that pay equity and reward checks need (amber)
 
@@ -101,11 +101,11 @@ Each step is one row of the map chain: the table it changes, the business proces
    - Who may start it: HR Partner, HR Administrator; approved by HR Partner
    - Evidence: inferred, grade B, confidence high (inferred: table_to_bp)
    - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->edit_position_restrictions>Staffing.Edit_Position_Restrictions';`
-2. Invite workers to self-declare gender where the law allows (self-service).
+2. Invite workers to self-declare gender where the law allows. Workers enter it themselves; HR does not edit it for them.
    - Object: [`person`](https://workday-data-map.wdmap.workers.dev/#tables/person)
    - Process: [Change Personal Information](https://workday-data-map.wdmap.workers.dev/#processes/change_personal_information) via `Human_Resources.Change_Personal_Information`
    - Security domains: Person Data: Person Reports
-   - Who may start it: Employee As Self, HR Partner, HR Administrator; approved by HR Partner
+   - Who may start it: Employee As Self; approved by HR Partner
    - Evidence: inferred, grade B, confidence high (inferred: table_to_bp)
    - Trace in the explorer's SQL tab: `select table_ids, bp_name, op_id, domain_ids, initiators, evidence_grade from chain where id = 'hr/->change_personal_information>Human_Resources.Change_Personal_Information';`
 3. Complete the outstanding performance reviews so ratings exist.
