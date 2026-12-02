@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/127"
  },
  {
-  "number": 131,
-  "title": "FIN-023: only the database sets recorded time, except inside a logged load (core 0013)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/131"
- },
- {
   "number": 132,
   "title": "TH-018: run each capture request once",
   "state": "Draft",
@@ -70,5 +64,11 @@
   "title": "SEC-031: split person_sensitive into statutory and special-category tables",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/138"
+ },
+ {
+  "number": 139,
+  "title": "Record the last owner decision (paid hosting plans)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/139"
  }
 ]
