@@ -57,20 +57,13 @@ export async function asSession(db, session, fn) {
 
 const budgetError = (e) => (/MODEL_BUDGET_EXCEEDED/.test(e?.message || '') ? new BudgetExceeded(e.message.replace(/^.*?MODEL_BUDGET_EXCEEDED: /, 'MODEL_BUDGET_EXCEEDED: ')) : e);
 
-export async function checkBudget(db, session) {
-  try { await asSession(db, session, (tx) => tx.query('select core_model_budget_check()')); }
-  catch (e) { throw budgetError(e); }
-}
-
 const paid = (price) => Boolean(price.input_per_mtok || price.output_per_mtok);
 
-// A paid model is refused outright once the budgets allow nothing more (a 0 budget: free models only), so no
-// paid call is made at all.
-export async function checkPaidAllowed(db, session, price) {
-  if (!paid(price)) return;
-  const left = (await asSession(db, session, (tx) => tx.query('select core_model_budget_remaining() as r'))).rows[0].r;
-  if (left != null && Number(left) <= 0)
-    throw new BudgetExceeded('MODEL_BUDGET_EXCEEDED: the model budget allows no paid model spend this month; use a free model or do the task without one');
+// The core decides (0035): a paid run needs budget left (a 0 budget refuses it before any call); a free run passes
+// unless a budget stops free models too.
+export async function checkBudget(db, session, isPaid = true) {
+  try { await asSession(db, session, (tx) => tx.query('select core_model_budget_check($1)', [isPaid])); }
+  catch (e) { throw budgetError(e); }
 }
 
 /** Tenant model spend this month over the tenant budget (1 = used up); null when no tenant budget is set. */
@@ -82,14 +75,14 @@ export async function budgetUsed(db) {
 export async function startRun(db, session, { model, model_version, prompt_version, tool_schema_version, process, case_ref = null, price }) {
   if (!price || !Number.isFinite(price.input_per_mtok) || !Number.isFinite(price.output_per_mtok))
     throw new Error(`no price for model ${model}: a traced run needs one (0 for a free model)`);
-  await checkPaidAllowed(db, session, price);
+  const isPaid = paid(price);
   const t0 = Date.now();
   let run_id;
   try {
     run_id = (await asSession(db, session, (tx) => tx.query(
-      `select core_begin_agent_run($1, $2, $3, $4, $5, $6, $7) as id`,
+      `select core_begin_agent_run($1, $2, $3, $4, $5, $6, $7, $8) as id`,
       [ident(model), ident(model_version || model), ident(prompt_version), ident(tool_schema_version), ident(process),
-       case_ref == null ? null : ident(case_ref), price.currency || 'USD']))).rows[0].id;
+       case_ref == null ? null : ident(case_ref), price.currency || 'USD', isPaid]))).rows[0].id;
   } catch (e) { throw budgetError(e); }
   let inTok = 0, outTok = 0, closed = false, overBudget = false;
   const run = {
@@ -98,12 +91,11 @@ export async function startRun(db, session, { model, model_version, prompt_versi
     /** A model client whose messages.create checks the budget first and counts the tokens. */
     wrapModel(client) {
       return { ...client, messages: { ...client.messages, create: async (req) => {
-        await checkBudget(db, session);
-        await checkPaidAllowed(db, session, price);
+        await checkBudget(db, session, isPaid);
         if (overBudget) throw new BudgetExceeded('MODEL_BUDGET_EXCEEDED: a budget was used up during this run');
         const resp = await client.messages.create(req);
         // A priced model that reports no usage cannot be costed; stop rather than record it as free.
-        if (!resp.usage && (price.input_per_mtok || price.output_per_mtok)) throw new Error(`model ${model} returned no token usage; the call cannot be costed`);
+        if (!resp.usage && isPaid) throw new Error(`model ${model} returned no token usage; the call cannot be costed`);
         const u = resp.usage || {};
         const i = (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), o = u.output_tokens ?? 0;
         inTok += i; outTok += o;

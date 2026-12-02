@@ -100,16 +100,30 @@ test('a priced model that reports no usage is not recorded as free, and a budget
 test('the shipped budget allows free models only: no paid model call is made, free runs and the commands still work', async () => {
   const { db, session } = await setup({ keepShippedBudget: true });
   try {
-    assert.equal(Number((await db.query(`select monthly_limit from model_budget where scope = 'tenant'`)).rows[0].monthly_limit), 0);
-    let called = false;
-    const paidModel = { messages: { create: async () => { called = true; return { content: [], usage: { input_tokens: 1, output_tokens: 1 } }; } } };
-    await assert.rejects(startRun(db, session, { ...base, price: DEMO_PRICE }), (e) => e.code === 'MODEL_BUDGET_EXCEEDED' && /no paid model spend/.test(e.message));
-    const free = await startRun(db, session, { ...base, price: { input_per_mtok: 0, output_per_mtok: 0, currency: 'USD' } });
-    await free.wrapModel(standInModel()).messages.create({});
+    const shipped = (await db.query(`select monthly_limit, allow_free from model_budget where scope = 'tenant'`)).rows;
+    assert.deepEqual(shipped.map((r) => [Number(r.monthly_limit), r.allow_free]), [[0, true]]);
+    const FREE = { input_per_mtok: 0, output_per_mtok: 0, currency: 'USD' };
+    let called = 0;
+    const paidModel = { messages: { create: async () => { called += 1; return { content: [], usage: { input_tokens: 1000, output_tokens: 100 } }; } } };
+    // A paid run is refused before it opens.
+    await assert.rejects(startRun(db, session, base), (e) => e.code === 'MODEL_BUDGET_EXCEEDED' && /no more paid model spend/.test(e.message));
+    // A paid run opened before the budget was set to 0 makes no further paid call.
+    await db.query(`update model_budget set monthly_limit = 1 where scope = 'tenant'`);
+    const open = await startRun(db, session, base);
+    const client = open.wrapModel(paidModel);
+    await client.messages.create({});
+    await db.query(`update model_budget set monthly_limit = 0 where scope = 'tenant'`);
+    await assert.rejects(client.messages.create({}), (e) => e.code === 'MODEL_BUDGET_EXCEEDED');
+    assert.equal(called, 1);
+    await open.finish('budget_refused');
+    // Paid spend this month does not stop free models.
+    const free = await startRun(db, session, { ...base, price: FREE });
     await free.wrapModel(standInModel()).messages.create({});
     await free.finish('answered');
-    assert.equal(called, false);
-    assert.equal(await budgetUsed(db), 0);
+    assert.equal(Number((await db.query(`select cost from agent_run where id = $1`, [free.id])).rows[0].cost), 0);
+    // allow_free = false stops free models too.
+    await db.query(`update model_budget set allow_free = false where scope = 'tenant'`);
+    await assert.rejects(startRun(db, session, { ...base, price: FREE }), (e) => e.code === 'MODEL_BUDGET_EXCEEDED' && /free models included/.test(e.message));
   } finally { await db.close(); }
 });
 
