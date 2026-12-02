@@ -70,5 +70,11 @@
   "title": "SEC-042: autonomy guard hardening (race-safe ceilings, capped refusal log)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/308"
+ },
+ {
+  "number": 310,
+  "title": "Tenant Build TB-007: live load record and lessons",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/310"
  }
 ]
