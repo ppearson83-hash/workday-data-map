@@ -72,8 +72,8 @@ test('MAP-004: processes show source, confidence and an evidence grade, and sort
 });
 
 test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
-  await openExplorer(page, 'processes/requisition_event');
-  await expect(page.locator('#pdetail h2')).toHaveText('Requisition Event');
+  await openExplorer(page, 'processes/bank_statement_load');  // FIN-024: most Finance BPs now have documented approvers
+  await expect(page.locator('#pdetail h2')).toHaveText('Bank Statement Load');
   const nk = page.locator('#pdetail .not-known');
   await expect(nk).toContainText('Not documented');
   await expect(nk).toHaveAttribute('data-reason', /^(no_documentation_source|tenant_only_not_published)$/);

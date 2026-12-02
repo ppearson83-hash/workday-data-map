@@ -22,6 +22,15 @@ The server takes the actor from the sign-in, never from the request.
 
 If a request or its input carries any of `via_agent`, `actor_person_id`, `requesting_person_id`, `actor_service`, `actor`, `recorded_at`, `recorded_during`, `initiator_person_id` or `decided_by`, the server drops it and returns the warning `SERVER_FIELD_IGNORED`. `rationale` is the one free-text field the caller supplies. It is stored in `event_log.rationale` for the human reviewer.
 
+**The database enforces this too (SEC-028, core migration 0012).** A deployment connects as `core_app` with the verified
+token in `request.jwt.claims`: `sub` is the person and the claim `via_agent` names the agent, both put there by the
+tool layer. The only write paths are `core_append_event(...)` for `event_log` (core_app has no INSERT on it) and
+`core_decide_task(task, decision, comment)` for `bp_task` (no UPDATE; it refuses an agent session). Whenever a token is
+present, triggers overwrite `actor_person_id`, `via_agent`, `recorded_at`, `initiator_person_id`, `decided_by` and the
+start of `recorded_during` with the session's values, so a server that forgets to drop a field still records the
+truth. A step completed by a rule stores `rule_id` and `rule_version` instead of `decided_by`, and the table rejects a
+decided approval or review that carries `via_agent`. `bp_definition` changes by migration only.
+
 ## 2. The tier decides the route
 
 A command's tier, and its rule, are read from `security/autonomy/commands.csv` and `rules.csv`. They are never read from the command's code. A command that is not listed there returns `UNKNOWN_COMMAND`. A command that is one step of a listed process, such as `psa/log_time` and `psa/submit_timesheet` within Enter Time (PSA-002), sets `policy_id` to that process's command id (`psa/enter_time`). The engine and the kit then read the tier and rule from that row. Tokens and idempotency keys stay per command.
@@ -259,7 +268,7 @@ The test file shows the kit failing a server that writes a refusal, a response w
 
 ## 8. What the reference implementation does not do yet
 
-- It runs as the database owner. In production, the server's writes go through `core_app` once the SEC-005 policies exist. Migration 0008 denies everything to `core_app` until then. SEC-006 adds database-level enforcement that agent actors cannot decide.
+- It runs as the database owner with no token, so the SEC-028 stamps (section 1) do not apply to it and it writes `event_log` and `bp_task` directly. In production, the server's writes go through `core_app`, `core_append_event` and `core_decide_task` (SEC-028). Moving the reference engine onto those functions is a follow-up for this module.
 - Approving a step and applying its planned rows belong to the inbox (HR-003). Command registration and the MCP tool shape (`act_*` tools generated from the commands) belong to AI-004.
 - `act_dry_run_token` and `act_idempotency` live in [schema.sql](schema.sql). They move into a core migration with AI-004.
 - PSA has no time period table yet, so R-TIME-001's "open period" is checked as a past or current date inside the project's dates.
