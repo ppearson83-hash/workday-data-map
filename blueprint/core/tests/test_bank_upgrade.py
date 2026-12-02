@@ -71,10 +71,14 @@ def test_old_accounts_are_kept_ended_where_the_next_starts_and_recorded(old_core
 
 
 def test_rows_the_new_rules_cannot_hold_stop_the_upgrade_with_a_list(old_core):
-    a, = people(old_core, 1)
+    a, b, c, d = people(old_core, 4)
     bad = sql(old_core, f"""insert into person_bank_account (person_id, iban, account_no, valid_during) values
       (null, 'GB00NOPERSON', null, daterange('2024-01-01', null)),
-      ('{a}', null, null, daterange('2024-01-01', null)) returning id""").stdout.split()
+      ('{a}', null, null, daterange('2024-01-01', null)),
+      ('{b}', 'GB00SAMEDAY1', null, daterange('2024-01-01', null)),     -- two accounts from one day
+      ('{b}', 'GB00SAMEDAY2', null, daterange('2024-01-01', null)),
+      ('{c}', 'GB00NOSTART', null, daterange(null, '2024-01-01')),
+      ('{d}', 'GB00EMPTY', null, 'empty') returning id""").stdout.split()
     r = run(os.path.join(CORE, 'migrate.sh'), '-d', old_core, check=False)
     assert r.returncode != 0
     assert all(i in r.stderr for i in bad) and 'before this migration' in r.stderr, r.stderr

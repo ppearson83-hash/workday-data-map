@@ -640,6 +640,16 @@ def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
       and event_id is not null""") == '2'
     r = w.as_person(hra, f"select person_cancel_bank_change('{me}', current_date - 1);")
     assert r.returncode != 0 and 'today or later' in r.stderr
+    # A cancel from a day no account starts on still leaves an account running (the one before the first removed).
+    other = w.viewers['manager']['person']
+    assert set_bank(hra, other, "'GB00B'", 10).returncode == 0
+    assert set_bank(hra, other, "'GB00C'", 20).returncode == 0
+    for frm in (15, 0):
+        r = w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{json.dumps({'sub': w.db.val(f"select auth_user_id from person where id = '{hra}'")})}';
+          select person_cancel_bank_change('{other}', current_date + {frm}); commit;""", check=False)
+        assert r.returncode == 0, r.stderr
+        assert w.db.val(f"select count(*) from person_bank_account where person_id = '{other}' and upper_inf(valid_during)") == '1', frm
+    assert w.db.val(f"select iban from person_bank_account where person_id = '{other}' and upper_inf(valid_during)").startswith('GB00TEST')
     # person_detail_restore does not put an old account back, for anyone.
     bank_ev = w.db.val(f"""select max(id) from event_log where payload ->> 'table' = 'person_bank_account'
       and subject_id = '{me}' and payload ->> 'change' = 'update'""")

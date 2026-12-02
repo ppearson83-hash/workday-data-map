@@ -36,9 +36,13 @@ create table if not exists person_bank_account (
   valid_during daterange not null);
 do $$ declare bad text; begin
   select string_agg(id::text, ', ') into bad from person_bank_account
-   where person_id is null or (iban is null and account_no is null) or valid_during is null;
+   where person_id is null or (iban is null and account_no is null) or valid_during is null
+      or isempty(valid_during) or lower_inf(valid_during)
+      -- Two accounts from the same day: which one pay goes to cannot be told, so a person decides.
+      or exists (select 1 from person_bank_account o where o.person_id = person_bank_account.person_id and o.id <> person_bank_account.id
+                 and lower(o.valid_during) = lower(person_bank_account.valid_during));
   if bad is not null then
-    raise exception 'person_bank_account: rows % have no person, no account number or no dates; fix or remove them before this migration (SEC-030)', bad
+    raise exception 'person_bank_account: rows % have no person, no account number, no start date or an empty range, or start on the same day as another account of the same person; fix or remove them before this migration (SEC-030)', bad
       using errcode = 'check_violation';
   end if;
 end $$;
@@ -53,6 +57,12 @@ alter table person_bank_account add constraint person_bank_account_one_at_a_time
   exclude using gist (person_id with =, valid_during with &&);
 create index if not exists person_bank_account_person on person_bank_account (person_id);
 comment on table person_bank_account is 'A person''s own pay account, one at a time (owner: HR; class: bank). Moved from blueprint/hr/schema.sql by SEC-030; written only by person_set_bank_account and person_cancel_bank_change. Finance party_bank_account holds counterparty accounts.';
+comment on column person_bank_account.id is 'Row id.';
+comment on column person_bank_account.person_id is 'The person paid into this account.';
+comment on column person_bank_account.iban is 'International bank account number, when the bank uses one.';
+comment on column person_bank_account.sort_code is 'Bank or branch routing code (sort code, ABA routing number), when used.';
+comment on column person_bank_account.account_no is 'Account number, when there is no IBAN.';
+comment on column person_bank_account.valid_during is 'The days pay goes to this account; one account per person per day.';
 comment on column person_bank_account.event_id is 'The event that made these values (SEC-030, as HR-024).';
 insert into sensitivity_register (table_name, class, person_column) values ('person_bank_account', 'bank', 'person_id')
   on conflict (table_name) do nothing;
@@ -68,6 +78,16 @@ create table person_bank_account_history (
   recorded_at timestamptz not null default now());
 create index person_bank_account_history_person on person_bank_account_history (person_id, id);
 comment on table person_bank_account_history is 'Every version of person_bank_account, append-only (owner: HR; class: bank). SEC-030.';
+comment on column person_bank_account_history.id is 'Row id.';
+comment on column person_bank_account_history.person_id is 'The person.';
+comment on column person_bank_account_history.account_id is 'The person_bank_account row this version is of.';
+comment on column person_bank_account_history.iban is 'IBAN at this version.';
+comment on column person_bank_account_history.sort_code is 'Routing code at this version.';
+comment on column person_bank_account_history.account_no is 'Account number at this version.';
+comment on column person_bank_account_history.valid_during is 'The account''s days at this version.';
+comment on column person_bank_account_history.change is 'insert, update or delete.';
+comment on column person_bank_account_history.event_id is 'The event that made this version (a load event for rows from before 0036).';
+comment on column person_bank_account_history.recorded_at is 'When the version was recorded (server time).';
 insert into sensitivity_register (table_name, class, person_column) values ('person_bank_account_history', 'bank', 'person_id');
 
 -- Rows that were there before this migration: one load event each (as 0022 did) and a first version.
@@ -163,15 +183,18 @@ comment on function person_set_bank_account(uuid, text, text, text, date) is
 -- An account that started before today is replaced with person_set_bank_account instead, so pay history stays true.
 create function person_cancel_bank_change(p_person uuid, p_from date default current_date)
 returns int language plpgsql volatile security definer as $$
-declare n int; prev uuid;
+declare n int; prev uuid; first_removed date;
 begin
   perform core_bank_writer(p_person, p_from, 'person_cancel_bank_change');
+  select min(lower(valid_during)) into first_removed from person_bank_account
+  where person_id = p_person and lower(valid_during) >= p_from;
   delete from person_bank_account where person_id = p_person and lower(valid_during) >= p_from;
   get diagnostics n = row_count;
   if n = 0 then
     raise exception 'person_cancel_bank_change: no account starts on % or later', p_from using errcode = 'invalid_parameter_value';
   end if;
-  select id into prev from person_bank_account where person_id = p_person and upper(valid_during) = p_from
+  -- The account that ran up to the first removed one runs on, so pay always has an account.
+  select id into prev from person_bank_account where person_id = p_person and upper(valid_during) = first_removed
   order by lower(valid_during) desc limit 1;
   if prev is not null then
     update person_bank_account set valid_during = daterange(lower(valid_during), null) where id = prev;
