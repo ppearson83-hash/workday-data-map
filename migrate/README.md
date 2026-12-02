@@ -22,7 +22,7 @@ marked `verified: false` (customers, vendors, currencies) have not yet been run 
    shape them into a balanced journal batch, post it, and compare G/L entries by account with what
    was sent. A period that is unbalanced, has an unknown account or is already posted with different
    totals stops the run. Posted entries are never changed. Just before posting, the staged batch is read
-   back and must match the plan line for line, because posting cannot be undone. Until `history.control`
+   back and must match the plan in line count and per-account totals, because posting cannot be undone. Until `history.control`
    is configured the report says `independent_control: false`: the check is against the same extract.
 3. **Reconcile** (`reconcile`): trial balance by period, Workday's own control totals against
    Business Central G/L entries.

@@ -84,7 +84,8 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     }
     report.steps.push(step);
   }
-  report.status = 'ok';
+  // A dry run with rejected rows is not a green light: --apply would stop at that entity.
+  report.status = report.steps.some(s => Object.keys(s.rejects).length) ? 'has_rejects' : 'ok';
   return report;
 }
 
