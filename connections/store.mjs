@@ -3,10 +3,13 @@
 // A row holds the tenant's hosts and name, how it signs in, a status, and its secrets as ONE sealed blob
 // (connections/seal.mjs); the Durable Object never sees a secret in clear. list() leaves the blob out. A short change
 // history (who did what, when; never a value) is kept beside it, newest 200 rows.
+// use: what a credential may be used for (backlog/decisions/CONN-001-connection-credentials.md). 'interactive' = only
+// for the person who signed in, while they use this site; never a source of tokens for jobs. 'unattended' = a named
+// service account with a recorded owner and grant, which the main-only tenant-write jobs may use (CONN-002).
 export const METHODS = Object.freeze({
-  oauth_code: { label: 'Authorise (Workday sign-in)', secrets: ['client_secret'], needs: ['client_id'] },
-  refresh_token: { label: 'API client and refresh token', secrets: ['client_secret', 'refresh_token'], needs: ['client_id'] },
-  isu_password: { label: 'Direct login (Integration System User)', secrets: ['password'], needs: ['username'] },
+  oauth_code: { label: 'Authorise (Workday sign-in)', secrets: ['client_secret'], needs: ['client_id'], use: 'interactive' },
+  refresh_token: { label: 'API Client for Integrations and refresh token', secrets: ['client_secret', 'refresh_token'], needs: ['client_id', 'owner_of_record', 'grant'], use: 'unattended' },
+  isu_password: { label: 'Direct login (Integration System User)', secrets: ['password'], needs: ['username', 'owner_of_record', 'grant'], use: 'unattended' },
 });
 export const KINDS = Object.freeze(['demo', 'sandbox', 'implementation', 'test', 'production']);
 export const STATUSES = Object.freeze(['needs_credentials', 'needs_authorise', 'untested', 'ready', 'failing']);
@@ -22,6 +25,8 @@ export class ConnectionsCore {
       ui_host TEXT NOT NULL, services_host TEXT NOT NULL, tenant TEXT NOT NULL, method TEXT NOT NULL, creds TEXT,
       settings TEXT, status TEXT NOT NULL, last_test_at TEXT, last_test_note TEXT, is_default INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT)`);
+    // One-time use of an Authorise sign-in state (hash only), kept until the state would have expired anyway.
+    sql('CREATE TABLE IF NOT EXISTS used_states (h TEXT PRIMARY KEY, exp INTEGER NOT NULL)');
     sql(`CREATE TABLE IF NOT EXISTS history (seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, conn TEXT NOT NULL,
       action TEXT NOT NULL, by TEXT, note TEXT)`);
   }
@@ -51,10 +56,14 @@ export class ConnectionsCore {
     this.log(row.id, old ? 'updated' : 'added', by, row.note ?? null);
     return clean(this.sql(`SELECT ${COLS.join(', ')}, creds IS NOT NULL AS has_creds FROM connections WHERE id = ?`, row.id)[0]);
   }
-  /** Replace the sealed blob only if the row still has the binding the blob was sealed for (no race with an edit). */
-  setCreds(id, binding, creds, status, by, action = 'credentials_set') {
+  /**
+   * Replace the sealed blob only if the row still has the binding the blob was sealed for (no race with an edit) and,
+   * when `expect` is given, still holds that exact blob (compare-and-swap: two refreshes racing cannot both store).
+   */
+  setCreds(id, binding, creds, status, by, action = 'credentials_set', expect = undefined) {
     const r = this.get(id);
     if (!r || ['method', 'tenant', 'ui_host', 'services_host'].some((k) => r[k] !== binding[k])) return false;
+    if (expect !== undefined && r.creds !== expect) return false;
     this.sql('UPDATE connections SET creds = ?, status = ?, updated_at = ?, updated_by = ? WHERE id = ?', creds, status, this.now(), by ?? null, id);
     this.log(id, action, by);
     return true;
@@ -75,6 +84,14 @@ export class ConnectionsCore {
     if (!this.get(id)) return false;
     this.sql('DELETE FROM connections WHERE id = ?', id);
     this.log(id, 'deleted', by);
+    return true;
+  }
+  /** True the first time a state hash is claimed; false on any replay before `exp` (unix seconds). */
+  claimState(h, exp) {
+    const t = Math.floor(Date.now() / 1000);
+    this.sql('DELETE FROM used_states WHERE exp < ?', t);
+    if (this.sql('SELECT h FROM used_states WHERE h = ?', h).length) return false;
+    this.sql('INSERT INTO used_states (h, exp) VALUES (?, ?)', h, exp);
     return true;
   }
   history(limit = 30) { return this.sql('SELECT at, conn, action, by, note FROM history ORDER BY seq DESC LIMIT ?', Math.min(Math.max(1, limit), HISTORY_KEEP)); }

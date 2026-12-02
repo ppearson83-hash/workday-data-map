@@ -4,7 +4,11 @@
 // tenant's own services host, and never into a log line, an error message or a page.
 import { createHash, randomBytes } from 'node:crypto';
 
-export const HOST = /^(?=.{4,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.(myworkday|workday|myworkdaygov)\.com$/;
+// Tenant hosts only (no marketing or community sites on workday.com): <name>[.wdNNN].myworkday.com or
+// .myworkdaygov.com, and the implementation hosts [wdN-]impl[-servicesN].workday.com.
+export const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.wd\d{1,4})?\.(?:myworkday|myworkdaygov)\.com|(?:wd\d{1,4}-)?impl(?:-services\d{1,2})?\.workday\.com)$/;
+/** The sign-in and services hosts must be in the same data centre: everything after the first label matches. */
+export const sameDataCentre = (a, b) => String(a).slice(String(a).indexOf('.')) === String(b).slice(String(b).indexOf('.'));
 export const TENANT = /^[A-Za-z0-9_]{1,64}$/;
 export const CALLBACK_PATH = '/oauth/workday/callback'; // the same redirect URI the live MCP's API client already has
 export const SOAP_VERSION = 'v45.0';

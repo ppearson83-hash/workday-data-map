@@ -29,7 +29,12 @@ export const MESSAGES = Object.freeze({
   not_found: ['warning', 'That connection no longer exists.'],
   bad_request: ['critical', 'The form could not be read.'],
   bad_label: ['critical', 'Name: 1 to 80 letters, numbers, spaces or simple punctuation.'],
-  bad_host: ['critical', 'Hosts must be Workday hosts, such as name.wd5.myworkday.com.'],
+  bad_host: ['critical', 'Hosts must be Workday tenant hosts, such as name.wd5.myworkday.com or wd2-impl.workday.com.'],
+  bad_host_pair: ['critical', 'The sign-in host and the services host must be in the same data centre (for example name.wd5.myworkday.com and name-services1.wd5.myworkday.com).'],
+  needs_owner_of_record: ['critical', 'Name the person or role accountable for this service account (owner of record).'],
+  needs_grant: ['critical', 'Say what this service account is granted (its security group or domains), in 3 to 400 characters.'],
+  resealed: ['good', 'Every stored secret is now sealed under the current key. CONNECTIONS_SEALING_KEY_OLD can be removed.'],
+  resealed_some_unreadable: ['warning', 'Re-sealed what could be opened. Some connections hold secrets no key opens: set them up again.'],
   bad_tenant: ['critical', 'Tenant name: letters, numbers and underscores only.'],
   bad_method: ['critical', 'Pick a sign-in method.'],
   bad_kind: ['critical', 'Pick what kind of tenant this is.'],
@@ -82,6 +87,9 @@ ${wc}<label>Client id<input name="client_id" value="${esc(s.client_id || '')}" s
 <label>Client secret<input type="password" name="client_secret" autocomplete="new-password" placeholder="${stored()}"></label>
 <label>Refresh token (refresh token method only)<input type="password" name="refresh_token" autocomplete="new-password" placeholder="${stored()}"></label>
 <label class="cn-check"><input type="checkbox" name="pkce"${s.pkce ? ' checked' : ''}> Send PKCE (if the API client asks for it)</label></fieldset>
+<fieldset><legend>Refresh token or direct login: an unattended service account, so it needs an owner and a grant on record</legend>
+<label>Owner of record (person or role)<input name="owner_of_record" maxlength="80" value="${esc(s.owner_of_record || '')}" placeholder="Integration owner: HR systems lead"></label>
+<label class="cn-wide">Grant (security group or domains it holds)<input name="grant" maxlength="400" value="${esc(s.grant || '')}" placeholder="ISSG_Data_Map: Get on Worker Data: Public Worker Reports, Job Information"></label></fieldset>
 <fieldset><legend>Direct login: an Integration System User (SOAP and reports)</legend>
 <label>User name<input name="username" value="${esc(s.username || '')}" spellcheck="false" placeholder="ISU_Data_Map"></label>
 <label>Password<input type="password" name="password" autocomplete="new-password" placeholder="${stored()}"></label></fieldset>
@@ -97,7 +105,8 @@ function card(c, form, focus, workerClient) {
   return `<article class="ds-card${focus === c.id ? ' cn-focus' : ''}" id="${esc(c.id)}">
 <div class="ds-row ds-row--between"><h3 class="ds-title">${esc(c.label)}${c.is_default ? ' <span class="ds-tag ds-tag--plain">default</span>' : ''}</h3><span class="ds-badge ds-badge--${tone}">${esc(label)}</span></div>
 <p class="cn-meta">${esc(c.env_kind)} · tenant <code>${esc(c.tenant)}</code> · <code>${esc(c.ui_host)}</code> / <code>${esc(c.services_host)}</code></p>
-<p class="cn-meta">${esc(m?.label || c.method)} · ${esc(who)} · secrets ${c.has_creds ? 'stored (encrypted)' : 'none stored'}${c.last_test_at ? ` · last test ${esc(c.last_test_at.slice(0, 16).replace('T', ' '))} UTC: ${esc(c.last_test_note)}` : ''}</p>
+${c.settings.owner_of_record ? `<p class="cn-meta">Owner of record: ${esc(c.settings.owner_of_record)} · grant: ${esc(c.settings.grant || '')}</p>` : ''}
+<p class="cn-meta">${esc(m?.label || c.method)} · ${m?.use === 'interactive' ? 'interactive use only' : 'unattended service account'} · ${esc(who)} · secrets ${c.has_creds ? 'stored (encrypted)' : 'none stored'}${c.last_test_at ? ` · last test ${esc(c.last_test_at.slice(0, 16).replace('T', ' '))} UTC: ${esc(c.last_test_note)}` : ''}</p>
 <div class="cn-actions">
 ${c.method === 'oauth_code' ? act('authorise', c.has_creds && c.status === 'ready' ? 'Authorise again' : 'Authorise', '', 'ds-btn ds-btn--primary') : ''}
 ${act('test', 'Test connection')}
@@ -108,7 +117,7 @@ ${act('delete', 'Delete', `<input type="text" name="confirm" placeholder="tenant
 </article>`;
 }
 
-export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient }) {
+export function pageHtml({ list, history, nonce, form, email, message, focus, callback, workerClient, rotating }) {
   const msg = message && MESSAGES[message] ? `<div class="ds-callout ds-callout--${MESSAGES[message][0] === 'info' ? 'warning' : MESSAGES[message][0]}" role="status">${esc(MESSAGES[message][1])}</div>` : '';
   const cards = list.length ? list.map((c) => card(c, form, focus, workerClient)).join('\n') : '<p class="ds-empty">No connections yet. Add one below.</p>';
   const hist = history.length ? `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>When (UTC)</th><th>Connection</th><th>What</th><th>Who</th></tr></thead><tbody>${history.map((h) => `<tr><td>${esc(String(h.at).slice(0, 16).replace('T', ' '))}</td><td><code>${esc(h.conn)}</code></td><td>${esc(String(h.action).replace(/_/g, ' '))}${h.note ? ` (${esc(h.note)})` : ''}</td><td>${esc(h.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="ds-empty">Nothing yet.</p>';
@@ -118,9 +127,10 @@ export function pageHtml({ list, history, nonce, form, email, message, focus, ca
 <header class="ds-stack--tight"><p class="ds-eyebrow">Workday data map</p><h1 class="ds-title">Tenant connections</h1>
 <p class="ds-lede">Choose which Workday tenants this site can reach and how each one signs in. Secrets you type here are encrypted on the server at once and never shown again. Signed in as ${esc(email)}.</p></header>
 ${msg}
+${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation is in progress (CONNECTIONS_SEALING_KEY_OLD is set). <form method="post" action="/connections/reseal">${hidden(form)}<button class="ds-btn" type="submit">Re-seal all now</button></form></div>` : ''}
 <section class="ds-section ds-stack"><h2 class="ds-title">Connections</h2>${cards}</section>
 <section class="ds-section ds-stack"><h2 class="ds-title">Add a connection</h2>
-<p class="cn-meta">For <b>Authorise</b>, register an API client in the tenant (Register API Client, Authorization Code Grant, refresh tokens on) with redirect URI <code>${esc(callback)}</code>. For <b>refresh token</b>, use an API Client for Integrations and its refresh token. For <b>direct login</b>, use an Integration System User; it is used for SOAP and reports only.</p>
+<p class="cn-meta">For <b>Authorise</b>, register an API client in the tenant (Register API Client, Authorization Code Grant, refresh tokens on) with redirect URI <code>${esc(callback)}</code>. For <b>refresh token</b>, use an API Client for Integrations and its refresh token. For <b>direct login</b>, use an Integration System User; it is used for SOAP and reports only. An Authorise token is the signed-in person's and is for interactive use only; jobs may use only the two service-account kinds, which need an owner of record and their grant. Every owner listed for this site sees and can change every connection.</p>
 ${connForm(form, null, workerClient)}</section>
 <section class="ds-section ds-stack"><h2 class="ds-title">Recent changes</h2>${hist}</section>
 </main></body></html>`;

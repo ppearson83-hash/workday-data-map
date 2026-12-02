@@ -1,41 +1,67 @@
 // Tenant connection credentials at rest (CONN-001). Each connection's secrets (API client secret, refresh token, or an
 // Integration System User's password) are one AES-256-GCM blob, sealed under a key derived (HKDF) from
-// LIVE_SEALING_KEY for this purpose only. The connection id, auth method, tenant and both hosts are the additional
-// authenticated data, so a blob cannot be moved to another connection, another method, or a changed host or tenant:
-// it simply stops opening. Unlike the live MCP's tokens (mcp/live.js seal()), the key is not tied to the public
-// address, so moving the Worker's URL does not lose stored credentials. Rotating LIVE_SEALING_KEY does: every
-// connection then shows "needs credentials" and is set up again.
-import { hkdfSync, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
+// CONNECTIONS_SEALING_KEY, a secret of its own: rotating the live MCP's LIVE_SEALING_KEY (mcp/LIVE.md) does not touch
+// stored credentials, and the reverse. The connection id, auth method, tenant and both hosts are the additional
+// authenticated data, so a blob cannot be moved to another connection, method, host or tenant: it stops opening.
+//
+// Rotation: a blob is "c2.<kid>.<data>", where kid names the key it was sealed under. During a rotation the owner sets
+// the new value as CONNECTIONS_SEALING_KEY and the old one as CONNECTIONS_SEALING_KEY_OLD. openCreds() opens blobs
+// under either and says when the old key was used, and the server re-seals them under the new key the next time it
+// touches them (or on "Re-seal all"). Once nothing is sealed under the old key, CONNECTIONS_SEALING_KEY_OLD is removed.
+import { hkdfSync, randomBytes, createCipheriv, createDecipheriv, createHash, createHmac } from 'node:crypto';
 
-export const SEAL_PREFIX = 'c1.';
-const keys = new Map();
-function credKey(sealKey) {
-  if (!sealKey) throw new Error('LIVE_SEALING_KEY is not set');
-  let k = keys.get(sealKey);
-  if (!k) { k = Buffer.from(hkdfSync('sha256', sealKey, 'workday-data-map/connections/v1', 'tenant-credentials', 32)); keys.clear(); keys.set(sealKey, k); }
-  return k;
+export const SEAL_PREFIX = 'c2.';
+const derived = new Map();
+function derive(root) {
+  let d = derived.get(root);
+  if (!d) {
+    const key = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'tenant-credentials', 32));
+    const kid = createHash('sha256').update(key).update('kid').digest('hex').slice(0, 8);
+    const log = Buffer.from(hkdfSync('sha256', root, 'workday-data-map/connections/v2', 'log-pseudonym', 32));
+    d = { key, kid, log };
+    if (derived.size > 8) derived.clear();
+    derived.set(root, d);
+  }
+  return d;
 }
 const aadOf = (b) => Buffer.from([b.id, b.method, b.tenant, b.ui_host, b.services_host].map((x) => String(x ?? '')).join('\n'), 'utf8');
 
+/** The key id a root secret seals under (shown nowhere secret; used to tell keys apart during rotation). */
+export const keyId = (root) => derive(root).kid;
+/** Keyed pseudonym for log lines (HMAC, so a guessed email cannot be confirmed from the logs alone). */
+export const logPseudonym = (root, value) => 'own_' + createHmac('sha256', derive(root).log).update(String(value)).digest('hex').slice(0, 16);
+
 /** Seal `secrets` (a plain object) for the connection described by `binding` ({id, method, tenant, ui_host, services_host}). */
-export function sealCreds(sealKey, binding, secrets) {
+export function sealCreds(root, binding, secrets) {
+  if (!root) throw new Error('CONNECTIONS_SEALING_KEY is not set');
+  const { key, kid } = derive(root);
   const iv = randomBytes(12);
-  const c = createCipheriv('aes-256-gcm', credKey(sealKey), iv);
+  const c = createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(aadOf(binding));
   const body = Buffer.concat([c.update(JSON.stringify(secrets), 'utf8'), c.final()]);
-  return SEAL_PREFIX + Buffer.concat([iv, body, c.getAuthTag()]).toString('base64url');
+  return `${SEAL_PREFIX}${kid}.` + Buffer.concat([iv, body, c.getAuthTag()]).toString('base64url');
 }
 
-/** The secrets, or null when the blob is missing, changed, sealed under another key or for another binding. */
-export function openCreds(sealKey, binding, blob) {
+/**
+ * Open a blob with the current key or, during a rotation, the old one. `keys` = {current, old?} (root secrets).
+ * Returns {secrets, stale} (stale: opened with the old key, so re-seal it) or null when the blob is missing, changed,
+ * sealed under an unknown key or for another binding.
+ */
+export function openCreds(keys, binding, blob) {
   try {
     if (typeof blob !== 'string' || !blob.startsWith(SEAL_PREFIX)) return null;
-    const b = Buffer.from(blob.slice(SEAL_PREFIX.length), 'base64url');
+    const rest = blob.slice(SEAL_PREFIX.length), dot = rest.indexOf('.');
+    if (dot !== 8) return null;
+    const kid = rest.slice(0, 8);
+    const root = [keys?.current, keys?.old].find((r) => r && derive(r).kid === kid);
+    if (!root) return null;
+    const b = Buffer.from(rest.slice(9), 'base64url');
     if (b.length < 29) return null;
-    const d = createDecipheriv('aes-256-gcm', credKey(sealKey), b.subarray(0, 12));
+    const d = createDecipheriv('aes-256-gcm', derive(root).key, b.subarray(0, 12));
     d.setAAD(aadOf(binding));
     d.setAuthTag(b.subarray(b.length - 16));
     const v = JSON.parse(Buffer.concat([d.update(b.subarray(12, b.length - 16)), d.final()]).toString('utf8'));
-    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    return { secrets: v, stale: root !== keys.current };
   } catch { return null; }
 }

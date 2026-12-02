@@ -7,7 +7,7 @@
 // Docs: https://developers.cloudflare.com/cloudflare-one/identity/authorization-cookie/validating-json/
 export const TEAM_DOMAIN = /^[a-z0-9][a-z0-9-]{0,62}\.cloudflareaccess\.com$/;
 export const AUD_TAG = /^[a-f0-9]{64}$/;
-const CLOCK_SKEW_S = 60, JWKS_TTL_MS = 10 * 60_000, JWKS_RETRY_MS = 60_000;
+const CLOCK_SKEW_S = 60, JWKS_TTL_MS = 10 * 60_000, JWKS_RETRY_MS = 60_000, JWKS_GRACE_MS = 60 * 60_000;
 
 let _fetch = (...a) => fetch(...a);
 export function _setAccessFetch(f) { _fetch = f; }
@@ -17,20 +17,25 @@ export function _resetJwks() { jwks = { team: '', at: 0, tried: 0, keys: new Map
 const b64json = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
 
 async function keyFor(team, kid, now) {
-  const stale = jwks.team !== team || now - jwks.at > JWKS_TTL_MS;
-  if ((stale || !jwks.keys.has(kid)) && now - jwks.tried > (stale ? 0 : JWKS_RETRY_MS)) {
+  if (jwks.team !== team) jwks = { team, at: 0, tried: 0, keys: new Map() };
+  const stale = now - jwks.at > JWKS_TTL_MS;
+  // Refetch when stale or on an unknown kid, at most once a minute (the first fetch is never held back).
+  if ((stale || !jwks.keys.has(kid)) && (jwks.tried === 0 || now - jwks.tried > JWKS_RETRY_MS)) {
     jwks.tried = now;
-    const r = await _fetch(`https://${team}/cdn-cgi/access/certs`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error('access_certs_unavailable');
-    const j = await r.json();
-    const keys = new Map();
-    for (const k of Array.isArray(j?.keys) ? j.keys : []) {
-      if (k?.kty !== 'RSA' || typeof k.kid !== 'string') continue;
-      keys.set(k.kid, await crypto.subtle.importKey('jwk', { kty: 'RSA', n: k.n, e: k.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
-    }
-    jwks = { team, at: now, tried: now, keys };
+    try {
+      const r = await _fetch(`https://${team}/cdn-cgi/access/certs`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('access_certs_unavailable');
+      const j = await r.json();
+      const keys = new Map();
+      for (const k of Array.isArray(j?.keys) ? j.keys : []) {
+        if (k?.kty !== 'RSA' || typeof k.kid !== 'string') continue;
+        keys.set(k.kid, await crypto.subtle.importKey('jwk', { kty: 'RSA', n: k.n, e: k.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
+      }
+      if (keys.size) jwks = { team, at: now, tried: now, keys };
+    } catch { /* keep the last good keys for a grace period, below */ }
   }
-  return jwks.team === team ? jwks.keys.get(kid) || null : null;
+  if (now - jwks.at > JWKS_GRACE_MS) return null; // no good keys recently: fail closed
+  return jwks.keys.get(kid) || null;
 }
 
 /**
@@ -45,8 +50,7 @@ export async function verifyAccess(headers, cfg, now = Date.now()) {
   let head, claims;
   try { head = b64json(parts[0]); claims = b64json(parts[1]); } catch { return { error: 'bad_token' }; }
   if (head?.alg !== 'RS256' || typeof head.kid !== 'string') return { error: 'bad_alg' };
-  let key;
-  try { key = await keyFor(cfg.team, head.kid, now); } catch { return { error: 'access_certs_unavailable' }; }
+  const key = await keyFor(cfg.team, head.kid, now);
   if (!key) return { error: 'unknown_key' };
   const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, Buffer.from(parts[2], 'base64url'), Buffer.from(`${parts[0]}.${parts[1]}`));
   if (!ok) return { error: 'bad_signature' };
