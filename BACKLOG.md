@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-319 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+323 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -343,7 +343,7 @@ Personas: caio, cio. From wishes: CAIO-19. Depends on: MAP-002, MAP-011, INT-001
 
 ### MAP-022 Publish manager task cards generated from the map
 
-P1 · value 4 · effort M · explore · status picked
+P1 · value 4 · effort M · explore · status in_progress
 
 **Problem.** A manager asked for 'what happens when I move someone to my team' as an answer and got a developer tool: everything needed (steps, who approves, data asked for, what they may not see) is in the map and served at /mcp, but only to people who can drive an MCP client. Two iterations on, no card exists, and the spend cards were deferred 'until Finance is in the chain'; Finance is now in the chain but with no approver on any step, so a spend card would print a blank where the manager's one question is.
 
@@ -991,6 +991,22 @@ P1 · value 3 · effort S · safeguard · status in_progress
 
 Personas: ciso, manager. From wishes: . Depends on: PSA-004, SEC-006. Evidence: 
 
+### AI-035 Five-section site structure (Map, Check, Build, Move, Platform) under the Tenant Atlas brand
+
+P1 · value 3 · effort M · build · status in_progress
+
+**Problem.** The site has grown module by module, so a visitor cannot tell what the product is or where a page belongs.
+
+**Outcome.** Every page sits in one of five sections (Map, Check, Build, Move, Platform) with a shared header and footer and one brand, Tenant Atlas, described in docs/BRAND.md.
+
+**Acceptance criteria**
+
+- [ ] docs/BRAND.md defines the sections, the name and the mark.
+- [ ] Every module in architecture/modules.json has a section, checked by tests/test_architecture.py.
+- [ ] Explorer views are grouped by section in design/src/charts.mjs.
+
+Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Evidence: 
+
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
 P2 · value 5 · effort L · build · status proposed
@@ -1162,6 +1178,53 @@ P2 · value 3 · effort S · safeguard · status proposed
 - [ ] A test checks the wording against the action taken.
 
 Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence: 
+
+### AI-036 Python-rendered reports use the shared site header and footer
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.
+
+**Outcome.** usage/page.py, activity/page.py and assessment/report_html.py take siteHeader and siteFooter from the design system.
+
+**Acceptance criteria**
+
+- [ ] The three reports show the shared header and footer.
+- [ ] No report hand-copies the header markup.
+- [ ] Regenerated samples are committed.
+
+Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Evidence: 
+
+### AI-037 Project status page uses the shared site header and the Tenant Atlas mark
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The project status page is the page the owner opens most and still has its own header.
+
+**Outcome.** backlog/status/index.html uses siteHeader and the Tenant Atlas mark, kept in step by backlog/status/sync_design.mjs.
+
+**Acceptance criteria**
+
+- [ ] The status page shows the shared header and mark.
+- [ ] Light and dark themes both work.
+- [ ] The page still publishes as one file plus status.json.
+
+Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Evidence: 
+
+### AI-038 Each module page names its section in its eyebrow
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** Module pages do not say which of the five sections they belong to.
+
+**Outcome.** Every module page names its section in the eyebrow line, as docs/BRAND.md section 2 describes.
+
+**Acceptance criteria**
+
+- [ ] Every published module page has a section eyebrow.
+- [ ] A test fails for a page without one.
+
+Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Evidence: 
 
 
 ## Security and trust
@@ -1639,7 +1702,7 @@ Personas: ciso. From wishes: . Depends on: SEC-020. Evidence:
 
 ### SEC-040 Gate the live model eval behind an environment so pull requests cannot use the API key
 
-P1 · value 4 · effort S · safeguard · status picked
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** The live-behaviour-model job in evals.yml runs on pull_request with ANTHROPIC_API_KEY for same-repo branches. Any branch in the repo can therefore run code with the key before review.
 
@@ -1762,7 +1825,7 @@ Personas: ceo, cio, chro, ciso. From wishes: CEO-13, CIO-13, CHRO-15, CISO-15, C
 
 ### SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch
 
-P2 · value 5 · effort L · safeguard · status in_progress
+P2 · value 5 · effort L · safeguard · status done
 
 **Problem.** A policy that lives in a prompt is not a control. Every executive persona refuses an agent that can approve, pay, post, terminate or send an invoice, and wants that enforced server-side. Iteration 3: the schema-level part (the agent marker set by the database, decisions only through a function, no agent decision possible in bp_task) moves forward to SEC-028 because the grants are on main now; this item keeps the policy engine, the ceilings and the kill switch.
 
@@ -5409,7 +5472,7 @@ Personas: cio, chro, ciso. From wishes: . Depends on: nothing. Evidence:
 
 ### FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status in_progress
 
 **Problem.** The owner wants Fabric to match Workday-style data visibility. Today anyone with workspace access can read the bronze and silver tables directly, which bypasses the security in the semantic models.
 
