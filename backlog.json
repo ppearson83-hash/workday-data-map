@@ -3111,7 +3111,7 @@
     "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3146,7 +3146,7 @@
     "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

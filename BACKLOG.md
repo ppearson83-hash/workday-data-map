@@ -1266,7 +1266,7 @@ Personas: ceo, cio, ciso. From wishes: CEO-20. Depends on: SEC-003, MAP-004, MAP
 
 ### SEC-020 Gate every tenant pull: customer-owned least-privilege credential, one named tenant, a signed pull record and a staff notice issued first
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** ASM-004 proves the connector calls no write operation, but says nothing about who holds the credential, how wide its security group is or which tenant it points at; the Workday connector attached to this project today offers read and write tools over two tenants. Staff are not told before an assessment reads their pay, gender and rating. Iteration 3: this item covers pulls only; writes through the live tenant server are covered by SEC-024, SEC-025 and SEC-026.
 
@@ -1284,7 +1284,7 @@ Personas: ciso, employee, cio. From wishes: CISO-19, EMP-20. Depends on: SEC-001
 
 ### SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Pay equity checks need gender, rating and pay per person, so iteration 1's rule of keeping special-category data away from the tooling (CISO-10) cannot apply. ASM-003 covers small-cell suppression, but not identifiers at extraction, deletion of the row-level extract, or subtraction of two reports: tunable thresholds (ASM-002) and continuous reruns (ASM-012) together let someone expose one person.
 
