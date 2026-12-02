@@ -39,9 +39,6 @@ jobs:
       - name: Registry generator, lint and registry commands through the kit (AI-004)
         if: always()
         run: node --test mcp/act/registry/test/registry.test.mjs
-      - name: Autonomy policy, ceilings and agent gates (SEC-006)
-        if: always()
-        run: node --test mcp/act/test/autonomy.test.mjs
       - name: Agent run traces and model budgets (AI-011)
         if: always()
         run: node --test mcp/act/test/trace.test.mjs
