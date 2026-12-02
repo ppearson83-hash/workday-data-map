@@ -115,6 +115,8 @@ core,bp_task,comment,internal,Business data with no personal detail beyond work 
 core,bp_task,due_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,decided_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
 core,bp_task,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0005_events_and_processes.sql
+core,bp_task,rule_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0012_server_set_audit.sql
+core,bp_task,rule_version,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0012_server_set_audit.sql
 core,event_log,id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,event_type,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
 core,event_log,subject_type,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0005_events_and_processes.sql
@@ -308,6 +310,27 @@ finance,party_bank_account,account_number,bank,Bank account detail.,blueprint/fi
 finance,party_bank_account,routing,bank,Bank account detail.,blueprint/finance/schema.sql
 finance,party_bank_account,currency,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,party_bank_account,is_default,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,valid_from,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,valid_to,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,created_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,created_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,approved_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account,approved_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,party_id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,iban,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,account_number,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,routing,bank,Bank account detail.,blueprint/finance/schema.sql
+finance,party_bank_account_history,currency,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,is_default,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,valid_from,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,valid_to,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,created_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,created_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,approved_by,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,approved_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,operation,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
+finance,party_bank_account_history,recorded_at,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,category,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,category,kind,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,category,code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -402,6 +425,11 @@ finance,reconciliation_match,journal_line_id,internal,Business data with no pers
 finance,reconciliation_match,matched_by_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,reconciliation_match,confidence,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,reconciliation_match,confirmed_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,matched_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,confirmed_by_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,reconciliation_match,confirmed_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,asset,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,asset,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,asset,tag,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -986,3 +1014,11 @@ core,leave_idempotency,key,employment,Replay record of a leave action by a perso
 core,leave_idempotency,params,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_idempotency,result,special_category,"Replay record holding the call arguments, including the free-text leave reason.",blueprint/core/migrations/0010_leave_request.sql
 core,leave_idempotency,created_at,employment,Replay record of a leave action by a person.,blueprint/core/migrations/0010_leave_request.sql
+core,bp_task,on_behalf_of_person_id,employment,Approval routing for a task about a person (HR-026).,blueprint/core/migrations/0011_manager_resolution.sql
+core,bp_task,normal_assignee_person_id,employment,Approval routing for a task about a person (HR-026).,blueprint/core/migrations/0011_manager_resolution.sql
+core,bp_task,fallback_reason,employment,Approval routing for a task about a person (HR-026).,blueprint/core/migrations/0011_manager_resolution.sql
+core,approval_setting,key,internal,"Approval routing setting, no personal data beyond a work id.",blueprint/core/migrations/0011_manager_resolution.sql
+core,approval_setting,value,internal,"Approval routing setting, no personal data beyond a work id.",blueprint/core/migrations/0011_manager_resolution.sql
+core,manager_source_exception,employment_id,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,manager_source_exception,reason,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,manager_source_exception,recorded_at,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql

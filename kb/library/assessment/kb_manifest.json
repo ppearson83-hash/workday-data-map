@@ -1,0 +1,91 @@
+{
+ "$schema": "https://github.com/ppearson83-hash/workday-data-map/blob/main/kb/schema/kb_manifest.schema.json",
+ "contract_version": "1.1",
+ "kb": {
+  "id": "assessment",
+  "name": "Assessment check catalogue",
+  "scope": "assessment",
+  "owner_thread": "Build assessment engine and coverage scorecard",
+  "location": "kb/library/assessment/",
+  "excluded_dirs": []
+ },
+ "files": [
+  {
+   "path": "README.md",
+   "format": "md",
+   "description": "What the check catalogue is, its key columns, and how map_support is computed.",
+   "bytes": 1858,
+   "sha256": "d4991763d961af8142a374fbc276dcc658f41e50ce5bb21b95fa993711845b3b",
+   "lines": 20,
+   "rows": null,
+   "records_path": null,
+   "columns": [],
+   "primary_key": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "checks.csv",
+   "format": "csv",
+   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, and their read sources keyed to API operations or typed data sources.",
+   "bytes": 29135,
+   "sha256": "17e3a23c31072e2a7a715ae84cdc54e330524b400134b529a6fbf59741dbf9be",
+   "lines": 63,
+   "rows": 62,
+   "records_path": null,
+   "columns": [
+    "check_id",
+    "pack",
+    "check",
+    "insight",
+    "threshold",
+    "threshold_basis",
+    "replaces_consulting_service",
+    "framework",
+    "data_needed",
+    "read_source",
+    "tables",
+    "column_refs",
+    "op_ids",
+    "data_sources",
+    "candidate_ops",
+    "derived_from",
+    "not_in_catalog",
+    "map_support_stated",
+    "source"
+   ],
+   "primary_key": [
+    "check_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "column_refs",
+     "kind": "column_ref",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "data_sources",
+     "kind": "source_ref",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "op_ids",
+     "kind": "op_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "tables",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    }
+   ]
+  }
+ ]
+}

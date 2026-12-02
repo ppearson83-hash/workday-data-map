@@ -1,0 +1,62 @@
+{
+  "_about": "FIN-019 mapping from the journal export record to Business Central API v2.0 (the first named external ledger, INT-022). Config only: the account and dimension codes below are a synthetic example chart, not any customer's or tenant's. Each field says where it comes from: 'docs' = the API v2.0 resource page on Microsoft Learn (read 2026-12-02); 'docs+migrate' = the docs, and also written by migrate/src/journals.js or setup.js against the sandbox; 'assumed' = not stated in the docs and not yet tried.",
+  "package": "Microsoft Dynamics 365 Business Central",
+  "api": "v2.0",
+  "sources": {
+    "journal": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_journal",
+    "journalLine": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_journalline",
+    "dimensionSetLine": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_dimensionsetline",
+    "account": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_account",
+    "dimension": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_dimension",
+    "dimensionValue": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_dimensionvalue",
+    "accountingPeriod": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_accountingperiod",
+    "generalLedgerEntry": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_generalledgerentry",
+    "trialBalance": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_trialbalance"
+  },
+  "batch": {
+    "journal_code": {"value": "FINEXPORT", "source": "assumed", "note": "One dedicated journal batch per company, used by one export worker at a time. journal.code is in the docs; the 10-character limit is not on the page and comes from the code migrate/ uses (batchCode slices to 10)."},
+    "post_action": {"value": "POST journals({id})/Microsoft.NAV.post", "source": "docs+migrate", "note": "Bound action on journal; the page says it returns 204 with no content."}
+  },
+  "line_fields": [
+    {"target": "journalLine.accountType", "from": "constant 'G/L Account'", "source": "docs+migrate", "note": "Every line posts to a G/L account. Receivable and payable control lines go to G/L control accounts with direct posting on; our app keeps the customer and supplier sub-ledgers."},
+    {"target": "journalLine.accountNumber", "from": "account_map[line.account]", "source": "docs+migrate"},
+    {"target": "journalLine.postingDate", "from": "header.accounting_date", "source": "docs+migrate"},
+    {"target": "journalLine.documentNumber", "from": "export_id", "source": "docs+migrate", "note": "The duplicate check reads generalLedgerEntries by this value, so it must be unique per export. Length 20 is from the Gen. Journal Line table, not the API page (assumed; migrate/ truncates to 20)."},
+    {"target": "journalLine.externalDocumentNumber", "from": "header.source_document.number", "source": "docs+migrate", "note": "Length 35 assumed, as in migrate/. generalLedgerEntry does not expose it, so it is for people reading Business Central, not for matching."},
+    {"target": "journalLine.amount", "from": "debit - credit (positive is a debit)", "source": "docs+migrate", "note": "Sign convention as used by migrate/ and as generalLedgerEntry splits it into debitAmount and creditAmount."},
+    {"target": "journalLine.description", "from": "line.description", "source": "docs+migrate", "note": "Length 100 assumed, as in migrate/."},
+    {"target": "journalLine.comment", "from": "idempotency_key", "source": "assumed", "note": "Kept on the unposted line for a person looking at the batch. Not readable after posting through the API."},
+    {"target": "journalLine.lineNumber", "from": "line.line_no * 10000", "source": "assumed", "note": "Property is in the docs; the 10000 step is Business Central convention, not stated on the page."},
+    {"target": "dimensionSetLine (child of journalLine)", "from": "for each line.dimensions entry: {id: dimension_ids[dimension_map[type]], valueCode: value}", "source": "docs+migrate", "note": "migrate/ found parentId read-only on some API versions and retries without it."}
+  ],
+  "not_carried": [
+    {"field": "line.txn_currency / line.txn_amount", "why": "journalLine has no currency property in API v2.0 (docs). Business Central gets the base-currency amount only, so foreign-currency detail stays in our app."},
+    {"field": "line.party", "why": "Lines post to G/L control accounts, so the customer or supplier is not on the Business Central entry. The source document number is."},
+    {"field": "header.posted_by_type", "why": "No property for it; Business Central records the integration user that posted."}
+  ],
+  "read_back": {
+    "chart_of_accounts": {"resource": "accounts", "fields": ["number", "displayName", "accountType", "blocked", "directPosting", "category"], "source": "docs+migrate", "use": "Refuse an export before sending when a mapped account is missing, blocked, not a posting account, or has direct posting off (same test as migrate/src/setup.js)."},
+    "dimensions": {"resource": "dimensions, dimensionValues", "fields": ["code", "id", "dimensionId"], "source": "docs+migrate"},
+    "period_status": {"resource": "accountingPeriods", "fields": ["startingDate", "closed", "dateLocked"], "source": "docs", "use": "closed means the fiscal year is closed. The posting window (General Ledger Setup 'Allow Posting From/To' and user setup) has no API v2.0 resource that we found (assumed), so a posting refusal from the post action is the final answer on whether a date is open."},
+    "balances": {"resource": "trialBalance", "fields": ["number", "totalDebit", "totalCredit", "balanceAtDateDebit", "balanceAtDateCredit", "dateFilter"], "source": "docs", "note": "The four amounts are typed string in the docs, so parse them as decimals."},
+    "posted_entries": {"resource": "generalLedgerEntries", "filter": "documentNumber eq '<export_id>'", "fields": ["entryNumber", "postingDate", "documentNumber", "accountNumber", "debitAmount", "creditAmount"], "source": "docs+migrate", "use": "Duplicate check before staging, and proof after posting."}
+  },
+  "account_map": {
+    "_about": "Example only. Our account code to the Business Central G/L account number. Per company configuration in a real install (shared with INT-024).",
+    "1200": "13100",
+    "2000": "22100",
+    "2100": "23100",
+    "2110": "23200",
+    "2120": "23300",
+    "4000": "44100",
+    "6000": "61100",
+    "6010": "61200",
+    "6400": "64100"
+  },
+  "dimension_map": {
+    "_about": "Example only. Our dimension type to the Business Central dimension code.",
+    "cost_center": "DEPARTMENT",
+    "project": "PROJECT",
+    "customer_group": "CUSTOMERGROUP"
+  }
+}

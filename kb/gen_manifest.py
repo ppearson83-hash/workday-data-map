@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-from kb.keys import CONTRACT_VERSION, MULTI_SEP
+from kb.keys import CONTRACT_VERSION, MULTI_SEP, V1_1_KINDS
 
 csv.field_size_limit(sys.maxsize)
 
@@ -41,6 +41,8 @@ NAME_RULES = {
     "view_groups": ("group_id", True), "cancel_rescind_groups": ("group_id", True),
     "typical_security_groups": ("group_id", True), "bp_initiators": ("group_id", True),
     "bp_approvers": ("group_id", True),
+    "column_ref": ("column_ref", False), "column_refs": ("column_ref", True),
+    "op_ids": ("op_id", True), "data_source": ("source_ref", False), "data_sources": ("source_ref", True),
     "src": ("typed_ref", False), "dst": ("typed_ref", False), "bo_id": ("typed_ref", False),
 }
 PROVENANCE_COLUMNS = ("source", "classified_by")
@@ -143,7 +145,9 @@ def generate(config_path: Path, kb_dir: Path):
         files.append(file_entry(kb_dir, rel, cfg.get("files", {}).get(rel, {})))
     return {
         "$schema": "https://github.com/ppearson83-hash/workday-data-map/blob/main/kb/schema/kb_manifest.schema.json",
-        "contract_version": CONTRACT_VERSION,
+        # The lowest contract version whose rules the manifest needs, so a KB that uses no 1.1 kind
+        # keeps "1.0" and its manifest bytes do not change when the contract gains a minor version.
+        "contract_version": CONTRACT_VERSION if any(k["kind"] in V1_1_KINDS for f in files for k in f["keys"]) else "1.0",
         "kb": {**cfg["kb"], "excluded_dirs": exclude},
         "files": files,
     }

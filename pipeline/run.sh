@@ -26,6 +26,8 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/health_modules.py
 # Coverage and evidence scorecard per area (MAP-003): stub flag, mapped API, KB listing, what was read live
 "$PY" pipeline/coverage.py data
+# MAP-018: the keyed assessment check catalogue (kb/library/assessment) for the explorer
+"$PY" pipeline/checks.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # MCP bundle count check

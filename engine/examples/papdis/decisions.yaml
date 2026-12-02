@@ -26,19 +26,21 @@ fields:
     source: {kind: workday, table: worker, column: termination_date, calculated_field: "CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank"}
     transform: [{op: date, to: YYYY-MM-DD}]
   exit_reason_code:
+    security: {domain: "Worker Data: Terminations"}
     source: {kind: workday, calculated_field: "CF_PAPDIS_Exit_Reason: '1' when CF_PAPDIS_Exit_Date is set and the worker is terminated; '3' when termination reason category is Death", confidence: medium}
     transform: [{op: trim}]
     note: "Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
   # UK auto-enrolment status is not in the Workday core catalog. Decision: hold it on a custom object
   # 'UK Pension Enrolment' on Worker (Extend custom object), maintained by the payroll/pension team.
-  assessment_code:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Assessment Category (custom object)", confidence: medium}}
+  assessment_code:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Assessment Category (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
   event_code:
+    security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}
     source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)", confidence: medium}
     transform: [{op: trim}, {op: default, value: "0"}]
     note: "Default 0 (no enrolment event) keeps the mandatory field valid"
-  event_date:       {source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Date (custom object)", confidence: medium}}
-  deferral_date:    {source: {kind: workday, calculated_field: "UK Pension Enrolment > Postponement End Date (custom object)", confidence: medium}}
-  ae_opt_out_date:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Opt-out Date (custom object)", confidence: medium}}
+  event_date:       {source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Date (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
+  deferral_date:    {source: {kind: workday, calculated_field: "UK Pension Enrolment > Postponement End Date (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
+  ae_opt_out_date:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Opt-out Date (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
   ae_opt_out_reference: {source: {kind: blank}}
   enrolment_communications_issued_date: {source: {kind: blank}}
   # Contributions and earnings: Workday Payroll customers take them from pay results; clients on a
@@ -68,6 +70,17 @@ fields:
   pay_reference_start_date: {source: {kind: blank}}
   pay_reference_end_date: {source: {kind: blank}}
   opt_out_window_end_date: {source: {kind: blank}}
+
+# SEC-023: the integration's security controls. Owners are roles, never people.
+security:
+  group: {type: constrained, scope: "Organisations of the pay groups enrolled in this pension scheme"}
+  transport: {encryption: pgp, key_owner: "Payroll systems lead (holds the provider's public key; rotates on the provider's notice)"}
+  owners: {integration_owner: "HRIS integration lead", data_owner: "Head of Payroll"}
+  exceptions:
+    - setting: "ISU password expiry off"
+      reason: "Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI"
+      rotation: "Rotate the ISU password every 90 days and when anyone who knew it leaves"
+      owner: "HRIS integration lead"
 
 # Values used only by the automated test run (synthetic, not tenant data)
 test_parameters:
