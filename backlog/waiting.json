@@ -4,6 +4,11 @@
   "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
+  "title": "Re-paste the Fabric client secret: the saved one is the secret's ID, not its value",
+  "note": "The first Fabric deploy failed at sign-in because the FABRIC_CLIENT_SECRET secret in the GitHub environment 'fabric' holds the secret ID. In the Entra app 'Workday Fabric Deploy', create a new client secret, copy its Value (shown once), and save that as FABRIC_CLIENT_SECRET. Only you can do this. The Fabric thread has the steps and reruns the deploy afterwards.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
+ },
+ {
   "title": "Add an ANTHROPIC_API_KEY repository secret so the evals can run against a real model",
   "note": "The map questions and the new live-tool behaviour pack (PR #53) pass in scripted runs. The recorded real-model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet. Optional extra: adding the same key as a Worker secret switches the explorer's plain-English ask box (AI-032) from the free model to Claude. The ask box works without it.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
