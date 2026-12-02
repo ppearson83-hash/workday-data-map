@@ -1,0 +1,4046 @@
+{
+ "_comment": "IND-001. Built by industry/build.py; do not edit by hand. Industry Financial Data Model frameworks, written in our own words. Public: no tenant data.",
+ "version": 1,
+ "decisions": [
+  {
+   "id": "D1",
+   "name": "Posting grain",
+   "question": "What level of detail reaches the ledger, and what stays in the source system?"
+  },
+  {
+   "id": "D2",
+   "name": "Accounting route",
+   "question": "Are journals built in the source system, by a rules engine on imported events, or by native Workday transactions?"
+  },
+  {
+   "id": "D3",
+   "name": "Books and basis",
+   "question": "Which sets of balances must exist side by side (local GAAP, IFRS, statutory, regulatory, tax, management)?"
+  },
+  {
+   "id": "D4",
+   "name": "Dimensions",
+   "question": "Which worktags are mandatory, who owns their values, and which accounts require them?"
+  },
+  {
+   "id": "D5",
+   "name": "Measurement feeds",
+   "question": "Who produces and signs off estimates, valuations and true-ups before they post?"
+  },
+  {
+   "id": "D6",
+   "name": "Cash and settlement",
+   "question": "Who instructs payments, who collects, and how is cash matched back to the ledger?"
+  },
+  {
+   "id": "D7",
+   "name": "Control and lineage",
+   "question": "How do we prove every balance back to its source and replay a period on demand?"
+  },
+  {
+   "id": "D8",
+   "name": "Close, security and FX",
+   "question": "Who owns each entity and book at close, who may see what, and how are currencies translated?"
+  }
+ ],
+ "accelerator_kinds": {
+  "build": "Configure and build",
+  "operate": "Operate and assure"
+ },
+ "industries": [
+  {
+   "id": "generic",
+   "name": "Generic commercial",
+   "group": "Baseline",
+   "summary": "The baseline every Financial Data Model needs, whatever the industry: one chart of accounts, a small set of governed worktags, primary and adjustment books, and native Workday transactions as the main source of journals.",
+   "fits": "Use it when no industry framework scores clearly higher, or as the floor that an industry framework adds to.",
+   "decisions": {
+    "D1": "Transaction level for native Workday activity (supplier invoices, customer invoices, expenses, payroll). Summarised journals only for the few external feeds.",
+    "D2": "Native Workday business processes with account posting rules. Imported journals are the exception and come in through one journal source per feed.",
+    "D3": "One primary book, with adjustment book codes for local GAAP, IFRS and tax where the group reports them.",
+    "D4": "Company, cost center, region or location, project, spend category and revenue category. Each one has a named owner and a value request process.",
+    "D5": "Accruals, depreciation and allocations run inside Workday. Few or no external estimates.",
+    "D6": "Workday settlement runs for suppliers and expense payees, and bank statement reconciliation for cash.",
+    "D7": "Journal lines drill back to the business process that created them. Reconciliations live beside the account they prove.",
+    "D8": "Company is the security and close boundary. One fiscal schedule. Translation and revaluation at period end."
+   },
+   "accounts": [
+    {
+     "name": "Cash and bank",
+     "d": "D6",
+     "match": [
+      "\\bcash\\b",
+      "bank"
+     ]
+    },
+    {
+     "name": "Trade receivables",
+     "d": "D6",
+     "match": [
+      "receivable.*trade|trade.*receivable|accounts receivable"
+     ]
+    },
+    {
+     "name": "Allowance for doubtful accounts",
+     "d": "D5",
+     "match": [
+      "allowance|doubtful|expected credit"
+     ]
+    },
+    {
+     "name": "Prepaid expenses",
+     "d": "D5",
+     "match": [
+      "prepaid"
+     ]
+    },
+    {
+     "name": "Property, plant and equipment",
+     "d": "D5",
+     "match": [
+      "equipment|buildings|fixed asset|capital asset|property"
+     ]
+    },
+    {
+     "name": "Accumulated depreciation",
+     "d": "D5",
+     "match": [
+      "accumulated depreciation"
+     ]
+    },
+    {
+     "name": "Accounts payable",
+     "d": "D6",
+     "match": [
+      "accounts payable"
+     ]
+    },
+    {
+     "name": "Accrued liabilities",
+     "d": "D5",
+     "match": [
+      "accrued"
+     ]
+    },
+    {
+     "name": "Payroll liabilities",
+     "d": "D6",
+     "match": [
+      "salar|wages|payroll"
+     ]
+    },
+    {
+     "name": "Taxes payable",
+     "d": "D8",
+     "match": [
+      "tax(es)? payable|vat payable|sales tax"
+     ]
+    },
+    {
+     "name": "Deferred revenue",
+     "d": "D5",
+     "match": [
+      "deferred revenue|unearned revenue|contract liabilit"
+     ]
+    },
+    {
+     "name": "Intercompany receivable and payable",
+     "d": "D8",
+     "match": [
+      "intercompany (receivable|payable)|due (to|from)"
+     ]
+    },
+    {
+     "name": "Retained earnings",
+     "d": "D8",
+     "match": [
+      "retained earnings"
+     ]
+    },
+    {
+     "name": "Revenue",
+     "d": "D1",
+     "match": [
+      "^(revenue|sales)\\b|(?<!deferred )(?<!unearned )(?<!prepaid )revenue$"
+     ]
+    },
+    {
+     "name": "Cost of sales",
+     "d": "D1",
+     "match": [
+      "cost of (sales|goods|revenue)"
+     ]
+    },
+    {
+     "name": "Depreciation expense",
+     "d": "D5",
+     "match": [
+      "^depreciation"
+     ]
+    },
+    {
+     "name": "Foreign exchange gain or loss",
+     "d": "D8",
+     "match": [
+      "exchange (gain|loss)|fx (gain|loss)"
+     ]
+    },
+    {
+     "name": "Translation reserve",
+     "d": "D8",
+     "match": [
+      "translation|cta"
+     ]
+    },
+    {
+     "name": "Right-of-use asset and lease liability",
+     "d": "D3",
+     "match": [
+      "right of use|rou|lease liability"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Company",
+     "d": "D8",
+     "examples": "Legal entities",
+     "types": [
+      "COMPANY"
+     ],
+     "match": []
+    },
+    {
+     "name": "Cost center",
+     "d": "D4",
+     "examples": "Finance, Operations, Sales",
+     "types": [
+      "COST_CENTER"
+     ],
+     "match": []
+    },
+    {
+     "name": "Intercompany affiliate",
+     "d": "D8",
+     "examples": "The other company on an intercompany line",
+     "types": [
+      "INTERCOMPANY_AFFILIATE"
+     ],
+     "match": [
+      "intercompany"
+     ]
+    },
+    {
+     "name": "Ledger account hierarchy",
+     "d": "D4",
+     "examples": "Summaries for reporting",
+     "types": [
+      "LEDGER_ACCOUNT_SUMMARY"
+     ],
+     "match": []
+    },
+    {
+     "name": "Region or location",
+     "d": "D4",
+     "examples": "Geographic reporting",
+     "types": [
+      "REGION",
+      "LOCATION"
+     ],
+     "match": []
+    },
+    {
+     "name": "Project",
+     "d": "D4",
+     "examples": "Internal and capital projects",
+     "types": [
+      "PROJECT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Spend category",
+     "d": "D1",
+     "examples": "What was bought",
+     "types": [
+      "SPEND_CATEGORY"
+     ],
+     "match": []
+    },
+    {
+     "name": "Revenue category",
+     "d": "D1",
+     "examples": "What was sold",
+     "types": [
+      "REVENUE_CATEGORY"
+     ],
+     "match": []
+    }
+   ],
+   "books": [
+    {
+     "name": "Primary or common book",
+     "d": "D3",
+     "match": [
+      "common|primary|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Local GAAP adjustments",
+     "d": "D3",
+     "match": [
+      "local gaap"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "IFRS adjustments",
+     "d": "D3",
+     "match": [
+      "ifrs"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax adjustments",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Management adjustments",
+     "d": "D3",
+     "match": [
+      "management"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Actuals ledger",
+     "d": "D7",
+     "match": [
+      "actuals"
+     ],
+     "ledger": true
+    }
+   ],
+   "signals": [
+    {
+     "name": "Manual journal source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "manual"
+     ]
+    },
+    {
+     "name": "Payables posting rule",
+     "d": "D6",
+     "kind": "posting_rule",
+     "match": [
+      "^payables$"
+     ]
+    },
+    {
+     "name": "Receivables posting rule",
+     "d": "D6",
+     "kind": "posting_rule",
+     "match": [
+      "^receivables$"
+     ]
+    },
+    {
+     "name": "Realised and unrealised FX rules",
+     "d": "D8",
+     "kind": "posting_rule",
+     "match": [
+      "currency (gain|loss)"
+     ]
+    },
+    {
+     "name": "Translation rules",
+     "d": "D8",
+     "kind": "posting_rule",
+     "match": [
+      "translation"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Supplier invoice to payment",
+     "d": "D6",
+     "flow": "Supplier invoice, match, approve, settle, reconcile bank"
+    },
+    {
+     "id": "RC-02",
+     "title": "Customer invoice to cash",
+     "d": "D6",
+     "flow": "Invoice, receipt, application, write-off"
+    },
+    {
+     "id": "RC-03",
+     "title": "Expense report to reimbursement",
+     "d": "D6",
+     "flow": "Expense report, approval, payment, card reconciliation"
+    },
+    {
+     "id": "RC-04",
+     "title": "Payroll results to ledger",
+     "d": "D1",
+     "flow": "Pay run, payroll accounting, accrual and reversal"
+    },
+    {
+     "id": "RC-05",
+     "title": "Asset acquisition and depreciation",
+     "d": "D5",
+     "flow": "Capitalise, depreciate, dispose"
+    },
+    {
+     "id": "RC-06",
+     "title": "Accruals and prepaid amortisation",
+     "d": "D5",
+     "flow": "Receipt accrual, prepaid schedule, reversal"
+    },
+    {
+     "id": "RC-07",
+     "title": "Intercompany charge and settlement",
+     "d": "D8",
+     "flow": "Intercompany invoice or journal, elimination, settlement"
+    },
+    {
+     "id": "RC-08",
+     "title": "Month-end revaluation, translation and consolidation",
+     "d": "D8",
+     "flow": "Revalue, translate, eliminate, report"
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "A four-digit chart grouped by statement line, with summaries that allow an account in more than one rollup, and a short worktag list with an owner each."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Default account posting rules per event type, with spend and revenue categories as the conditions that choose the account."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "One journal source and one integration per outside system (bank, payroll provider, billing), each with a control total."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Primary book plus adjustment book codes for each reporting basis the group files."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Standard P&L, balance sheet and cash reports by company, cost center and region."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Close checklist, account reconciliation templates and period locks per company."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "insurance",
+   "name": "Insurance",
+   "group": "Financial services",
+   "summary": "Policy, billing, claims and actuarial systems stay the record of the contract; Finance receives governed events, applies rules and holds several bases of the same balances.",
+   "fits": "Carriers, health insurers, life insurers, reinsurers and intermediaries.",
+   "decisions": {
+    "D1": "Policy and claim detail stays in the source systems and a detailed event store; the ledger gets one line per event type, line of business, product and cohort.",
+    "D2": "An accounting rules engine (Workday Accounting Center or equivalent) turns approved policy, billing and claims events into journals, with finance owning the rules.",
+    "D3": "IFRS 17 or US GAAP alongside statutory or Solvency II, tax and management books, all from one event set.",
+    "D4": "Line of business, product, underwriting or accident year, cohort, treaty and channel are governed worktags, required on the premium and claims accounts.",
+    "D5": "Actuarial teams certify reserves, IBNR and IFRS 17 measurement before they post; Finance posts the movements, not the models.",
+    "D6": "Billing collects premium, claims systems pay claims, and premium, claims and commission control accounts reconcile back to the source totals.",
+    "D7": "Every journal carries the source batch and event ids, so a period can be rebuilt from the event store and tied out to the source.",
+    "D8": "Legal entity and fund ownership decide security; multi-currency treaties need FX at transaction and translation at close."
+   },
+   "accounts": [
+    {
+     "name": "Premiums receivable",
+     "d": "D6",
+     "match": [
+      "premium(s)? receivable"
+     ]
+    },
+    {
+     "name": "Unearned premium reserve",
+     "d": "D5",
+     "match": [
+      "unearned premium"
+     ]
+    },
+    {
+     "name": "Outstanding claims reserve",
+     "d": "D5",
+     "match": [
+      "(claims?|loss) reserve|outstanding claims|case reserve"
+     ]
+    },
+    {
+     "name": "Incurred but not reported reserve",
+     "d": "D5",
+     "match": [
+      "ibnr|incurred but not reported"
+     ]
+    },
+    {
+     "name": "Reinsurance recoverable",
+     "d": "D6",
+     "match": [
+      "reinsurance recoverable|recoverable.*reinsur"
+     ]
+    },
+    {
+     "name": "Deferred acquisition cost",
+     "d": "D5",
+     "match": [
+      "deferred acquisition|\\bdac\\b"
+     ]
+    },
+    {
+     "name": "Commission payable",
+     "d": "D6",
+     "match": [
+      "commission(s)? payable"
+     ]
+    },
+    {
+     "name": "Ceded premium payable",
+     "d": "D6",
+     "match": [
+      "ceded premium|reinsurance payable"
+     ]
+    },
+    {
+     "name": "Earned premium",
+     "d": "D1",
+     "match": [
+      "earned premium|premium(s)? earned|premium income"
+     ]
+    },
+    {
+     "name": "Claims incurred",
+     "d": "D1",
+     "match": [
+      "claims? (incurred|expense|paid)|losses incurred"
+     ]
+    },
+    {
+     "name": "Claims handling expense",
+     "d": "D1",
+     "match": [
+      "claims? handling|loss adjustment|\\blae\\b"
+     ]
+    },
+    {
+     "name": "Investment income",
+     "d": "D6",
+     "match": [
+      "investment income"
+     ]
+    },
+    {
+     "name": "Insurance contract liabilities (IFRS 17)",
+     "d": "D3",
+     "match": [
+      "contractual service margin|\\bcsm\\b|liability for (remaining|incurred)|risk adjustment"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Line of business",
+     "d": "D4",
+     "examples": "Motor, Property, Liability",
+     "types": [
+      "LINE_OF_BUSINESS"
+     ],
+     "match": [
+      "line of business|\\blob\\b|class of business"
+     ]
+    },
+    {
+     "name": "Product",
+     "d": "D4",
+     "examples": "Policy product or plan",
+     "types": [],
+     "match": [
+      "product"
+     ]
+    },
+    {
+     "name": "Underwriting or accident year",
+     "d": "D4",
+     "examples": "2024, 2025, 2026",
+     "types": [],
+     "match": [
+      "underwriting year|accident year|policy year"
+     ]
+    },
+    {
+     "name": "Cohort (IFRS 17 group of contracts)",
+     "d": "D3",
+     "examples": "Annual cohort, profitability bucket",
+     "types": [],
+     "match": [
+      "cohort|group of contracts|portfolio"
+     ]
+    },
+    {
+     "name": "Treaty",
+     "d": "D4",
+     "examples": "Quota share, excess of loss",
+     "types": [],
+     "match": [
+      "treaty"
+     ]
+    },
+    {
+     "name": "Distribution channel",
+     "d": "D4",
+     "examples": "Direct, broker, MGA",
+     "types": [],
+     "match": [
+      "channel|distribution"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "IFRS 17 book",
+     "d": "D3",
+     "match": [
+      "ifrs ?17|ifrs"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Statutory book",
+     "d": "D3",
+     "match": [
+      "statutory|\\bstat\\b|solvency"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Local GAAP or US GAAP (LDTI) book",
+     "d": "D3",
+     "match": [
+      "gaap|ldti"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax book",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Management book",
+     "d": "D3",
+     "match": [
+      "management"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Journal source for policy, billing or claims events",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "policy|premium|claim|billing system|accounting center"
+     ]
+    },
+    {
+     "name": "Journal source for actuarial reserves",
+     "d": "D5",
+     "kind": "journal_source",
+     "match": [
+      "actuar|reserve|ibnr"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Written premium, receivable and unearned premium",
+     "d": "D2",
+     "flow": "Policy and billing events, rules engine, premium control account, reconcile to billing totals"
+    },
+    {
+     "id": "RC-02",
+     "title": "Earned premium and acquisition cost amortisation",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Case reserve and claim reopen movements",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "IBNR and claims handling true-up",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Claim payment, recovery, salvage and subrogation",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Ceded premium, recoverables and settlement",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Investment income, cash and ledger reconciliation",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Multi-basis close and reporting",
+     "d": "D3",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Insurance chart and worktag spine for entity, line of business, product, cohort, treaty and channel."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for premium spread, acquisition cost, claims, IBNR, commission and cash, owned by Finance."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Templated pipelines for policy, claims, actuarial, treaty and commission data into a detailed event store."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Book code design for IFRS 17, statutory, Solvency II and management reporting."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Combined ratio, loss ratio, gross-to-net and contractual service margin views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Close checklist, source-to-ledger reconciliations and control evidence that an agent can run."
+    }
+   ],
+   "sub_sectors": [
+    {
+     "id": "pc",
+     "name": "P&C carrier",
+     "summary": "Short-tail and long-tail property and casualty with annual statement lines, catastrophe events and heavy reinsurance.",
+     "accounts": [
+      {
+       "name": "Salvage and subrogation recoverable",
+       "d": "D6",
+       "match": [
+        "salvage|subrogation"
+       ]
+      },
+      {
+       "name": "Catastrophe reserve",
+       "d": "D5",
+       "match": [
+        "catastrophe"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Annual statement line",
+       "d": "D4",
+       "examples": "Commercial auto, workers comp",
+       "types": [],
+       "match": [
+        "statement line"
+       ]
+      },
+      {
+       "name": "Jurisdiction or state",
+       "d": "D8",
+       "examples": "NY, TX, CA",
+       "types": [],
+       "match": [
+        "\\bstates?\\b|jurisdiction"
+       ]
+      },
+      {
+       "name": "Loss adjustment expense type",
+       "d": "D5",
+       "examples": "Defence and cost containment, adjusting and other",
+       "types": [],
+       "match": [
+        "lae|dcc|adjusting"
+       ]
+      },
+      {
+       "name": "Reinsurer status",
+       "d": "D6",
+       "examples": "Authorised, unauthorised, certified",
+       "types": [],
+       "match": [
+        "reinsurer"
+       ]
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Catastrophe rapid estimate and development",
+       "d": "D5",
+       "flow": ""
+      },
+      {
+       "id": "RC-10",
+       "title": "Delegated authority bordereaux",
+       "d": "D2",
+       "flow": ""
+      },
+      {
+       "id": "RC-11",
+       "title": "Combined-ratio close",
+       "d": "D8",
+       "flow": ""
+      }
+     ]
+    },
+    {
+     "id": "life",
+     "name": "Life insurer",
+     "summary": "Long-duration contracts with benefit reserves, unit-linked or separate account assets and policy loans.",
+     "accounts": [
+      {
+       "name": "Policy benefit reserves",
+       "d": "D5",
+       "match": [
+        "benefit reserve|policy reserve|future policy benefit"
+       ]
+      },
+      {
+       "name": "Separate account assets and liabilities",
+       "d": "D3",
+       "match": [
+        "separate account|unit.linked"
+       ]
+      },
+      {
+       "name": "Policy loans",
+       "d": "D6",
+       "match": [
+        "policy loan"
+       ]
+      },
+      {
+       "name": "Market risk benefits",
+       "d": "D5",
+       "match": [
+        "market risk benefit"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Plan or product code",
+       "d": "D4",
+       "examples": "Term, whole life, annuity",
+       "types": [],
+       "match": [
+        "plan code|product"
+       ]
+      },
+      {
+       "name": "Issue-year cohort",
+       "d": "D3",
+       "examples": "2019 cohort",
+       "types": [],
+       "match": [
+        "issue year|cohort"
+       ]
+      },
+      {
+       "name": "Fund",
+       "d": "D4",
+       "examples": "Unit-linked fund",
+       "types": [
+        "FUND"
+       ],
+       "match": []
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Benefit reserve unlock and assumption update",
+       "d": "D5",
+       "flow": ""
+      },
+      {
+       "id": "RC-10",
+       "title": "Separate account sweep",
+       "d": "D6",
+       "flow": ""
+      }
+     ]
+    },
+    {
+     "id": "health",
+     "name": "Health insurer",
+     "summary": "Short-duration medical cover with high claim volumes, provider settlements and regulated loss ratios.",
+     "accounts": [
+      {
+       "name": "Medical claims payable",
+       "d": "D5",
+       "match": [
+        "medical claims|claims payable"
+       ]
+      },
+      {
+       "name": "Premium deficiency reserve",
+       "d": "D5",
+       "match": [
+        "premium deficiency"
+       ]
+      },
+      {
+       "name": "Loss ratio rebate payable",
+       "d": "D5",
+       "match": [
+        "rebate payable|\\bmlr\\b|medical loss ratio"
+       ]
+      },
+      {
+       "name": "Risk adjustment receivable or payable",
+       "d": "D5",
+       "match": [
+        "risk adjustment"
+       ]
+      },
+      {
+       "name": "Capitation payable",
+       "d": "D6",
+       "match": [
+        "capitation"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Member segment",
+       "d": "D4",
+       "examples": "Commercial, Medicare, Medicaid",
+       "types": [],
+       "match": [
+        "member|segment|medicare|medicaid"
+       ]
+      },
+      {
+       "name": "Provider network",
+       "d": "D4",
+       "examples": "In network, out of network",
+       "types": [],
+       "match": [
+        "provider|network"
+       ]
+      },
+      {
+       "name": "Service category",
+       "d": "D1",
+       "examples": "Inpatient, outpatient, pharmacy",
+       "types": [],
+       "match": [
+        "service category|pharmacy"
+       ]
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Claims lag triangle and IBNR",
+       "d": "D5",
+       "flow": ""
+      },
+      {
+       "id": "RC-10",
+       "title": "Loss ratio rebate accrual",
+       "d": "D5",
+       "flow": ""
+      },
+      {
+       "id": "RC-11",
+       "title": "Capitation and provider settlement",
+       "d": "D6",
+       "flow": ""
+      }
+     ]
+    },
+    {
+     "id": "broker",
+     "name": "Broker and MGA",
+     "summary": "Intermediaries earning commission and fees while holding client and insurer money in trust.",
+     "accounts": [
+      {
+       "name": "Fiduciary or client money cash",
+       "d": "D6",
+       "match": [
+        "fiduciary|client money|trust (account|cash)|premium trust"
+       ]
+      },
+      {
+       "name": "Premium payable to insurers",
+       "d": "D6",
+       "match": [
+        "(due|payable) to (insurer|carrier)|insurer payable"
+       ]
+      },
+      {
+       "name": "Commission revenue",
+       "d": "D1",
+       "match": [
+        "commission (revenue|income)|brokerage"
+       ]
+      },
+      {
+       "name": "Contingent or profit commission receivable",
+       "d": "D5",
+       "match": [
+        "contingent commission|profit commission"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Carrier or market",
+       "d": "D4",
+       "examples": "Insurer placed with",
+       "types": [],
+       "match": [
+        "carrier|market|insurer"
+       ]
+      },
+      {
+       "name": "Binding authority",
+       "d": "D2",
+       "examples": "Delegated authority contract",
+       "types": [],
+       "match": [
+        "binder|binding"
+       ]
+      },
+      {
+       "name": "Producer",
+       "d": "D4",
+       "examples": "Producing broker",
+       "types": [],
+       "match": [
+        "producer"
+       ]
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Bordereaux to insurer settlement",
+       "d": "D6",
+       "flow": ""
+      },
+      {
+       "id": "RC-10",
+       "title": "Client money reconciliation",
+       "d": "D7",
+       "flow": ""
+      },
+      {
+       "id": "RC-11",
+       "title": "Commission split and producer pay",
+       "d": "D6",
+       "flow": ""
+      }
+     ]
+    },
+    {
+     "id": "reinsurer",
+     "name": "Reinsurer",
+     "summary": "Assumed business from cedants, retrocession out, and balances settled by treaty statements.",
+     "accounts": [
+      {
+       "name": "Assumed premium",
+       "d": "D1",
+       "match": [
+        "assumed premium|premium assumed"
+       ]
+      },
+      {
+       "name": "Retrocession ceded",
+       "d": "D6",
+       "match": [
+        "retrocession|retro"
+       ]
+      },
+      {
+       "name": "Funds withheld",
+       "d": "D6",
+       "match": [
+        "funds withheld"
+       ]
+      },
+      {
+       "name": "Reinsurance balances receivable",
+       "d": "D6",
+       "match": [
+        "reinsurance balance"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Treaty or contract",
+       "d": "D4",
+       "examples": "Treaty id",
+       "types": [],
+       "match": [
+        "treaty|contract"
+       ]
+      },
+      {
+       "name": "Cedant",
+       "d": "D4",
+       "examples": "Ceding company",
+       "types": [],
+       "match": [
+        "cedant"
+       ]
+      },
+      {
+       "name": "Layer and peril",
+       "d": "D4",
+       "examples": "Cat XL layer 2, windstorm",
+       "types": [],
+       "match": [
+        "layer|peril"
+       ]
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Treaty statement to technical account",
+       "d": "D2",
+       "flow": ""
+      },
+      {
+       "id": "RC-10",
+       "title": "Retrocession cession and recovery",
+       "d": "D6",
+       "flow": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "banking",
+   "name": "Banking and capital markets",
+   "group": "Financial services",
+   "summary": "Core banking, lending and trading systems hold the contracts; Finance needs product-level net interest income, expected credit loss and regulatory views.",
+   "fits": "Retail and commercial banks, lenders and asset or wealth managers.",
+   "decisions": {
+    "D1": "Balances and accruals by product, portfolio and customer segment; account and trade detail stay in core systems.",
+    "D2": "Subledger events from core banking and trading pass through a rules engine; native Workday covers overheads only.",
+    "D3": "IFRS or US GAAP, local GAAP and a regulatory reporting basis, plus a management view with funds transfer pricing.",
+    "D4": "Product, portfolio, customer segment, branch, counterparty and credit stage are governed and required on loan and deposit accounts.",
+    "D5": "Risk teams certify expected credit loss and fair values; treasury certifies transfer pricing rates.",
+    "D6": "Payments and settlement run in banking systems; nostro and suspense accounts reconcile daily.",
+    "D7": "Daily balance tie-out from subledger to ledger with full lineage for regulators.",
+    "D8": "Legal entity and branch security, daily FX revaluation, strict period control."
+   },
+   "accounts": [
+    {
+     "name": "Loans and advances to customers",
+     "d": "D1",
+     "match": [
+      "loans? (and advances|receivable)|advances to customers"
+     ]
+    },
+    {
+     "name": "Expected credit loss allowance",
+     "d": "D5",
+     "match": [
+      "expected credit loss|\\becl\\b|loan loss"
+     ]
+    },
+    {
+     "name": "Customer deposits",
+     "d": "D1",
+     "match": [
+      "deposits from customers|customer deposits"
+     ]
+    },
+    {
+     "name": "Interest income",
+     "d": "D1",
+     "match": [
+      "interest income"
+     ]
+    },
+    {
+     "name": "Interest expense",
+     "d": "D1",
+     "match": [
+      "interest expense"
+     ]
+    },
+    {
+     "name": "Fee and commission income",
+     "d": "D1",
+     "match": [
+      "fee (and|&) commission|fee income"
+     ]
+    },
+    {
+     "name": "Trading assets and derivatives",
+     "d": "D5",
+     "match": [
+      "trading|derivative"
+     ]
+    },
+    {
+     "name": "Hedge reserve",
+     "d": "D3",
+     "match": [
+      "hedg"
+     ]
+    },
+    {
+     "name": "Nostro and vostro accounts",
+     "d": "D7",
+     "match": [
+      "nostro|vostro"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Product",
+     "d": "D4",
+     "examples": "Mortgage, card, current account",
+     "types": [],
+     "match": [
+      "product"
+     ]
+    },
+    {
+     "name": "Portfolio or book",
+     "d": "D4",
+     "examples": "Banking book, trading book",
+     "types": [],
+     "match": [
+      "portfolio|book"
+     ]
+    },
+    {
+     "name": "Customer segment",
+     "d": "D4",
+     "examples": "Retail, SME, corporate",
+     "types": [],
+     "match": [
+      "segment"
+     ]
+    },
+    {
+     "name": "Branch",
+     "d": "D8",
+     "examples": "Branch or booking office",
+     "types": [],
+     "match": [
+      "branch"
+     ]
+    },
+    {
+     "name": "Credit stage",
+     "d": "D5",
+     "examples": "Stage 1, 2, 3",
+     "types": [],
+     "match": [
+      "stage"
+     ]
+    },
+    {
+     "name": "Counterparty",
+     "d": "D4",
+     "examples": "Counterparty id",
+     "types": [
+      "CUSTOMER"
+     ],
+     "match": [
+      "counterparty"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "IFRS or US GAAP book",
+     "d": "D3",
+     "match": [
+      "ifrs|gaap"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Regulatory reporting book",
+     "d": "D3",
+     "match": [
+      "regulat|basel|prudential"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Management and FTP book",
+     "d": "D3",
+     "match": [
+      "management|ftp|transfer pric"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax book",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Journal source for core banking events",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "core banking|loan|deposit|trade|accounting center"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Loan origination and drawdown",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Daily interest accrual",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Expected credit loss movement",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Fee and commission recognition",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Fair value and hedge accounting",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Funds transfer pricing charge",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Nostro and suspense reconciliation",
+     "d": "D7",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Regulatory close",
+     "d": "D8",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Banking chart with product, portfolio, segment and stage worktags."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for accruals, credit loss, fees and transfer pricing."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for core banking, lending and trading balances."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Books for IFRS 9, local GAAP and regulatory bases."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Net interest margin, cost of risk and cost-to-income views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Daily subledger-to-ledger tie-out and suspense ageing."
+    }
+   ],
+   "sub_sectors": [
+    {
+     "id": "bank",
+     "name": "Retail and commercial bank",
+     "summary": "Deposit-funded lending through branches and digital channels.",
+     "accounts": [
+      {
+       "name": "Mortgage loans",
+       "d": "D1",
+       "match": [
+        "mortgage"
+       ]
+      },
+      {
+       "name": "Card receivables",
+       "d": "D1",
+       "match": [
+        "card receivable"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Channel",
+       "d": "D4",
+       "examples": "Branch, digital",
+       "types": [],
+       "match": [
+        "channel"
+       ]
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Card interchange and rewards",
+       "d": "D1",
+       "flow": ""
+      }
+     ]
+    },
+    {
+     "id": "asset_mgmt",
+     "name": "Asset and wealth manager",
+     "summary": "Fee income from funds and mandates; seed capital and carried interest.",
+     "accounts": [
+      {
+       "name": "Management fee revenue",
+       "d": "D1",
+       "match": [
+        "management fee"
+       ]
+      },
+      {
+       "name": "Performance fee or carried interest",
+       "d": "D5",
+       "match": [
+        "performance fee|carried interest"
+       ]
+      },
+      {
+       "name": "Seed investments",
+       "d": "D5",
+       "match": [
+        "seed"
+       ]
+      }
+     ],
+     "worktags": [
+      {
+       "name": "Fund or mandate",
+       "d": "D4",
+       "examples": "Fund id",
+       "types": [
+        "FUND"
+       ],
+       "match": [
+        "fund|mandate"
+       ]
+      },
+      {
+       "name": "Share class",
+       "d": "D4",
+       "examples": "Class A",
+       "types": [],
+       "match": [
+        "share class"
+       ]
+      }
+     ],
+     "recipes": [
+      {
+       "id": "RC-09",
+       "title": "Fee accrual from assets under management",
+       "d": "D1",
+       "flow": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "healthcare",
+   "name": "Healthcare providers",
+   "group": "Healthcare",
+   "summary": "Patient accounting systems hold encounters and charges; Finance tracks net patient revenue by payer and service line, plus third-party settlements.",
+   "fits": "Hospitals, health systems and physician groups.",
+   "decisions": {
+    "D1": "Summarised by facility, service line and payer; patient and encounter detail stay in the patient accounting system.",
+    "D2": "Daily revenue and cash journals imported from patient accounting; supply chain, payroll and overheads native in Workday.",
+    "D3": "GAAP book, cost report or regulatory view, and a not-for-profit fund view where relevant.",
+    "D4": "Facility, department, service line, payer or financial class and provider are governed worktags.",
+    "D5": "Revenue cycle teams certify contractual allowances and bad debt; reimbursement teams certify settlement estimates.",
+    "D6": "Payer remittances post in patient accounting; Finance reconciles deposits to bank and remits.",
+    "D7": "Daily patient-accounting-to-ledger tie-out by facility.",
+    "D8": "Facility-level security, mostly single currency."
+   },
+   "accounts": [
+    {
+     "name": "Patient accounts receivable",
+     "d": "D6",
+     "match": [
+      "patient (accounts )?receivable"
+     ]
+    },
+    {
+     "name": "Contractual allowances",
+     "d": "D5",
+     "match": [
+      "contractual allowance"
+     ]
+    },
+    {
+     "name": "Third-party settlements",
+     "d": "D5",
+     "match": [
+      "third.party settlement|cost report|medicare|medicaid"
+     ]
+    },
+    {
+     "name": "Net patient service revenue",
+     "d": "D1",
+     "match": [
+      "patient (service )?revenue"
+     ]
+    },
+    {
+     "name": "Charity care",
+     "d": "D5",
+     "match": [
+      "charity care"
+     ]
+    },
+    {
+     "name": "Malpractice or self-insurance reserve",
+     "d": "D5",
+     "match": [
+      "malpractice|professional liability|self.insur"
+     ]
+    },
+    {
+     "name": "Medical supplies inventory",
+     "d": "D1",
+     "match": [
+      "medical suppl|pharmacy inventory"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Payer or financial class",
+     "d": "D4",
+     "examples": "Medicare, commercial, self-pay",
+     "types": [],
+     "match": [
+      "payer|payor|financial class"
+     ]
+    },
+    {
+     "name": "Service line",
+     "d": "D4",
+     "examples": "Cardiology, oncology",
+     "types": [],
+     "match": [
+      "service line"
+     ]
+    },
+    {
+     "name": "Facility or location",
+     "d": "D8",
+     "examples": "Hospital, clinic",
+     "types": [
+      "LOCATION"
+     ],
+     "match": [
+      "facility|hospital|clinic"
+     ]
+    },
+    {
+     "name": "Department or unit",
+     "d": "D4",
+     "examples": "Nursing unit",
+     "types": [
+      "COST_CENTER"
+     ],
+     "match": []
+    },
+    {
+     "name": "Provider",
+     "d": "D4",
+     "examples": "Physician group",
+     "types": [],
+     "match": [
+      "provider|physician"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "GAAP book",
+     "d": "D3",
+     "match": [
+      "gaap|common|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Cost report or regulatory book",
+     "d": "D3",
+     "match": [
+      "cost report|regulat"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax book",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Journal source for patient accounting",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "patient|revenue cycle|charge"
+     ]
+    },
+    {
+     "name": "Medical spend categories",
+     "d": "D1",
+     "kind": "spend_category",
+     "match": [
+      "medical|surgical|pharma|implant"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Daily charges and net revenue from patient accounting",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Contractual allowance and bad debt true-up",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Payer remittance and cash posting",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Third-party settlement estimate",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Supply chain par level and consumption",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Physician compensation accrual",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Cost report allocation",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Facility close",
+     "d": "D8",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Provider chart with payer, service line, facility and provider worktags."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for net revenue, allowances and settlements."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for patient accounting and supply chain systems."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Books for GAAP and cost report bases."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Net revenue per adjusted discharge, days in AR and labour cost per unit views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Daily revenue tie-out and settlement reserve reviews."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "higher_ed",
+   "name": "Higher education",
+   "group": "Public and not-for-profit",
+   "summary": "Universities run fund accounting with grants, gifts, endowments and student charges, and control spending against budgets with encumbrances.",
+   "fits": "Universities, colleges and research institutions.",
+   "decisions": {
+    "D1": "Transaction level, because sponsored research and restricted gifts need line-level cost evidence.",
+    "D2": "Native Workday for grants, gifts, endowment and student charges; few imported feeds.",
+    "D3": "One GAAP or GASB book; donor restriction or net asset class carried as a worktag.",
+    "D4": "Fund, grant, gift, program, academic unit and function are governed; awards drive required combinations.",
+    "D5": "Sponsored research teams certify facilities and administration rates and effort; investment office certifies endowment values.",
+    "D6": "Student receivables and financial aid disbursements settle through Workday; sponsor billing and drawdowns from awards.",
+    "D7": "Award-level audit trail for sponsor audits.",
+    "D8": "Budget checks with commitment and obligation ledgers; mostly single currency."
+   },
+   "accounts": [
+    {
+     "name": "Tuition and fees receivable",
+     "d": "D6",
+     "match": [
+      "tuition|student (accounts )?receivable"
+     ]
+    },
+    {
+     "name": "Scholarship allowance",
+     "d": "D5",
+     "match": [
+      "scholarship|financial aid"
+     ]
+    },
+    {
+     "name": "Grants and contracts receivable",
+     "d": "D6",
+     "match": [
+      "grants? (and contracts )?receivable|sponsor"
+     ]
+    },
+    {
+     "name": "Endowment investments",
+     "d": "D5",
+     "match": [
+      "endowment"
+     ]
+    },
+    {
+     "name": "Net assets with donor restrictions",
+     "d": "D3",
+     "match": [
+      "donor restriction|restricted net assets"
+     ]
+    },
+    {
+     "name": "Deferred tuition revenue",
+     "d": "D5",
+     "match": [
+      "deferred tuition"
+     ]
+    },
+    {
+     "name": "Indirect cost recovery",
+     "d": "D5",
+     "match": [
+      "indirect cost|facilities and administration|f&a"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Fund",
+     "d": "D4",
+     "examples": "Operating, restricted, endowment",
+     "types": [
+      "FUND"
+     ],
+     "match": []
+    },
+    {
+     "name": "Grant",
+     "d": "D4",
+     "examples": "Sponsored award",
+     "types": [
+      "GRANT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Gift",
+     "d": "D4",
+     "examples": "Donor gift",
+     "types": [
+      "GIFT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Program",
+     "d": "D4",
+     "examples": "Instruction, research",
+     "types": [
+      "PROGRAM"
+     ],
+     "match": []
+    },
+    {
+     "name": "Academic unit",
+     "d": "D8",
+     "examples": "School or department",
+     "types": [
+      "ACADEMIC_UNIT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Investment pool",
+     "d": "D5",
+     "examples": "Endowment pool",
+     "types": [
+      "INVESTMENT_POOL"
+     ],
+     "match": [
+      "investment pool"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "GAAP or GASB book",
+     "d": "D3",
+     "match": [
+      "gaap|accrual basis|common"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Commitment ledger",
+     "d": "D8",
+     "match": [
+      "commitment"
+     ],
+     "ledger": true
+    },
+    {
+     "name": "Obligation ledger",
+     "d": "D8",
+     "match": [
+      "obligation"
+     ],
+     "ledger": true
+    }
+   ],
+   "signals": [
+    {
+     "name": "Tuition, grant or gift revenue categories",
+     "d": "D1",
+     "kind": "revenue_category",
+     "match": [
+      "tuition|grant|gift|sponsor"
+     ]
+    },
+    {
+     "name": "Student or research journal source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "student|research|sponsor"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Sponsored award setup to billing",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Facilities and administration cost recovery",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Gift receipt and restriction release",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Endowment payout and unitisation",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Student charge to financial aid to cash",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Encumbrance roll forward at year end",
+     "d": "D8",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Effort certification and cost transfer",
+     "d": "D7",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Net asset class reporting",
+     "d": "D3",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Fund accounting chart with fund, grant, gift, program and academic unit worktags."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for indirect cost, gift restriction release and endowment distribution."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for the student system and research administration."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "GAAP or GASB basis with commitment and obligation ledgers."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Award burn rate, budget-to-actual and endowment return views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Sponsor billing reconciliations and year-end encumbrance controls."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "public_sector",
+   "name": "Public sector",
+   "group": "Public and not-for-profit",
+   "summary": "Governments account by fund under appropriation control, report on a modified accrual basis for funds and full accrual for the whole government.",
+   "fits": "State and local government, agencies and public authorities.",
+   "decisions": {
+    "D1": "Transaction level with appropriation and fund on every line.",
+    "D2": "Native Workday, with tax and permit systems feeding summarised revenue journals.",
+    "D3": "Modified accrual fund book and full accrual government-wide book side by side.",
+    "D4": "Fund, appropriation, program, function, grant and department are governed and required together.",
+    "D5": "Budget office certifies appropriations; Finance certifies accruals for the full accrual conversion.",
+    "D6": "Treasury pooled cash, due to and due from other funds.",
+    "D7": "Public audit trail and budget-to-actual by appropriation.",
+    "D8": "Budget control blocks spending without funds; commitment and obligation ledgers."
+   },
+   "accounts": [
+    {
+     "name": "Fund balance",
+     "d": "D3",
+     "match": [
+      "fund balance"
+     ]
+    },
+    {
+     "name": "Due to and due from other funds",
+     "d": "D8",
+     "match": [
+      "due (to|from) other funds|interfund"
+     ]
+    },
+    {
+     "name": "Encumbrances",
+     "d": "D8",
+     "match": [
+      "encumbrance"
+     ]
+    },
+    {
+     "name": "Tax revenue",
+     "d": "D1",
+     "match": [
+      "tax revenue|property tax|levy"
+     ]
+    },
+    {
+     "name": "Intergovernmental revenue",
+     "d": "D1",
+     "match": [
+      "intergovernmental|grant revenue"
+     ]
+    },
+    {
+     "name": "Deferred inflows and outflows",
+     "d": "D3",
+     "match": [
+      "deferred (inflow|outflow)"
+     ]
+    },
+    {
+     "name": "Pooled cash",
+     "d": "D6",
+     "match": [
+      "pooled cash|cash pool"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Fund",
+     "d": "D4",
+     "examples": "General fund, special revenue",
+     "types": [
+      "FUND"
+     ],
+     "match": []
+    },
+    {
+     "name": "Appropriation",
+     "d": "D8",
+     "examples": "Budget authority",
+     "types": [
+      "APPROPRIATION"
+     ],
+     "match": []
+    },
+    {
+     "name": "Program",
+     "d": "D4",
+     "examples": "Public safety, parks",
+     "types": [
+      "PROGRAM"
+     ],
+     "match": []
+    },
+    {
+     "name": "Function",
+     "d": "D4",
+     "examples": "GASB function",
+     "types": [],
+     "match": [
+      "function"
+     ]
+    },
+    {
+     "name": "Grant",
+     "d": "D4",
+     "examples": "Federal award",
+     "types": [
+      "GRANT"
+     ],
+     "match": []
+    }
+   ],
+   "books": [
+    {
+     "name": "Modified accrual book",
+     "d": "D3",
+     "match": [
+      "modified accrual"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Full accrual book",
+     "d": "D3",
+     "match": [
+      "(?<!modified )accrual basis|full accrual"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Commitment ledger",
+     "d": "D8",
+     "match": [
+      "commitment"
+     ],
+     "ledger": true
+    },
+    {
+     "name": "Obligation ledger",
+     "d": "D8",
+     "match": [
+      "obligation"
+     ],
+     "ledger": true
+    }
+   ],
+   "signals": [
+    {
+     "name": "Tax, permit or fee revenue categories",
+     "d": "D1",
+     "kind": "revenue_category",
+     "match": [
+      "tax|permit|licen[cs]e fee|fine"
+     ]
+    },
+    {
+     "name": "Lease adjustment book for the fund basis",
+     "d": "D3",
+     "kind": "book_code",
+     "match": [
+      "lease accounting adjustment"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Appropriation load and budget check",
+     "d": "D8",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Requisition to encumbrance to payment",
+     "d": "D8",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Tax and permit revenue import",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Interfund transfer and pooled cash",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Grant drawdown",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Modified-to-full accrual conversion",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Year-end encumbrance carry forward",
+     "d": "D8",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Annual report by fund",
+     "d": "D3",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Government chart with fund, appropriation, program and function."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for interfund, encumbrance and conversion entries."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for tax, permit and grant systems."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Modified and full accrual books with commitment and obligation ledgers."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Budget-to-actual by appropriation and fund balance views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Year-end carry forward and audit evidence packs."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "nonprofit",
+   "name": "Not-for-profit",
+   "group": "Public and not-for-profit",
+   "summary": "Charities and NGOs track restricted gifts and grants through to programs, and report expenses by function.",
+   "fits": "Charities, foundations, NGOs and membership bodies.",
+   "decisions": {
+    "D1": "Transaction level so restricted funds can show how they were spent.",
+    "D2": "Native Workday, with a fundraising CRM feeding gift journals.",
+    "D3": "One GAAP book; restriction class carried as a worktag.",
+    "D4": "Fund, gift, grant, program, donor and function (program, management, fundraising) are governed.",
+    "D5": "Development team certifies pledges and in-kind values.",
+    "D6": "Gift receipts settle in the CRM; grants paid out through Workday.",
+    "D7": "Donor-level lineage for restriction release.",
+    "D8": "Single entity or few; often multi-currency for international NGOs."
+   },
+   "accounts": [
+    {
+     "name": "Pledges or contributions receivable",
+     "d": "D6",
+     "match": [
+      "pledge|contributions? receivable"
+     ]
+    },
+    {
+     "name": "Net assets with and without donor restrictions",
+     "d": "D3",
+     "match": [
+      "net assets"
+     ]
+    },
+    {
+     "name": "Contribution revenue",
+     "d": "D1",
+     "match": [
+      "contributions? (revenue|income)|donations? (revenue|income)|^contributions$"
+     ]
+    },
+    {
+     "name": "Grants payable",
+     "d": "D6",
+     "match": [
+      "grants? payable"
+     ]
+    },
+    {
+     "name": "In-kind contributions",
+     "d": "D5",
+     "match": [
+      "in.kind"
+     ]
+    },
+    {
+     "name": "Release from restriction",
+     "d": "D3",
+     "match": [
+      "release"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Fund",
+     "d": "D4",
+     "examples": "Restricted fund",
+     "types": [
+      "FUND"
+     ],
+     "match": []
+    },
+    {
+     "name": "Gift",
+     "d": "D4",
+     "examples": "Gift id",
+     "types": [
+      "GIFT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Grant",
+     "d": "D4",
+     "examples": "Grant id",
+     "types": [
+      "GRANT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Program",
+     "d": "D4",
+     "examples": "Program",
+     "types": [
+      "PROGRAM"
+     ],
+     "match": []
+    },
+    {
+     "name": "Donor",
+     "d": "D7",
+     "examples": "Donor",
+     "types": [
+      "DONOR"
+     ],
+     "match": []
+    },
+    {
+     "name": "Function",
+     "d": "D3",
+     "examples": "Program, management, fundraising",
+     "types": [],
+     "match": [
+      "function"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "GAAP book",
+     "d": "D3",
+     "match": [
+      "gaap|common|accrual basis"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Gift journal source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "gift|donation|contribution"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Pledge to gift receipt",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Restriction release on spend",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Grant award paid out",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "In-kind gift valuation",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Functional expense allocation",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Program close and donor report",
+     "d": "D7",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Not-for-profit chart with fund, gift, program and function."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for restriction release and functional allocation."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connector for the fundraising CRM."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "One book with restriction as a dimension."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Program spend ratio and fundraising efficiency views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Restricted fund reconciliations."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "prof_services",
+   "name": "Professional services",
+   "group": "Services and technology",
+   "summary": "Revenue comes from people on projects; Finance needs project costing, unbilled work and margin by engagement.",
+   "fits": "Consulting, agencies, engineering and IT services firms.",
+   "decisions": {
+    "D1": "Time, expense and billing at line level by project and worker.",
+    "D2": "Native Workday projects, time tracking, billing and revenue recognition.",
+    "D3": "Primary book with local GAAP and tax adjustments.",
+    "D4": "Project, customer, contract, practice or service line and billable flag are governed.",
+    "D5": "Delivery leads certify percent complete and estimates to complete.",
+    "D6": "Customer invoices and collections in Workday; contractors paid as suppliers.",
+    "D7": "Revenue traces to timesheet and contract line.",
+    "D8": "Practice and company security; intercompany for cross-border staffing."
+   },
+   "accounts": [
+    {
+     "name": "Unbilled receivables or work in progress",
+     "d": "D5",
+     "match": [
+      "unbilled|work in progress|\\bwip\\b"
+     ]
+    },
+    {
+     "name": "Contract assets and liabilities",
+     "d": "D5",
+     "match": [
+      "contract (asset|liabilit)|deferred revenue|prepaid revenue"
+     ]
+    },
+    {
+     "name": "Billable expenses",
+     "d": "D1",
+     "match": [
+      "billable"
+     ]
+    },
+    {
+     "name": "Project labour cost and recovery",
+     "d": "D1",
+     "match": [
+      "project labo"
+     ]
+    },
+    {
+     "name": "Contingent or contract labour",
+     "d": "D1",
+     "match": [
+      "contingent labo|contract labo|subcontract"
+     ]
+    },
+    {
+     "name": "Retention receivable",
+     "d": "D6",
+     "match": [
+      "retention receivable"
+     ]
+    },
+    {
+     "name": "Pass-through or agency revenue",
+     "d": "D3",
+     "match": [
+      "pass.?thr|agency"
+     ]
+    },
+    {
+     "name": "Accrued contractor costs",
+     "d": "D5",
+     "match": [
+      "accrued (contract|subcontract)"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Project",
+     "d": "D4",
+     "examples": "Engagement",
+     "types": [
+      "PROJECT"
+     ],
+     "match": [
+      "project"
+     ]
+    },
+    {
+     "name": "Customer",
+     "d": "D4",
+     "examples": "Client",
+     "types": [
+      "CUSTOMER"
+     ],
+     "match": []
+    },
+    {
+     "name": "Customer contract",
+     "d": "D4",
+     "examples": "Statement of work",
+     "types": [
+      "CUSTOMER_CONTRACT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Practice or service line",
+     "d": "D4",
+     "examples": "Advisory, delivery",
+     "types": [],
+     "match": [
+      "practice|service line|division"
+     ]
+    },
+    {
+     "name": "Worker or resource",
+     "d": "D1",
+     "examples": "Consultant",
+     "types": [
+      "WORKER"
+     ],
+     "match": [
+      "resource"
+     ]
+    },
+    {
+     "name": "Engagement phase or task",
+     "d": "D1",
+     "examples": "Discovery, build",
+     "types": [
+      "PROJECT_PHASE",
+      "PROJECT_TASK"
+     ],
+     "match": [
+      "phase|task"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "Primary book",
+     "d": "D3",
+     "match": [
+      "common|primary|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Local GAAP adjustments",
+     "d": "D3",
+     "match": [
+      "local gaap"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax adjustments",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Hourly or fixed-fee service items",
+     "d": "D1",
+     "kind": "sales_item",
+     "match": [
+      "service|hour|fixed fee|time and material"
+     ]
+    },
+    {
+     "name": "Services revenue category",
+     "d": "D5",
+     "kind": "revenue_category",
+     "match": [
+      "service|consult|professional"
+     ]
+    },
+    {
+     "name": "Project labour posting rule",
+     "d": "D1",
+     "kind": "posting_rule",
+     "match": [
+      "project labor"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Time to project cost",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Time and materials billing",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Fixed fee percent complete revenue",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Billable expense rebill",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Unbilled to billed reclassification",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Contractor invoice to project",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Cross-border staffing intercompany",
+     "d": "D8",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Engagement margin close",
+     "d": "D8",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Services chart with project, customer, contract and practice."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for labour cost, billing and revenue recognition."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for CRM and resource planning."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Primary and local GAAP books."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Utilisation, realisation and engagement margin views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "WIP and unbilled reconciliations."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "saas",
+   "name": "Software and SaaS",
+   "group": "Services and technology",
+   "summary": "Subscription, licence and services revenue under ASC 606 or IFRS 15, with capitalised commissions and development cost, run by product and region.",
+   "fits": "Software vendors, SaaS providers and technology companies with a services arm.",
+   "decisions": {
+    "D1": "Contract line level for revenue; summarised hosting and usage from billing or metering.",
+    "D2": "Native Workday customer contracts, billing and revenue recognition, with usage imported.",
+    "D3": "US GAAP or IFRS primary book with IFRS, local GAAP and tax adjustment books.",
+    "D4": "Product or sales item, revenue category, customer, contract, region and division are governed.",
+    "D5": "Revenue team certifies standalone selling prices and contract modifications.",
+    "D6": "Invoices and card or direct debit collections in Workday.",
+    "D7": "Revenue waterfall traces to contract lines and performance obligations.",
+    "D8": "Multi-entity, multi-currency with intercompany management fees and cost-plus transfer pricing."
+   },
+   "accounts": [
+    {
+     "name": "Deferred revenue",
+     "d": "D5",
+     "match": [
+      "deferred revenue|unearned"
+     ]
+    },
+    {
+     "name": "Unbilled receivables or contract assets",
+     "d": "D5",
+     "match": [
+      "unbilled|contract asset"
+     ]
+    },
+    {
+     "name": "Deferred contract costs (commissions)",
+     "d": "D5",
+     "match": [
+      "deferred (contract )?cost|capitali[sz]ed commission"
+     ]
+    },
+    {
+     "name": "Capitalised software or developed technology",
+     "d": "D5",
+     "match": [
+      "capitali[sz]ed software|developed technology|intangible"
+     ]
+    },
+    {
+     "name": "Hosting cost of revenue",
+     "d": "D1",
+     "match": [
+      "hosting|cost of (sales|revenue)"
+     ]
+    },
+    {
+     "name": "Royalties",
+     "d": "D5",
+     "match": [
+      "royalt"
+     ]
+    },
+    {
+     "name": "Stock-based compensation",
+     "d": "D5",
+     "match": [
+      "stock comp|share.based"
+     ]
+    },
+    {
+     "name": "Management fee (transfer pricing)",
+     "d": "D8",
+     "match": [
+      "management fee"
+     ]
+    },
+    {
+     "name": "Sales commission expense",
+     "d": "D5",
+     "match": [
+      "commission"
+     ]
+    },
+    {
+     "name": "Refund or credit note allowance",
+     "d": "D5",
+     "match": [
+      "refund|credit note|sales allowance|returns"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Product or sales item",
+     "d": "D1",
+     "examples": "Platform, add-on module",
+     "types": [
+      "SALES_ITEM"
+     ],
+     "match": [
+      "product"
+     ]
+    },
+    {
+     "name": "Revenue category",
+     "d": "D1",
+     "examples": "Subscription, services, licence",
+     "types": [
+      "REVENUE_CATEGORY"
+     ],
+     "match": []
+    },
+    {
+     "name": "Customer",
+     "d": "D4",
+     "examples": "Customer",
+     "types": [
+      "CUSTOMER"
+     ],
+     "match": []
+    },
+    {
+     "name": "Customer contract",
+     "d": "D5",
+     "examples": "Order form",
+     "types": [
+      "CUSTOMER_CONTRACT"
+     ],
+     "match": []
+    },
+    {
+     "name": "Division",
+     "d": "D4",
+     "examples": "Products, services",
+     "types": [],
+     "match": [
+      "division"
+     ]
+    },
+    {
+     "name": "Region",
+     "d": "D8",
+     "examples": "Americas, EMEA",
+     "types": [
+      "REGION"
+     ],
+     "match": []
+    },
+    {
+     "name": "Plan, edition or tier",
+     "d": "D4",
+     "examples": "Starter, Enterprise",
+     "types": [],
+     "match": [
+      "plan|edition|tier"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "Primary book",
+     "d": "D3",
+     "match": [
+      "common|primary|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "IFRS adjustments",
+     "d": "D3",
+     "match": [
+      "ifrs"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Local GAAP adjustments",
+     "d": "D3",
+     "match": [
+      "local gaap"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax adjustments",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Management adjustments",
+     "d": "D3",
+     "match": [
+      "management"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Subscription or licence revenue category",
+     "d": "D5",
+     "kind": "revenue_category",
+     "match": [
+      "subscription|licen[cs]e|saas"
+     ]
+    },
+    {
+     "name": "Deferred revenue posting rule",
+     "d": "D5",
+     "kind": "posting_rule",
+     "match": [
+      "deferred revenue"
+     ]
+    },
+    {
+     "name": "Deferred cost posting rule",
+     "d": "D5",
+     "kind": "posting_rule",
+     "match": [
+      "deferred cost"
+     ]
+    },
+    {
+     "name": "Hosting and software spend",
+     "d": "D1",
+     "kind": "spend_category",
+     "match": [
+      "^hosting|^software"
+     ]
+    },
+    {
+     "name": "Intercompany service revenue category",
+     "d": "D8",
+     "kind": "revenue_category",
+     "match": [
+      "intercompany"
+     ]
+    },
+    {
+     "name": "Usage or metering feed",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "usage|meter|billing platform"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Subscription billing and ratable revenue",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Multi-element allocation by standalone price",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Usage or overage billing import",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Commission capitalisation and amortisation",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Development cost capitalisation",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Hosting cost and cloud spend accrual",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Intercompany management fee and cost-plus",
+     "d": "D8",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "ARR, deferred revenue roll forward and close",
+     "d": "D7",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "SaaS chart with product, revenue category, contract, division and region."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for revenue, deferral, commission and capitalisation."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for CRM, billing and usage metering."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Primary book with IFRS, local GAAP, tax and management adjustments."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "ARR, net revenue retention, gross margin and deferred revenue waterfall views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Revenue roll-forward and intercompany reconciliations."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "manufacturing",
+   "name": "Manufacturing and distribution",
+   "group": "Products",
+   "summary": "Inventory and cost of goods dominate; Finance needs standard cost, variances and plant-level margins, usually fed from an MRP or ERP shop floor system.",
+   "fits": "Discrete and process manufacturers, wholesalers and distributors.",
+   "decisions": {
+    "D1": "Inventory movements summarised by item group and site; shop floor detail stays in MRP.",
+    "D2": "Production and inventory events from MRP through a rules engine or import; procurement native.",
+    "D3": "Primary book with tax and IFRS adjustments; inventory at standard with variances.",
+    "D4": "Site or plant, item or product family, customer and supplier are governed.",
+    "D5": "Cost accounting certifies standards, overhead rates and inventory reserves.",
+    "D6": "Three-way match with receipts; customer invoicing from shipments.",
+    "D7": "Inventory subledger ties to the ledger each period.",
+    "D8": "Plant and entity security; multi-currency purchasing."
+   },
+   "accounts": [
+    {
+     "name": "Raw materials inventory",
+     "d": "D1",
+     "match": [
+      "raw material"
+     ]
+    },
+    {
+     "name": "Work in process inventory",
+     "d": "D1",
+     "match": [
+      "work in process|\\bwip\\b"
+     ]
+    },
+    {
+     "name": "Finished goods inventory",
+     "d": "D1",
+     "match": [
+      "finished goods|inventory"
+     ]
+    },
+    {
+     "name": "Inventory reserve",
+     "d": "D5",
+     "match": [
+      "inventory reserve|obsolesc"
+     ]
+    },
+    {
+     "name": "Purchase price variance",
+     "d": "D5",
+     "match": [
+      "purchase price variance|\\bppv\\b"
+     ]
+    },
+    {
+     "name": "Manufacturing variances",
+     "d": "D5",
+     "match": [
+      "variance"
+     ]
+    },
+    {
+     "name": "Freight in",
+     "d": "D1",
+     "match": [
+      "freight"
+     ]
+    },
+    {
+     "name": "Warranty reserve",
+     "d": "D5",
+     "match": [
+      "warranty"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Site or plant",
+     "d": "D8",
+     "examples": "Plant, warehouse",
+     "types": [
+      "LOCATION",
+      "SITE"
+     ],
+     "match": [
+      "plant|site|warehouse"
+     ]
+    },
+    {
+     "name": "Item or product family",
+     "d": "D1",
+     "examples": "Product family",
+     "types": [
+      "ITEM",
+      "SALES_ITEM"
+     ],
+     "match": [
+      "item|product family"
+     ]
+    },
+    {
+     "name": "Customer",
+     "d": "D4",
+     "examples": "Customer",
+     "types": [
+      "CUSTOMER"
+     ],
+     "match": []
+    },
+    {
+     "name": "Supplier",
+     "d": "D4",
+     "examples": "Supplier",
+     "types": [
+      "SUPPLIER"
+     ],
+     "match": []
+    }
+   ],
+   "books": [
+    {
+     "name": "Primary book",
+     "d": "D3",
+     "match": [
+      "common|primary|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax adjustments",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "IFRS adjustments",
+     "d": "D3",
+     "match": [
+      "ifrs"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Inventory journal sources",
+     "d": "D1",
+     "kind": "journal_source",
+     "match": [
+      "^inventory"
+     ]
+    },
+    {
+     "name": "Production or MRP source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "production|mrp|work order"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Purchase receipt to inventory",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Production issue and completion",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Standard cost variance capture",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Shipment to cost of goods",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Inventory reserve review",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Landed cost and freight allocation",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Warranty accrual",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-08",
+     "title": "Plant close and margin",
+     "d": "D8",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Manufacturing chart with inventory, variance and plant worktags."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for receipts, issues, variances and cost of goods."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for MRP and warehouse systems."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Primary book with tax and IFRS adjustments."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Gross margin by product, inventory turns and variance views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Inventory subledger reconciliation and count controls."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "retail",
+   "name": "Retail and consumer",
+   "group": "Products",
+   "summary": "High-volume store and online sales summarised from point of sale, with gift card, loyalty and returns liabilities.",
+   "fits": "Store-based and online retailers and consumer brands.",
+   "decisions": {
+    "D1": "Daily summaries by store, channel and merchandise category; baskets stay in point of sale.",
+    "D2": "Point of sale and e-commerce feeds through a rules engine; merchandise purchasing native or ERP.",
+    "D3": "Primary book with tax adjustments.",
+    "D4": "Store, channel, merchandise category and brand are governed.",
+    "D5": "Merchandising certifies shrink, markdown and returns reserves.",
+    "D6": "Tender clearing, card settlement and cash deposits reconcile daily.",
+    "D7": "Store-day tie-out from sales audit to ledger.",
+    "D8": "Store and region security."
+   },
+   "accounts": [
+    {
+     "name": "Merchandise inventory",
+     "d": "D1",
+     "match": [
+      "merchandise|inventory"
+     ]
+    },
+    {
+     "name": "Inventory shrink",
+     "d": "D5",
+     "match": [
+      "shrink"
+     ]
+    },
+    {
+     "name": "Gift card liability",
+     "d": "D5",
+     "match": [
+      "gift card"
+     ]
+    },
+    {
+     "name": "Loyalty liability",
+     "d": "D5",
+     "match": [
+      "loyalty|reward"
+     ]
+    },
+    {
+     "name": "Sales returns reserve",
+     "d": "D5",
+     "match": [
+      "returns? reserve|sales returns"
+     ]
+    },
+    {
+     "name": "Tender or card clearing",
+     "d": "D6",
+     "match": [
+      "clearing|tender|undeposited"
+     ]
+    },
+    {
+     "name": "Markdowns",
+     "d": "D5",
+     "match": [
+      "markdown|discount"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Store or location",
+     "d": "D8",
+     "examples": "Store 101",
+     "types": [
+      "LOCATION",
+      "STORE"
+     ],
+     "match": [
+      "store"
+     ]
+    },
+    {
+     "name": "Channel",
+     "d": "D4",
+     "examples": "Store, online, marketplace",
+     "types": [],
+     "match": [
+      "channel"
+     ]
+    },
+    {
+     "name": "Merchandise category",
+     "d": "D1",
+     "examples": "Apparel, home",
+     "types": [
+      "SALES_ITEM"
+     ],
+     "match": [
+      "merchandise|category"
+     ]
+    },
+    {
+     "name": "Brand",
+     "d": "D4",
+     "examples": "Brand",
+     "types": [],
+     "match": [
+      "brand"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "Primary book",
+     "d": "D3",
+     "match": [
+      "common|primary|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax adjustments",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Point of sale journal source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "point of sale|\\bpos\\b|sales audit|customer cash sale"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Daily store sales from point of sale",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Tender clearing and card settlement",
+     "d": "D6",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Gift card issue and redemption",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Loyalty points accrual",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Returns reserve",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Shrink and stock count",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-07",
+     "title": "Store-day close",
+     "d": "D7",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Retail chart with store, channel and merchandise worktags."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for sales, tender, gift card and loyalty."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for point of sale and e-commerce."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "Primary book with tax adjustments."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Like-for-like sales, margin and shrink views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Daily cash and tender reconciliations."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "utilities",
+   "name": "Energy and utilities",
+   "group": "Products",
+   "summary": "Capital-heavy regulated businesses with work orders, regulatory assets and rate-base reporting.",
+   "fits": "Power, gas and water utilities and energy producers.",
+   "decisions": {
+    "D1": "Work order and asset level for capital; customer billing summarised.",
+    "D2": "Customer billing and work management feeds; procurement native.",
+    "D3": "GAAP book and a regulatory accounting view.",
+    "D4": "Work order or project, asset, regulatory account, jurisdiction and rate class are governed.",
+    "D5": "Regulatory team certifies deferrals; engineering certifies retirement obligations.",
+    "D6": "Customer collections from the billing system.",
+    "D7": "Capital additions trace to work orders for rate cases.",
+    "D8": "Jurisdiction and entity security."
+   },
+   "accounts": [
+    {
+     "name": "Regulatory assets and liabilities",
+     "d": "D3",
+     "match": [
+      "regulatory (asset|liabilit)"
+     ]
+    },
+    {
+     "name": "Construction work in progress",
+     "d": "D1",
+     "match": [
+      "construction work|\\bcwip\\b"
+     ]
+    },
+    {
+     "name": "Asset retirement obligation",
+     "d": "D5",
+     "match": [
+      "asset retirement|\\baro\\b|decommission"
+     ]
+    },
+    {
+     "name": "Fuel inventory",
+     "d": "D1",
+     "match": [
+      "fuel"
+     ]
+    },
+    {
+     "name": "Unbilled revenue",
+     "d": "D5",
+     "match": [
+      "unbilled"
+     ]
+    },
+    {
+     "name": "Customer deposits",
+     "d": "D6",
+     "match": [
+      "customer deposit"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Work order or project",
+     "d": "D1",
+     "examples": "Capital work order",
+     "types": [
+      "PROJECT"
+     ],
+     "match": [
+      "work order"
+     ]
+    },
+    {
+     "name": "Regulatory account",
+     "d": "D3",
+     "examples": "Uniform system of accounts code",
+     "types": [],
+     "match": [
+      "ferc|regulatory"
+     ]
+    },
+    {
+     "name": "Jurisdiction",
+     "d": "D8",
+     "examples": "State commission",
+     "types": [],
+     "match": [
+      "jurisdiction"
+     ]
+    },
+    {
+     "name": "Rate class",
+     "d": "D4",
+     "examples": "Residential, commercial",
+     "types": [],
+     "match": [
+      "rate class"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "GAAP book",
+     "d": "D3",
+     "match": [
+      "gaap|common|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Regulatory book",
+     "d": "D3",
+     "match": [
+      "regulat|ferc"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Customer billing source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "utility billing|meter|customer information"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Work order to capital asset",
+     "d": "D1",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Allowance for funds used during construction",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Regulatory deferral",
+     "d": "D3",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Unbilled revenue estimate",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Retirement obligation accretion",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-06",
+     "title": "Rate base report",
+     "d": "D3",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Utility chart with work order, regulatory account and jurisdiction."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for capitalisation, deferral and accretion."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connectors for billing and work management."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "GAAP and regulatory books."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Rate base, capex and cost per customer views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Work order close-out and capital reconciliations."
+    }
+   ],
+   "sub_sectors": []
+  },
+  {
+   "id": "real_estate",
+   "name": "Real estate",
+   "group": "Products",
+   "summary": "Property owners and managers account by property and lease, with straight-line rent, recoveries and investor reporting.",
+   "fits": "Owners, REITs, property managers and real estate funds.",
+   "decisions": {
+    "D1": "Property and lease level; tenant ledgers in the property management system.",
+    "D2": "Rent rolls and tenant billing from property management; capital projects native.",
+    "D3": "GAAP book with fair value or IFRS and tax books.",
+    "D4": "Property, unit or lease, tenant, fund and investor are governed.",
+    "D5": "Valuers certify fair values; asset managers certify recoveries.",
+    "D6": "Tenant receipts and security deposits; investor distributions.",
+    "D7": "Property-level tie-out to the rent roll.",
+    "D8": "Fund and property security; joint venture ownership."
+   },
+   "accounts": [
+    {
+     "name": "Investment property",
+     "d": "D5",
+     "match": [
+      "investment property|real estate"
+     ]
+    },
+    {
+     "name": "Straight-line rent receivable",
+     "d": "D5",
+     "match": [
+      "straight.line"
+     ]
+    },
+    {
+     "name": "Tenant receivables",
+     "d": "D6",
+     "match": [
+      "tenant receivable"
+     ]
+    },
+    {
+     "name": "Security deposits held",
+     "d": "D6",
+     "match": [
+      "security deposit"
+     ]
+    },
+    {
+     "name": "Rental income",
+     "d": "D1",
+     "match": [
+      "rental income|rent revenue"
+     ]
+    },
+    {
+     "name": "Expense recoveries",
+     "d": "D5",
+     "match": [
+      "(expense|tenant|cam) recover|common area"
+     ]
+    }
+   ],
+   "worktags": [
+    {
+     "name": "Property",
+     "d": "D4",
+     "examples": "Building",
+     "types": [],
+     "match": [
+      "property|building"
+     ]
+    },
+    {
+     "name": "Lease or unit",
+     "d": "D1",
+     "examples": "Suite 200",
+     "types": [],
+     "match": [
+      "\\blease\\b|rental unit|\\bsuite\\b"
+     ]
+    },
+    {
+     "name": "Fund or vehicle",
+     "d": "D8",
+     "examples": "Fund III",
+     "types": [
+      "FUND"
+     ],
+     "match": [
+      "fund|vehicle"
+     ]
+    },
+    {
+     "name": "Investor",
+     "d": "D8",
+     "examples": "Limited partner",
+     "types": [],
+     "match": [
+      "investor"
+     ]
+    }
+   ],
+   "books": [
+    {
+     "name": "GAAP book",
+     "d": "D3",
+     "match": [
+      "gaap|common|accrual basis"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Fair value or IFRS book",
+     "d": "D3",
+     "match": [
+      "fair value|ifrs"
+     ],
+     "ledger": false
+    },
+    {
+     "name": "Tax book",
+     "d": "D3",
+     "match": [
+      "tax (book|adjust)"
+     ],
+     "ledger": false
+    }
+   ],
+   "signals": [
+    {
+     "name": "Rent roll source",
+     "d": "D2",
+     "kind": "journal_source",
+     "match": [
+      "\\brent\\b|rent roll|lease billing|\\bproperty\\b"
+     ]
+    }
+   ],
+   "recipes": [
+    {
+     "id": "RC-01",
+     "title": "Rent roll billing",
+     "d": "D2",
+     "flow": ""
+    },
+    {
+     "id": "RC-02",
+     "title": "Straight-line rent adjustment",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-03",
+     "title": "Recovery reconciliation",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-04",
+     "title": "Fair value movement",
+     "d": "D5",
+     "flow": ""
+    },
+    {
+     "id": "RC-05",
+     "title": "Investor distribution",
+     "d": "D6",
+     "flow": ""
+    }
+   ],
+   "accelerators": [
+    {
+     "n": 1,
+     "kind": "build",
+     "title": "Chart of accounts and worktag model",
+     "text": "Real estate chart with property, lease, fund and investor."
+    },
+    {
+     "n": 2,
+     "kind": "build",
+     "title": "Posting rule library",
+     "text": "Rules for rent, straight-line and recoveries."
+    },
+    {
+     "n": 3,
+     "kind": "build",
+     "title": "Source data connectors",
+     "text": "Connector for property management."
+    },
+    {
+     "n": 4,
+     "kind": "build",
+     "title": "Multi-book and basis pack",
+     "text": "GAAP, fair value and tax books."
+    },
+    {
+     "n": 5,
+     "kind": "operate",
+     "title": "Management information",
+     "text": "Net operating income, occupancy and yield views."
+    },
+    {
+     "n": 6,
+     "kind": "operate",
+     "title": "Close, controls and reconciliation",
+     "text": "Rent roll and deposit reconciliations."
+    }
+   ],
+   "sub_sectors": []
+  }
+ ]
+}

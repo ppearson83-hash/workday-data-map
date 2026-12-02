@@ -11,7 +11,8 @@
     "architecture/modules.json",
     "opmodel/operating_model.json",
     "integrations/families.json",
-    "underground/routes.json"
+    "underground/routes.json",
+    "industry/frameworks.json"
   ],
   "dirs": {
     "data": [
