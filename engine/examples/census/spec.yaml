@@ -11,7 +11,8 @@ supplier:
     Written for the engine as the smallest realistic multi-record file. Group life and income protection insurers
     take an annual salary census like this to price cover; payroll and bank files use the same header/trailer rules.
     Assumptions: the trailer count is detail records only (header and trailer not counted); the control total is the
-    sum of AnnualSalary exactly as written in the detail lines; no title row.
+    sum of AnnualSalary exactly as written in the detail lines; no title row. Gender is M/F only, the same
+    code set as PAPDIS, so it reuses decision DEC-001 from the register with no decisions.yaml entry.
 direction: outbound
 business_purpose: >
   Send the insurer every covered employee's annual salary once a year (and on request) so group life and income
@@ -40,7 +41,8 @@ records:
       - {id: surname, name: Surname, seq: 3, type: string, required: M, max_length: 35, description: "Legal surname", concept: person.legal_last_name}
       - {id: forename, name: Forename, seq: 4, type: string, required: M, max_length: 35, description: "Legal first name", concept: person.legal_first_name}
       - {id: date_of_birth, name: DateOfBirth, seq: 5, type: date, format: YYYYMMDD, required: M, description: "Date of birth", concept: person.date_of_birth}
-      - {id: annual_salary, name: AnnualSalary, seq: 6, type: decimal, format: "0.00", required: M, description: "Basic annual salary in the policy currency, two decimals", concept: compensation.annual_salary}
+      - {id: gender, name: Gender, seq: 6, type: enum, max_length: 1, required: M, allowed: [{code: "M", meaning: Male}, {code: "F", meaning: Female}], description: "Gender used for pricing (M or F)", concept: person.gender}
+      - {id: annual_salary, name: AnnualSalary, seq: 7, type: decimal, format: "0.00", required: M, description: "Basic annual salary in the policy currency, two decimals", concept: compensation.annual_salary}
   - id: trailer
     name: "File trailer"
     occurs: once
