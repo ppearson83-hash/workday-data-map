@@ -21,6 +21,7 @@ Workday's own exception audits are imported by a second rule type, NativeAudit: 
 | CTL-BP-04a | BP-04 | Money processes whose definition has no approval step | partial |
 | CTL-BP-04b | BP-04 | A group that can start and approve the same money process | partial (policy level) |
 | CTL-BP-04c | BP-04 | Approval steps that only fire on a condition: listed as "needs autonomy policy", never a finding until SEC-002 sets the limits | partial |
+| CTL-BP-04d | BP-04 | Completed money events with no named approver and no named, versioned rule. Reads `approval_events.csv`, which `own_events.py` exports from this system's own time approvals (PSA-004); rule-completed steps show as controlled | partial |
 | CTL-PLT-06 | PLT-06 | Change control on configuration | not answerable (no audit trail captured) |
 
 Rules are SQL over the loaded tables (`domain_permissions`, `bp_policies`, `bp_definition_steps`, `security_groups`, plus `bp_group`, the policy group lists in long form). Thresholds and the lists of money processes and domains are `params` in the pack; `{name}` in the SQL is replaced by the param, lists become a regex alternation. A check whose coverage is partial reports `partial` instead of green, and `not_answerable` checks do not run.

@@ -1,0 +1,5 @@
+bp_id,bp_name,event_ref,completed_on,money,approved_by_kind,approver_ref,rule_id,rule_version
+psa_time_approval,Approve Project Time,TE-1,2026-11-30,Y,rule,,R-TIME-001,1
+psa_time_approval,Approve Project Time,TE-2,2026-11-30,Y,person,P-1,,
+psa_time_approval,Approve Project Time,TE-3,2026-11-30,Y,rule,,,
+psa_time_approval,Approve Project Time,TE-4,2026-11-30,N,none,,,
