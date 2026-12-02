@@ -24,7 +24,7 @@ export default {
     { op: 'Human_Resources.Put_Location', tier: 'rule_completed', why: 'Location setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
     { op: 'Human_Resources.Put_Job_Family', tier: 'rule_completed', why: 'Job family setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
     { op: 'Human_Resources.Put_Job_Family_Group', tier: 'rule_completed', why: 'Job family group setup data on a demo or sandbox tenant (no business process).', ...REVIEWED },
-    { op: 'Human_Resources.Submit_Job_Profile', tier: 'draft_only', why: 'Job profile setup data; Auto_Complete is forced false so any job profile process steps stay with people.', ...REVIEWED },
+    { op: 'Human_Resources.Submit_Job_Profile', tier: 'draft_only', why: 'Job profile setup data; on this server Auto_Complete is forced false so people act on the Create Job Profile steps. (Tenant Build alone may complete it on a listed demo tenant, rule R-SETUP-002.)', ...REVIEWED },
   ],
   rest: [
     { method: 'POST', service: 'absenceManagement', path: 'workers/{id}/requestTimeOff', tier: 'rule_completed', op_id: 'Time_Off_and_Leave.create_absenceManagement_workers_requestTimeOff', why: 'Time off request; Workday routes it for approval.', ...REVIEWED },

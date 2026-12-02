@@ -128,7 +128,7 @@ def test_thin_pillar_fails():
         c['checks'] = keep + thin
         c['retired'] = [{'id': x['id'], 'retired_in': '99.0', 'reason': 'test', 'source_checks': x['source_checks']} for x in gone]
     errs = govern(changed(edit))
-    assert len(errs) == 1 and errs[0].startswith('shape: pillar integration has 12 of 79') and 'floor is 20% (HG-PILLAR-MIN)' in errs[0]
+    assert len(errs) == 1 and errs[0].startswith('shape: pillar integration has 12 of ') and 'floor is 20% (HG-PILLAR-MIN)' in errs[0]
 
 
 def test_limits_come_from_the_sourced_entries():
@@ -167,39 +167,39 @@ def _retire(cid, version):
 
 
 def test_retired_id_cannot_come_back():
-    """Retire HC-C-005 in 0.3 and accept; in 0.4 delete it from retired and re-add it with a new meaning."""
-    v3 = changed(_retire('HC-C-005', '0.3'), bump=False)
+    """Retire HC-C-005 in 0.8 and accept; in 0.9 delete it from retired and re-add it with a new meaning."""
+    v3 = changed(_retire('HC-C-005', '0.8'), bump=False)
     lock3 = hg.accept(v3, LOCK)
-    assert lock3['retired_ids'] == {'HC-C-005': '0.3'} and govern(v3, lock=lock3) == []
+    assert lock3['retired_ids'] == {'HC-C-005': '0.8'} and govern(v3, lock=lock3) == []
 
     def reissue(c):
         c['checks'].append(dict(copy.deepcopy(by_id(CATALOGUE, 'HC-C-005')), title='Something else'))
         c['retired'] = []
-        c['catalogue_version'] = '0.4'
+        c['catalogue_version'] = '0.9'
     v4 = copy.deepcopy(v3); reissue(v4)
     errs = govern(v4, lock=lock3)
-    assert any('ids: HC-C-005 was retired in 0.3 and is active again' in e for e in errs)
-    with pytest.raises(ValueError, match='HC-C-005 was retired in 0.3 and is active again'):
+    assert any('ids: HC-C-005 was retired in 0.8 and is active again' in e for e in errs)
+    with pytest.raises(ValueError, match='HC-C-005 was retired in 0.8 and is active again'):
         hg.accept(v4, lock3)
 
-    v4b = copy.deepcopy(v3); v4b['retired'] = []; v4b['catalogue_version'] = '0.4'   # quietly forgotten
-    assert any('HC-C-005 was retired in 0.3 but is no longer listed under "retired"' in e for e in govern(v4b, lock=lock3))
+    v4b = copy.deepcopy(v3); v4b['retired'] = []; v4b['catalogue_version'] = '0.9'   # quietly forgotten
+    assert any('HC-C-005 was retired in 0.8 but is no longer listed under "retired"' in e for e in govern(v4b, lock=lock3))
     with pytest.raises(ValueError, match='no longer listed'):
         hg.accept(v4b, lock3)
 
-    v4c = copy.deepcopy(v3); v4c['retired'][0]['retired_in'] = '0.4'; v4c['catalogue_version'] = '0.4'
-    assert any('its retired_in cannot change to 0.4' in e for e in govern(v4c, lock=lock3))
+    v4c = copy.deepcopy(v3); v4c['retired'][0]['retired_in'] = '0.9'; v4c['catalogue_version'] = '0.9'
+    assert any('its retired_in cannot change to 0.9' in e for e in govern(v4c, lock=lock3))
 
-    v4d = copy.deepcopy(v3); _retire('HC-C-006', '0.4')(v4d)          # a later release keeps the memory
+    v4d = copy.deepcopy(v3); _retire('HC-C-006', '0.9')(v4d)          # a later release keeps the memory
     v4d['retired'] = v3['retired'] + v4d['retired']
     lock4 = hg.accept(v4d, lock3)
-    assert lock4['retired_ids'] == {'HC-C-005': '0.3', 'HC-C-006': '0.4'} and govern(v4d, lock=lock4) == []
+    assert lock4['retired_ids'] == {'HC-C-005': '0.8', 'HC-C-006': '0.9'} and govern(v4d, lock=lock4) == []
 
 
 def test_retired_in_must_be_the_version_that_retires():
     wrong = changed(_retire('HC-C-005', '9.9'), bump=False)
-    wrong['catalogue_version'] = '0.3'
-    msg = 'ids: HC-C-005 is newly retired, so its retired_in must be this catalogue_version (0.3), not 9.9'
+    wrong['catalogue_version'] = '0.8'
+    msg = 'ids: HC-C-005 is newly retired, so its retired_in must be this catalogue_version (0.8), not 9.9'
     assert msg in govern(wrong, lock=LOCK)
     with pytest.raises(ValueError, match='newly retired'):
         hg.accept(wrong, LOCK)
@@ -213,6 +213,9 @@ def test_renumbered_id_fails():
     assert 'ids: HC-C-001 was removed or renumbered; ids are stable, so move it to "retired" with a reason instead' in errs
 
 
+TOP_I = max(i for i in LOCK['ids'] if i.startswith('HC-I-'))
+
+
 def test_reused_or_malformed_ids_fail():
     def reuse(c):
         c['retired'] = [{'id': 'HC-C-001', 'retired_in': '99.0', 'reason': 'x'}]
@@ -222,7 +225,7 @@ def test_reused_or_malformed_ids_fail():
         new = copy.deepcopy(c['checks'][-1]); new['id'] = 'HC-I-015'; new['source_checks'] = []
         c['checks'] = [x for x in c['checks'] if x['id'] != 'HC-I-015'] + [new]
     lock = dict(LOCK, ids=[i for i in LOCK['ids'] if i != 'HC-I-015'])
-    assert any('new id HC-I-015 is not above the highest number already issued (HC-I-020)' in e
+    assert any(f'new id HC-I-015 is not above the highest number already issued ({TOP_I})' in e
                for e in hg.check_ids(changed(fill_gap), lock))
 
     def wrong_letter(c):
@@ -238,7 +241,7 @@ def test_reused_or_malformed_ids_fail():
 
 def test_a_new_check_gets_the_next_number():
     def add(c):
-        new = copy.deepcopy(by_id(c, 'HC-I-020')); new['id'] = 'HC-I-021'; new['source_checks'] = []
+        new = copy.deepcopy(by_id(c, TOP_I)); new['id'] = f'HC-I-{int(TOP_I[5:]) + 1:03d}'; new['source_checks'] = []
         c['checks'].append(new)
     assert rules(govern(changed(add), lock=LOCK)) == {'version'}  # valid; only waits for --accept
     assert govern(changed(add)) == []

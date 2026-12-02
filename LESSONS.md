@@ -383,6 +383,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - userActivity is mostly page and API plumbing, so fold it per session. Never select instancesUpdated from the audit trail without a narrow filter: one row can list hundreds of instances.
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+## Growing the health catalogue by area (TH-033, 2026-12-02)
+- Coverage is severity-weighted over the whole catalogue, so a new check that cannot run lowers it. Research every area, but admit only checks that replay from the capture store; keep the rest in backlog/health/proposals/ until a source exists.
+- Give each research agent a fixed proposal prefix (P-SEC-01...) and assign HC ids yourself at acceptance. Agents then never collide on ids, and a separate dedupe pass caught 11 proposals that repeated existing checks.
+- Several "unrunnable" checks were blocked by the runner, not the data: comparing two instance lists in one row (shares_id_with) made the severity-5 segregation-of-duties check run; ordering date-time stamps against a date made change-window checks run.
+- A check whose population is 0 is green by arithmetic. Read "0 of 0" as "nothing to test" (demo tenants have no hires, no fixed-term staff), not as a pass.
+- Area sub-scores use the same pillar weights as the tenant score, so an area with one untested config check can show low coverage even when most of its data checks ran.
+
 ## Write records in the event_log shape (AI-025)
 - A free-text field kept forever (the write's stated reason) needs a refusal rule for personal data at the door; the append-only store can't scrub later.
 - To prove "loads without a mapping step", insert with json_populate_recordset(null::event_log, …) from the exact rows the tool returns; a uuid column with a foreign key still needs its parent rows, so say who creates them.

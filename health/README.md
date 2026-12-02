@@ -46,6 +46,26 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - A snapshot is tenant data. `snapshot.write` refuses a folder inside this repository and any folder with a `.git`
   above it; `snapshots/` and `native_audit_salt` are in `.gitignore`.
 
+## Area agents (`areas.py`, TH-033)
+
+`backlog/health/areas.json` splits the catalogue into twelve areas (security and access, business process
+configuration, HR data, compensation and payroll, absence and time, finance controls and close, PSA, integrations,
+reporting, AI agents and API clients, tenant change hygiene, release adoption). Each area has an agent:
+`python3 health/areas.py run <store>` runs every area agent on each snapshot in `<store>/snapshots` that has no
+findings yet and writes `<store>/findings/<run id>/<area>.json`, `areas.json` and `areas.md`. `capture.py score`
+calls it after writing a snapshot, so every new snapshot is checked area by area.
+
+An area's findings are its own 300-850 sub-score (the SCORE.md arithmetic over the area's checks only, so an area
+under 60% coverage is "Not scored"), its reds and ambers with the catalogue's why and next step, what changed since
+the previous snapshot (new red, fixed, worse, better, newly tested, no longer tested), and its coverage gap: the checks
+that did not run, ordered by how much coverage each would add to the whole tenant score, with the reason. Findings are
+tenant data: `areas.write` refuses a folder inside a git checkout. `python3 health/areas.py check` checks the split.
+
+Each area's pack is `packs/area_<area>.json`: the checks researched for that area and replayed offline on the private
+capture (`backlog/health/proposals/`), plus earlier catalogue checks the research made runnable. None of them has been
+sent to a live tenant yet. Ordering a date-time field against a date literal is answered offline only when every
+time zone from UTC-14 to UTC+14 gives the same answer, otherwise the check is an error (`BulkUnusable`).
+
 ## Chunked runs (`/health/run`, `/health/score`)
 
 The page has to work on a free Cloudflare Worker (at most 50 outbound fetches and about 10 ms CPU per request, no
@@ -243,7 +263,9 @@ fails on a stale module). Configuration comes in as
 Rules:
 - Give `failing` (its `total` is the failing count) **or** `fail_when` (rows of `population` are fetched, up to
   `max_rows`, default 2000, and filtered), not both. `population` is optional for `metric: "count"`. With a `join` (below), `fail_when` is optional.
-- `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`
+- `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`, `has_id` (a
+  multi-instance field holds any of the ids in `value`) and `shares_id_with` (the field and the field named in `value`
+  hold a common instance, e.g. one security group that both initiates and approves; TH-033)
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
 - A `fail_when` check (with or without a join) must read its whole population: when the tool's `total` is more than

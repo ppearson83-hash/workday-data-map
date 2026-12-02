@@ -1,0 +1,14 @@
+/// Line manager over a supervisory org and below. Classes it can see: compensation, contact, employment, internal, public. Generated from the core access model.
+role manager
+	modelPermission: read
+
+	tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager" )
+		columnPermission date_of_birth = none
+		columnPermission legal_sex = none
+
+	tablePermission fact_leave_request
+		columnPermission leave_reason = none
+
+	tablePermission sec_scope = [viewer_email] = LOWER ( USERPRINCIPALNAME () )
+
+	annotation ClassesVisible = compensation,contact,employment,internal,public

@@ -1,0 +1,291 @@
+{
+ "area": "release_adoption",
+ "researched_at": "2026-12-02",
+ "summary": "Workday changes every tenant twice a year and weekly in between, so good practice is a repeatable release routine: read what will change and what will be retired, test key processes, reports and integrations in the Sandbox Preview tenant during the preview window, and record sign-off before the production date. Nothing in production should still rest on a feature, connector template, data source or cryptographic algorithm that Workday has announced as retiring. New features and opt-ins are a decision, taken with a privacy and security review, not a default. Non-production tenants refreshed from production must not be able to send files to production endpoints. Honest position: the capture store answers one of the six checks below; the others need a source the demo capture did not read, or evidence held outside Workday.",
+ "proposals": [
+  {
+   "id": "P-REL-01",
+   "title": "X.509 certificates signed with SHA-1",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "SHA-1 signatures are no longer accepted for digital signatures; Workday itself marks such certificates as using an invalid algorithm. SSO, web-service and file-signing set-ups that still use one are a retirement waiting to happen.",
+   "business_risk": "Sign-on or signed integrations stop when the partner or Workday rejects the certificate; forged signatures are feasible.",
+   "query": {
+    "type": "WQL",
+    "source": "allCertificates",
+    "fields": [
+     "usesInvalidSignatureAlgorithmSHA1"
+    ],
+    "logic": "Count certificates with usesInvalidSignatureAlgorithmSHA1 = true; population all certificates."
+   },
+   "metric": "count of certificates signed with SHA-1",
+   "threshold": {
+    "green": "0",
+    "amber": "none (any is red)",
+    "red": "1 or more"
+   },
+   "threshold_basis": {
+    "type": "standard",
+    "citation": "NIST SP 800-131A Rev. 2 (2019), section 3: SHA-1 is disallowed for digital signature generation; ISO/IEC 27001:2022 A.8.24",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "NIST SP 800-131A",
+    "ISO 27001 A.8.24",
+    "SOC 2 CC6.1"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Runs from saved data, so it raises coverage.",
+   "runnable_from_capture": true,
+   "capture_source": "all_certificates",
+   "duplicate_of": null,
+   "extends": "HC-I-007",
+   "priority": 1,
+   "catalogue_id": "HC-C-045"
+  },
+  {
+   "id": "P-REL-02",
+   "title": "Retiring features still in use",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Workday publishes, per tenant, the features in use that it will retire and when. Anything still on that list close to its date will stop working on a release weekend.",
+   "business_risk": "A business process, report, integration or sign-on method breaks in production on a date known months ahead.",
+   "query": {
+    "type": "WQL",
+    "source": "allValidRetirements (data source 'Retiring Features': features relevant to the tenant that will be retiring, refreshed monthly)",
+    "fields": [
+     "feature",
+     "retirement date or release",
+     "functional area",
+     "usage in tenant"
+    ],
+    "logic": "Rows whose retirement date is within 180 days (about one release) are red, within 365 days amber; rows with no owner or plan recorded outside Workday are flagged."
+   },
+   "metric": "count of retiring features in use, by time to retirement",
+   "threshold": {
+    "green": "0 within 365 days",
+    "amber": "1 or more retiring in 181-365 days",
+    "red": "any retiring within 180 days"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday Administrator Guide, 'Release Planning' and 'Reference: Workday Release Center' (doc.workday.com/admin-guide, About Workday Release Notes); Workday 'Release Best Practices Guide'. The 180 / 365 day lines are practitioner judgement tied to the two releases a year.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC (change management)",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.32"
+   ],
+   "score_impact": "Severity 4 carries weight 7 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable from the store: accepting it lowers coverage by weight 7 until the source is read. Proposed because it is the one release check with a hard date and a delivered data source.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 1,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-REL-03",
+   "title": "Integrations built on superseded connector templates",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "Workday keeps old connector templates working but stops improving them (for example the older payroll interface template that PECI replaces, or earlier versions of payment templates). Integrations left on them miss fixes and eventually face a forced migration.",
+   "business_risk": "A forced, rushed migration of a payroll or payment feed; missing data that only the newer template sends.",
+   "query": {
+    "type": "WQL",
+    "source": "allIntegrationSystemsAudited",
+    "fields": [
+     "integrationTemplate",
+     "asOfEntryDateTimeOfLastCompletedOrCompletedWithWarningsIntegrationEvent"
+    ],
+    "logic": "Systems that ran in the last 12 months whose integrationTemplate is on a maintained list of superseded templates (WIDs)."
+   },
+   "metric": "count of active integration systems on a superseded template",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 with a dated migration plan",
+    "red": "any payroll or payment feed with no plan, or 3 or more"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement; background: payroll vendors' published guidance on moving from PICOF to PECI (e.g. CloudPay, '5 Reasons Workday Customers Are Moving From PICOF to PECI') and Workday's Global Payroll Connect course material",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOC 2 CC8.1",
+    "ITIL service lifecycle"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). The data is in the store but the check is not runnable: the template is an instance, the offline WHERE cannot test an instance, and the list of superseded template WIDs has to be built first. Lowers coverage by weight 4 if accepted as is.",
+   "runnable_from_capture": false,
+   "capture_source": "all_integration_systems_audited",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-REL-04",
+   "title": "Release regression testing in Sandbox Preview not evidenced",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Workday applies each release to production on a fixed date; the customer's only control is to test its own key processes, reports and integrations in the preview tenant beforehand and sign off.",
+   "business_risk": "Payroll, close or a statutory feed fails on the first run after a release; for SOX companies an untested system change is a control deficiency.",
+   "query": {
+    "type": "NativeAudit",
+    "source": "Evidence held outside Workday (test plan, results and sign-off per release); inside Workday only supporting facts: allIntegrationEvents and report runs in the Sandbox Preview tenant during the preview window",
+    "fields": [
+     "release",
+     "test cases run",
+     "pass rate",
+     "sign-off date",
+     "open defects"
+    ],
+    "logic": "For the last two releases: a signed-off test record dated before the production date, covering every in-scope integration and key report."
+   },
+   "metric": "releases in the last 12 months without a signed-off test record",
+   "threshold": {
+    "green": "0",
+    "amber": "sign-off exists but after the production date, or scope incomplete",
+    "red": "no test record for a release"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 IT general controls (program change), PCAOB AS 2201; SOC 2 CC8.1; Workday Administrator Guide 'Workday Release Schedule' for the preview window dates",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC",
+    "SOC 2 CC8.1",
+    "ISO 27001 A.8.29",
+    "ISO 27001 A.8.32"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Cannot run from any tenant read (the evidence is outside Workday), so it lowers coverage by weight 4 unless an evidence upload is added. Listed because auditors ask for it first.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-REL-05",
+   "title": "Feature and data opt-ins switched on without a recorded review",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Innovation services and similar opt-in features send tenant data to additional Workday services or sub-processors; switching one on is a data-protection decision.",
+   "business_risk": "Personal data processed for a new purpose with no impact assessment or works-council consultation.",
+   "query": {
+    "type": "RaaS",
+    "source": "Tenant opt-in configuration (task Maintain Innovation Services and Data Selection Opt-In); supporting WQL sources in the catalogue: innovationServiceJobStatus, tenantSetup",
+    "fields": [
+     "service",
+     "opted in",
+     "opt-in date",
+     "data categories"
+    ],
+    "logic": "List services opted in; compare with the privacy register; flag any with no dated review."
+   },
+   "metric": "count of active opt-ins with no recorded privacy and security review",
+   "threshold": {
+    "green": "0",
+    "amber": "1-2 low-risk services",
+    "red": "any service that processes worker personal data without a review"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "GDPR Art. 35 (data protection impact assessment) and Art. 28 (processors). Bands are practitioner judgement.",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "EU/UK; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "GDPR Art. 35",
+    "GDPR Art. 28",
+    "SOC 2 P-series"
+   ],
+   "score_impact": "Severity 2 carries weight 2 in the config pillar (40% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 2 if accepted before a read exists).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-REL-06",
+   "title": "Schedules and integrations not restricted to their environment",
+   "pillar": "integration",
+   "severity": 3,
+   "why_it_matters": "Sandbox and preview tenants are copies of production, schedules included. Unless a schedule or endpoint is restricted to the production environment, the copy sends real files to real banks and vendors.",
+   "business_risk": "Duplicate payment or payroll files sent from a test tenant; test data loaded into a vendor's production system.",
+   "query": {
+    "type": "WQL",
+    "source": "scheduledProcesses (restrictedToEnvironment1) and the integration system's environment restriction on endpoints",
+    "fields": [
+     "restrictedToEnvironment1",
+     "process",
+     "runFrequency2",
+     "expired"
+    ],
+    "logic": "Active recurring schedules of outbound integrations and reports with restrictedToEnvironment1 empty."
+   },
+   "metric": "share of active outbound integration schedules with no environment restriction",
+   "threshold": {
+    "green": "0%",
+    "amber": "up to 10%, none on payment, payroll or bank feeds",
+    "red": "over 10% or any payment, payroll or bank feed"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement; control objective from ISO/IEC 27001:2022 A.8.31 (separation of development, test and production environments)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "all",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.8.31",
+    "SOC 2 CC8.1",
+    "SOX 404 ITGC"
+   ],
+   "score_impact": "Severity 3 carries weight 4 in the integration pillar (25% of the score). A red loses the full weight, an amber part of it; it does not cap the score (only severity 5 does). Not runnable today (lowers coverage by weight 4 if accepted before scheduledProcesses is read).",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}
