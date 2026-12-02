@@ -8,3 +8,5 @@ playwright-report/
 test-results/
 .wrangler/
 mcp/act/out/
+tenant-captures/
+capture/out/
