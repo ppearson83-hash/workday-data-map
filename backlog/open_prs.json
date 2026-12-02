@@ -2,7 +2,7 @@
  {
   "number": 213,
   "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
  },
  {
@@ -60,12 +60,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/285"
  },
  {
-  "number": 289,
-  "title": "INT-035: remove the copied Workday XSD, check inbound requests against our field list",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/289"
- },
- {
   "number": 290,
   "title": "TH-034: tenant ids leave the health packs, filled from private settings at run time",
   "state": "Draft",
@@ -78,21 +72,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/291"
  },
  {
-  "number": 292,
-  "title": "Tenant Build TB-007: organisations loaded parent first",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/292"
- },
- {
   "number": 293,
   "title": "Operating model overlay: teams from a customer pull, no role names written (OPM-004)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/293"
  },
  {
-  "number": 294,
-  "title": "CONN-001: fix refused saves on /connections (Referrer-Policy same-origin)",
+  "number": 295,
+  "title": "Map: underground of APIs, connectors and implementation services by access level",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/294"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/295"
  }
 ]
