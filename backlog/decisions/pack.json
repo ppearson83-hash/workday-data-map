@@ -861,7 +861,6 @@
       "record": null,
       "direct": [
         "AI-017",
-        "FIN-024",
         "MAP-024",
         "SEC-019"
       ],
@@ -875,7 +874,6 @@
         "FIN-009",
         "FIN-010",
         "FIN-012",
-        "FIN-024",
         "HR-006",
         "HR-009",
         "HR-010",
@@ -896,7 +894,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 29
+      "blocks_count": 28
     },
     {
       "key": "data-map#1",

@@ -107,7 +107,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
 ### Finance approvers in the published map (ai-platform#1)
-- **Blocks 29** (4 directly: AI-017, FIN-024, MAP-024, SEC-019)
+- **Blocks 28** (3 directly: AI-017, MAP-024, SEC-019)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.

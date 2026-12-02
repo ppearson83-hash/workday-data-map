@@ -127,23 +127,22 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | 2 | FIN-005 Define the finance foundation schema: accounts, fiscal calendar and dimensions | P1 | in_progress | yes |
 | 3 | FIN-023 Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role | P1 | in_progress | yes |
 | 4 | FIN-001 Score the Finance knowledge base against a written question set | P1 | in_progress | yes |
-| 5 | FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base | P1 | in_progress | yes |
-| 6 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008 |
-| 7 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-023 |
-| 8 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
-| 9 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
-| 10 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
-| 11 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
-| 12 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
-| 13 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
-| 14 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
-| 15 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
-| 16 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
-| 17 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003 |
-| 18 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
-| 19 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007 |
-| 20 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
-| 21 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
+| 5 | FIN-006 Build the journal and posting engine, first slice: manual journals to trial balance | P1 | proposed | waits on FIN-005, FIN-008 |
+| 6 | FIN-008 Build fiscal period status and hard period locks | P1 | proposed | waits on FIN-005, FIN-023 |
+| 7 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | waits on FIN-006, FIN-008, FIN-017, HR-008, FIN-023 |
+| 8 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | waits on FIN-005, PSA-005 |
+| 9 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | waits on PSA-004, INT-010 |
+| 10 | FIN-017 Capture request and response fields for the essential finance operations as a map layer | P1 | proposed | waits on FIN-002, MAP-005, MAP-009 |
+| 11 | FIN-021 Route finance approvals to dated role holders on dimension values, with a vacancy report | P1 | proposed | waits on FIN-005, HR-003, SEC-009 |
+| 12 | FIN-003 Build the finance lineage chain: source document to ledger and payment | P2 | proposed | waits on FIN-002 |
+| 13 | FIN-007 Add account posting rules so sub-ledger events post to the ledger | P2 | proposed | waits on FIN-006, PSA-005, PSA-007, AI-005, SEC-009 |
+| 14 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-006, FIN-007, FIN-008, FIN-012, PSA-008, HR-003 |
+| 15 | FIN-010 Build AR cash application and aging, first slice | P2 | proposed | waits on FIN-007, FIN-012, PSA-005, HR-003, SEC-012 |
+| 16 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on FIN-007, FIN-021, PSA-006, SEC-009, SEC-012, HR-003 |
+| 17 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-006, FIN-011, INT-011, SEC-009, SEC-010, HR-011, INT-017, INT-015 |
+| 18 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-005, FIN-013, HR-007 |
+| 19 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-021, FIN-011, HR-003, PSA-012, PSA-006 |
+| 20 | FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency | P3 | proposed | waits on FIN-002 |
 
 ## PSA app
 

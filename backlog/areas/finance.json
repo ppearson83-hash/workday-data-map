@@ -810,7 +810,7 @@
     "SEC-003"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-025",

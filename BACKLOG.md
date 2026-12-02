@@ -2700,7 +2700,7 @@ Personas: ceo, cfo, caio, cio. From wishes: CEO-09, CFO-04, CAIO-02, CAIO-03, CI
 
 ### FIN-024 Add documentation-sourced approving and viewing security groups to the Finance knowledge base
 
-P1 · value 3 · effort S · explore · status in_progress
+P1 · value 3 · effort S · explore · status done
 
 **Problem.** The published Finance KB snapshot has no approver for any business process: approving_groups is empty in all 176 rows of security/bp_security.csv, there is no view column at all, and 84 rows are tenant-only with no name or initiating group. The approvers found during the build were tenant reads and were rightly kept out of the public snapshot. So who_can_see for a Finance process can return initiate groups only, AI-017's first acceptance criterion (initiate, approve and view) cannot be met, and the segregation-of-duties lens has nothing to compare for Finance.
 
