@@ -28,3 +28,7 @@ def test_no_tenant_columns():
     txt = json.dumps(M)
     for bad in ('tenant_initiating_groups', 'tenant_approval_groups', 'tenant_bp_type', 'myworkday.com'):
         assert bad not in txt
+
+def test_handoff_metric_matches_step_flags():
+    for b in M['bps']:
+        assert b['metrics']['handoffs'] == sum(s['handoff'] for s in b['steps']), b['id']

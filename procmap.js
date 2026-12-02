@@ -25,8 +25,8 @@ const showData = {on: false};
 
 /* ------------------------------------------------------------------ setup */
 const CSS = `
-#v-flows{--d-external:#8a5cc2;--d-self:#2f8f6b;--d-line:#0f7c8c;--d-sales:#c2185b;--d-ta:#3f9d4c;--d-hr:#2f8f6b;--d-payroll:#6a8f2f;--d-projects:#b5651d;--d-billing:#c0782b;--d-procure:#5160c9;--d-treasury:#2f7fd0;--d-finance:#2f5fd0;--d-it:#7a7a74;--d-other:#a39e8f;--d-system:#7a7a74}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-flows{--d-external:#b892ea;--d-self:#4fc395;--d-line:#4cc3d3;--d-sales:#f06292;--d-ta:#6fd07b;--d-hr:#4fc395;--d-payroll:#a7cc5e;--d-projects:#e39a55;--d-billing:#efab63;--d-procure:#8f9bff;--d-treasury:#6fb4ff;--d-finance:#7ea2ff;--d-it:#a3a39c;--d-other:#8b877b;--d-system:#a3a39c}}
+#v-flows{--d-external:#8a5cc2;--d-self:#2f8f6b;--d-line:#0f7c8c;--d-sales:#c2185b;--d-ta:#3f9d4c;--d-hr:#1b6b50;--d-payroll:#6a8f2f;--d-projects:#b5651d;--d-billing:#c0782b;--d-procure:#5160c9;--d-treasury:#2f7fd0;--d-finance:#2f5fd0;--d-it:#5b6b7a;--d-other:#a39e8f;--d-system:#7a7a74}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #v-flows{--d-external:#b892ea;--d-self:#4fc395;--d-line:#4cc3d3;--d-sales:#f06292;--d-ta:#6fd07b;--d-hr:#9be3c2;--d-payroll:#a7cc5e;--d-projects:#e39a55;--d-billing:#efab63;--d-procure:#8f9bff;--d-treasury:#6fb4ff;--d-finance:#7ea2ff;--d-it:#9fb0c0;--d-other:#8b877b;--d-system:#a3a39c}}
 #v-flows .pm-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 #v-flows .pm-crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
 #v-flows .pm-crumbs a{color:var(--accent);cursor:pointer;text-decoration:none}#v-flows .pm-crumbs span.sep{color:var(--muted)}
@@ -104,9 +104,12 @@ function setup() {
   route();
 }
 
-async function load() {
-  if (M) return;
-  M = await (await fetch('data/process_model.json')).json();
+let loading = null;
+function load() { return loading ||= fetchModel().catch(e => { loading = null; throw e; }); }
+async function fetchModel() {
+  const res = await fetch('data/process_model.json');
+  if (!res.ok) throw new Error(`data/process_model.json: HTTP ${res.status}`);
+  M = await res.json();
   M.bps.forEach(b => byBp[b.id] = b); M.l1.forEach(x => byL1[x.id] = x); M.l2.forEach(x => byL2[x.id] = x);
   M.departments.forEach(d => deptOf[d.id] = d.label);
   for (const e of M.edges) {
@@ -121,7 +124,7 @@ async function route() {
   if (!h.startsWith('flows')) return;
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-flows'));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === 'flows'));
-  await load();
+  try { await load(); } catch (e) { $('#pm-body').innerHTML = `<p class="pm-sub">Couldn't load the process model (${esc(e.message)}). Reload the page to try again.</p>`; return; }
   const arg = h.split('/')[1] || '';
   const [kind, id, step] = arg.split(':');
   const body = $('#pm-body');
@@ -362,8 +365,8 @@ function swimlane(b, sel) {
     if (!i) return; const p = b.steps[i - 1];
     const x1 = cx(i - 1) + TW / 2, y1 = cy(p), x2 = cx(i) - TW / 2 - 4, y2 = cy(st), mx = (x1 + x2 + 4) / 2;
     s += `<path d="M${x1},${y1} H${mx} V${y2} H${x2}" fill="none" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#pm-sq)"/>`;
-    if (p.lane !== st.lane && !p.auto && !st.auto) { handNo++;
-      s += `<g><circle cx="${mx}" cy="${(y1 + y2) / 2}" r="9" fill="var(--bad)"/><text x="${mx}" y="${(y1 + y2) / 2 + 3.5}" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:700">${handNo}</text><title>Hand-off ${handNo}: ${esc(p.lane)} → ${esc(st.lane)}. Work waits in an inbox here.</title></g>`; }
+    if (st.handoff) { handNo++;
+      s += `<g><circle cx="${mx}" cy="${(y1 + y2) / 2}" r="9" fill="var(--bad)"/><text x="${mx}" y="${(y1 + y2) / 2 + 3.5}" text-anchor="middle" style="fill:#fff;font-size:10px;font-weight:700">${handNo}</text><title>Hand-off ${handNo}: to ${esc(st.lane)}. Work waits in an inbox here.</title></g>`; }
   });
   const ini = b.steps.findIndex(x => x.kind === 'initiation'), ap = b.steps.findIndex(x => x.kind === 'approval');
   if (ini >= 0 && ap > ini) { const a = b.steps[ap], q = b.steps[ini]; const y1 = cy(a) + TH / 2, y0 = cy(q) + TH / 2;
@@ -438,10 +441,15 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function inlineSvg(el) {
-  const clone = el.cloneNode(true); const cs = getComputedStyle(document.body);
+  // bake computed paint into attributes: the page stylesheet doesn't travel with the file
+  const clone = el.cloneNode(true), src = el.querySelectorAll('*'), dst = clone.querySelectorAll('*');
+  src.forEach((n, i) => { if (!(n instanceof SVGGraphicsElement) && n.tagName !== 'tspan') return; const c = getComputedStyle(n);
+    for (const k of ['fill', 'stroke', 'stroke-width', 'font-size', 'font-weight', 'opacity']) dst[i].setAttribute(k, c.getPropertyValue(k)); dst[i].removeAttribute('class'); });
+  clone.setAttribute('style', `font-family:Inter,system-ui,sans-serif;background:${getComputedStyle(document.body).backgroundColor}`);
+  const cs = getComputedStyle(document.body);
   let txt = new XMLSerializer().serializeToString(clone);
   txt = txt.replace(/var\(--([a-z0-9-]+)\)/g, (_, v) => (cs.getPropertyValue('--' + v) || getComputedStyle($('#v-flows')).getPropertyValue('--' + v)).trim() || '#888');
-  return txt.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" style="font-family:Inter,system-ui,sans-serif"`);
+  return txt.includes('xmlns="http://www.w3.org/2000/svg"') ? txt : txt.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
 }
 function bpmnXml(b, lanes) {
   const X = s => esc(s);

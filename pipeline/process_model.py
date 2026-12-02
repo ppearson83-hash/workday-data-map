@@ -85,6 +85,7 @@ def dept_of(g):
     s = g.lower()
     if s in ('manager', 'management chain', 'manager / management chain') or s.startswith('manager'): return 'line'
     for d, _, kws in DEPTS:
+        if d == 'sales' and 'supplier' in s: return 'procure'   # supplier contract/invoice roles before billing's 'contract'
         if any(k in s for k in kws): return d
     return 'line' if 'manager' in s else 'other'
 DEPT_LABEL['other'] = 'Other roles'
@@ -116,7 +117,7 @@ def step_kind(text, i):
     if 'notif' in s or 'email' in s: return 'notification'
     if re.search(r'\b(check|service|generate|post|auto|run|match|integration|calculate|sync|create .*account|system)\b', s): return 'system'
     if 'sub step' in s or 'subprocess' in s or 'sub-process' in s: return 'subprocess'
-    if re.search(r'\b(complet\w*|done|closed?)\b', s): return 'completion'
+    if re.match(r'(completion|complete|done)\b', s): return 'completion'
     return 'action'
 
 HR_KIND = {'initiation': 'initiation', 'approval': 'approval', 'review': 'review', 'to-do': 'to-do',
@@ -200,6 +201,11 @@ def build_steps(r, l1):
         s['dept'] = 'system' if s['auto'] and s['lane'] == 'Workday (system)' else dept_of(s['lane'])
         if s['dept'] == 'other' and s['lane'] in GENERIC:   # no named role: the chain's home department
             s['dept'] = HOME[l1]; s['lane'] = f"{GENERIC[s['lane']]} ({DEPT_LABEL[HOME[l1]]})"
+    prev = None   # a hand-off is a change of person between consecutive human steps (automated steps in between don't reset it)
+    for s in out:
+        s['handoff'] = False
+        if not s['auto']:
+            s['handoff'] = prev is not None and prev != s['lane']; prev = s['lane']
     return out, prov
 
 VERB = {'initiation': 'starts', 'approval': 'approves', 'review': 'reviews', 'to-do': 'completes a to-do for',
@@ -287,8 +293,7 @@ def I(level, title, why): return dict(level=level, title=title, why=why)
 def bp_insights(bp):
     st = bp['steps']; ins = []
     human = [s for s in st if not s['auto']]
-    lanes = [s['lane'] for s in human]
-    hand = sum(1 for a, b in zip(lanes, lanes[1:]) if a != b)
+    hand = sum(1 for s in st if s['handoff'])
     depts = sorted({s['dept'] for s in human})
     approvals = [s for s in st if s['kind'] == 'approval']
     offline = [s for s in st if s['offline']]
@@ -416,7 +421,7 @@ model = dict(
         dict(level='L3', name='Business process', what='A Workday business process type, for example Hire.'),
         dict(level='L4', name='Process flow', what='Steps as a BPMN 2.0 swimlane: lanes are security groups shown as personas, grouped by department.'),
         dict(level='L5', name='Task', what='One step: who does it, the work instruction, the data and fields touched, APIs and the control it provides.'),
-    ], notation='BPMN 2.0 (start and end events, user, manual and service tasks, exclusive approval gateways, message flows between processes)'),
+    ], notation='BPMN 2.0 (start and end events; user, manual, service and send tasks; call activities for sub-processes; one lane per persona)'),
     departments=[dict(id=d, label=DEPT_LABEL.get(d, d)) for d in DEPT_ORDER],
     l1=l1s, l2=[l2s[k] for k in sorted(l2s)], bps=[bps[k] for k in sorted(bps)],
     edges=edges, l2_edges=l2_edges, arch_insights=arch_insights, master_data=MASTER,
