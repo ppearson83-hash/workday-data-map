@@ -24,7 +24,7 @@ the CSV is stale.
 A group appearing on both sides is not by itself a breach: Workday, and this blueprint, stop one person approving
 their own event. It shows where that rule is the only control.
 
-## 2. Rules as data (core migration 0020)
+## 2. Rules as data (core migration 0021)
 
 | Table | What it holds |
 |---|---|

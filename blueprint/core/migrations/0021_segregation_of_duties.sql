@@ -1,4 +1,4 @@
--- SEC-009 shared core, migration 0020: segregation of duties as data.
+-- SEC-009 shared core, migration 0021: segregation of duties as data.
 --
 -- * A duty is something a role lets its holder do (change bank details, run payroll, approve an invoice).
 --   sod_role_duty says which roles carry which duties. A toxic pair is a sod_rule row naming two duties one holder
