@@ -12,7 +12,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Pssh9o2bsAFJcvtDaad9mj"
 if ! git merge --no-edit origin/main >/dev/null 2>&1; then
   # Generated files are rebuilt below, so a conflict in them alone is safe to settle here.
-  GEN='^(BACKLOG\.md|backlog\.json|backlog/MODULES\.md|backlog/status/status\.json|backlog/open_prs\.json|backlog/decisions/PACK\.md|backlog/decisions/pack\.html)$'
+  GEN='^(BACKLOG\.md|backlog\.json|backlog/MODULES\.md|backlog/status/status\.json|backlog/open_prs\.json|backlog/decisions/PACK\.md|backlog/decisions/pack\.html|backlog/decisions/pack\.json)$'
   if git diff --name-only --diff-filter=U | grep -Evq "$GEN"; then
     echo "CONFLICT: resolve these, then commit by hand:"; git diff --name-only --diff-filter=U; exit 1
   fi

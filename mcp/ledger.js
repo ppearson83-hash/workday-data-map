@@ -15,8 +15,12 @@
 //   session, prev_hash, hash. Never the request body, a token or a value from a Workday record.
 import { createHash, createHmac } from 'node:crypto';
 
-export const LEDGER_FIELDS = ['recorded_at', 'event_type', 'actor_person_id', 'actor_service', 'via_agent', 'tenant', 'tool', 'operation',
+const FIELDS_V1 = ['recorded_at', 'event_type', 'actor_person_id', 'actor_service', 'via_agent', 'tenant', 'tool', 'operation',
   'tier', 'method', 'target', 'subject_refs', 'outcome', 'request_sha256', 'idempotency_key', 'session'];
+// AI-025 added: op_id (contract form, kb/kb-contract.md), reason (what the caller said the write is for) and
+// workday_event_ref (the WID Workday returned for an accepted write).
+const FIELDS_V2 = ['op_id', 'reason', 'workday_event_ref'];
+export const LEDGER_FIELDS = [...FIELDS_V1, ...FIELDS_V2];
 export const EVENT_TYPES = ['tenant_write.previewed', 'tenant_write.refused', 'tenant_write.sending', 'tenant_write.sent', 'tenant_write.failed'];
 
 // The SQLite schema, run by the Durable Object on start. security/tests/test_write_ledger.py runs the same statements
@@ -26,9 +30,11 @@ export const LEDGER_SCHEMA = [
      seq INTEGER PRIMARY KEY AUTOINCREMENT,
      recorded_at TEXT NOT NULL, event_type TEXT NOT NULL, actor_person_id TEXT NOT NULL, actor_service TEXT, via_agent TEXT,
      tenant TEXT NOT NULL, tool TEXT NOT NULL, operation TEXT, tier TEXT, method TEXT, target TEXT, subject_refs TEXT NOT NULL,
-     outcome TEXT NOT NULL, request_sha256 TEXT, idempotency_key TEXT, session TEXT, prev_hash TEXT NOT NULL, hash TEXT NOT NULL UNIQUE)`,
+     outcome TEXT NOT NULL, request_sha256 TEXT, idempotency_key TEXT, session TEXT, prev_hash TEXT NOT NULL, hash TEXT NOT NULL UNIQUE,
+     op_id TEXT, reason TEXT, workday_event_ref TEXT)`,
   `CREATE INDEX IF NOT EXISTS write_record_actor ON write_record (actor_person_id, recorded_at)`,
   `CREATE TRIGGER IF NOT EXISTS write_record_no_update BEFORE UPDATE ON write_record BEGIN SELECT RAISE(ABORT, 'write_record is append-only'); END`,
+  `CREATE INDEX IF NOT EXISTS write_record_event_ref ON write_record (workday_event_ref)`,
   `CREATE TRIGGER IF NOT EXISTS write_record_no_delete BEFORE DELETE ON write_record BEGIN SELECT RAISE(ABORT, 'write_record is append-only'); END`,
 ];
 const GENESIS = 'genesis';
@@ -39,8 +45,9 @@ export function pseudonym(key, workdayId) {
   return 'wdp_' + createHmac('sha256', key).update('workday-account:' + String(workdayId)).digest('hex').slice(0, 24);
 }
 
+// Fields added later join the hash only when set, so records written before them still verify.
 export function canonical(rec) {
-  return JSON.stringify(LEDGER_FIELDS.map(k => [k, rec[k] ?? null]));
+  return JSON.stringify([...FIELDS_V1.map(k => [k, rec[k] ?? null]), ...FIELDS_V2.filter(k => rec[k] != null).map(k => [k, rec[k]])]);
 }
 export function chainHash(prevHash, rec) {
   return createHash('sha256').update(prevHash + '\n' + canonical(rec)).digest('hex');
@@ -61,7 +68,14 @@ export function makeRecord(r) {
 
 // The core of the store, over a minimal SQL interface: exec(sql, ...params) -> array of row objects.
 export class LedgerCore {
-  constructor(exec) { this.exec = exec; for (const s of LEDGER_SCHEMA) exec(s); }
+  constructor(exec) {
+    this.exec = exec;
+    exec(LEDGER_SCHEMA[0]);
+    // A store created before AI-025 gets the new columns (ADD COLUMN changes no existing record).
+    const have = new Set(exec('PRAGMA table_info(write_record)').map(r => r.name));
+    for (const c of FIELDS_V2) if (!have.has(c)) exec(`ALTER TABLE write_record ADD COLUMN ${c} TEXT`);
+    for (const s of LEDGER_SCHEMA.slice(1)) exec(s);
+  }
   append(input) {
     const rec = makeRecord(input);
     const last = this.exec('SELECT hash FROM write_record ORDER BY seq DESC LIMIT 1')[0];
@@ -79,6 +93,7 @@ export class LedgerCore {
     // LIKE wildcards in the search text are escaped, not dropped: references such as Employee_ID hold underscores.
     if (f.subject) { where.push("subject_refs LIKE ? ESCAPE '\\'"); args.push('%' + String(f.subject).replace(/[\\%_]/g, c => '\\' + c) + '%'); }
     if (f.since) { where.push('recorded_at >= ?'); args.push(String(f.since)); }
+    if (f.event_ref) { where.push('workday_event_ref = ?'); args.push(String(f.event_ref)); }
     const limit = Math.max(1, Math.min(200, Number(f.limit) || 50));
     const rows = this.exec(`SELECT * FROM write_record ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY seq DESC LIMIT ${limit}`, ...args);
     return rows.map(r => ({ ...r, subject_refs: safeJson(r.subject_refs) }));
@@ -102,6 +117,7 @@ export function memoryExec() {
   return function exec(sql, ...args) {
     const s = sql.trim();
     if (/^CREATE /i.test(s)) return [];
+    if (/^PRAGMA table_info/i.test(s)) return LEDGER_FIELDS.map(name => ({ name }));
     if (/^(UPDATE|DELETE)\b/i.test(s)) throw new Error('write_record is append-only');
     if (/^INSERT INTO write_record/i.test(s)) {
       const cols = s.match(/\(([^)]*)\)\s*VALUES/i)[1].split(',').map(x => x.trim());
@@ -119,6 +135,7 @@ export function memoryExec() {
       if (/actor_person_id = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.actor_person_id === v); }
       if (/subject_refs LIKE \?/.test(s)) { const v = args[i++].slice(1, -1).replace(/\\(.)/g, '$1'); out = out.filter(r => String(r.subject_refs).includes(v)); }
       if (/recorded_at >= \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.recorded_at >= v); }
+      if (/workday_event_ref = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.workday_event_ref === v); }
       const lim = Number(s.match(/LIMIT (\d+)/)[1]);
       return out.reverse().slice(0, lim).map(r => ({ ...r }));
     }
@@ -142,5 +159,39 @@ export function memoryLedgerNamespace({ unavailable = false } = {}) {
       };
     },
     _core: (id) => stores.get(id),
+  };
+}
+
+// ---------------------------------------------------------------- event_log shape (AI-025)
+// A ledger record as a row of the core event_log (blueprint/core/migrations/0005): same column names and types, so
+// records load into a core database with a plain INSERT. The account pseudonym becomes a stable uuid
+// (personUuid); the loader adds one person row per uuid, which stays pseudonymous until someone with the audit key
+// matches it to a Workday ID. A record whose person wasn't known yet carries actor_service instead. Loading these with
+// their own recorded_at is a load (FIN-023): run it as a core_loader login inside core_open_load_batch.
+export const EVENT_LOG_COLUMNS = ['event_type', 'subject_type', 'subject_id', 'effective_date', 'recorded_at', 'payload', 'previous',
+  'reason_code', 'actor_person_id', 'actor_service', 'via_agent', 'rationale', 'bp_instance_id', 'parent_event_id', 'corrects_event_id', 'rescinds_event_id',
+  'load_batch_id'];
+export function personUuid(pseudo) {
+  const h = createHash('sha256').update('ledger-person:' + pseudo).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${(8 | (parseInt(h[16], 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+export function toEventLog(r) {
+  const known = /^wdp_[0-9a-f]{24}$/.test(String(r.actor_person_id));
+  const refs = Array.isArray(r.subject_refs) ? r.subject_refs : safeJson(r.subject_refs);
+  return {
+    event_type: r.event_type, subject_type: 'tenant_write', subject_id: null,
+    effective_date: String(r.recorded_at).slice(0, 10), recorded_at: r.recorded_at,
+    payload: { tenant: r.tenant, tool: r.tool, op_id: r.op_id ?? null, operation: r.operation, tier: r.tier, method: r.method, target: r.target,
+      subject_refs: refs, outcome: r.outcome, workday_event_ref: r.workday_event_ref ?? null, request_sha256: r.request_sha256,
+      idempotency_key: r.idempotency_key, session: r.session, actor_pseudonym: known ? r.actor_person_id : null, ledger_seq: r.seq ?? null, ledger_hash: r.hash ?? null },
+    previous: null,
+    reason_code: String(r.outcome || '').split(':')[0] || null,
+    actor_person_id: known ? personUuid(r.actor_person_id) : null,
+    actor_service: known ? null : 'live-mcp (person not identified)',
+    via_agent: r.via_agent ?? null, rationale: r.reason ?? null,
+    bp_instance_id: null, parent_event_id: null, corrects_event_id: null, rescinds_event_id: null,
+    // FIN-023 (core 0013): set by the database from the open load batch. Rows that keep their own recorded_at must
+    // be inserted by a core_loader login after core_open_load_batch(run_by, source).
+    load_batch_id: null,
   };
 }
