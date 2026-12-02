@@ -44,7 +44,9 @@ warning, not a failure, so CI does not go red on a calendar day.
 - a file (tracked, or new and not ignored) that matches a `withdraw` row, or a published file that holds the name of
   a withdrawn tenant export. Cell-level scanning of the published output for tenant data is SEC-003's
   `pipeline/scan_public.py`;
-- a file that matches a `private` row (the raw source exports belong in the private project store);
+- a file (tracked, or new and not ignored) that matches a `private` row, has a private export's file name in any
+  folder or case, or has the size and sha256 SOURCES.json records for a raw export (the raw source exports belong in
+  the private project store). Every SOURCES.json entry must be covered by a `private` row;
 - a CSV or JSON file anywhere whose source column names a Workday source but that only `F-OURS` covers (add it to
   `F-WORKDAY-DERIVED`, `F-WORKDAY-SCHEMAS` or a row of its own);
 - a row whose patterns do not compile, or a missing duckdb (needed to scan the published parquet files);
