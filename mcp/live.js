@@ -584,7 +584,7 @@ async function rpc(msg, ctx) {
         if (e instanceof ToolError || e.constructor?.name === 'ToolError') return text(e.message, true);
         if (e instanceof SyntaxError) return text('Workday returned something that is not JSON; the resource may not exist for this tenant.', true);
         if (e?.name === 'TimeoutError') return text('Workday did not answer within 25 seconds. Narrow the query and try again.', true);
-        console.error('live tool error', p.name, e?.message);
+        console.error('live tool error', LIVE_NAMES.has(p.name) ? p.name : 'map_tool', e?.name); // never the message or caller text
         return err(-32603, 'Internal error');
       }
     }

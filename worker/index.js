@@ -7,7 +7,7 @@
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
 // Secrets and tenant settings are Worker secrets/variables (env), never in the repo.
 import mapGz from '../mcp/data/map.json.gz';
-import { callTool, handleHttp, loadMapFromGzip } from '../mcp/server.js';
+import { callTool, handleHttp, loadMapFromGzip, clientKey, sharedLimited } from '../mcp/server.js';
 import { handleLive, config } from '../mcp/live.js';
 import { handleHealth } from '../health/server.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
@@ -63,11 +63,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
-    // CF-Connecting-IP is set by Cloudflare from the connecting address and cannot be spoofed by the client.
-    const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+    // CF-Connecting-IP is set by Cloudflare from the connecting address; X-Forwarded-For is never read (SEC-017).
+    const ip = clientKey(request.headers, 'cloudflare');
     try {
       if (p === '/mcp' || p === '/api/mcp') {
-        return send(handleHttp({ method: request.method, body: await readBody(request), ip }), request.method);
+        const body = await readBody(request);
+        const limited = request.method === 'POST' && await sharedLimited(env, ip);
+        const out = handleHttp({ method: request.method, body, ip, limited });
+        console.log(JSON.stringify(out.log)); // per-tool counts; no address, arguments or query text (mcp/README.md)
+        return send(out, request.method);
       }
       const cfgEnv = { ...env, PUBLIC_BASE_URL: env.PUBLIC_BASE_URL || url.origin };
       const hroute = HEALTH[p];
