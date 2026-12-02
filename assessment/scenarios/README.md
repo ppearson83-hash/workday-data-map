@@ -24,13 +24,21 @@ Each report opens with **Key insights** that say why the result matters, then th
   to remove.
 - **Minimum cohort.** Every group goes through the engine, so groups under 5 people are suppressed with secondary
   suppression, exactly as in a normal run.
-- **Costs.** A cost is shown only where at least 5 people share it. When some costs are held back, the smallest
-  shown costs are hidden too until the people behind every hidden cost number at least 5, so the total minus the
-  shown rows never isolates a small group. If that is not possible the total is held back.
-- **Remediation counts.** A category with fewer than 5 women or 5 men is not assessed. The number of women raised
-  in a category is shown only from 5.
-- **Annotations and project span.** Annotated teams (task-based, player-coach, interim) are kept as they are and
-  counted apart. A manager whose project span or combined span reaches the target is not counted below it.
+- **Costs.** A cost is shown only where at least 5 people share it, rounded to the nearest thousand. When some
+  costs are held back, the smallest shown costs are hidden too until the people behind every hidden cost number at
+  least 5, so the total minus the shown rows never isolates a small group. If that is not possible the total is held
+  back. A count of women raised is shown only beside its cost.
+- **A coarse grid of inputs.** Range bounds move in steps of 0.05 and the target gap in steps of 0.01, so two runs a
+  hair apart cannot be differenced to work out one person's pay. Scenario findings carry no red, amber or green
+  status, because the thresholds were set for the baseline definitions.
+- **Remediation.** A category with fewer than 5 women or 5 men is not assessed. The headline gap after remediation
+  is shown only when the budget is, so a raise to fewer than 5 women never shows through it.
+- **Annotations and project span.** A manager whose project span or combined span reaches the target is not counted
+  below it. Annotated teams (task-based, player-coach, interim) are counted apart only for the organisation as a
+  whole, and only when at least 5 of them sit below the target; otherwise they stay in the figures, so annotating one
+  team and rerunning cannot reveal its span. The by-layer table is always before annotations.
+- **Unpriced people.** People with a compa-ratio but no usable base pay are left out of every range figure and
+  reported as a count (from 5).
 
 ## Reading the remediation result
 
