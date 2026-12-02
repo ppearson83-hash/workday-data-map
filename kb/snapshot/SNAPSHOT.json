@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "2383816d2b051fe7564c629f384c84a50697dfc7ddaca13dcde41cee8d7d51d4",
-  "manifest_sha256": "506288279930df8d5c35571fdf0a805374b50dbc6821101b1d6ee492a2854dd2",
+  "snapshot_sha256": "42a702bb7d43dc7e36710cbaca97a42abf5063fa60f80f26ba1af02a00ec7c3d",
+  "manifest_sha256": "6a56a1b753c6c14f68c22373ad8e1a08cf947d9d27d196cb6e9b3767aac9bc40",
   "excluded_from_master": [
    "README.md",
    "scripts/assemble_finance_kb.py",
@@ -11,10 +11,17 @@
    "scripts/classify_finance.py",
    "scripts/conform_contract.py",
    "tenant/README_tenant.md",
+   "tenant/README_tenant_bp_definitions.md",
+   "tenant/README_tenant_setup.md",
+   "tenant/tenant_bp_definition_steps.csv",
+   "tenant/tenant_bp_definitions.csv",
    "tenant/tenant_bp_policies.csv",
    "tenant/tenant_bp_steps.csv",
    "tenant/tenant_domain_permissions.csv",
+   "tenant/tenant_posting_rules_sample.csv",
    "tenant/tenant_security_groups.csv",
+   "tenant/tenant_setup_counts.csv",
+   "tenant/tenant_setup_objects.csv",
    "tenant/tenant_setup_summary.json"
   ],
   "files": {
@@ -50,8 +57,8 @@
     "sha256": "5e2ef5dfc091ba31e22a83307c1353cdd0db057c658de3c5155d55a379c2835d"
    },
    "business_processes/business_processes.csv": {
-    "master_sha256": "78ecd94aa1ba73534242ff3857c772118be0313b33a5e4defbb4579e2fd5415a",
-    "sha256": "8afdc3a311dd7049a8872e38c67266c1077c392e7814d16a202a343311a089f2",
+    "master_sha256": "3c575b1bdbbe60f902149ab4922cbcb95c11d9362627ce3b7952f9b8a7b2a44f",
+    "sha256": "b33506ab565124039fd60022d14c52fcc6c250df3b75abde00d780877270f4a2",
     "redacted": [
      "groups blanked on 71 source=tenant rows"
     ]
@@ -93,15 +100,15 @@
     ]
    },
    "index.json": {
-    "master_sha256": "9cf28564d21fa023bb317e1a2fac5f50f571bfd40cababf654be5a63345838a1",
-    "sha256": "75d35c2eec7abd8703bd28672ba64d463e48828555b3bc7fe075fa34264d55c2",
+    "master_sha256": "cc5a52c65142eb5e06446e1989e20704c33a8ad7f0754287bb27596ff1212394",
+    "sha256": "ef7270e71a215685f80612d52704a2612a16bace04243b82ae9c617790400cc4",
     "redacted": [
      "key tenant_permission_rows"
     ]
    },
    "security/bp_security.csv": {
-    "master_sha256": "34bae7889eadc3a1e8f541fe7864431b49aa9155d296a7437f9e59439b4aff50",
-    "sha256": "3eadd23b667a31f8e45bf949efd071c35a202abcc8b4cf3665387f4ed044ceae",
+    "master_sha256": "1c2fab2c9b42122cd12e9fa91861fa74acb228cc9c538326d0a4ffc990b82b9c",
+    "sha256": "b9081ce724e07928fc08ff6538ea6bae6e83e1270ab6b7a798d5eaadae9dc63d",
     "redacted": [
      "column tenant_initiating_groups",
      "column tenant_approval_groups",
