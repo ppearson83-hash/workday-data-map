@@ -269,7 +269,7 @@
     "MAP-013"
    ],
    "evidence": "hr-kb/data/business_processes_hr.json, bp_steps_hr.csv, target_schema_mapping.csv, web_services_key_ops.json; psa-kb/business_processes/lifecycle.md; index.html (tabs: overview, tables, security, blueprint, sql); app.js initProcesses/openProcess (existing tab), data/processes.parquet",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-009",
@@ -430,7 +430,7 @@
    ],
    "depends_on": [],
    "evidence": "app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-014",
