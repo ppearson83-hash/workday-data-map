@@ -5,7 +5,9 @@
 
 The request (assessment/pull_requests/NNNN-*.json, handed over as data and checked by .github/scripts/handoff.py)
 names a run file template on main (demo/<template>.json). This fills in what a template may not hold, meets every
-precondition of security's gate (security/pull_gate, SEC-020) and pulls through the connector (connector.py, ASM-004):
+precondition of security's gate (security/pull_gate, SEC-020) and pulls through the connector (connector.py, ASM-004).
+A template of kind "events" (ASM-025) reads one event table's WQL source instead of the worker extract, selecting
+only the mapped fields that stand for a field of the plan, and is shaped and run by run_events.py:
 
 1. The tenant host and name come from the tenant-write secrets, the same way capture/bulk.py reads them, and are
    given to the gate as its WDPULL_* credential. They are held in this process only and masked in the job log.
@@ -34,7 +36,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / 'events'))
 import connector as cx  # noqa: E402
+import event_extract as evx  # noqa: E402
+import run_events  # noqa: E402
 import run_local  # noqa: E402
 import shape as shapemod  # noqa: E402
 
@@ -47,6 +52,7 @@ ISSUER = 'Project owner (demo tenant)'
 STAGE2 = 'assessment-pull'     # the name: of .github/workflows/assessment-pull.yml
 PLAIN = re.compile(r'[a-z0-9][a-z0-9-]{0,40}')
 SKIP = 'this run reads the worker extract only (ASM-023)'
+SKIP_EVENTS = 'this run reads one event extract only (ASM-025)'
 GRANT_NOTE = ('granted.csv was written from the pull plan by assessment/connector/demo_pull.py. On the demo tenant the '
               'grant is asserted, not exported from the tenant: it does not show what the demo API client can read. '
               'A customer exports their integration group\'s domains instead (security/pull_gate/RUNBOOK.md, step 3).\n')
@@ -114,16 +120,17 @@ def demo_grant(plan, path):
     return gatemod.read_granted(path)
 
 
-def build_reads(cfg, plan, mapping):
-    """The read list: the one WQL read the mapping needs, every other source of the plan skipped with the reason."""
+def build_reads(cfg, plan, mapping, query=None, fields=None, skip=SKIP):
+    """The read list: the one WQL read the mapping needs, every other source of the plan skipped with the reason.
+    query and fields: the read of an event mapping (ASM-025); left out, the worker extract's."""
     reads = cx.default_reads(cfg, plan)
     src = mapping['read_source']
     covers = cx.source_covers(plan)
     kept = [r for r in reads['reads'] if r['source'] != src]
     for r in kept:
-        r.setdefault('skip', SKIP)
-    reads['reads'] = [{'source': src, 'covers': covers[src], 'query': shapemod.query(mapping),
-                       'fields': shapemod.fields(mapping)}] + kept
+        r.setdefault('skip', skip)
+    reads['reads'] = [{'source': src, 'covers': covers[src], 'query': query or shapemod.query(mapping),
+                       'fields': fields or shapemod.fields(mapping)}] + kept
     return reads
 
 
@@ -163,15 +170,30 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
     log_path = out.parent / f'{out.name}-pull.log'
     try:
         template = load_template(request.get('template'))
-        mapping = shapemod.load_mapping(TEMPLATES / template['mapping'])
+        events = template.get('kind') == 'events'       # ASM-025: one event table, shaped by assessment/events
+        if events and not PLAIN.fullmatch(str(template['mapping']).removesuffix('.json').replace('_', '-')):
+            raise ValueError('the template names no event mapping')
+        mapping = evx.load_mapping(evx.MAPPINGS / template['mapping']) if events else \
+            shapemod.load_mapping(TEMPLATES / template['mapping'])
         cfg = build_config(template, request_name, wd, today)
         plan = planmod.build_plan(cfg['packs'])
-        bad = outside_plan(mapping, plan)
-        if bad:
-            raise gatemod.PullRefused(f"the mapping reads fields outside the plan for these packs: {', '.join(bad)}")
+        if events:
+            # only the fields that stand for a field of the plan are selected, so the query cannot read outside it
+            bad = evx.outside_plan(mapping, set(plan['fields']))
+            if bad:
+                raise gatemod.PullRefused(f"the plan for these packs names no field for: {', '.join(bad)}")
+            # The plan names catalogue fields (for BP-02, a performance review's); the read takes every business
+            # process type, the row key and a filter field. The notice and the preview say so in full.
+            cfg['read_scope'] = evx.scope(mapping, set(plan['fields']), today)
+        else:
+            bad = outside_plan(mapping, plan)
+            if bad:
+                raise gatemod.PullRefused(f"the mapping reads fields outside the plan for these packs: {', '.join(bad)}")
         cfg = noticemod.issue(cfg, plan, today.isoformat(), ISSUER)
         granted = demo_grant(plan, out / 'granted.csv')
-        reads = build_reads(cfg, plan, mapping)
+        reads = build_reads(cfg, plan, mapping, evx.query(mapping, set(plan['fields']), today),
+                            evx.fields(mapping, set(plan['fields'])), SKIP_EVENTS) if events else \
+            build_reads(cfg, plan, mapping)
         key = secrets.token_hex(32)
         # Kept before the pull starts, so the signed record of a failed pull can be verified too.
         cx._private_write(out / 'record_key.txt', key + '\n')
@@ -190,9 +212,15 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
             shutil.copyfile(work / name, out / name)
         said.append(f"pull {record['status']}: " + ', '.join(f"{s} {st['status']}" for s, st in progress['reads'].items()
                                                               if st['status'] != 'skipped'))
-        written, status = run_local.run(out, TEMPLATES / template['mapping'], today=today)
-        said += [f'wrote {w}' for w in written] + [f"people pack: {status['people']}", f"controls pack: {status['controls']}"]
-        code = 0 if status['people'] == 'ok' else 1
+        if events:
+            written, status = run_events.run([out], today=today)
+            said += [f'wrote {w}' for w in written] + [f'{t}: {st}' for t, st in status['tables'].items()]
+            said.append(f"events pack: {status['events']}")
+            code = 0 if status['events'] == 'ok' else 1
+        else:
+            written, status = run_local.run(out, TEMPLATES / template['mapping'], today=today)
+            said += [f'wrote {w}' for w in written] + [f"people pack: {status['people']}", f"controls pack: {status['controls']}"]
+            code = 0 if status['people'] == 'ok' else 1
     except gatemod.PullRefused as e:
         cx._private_write(out / 'refused.txt', '\n'.join(e.reasons) + '\n')
         said += [f'REFUSED: {scrub(r, wd)}' for r in e.reasons]
