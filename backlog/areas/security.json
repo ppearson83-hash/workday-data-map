@@ -1013,7 +1013,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-030",
@@ -1189,7 +1189,7 @@
     "SEC-019"
    ],
    "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-036",
