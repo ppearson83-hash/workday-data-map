@@ -24,6 +24,9 @@
     { "name": "MCP_RATE_CLIENT", "namespace_id": "1701", "simple": { "limit": 60, "period": 60 } },
     { "name": "MCP_RATE_ALL", "namespace_id": "1702", "simple": { "limit": 1200, "period": 60 } }
   ],
+  // SEC-025: append-only ledger of live tenant writes, a SQLite Durable Object (free plan). worker/ledger.js.
+  "durable_objects": { "bindings": [{ "name": "WRITE_LEDGER", "class_name": "WriteLedger" }] },
+  "migrations": [{ "tag": "v1-write-ledger", "new_sqlite_classes": ["WriteLedger"] }],
   // Invocation logs are off so request metadata (which carries the client address) is not stored; console lines
   // (per-tool counts, live write audit) are kept by Workers Logs for 3 days on the free plan.
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": false } }

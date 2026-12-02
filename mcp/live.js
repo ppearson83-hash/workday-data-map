@@ -10,9 +10,10 @@
 // named in WRITE_TENANTS, never while LIVE_WRITES=off, and only as preview -> confirmed submit. Every call runs as the
 // signed-in Workday user (SEC-001) and each write is audited with that person's name. This server writes the SOAP
 // envelope and request root itself. See mcp/LIVE.md.
-import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { TOOLS as MAP_TOOLS, callTool, loadMap, rateLimited, RATE_LIMIT } from './server.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from './write_allowlist.js';
+import { pseudonym } from './ledger.js';
 
 export const LIVE_SIZE_LIMIT = 48_000; // bytes of one HTTP response body on /live/mcp
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -41,6 +42,11 @@ export function config(env = process.env) {
     clientId: env.WORKDAY_CLIENT_ID || null,
     clientSecret: env.WORKDAY_CLIENT_SECRET || null,
     writes: writeState(env, m ? m[2] : null),
+    // SEC-025: the write ledger (a Durable Object binding on the Worker), the key for account pseudonyms, and the
+    // Workday IDs that may read every record (everyone else sees only their own).
+    ledger: env.WRITE_LEDGER || null,
+    auditKey: env.AUDIT_PSEUDONYM_KEY || (env.WORKDAY_CLIENT_SECRET ? Buffer.from(hkdfSync('sha256', env.WORKDAY_CLIENT_SECRET, 'workday-data-map/live/v1', 'audit-pseudonym', 32)) : null),
+    auditReaders: new Set(String(env.AUDIT_READERS || '').split(',').map(x => x.trim()).filter(Boolean)),
   };
 }
 
@@ -54,7 +60,8 @@ export function writeState(env, tenant) {
     if (t && WRITE_KINDS.includes((k || '').toLowerCase())) listed.set(t, k.toLowerCase());
   }
   const kind = tenant ? listed.get(tenant) || null : null;
-  const reason = off ? 'writes_switched_off' : !kind ? 'tenant_not_on_write_list' : null;
+  // No write ledger (SEC-025), no writes: a write that can't be recorded is never sent.
+  const reason = off ? 'writes_switched_off' : !kind ? 'tenant_not_on_write_list' : !env.WRITE_LEDGER ? 'no_write_ledger' : null;
   return { enabled: !reason, kind, reason };
 }
 
@@ -191,6 +198,12 @@ LIVE_TOOLS.push(
   { name: 'tenant_rest_write', title: 'Allow-listed REST write (preview, then submit)',
     description: 'WRITES TO THE LIVE TENANT, two steps. Only method + resource patterns on the server\'s reviewed write allow-list are accepted (tenant_info lists them). Step 1: mode "preview" returns the exact request, its tier and target, plus a confirm_token. Show that to the user and get their go-ahead. Step 2: the same arguments with mode "submit", the confirm_token and a new idempotency_key. PUT and PATCH answers carry a before and after read-back. Use tenant_rest_get for reads.',
     inputSchema: { type: 'object', properties: { method: { type: 'string', enum: ['POST', 'PUT', 'PATCH', 'DELETE'], maxLength: 6, description: 'HTTP method.' }, service: { type: 'string', maxLength: 60, description: 'REST service, e.g. absenceManagement.' }, version: { type: 'string', maxLength: 10, description: 'e.g. v1, v6.' }, resource: { type: 'string', maxLength: 300, description: 'Path after the tenant, e.g. "workers/3aa5.../requestTimeOff".' }, params: strMap, body: { type: ['object', 'array'], description: 'JSON request body (object or array). Omit for DELETE.' }, ...writeProps }, required: ['method', 'service', 'version', 'resource'], additionalProperties: false }, annotations: { title: 'REST write (allow-listed)', ...writeAnn } },
+);
+LIVE_TOOLS.push(
+  { name: 'tenant_write_records', title: 'Records of live tenant writes',
+    description: 'The write ledger (SEC-025): one record per write preview, refusal, send and outcome on the live tenant, naming the account by pseudonym and the agent it came through, never the request body. You see your own records; the owner role (AUDIT_READERS) sees all and can search by worker or supplier reference.',
+    inputSchema: { type: 'object', properties: { subject: { type: 'string', maxLength: 80, description: 'Part of a worker or supplier reference, e.g. "Employee_ID=21001".' }, all_people: { type: 'boolean', description: 'Owner role only: records of every account, not just yours.' }, since: { type: 'string', maxLength: 30, description: 'ISO date or time, e.g. 2026-12-01.' }, limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Records to return (default 50), newest first.' } }, additionalProperties: false },
+    annotations: { title: 'Write records', ...liveAnn, openWorldHint: false } },
 );
 const LIVE_NAMES = new Set(LIVE_TOOLS.map(t => t.name));
 const WRITE_NAMES = new Set(['tenant_soap_call', 'tenant_rest_write']);
@@ -356,7 +369,19 @@ async function liveCall(name, a, ctx) {
     return e;
   }
 
-  if (WRITE_NAMES.has(name)) return writeCall(name, a, ctx);
+  if (WRITE_NAMES.has(name)) return recordedWriteCall(name, a, ctx);
+
+  if (name === 'tenant_write_records') {
+    if (!cfg.ledger) throw new ToolError('This server has no write ledger, so there are no write records (and no writes).');
+    const who = await person(ctx);
+    const mine = pseudonym(cfg.auditKey, who.workday_id);
+    const reader = cfg.auditReaders.has(who.workday_id);
+    if (a.all_people === true && !reader) throw new ToolError('all_people is for the owner role (AUDIT_READERS). You can read your own records.');
+    if (a.since && !/^\d{4}-\d{2}-\d{2}([T ][\d:.]+Z?)?$/.test(a.since)) throw new ToolError('since must be an ISO date or time.');
+    const recs = await ledgerStub(cfg).find({ actor_person_id: a.all_people === true ? undefined : mine, subject: a.subject, since: a.since && a.since.replace(' ', 'T'), limit: a.limit || 50 });
+    return { tool: name, source: 'write_ledger', tenant: T, you: mine, scope: a.all_people === true ? 'all accounts' : 'your records', returned: recs.length, records: recs,
+      note: 'actor_person_id is a pseudonym of the Workday account; the owner resolves it as described in mcp/LIVE.md. No request bodies are kept.' };
+  }
 
   if (name === 'tenant_run_report') {
     if (!seg.test(a.owner) || !seg.test(a.report) || ['.', '..'].includes(a.owner) || ['.', '..'].includes(a.report)) throw new ToolError('owner and report must be as they appear in the report URL (letters, digits, _ . ~ -).');
@@ -373,6 +398,8 @@ async function liveCall(name, a, ctx) {
 export function writeGate(cfg, name, a) {
   if (!cfg.writes?.enabled) throw new ToolError(cfg.writes?.reason === 'writes_switched_off'
     ? 'writes_switched_off: live tenant writes are switched off on this server (LIVE_WRITES=off). Read tools still work.'
+    : cfg.writes?.reason === 'no_write_ledger'
+      ? 'no_write_ledger: this server has no write ledger (SEC-025), and a write that cannot be recorded is never sent. Read tools still work.'
     : `tenant_not_on_write_list: tenant ${cfg.tenant} is not on this server's non-production write list (WRITE_TENANTS), so writes are refused. Read tools still work.`);
   let key, entry;
   if (name === 'tenant_soap_call') {
@@ -464,6 +491,40 @@ async function person(ctx) {
   }
 }
 
+// ---------------------------------------------------------------- write ledger (SEC-025)
+const ledgerStub = (cfg) => cfg.ledger.get(cfg.ledger.idFromName('tenant:' + cfg.tenant));
+async function record(ctx, rec) {
+  const who = ctx.person;
+  return ledgerStub(ctx.cfg).append({ actor_person_id: who ? pseudonym(ctx.cfg.auditKey, who.workday_id) : 'unknown', actor_service: null,
+    via_agent: ctx.agent || 'MCP client', tenant: ctx.cfg.tenant, session: ctx.session || null, ...rec });
+}
+// The ledger keeps a keyed hash of the request (HMAC under the audit key), so someone reading records can't confirm a
+// guess about a request body by hashing it.
+const ledgerHash = (cfg, h) => createHmac('sha256', cfg.auditKey || 'no-key').update('request:' + h).digest('hex');
+// Every write call leaves a record, refused ones included. A refusal that can't be recorded is still refused.
+async function recordedWriteCall(name, a, ctx) {
+  try { return await writeCall(name, a, ctx); }
+  catch (e) {
+    if (e instanceof ToolError && !e.recorded) {
+      // No Workday call just to name the actor of a refusal (refusals happen before any Workday request): when the
+      // person isn't known yet, the record carries actor 'unknown' and the session id, which the earlier and later
+      // records of the same sign-in share.
+      // Only values that passed the allow-list checks go in: the store can't delete, so raw caller text (a bad path, a
+      // name typed into a resource) must never reach it.
+      let operation = null, method = null;
+      try { operation = writeGate(ctx.cfg, name, a).key; method = name === 'tenant_soap_call' ? 'POST' : a.method; } catch { /* not on the list: no operation */ }
+      const req = ledgerHash(ctx.cfg, createHash('sha256').update(JSON.stringify([name, a.service, a.operation, a.method, a.resource, a.request_xml ?? null, a.body ?? null])).digest('base64url'));
+      try {
+        await record(ctx, { event_type: 'tenant_write.refused', tool: name, operation, method, target: null, subject_refs: [],
+          outcome: 'refused: ' + String(e.message).split(/[.:]/)[0].slice(0, 80), request_sha256: req,
+          idempotency_key: /^[A-Za-z0-9_-]{8,80}$/.test(a.idempotency_key || '') ? a.idempotency_key : null });
+      } catch (le) { console.error('write ledger unavailable for a refusal', le?.name); }
+    }
+    throw e;
+  }
+}
+const ledgerDown = () => Object.assign(new ToolError('The write ledger is unavailable, and a write that cannot be recorded is never sent. Nothing was sent; preview again later and submit with a new idempotency_key.'), { recorded: true });
+
 async function writeCall(name, a, ctx) {
   const gate = writeGate(ctx.cfg, name, a);
   const mode = a.mode || 'preview';
@@ -481,6 +542,8 @@ async function writeCall(name, a, ctx) {
       catch (e) { if (!(e instanceof ToolError)) throw e; validation = { validate_only: true, ok: false, workday_said: e.message.slice(0, 600) }; }
     } else if (rq.method === 'PUT' || rq.method === 'PATCH') before = await readBack(ctx, rq);
     audit(ctx, name, who, { phase: 'preview', method: rq.method, target: rq.target, tier: gate.entry.tier, outcome: validation.ok === false ? 'validation_failed' : 'previewed' });
+    try { await record(ctx, { event_type: 'tenant_write.previewed', tool: name, operation: gate.key, tier: gate.entry.tier, method: rq.method, target: rq.target, subject_refs: rq.affected, outcome: validation.ok === false ? 'validation_failed' : 'previewed', request_sha256: ledgerHash(ctx.cfg, h) }); }
+    catch { throw ledgerDown(); }
     const out0 = { ...base, mode: 'preview', sent_change: false, validation, request: { method: rq.method, path: rq.target, params: a.params || null, body: rq.body ?? null, request_sha256: h } };
     if (wire(out0) > LIVE_SIZE_LIMIT - 1500) throw new ToolError('This request is too large to show in full in a preview, so it can not be confirmed. Split it into smaller writes; nothing was sent.');
     const out = fit({ ...out0, ...(before !== undefined ? { before } : {}) });
@@ -498,10 +561,19 @@ async function writeCall(name, a, ctx) {
   if (!claimWrite('key:' + who.workday_id + ':' + a.idempotency_key)) throw new ToolError(`idempotency_key ${a.idempotency_key} was already used; nothing was sent. If the first submit failed, preview again and use a new key.`);
   if (!claimWrite('tok:' + tok.n)) throw new ToolError('confirm_token was already used. Preview again; nothing was sent.');
   const info = { phase: 'submit', method: rq.method, target: rq.target, tier: gate.entry.tier, idempotency_key: a.idempotency_key, preview: tok.n.slice(0, 8) };
+  const rec = { tool: name, operation: gate.key, tier: gate.entry.tier, method: rq.method, target: rq.target, subject_refs: rq.affected, request_sha256: ledgerHash(ctx.cfg, h), idempotency_key: a.idempotency_key };
+  // The record goes in before the write: if the ledger can't take it, nothing is sent (SEC-025).
+  try { await record(ctx, { ...rec, event_type: 'tenant_write.sending', outcome: 'sending' }); } catch { throw ledgerDown(); }
   const before = (rq.method === 'PUT' || rq.method === 'PATCH') ? await readBack(ctx, rq) : undefined;
   let text;
-  try { text = await wd(ctx, rq.url, { method: rq.method, body: rq.body, headers: rq.headers }); audit(ctx, name, who, { ...info, outcome: 'ok' }); }
-  catch (e) { audit(ctx, name, who, { ...info, outcome: `failed: ${(String(e?.message || '').match(/Workday (?:returned|answered) \d+/) || [e?.name || 'error'])[0]}` }); throw e; } // status only: Workday errors can echo submitted values
+  const done = async (event_type, outcome) => { try { await record(ctx, { ...rec, event_type, outcome }); } catch (le) { console.error('write ledger: outcome not recorded; the sending record stands', le?.name); } };
+  try { text = await wd(ctx, rq.url, { method: rq.method, body: rq.body, headers: rq.headers }); audit(ctx, name, who, { ...info, outcome: 'ok' }); await done('tenant_write.sent', 'ok'); }
+  catch (e) {
+    const outcome = `failed: ${(String(e?.message || '').match(/Workday (?:returned|answered) \d+/) || [e?.name || 'error'])[0]}`; // status only: Workday errors can echo submitted values
+    audit(ctx, name, who, { ...info, outcome }); await done('tenant_write.failed', outcome);
+    if (e instanceof ToolError) e.recorded = true;
+    throw e;
+  }
   const out = { ...base, mode: 'submit', wrote: true, idempotency_key: a.idempotency_key, ...(before !== undefined ? { before } : {}) };
   try { // Workday already accepted the call: never turn that into an error that invites a retry
     if (name === 'tenant_soap_call') {
@@ -680,10 +752,11 @@ export async function handleLive(req, env = process.env) {
   if (route === 'token') {
     if (method !== 'POST') return oauthErr(405, 'invalid_request', 'POST form data.');
     const b = body || {};
+    const agentOf = (cid) => String(unseal(cfg, 'client', cid)?.n || 'MCP client').replace(/[^\w .()-]/g, '').slice(0, 60) || 'MCP client';
     const issue = (cid, wa, we, wr) => {
       const now = Math.floor(Date.now() / 1000);
       const ttl = Math.max(60, Math.min(ACCESS_TTL, we - now));
-      const out = { access_token: seal(cfg, 'access', { c: s256(cid).slice(0, 16), wa, we }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read tenant.write' };
+      const out = { access_token: seal(cfg, 'access', { c: s256(cid).slice(0, 16), wa, we, ag: agentOf(cid) }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read tenant.write' };
       if (wr) out.refresh_token = seal(cfg, 'refresh', { c: s256(cid).slice(0, 16), wr }, REFRESH_TTL);
       return json(200, out);
     };
@@ -701,7 +774,7 @@ export async function handleLive(req, env = process.env) {
       try { t = await workdayToken(cfg, { grant_type: 'refresh_token', refresh_token: rt.wr }); }
       catch (e) { return oauthErr(400, 'invalid_grant', 'Workday would not refresh the sign-in. Reconnect to sign in again.'); }
       const now = Math.floor(Date.now() / 1000), ttl = Math.max(60, Math.min(ACCESS_TTL, t.wdExp - now));
-      return json(200, { access_token: seal(cfg, 'access', { c: rt.c, wa: t.access, we: t.wdExp }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read tenant.write', refresh_token: seal(cfg, 'refresh', { c: rt.c, wr: t.refresh || rt.wr }, REFRESH_TTL) });
+      return json(200, { access_token: seal(cfg, 'access', { c: rt.c, wa: t.access, we: t.wdExp, ag: agentOf(b.client_id) }, ttl), token_type: 'Bearer', expires_in: ttl, scope: 'tenant.read tenant.write', refresh_token: seal(cfg, 'refresh', { c: rt.c, wr: t.refresh || rt.wr }, REFRESH_TTL) });
     }
     return oauthErr(400, 'unsupported_grant_type', 'authorization_code or refresh_token.');
   }
@@ -721,7 +794,8 @@ export async function handleLive(req, env = process.env) {
     if (msg === undefined || msg === null || typeof msg !== 'object') return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
     if (Array.isArray(msg)) return json(400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Batch requests are not supported.' } });
     try {
-      const out = await rpc(msg, { cfg, wdAccess: at.wa, session: createHash('sha256').update(String(at.wa)).digest('hex').slice(0, 12) });
+      const out = await rpc(msg, { cfg, wdAccess: at.wa, session: createHash('sha256').update(String(at.wa)).digest('hex').slice(0, 12),
+        agent: `${at.ag || 'MCP client'} (client ${at.c})` });
       return out ? json(200, out) : { status: 202, headers: CORS, body: '' };
     } catch (e) {
       if (e instanceof TenantError && e.status === 401) return challenge('invalid_token');

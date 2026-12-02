@@ -320,6 +320,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
 - Keep the word "tenant" out of published source strings: pipeline/scan_public.py flags it in any new data file, and clearances are per file.
+## Write ledger (SEC-025)
+- An audit record that must exist before a write goes in before the send, and a failed store stops the send. Recording the outcome afterwards is best effort, so the "sending" record is the one to trust.
+- Workers Logs keep 3 days and can be switched off, so they are not an audit trail. A SQLite Durable Object with no update or delete method, triggers that refuse both, and a hash chain is append-only enough on the free plan.
+- Don't strip LIKE wildcards from a search term: Workday references such as Employee_ID contain underscores. Escape them with ESCAPE.
+- Don't call Workday just to name who made a refused request. The refusal is recorded as actor 'unknown' with the session id, and the tests that assert "no Workday call on refusal" keep it that way.
 
 ## Governing the health catalogue (TH-016)
 - "Changed without a version bump" needs something to compare with. A committed lock (version, content fingerprint, every id ever issued) written only by an --accept command works without git history; the command refuses the change the check would fail.
