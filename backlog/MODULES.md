@@ -49,8 +49,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | in_progress | yes |
-| 2 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | proposed | yes |
+| 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
+| 2 | MAP-018 Put the assessment check catalogue and the integration concept library under the KB contract | P1 | in_progress | yes |
 | 3 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 4 | MAP-027 Give the explorer and Project status a visual polish pass on the shared design system | P1 | proposed | yes |
 | 5 | MAP-013 Refactor the explorer so new views plug in without touching the core | P1 | proposed | yes |
