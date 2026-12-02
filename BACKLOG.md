@@ -1300,7 +1300,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Eviden
 
 ### AI-038 Each module page names its section in its eyebrow
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** Module pages do not say which of the five sections they belong to.
 

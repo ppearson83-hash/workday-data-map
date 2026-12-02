@@ -66,13 +66,13 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 5 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | in_progress | yes |
 | 6 | AI-010 Expose the target system's own catalog as a describe tool | P2 | in_progress | yes |
 | 7 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | in_progress | yes |
-| 8 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 9 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 10 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 11 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 12 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 13 | AI-036 Python-rendered reports use the shared site header and footer | P2 | proposed | yes |
-| 14 | AI-038 Each module page names its section in its eyebrow | P2 | proposed | yes |
+| 8 | AI-038 Each module page names its section in its eyebrow | P2 | in_progress | yes |
+| 9 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 10 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 11 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 12 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 13 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 14 | AI-036 Python-rendered reports use the shared site header and footer | P2 | proposed | yes |
 | 15 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |
 | 16 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-008 |
 | 17 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
