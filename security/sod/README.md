@@ -41,6 +41,17 @@ their own event. It shows where that rule is the only control.
   roles; whoever moves in is checked). It passes only when an override for that person and rule covers every date
   they would hold both, so the roles must end by the override's end. Agent grants are checked the same way. Checks
   for one person or position take a transaction advisory lock, so two concurrent grants cannot both pass.
+- **Toxic roles on different days (SEC-038, core 0029)**: holding one duty of a pair within `sod_rule.cooling_off_days`
+  (30 days for the delivered pairs) of the other counts as holding both, so admin, then a finance role, then admin
+  again is refused like holding both at once. When the two periods overlap, the conflict is still only the overlap,
+  so cover during a colleague's leave needs an override for those days only. When they don't overlap, the override
+  must cover both periods' stretch inside each other's window. Raising a window from the app is allowed; lowering it
+  is a reviewed migration.
+- **Your own position (SEC-038)**: nobody signed in changes the role assignments (insert, update or delete) of a
+  position they hold today or on any day of the change, directly or through an agent; another security admin does.
+- **Why not**: `explain_access(position, role, during)` tells a security admin whether a role could be given to a
+  position for those dates and, if not, why: `own position`, or `toxic pair` with the holder, rule, duties, dates
+  and cooling-off window. Anyone else gets `not security_admin` and no detail.
 - **Overrides**: the approver is the signed-in person (stamped from the session), never the beneficiary or an
   agent's owner (checked both when the override is written and when the agent's grant or its owner changes). An edit keeps the approver and may only shorten the override or reword its reason. An override cannot be deleted or shortened while the roles it covers still conflict from today on.
 - **Audit**: every change to the five tables goes to `sod_audit` (append-only, no update, delete or truncate), with the signed-in person and agent.

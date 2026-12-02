@@ -8,6 +8,7 @@ The database tests are skipped when no Postgres server answers.
 """
 import csv
 import io
+import json
 import os
 import subprocess
 import sys
@@ -382,3 +383,70 @@ def test_a_concurrent_override_and_grant_by_the_same_person_cannot_both_pass(db)
     a.wait(30)
     assert a.returncode == 0, a.stderr.read()
     assert b.returncode != 0 and 'cannot own its grant' in b.stderr, b.stderr
+
+
+# --- SEC-038: toxic roles on different days, and changing the roles of your own position ----------------------------
+
+@db_test
+def test_toxic_roles_held_on_different_days_count_as_both(db):
+    # Admin, then a finance role the next day, then admin again: never both on one day, still refused.
+    q(role(90, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    refused(role(90, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'), 'within 30 days')
+    q(role(91, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'))
+    refused(role(91, 'billing_admin', 'daterange(current_date + 20, null)'), 'rate_card_and_invoice')
+    # Further apart than the window is a real move, and passes.
+    q(role(92, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    q(role(92, 'invoice_approver', 'daterange(current_date + 41, null)'))
+    # An override that covers the whole stretch allows it.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 93)}, 'Handover', {uid('person', 2)}, daterange(current_date, current_date + 20))")
+    q(role(93, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    q(role(93, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'))
+    # Cover during leave still needs the override only for the days of overlap (the earlier test's case).
+    assert q("select sod_conflict_window(daterange(current_date, null), daterange(current_date, current_date + 10), 30)") \
+        == q("select daterange(current_date, current_date + 10)::text")
+
+
+@db_test
+def test_nobody_changes_the_roles_of_a_position_they_hold(db):
+    q(role(94, 'security_admin'))
+    q(role(95, 'security_admin'))
+    # Person 94 schedules a finance role on their own position: refused, now or for later dates, and so is removing
+    # or editing a role there.
+    for sql in (role(94, 'invoice_approver', 'daterange(current_date + 40, null)'),
+                f"update role_assignment set valid_during = daterange(current_date, current_date + 5) "
+                f"where position_id = {uid('position', 94)}",
+                f"delete from role_assignment where position_id = {uid('position', 94)}"):
+        r = session(94, sql)
+        assert r.returncode != 0 and 'cannot change its role assignments' in r.stderr, (sql, r.stderr)
+    # Another security admin may change someone else's position.
+    r = session(95, role(96, 'invoice_approver'))
+    assert r.returncode == 0, r.stderr
+
+
+@db_test
+def test_explain_access_gives_the_reason_for_a_refused_role(db):
+    q(role(99, 'security_admin'))
+    q(role(100, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    ask = lambda n, pos, code, during: json.loads(session(n, f"select explain_access({uid('position', pos)}, '{code}', {during})").stdout.strip().split('\n')[-1])
+    later = 'daterange(current_date + 10, current_date + 20)'
+    e = ask(99, 100, 'invoice_approver', later)
+    assert e['allowed'] is False and e['reason'] == 'toxic pair' and e['rule'] == 'rate_card_and_invoice' \
+        and e['cooling_off_days'] == 30, e
+    e = ask(99, 99, 'invoice_approver', later)
+    assert e['allowed'] is False and e['reason'] == 'own position', e
+    e = ask(99, 100, 'manager', later)
+    assert e['allowed'] is True, e
+    # Someone who is not a security admin learns nothing about the holder.
+    e = ask(101, 100, 'invoice_approver', later)
+    assert e == {'position': q(f"select {uid('position', 100)}"), 'role': 'invoice_approver', 'allowed': False,
+                 'reason': 'not security_admin'}, e
+
+
+@db_test
+def test_a_cooling_off_window_can_be_raised_but_not_lowered_from_the_app(db):
+    q(role(102, 'security_admin'))
+    r = session(102, "update sod_rule set cooling_off_days = 60 where code = 'bank_and_payroll'")
+    assert r.returncode == 0, r.stderr
+    r = session(102, "update sod_rule set cooling_off_days = 0 where code = 'bank_and_payroll'")
+    assert r.returncode != 0 and 'reviewed migration' in r.stderr, r.stderr
