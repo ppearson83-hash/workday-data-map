@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "82ea12d827b076a37c62f7c689bf290c6240c81bd9933187193f5507e7425129",
+    "code_sha256": "fef19a299699c6cd0742fda7186b7d84a5010348cf39394be7c21788fd31cd36",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -58,6 +58,10 @@
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
       "pipeline/coverage.py",
+      "pipeline/checks.py",
+      "kb/library/assessment/checks.csv",
+      "kb/libraries.py",
+      "kb/keys.py",
       "pipeline/to_arrow.py",
       "pipeline/manifest.py",
       "mcp/build_bundle.py",
@@ -75,6 +79,14 @@
     "apis.arrow": {
       "rows": 3362,
       "sha256": "e092ab71d01b120c39d7d78bd517941bb25c7a03ac2c0c14eff99825d98cad83"
+    },
+    "assessment_checks.parquet": {
+      "rows": 62,
+      "sha256": "b479dfff94e292910f509dfa5f03df2eebecce6d3ee1b602047451eccb5b984a"
+    },
+    "assessment_checks.arrow": {
+      "rows": 62,
+      "sha256": "5c2f8fe038f6710d187016ebe4b7d6c2d7746e6190e021b904d32c05fe50ddaf"
     },
     "chain.parquet": {
       "rows": 2606,
