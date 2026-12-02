@@ -41,6 +41,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
+- SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
