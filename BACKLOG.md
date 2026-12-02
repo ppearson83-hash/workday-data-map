@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-324 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+325 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3725,6 +3725,23 @@ P2 · value 3 · effort S · build · status proposed
 - [ ] No ids appear on the pages
 
 Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-012, ASM-015, AI-030. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
+
+### ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The FIN-03 assessment check cannot be scored: the ledger period status source has no rows on the demo tenant and no period end field. The read-only capture shows periodCloses and fiscalPeriods (which has fiscalPeriodEndDate) exist, but periodCloses needs a company prompt.
+
+**Outcome.** FIN-03 reports days to close per period from periodCloses joined to fiscalPeriods, with the company prompt passed safely through the pull gate.
+
+**Acceptance criteria**
+
+- [ ] The pull template passes the company prompt through the gate without free text.
+- [ ] FIN-03 gives a figure on the demo tenant or says exactly why it cannot.
+- [ ] The check's why, who can fix and what to do are filled in.
+- [ ] No tenant data leaves the private store.
+
+Personas: cfo. From wishes: . Depends on: ASM-025. Evidence: 
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
