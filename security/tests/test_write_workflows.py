@@ -320,12 +320,37 @@ def test_a_dispatched_stage_one_stays_secret_free_and_never_interpolates_the_inp
     assert 'workflow_dispatch:' in triggers(t1) and re.search(r'^permissions:\n  contents: read\s*$', t1, re.M)
     assert 'secrets.' not in t1 and 'environment:' not in t1
     for line in t1.splitlines():   # the input reaches the script only as an env var
-        if 'inputs.' in line:
+        if 'inputs' in line and '${{' in line:
             assert re.fullmatch(r'\s+REQUEST: \$\{\{ inputs\.request \}\}', line), line
+    for block in run_blocks(t1):   # no expression at all inside a run: block (github.event.inputs[...], toJSON(...))
+        assert '${{' not in block, block
     assert f'pick_request.py {kind}' in t1
     assert '-${{ github.run_attempt }}' in t1 and '-${{ github.event.workflow_run.run_attempt }}' in t2
     cond = t2.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
     assert re.findall(r"workflow_run\.event == '([a-z_]+)'", cond) == ['push', 'workflow_dispatch']
+
+
+def run_blocks(t):
+    """The text of every run: step (one line or a | block) in a workflow."""
+    out, lines = [], t.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r'^(\s*)(?:- )?run:\s*(.*)$', line)
+        if not m:
+            continue
+        if m.group(2).strip() not in ('|', '>', '|-', '>-'):
+            out.append(m.group(2)); continue
+        ind, body = len(m.group(1)), []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= ind:
+                break
+            body.append(nxt)
+        out.append('\n'.join(body))
+    return out
+
+
+def test_run_blocks_finds_expressions_in_one_line_and_block_runs():
+    t = "steps:\n  - run: echo ${{ github.event.inputs['request'] }}\n  - run: |\n      a\n      echo ${{ toJSON(github.event) }}\n  - name: x\n"
+    assert sum('${{' in b for b in run_blocks(t)) == 2
 
 
 def _pick():
@@ -349,12 +374,25 @@ def branch_repo(tmp_path):
     g('checkout', '-qb', 'feature', cwd=work)
     (work / 'tenantbuild' / 'requests' / '0002-new.json').write_text('{}')
     (work / 'tenantbuild' / 'requests' / '0001-old.json').write_text('{"changed": 1}')
+    (origin / 'tenantbuild' / 'requests' / '0003-big.json').write_text('{"a": "' + 'x' * 400 + '"}')
+    g('add', '-A', cwd=origin); g('commit', '-qm', 'main 2', cwd=origin)
+    g('fetch', '-q', cwd=work)
+    g('merge', '-q', '--no-edit', 'origin/main', cwd=work)
+    g('mv', 'tenantbuild/requests/0003-big.json', 'tenantbuild/requests/0009-renamed.json', cwd=work)   # a rename of main's request
     g('add', '-A', cwd=work); g('commit', '-qm', 'branch', cwd=work)
+    (origin / 'tenantbuild' / 'requests' / '0002-new.json').write_text('{}')   # the branch's request lands on main (squash merge)
+    g('add', '-A', cwd=origin); g('commit', '-qm', 'squash', cwd=origin)
     return work
 
 
 def test_dispatch_picks_only_a_request_the_branch_adds(branch_repo):
     m = _pick()
+    with pytest.raises(m.Refused, match='renamed'):
+        m.pick('tenantbuild/requests', 'feature', 'tenantbuild/requests/0009-renamed.json', cwd=branch_repo)
+    with pytest.raises(m.Refused, match='already on main'):   # after the squash merge lands on main
+        import subprocess; subprocess.run(['git', 'fetch', '-q'], cwd=branch_repo, check=True)
+        m.pick('tenantbuild/requests', 'feature', 'tenantbuild/requests/0002-new.json', cwd=branch_repo)
+    subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'origin/main~1'], cwd=branch_repo, check=True)
     assert m.pick('tenantbuild/requests', 'feature', 'tenantbuild/requests/0002-new.json', cwd=branch_repo) == 'tenantbuild/requests/0002-new.json'
     refused = ['tenantbuild/requests/0001-old.json',                                   # modified, not added
                'tenantbuild/requests/0009-missing.json',                               # not on the branch

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""SEC-032, SEC-034: the request a workflow_dispatch of a stage 1 workflow hands over (tenant-build-request, capture-request).
+"""SEC-032, SEC-034: the request a workflow_dispatch of a stage 1 workflow hands over (tenant-build-request,
+capture-request, assessment-pull-request).
 
 Usage: pick_request.py <request folder>, one of FOLDERS, in the branch checkout (fetch-depth 0). Reads the dispatched
 branch from BRANCH and the requested path from REQUEST (env vars, never interpolated into a run: line).
@@ -22,7 +23,7 @@ class Refused(Exception):
 
 
 def added_on_branch(folder, cwd=None):
-    out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "--diff-filter=A", "origin/main...HEAD", "--",
+    out = subprocess.run(["git", "diff", "--name-only", "--find-renames", "--diff-filter=A", "origin/main...HEAD", "--",
                           f"{folder}/"], cwd=cwd, check=True, capture_output=True, text=True).stdout
     return set(out.split())
 
@@ -35,8 +36,11 @@ def pick(folder, branch, request, cwd=None):
         return ""
     if not re.fullmatch(re.escape(folder) + r"/[0-9]{4}-[a-z0-9-]+\.json", request or ""):
         raise Refused(f"the request must be one path like {folder}/NNNN-name.json")
-    if request not in added_on_branch(folder, cwd):
-        raise Refused("the request must be a file this branch adds relative to main (not modified, not already on main)")
+    if request not in added_on_branch(folder, cwd):   # a rename shows as R, not A, so it is refused too
+        raise Refused("the request must be a file this branch adds relative to main (not modified, not renamed)")
+    on_main = subprocess.run(["git", "cat-file", "-e", f"origin/main:{request}"], cwd=cwd, capture_output=True)
+    if on_main.returncode == 0:   # a squash-merged branch's request still diffs as added from the merge-base
+        raise Refused("the request is already on main, so it has run")
     return request
 
 
