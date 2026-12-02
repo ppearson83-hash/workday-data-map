@@ -49,6 +49,16 @@ function alpha(c, a) {
   const n = parseInt(m[1], 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 }
+// Text colour for a label on a filled block: whichever of the design system's ink tokens has the most contrast.
+const lum = (c) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(c).trim()); if (!m) return 0.5;
+  const n = parseInt(m[1], 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+};
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function readableOn(fill) {
+  return [theme['ink-on-fill'], theme['ink-on-warm'], theme.ink].filter(Boolean).sort((a, b) => contrast(b, fill) - contrast(a, fill))[0];
+}
 // Sequential ramp for the coverage overlays: the neutral tint at 0, then the design system's sequential blues.
 function ramp(t) {
   if (t <= 0) return theme['neutral-soft'];
@@ -707,7 +717,7 @@ function draw() {
         const [x, y] = toScreen(t.r.x, t.r.y), fs = Math.min(15, Math.max(9, w / 12));
         const faded = dim && !dim.has(t.name);
         ctx.globalAlpha = faded ? 0.3 : 1;
-        const tc = galaxy ? N('ink') : S.overlay === 'area' || S.overlay === 'gaps' ? theme['ink-on-fill'] : theme.ink;
+        const tc = galaxy ? N('ink') : readableOn(fillFor(t));
         label(ctx, t.business_object || t.name, galaxy ? x + w / 2 : x + 4, galaxy ? y + h / 2 + fs / 3 : y + fs + 2, w - 8, fs, 600, tc, galaxy ? 'center' : 'left');
         if (h > 40 && !galaxy) label(ctx, `${t.n_columns} cols`, x + 4, y + fs * 2 + 5, w - 8, fs * 0.8, 400, alpha(tc, 0.75));
         ctx.globalAlpha = 1;
