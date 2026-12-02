@@ -129,7 +129,7 @@ export function planRun(session, cfg, { packs = PACKS, now = new Date() } = {}) 
 }
 
 /** Run the given checks in order until the next one might not fit this request; the rest come back in `remaining`. */
-export async function runBatch(session, cfg, run, ids, { packs = PACKS, catalogue = CATALOGUE, maxChecks = BATCH.maxChecks } = {}) {
+export async function runBatch(session, cfg, run, ids, { packs = PACKS, catalogue = CATALOGUE, maxChecks = BATCH.maxChecks, settings = null } = {}) {
   const state = { deadline: Date.now() + BATCH.deadlineMs, budget: BATCH.calls, calls: 0, rows: 0, expired: false, unauthorized: 0, answered: 0 };
   const call = tenantCall({ cfg, wdAccess: session.wa, session: session.sid }, state);
   const { byId } = planOf(packs);
@@ -139,7 +139,7 @@ export async function runBatch(session, cfg, run, ids, { packs = PACKS, catalogu
   for (; i < ids.length; i++) {
     const { pack, chk } = byId.get(ids[i]);
     if (i > 0 && (i >= maxChecks || state.calls + maxCalls(chk) > state.budget || state.rows >= BATCH.softRows || Date.now() - t0 > BATCH.softMs)) break;
-    const { id, ...rest } = await runCheck(chk, call, run.as_of); // a check over the budget ends as error, never a crash
+    const { id, ...rest } = await runCheck(chk, call, run.as_of, settings); // a check over the budget ends as error, never a crash
     if (state.expired) return { expired: true };
     results[id] = { ...rest, pack: pack.pack, title: chk.title || titles.get(id) || id };
   }
@@ -225,6 +225,14 @@ function readBody(req) {
 
 // req: { method, route, query, body, headers, ip }; env: the configuration object (the Node environment on Vercel, the
 // Worker's env on Cloudflare). opts is for tests: {packs, catalogue, now}.
+/** The tenant's own ids and names the packs refer to as {{tenant:<key>}} (TH-034): the HEALTH_TENANT_SETTINGS secret,
+ *  a JSON object of key to value. Never in the repository; a check whose setting is missing is skipped. */
+export function tenantSettings(env) {
+  const raw = env?.HEALTH_TENANT_SETTINGS;
+  if (!raw) return null;
+  try { const v = JSON.parse(raw); return v && typeof v === 'object' && !Array.isArray(v) ? (v.settings ?? v) : null; } catch { return null; }
+}
+
 export async function handleHealth(req, env, opts = {}) {
   const cfg = config(env || {});
   const { method, route } = req;
@@ -287,7 +295,7 @@ export async function handleHealth(req, env, opts = {}) {
       return json(400, { error: 'bad_checks', error_description: 'checks must be distinct runnable check ids from the plan.' });
     const left = RUN_LIMIT.runs * plan.ids.length - w.checks;
     if (left <= 0) return limited(`${RUN_LIMIT.runs * plan.ids.length} checks`);
-    const out = await runBatch(session, cfg, run, ids, { packs, catalogue, maxChecks: Math.min(BATCH.maxChecks, left) });
+    const out = await runBatch(session, cfg, run, ids, { packs, catalogue, maxChecks: Math.min(BATCH.maxChecks, left), settings: tenantSettings(env) });
     if (out.expired) return json(401, { error: 'sign_in_required' }, { 'Set-Cookie': [CLEAR_SESSION] });
     w.checks += Object.keys(out.results).length;
     return json(200, out);

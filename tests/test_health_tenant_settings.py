@@ -1,0 +1,107 @@
+"""TH-034: a tenant's own ids and names are never in a health pack. Packs say {{tenant:<key>}}; the run fills them from a
+private setting, and a check whose setting is missing or unsafe is skipped, never red. Python and JS must agree.
+Every value here is invented."""
+import glob, importlib.util, json, os, re, shutil, subprocess
+
+import pytest
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+NODE = shutil.which("node")
+
+
+def _load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, *rel.split("/")))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+hr = _load("health_runner_ts", "health/runner.py")
+cap = _load("health_capture_ts", "health/capture.py")
+
+CHECK = {"id": "HC-X-001", "title": "t {{tenant:a.b}}", "notes": "kept {{tenant:a.b}}", "metric": "count",
+         "green_max": 0, "amber_max": 1,
+         "population": {"tool": "tenant_wql", "args": {"query": "SELECT x FROM s WHERE t in ({{tenant:a.b}}) AND d > '{{as_of-7d}}'"}},
+         "fail_when": {"field": "x", "op": "has_id", "value": ["{{tenant:c_d}}"]}}
+PACK = {"pack": "t", "checks": [CHECK]}
+ROWS = [{"x": [{"id": "inv-cd"}]}, {"x": [{"id": "other"}]}]
+
+
+def _call(seen):
+    def call(tool, args):
+        seen.append(args["query"])
+        return {"total": len(ROWS), "rows": ROWS, "next_cursor": None}
+    return call
+
+
+def test_keys_ignore_descriptive_fields():
+    assert hr.tenant_keys(CHECK) == ["a.b", "c_d"]
+    assert hr.tenant_keys({"id": "x", "notes": "{{tenant:z}}", "population": {"args": {}}}) == []
+
+
+def test_filled_from_settings():
+    seen = []
+    r = hr.run_check(CHECK, _call(seen), "2026-12-01", {"a.b": "inv-ab", "c_d": "inv-cd"})
+    assert (r["status"], r["failing"]) == ("amber", 1)
+    assert seen == ["SELECT x FROM s WHERE t in (inv-ab) AND d > '2026-11-24'"]
+
+
+@pytest.mark.parametrize("settings", [None, {}, {"a.b": "inv-ab"}, {"a.b": "inv-ab", "c_d": ""},
+                                      {"a.b": "x') OR 1=1 --", "c_d": "inv-cd"}, {"a.b": "inv-ab", "c_d": 5},
+                                      {"a.b": "inv\nab", "c_d": "inv-cd"}, {"a.b": "invé", "c_d": "inv-cd"}])
+def test_missing_or_unsafe_is_skipped_without_a_call(settings):
+    seen = []
+    r = hr.run_check(CHECK, _call(seen), "2026-12-01", settings)
+    assert r["status"] == "skipped" and r["detail"].startswith("needs tenant setting ")
+    assert seen == []
+
+
+def test_no_pack_holds_a_tenant_id():
+    """A 32-hex Workday id in a pack is a tenant's own value (delivered ids too stay out: they are read once per tenant)."""
+    for p in glob.glob(os.path.join(ROOT, "health/packs/*.json")) + [os.path.join(ROOT, "health/packs/index.mjs")]:
+        text = open(p).read()
+        assert not re.search(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", text), p
+
+
+def test_every_pack_setting_has_a_fixture_value():
+    for p in glob.glob(os.path.join(ROOT, "health/packs/*.json")):
+        pack = json.load(open(p))
+        need = {k for c in pack["checks"] for k in hr.tenant_keys(c)}
+        if not need:
+            continue
+        fx = os.path.join(ROOT, "health/fixtures", os.path.basename(p))
+        if os.path.exists(fx):
+            assert need <= set(json.load(open(fx)).get("tenant_settings", {})), p
+
+
+def test_settings_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("HEALTH_TENANT_SETTINGS_FILE", raising=False)
+    assert cap.tenant_settings(str(tmp_path)) == {}
+    (tmp_path / "tenant_settings.json").write_text(json.dumps({"about": "x", "settings": {"a.b": "inv-ab", "n": 3}}))
+    assert cap.tenant_settings(str(tmp_path)) == {"a.b": "inv-ab"}
+    other = tmp_path / "elsewhere.json"
+    other.write_text(json.dumps({"c_d": "inv-cd"}))
+    monkeypatch.setenv("HEALTH_TENANT_SETTINGS_FILE", str(other))
+    assert cap.tenant_settings(str(tmp_path / "none")) == {"c_d": "inv-cd"}
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+@pytest.mark.parametrize("settings", [{"a.b": "inv-ab", "c_d": "inv-cd"}, None, {"a.b": "x') OR 1=1", "c_d": "inv-cd"}])
+def test_js_agrees(tmp_path, settings):
+    fx = {"as_of": "2026-12-01", "responses": [{"tool": "tenant_wql", "match": "", "total": 2, "rows": ROWS}]}
+    if settings is not None:
+        fx["tenant_settings"] = settings
+    (tmp_path / "p.json").write_text(json.dumps(PACK)); (tmp_path / "f.json").write_text(json.dumps(fx))
+    out = subprocess.run([NODE, "health/runner.mjs", str(tmp_path / "p.json"), str(tmp_path / "f.json")], cwd=ROOT,
+                         capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == hr.run_pack(PACK, hr.fixture_call(fx), "2026-12-01", settings)
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_worker_secret_parsing():
+    js = ("import { tenantSettings as t } from './health/server.mjs';"
+          "console.log(JSON.stringify([t({}), t({HEALTH_TENANT_SETTINGS: 'nope'}), t({HEALTH_TENANT_SETTINGS: '[1]'}),"
+          "t({HEALTH_TENANT_SETTINGS: '{\"a.b\":\"inv-ab\"}'}), t({HEALTH_TENANT_SETTINGS: '{\"settings\":{\"c_d\":\"inv-cd\"}}'})]))")
+    out = subprocess.run([NODE, "--input-type=module", "-e", js], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [None, None, None, {"a.b": "inv-ab"}, {"c_d": "inv-cd"}]

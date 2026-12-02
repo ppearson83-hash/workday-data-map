@@ -62,10 +62,11 @@ def run(config, credential, granted, transport, record_key, store, log_path, as_
                                        covers_for=covers_for, today=today, now=now, log=log)
         call, refused = recording(store, reader, at)
         try:
+            settings = capture.tenant_settings(store)
             with g:
                 for pk in capture.packs():
                     for chk in pk["checks"]:
-                        capture.runner.run_check(chk, call, as_of)  # errors stay in the check; the store is what counts
+                        capture.runner.run_check(chk, call, as_of, settings)  # errors stay in the check; the store is what counts
         finally:
             if g.record:
                 d = os.path.join(store, "pull_records")

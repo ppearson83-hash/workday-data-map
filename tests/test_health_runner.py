@@ -11,7 +11,7 @@ def test_every_fixture_gives_its_expected_results():
     for fx_path in glob.glob(os.path.join(ROOT, "health", "fixtures", "*.json")):
         fx = json.load(open(fx_path))
         pack = json.load(open(os.path.join(ROOT, "health", "packs", fx["pack"] + ".json")))
-        got = {r["id"]: r for r in hr.run_pack(pack, hr.fixture_call(fx), fx["as_of"])["results"]}
+        got = {r["id"]: r for r in hr.run_pack(pack, hr.fixture_call(fx), fx["as_of"], fx.get("tenant_settings"))["results"]}
         for cid, want in fx["expected"].items():
             for k, v in want.items():
                 assert got[cid][k] == v, (fx_path, cid, k, got[cid])
@@ -37,7 +37,7 @@ def test_packs_use_catalogue_ids_and_read_tools_only():
 def test_evidence_is_hashed():
     fx = json.load(open(os.path.join(ROOT, "health", "fixtures", "example.json")))
     pack = json.load(open(os.path.join(ROOT, "health", "packs", "example.json")))
-    r = hr.run_pack(pack, hr.fixture_call(fx), fx["as_of"])["results"][0]
+    r = hr.run_pack(pack, hr.fixture_call(fx), fx["as_of"], fx.get("tenant_settings"))["results"][0]
     assert r["evidence"] and all(len(e) == 16 and e not in ("a1", "a2") for e in r["evidence"])
 
 

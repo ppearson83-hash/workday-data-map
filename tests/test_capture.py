@@ -13,6 +13,14 @@ def env(rows, total=None, cursor=None):
             "rows": [{"id": str(i), "untrusted_record": r} for i, r in enumerate(rows)]}
 
 
+def invent_settings(store):
+    """Invented values for every {{tenant:<key>}} the packs use (TH-034): a real store has the tenant's own."""
+    keys = {k for pk in capture.packs() for c in pk["checks"] for k in capture.runner.tenant_keys(c)}
+    os.makedirs(store, exist_ok=True)
+    with open(os.path.join(store, capture.SETTINGS_FILE), "w") as f:
+        json.dump({"settings": {k: "inv-" + k.replace("_", "-") for k in sorted(keys)}}, f)
+
+
 def fill(store):
     """Answer every planned call with a synthetic row set until the plan is empty (pagination converges)."""
     for _ in range(5):
@@ -51,6 +59,7 @@ def test_put_refuses_writes_and_short_copies(tmp_path):
 
 def test_replay_covers_all_checks_offline_and_is_deterministic(tmp_path):
     store = str(tmp_path)
+    invent_settings(store)
     fill(store)
     assert capture.verify(store)["violations"] == []
     out = []
@@ -68,6 +77,7 @@ def test_replay_covers_all_checks_offline_and_is_deterministic(tmp_path):
 
 
 def test_missing_call_is_error_not_guess(tmp_path):
+    invent_settings(str(tmp_path))
     snap = capture.replay(str(tmp_path), AS_OF)
     ran = [v for v in snap["results"].values() if "pack" in v]
     assert ran and all(v["status"] == "error" for v in ran)

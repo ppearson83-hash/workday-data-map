@@ -130,7 +130,29 @@ async function join(rowsIn, chk, call, asOf) {
   return bad;
 }
 
-export async function runCheck(chk, call, asOf) {
+// A tenant's own ids and names are never in a pack: the pack says {{tenant:<key>}} and the run fills it from a
+// private setting (TH-034, as runner.py). A check whose setting is missing or unsafe is skipped, never guessed.
+const TENANT = /\{\{tenant:([a-z0-9_.]+)\}\}/g;
+const SETTING = /^[A-Za-z0-9_.-]{1,120}$/;
+const DESCRIBE = new Set(['id', 'title', 'notes']);
+export function tenantKeys(chk) {
+  const body = JSON.stringify(Object.fromEntries(Object.entries(chk).filter(([k]) => !DESCRIBE.has(k))));
+  return [...new Set([...body.matchAll(TENANT)].map((m) => m[1]))].sort();
+}
+const okSetting = (settings, k) => !!settings && Object.hasOwn(settings, k) && typeof settings[k] === 'string' && SETTING.test(settings[k]);
+function fillTenant(chk, settings) {
+  const fill = (v) => typeof v === 'string' ? v.replace(TENANT, (_, k) => settings[k])
+    : Array.isArray(v) ? v.map(fill) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)])) : v;
+  return Object.fromEntries(Object.entries(chk).map(([k, v]) => [k, DESCRIBE.has(k) ? v : fill(v)]));
+}
+
+export async function runCheck(chk, call, asOf, settings = null) {
+  const need = tenantKeys(chk);
+  if (need.length) {
+    const missing = need.filter((k) => !okSetting(settings, k));
+    if (missing.length) return { id: chk.id, status: 'skipped', metric: null, population: null, failing: null, evidence: [], detail: 'needs tenant setting ' + missing.join(', ') };
+    chk = fillTenant(chk, settings);
+  }
   chk = Object.fromEntries(Object.entries(chk).map(([k, v]) => [k, ['population', 'failing'].includes(k) ? { ...v, args: render(keyOf(v, 'args'), asOf) } : v]));
   const res = { id: chk.id, status: 'error', metric: null, population: null, failing: null, evidence: [] };
   let pop, failing, bad;
@@ -167,9 +189,9 @@ export async function runCheck(chk, call, asOf) {
   return res;
 }
 
-export async function runPack(pack, call, asOf) {
+export async function runPack(pack, call, asOf, settings = null) {
   const results = [];
-  for (const c of pack.checks) results.push(await runCheck(c, call, asOf)); // sequential, like runner.py
+  for (const c of pack.checks) results.push(await runCheck(c, call, asOf, settings)); // sequential, like runner.py
   return { pack: pack.pack, as_of: asOf, results };
 }
 
@@ -203,5 +225,5 @@ if (typeof process !== 'undefined' && process.argv?.[1] && import.meta.url === `
   // usage: runner.mjs packs/x.json fixtures/x.json  -> results JSON (same as runner.py)
   const fs = await import('node:fs');
   const pack = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), fx = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-  process.stdout.write(JSON.stringify(await runPack(pack, fixtureCall(fx), fx.as_of ?? '2026-12-01'), null, 1));
+  process.stdout.write(JSON.stringify(await runPack(pack, fixtureCall(fx), fx.as_of ?? '2026-12-01', fx.tenant_settings ?? null), null, 1));
 }

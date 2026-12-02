@@ -76,13 +76,14 @@ def pack_query_hash(chk, as_of):
 def run_packs(store, as_of):
     """{check id: runner result + pack, title, sources} for every pack check, and the packs' header rows."""
     results, meta = {}, []
+    settings = capture.tenant_settings(store)
     for pk in capture.packs():
         meta.append({"pack": pk["pack"], "title": pk.get("title") or pk["pack"], "checks": len(pk["checks"])})
         for chk in pk["checks"]:
             if chk["id"] in results:  # a repeated id keeps its first pack, as the page does
                 continue
             used = []
-            r = capture.runner.run_check(chk, capture.store_call(store, used=used), as_of)
+            r = capture.runner.run_check(chk, capture.store_call(store, used=used), as_of, settings)
             if r["status"] == "error" and r.get("detail") == "NotRecorded":
                 # nothing in the store answers the query: not tested for want of a source, never an invented result
                 r = dict(r, status="skipped", detail=NOT_IN_STORE)

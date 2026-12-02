@@ -57,6 +57,36 @@ def matches(row, rule, as_of):
 
 
 _TOKEN = re.compile(r"\{\{as_of(?:-(\d+)d)?\}\}")
+# A tenant's own ids and names (business process types, ledger accounts, a report owner) are never in a pack: the
+# pack says {{tenant:<key>}} and the run fills it from a private setting (TH-034). A check whose setting is missing
+# is skipped, never guessed. A value is an id or a name: letters, digits, _ . - only, so it cannot change a query.
+_TENANT = re.compile(r"\{\{tenant:([a-z0-9_.]+)\}\}")
+_SETTING = re.compile(r"^[A-Za-z0-9_.-]{1,120}$")
+_DESCRIBE = ("id", "title", "notes")
+
+
+def tenant_keys(chk):
+    """The tenant settings a check needs."""
+    return sorted(set(_TENANT.findall(json.dumps({k: v for k, v in chk.items() if k not in _DESCRIBE}))))
+
+
+def fill_tenant(chk, settings):
+    """The check with every {{tenant:<key>}} filled from settings. Raises KeyError for a missing or unsafe value."""
+    def get(m):
+        v = (settings or {}).get(m.group(1))
+        if not isinstance(v, str) or not _SETTING.match(v):
+            raise KeyError(m.group(1))
+        return v
+
+    def fill(v):
+        if isinstance(v, str):
+            return _TENANT.sub(get, v)
+        if isinstance(v, dict):
+            return {k: fill(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [fill(x) for x in v]
+        return v
+    return {k: (v if k in _DESCRIBE else fill(v)) for k, v in chk.items()}
 
 
 def render(args, as_of):
@@ -142,7 +172,14 @@ def _join(rows, chk, call, as_of):
     return bad
 
 
-def run_check(chk, call, as_of):
+def run_check(chk, call, as_of, settings=None):
+    need = tenant_keys(chk)
+    if need:
+        missing = [k for k in need if not (isinstance((settings or {}).get(k), str) and _SETTING.match(settings[k]))]
+        if missing:
+            return {"id": chk["id"], "status": "skipped", "metric": None, "population": None, "failing": None,
+                    "evidence": [], "detail": "needs tenant setting " + ", ".join(missing)}
+        chk = fill_tenant(chk, settings)
     chk = {k: (dict(v, args=render(v["args"], as_of)) if k in ("population", "failing") else v) for k, v in chk.items()}
     res = {"id": chk["id"], "status": "error", "metric": None, "population": None, "failing": None, "evidence": []}
     try:
@@ -177,8 +214,8 @@ def run_check(chk, call, as_of):
     return res
 
 
-def run_pack(pack, call, as_of):
-    return {"pack": pack["pack"], "as_of": as_of, "results": [run_check(c, call, as_of) for c in pack["checks"]]}
+def run_pack(pack, call, as_of, settings=None):
+    return {"pack": pack["pack"], "as_of": as_of, "results": [run_check(c, call, as_of, settings) for c in pack["checks"]]}
 
 
 def fixture_call(fixture):
@@ -199,4 +236,4 @@ def fixture_call(fixture):
 if __name__ == "__main__":
     # usage: runner.py packs/x.json fixtures/x.json  -> results JSON
     pack, fx = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
-    json.dump(run_pack(pack, fixture_call(fx), fx.get("as_of", "2026-12-01")), sys.stdout, indent=1)
+    json.dump(run_pack(pack, fixture_call(fx), fx.get("as_of", "2026-12-01"), fx.get("tenant_settings")), sys.stdout, indent=1)

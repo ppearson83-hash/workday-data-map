@@ -64,7 +64,7 @@
     {
       "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
       "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
-      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate"],
+      "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store", "Live runs from Python read through the tenant access layer and its pull gate", "A tenant's own ids are private settings filled in at run time, never in the packs"],
       "paths": ["health", "backlog/health"],
       "ai": [],
       "docs": "health/README.md"
