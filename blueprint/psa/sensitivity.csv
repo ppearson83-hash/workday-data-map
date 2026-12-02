@@ -1,0 +1,434 @@
+table,column,sensitivity_class,basis
+ai_embedding,id,internal,business record of the practice
+ai_embedding,entity_type,internal,business record of the practice
+ai_embedding,entity_id,internal,business record of the practice
+ai_embedding,field,internal,business record of the practice
+ai_embedding,chunk_no,internal,business record of the practice
+ai_embedding,content,internal,copies the source column; SEC-004 should give it the class of the column it embeds
+ai_embedding,model,internal,business record of the practice
+ai_embedding,embedding,internal,derived from content; same rule as content
+ai_embedding,created_at,internal,business record of the practice
+ai_embedding,updated_at,internal,business record of the practice
+billable_transaction,id,internal,business record of the practice
+billable_transaction,project_transaction_id,internal,business record of the practice
+billable_transaction,contract_line_id,internal,business record of the practice
+billable_transaction,project_id,internal,business record of the practice
+billable_transaction,employment_id,internal,business record of the practice
+billable_transaction,txn_date,internal,business record of the practice
+billable_transaction,quantity,internal,business record of the practice
+billable_transaction,rate,internal,"commercial bill rate, not pay"
+billable_transaction,amount,internal,business record of the practice
+billable_transaction,currency,internal,business record of the practice
+billable_transaction,status,internal,business record of the practice
+billable_transaction,unbillable_reason,internal,business record of the practice
+billable_transaction,invoice_line_id,internal,business record of the practice
+billable_transaction,created_at,internal,business record of the practice
+billable_transaction,updated_at,internal,business record of the practice
+billing_installment,id,internal,business record of the practice
+billing_installment,billing_schedule_id,internal,business record of the practice
+billing_installment,milestone_task_id,internal,business record of the practice
+billing_installment,installment_date,internal,business record of the practice
+billing_installment,amount,internal,business record of the practice
+billing_installment,status,internal,business record of the practice
+billing_installment,invoice_line_id,internal,business record of the practice
+billing_installment,created_at,internal,business record of the practice
+billing_installment,updated_at,internal,business record of the practice
+billing_schedule,id,internal,business record of the practice
+billing_schedule,contract_line_id,internal,business record of the practice
+billing_schedule,schedule_type,internal,business record of the practice
+billing_schedule,frequency,internal,business record of the practice
+billing_schedule,start_date,internal,business record of the practice
+billing_schedule,end_date,internal,business record of the practice
+billing_schedule,retention_pct,internal,business record of the practice
+billing_schedule,status,internal,business record of the practice
+billing_schedule,attributes,internal,business record of the practice
+billing_schedule,created_at,internal,business record of the practice
+billing_schedule,updated_at,internal,business record of the practice
+contract_amendment,id,internal,business record of the practice
+contract_amendment,contract_id,internal,business record of the practice
+contract_amendment,amendment_number,internal,business record of the practice
+contract_amendment,amendment_type,internal,business record of the practice
+contract_amendment,effective_date,internal,business record of the practice
+contract_amendment,signed_date,internal,business record of the practice
+contract_amendment,change_amount,internal,business record of the practice
+contract_amendment,description,internal,business record of the practice
+contract_amendment,snapshot,internal,business record of the practice
+contract_amendment,created_at,internal,business record of the practice
+contract_amendment,updated_at,internal,business record of the practice
+contract_line,id,internal,business record of the practice
+contract_line,contract_id,internal,business record of the practice
+contract_line,line_number,internal,business record of the practice
+contract_line,service_item_id,internal,business record of the practice
+contract_line,line_type,internal,business record of the practice
+contract_line,project_id,internal,business record of the practice
+contract_line,rate_card_id,internal,business record of the practice
+contract_line,quantity,internal,business record of the practice
+contract_line,unit_price,internal,business record of the practice
+contract_line,amount,internal,business record of the practice
+contract_line,revenue_category,internal,business record of the practice
+contract_line,revenue_treatment,internal,business record of the practice
+contract_line,start_date,internal,business record of the practice
+contract_line,end_date,internal,business record of the practice
+contract_line,status,internal,business record of the practice
+contract_line,attributes,internal,business record of the practice
+contract_line,created_at,internal,business record of the practice
+contract_line,updated_at,internal,business record of the practice
+customer,id,internal,business record of the practice
+customer,name,internal,business record of the practice
+customer,status,internal,business record of the practice
+customer,category,internal,business record of the practice
+customer,default_currency,internal,business record of the practice
+customer,payment_terms_days,internal,business record of the practice
+customer,billing_email,contact,a named person at the customer may receive invoices
+customer,billing_address,contact,postal address of the bill-to contact
+customer,tax_id,internal,business record of the practice
+customer,notes,internal,business record of the practice
+customer,attributes,internal,business record of the practice
+customer,created_at,internal,business record of the practice
+customer,updated_at,internal,business record of the practice
+customer_contract,id,internal,business record of the practice
+customer_contract,contract_number,internal,business record of the practice
+customer_contract,name,internal,business record of the practice
+customer_contract,company_id,internal,business record of the practice
+customer_contract,customer_id,internal,business record of the practice
+customer_contract,bill_to_customer_id,internal,business record of the practice
+customer_contract,opportunity_id,internal,business record of the practice
+customer_contract,status,internal,business record of the practice
+customer_contract,currency,internal,business record of the practice
+customer_contract,total_amount,internal,business record of the practice
+customer_contract,effective_date,internal,business record of the practice
+customer_contract,end_date,internal,business record of the practice
+customer_contract,signed_date,internal,business record of the practice
+customer_contract,payment_terms_days,internal,business record of the practice
+customer_contract,po_number,internal,business record of the practice
+customer_contract,salesperson_person_id,internal,business record of the practice
+customer_contract,version,internal,business record of the practice
+customer_contract,terms_text,internal,business record of the practice
+customer_contract,attributes,internal,business record of the practice
+customer_contract,created_at,internal,business record of the practice
+customer_contract,updated_at,internal,business record of the practice
+expense_line,id,employment,"describes one worker's work, time or availability"
+expense_line,expense_report_id,employment,"describes one worker's work, time or availability"
+expense_line,project_id,employment,"describes one worker's work, time or availability"
+expense_line,task_id,employment,"describes one worker's work, time or availability"
+expense_line,expense_date,employment,"describes one worker's work, time or availability"
+expense_line,category,employment,"describes one worker's work, time or availability"
+expense_line,amount,employment,"describes one worker's work, time or availability"
+expense_line,currency,employment,"describes one worker's work, time or availability"
+expense_line,is_billable,employment,"describes one worker's work, time or availability"
+expense_line,merchant,employment,"describes one worker's work, time or availability"
+expense_line,receipt_url,employment,receipts can show personal travel and spending
+expense_line,memo,employment,"describes one worker's work, time or availability"
+expense_line,attributes,employment,"describes one worker's work, time or availability"
+expense_line,created_at,employment,"describes one worker's work, time or availability"
+expense_line,updated_at,employment,"describes one worker's work, time or availability"
+expense_report,id,employment,"describes one worker's work, time or availability"
+expense_report,employment_id,employment,"describes one worker's work, time or availability"
+expense_report,company_id,employment,"describes one worker's work, time or availability"
+expense_report,report_number,employment,"describes one worker's work, time or availability"
+expense_report,report_date,employment,"describes one worker's work, time or availability"
+expense_report,currency,employment,"describes one worker's work, time or availability"
+expense_report,total_amount,employment,"describes one worker's work, time or availability"
+expense_report,status,employment,"describes one worker's work, time or availability"
+expense_report,attributes,employment,"describes one worker's work, time or availability"
+expense_report,created_at,employment,"describes one worker's work, time or availability"
+expense_report,updated_at,employment,"describes one worker's work, time or availability"
+invoice,id,internal,business record of the practice
+invoice,invoice_number,internal,business record of the practice
+invoice,company_id,internal,business record of the practice
+invoice,customer_id,internal,business record of the practice
+invoice,contract_id,internal,business record of the practice
+invoice,invoice_date,internal,business record of the practice
+invoice,due_date,internal,business record of the practice
+invoice,currency,internal,business record of the practice
+invoice,net_amount,internal,business record of the practice
+invoice,tax_amount,internal,business record of the practice
+invoice,total_amount,internal,business record of the practice
+invoice,status,internal,business record of the practice
+invoice,payment_status,internal,business record of the practice
+invoice,po_number,internal,business record of the practice
+invoice,narrative,internal,business record of the practice
+invoice,attributes,internal,business record of the practice
+invoice,created_at,internal,business record of the practice
+invoice,updated_at,internal,business record of the practice
+invoice_line,id,internal,business record of the practice
+invoice_line,invoice_id,internal,business record of the practice
+invoice_line,contract_line_id,internal,business record of the practice
+invoice_line,project_id,internal,business record of the practice
+invoice_line,task_id,internal,business record of the practice
+invoice_line,service_item_id,internal,business record of the practice
+invoice_line,description,internal,business record of the practice
+invoice_line,quantity,internal,business record of the practice
+invoice_line,unit_price,internal,business record of the practice
+invoice_line,amount,internal,business record of the practice
+invoice_line,tax_code,internal,business record of the practice
+invoice_line,revenue_category,internal,business record of the practice
+invoice_line,created_at,internal,business record of the practice
+invoice_line,updated_at,internal,business record of the practice
+note,id,internal,business record of the practice
+note,entity_type,internal,business record of the practice
+note,entity_id,internal,business record of the practice
+note,author_person_id,internal,business record of the practice
+note,body,internal,"free text; notes about a person belong in HR, not here"
+note,kind,internal,business record of the practice
+note,created_at,internal,business record of the practice
+note,updated_at,internal,business record of the practice
+opportunity,id,internal,business record of the practice
+opportunity,customer_id,internal,business record of the practice
+opportunity,name,internal,business record of the practice
+opportunity,status,internal,business record of the practice
+opportunity,amount,internal,business record of the practice
+opportunity,currency,internal,business record of the practice
+opportunity,close_date,internal,business record of the practice
+opportunity,probability,internal,business record of the practice
+opportunity,owner_person_id,internal,business record of the practice
+opportunity,description,internal,business record of the practice
+opportunity,attributes,internal,business record of the practice
+opportunity,created_at,internal,business record of the practice
+opportunity,updated_at,internal,business record of the practice
+project,id,internal,business record of the practice
+project,code,internal,business record of the practice
+project,name,internal,business record of the practice
+project,company_id,internal,business record of the practice
+project,customer_id,internal,business record of the practice
+project,contract_id,internal,business record of the practice
+project,parent_id,internal,business record of the practice
+project,portfolio,internal,business record of the practice
+project,manager_person_id,internal,business record of the practice
+project,org_unit_id,internal,business record of the practice
+project,status,internal,business record of the practice
+project,billing_type,internal,business record of the practice
+project,currency,internal,business record of the practice
+project,start_date,internal,business record of the practice
+project,end_date,internal,business record of the practice
+project,budget_hours,internal,business record of the practice
+project,budget_cost,internal,business record of the practice
+project,budget_revenue,internal,business record of the practice
+project,health,internal,business record of the practice
+project,description,internal,business record of the practice
+project,attributes,internal,business record of the practice
+project,created_at,internal,business record of the practice
+project,updated_at,internal,business record of the practice
+project_budget_line,id,internal,business record of the practice
+project_budget_line,project_id,internal,business record of the practice
+project_budget_line,phase_id,internal,business record of the practice
+project_budget_line,task_id,internal,business record of the practice
+project_budget_line,version,internal,business record of the practice
+project_budget_line,measure,internal,business record of the practice
+project_budget_line,labor,internal,business record of the practice
+project_budget_line,period_start,internal,business record of the practice
+project_budget_line,amount,internal,business record of the practice
+project_budget_line,project_role_id,internal,business record of the practice
+project_budget_line,created_at,internal,business record of the practice
+project_budget_line,updated_at,internal,business record of the practice
+project_phase,id,internal,business record of the practice
+project_phase,project_id,internal,business record of the practice
+project_phase,parent_id,internal,business record of the practice
+project_phase,name,internal,business record of the practice
+project_phase,sort_order,internal,business record of the practice
+project_phase,start_date,internal,business record of the practice
+project_phase,end_date,internal,business record of the practice
+project_phase,attributes,internal,business record of the practice
+project_phase,created_at,internal,business record of the practice
+project_phase,updated_at,internal,business record of the practice
+project_role,id,internal,business record of the practice
+project_role,name,public,delivery role label
+project_role,category,public,delivery role label
+project_role,default_bill_rate,internal,business record of the practice
+project_role,default_cost_rate,internal,business record of the practice
+project_role,currency,internal,business record of the practice
+project_role,description,internal,business record of the practice
+project_role,attributes,internal,business record of the practice
+project_role,created_at,internal,business record of the practice
+project_role,updated_at,internal,business record of the practice
+project_task,id,internal,business record of the practice
+project_task,project_id,internal,business record of the practice
+project_task,phase_id,internal,business record of the practice
+project_task,parent_id,internal,business record of the practice
+project_task,name,internal,business record of the practice
+project_task,description,internal,business record of the practice
+project_task,sort_order,internal,business record of the practice
+project_task,start_date,internal,business record of the practice
+project_task,end_date,internal,business record of the practice
+project_task,estimated_hours,internal,business record of the practice
+project_task,percent_complete,internal,business record of the practice
+project_task,is_milestone,internal,business record of the practice
+project_task,is_billable,internal,business record of the practice
+project_task,closed_for_time,internal,business record of the practice
+project_task,depends_on,internal,business record of the practice
+project_task,attributes,internal,business record of the practice
+project_task,created_at,internal,business record of the practice
+project_task,updated_at,internal,business record of the practice
+project_transaction,id,internal,business record of the practice
+project_transaction,project_id,internal,business record of the practice
+project_transaction,task_id,internal,business record of the practice
+project_transaction,employment_id,internal,business record of the practice
+project_transaction,project_role_id,internal,business record of the practice
+project_transaction,source_type,internal,business record of the practice
+project_transaction,source_id,internal,business record of the practice
+project_transaction,txn_date,internal,business record of the practice
+project_transaction,quantity,internal,business record of the practice
+project_transaction,cost_amount,compensation,"labour cost per worker is hours times their cost rate, so it reveals pay"
+project_transaction,currency,internal,business record of the practice
+project_transaction,is_billable,internal,business record of the practice
+project_transaction,memo,internal,business record of the practice
+project_transaction,attributes,internal,business record of the practice
+project_transaction,created_at,internal,business record of the practice
+project_transaction,updated_at,internal,business record of the practice
+rate_card,id,internal,business record of the practice
+rate_card,name,internal,business record of the practice
+rate_card,currency,internal,business record of the practice
+rate_card,valid_from,internal,business record of the practice
+rate_card,valid_to,internal,business record of the practice
+rate_card,attributes,internal,business record of the practice
+rate_card,created_at,internal,business record of the practice
+rate_card,updated_at,internal,business record of the practice
+rate_card_line,id,internal,business record of the practice
+rate_card_line,rate_card_id,internal,business record of the practice
+rate_card_line,project_role_id,internal,business record of the practice
+rate_card_line,employment_id,internal,business record of the practice
+rate_card_line,service_item_id,internal,business record of the practice
+rate_card_line,rate,internal,business record of the practice
+rate_card_line,unit,internal,business record of the practice
+rate_card_line,created_at,internal,business record of the practice
+rate_card_line,updated_at,internal,business record of the practice
+resource_allocation,id,employment,"describes one worker's work, time or availability"
+resource_allocation,resource_assignment_id,employment,"describes one worker's work, time or availability"
+resource_allocation,period_start,employment,"describes one worker's work, time or availability"
+resource_allocation,hours,employment,"describes one worker's work, time or availability"
+resource_allocation,created_at,employment,"describes one worker's work, time or availability"
+resource_allocation,updated_at,employment,"describes one worker's work, time or availability"
+resource_assignment,id,employment,"describes one worker's work, time or availability"
+resource_assignment,resource_request_id,employment,"describes one worker's work, time or availability"
+resource_assignment,project_id,employment,"describes one worker's work, time or availability"
+resource_assignment,employment_id,employment,"describes one worker's work, time or availability"
+resource_assignment,project_role_id,employment,"describes one worker's work, time or availability"
+resource_assignment,task_id,employment,"describes one worker's work, time or availability"
+resource_assignment,booking_type,employment,"describes one worker's work, time or availability"
+resource_assignment,source,employment,"describes one worker's work, time or availability"
+resource_assignment,match_score,employment,"describes one worker's work, time or availability"
+resource_assignment,created_at,employment,"describes one worker's work, time or availability"
+resource_assignment,updated_at,employment,"describes one worker's work, time or availability"
+resource_pool,id,internal,business record of the practice
+resource_pool,name,internal,business record of the practice
+resource_pool,owner_person_id,internal,business record of the practice
+resource_pool,rule,internal,business record of the practice
+resource_pool,attributes,internal,business record of the practice
+resource_pool,created_at,internal,business record of the practice
+resource_pool,updated_at,internal,business record of the practice
+resource_pool_member,pool_id,employment,"describes one worker's work, time or availability"
+resource_pool_member,employment_id,employment,"describes one worker's work, time or availability"
+resource_pool_member,created_at,employment,"describes one worker's work, time or availability"
+resource_pool_member,updated_at,employment,"describes one worker's work, time or availability"
+resource_request,id,internal,business record of the practice
+resource_request,project_id,internal,business record of the practice
+resource_request,project_role_id,internal,business record of the practice
+resource_request,pool_id,internal,business record of the practice
+resource_request,status,internal,business record of the practice
+resource_request,start_date,internal,business record of the practice
+resource_request,end_date,internal,business record of the practice
+resource_request,hours,internal,business record of the practice
+resource_request,pct_allocation,internal,business record of the practice
+resource_request,bill_rate,internal,business record of the practice
+resource_request,cost_rate,internal,business record of the practice
+resource_request,currency,internal,business record of the practice
+resource_request,to_be_hired,internal,business record of the practice
+resource_request,requirements,internal,business record of the practice
+resource_request,required_skills,internal,business record of the practice
+resource_request,attributes,internal,business record of the practice
+resource_request,created_at,internal,business record of the practice
+resource_request,updated_at,internal,business record of the practice
+revenue_installment,id,internal,business record of the practice
+revenue_installment,revenue_schedule_id,internal,business record of the practice
+revenue_installment,period_start,internal,business record of the practice
+revenue_installment,period_end,internal,business record of the practice
+revenue_installment,amount,internal,business record of the practice
+revenue_installment,percent_complete,internal,business record of the practice
+revenue_installment,status,internal,business record of the practice
+revenue_installment,recognized_at,internal,business record of the practice
+revenue_installment,created_at,internal,business record of the practice
+revenue_installment,updated_at,internal,business record of the practice
+revenue_schedule,id,internal,business record of the practice
+revenue_schedule,contract_line_id,internal,business record of the practice
+revenue_schedule,method,internal,business record of the practice
+revenue_schedule,start_date,internal,business record of the practice
+revenue_schedule,end_date,internal,business record of the practice
+revenue_schedule,total_amount,internal,business record of the practice
+revenue_schedule,status,internal,business record of the practice
+revenue_schedule,attributes,internal,business record of the practice
+revenue_schedule,created_at,internal,business record of the practice
+revenue_schedule,updated_at,internal,business record of the practice
+service_item,id,internal,business record of the practice
+service_item,name,internal,business record of the practice
+service_item,line_type,internal,business record of the practice
+service_item,unit,internal,business record of the practice
+service_item,unit_price,internal,business record of the practice
+service_item,revenue_category,internal,business record of the practice
+service_item,attributes,internal,business record of the practice
+service_item,created_at,internal,business record of the practice
+service_item,updated_at,internal,business record of the practice
+skill,id,internal,business record of the practice
+skill,name,public,"taxonomy label, safe to publish"
+skill,category,public,taxonomy label
+skill,attributes,internal,business record of the practice
+skill,created_at,internal,business record of the practice
+skill,updated_at,internal,business record of the practice
+task_assignment,id,employment,"describes one worker's work, time or availability"
+task_assignment,task_id,employment,"describes one worker's work, time or availability"
+task_assignment,employment_id,employment,"describes one worker's work, time or availability"
+task_assignment,resource_request_id,employment,"describes one worker's work, time or availability"
+task_assignment,estimated_hours,employment,"describes one worker's work, time or availability"
+task_assignment,pct_allocation,employment,"describes one worker's work, time or availability"
+task_assignment,start_date,employment,"describes one worker's work, time or availability"
+task_assignment,end_date,employment,"describes one worker's work, time or availability"
+task_assignment,created_at,employment,"describes one worker's work, time or availability"
+task_assignment,updated_at,employment,"describes one worker's work, time or availability"
+time_entry,id,employment,"describes one worker's work, time or availability"
+time_entry,timesheet_id,employment,"describes one worker's work, time or availability"
+time_entry,employment_id,employment,"describes one worker's work, time or availability"
+time_entry,project_id,employment,"describes one worker's work, time or availability"
+time_entry,task_id,employment,"describes one worker's work, time or availability"
+time_entry,project_role_id,employment,"describes one worker's work, time or availability"
+time_entry,work_date,employment,"describes one worker's work, time or availability"
+time_entry,hours,employment,"describes one worker's work, time or availability"
+time_entry,time_type,employment,"describes one worker's work, time or availability"
+time_entry,is_billable,employment,"describes one worker's work, time or availability"
+time_entry,status,employment,"describes one worker's work, time or availability"
+time_entry,comment,employment,"describes one worker's work, time or availability"
+time_entry,source,employment,"describes one worker's work, time or availability"
+time_entry,attributes,employment,"describes one worker's work, time or availability"
+time_entry,created_at,employment,"describes one worker's work, time or availability"
+time_entry,updated_at,employment,"describes one worker's work, time or availability"
+timesheet,id,employment,"describes one worker's work, time or availability"
+timesheet,employment_id,employment,"describes one worker's work, time or availability"
+timesheet,period_start,employment,"describes one worker's work, time or availability"
+timesheet,period_end,employment,"describes one worker's work, time or availability"
+timesheet,status,employment,"describes one worker's work, time or availability"
+timesheet,submitted_at,employment,"describes one worker's work, time or availability"
+timesheet,approved_by_person_id,employment,"describes one worker's work, time or availability"
+timesheet,approved_at,employment,"describes one worker's work, time or availability"
+timesheet,created_at,employment,"describes one worker's work, time or availability"
+timesheet,updated_at,employment,"describes one worker's work, time or availability"
+worker_profile,employment_id,employment,"describes one worker's work, time or availability"
+worker_profile,weekly_capacity_hours,employment,"describes one worker's work, time or availability"
+worker_profile,cost_rate,compensation,an individual hourly cost reveals pay
+worker_profile,cost_currency,compensation,goes with cost_rate
+worker_profile,location,employment,"describes one worker's work, time or availability"
+worker_profile,bio,employment,"describes one worker's work, time or availability"
+worker_profile,attributes,employment,"describes one worker's work, time or availability"
+worker_profile,created_at,employment,"describes one worker's work, time or availability"
+worker_profile,updated_at,employment,"describes one worker's work, time or availability"
+worker_skill,employment_id,employment,"describes one worker's work, time or availability"
+worker_skill,skill_id,employment,"describes one worker's work, time or availability"
+worker_skill,proficiency,employment,"describes one worker's work, time or availability"
+worker_skill,source,employment,"describes one worker's work, time or availability"
+worker_skill,created_at,employment,"describes one worker's work, time or availability"
+worker_skill,updated_at,employment,"describes one worker's work, time or availability"
+worker_unavailability,id,employment,"describes one worker's work, time or availability"
+worker_unavailability,employment_id,employment,"describes one worker's work, time or availability"
+worker_unavailability,start_date,employment,"describes one worker's work, time or availability"
+worker_unavailability,end_date,employment,"describes one worker's work, time or availability"
+worker_unavailability,hours_per_day,employment,"describes one worker's work, time or availability"
+worker_unavailability,reason,employment,"free text limited to leave, training or holiday; must not hold medical detail (special_category stays in HR)"
+worker_unavailability,created_at,employment,"describes one worker's work, time or availability"
+worker_unavailability,updated_at,employment,"describes one worker's work, time or availability"
