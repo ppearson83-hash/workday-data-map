@@ -1413,7 +1413,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-032. Evidence: Follow-up rep
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** In a 200 to 2,000 person organisation people wear several hats, so one person can end up creating a supplier and paying it, or submitting and approving their own time. Today nobody can ask the map who can both initiate and approve a process. Also waits on the Finance role design for AP/AR and journals, which has no backlog item yet.
 
