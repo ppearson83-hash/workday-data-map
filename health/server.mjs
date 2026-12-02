@@ -190,9 +190,10 @@ export function scoreRun(run, results, history, { packs = PACKS, catalogue = CAT
   // the threshold rule of the pack. Queries stay on the server.
   const checks = Object.fromEntries(catalogue.checks.map((c) => {
     const o = { title: c.title, pillar: c.pillar, severity: c.severity, fix_hint: c.fix_hint || null };
-    for (const k of CHECK_TEXT) if (c[k] !== undefined && c[k] !== null && c[k] !== '') o[k] = c[k];
     const r = runnable.get(c.id)?.chk;
-    if (r) o.rule = { metric: r.metric ?? null, green_max: r.green_max ?? null, amber_max: r.amber_max ?? null };
+    if (!r) return [c.id, o]; // not runnable: never shown with a result, so its text stays out of the answer
+    for (const k of CHECK_TEXT) if (c[k] !== undefined && c[k] !== null && c[k] !== '') o[k] = c[k];
+    o.rule = { metric: r.metric ?? null, green_max: r.green_max ?? null, amber_max: r.amber_max ?? null };
     return [c.id, o];
   }));
   return { meta, score: scored, moved, trend, checks };

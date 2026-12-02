@@ -89,7 +89,9 @@ select,input[type=search]{border:1px solid var(--line);background:var(--panel);b
 .kv:last-child{border:0}.kv span:last-child{text-align:right;overflow-wrap:anywhere}
 
 /* insights */
-.headline{font-size:1.12rem;font-weight:600;line-height:1.4;letter-spacing:-.005em}
+.headline{font-size:1.12rem;font-weight:600;line-height:1.4;letter-spacing:-.005em;margin:2px 0 16px}
+#gaugenote{margin-top:10px}
+.together{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
 .risk{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);border-left-width:4px}
 .risk.st-red{border-left-color:var(--red-f)}.risk.st-amber{border-left-color:var(--amber-f)}
 .risk+.risk{margin-top:10px}
@@ -103,6 +105,7 @@ select,input[type=search]{border:1px solid var(--line);background:var(--panel);b
 .fix:first-of-type{border-top:0;padding-top:4px}
 .fix .n{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:flex;align-items:center;justify-content:center}
 .fix .gainbig{font-size:1.25rem;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fix .gainbig small{font-size:.72rem;font-weight:600;color:var(--muted);margin-left:5px}
 .fix-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
 .callout{border-radius:10px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--amber-f)}
 .callout.ok{border-left-color:var(--green-f)}.callout.info{border-left-color:var(--accent)}
@@ -125,7 +128,7 @@ ul.plain{margin:6px 0 0;padding-left:18px}ul.plain li{margin:2px 0;overflow-wrap
 .mix>i{display:block;height:100%}
 .m-green{background:var(--green-f)}.m-amber{background:var(--amber-f)}.m-red{background:var(--red-f)}.m-error,.m-skipped{background:var(--grey-f)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;color:var(--muted)}
-.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend span{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .legend i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
 
 /* trend */
@@ -141,9 +144,9 @@ ul.plain{margin:6px 0 0;padding-left:18px}ul.plain li{margin:2px 0;overflow-wrap
 .chart text.t-last{font-size:12px;font-weight:700;fill:var(--ink)}
 .tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 10px;font-size:.78rem;line-height:1.4;max-width:230px;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .tip b{display:block;font-size:.9rem}
-.key{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
-.key.rest{border-radius:1px;transform:rotate(45deg) scale(.85);background:var(--panel);border:2px solid var(--accent)}
-.key.null{background:var(--panel);border:1.5px dashed var(--muted)}
+.legend i.key{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+.legend i.key.rest{border-radius:1px;transform:rotate(45deg) scale(.85);background:var(--panel);border:2px solid var(--accent)}
+.legend i.key.null{background:var(--panel);border:1.5px dashed var(--muted)}
 details>summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:10px}
 .tablewrap{overflow-x:auto;margin-top:8px}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
@@ -422,7 +425,34 @@ const SCRIPT = String.raw`
       var back = -s.contributions[id], capIds = s.capped_by.filter(function (c) { return c !== id; });
       var newCap = capFor(capIds.length), unc = Math.min(850, Math.round(s.uncapped + back)), after = Math.min(unc, newCap);
       return { id: id, back: back, gain: s.score === null ? null : after - s.score, after: after, lifts: s.capped_by.indexOf(id) >= 0, newCap: newCap < 850 ? newCap : null };
-    }).sort(function (a, b) { return ((b.gain || 0) - (a.gain || 0)) || (b.back - a.back); });
+    }).sort(function (a, b) { return ((b.gain || 0) - (a.gain || 0)) || ((b.lifts ? 1 : 0) - (a.lifts ? 1 : 0)) || (b.back - a.back); });
+  }
+  // One "top risk" insight: status, severity, points lost, why it matters and the next step.
+  function riskCard(data, id) {
+    var s = data.score, c = chk(data, id), r = data.snapshot.results[id] || {}, w = whyOf(c), d = el('div', 'risk st-' + r.status), t = el('div', 'risk-top');
+    add(t, pill(r.status), c.severity ? sevChip(c.severity) : null, el('span', 'tag', (PILLAR[c.pillar] || {}).label || c.pillar || ''), el('span', 'pts loss', '−' + pts(s.contributions[id]) + ' pts'));
+    add(d, t, el('div', 'risk-title', title(data, id)), el('div', 'code muted', id));
+    var wy = el('div', 'why'); add(wy, el('b', null, w.generic ? 'Why it matters (general guidance)' : 'Why it matters'), el('p', w.generic ? 'generic small' : null, w.text)); add(d, wy);
+    var nx = el('div', 'why'); add(nx, el('b', null, 'Next step'), el('p', null, nextOf(c))); add(d, nx);
+    return d;
+  }
+  // One "fix first" action: what to do, the points it recovers and what happens to the cap.
+  function fixCard(data, f, i) {
+    var s = data.score, c = chk(data, f.id), r = data.snapshot.results[f.id] || {}, d = el('div', 'fix'), body = el('div'), hd = el('div', 'fix-head'), nm = el('div');
+    add(nm, el('div', 't', title(data, f.id)), add(el('div', 'mv-st'), pill(r.status), el('span', 'code muted', f.id)));
+    var held = f.gain !== null && f.gain < Math.round(f.back), big = el('div', 'gainbig', '+' + pts(held || f.gain === null ? f.back : f.gain) + ' pts');
+    if (held || f.gain === null) add(big, el('small', null, 'uncapped'));
+    add(hd, nm, big);
+    add(body, hd, el('p', 'small', nextOf(c)));
+    var others = s.capped_by.length - 1, note;
+    if (f.gain === null) note = 'Counted on the uncapped score. The total is not shown until coverage reaches 60%.';
+    else if (f.lifts && f.gain > 0) note = (f.newCap ? 'Also moves the cap up to ' + f.newCap : 'Also clears the last severity-5 red, so the cap is lifted') + '. Score after: about ' + f.after + '.';
+    else if (f.lifts) note = 'Clears one of the ' + s.capped_by.length + ' severity-5 reds behind the cap. The total stays at ' + s.cap + ' until the other ' + (others === 1 ? 'one is' : others + ' are') + ' cleared too; then these points count.';
+    else if (held) note = 'These points count as soon as the cap lifts. Until the severity-5 red' + (s.capped_by.length === 1 ? ' is' : 's are') + ' cleared the total stays at ' + s.cap + '.';
+    else note = 'Score after: about ' + f.after + '.';
+    add(body, el('p', 'tiny muted', note));
+    add(d, el('div', 'n', i + 1), body);
+    return d;
   }
   function renderInsights(data) {
     var s = data.score, snap = data.snapshot, lost = losers(s), total = lost.reduce(function (t, id) { return t - s.contributions[id]; }, 0);
@@ -439,32 +469,16 @@ const SCRIPT = String.raw`
 
     var rk = $('risks'); rk.replaceChildren();
     if (!s.reason_codes.length) add(rk, add(el('div', 'callout ok'), el('p', null, 'No scored check lost points in this run.')));
-    s.reason_codes.forEach(function (id) {
-      var c = chk(data, id), r = snap.results[id] || {}, w = whyOf(c), d = el('div', 'risk st-' + r.status), t = el('div', 'risk-top');
-      add(t, pill(r.status), c.severity ? sevChip(c.severity) : null, el('span', 'tag', (PILLAR[c.pillar] || {}).label || c.pillar || ''), el('span', 'pts loss', '−' + pts(s.contributions[id]) + ' pts'));
-      add(d, t, el('div', 'risk-title', title(data, id)), el('div', 'code muted', id));
-      var wy = el('div', 'why'); add(wy, el('b', null, w.generic ? 'Why it matters (general guidance)' : 'Why it matters'), el('p', w.generic ? 'generic small' : null, w.text)); add(d, wy);
-      var nx = el('div', 'why'); add(nx, el('b', null, 'Next step'), el('p', null, nextOf(c))); add(d, nx);
-      rk.appendChild(d);
-    });
+    s.reason_codes.forEach(function (id) { rk.appendChild(riskCard(data, id)); });
 
     var fb = $('fixes'); fb.replaceChildren();
     if (!top3.length) add(fb, add(el('div', 'callout ok'), el('p', null, 'Nothing to fix: every scored check is green.')));
-    top3.forEach(function (f, i) {
-      var c = chk(data, f.id), r = snap.results[f.id] || {}, d = el('div', 'fix'), body = el('div'), hd = el('div', 'fix-head'), nm = el('div');
-      add(nm, el('div', 't', title(data, f.id)), add(el('div', 'mv-st'), pill(r.status), el('span', 'code muted', f.id)));
-      var gain = f.gain === null ? '+' + pts(f.back) : f.gain > 0 ? '+' + f.gain : '+0';
-      add(hd, nm, el('div', 'gainbig', 'about ' + gain + ' pts'));
-      add(body, hd, el('p', 'small', nextOf(c)));
-      var note = '';
-      if (f.gain === null) note = 'On the uncapped score. The total is not scored until coverage reaches 60%.';
-      else if (f.lifts && f.newCap) note = 'Lowers the count of severity-5 reds, so the cap moves to ' + f.newCap + '. Score after: about ' + f.after + '.';
-      else if (f.lifts) note = 'Clears the last severity-5 red, so the cap is lifted. Score after: about ' + f.after + '.';
-      else if (s.cap && f.gain < Math.round(f.back)) note = 'Worth ' + pts(f.back) + ' points on the uncapped score, but the total stays held at the cap of ' + s.cap + ' until the severity-5 red is cleared.';
-      else note = 'Score after: about ' + f.after + '.';
-      add(body, el('p', 'tiny muted', note));
-      add(d, el('div', 'n', i + 1), body); fb.appendChild(d);
-    });
+    top3.forEach(function (f, i) { fb.appendChild(fixCard(data, f, i)); });
+    if (top3.length > 1 && s.score !== null) {
+      var left = s.capped_by.filter(function (c) { return !top3.some(function (f) { return f.id === c; }); });
+      var unc = Math.min(850, Math.round(s.uncapped + top3.reduce(function (t, f) { return t + f.back; }, 0))), after = Math.min(unc, capFor(left.length));
+      add(fb, el('p', 'small together', 'All ' + (top3.length === 3 ? 'three' : 'of these') + ' together: about ' + s.score + ' to ' + after + ' (' + BANDS[bandOf(after)][2] + ')' + (left.length ? ', still capped by ' + left.join(', ') + '.' : s.cap ? ', with the cap lifted.' : '.')));
+    }
 
     var cx = $('capx'); cx.replaceChildren();
     if (s.cap) {
@@ -587,7 +601,7 @@ const SCRIPT = String.raw`
         p.restated ? el('div', null, 'Restated: taken under an earlier catalogue or scoring version.') : null);
       tip.hidden = false;
       var left = X(i) + 12; if (left > W - 190) left = Math.max(0, X(i) - 12 - 190);
-      tip.style.left = left + 'px'; tip.style.top = Math.max(0, Y(p.score === null ? p.uncapped : p.score) - 30) + 'px';
+      tip.style.left = left + 'px'; tip.style.top = (H - 4) + 'px'; // under the plot, so it never hides a point
     }
     function hide() { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); }
     var hit = sv('rect', { x: 0, y: 0, width: W, height: H, fill: 'transparent' });
