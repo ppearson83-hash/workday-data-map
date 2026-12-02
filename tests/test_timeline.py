@@ -205,3 +205,21 @@ def test_per_account_sources_expand_and_fold(tmp_path):
     assert ua["status"] == "ok" and ua["rows"] == 2 and ua["mode"] == "events" and ua["parts_failed"] == 0
     assert next(i for i in m["items"] if i["name"] == "audit_trail")["status"] == "error"
     assert not any("@" in i["name"] for i in m["items"])
+
+
+def test_partial_and_missing_per_account_sources_are_flagged(tmp_path):
+    req = tl.prepare(DAILY, dt.datetime(2026, 12, 2, 5, 17, tzinfo=dt.timezone.utc))
+    raw, raw2 = tmp_path / "raw", tmp_path / "raw2"
+    synthetic.write_bulk({"sign_ons": [{"systemAccount1": {"id": "a" * 32}}, {"systemAccount1": {"id": 5}}]}, raw)
+    r2 = tl.expand(req, raw)
+    assert [i["name"] for i in r2["items"]] == ["user_activity@0", "audit_trail@0"] and r2["accounts_truncated"] == 0
+    synthetic.write_bulk({"user_activity@0": [{"workdayID": "e1"}], "user_activity@1": []}, raw2)
+    m2 = json.loads((raw2 / "manifest.json").read_text())
+    m2["items"][1].update(status="skipped"); m2["items"][1].pop("parts")
+    (raw2 / "manifest.json").write_text(json.dumps(m2))
+    m = tl.reduce(req, raw, tmp_path / "snap", [raw2], {"accounts_truncated": 3})
+    by = {i["name"]: i for i in m["items"]}
+    assert by["user_activity"]["status"] == "partial" and by["user_activity"]["parts_failed"] == 1
+    assert by["user_activity"]["accounts_truncated"] == 3
+    assert by["audit_trail"]["status"] == "error" and "not expanded" in by["audit_trail"]["error"]
+    tl.verify(tmp_path / "snap")

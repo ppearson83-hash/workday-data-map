@@ -68,19 +68,22 @@ def accounts_from(bulk: Path, source: str = "sign_ons", field: str = "systemAcco
                 with gzip.open(bulk / p["file"], "rt", encoding="utf-8") as f:
                     for r in map(json.loads, f):
                         v = r.get(field)
-                        if isinstance(v, dict) and re.fullmatch(r"[0-9a-f]{32}", v.get("id") or ""):
+                        if isinstance(v, dict) and isinstance(v.get("id"), str) and re.fullmatch(r"[0-9a-f]{32}", v["id"]):
                             ids.add(v["id"])
-    return sorted(ids)[:MAX_ACCOUNTS]
+    return sorted(ids)
 
 
 def expand(request: dict, bulk: Path) -> dict:
-    accts = accounts_from(bulk)
+    found = accounts_from(bulk)
+    accts = found[:MAX_ACCOUNTS]
     items = []
-    for it in request.get("deferred", []):
-        for n, a in enumerate(accts):
-            items.append({**{k: v for k, v in it.items() if k != "per_account"}, "name": f"{it['name']}@{n}",
-                          "query": it["query"].replace("{account_id}", a)})
-    return {"items": items, "window": request.get("window"), "accounts": len(accts)}
+    for n, a in enumerate(accts):  # interleave sources per account, so a spent budget cuts both evenly
+        for it in request.get("deferred", []):
+            if "query" in it:
+                items.append({**{k: v for k, v in it.items() if k != "per_account"}, "name": f"{it['name']}@{n}",
+                              "query": it["query"].replace("{account_id}", a)})
+    return {"items": items, "window": request.get("window"), "accounts": len(accts),
+            "accounts_truncated": len(found) - len(accts)}
 
 
 # ---------------------------------------------------------------- reduce
@@ -110,19 +113,25 @@ def minimise(row: dict, item: dict) -> dict:
     return out
 
 
-def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = ()) -> dict:
+def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = (), expanded: dict | None = None) -> dict:
     bm = json.loads((bulk / "manifest.json").read_text())
     by_name = {it["name"]: it for it in template["items"] + template.get("deferred", [])}
     snap.mkdir(parents=True, exist_ok=True)
+    deferred = {it["name"] for it in template.get("deferred", [])}
     groups: dict[str, list] = {}  # "user_activity@3" (one account) folds into "user_activity"
     for d in [bulk, *more]:
         if (d / "manifest.json").exists():
             for rec in json.loads((d / "manifest.json").read_text())["items"]:
-                groups.setdefault(rec["name"].split("@")[0], []).append((d, rec))
+                base = rec["name"].rsplit("@", 1)[0]
+                groups.setdefault(base if base in deferred and d != bulk else rec["name"], []).append((d, rec))
+    for name in sorted(deferred - groups.keys()):  # never read (no sign-ons, expand failed): say so, never drop it
+        groups[name] = [(bulk, {"name": name, "status": "error", "error": "not expanded: no accounts or second pass did not run"})]
     items = []
     for name, recs in groups.items():
         oks = [r for _, r in recs if r.get("status") == "ok"]
-        rec = {"name": name, "status": "ok" if oks else recs[0][1].get("status"), "captured_at": recs[0][1].get("captured_at"),
+        failed = len(recs) - len(oks)
+        status = ("partial" if failed else "ok") if oks else recs[0][1].get("status")
+        rec = {"name": name, "status": status, "captured_at": recs[0][1].get("captured_at"),
                "error": None if oks else recs[0][1].get("error"),
                "field_errors": {k: v for _, r in recs for k, v in (r.get("field_errors") or {}).items()}}
         item = by_name.get(name, {"mode": "full"})
@@ -138,11 +147,12 @@ def reduce(template: dict, bulk: Path, snap: Path, more: list[Path] = ()) -> dic
         entry = {"name": rec["name"], "status": rec.get("status"), "captured_at": rec.get("captured_at"),
                  "domain": item.get("domain", "other"), "mode": item.get("mode", "full"), "feeds": item.get("feeds", []),
                  "volatile": item.get("volatile", [])}
-        if len(recs) > 1:
-            entry["parts_failed"] = len(recs) - len(oks)  # accounts whose read failed this run
+        if name in deferred:
+            entry["parts_failed"] = failed  # account reads that failed or were skipped this run
+            entry["accounts_truncated"] = (expanded or {}).get("accounts_truncated", 0)
         if rec.get("field_errors"):  # fields this run could not read: never compared, or every row looks changed
             entry["partial_fields"] = sorted(rec["field_errors"])
-        if rec.get("status") == "ok":
+        if rec.get("status") in ("ok", "partial"):
             fn = f"{rec['name']}.jsonl.gz"
             with open(snap / fn, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as g:
                 g.write(blob)
@@ -294,7 +304,7 @@ def diff_store(store: Path) -> dict:
                                                                "domain": it["domain"]} for it in m["items"]}})
         if i == 0:
             prev_m = m
-            last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] == "ok"})
+            last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] in ("ok", "partial")})
             continue
         prev = snaps[i - 1]
         lf = ledger / f"{s.name}.jsonl"
@@ -307,7 +317,11 @@ def diff_store(store: Path) -> dict:
                     # events are append-only: compare with the last good capture, so a failed day loses nothing
                     base_snap, p = last_ok[it["name"]]
                 base = {"from": base_snap.name, "to": s.name, "at": m["captured_at"], "source": it["name"], "domain": it["domain"]}
-                if not p or p["status"] != "ok" or it["status"] != "ok":  # no comparison: say so, never guess
+                if it["status"] == "partial":  # some account reads failed: flag the gap, and keep what was read
+                    lines.append({**base, "op": "not_compared", "why": f"{it.get('parts_failed')} account reads failed in this snapshot"})
+                    if it.get("mode") != "events":
+                        continue
+                if not p or p["status"] not in ("ok", "partial") or it["status"] not in ("ok", "partial"):  # never guess
                     lines.append({**base, "op": "not_compared", "why": "source missing or failed in one of the two snapshots"})
                     continue
                 skip = set(p.get("partial_fields", [])) | set(it.get("partial_fields", []))
@@ -329,7 +343,7 @@ def diff_store(store: Path) -> dict:
                            | ({"fields": [f["field"] for f in x["fields"]]} if x.get("fields") else {}))
         timeline["pairs"].append({"from": prev.name, "to": s.name, "at": m["captured_at"], "counts": counts, "changes": top})
         prev_m = m
-        last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] == "ok"})
+        last_ok.update({it["name"]: (s, it) for it in m["items"] if it["status"] in ("ok", "partial")})
     (store / "daily" / "timeline.json").write_text(json.dumps(timeline, indent=1, ensure_ascii=False))
     return timeline
 
@@ -339,7 +353,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare"); p.add_argument("template"); p.add_argument("out"); p.add_argument("--now")
     p = sub.add_parser("reduce"); p.add_argument("template"); p.add_argument("bulk"); p.add_argument("snap")
-    p.add_argument("--more", nargs="*", default=[])
+    p.add_argument("--more", nargs="*", default=[]); p.add_argument("--expanded")
     p = sub.add_parser("expand"); p.add_argument("request"); p.add_argument("bulk"); p.add_argument("out")
     p = sub.add_parser("unseal"); p.add_argument("sealed"); p.add_argument("key"); p.add_argument("dest")
     p = sub.add_parser("ingest"); p.add_argument("store"); p.add_argument("--key", required=True)
@@ -350,7 +364,8 @@ def main(argv=None):
         now = dt.datetime.fromisoformat(a.now.replace("Z", "+00:00")) if a.now else now_utc()
         Path(a.out).write_text(json.dumps(prepare(json.loads(Path(a.template).read_text()), now), indent=1))
     elif a.cmd == "reduce":
-        m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap), [Path(x) for x in a.more])
+        m = reduce(json.loads(Path(a.template).read_text()), Path(a.bulk), Path(a.snap), [Path(x) for x in a.more],
+                   json.loads(Path(a.expanded).read_text()) if a.expanded and Path(a.expanded).exists() else None)
         for it in m["items"]:  # the Actions log is public: names and status only
             print(f"{it['name']}: {it['status']}")
     elif a.cmd == "expand":
