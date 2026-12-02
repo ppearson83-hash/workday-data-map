@@ -795,6 +795,11 @@ begin
   if key is null or length(key) > 200 or key !~ '^[a-z_]+:[0-9a-f-]{36}:v[1-9][0-9]*$' then
     raise exception 'post journal: idempotency_key must look like <source kind>:<source id>:v<n>' using errcode = 'check_violation';
   end if;
+  -- The subledger: keys belong to the sub-ledger path alone, so nobody can pre-post a journal an event would then
+  -- be marked posted against (FIN-007).
+  if (key like 'subledger:%') <> p_subledger then
+    raise exception 'post journal: subledger: keys are used by sub-ledger postings only, and only they use them' using errcode = 'check_violation';
+  end if;
   select * into co from company where code = h ->> 'company_code';
   if kind = 'app' and (co.id is null or not (fin_controls_company(co.id, 'finance_accountant')
                                              or fin_controls_company(co.id, 'finance_controller'))) then
@@ -2127,6 +2132,14 @@ begin
     raise exception 'sub-ledger event: Finance posts customer_invoice.* and supplier_invoice.* events, not %', left(ce ->> 'type', 60)
       using errcode = 'check_violation';
   end if;
+  -- The document is named canonically: its kind is the event type's prefix and its id a uuid, so the same invoice
+  -- cannot be sent again under a variant spelling.
+  if d -> 'document' ->> 'kind' is distinct from split_part(ce ->> 'type', '.', 1)
+     or coalesce(d -> 'document' ->> 'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception 'sub-ledger event %: document.kind must be % and document.id a uuid', ce ->> 'id', split_part(ce ->> 'type', '.', 1)
+      using errcode = 'check_violation';
+  end if;
+  d := jsonb_set(d, '{document,id}', to_jsonb(((d -> 'document' ->> 'id')::uuid)::text));
   select x.id into id_ from fin_subledger_event x where x.source = ce ->> 'source' and x.ce_id = ce ->> 'id';
   if id_ is not null then
     return id_;
@@ -2324,7 +2337,8 @@ begin
             where x.status in ('pending', 'exception')
               and (kind <> 'app' or fin_controls_company(x.company_id, 'finance_accountant')
                    or fin_controls_company(x.company_id, 'finance_controller'))
-            order by x.received_at, x.id limit greatest(least(p_limit, 1000), 1)
+            order by (x.status = 'exception'), x.received_at, x.id   -- new events first: old exceptions never starve them
+            limit greatest(least(p_limit, 1000), 1)
             for update skip locked loop
     plan := fin_subledger_plan(e, rules);
     if jsonb_array_length(plan -> 'errors') > 0 then

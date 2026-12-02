@@ -364,3 +364,41 @@ def test_an_approved_supplier_invoice_becomes_an_event_when_the_poster_runs(db):
     db.as_person('ctrl', f"select fin_decide('{task}', 'approved')")
     db.post()
     assert db.run(f"""select status from fin_subledger_event where data -> 'document' ->> 'id' = '{doc}'""") == 'posted'
+
+
+# ---- security review round 2 -----------------------------------------------------------------------------------------
+
+def test_nobody_can_pre_post_a_journal_under_an_events_key(db):
+    ev = customer_invoice(db, [{'amount': 777, 'category': 'nothing-matches'}])
+    key = f"subledger:{ev}:v1"
+    r = db.as_person('acct', f"""select fin_post_journal('{json.dumps({
+        'idempotency_key': key,
+        'header': {'company_code': 'DEMO-US', 'accounting_date': str(db.run('select current_date')), 'journal_source': 'manual',
+                   'memo': 'squat', 'source_document': {'kind': 'manual', 'id': str(uuid.uuid4()), 'number': 'M'}},
+        'lines': [{'account': '1200', 'debit': '1.00'}, {'account': '4000', 'credit': '1.00'}]})}')""", check=False)
+    assert r.returncode != 0 and 'subledger: keys are used by sub-ledger postings only' in r.stderr
+
+
+def test_variant_spellings_of_a_document_are_refused(db):
+    inv = str(uuid.uuid4())
+    customer_invoice(db, [{'amount': 9, 'category': 'consulting'}], inv=inv, number='INV-VAR')
+    base = {'specversion': '1.0', 'source': '/psa/other', 'type': 'customer_invoice.approved',
+            'data': {'company_code': 'DEMO-US', 'accounting_date': str(db.run('select current_date')), 'currency': 'USD',
+                     'lines': [{'amount': 9, 'category': 'consulting'}]}}
+    for n, doc in enumerate(({'kind': 'Customer_Invoice', 'id': inv}, {'kind': 'customer_invoice ', 'id': inv},
+                             {'kind': 'supplier_invoice', 'id': inv})):
+        r = db.run(f"select fin_accept_subledger_event('{json.dumps({**base, 'id': f'v{n}', 'data': {**base['data'], 'document': {**doc, 'number': 'X'}}})}')",
+                   check=False)
+        assert r.returncode != 0 and 'document.kind must be customer_invoice' in r.stderr
+    upper = {**base, 'id': 'v-upper', 'data': {**base['data'], 'document': {'kind': 'customer_invoice', 'id': inv.upper(), 'number': 'X'}}}
+    r = db.run(f"select fin_accept_subledger_event('{json.dumps(upper)}')", check=False)
+    assert r.returncode != 0 and 'already accepted under another event' in r.stderr
+
+
+def test_old_exceptions_never_starve_new_events(db):
+    for _ in range(2):
+        customer_invoice(db, [{'amount': 2, 'category': 'consulting'}], day="'2026-02-10'")   # closed period
+    db.post()
+    fresh = customer_invoice(db, [{'amount': 2, 'category': 'consulting'}])
+    db.as_person('acct', 'select fin_post_subledger_events(false, 1)')
+    assert db.run(f"select status from fin_subledger_event where id = '{fresh}'") == 'posted'

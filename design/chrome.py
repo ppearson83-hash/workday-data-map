@@ -19,8 +19,6 @@ from pathlib import Path
 DIST = Path(__file__).resolve().parent / "dist"
 CHROME = DIST / "chrome.json"
 SITE = "https://workday-data-map.wdmap.workers.dev"
-LOCAL_NOTE = ("This report was generated locally from the data it was given, which may be a customer's tenant data. "
-              "It is not part of the public site.")
 # Rules chrome_css() keeps from design.css: the header, its menus, the crumb and the footer.
 _CHROME_RULE = re.compile(r"\.ds-(?:topbar|brand|mark|sec|nav|secwrap|menu|crumb|site-footer|theme-toggle)(?![a-z])")
 _chrome = None
@@ -51,11 +49,10 @@ def site_header(section: str = "", page: str = "", toggle: bool = True, base: st
 def site_footer(base: str = "", local: bool = False) -> str:
     """The footer every page ends with: what this is, and that it is independent of Workday.
 
-    local=True is for a report generated from data it was given: it drops the site's promise that a page shows
-    only catalogue metadata or sample data, which such a report cannot make."""
+    local=True is for a report generated from data it was given: it says the page can show tenant data instead of
+    the public pages' promise that it never does (FOOTER_DATA_NOTE in design/src/charts.mjs, AI-041)."""
     c = _load()
-    out = c["footer"].replace(c["base_placeholder"], html.escape(base.rstrip("/")))
-    return out.replace(c["public_note"], html.escape(LOCAL_NOTE)) if local else out
+    return c["footer_local" if local else "footer"].replace(c["base_placeholder"], html.escape(base.rstrip("/")))
 
 
 def _rules(css: str):
