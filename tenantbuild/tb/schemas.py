@@ -1,0 +1,76 @@
+"""Workday schema slices, fetched at run time (TB-012). Stdlib only.
+
+The repository keeps no copy of Workday's schemas (owner's rights decision, 2026-12-02). schemas.json lists, for each
+operation Tenant Build checks requests against, where Workday publishes the service's WSDL, which root elements to
+cut out of it, and the sha256 of that cut. load() fetches the WSDL from Workday's public API directory, cuts the slice
+with xsd.subset() and checks the hash, then keeps the slice in a cache outside the repository (TB_SCHEMA_CACHE, by
+default ~/.cache/tenantbuild-schemas). A slice whose hash differs is refused: Tenant Build then blocks the writes it
+would have checked, rather than send a request it could not check.
+"""
+import hashlib, json, os, urllib.request
+from .xsd import subset
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOST = "https://community.workday.com/sites/default/files/file-hosting/productionapi/"
+MAX_BYTES = 30_000_000
+
+
+class SchemaUnavailable(Exception):
+    pass
+
+
+def catalogue():
+    return json.load(open(os.path.join(HERE, "schemas.json")))["operations"]
+
+
+def cache_dir():
+    d = os.environ.get("TB_SCHEMA_CACHE") or os.path.join(os.path.expanduser("~"), ".cache", "tenantbuild-schemas")
+    if os.path.realpath(d).startswith(os.path.realpath(os.path.dirname(HERE)) + os.sep):
+        raise SchemaUnavailable("the schema cache must sit outside the repository")
+    return d
+
+
+def url(entry):
+    return f"{HOST}{entry['service']}/{entry['version']}/{entry['service']}.wsdl"
+
+
+def _fetch(u, opener=None):
+    if not u.startswith(HOST):
+        raise SchemaUnavailable("schemas come only from Workday's public API directory")
+    with (opener or urllib.request.urlopen)(u, timeout=180) as r:
+        blob = r.read(MAX_BYTES + 1)
+    if len(blob) > MAX_BYTES:
+        raise SchemaUnavailable("the WSDL is larger than expected")
+    return blob
+
+
+_wsdl = {}
+
+
+def load(operation, opener=None):
+    """The checked XSD slice for one operation (text)."""
+    entry = catalogue().get(operation)
+    if entry is None:
+        raise SchemaUnavailable(f"{operation} is not in tenantbuild/schemas.json")
+    path = os.path.join(cache_dir(), f"{operation}.xsd")
+    if os.path.exists(path):
+        text = open(path, encoding="utf-8").read()
+        if hashlib.sha256(text.encode()).hexdigest() == entry["sha256"]:
+            return text
+    u = url(entry)
+    try:
+        if u not in _wsdl:
+            _wsdl[u] = _fetch(u, opener)
+        text = subset(_wsdl[u], entry["elements"])
+    except SchemaUnavailable:
+        raise
+    except Exception as e:   # network, parse: the caller blocks the writes this would have checked
+        raise SchemaUnavailable(f"could not get the {operation} schema: {type(e).__name__}: {e}"[:300])
+    got = hashlib.sha256(text.encode()).hexdigest()
+    if got != entry["sha256"]:
+        raise SchemaUnavailable(f"the {operation} schema Workday publishes has changed (sha256 {got[:12]}); "
+                                "check it and update tenantbuild/schemas.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return text

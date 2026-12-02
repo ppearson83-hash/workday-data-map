@@ -11,7 +11,7 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 | Package menu | `packages/catalogue.json` | Packages (foundation, jobs, security, business processes, HR core, compensation, absence, Finance core, PSA, integrations), their dependencies, ordered steps and report packs. Each step has a method: `api`, `eib`, `guided` or `delivered`, and a status: `ready`, `next` or `planned`. |
 | Templates | `templates/<object>.json` | Plain column names and rules. `python3 -m tb.cli template location` prints the blank CSV and the column guide. |
 | Demo data | `demo/<package>/*.csv` | Fictional records (keys start `TB_`) that fill a package on a demo tenant. |
-| Workday schemas | `schemas/<Service.Operation>.xsd` | The slice of Workday's own WSDL each operation needs, cut by `tb/xsd.py`. Every request is checked against it before it can be sent. |
+| Workday schemas | `schemas.json`, `tb/schemas.py` | No Workday schema is kept in the repo (TB-012). `schemas.json` names, per operation, the service WSDL in Workday's public API directory, the root elements to cut from it and the sha256 of the cut. At run time `tb/schemas.py` fetches the WSDL, cuts the slice with `tb/xsd.py`, checks the hash and caches it outside the repo (`TB_SCHEMA_CACHE`, default `~/.cache/tenantbuild-schemas`). Every request is checked against it before it can be sent; if the slice can't be fetched or its hash differs, the writes it would have checked are blocked. |
 | Client | `tb/client.py` | Sends only the token call, schema GETs, `Get_` reads, and the writes on `ops.json` when the run is an apply. |
 | Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
 | Write list | `ops.json` | The only write operations Tenant Build may send, each with its SEC-002 tier. Each must be a `security/autonomy/workday_write_ops.csv` row with the same tier, never `human_only`. A `draft_only` operation (one with Business_Process_Parameters, such as Submit_Job_Profile) is refused unless it sends Auto_Complete false. |
@@ -61,7 +61,7 @@ sheet and a Hire Employee sheet: five header rows (area, label, required, type, 
 from row 6, keyed by the Spreadsheet Key in column A. Workday's own template for a web service is generated in the
 tenant (Create EIB, then Generate Spreadsheet Template), so the person checks its columns against row 5 and pastes the
 rows in. Every row is also built as the Hire_Employee request it stands for and checked offline against Workday's
-schema (`schemas/Staffing.Hire_Employee.xsd`, cut to the fields the template fills plus every required element).
+schema (the Staffing Hire_Employee slice, fetched at run time like every other schema).
 Auto Complete is N: the hire goes through the tenant's own approvals. Contact details and pay load later, separately.
 
 Read-back: push a plan request for the step. It reads each Employee_ID (one per call, because Workday faults a whole
