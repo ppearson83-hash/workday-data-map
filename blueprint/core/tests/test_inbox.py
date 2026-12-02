@@ -1,0 +1,169 @@
+"""HR-003 (migration 0020): one approvals inbox over bp_task, with dated delegation.
+
+Seed people: person n has id md5('person:'||n). People 42-48 report to person 18; person 18 reports to person 6.
+    PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_inbox.py -q
+"""
+import hashlib, json, os, uuid
+import pytest
+
+from test_server_set_audit import CORE, W, run
+
+pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
+
+
+def pid(n):
+    return str(uuid.UUID(hashlib.md5(f'person:{n}'.encode()).hexdigest()))
+
+
+def emp(n):
+    return str(uuid.UUID(hashlib.md5(f'employment:{n}'.encode()).hexdigest()))
+
+
+class Inbox(W):
+    def as_(self, n, q, agent=None):
+        return self.session(pid(n), q, agent=agent, extra=f"select set_config('app.person_id', '{pid(n)}', true);")
+
+    def ok(self, n, q, agent=None):
+        return self.last(self.as_(n, q, agent))
+
+    def tasks(self, n):
+        r = self.as_(n, "select coalesce(jsonb_agg(t), '[]') from inbox_my_tasks() t;")
+        return json.loads(self.last(r))
+
+    def leave(self, n, start, end):
+        out = self.ok(n, f"select leave_submit('ANNUAL', '{start}', '{end}', null, '{uuid.uuid4()}');")
+        return json.loads(out)
+
+    def test_process(self, initiator, subject_emp, assignee, context=None, summary='Change cost centre'):
+        """A non-HR process: starts as its initiator and posts a task through the documented interface."""
+        ctx = f"'{json.dumps(context)}'::jsonb" if context else 'null'
+        out = self.ok(initiator, f"""
+with i as (select inbox_start('test_process', 'employment', '{subject_emp}') as id)
+select inbox_post_task(i.id, 'finance_check', 'approval', '{summary}', '{assignee}', 'finance_partner',
+         '[{{"field": "cost_centre", "before": "CC-100", "after": "CC-200"}}]'::jsonb, {ctx}, 'finance_partner',
+         'finance_partner')
+from i;""")
+        return out
+
+
+@pytest.fixture(scope='module')
+def w():
+    name = f'core_inbox_{uuid.uuid4().hex[:10]}'
+    login = f'inbox_login_{uuid.uuid4().hex[:8]}'
+    run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}')
+    try:
+        run(os.path.join(CORE, 'migrate.sh'), '-d', name)
+        run(os.path.join(CORE, 'seed.sh'), '-d', name)
+        w = Inbox(name, login)
+        w.sql(f"""update person set auth_user_id = gen_random_uuid();
+          create role {login} login; grant core_app to {login};
+          insert into bp_definition (bp_type, version, active, input_schema, steps)
+          values ('test_process', 1, true, '{{}}', '[{{"key": "finance_check", "type": "approval", "role": "finance_partner"}}]');""")
+        yield w
+    finally:
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
+        run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop role if exists {login}', check=False)
+
+
+def test_hr_and_other_area_tasks_share_one_inbox_with_summary_diff_and_context(w):
+    lv = w.leave(42, '2027-03-01', '2027-03-03')
+    panel = {'label': 'Budget', 'figures': [{'label': 'Remaining', 'value': '12,400'}], 'result': 'Within budget'}
+    task = w.test_process(43, emp(43), pid(18), context=panel)
+    mine = {t['task_id']: t for t in w.tasks(18)}
+    assert lv['bp_task_id'] in mine and task in mine
+    assert '2027-03-01' in mine[lv['bp_task_id']]['summary'] and mine[lv['bp_task_id']]['diff']
+    t = mine[task]
+    assert t['summary'] == 'Change cost centre' and t['diff'][0]['after'] == 'CC-200'
+    assert t['context'] == panel                       # unchanged: the inbox computes none of it
+    assert t['decided_so_far'] == [] and t['bp_type'] == 'test_process'
+    # Nobody else sees them.
+    assert lv['bp_task_id'] not in {x['task_id'] for x in w.tasks(19)}
+
+
+def test_each_decision_writes_an_event_and_moves_the_process(w):
+    for decision, process_after in [('approved', 'approved'), ('denied', 'denied'), ('sent_back', 'in_progress')]:
+        task = w.test_process(44, emp(44), pid(18))
+        out = json.loads(w.ok(18, f"select inbox_decide('{task}', '{decision}', 'checked');"))
+        assert out['process_status'] == process_after
+        ev = json.loads(w.val(f"select row_to_json(e) from event_log e where id = {out['event_id']}"))
+        assert ev['event_type'] == 'bp_task.decided' and ev['actor_person_id'] == pid(18)
+        p = ev['payload']
+        assert (p['decision'], p['decided_by'], p['owning_role'], p['waiting_on']) == \
+               (decision, pid(18), 'finance_partner', 'finance_partner')
+        if decision == 'sent_back':
+            back = {t['task_id']: t for t in w.tasks(44)}
+            assert out['resubmit_task_id'] in back and back[out['resubmit_task_id']]['waiting_on'] == 'employee'
+            inst = w.val(f"select bp_instance_id from bp_task where id = '{task}'")
+            waits = w.val(f"select string_agg(waiting_on || ':' || steps, ',' order by waiting_on) from inbox_waiting_time('{inst}')")
+            assert waits == 'employee:1,finance_partner:1'
+
+
+def test_leave_approved_from_the_inbox_updates_the_leave(w):
+    lv = w.leave(45, '2027-04-05', '2027-04-06')
+    w.ok(18, f"select inbox_decide('{lv['bp_task_id']}', 'approved');")
+    assert w.val(f"select status from leave_request where bp_task_id = '{lv['bp_task_id']}'") == 'approved'
+    assert w.val(f"select count(*) from leave_ledger where bp_task_id = '{lv['bp_task_id']}'") == '1'
+    assert w.val(f"select i.status from bp_instance i join bp_task t on t.bp_instance_id = i.id where t.id = '{lv['bp_task_id']}'") == 'completed'
+
+
+def test_delegation_only_inside_its_dates_and_recorded_on_behalf(w):
+    task = w.test_process(46, emp(46), pid(18))
+    # A future delegation: person 19 sees nothing yet.
+    w.ok(18, f"select inbox_delegate('{pid(19)}', current_date + 10, current_date + 20);")
+    assert task not in {t['task_id'] for t in w.tasks(19)}
+    r = w.as_(19, f"select inbox_decide('{task}', 'approved');")
+    assert r.returncode and 'no open task' in r.stderr
+    # Today's delegation: person 19 sees and decides it, on behalf of 18.
+    d = w.ok(18, f"select inbox_delegate('{pid(19)}', current_date, current_date + 3);")
+    seen = {t['task_id']: t for t in w.tasks(19)}
+    assert task in seen and seen[task]['on_behalf_of'] == pid(18)
+    out = json.loads(w.ok(19, f"select inbox_decide('{task}', 'approved');"))
+    assert (out['decided_by'], out['on_behalf_of']) == (pid(19), pid(18))
+    assert w.val(f"select decided_by || '|' || decided_for_person_id || '|' || delegation_id from bp_task where id = '{task}'") \
+        == f'{pid(19)}|{pid(18)}|{d}'
+    # Revoked: gone again.
+    task2 = w.test_process(47, emp(47), pid(18))
+    w.ok(18, f"select inbox_revoke_delegation({d});")
+    assert task2 not in {t['task_id'] for t in w.tasks(19)}
+
+
+def test_nobody_decides_their_own_request(w):
+    # Posted to the initiator: goes to the HR-026 fallback (the initiator's manager), never to nobody.
+    task = w.val(f"""with i as (insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, input)
+                            values ('test_process', 1, 'employment', '{emp(48)}', '{pid(18)}', '{{}}') returning id)
+      select inbox_post_task(i.id, 'check', 'approval', 'By 18', '{pid(18)}') from i""")
+    assert w.val(f"select assignee_person_id || '|' || fallback_reason from bp_task where id = '{task}'") \
+        == f'{pid(6)}|manager_is_initiator'
+    # Posted to the subject (person 6 starts a change about person 18 and addresses it to 18): someone else gets it.
+    task = w.val(f"""with i as (insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, input)
+                            values ('test_process', 1, 'employment', '{emp(18)}', '{pid(6)}', '{{}}') returning id)
+      select inbox_post_task(i.id, 'check', 'approval', 'About 18', '{pid(18)}') from i""")
+    got = w.val(f"select assignee_person_id || '|' || normal_assignee_person_id from bp_task where id = '{task}'").split('|')
+    assert got[0] not in (pid(6), pid(18), '') and got[1] == pid(18)
+    # A delegation that would hand someone their own waiting request is refused.
+    lv = w.leave(48, '2027-05-03', '2027-05-04')
+    r = w.as_(18, f"select inbox_delegate('{pid(48)}', current_date, current_date + 2);")
+    assert r.returncode and 'cannot be your delegate' in r.stderr
+    # A delegate who later files a request still cannot decide it.
+    w.ok(18, f"select inbox_delegate('{pid(45)}', current_date, current_date + 2);")
+    own = w.leave(45, '2027-06-01', '2027-06-01')
+    assert own['bp_task_id'] not in {t['task_id'] for t in w.tasks(45)}
+    r = w.as_(45, f"select inbox_decide('{own['bp_task_id']}', 'approved');")
+    assert r.returncode and 'no open task' in r.stderr
+    assert lv['bp_task_id'] in {t['task_id'] for t in w.tasks(18)}
+
+
+def test_an_agent_lists_but_never_decides_or_delegates(w):
+    task = w.test_process(42, emp(42), pid(18))
+    r = w.as_(18, "select count(*) from inbox_my_tasks();", agent='helper')
+    assert r.returncode == 0
+    r = w.as_(18, f"select inbox_decide('{task}', 'approved');", agent='helper')
+    assert r.returncode and 'agent' in r.stderr
+    r = w.as_(18, f"select inbox_delegate('{pid(19)}', current_date, current_date + 1);", agent='helper')
+    assert r.returncode and 'not an agent' in r.stderr
+
+
+def test_a_context_panel_must_have_label_figures_and_result(w):
+    r = w.as_(43, f"""with i as (select inbox_start('test_process', 'employment', '{emp(43)}') as id)
+select inbox_post_task(i.id, 'x', 'approval', 'x', '{pid(18)}', null, null, '{{"label": "only"}}'::jsonb) from i;""")
+    assert r.returncode and 'bp_task_context_check' in r.stderr

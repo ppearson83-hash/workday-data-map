@@ -68,11 +68,12 @@ button.ghost{background:transparent;color:var(--acc)}button.deny{border-color:va
 ul.list{list-style:none;padding:0;margin:0}ul.list li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}ul.list li:first-child{border-top:0}
 .badge{display:inline-block;font-size:.8rem;padding:1px 8px;border-radius:99px;border:1px solid currentColor}
 .submitted,.open{color:var(--warn)}.approved{color:var(--ok)}.denied{color:var(--bad)}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}`;
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+ul.diff{margin:6px 0;padding-left:18px}.panel{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}`;
 
 function page(title, me, body) {
   const nav = me
-    ? `<nav><a href="/leave">My leave</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
+    ? `<nav><a href="/leave">My leave</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
        <span class="mut">${esc(me.name)}</span><form class="inline" method="post" action="/sign-out"><button class="ghost" type="submit">Sign out</button></form></nav>`
     : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -122,6 +123,39 @@ function approvalsPage(me, rows, flash) {
   return page('Approvals', me, `<h1>Approvals</h1>${flash || ''}
 <h2>Waiting for you</h2><div class="card">${open.length ? `<ul class="list">${open.map((r) => item(r, true)).join('')}</ul>` : '<p class="mut">Nothing to approve.</p>'}</div>
 <h2>Decided</h2><div class="card">${done.length ? `<ul class="list">${done.map((r) => item(r, false)).join('')}</ul>` : '<p class="mut">No decisions yet.</p>'}</div>`);
+}
+
+// HR-003: the one inbox (inbox_my_tasks / inbox_decide, migration 0020). One tap on a decision button decides; the
+// optional comment field is above the buttons, so a decision takes one or two taps from the list.
+function inboxPage(me, rows, delegations, flash) {
+  const diff = (d) => (Array.isArray(d) && d.length ? `<ul class="diff">${d.map((x) => `<li><span class="mut">${esc(x.field)}</span>: ${x.before == null ? '' : `${esc(x.before)} &rarr; `}<strong>${esc(x.after)}</strong></li>`).join('')}</ul>` : '');
+  const panel = (c) => (c ? `<div class="panel" data-testid="context"><strong>${esc(c.label)}</strong>${(c.figures || []).map((f) => `<div><span class="mut">${esc(f.label)}</span> ${esc(f.value)}</div>`).join('')}<div>${esc(c.result)}</div></div>` : '');
+  const so = (r) => (r.decided_so_far && r.decided_so_far.length ? `<div class="mut">Already: ${r.decided_so_far.map((d) => `${esc(d.step_key)} ${esc(d.decision)}`).join(', ')}</div>` : '');
+  const buttons = (r) => (['approval', 'review'].includes(r.step_type)
+    ? `<button name="decision" value="approved" type="submit">Approve</button><button class="deny" name="decision" value="denied" type="submit">Deny</button>${r.bp_type === 'leave_request' ? '' : '<button class="ghost" name="decision" value="sent_back" type="submit">Send back</button>'}`
+    : '<button name="decision" value="done" type="submit">Done</button>');
+  const item = (r) => `<li data-task="${esc(r.task_id)}"><span class="badge open">${esc(r.waiting_on)}</span> <strong>${esc(r.summary)}</strong>
+    ${r.on_behalf_of ? `<div class="mut">For ${esc(r.on_behalf_name || 'a colleague')}, delegated to you</div>` : ''}${diff(r.diff)}${panel(r.context)}${so(r)}
+    <form method="post" action="/inbox/${esc(r.task_id)}"><input aria-label="Comment (optional)" name="comment" maxlength="200" placeholder="Comment (optional)">
+    <div class="actions">${buttons(r)}</div></form></li>`;
+  const dl = delegations.map((d) => `<li>${esc(d.direction)} ${esc(d.other_name)}: ${esc(d.from_date)} to ${esc(d.to_date)}${d.mine ? ` <form class="inline" method="post" action="/delegate/${esc(d.id)}/revoke"><button class="ghost" type="submit">Stop</button></form>` : ''}</li>`).join('');
+  return page('Inbox', me, `<h1>Inbox</h1>${flash || ''}
+<div class="card">${rows.length ? `<ul class="list">${rows.map(item).join('')}</ul>` : '<p class="mut">Nothing waiting for you.</p>'}</div>
+<h2>Away? Hand your approvals to someone</h2>
+<form class="card" method="post" action="/delegate"><label for="who">Their work email</label><input id="who" name="email" type="email" required>
+<div class="row"><div><label for="dfrom">From</label><input id="dfrom" name="from" type="date" required></div>
+<div><label for="dto">To</label><input id="dto" name="to" type="date" required></div></div><button type="submit">Delegate</button></form>
+${dl ? `<div class="card"><ul class="list">${dl}</ul></div>` : ''}`);
+}
+const INBOX_SQL = `select t.*, (select preferred_name from person where id = t.on_behalf_of) as on_behalf_name from inbox_my_tasks() t`;
+const DELEG_SQL = `select d.id, lower(d.valid_during)::text as from_date, (upper(d.valid_during) - 1)::text as to_date,
+  d.delegator_person_id = core_person_id() as mine,
+  case when d.delegator_person_id = core_person_id() then 'To' else 'From' end as direction,
+  (select preferred_name from person where id = case when d.delegator_person_id = core_person_id() then d.delegate_person_id else d.delegator_person_id end) as other_name
+  from task_delegation d where d.revoked_at is null and upper(d.valid_during) > current_date order by lower(d.valid_during)`;
+async function inboxData(personId) {
+  return asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
+    (await c.query(INBOX_SQL)).rows, (await c.query(DELEG_SQL)).rows]);
 }
 
 async function readBody(req) {
@@ -189,6 +223,44 @@ async function handle(req, res) {
         (await c.query('select leave_me() as me')).rows[0].me, (await c.query('select * from leave_my_approvals()')).rows]);
       return send(res, 422, approvalsPage(me, rows, msg(um)));
     }
+  }
+  if (p === '/inbox' && req.method === 'GET') {
+    const [me, rows, dels] = await inboxData(personId);
+    return send(res, 200, inboxPage(me, rows, dels, flash));
+  }
+  const ti = p.match(/^\/inbox\/([^/]+)$/);
+  if (ti && req.method === 'POST') {
+    const f = await readBody(req);
+    if (!UUID.test(ti[1])) return send(res, 404, 'not found');
+    try {
+      const r = await asPerson(personId, (c) => c.query('select inbox_decide($1, $2, $3) as r',
+        [ti[1], f.decision || null, f.comment || null]).then((x) => x.rows[0].r));
+      return redirect(res, '/inbox?ok=' + encodeURIComponent(`Done: ${r.decision.replace('_', ' ')}.`));
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      const [me, rows, dels] = await inboxData(personId);
+      return send(res, 422, inboxPage(me, rows, dels, msg(um)));
+    }
+  }
+  if (p === '/delegate' && req.method === 'POST') {
+    const f = await readBody(req);
+    try {
+      await asPerson(personId, async (c) => {
+        const who = (await c.query('select person_id from leave_demo_sign_in($1)', [f.email || ''])).rows;
+        if (who.length !== 1) throw Object.assign(new Error('No seeded person has that work email.'), { code: '22023' });
+        await c.query('select inbox_delegate($1, $2, $3)', [who[0].person_id, f.from || null, f.to || null]);
+      });
+      return redirect(res, '/inbox?ok=' + encodeURIComponent('Delegated.'));
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      const [me, rows, dels] = await inboxData(personId);
+      return send(res, 422, inboxPage(me, rows, dels, msg(um)));
+    }
+  }
+  const rv = p.match(/^\/delegate\/(\d+)\/revoke$/);
+  if (rv && req.method === 'POST') {
+    await asPerson(personId, (c) => c.query('select inbox_revoke_delegation($1)', [rv[1]]));
+    return redirect(res, '/inbox?ok=' + encodeURIComponent('Delegation stopped.'));
   }
   return send(res, 404, page('Not found', null, '<h1>Not found</h1><p><a href="/">Start again</a></p>'));
 }
