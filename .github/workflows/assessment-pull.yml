@@ -16,9 +16,10 @@ on:
 permissions:
   contents: read
   actions: read      # to download the request handed over by stage 1
-# One queue for every branch: a pull is rare, and two at once would only read the same tenant twice.
+# One queue per branch: GitHub keeps only the newest pending run of a group, so a shared group could drop another
+# branch's request.
 concurrency:
-  group: assessment-pull
+  group: assessment-pull-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 jobs:
   pull:

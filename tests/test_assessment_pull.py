@@ -25,7 +25,10 @@ import pull_record as record  # noqa: E402
 HOST, TENANT, CLIENT = 'acme-services1.myworkday.com', 'acme_demo7', 'TestClientIdNotReal01'
 ENV = {'MIGRATE_SETTINGS': json.dumps({'WORKDAY_SERVICES_HOST': HOST, 'WORKDAY_TENANT_URL': f'https://impl.myworkday.com/{TENANT}',
                                        'WORKDAY_CLIENT_ID': CLIENT}),
-       'WORKDAY_MIGRATE_CLIENT_SECRET': 'test-not-real-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'test-not-real-refresh-token-0001'}
+       'WORKDAY_MIGRATE_CLIENT_SECRET': 'test-not-real-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'test-not-real-refresh-token-0001',
+       # the context demo_pull.py insists on (stage 2 of the pull workflow); the tests supply it, there is no switch
+       'GITHUB_ACTIONS': 'true', 'GITHUB_WORKFLOW': 'assessment-pull', 'GITHUB_EVENT_NAME': 'workflow_run'}
+SECRETS = [v for k, v in ENV.items() if not k.startswith('GITHUB_')]
 TODAY = dt.date(2026, 12, 10)
 NOW = dt.datetime(2026, 12, 10, 9, 0, tzinfo=dt.timezone.utc)
 MAPPING = shape.load_mapping()
@@ -245,7 +248,7 @@ def test_a_request_runs_end_to_end_through_the_gate_with_reads_only(tmp_path, ra
     assert n_masks >= 3 and all(line.startswith('::add-mask::') for line in said[:n_masks])
     assert {f'::add-mask::{HOST}', f'::add-mask::{TENANT}', f'::add-mask::{CLIENT}'} <= set(said)
     rest = '\n'.join(said[n_masks:])
-    for secret in (HOST, TENANT, CLIENT, 'acme', str(len(raw)), *ENV.values()):
+    for secret in (HOST, TENANT, CLIENT, 'acme', str(len(raw)), *SECRETS):
         assert secret not in rest, secret
     assert 'pull complete: wql:any complete' in rest and 'people pack: ok' in rest
     # the gate's inputs, as the runbook lists them, and the signed record under the per-run key
@@ -269,7 +272,7 @@ def test_a_request_runs_end_to_end_through_the_gate_with_reads_only(tmp_path, ra
               'what-we-read.md', 'pull.log', 'progress.json'):
         assert (out / f).is_file(), f
     assert not (tmp_path / 'out-work').exists() and not (tmp_path / 'out-pull.log').exists()
-    for s in ENV.values():
+    for s in SECRETS:
         for f in out.rglob('*'):
             assert f.is_dir() or s not in f.read_text(errors='replace'), f'{f.name} holds a credential'
     # a second, different key each run
@@ -302,7 +305,66 @@ def test_the_gate_still_refuses_and_the_log_names_no_tenant(tmp_path, raw):
     last = said[-1]
     assert code == 1 and last == 'FAILED: RuntimeError: GET /ccx/api/wql/v1/<tenant>/data: HTTP 500'
     assert 'Jane Example' in (tmp_path / 'o3' / 'failed.txt').read_text() and (tmp_path / 'o3' / 'pull.log').is_file()
-    assert list((tmp_path / 'o3').glob('pull_record.failed-*.json')), 'a failed pull still leaves its signed record'
+    failed = list((tmp_path / 'o3').glob('pull_record.failed-*.json'))
+    assert len(failed) == 1, 'a failed pull still leaves its signed record'
+    # ... and the key that signed it was kept before the pull started, so that record can be verified
+    key = (tmp_path / 'o3' / 'record_key.txt').read_text().strip()
+    rec = json.loads(failed[0].read_text())
+    assert rec['status'] == 'failed' and record.verify(rec, key) and (tmp_path / 'o3' / 'record_key.README.txt').is_file()
+
+
+def test_the_asserted_grant_runs_only_as_stage_2_of_the_pull_workflow(tmp_path, raw, monkeypatch):
+    """The grant is asserted from the plan, which is only honest on the demo tenant: outside the stage 2 workflow run
+    the driver refuses before a request, a file or even the output folder exists."""
+    for k in ('GITHUB_ACTIONS', 'GITHUB_WORKFLOW', 'GITHUB_EVENT_NAME'):
+        monkeypatch.delenv(k, raising=False)
+    wrong = [{k: v for k, v in ENV.items() if not k.startswith('GITHUB_')},
+             dict(ENV, GITHUB_ACTIONS='false'), dict(ENV, GITHUB_WORKFLOW='capture'), dict(ENV, GITHUB_WORKFLOW='assessment-pull-request'),
+             dict(ENV, GITHUB_EVENT_NAME='push'), dict(ENV, GITHUB_EVENT_NAME='workflow_dispatch')]
+    t = replay(tmp_path, raw)
+    for i, env in enumerate(wrong):
+        out = tmp_path / f'no{i}'
+        code, said = dp.run({'template': 'demo-people'}, '0007-x.json', out, env=env, transport=t, today=TODAY)
+        assert code == 1 and len(said) == 1 and said[0].startswith('REFUSED: demo_pull.py asserts the grant'), said
+        assert t.requests == [] and not out.exists()
+    # from the command line, with a customer-style environment and no workflow context: the same refusal
+    req = tmp_path / '0008-x.json'
+    req.write_text('{"template": "demo-people"}')
+    for k, v in ENV.items():
+        if not k.startswith('GITHUB_'):
+            monkeypatch.setenv(k, v)
+    assert dp.main([str(req), str(tmp_path / 'cli')]) == 1 and not (tmp_path / 'cli').exists()
+    text = Path(dp.__file__).read_text()
+    assert 'argparse' not in text and '--' not in re.sub(r'(?m)#.*$', '', text.split('def demo_context')[1]), 'no command-line override'
+
+
+def test_the_output_folder_is_checked_before_the_first_byte(tmp_path, raw):
+    t = replay(tmp_path, raw)
+    inside = ROOT / 'assessment' / 'connector' / 'never-written'
+    other = tmp_path / 'repo'
+    other.mkdir()
+    subprocess.run(['git', 'init', '-q', str(other)], check=True)
+    for out in (inside, other / 'out', tmp_path / 'public' / 'out'):
+        code, said = dp.run({'template': 'demo-people'}, '0009-x.json', out, env=ENV, transport=t, today=TODAY)
+        assert code == 1 and said == ['REFUSED: the output folder must be a private folder outside the repository and any git work tree']
+        assert t.requests == [] and not out.exists(), out
+    assert not inside.exists() and list(other.iterdir()) == [other / '.git']
+
+
+def test_the_shaper_command_refuses_to_write_where_git_tracks(tmp_path, raw, capsys):
+    src = tmp_path / 'extract.jsonl'
+    src.write_text(''.join(json.dumps(r) + '\n' for r in raw))
+    other = tmp_path / 'repo'
+    other.mkdir()
+    subprocess.run(['git', 'init', '-q', str(other)], check=True)
+    inside = ROOT / 'assessment' / 'people-never-written.tsv'
+    for out, report in ((inside, None), (other / 'p.tsv', None), (tmp_path / 'public' / 'p.tsv', None),
+                        (tmp_path / 'ok.tsv', ROOT / 'diff-never-written.md'), (tmp_path / 'ok.tsv', other / 'd.md')):
+        argv = [str(src), str(out)] + (['--report', str(report)] if report else [])
+        assert shape.main(argv) == 1 and 'REFUSED' in capsys.readouterr().err
+        assert not out.exists() and not (report and report.exists())
+    assert shape.main([str(src), str(tmp_path / 'ok.tsv'), '--report', str(tmp_path / 'd.md')]) == 0
+    assert capsys.readouterr().out.strip() == 'wrote ok.tsv and d.md' and (tmp_path / 'ok.tsv').is_file()
 
 
 def test_a_mapping_that_reads_outside_the_plan_is_refused(tmp_path, raw, monkeypatch):

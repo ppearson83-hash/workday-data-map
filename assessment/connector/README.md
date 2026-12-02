@@ -69,8 +69,13 @@ shapes the worker extract into the engine's rows, runs the people pack and leave
 - **granted.csv is asserted on the demo tenant.** It is written from the plan, because the demo API client is not an
   integration user with a group built for this plan and there is nothing to export. So the gate's comparison of
   grant and plan proves nothing in this run. A customer exports their group's domains (runbook step 3).
+  Because of that, `demo_pull.py` runs only as stage 2 of the `assessment-pull` workflow (a GitHub Actions
+  `workflow_run`); anywhere else it refuses before a request or a file. There is no switch to turn that off.
+- **Output folder.** Checked before the first byte: outside the repository, any git work tree and any `public/`
+  folder. `shape.py`'s command line applies the same rule to the files it writes.
 - **Notice.** Rendered and recorded as issued on the day by "Project owner (demo tenant)". There are no staff to send it to.
-- **Record key.** Made for the run and sealed in the artifact (`record_key.txt`) so the record can be verified. A
+- **Record key.** Made for the run, written before the pull starts and sealed in the artifact (`record_key.txt`), so
+  the record of a complete or a failed pull can be verified. A
   customer makes and keeps their own key and never hands it over (runbook step 6).
 - **Public log.** Step names and file names only. The gate's log, row counts, refusal detail and any tenant error
   text go to the artifact. A failed run is sealed and uploaded too (`refused.txt` or `failed.txt`).

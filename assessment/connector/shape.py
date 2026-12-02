@@ -314,6 +314,30 @@ def _cell(v):
     return re.sub(r'[\t\r\n]+', ' ', str(v))
 
 
+def private_path(path):
+    """Refuse an output path inside the repository, any git work tree or a public/ folder (the snapshot store's rule,
+    without creating or changing the folder): the TSV holds tenant data."""
+    import subprocess
+    p = Path(path).expanduser().resolve()
+    repo = HERE.parents[1]
+    if p == repo or repo in p.parents:
+        raise ValueError(f'{p} is inside the repository; write tenant data to a private folder outside it')
+    if any(x.lower() == 'public' for x in p.parts):
+        raise ValueError(f'{p} is under a public/ folder')
+    probe = p.parent
+    while not probe.exists():
+        probe = probe.parent
+    try:
+        top = subprocess.run(['git', '-C', str(probe), 'rev-parse', '--show-toplevel'], capture_output=True, text=True)
+    except FileNotFoundError:
+        return p        # no git on this machine: nothing can commit it either
+    if top.returncode == 0 and top.stdout.strip():
+        raise ValueError(f'{p} is inside a git work tree; pick a folder git does not track')
+    if top.returncode != 0 and 'not a git repository' not in top.stderr:
+        raise ValueError(f'cannot tell whether {p} is in a git work tree')
+    return p
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('extract')
@@ -322,6 +346,12 @@ def main(argv=None):
     ap.add_argument('--levels', help='a private JSON file {column: {label: number}} for level or rating labels that hold no number')
     ap.add_argument('--report', help='write the diff report (names and types only) here')
     a = ap.parse_args(argv)
+    try:
+        for target in filter(None, (a.out, a.report)):      # checked before the extract is read or anything is written
+            private_path(target)
+    except ValueError as e:
+        print(f'REFUSED: {e}', file=sys.stderr)
+        return 1
     mapping = load_mapping(a.mapping)
     levels = json.loads(Path(a.levels).read_text()) if a.levels else None
     rows, observed = shape(read_jsonl(a.extract), mapping, levels)

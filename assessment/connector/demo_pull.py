@@ -44,6 +44,7 @@ import pull_notice as noticemod  # noqa: E402
 
 TEMPLATES = HERE / 'demo'
 ISSUER = 'Project owner (demo tenant)'
+STAGE2 = 'assessment-pull'     # the name: of .github/workflows/assessment-pull.yml
 PLAIN = re.compile(r'[a-z0-9][a-z0-9-]{0,40}')
 SKIP = 'this run reads the worker extract only (ASM-023)'
 GRANT_NOTE = ('granted.csv was written from the pull plan by assessment/connector/demo_pull.py. On the demo tenant the '
@@ -133,14 +134,31 @@ def outside_plan(mapping, plan):
                   if s.get('field') and c != 'id' and s.get('stands_for') not in allowed)
 
 
+def demo_context(env):
+    """The grant is asserted from the plan (demo_grant), which is only honest for the demo tenant. So this runs only as
+    stage 2 of the pull workflow: a GitHub Actions workflow_run of the workflow named assessment-pull, which GitHub
+    starts from main's copy with the demo tenant's credentials. Anywhere else (a laptop, another workflow, a customer's
+    credentials in the environment) it refuses before anything is read or written. The unit tests pass these
+    variables in their own env; there is no command-line switch."""
+    return (env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_WORKFLOW') == STAGE2
+            and env.get('GITHUB_EVENT_NAME') == 'workflow_run')
+
+
 def run(request, request_name, out_dir, env=None, transport=None, today=None, now=None, work=None):
     """Returns (exit code, lines safe to print)."""
+    env = dict(os.environ if env is None else env)
+    if not demo_context(env):
+        return 1, [f'REFUSED: demo_pull.py asserts the grant from the plan, so it runs only as stage 2 of the {STAGE2} '
+                   'workflow on the demo tenant. A customer pull uses connector.py with their exported granted.csv']
+    try:
+        # Before the first byte: the folder must be outside the repository, any git work tree and any public/ folder.
+        out = storemod.root(str(out_dir))
+    except storemod.StoreError:
+        return 1, ['REFUSED: the output folder must be a private folder outside the repository and any git work tree']
     said = []
     wd = settings(env)
     said += masks(wd)
     today = today or dt.date.today()
-    out = Path(out_dir)
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
     work = Path(work) if work else out.parent / f'{out.name}-work'
     log_path = out.parent / f'{out.name}-pull.log'
     try:
@@ -155,6 +173,9 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
         granted = demo_grant(plan, out / 'granted.csv')
         reads = build_reads(cfg, plan, mapping)
         key = secrets.token_hex(32)
+        # Kept before the pull starts, so the signed record of a failed pull can be verified too.
+        cx._private_write(out / 'record_key.txt', key + '\n')
+        cx._private_write(out / 'record_key.README.txt', KEY_NOTE)
         cx._private_write(out / 'run.json', json.dumps(cfg, indent=1) + '\n')
         cx._private_write(out / 'reads.json', json.dumps(reads, indent=1) + '\n')
         cx._private_write(out / 'notice.md', noticemod.render(cfg, plan))
@@ -164,8 +185,6 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
         cred = gatemod.Credential.from_env(wd)
         record, progress = cx.pull(cfg, cred, granted, reads, transport or cx.HttpTransport(timeout=300), work,
                                    key, log_path, today=today, now=now)
-        cx._private_write(out / 'record_key.txt', key + '\n')
-        cx._private_write(out / 'record_key.README.txt', KEY_NOTE)
         cx.write_extract(reads, work, out / 'extract')
         for name in ('progress.json', 'pull_record.json'):
             shutil.copyfile(work / name, out / name)
