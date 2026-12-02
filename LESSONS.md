@@ -41,6 +41,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
+- SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.
 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
@@ -102,7 +103,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.
 ## Smoke tests (Playwright)
 - Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
-- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs and mirror the DuckDB-WASM CDN with E2E_CDN_DIR (esbuild bundle of dist/duckdb-browser.mjs as `+esm`); context.route also intercepts the worker's importScripts.
+- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs with E2E_CDN_DIR=vendor/duckdb-build (after npm ci there): only the .wasm still comes from jsDelivr (SEC-013).
 - Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
 - Assert the Parquet path explicitly: app.js silently falls back to Arrow, so a test accepting either would pass with Parquet broken. Also wait for a list to change (count text) before checking it, or the pre-filter list satisfies the assertion.
 - The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).
@@ -228,6 +229,9 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+- Workers static assets cap a file at 25 MiB, so DuckDB's 35 MB .wasm can't be self-hosted there: keep it on jsDelivr at a pinned URL and check its sha256 in the page before use. The module and worker are small enough to self-host (vendor/duckdb).
+- Static-asset headers on Cloudflare come from public/_headers, which pipeline/publish.mjs generates from publish.json `headers`; a hand-written _headers is overwritten.
+- In this sandbox, running a downloaded binary (gitleaks, actionlint) is blocked; leave those checks to CI and verify the tarball's sha256 there.
 
 ## Keeping real people out of sample files (SEC-022)
 
@@ -238,6 +242,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Test a personal-data detector on the shapes real files come in, not the shape you wrote it for: one name column, Workday descriptors, US and month-name dates, JSON Lines, a byte-order mark, title lines above a CSV header, values used as JSON keys.
 - Scrub the decoded text (JSON escapes, XML entities) and give the model that, or an escaped name survives the replace; then check the scrubbed text for every value found, not just with a fresh scan.
 - Names and dates of birth have no impossible range, so a fictional-name allow list is only safe for checking your own generator; never apply it to a supplier's file.
+
+## The write contract and conformance kit (AI-002)
+- The shared core, the HR, PSA and Finance schemas and the seed all load in PGlite 0.5 in about three seconds, with btree_gist and pgcrypto from its contrib set. There is no pgvector build, so the HR embedding column loads as `real[]`. Build once, `dumpDataDir`, then restore a fresh copy per check in about half a second.
+- The PSA schema prepends `psa` to the session search_path, so anything loaded after it in the same session lands in schema psa. Reset the search_path after loading PSA, and look up columns with `to_regclass` rather than `current_schema()`.
+- Bind the dry-run token to the person, the agent, the input and a hash of the diff and everything the plan read. Then one recheck at submit catches stale data, a swapped input and a borrowed token. Making the token single-use is what stops a retry under a fresh key from double-writing.
+- A rule decides only between "yes" and "route to a named person". Keep the domain writes out of the rule, so a refusal can never be completed by a rule, and have the kit scan every written row for adverse statuses and events.
+- As with AI-027, prove the kit can fail. Wrap the reference server to break one clause at a time (trust the caller's via_agent, drop requires_approval, ignore the key, write in a dry-run, skip the stale check), and test that the matching check fails.
 
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
 
@@ -253,6 +264,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - An unknown severity value makes the report unreadable (error), not a silent zero: dropping rows you cannot classify turns a changed report into a pass.
 - The proof-run notes for an audit are not a capture. If the rows were not saved, the test that needs them can only skip; save the export when you run the proof.
 
+- gitleaks' generic-api-key rule flags sha256 file fingerprints stored under keys containing "api" (apis.parquet, apis/apis.md). .gitleaks.toml allows only a bare 64-hex value in those generated files; extend it the same narrow way rather than ignoring a whole rule.
 ## MAP-023 (coverage matrix, not known with a reason)
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
 - An empty list from a tool reads as "nobody". Return an explicit not_known row with a reason code (no_documentation_source, tenant_only_not_published) instead.

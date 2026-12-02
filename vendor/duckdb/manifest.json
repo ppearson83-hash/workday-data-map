@@ -1,0 +1,11 @@
+{
+ "version": "1.29.0",
+ "files": {
+  "duckdb-browser.mjs": "5dc806421608c47afd397fbab8f23af1b2c97f462ecdc6804d787ea64850b687",
+  "duckdb-browser-eh.worker.js": "260b4773d2d78e5ab1106bc163ffd5b0b6eaeddedacf23190e9cafc9cc010d3d"
+ },
+ "wasm": {
+  "url": "https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/dist/duckdb-eh.wasm",
+  "sha256": "00d45e5e074b7f7e17e45daabacb0fb67248eac8bd638a72cd1b42dad23788e4"
+ }
+}
