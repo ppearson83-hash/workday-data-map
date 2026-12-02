@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-283 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+284 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1216,7 +1216,7 @@ Personas: ciso, cio, chro. From wishes: CISO-21. Depends on: SEC-003, INT-001. E
 
 ### SEC-032 Pin the Tenant build write guard to main so a branch push cannot change it
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.
 
@@ -1393,6 +1393,23 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] explain_access refuses a person id the caller cannot see (test), and the artefact upload no longer adds a second error when the job fails early
 
 Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depends on: SEC-005, HR-002, PSA-001. Evidence: Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02
+
+### SEC-034 Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment
+
+P1 · value 5 · effort M · build · status picked
+
+**Problem.** SEC-032 pinned the Tenant build workflow, but capture, migrate, migrate-sync and tenant-daily still hand repository-level secrets to code from whichever branch was pushed. A branch push can therefore run its own code with the Workday and Business Central credentials.
+
+**Outcome.** Those four workflows take credentials only from an environment limited to main, and branch code runs without secrets. The repository-level secrets, including the Business Central client secret, are no longer needed and can be deleted.
+
+**Acceptance criteria**
+
+- [ ] capture, migrate, migrate-sync and tenant-daily read every credential from an environment whose deployment branches are limited to main
+- [ ] Code from a non-main branch never runs in a job that holds a secret; a test or lint fails if a workflow breaks this
+- [ ] Request-file runs from branches still work, with main's code doing the tenant calls
+- [ ] The owner gets a short list of the repository-level secrets that can then be deleted
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-032. Evidence: Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md
 
 ### SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report
 
@@ -1647,7 +1664,7 @@ Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC
 
 ### SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.
 
@@ -1759,7 +1776,7 @@ Personas: chro, employee, cfo. From wishes: CHRO-16. Depends on: HR-001, ASM-009
 
 ### HR-022 Make employment status, hire date and termination date answerable as-of and as-known
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** The core shipped with employment.status, hire_date, original_hire_date and termination_date as plain columns, and design.md says 'employment fields are today's: employment is not bitemporal'. A corrected termination date or a rescinded termination therefore rewrites the past in every headcount, turnover and length-of-service figure, and worker_as_of cannot answer 'was this person employed on 31 March, and what did we believe on the day we ran payroll'. HR-002, HR-004, HR-006 and HR-007 are about to build on this table.
 

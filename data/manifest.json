@@ -47,7 +47,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "1d802992d426ca25eda59b127ea3d7dbbd6454c447ba7264d499a4bf57da1c13",
+    "code_sha256": "d710f42ecc7ed53d64225e1f811850d3cd15059a5038d9d0d756ec3e7d3dbf3e",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -82,12 +82,12 @@
       "sha256": "e092ab71d01b120c39d7d78bd517941bb25c7a03ac2c0c14eff99825d98cad83"
     },
     "assessment_checks.parquet": {
-      "rows": 62,
-      "sha256": "04a41f3aa0550b211d326dfc97886825e2b3b2a4349480d231c16fc64d97204a"
+      "rows": 72,
+      "sha256": "8ccc5d422c026369c0785222a51852fc5ae8511afbd9301c5c0c192f2ca9d60e"
     },
     "assessment_checks.arrow": {
-      "rows": 62,
-      "sha256": "6bc2e585b667ca12379c9eea856bb5ce685e3710c4c32cb916b0fc4a1f1f9c3f"
+      "rows": 72,
+      "sha256": "af29f7b5095169aa6636faf7f9467965cb203a519c6659ab562ec349dcf9fb75"
     },
     "chain.parquet": {
       "rows": 2639,
@@ -187,11 +187,11 @@
     },
     "setup_objects.parquet": {
       "rows": 32,
-      "sha256": "a985b05d15c5a82de9d27783b09a931546fbea77b48dd493211d8049b4204639"
+      "sha256": "f585899eaa8e5ddeb12336eea6b6ccb781fe5a15b7260d36c97bdc577e971e7b"
     },
     "setup_objects.arrow": {
       "rows": 32,
-      "sha256": "becaa5fbd6b0096d55d4a04b004d5e6feaa5ed24209611cde2bab4a03a65f6af"
+      "sha256": "7382e1b16a0da232821c13ab12c09323b6cc789edcf1b360259bfbc6837da063"
     },
     "tables.parquet": {
       "rows": 1250,
