@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  },
  {
-  "number": 79,
-  "title": "Tenant health: /health on the shared design system, and TH-002 native exception audits as findings",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/79"
- },
- {
   "number": 80,
   "title": "TH-018: capture the demo tenant and replay the health score offline",
   "state": "Draft",
@@ -38,7 +32,7 @@
  {
   "number": 81,
   "title": "Record lessons from making the repo public",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/81"
  },
  {
@@ -61,8 +55,20 @@
  },
  {
   "number": 88,
-  "title": "Engine: PII gate at ingest and FICTIONAL_NAMES (INT-028)",
+  "title": "Engine: PII gate at ingest (INT-028) and value maps checked (INT-006)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/88"
+ },
+ {
+  "number": 90,
+  "title": "Import customer market pay data (ASM-013)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/90"
+ },
+ {
+  "number": 91,
+  "title": "Move the explorer onto the shared design system (AI-030 adoption)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/91"
  }
 ]
