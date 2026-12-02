@@ -215,3 +215,30 @@ def test_application_role_with_full_grants_still_cannot_change_posted_rows(db):
                  f"update journal set memo = 'edited' where id = '{jid}'",
                  "truncate journal_line"):
         assert db.fails(f'set role fin_test_app; {stmt};'), stmt
+
+
+def test_bank_history_has_the_same_access_as_bank_details(db):
+    # SEC-004: the class follows the data, so the history is no easier to read than the live table.
+    rls = db.val("""select string_agg(relname || '=' || relrowsecurity, ',' order by relname) from pg_class
+                    where relname in ('party_bank_account', 'party_bank_account_history')""")
+    assert rls == 'party_bank_account=true,party_bank_account_history=true'
+    grants = db.val("""select string_agg(t || ':' || coalesce(g, ''), ';' order by t) from (
+                         select c.relname t, (select string_agg(grantee || '/' || privilege_type, ',' order by grantee, privilege_type)
+                                              from information_schema.role_table_grants r
+                                              where r.table_name = c.relname and grantee <> (select tableowner from pg_tables where tablename = c.relname)) g
+                         from pg_class c where relname in ('party_bank_account', 'party_bank_account_history')) x""")
+    live, hist = (part.split(':', 1)[1] for part in grants.split(';'))
+    assert live == hist
+
+
+def test_application_role_change_to_bank_details_still_writes_history(db):
+    creator = str(uuid.uuid4())
+    bid = db.val(f"""insert into party_bank_account (party_id, iban, created_by)
+                     values ('00000000-0000-0000-0000-0000000000e1', 'GB00ROLE', '{creator}') returning id""")
+    db.sql("""do $$ begin if not exists (select 1 from pg_roles where rolname = 'fin_test_ap') then
+                create role fin_test_ap nologin; end if; end $$;
+              grant select, update on party_bank_account to fin_test_ap;
+              create policy fin_test_ap_all on party_bank_account to fin_test_ap using (true) with check (true);""")
+    db.sql(f"set role fin_test_ap; update party_bank_account set iban = 'GB00ROLE2' where id = '{bid}';")
+    assert db.val(f"select count(*) from party_bank_account_history where id = '{bid}'") == '1'
+    assert db.fails(f"set role fin_test_ap; select * from party_bank_account_history;")

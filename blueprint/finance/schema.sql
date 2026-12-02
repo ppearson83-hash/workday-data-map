@@ -200,7 +200,7 @@ create table audit_log (id bigserial primary key, table_name text not null, row_
   actor uuid, actor_type text not null, before jsonb, after jsonb, at timestamptz not null default now());
 
 -- Bank details: a change to the account clears the approval; every earlier version goes to the history, which is append-only.
-create function fin_bank_account_change() returns trigger language plpgsql as $$
+create function fin_bank_account_change() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'UPDATE' and (new.iban, new.account_number, new.routing, new.currency)
                           is distinct from (old.iban, old.account_number, old.routing, old.currency) then
@@ -218,6 +218,12 @@ create trigger party_bank_account_history_immutable before update or delete on p
   for each row execute function fin_refuse_change();
 create trigger party_bank_account_history_no_truncate before truncate on party_bank_account_history
   for each statement execute function fin_refuse_change();
+-- Bank class data (SEC-004): the history gets the same access as party_bank_account, never a wider one. Both deny by
+-- default (row-level security on, no policies) until the SEC-005 policies exist; the trigger above writes the
+-- history as the owner (security definer), so an application role never needs rights on it.
+alter table party_bank_account enable row level security;
+alter table party_bank_account_history enable row level security;
+revoke all on party_bank_account, party_bank_account_history from public;
 
 -- reporting views (examples)
 create view v_trial_balance as
