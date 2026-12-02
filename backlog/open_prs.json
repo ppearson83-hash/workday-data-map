@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 261,
-  "title": "Manager task cards generated from the map (MAP-022)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
- },
- {
   "number": 276,
   "title": "FIN-032: void approvals that do not count, re-route a moved role, documents start as drafts",
   "state": "Draft",
