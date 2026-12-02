@@ -75,7 +75,8 @@ class Validator:
             return []
         cc = ctype.find(Q("complexContent"))
         if cc is not None:
-            ext = cc.find(Q("extension")) or cc.find(Q("restriction"))
+            ext = cc.find(Q("extension"))
+            ext = ext if ext is not None else cc.find(Q("restriction"))
             base = self.types.get(_local(ext.get("base", ""))) if ext is not None else None
             own = [c for c in ext if c.tag in (Q("sequence"), Q("choice"))] if ext is not None else []
             return self._particles(base) + own

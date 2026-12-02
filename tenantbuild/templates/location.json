@@ -1,0 +1,29 @@
+{
+ "object": "location",
+ "title": "Locations",
+ "about": "One row per place people work. Plain names in, Workday reference IDs out: you write 'Business site' and 'GB', Tenant Build sends Location_Usage_ID BUSINESS SITE and ISO_3166-1_Alpha-2_Code GB.",
+ "operation": "Human_Resources.Put_Location",
+ "read": "Human_Resources.Get_Locations",
+ "key": "location_id",
+ "columns": [
+  {"name": "location_id", "label": "Location ID", "required": true, "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "help": "Your code for the place. Letters, digits, _ and - only. It becomes the Workday Location_ID and is how a rerun finds the record again.", "example": "TB_LON"},
+  {"name": "name", "label": "Name", "required": true, "max": 100, "help": "What people see in Workday.", "example": "TB Demo London"},
+  {"name": "usage", "label": "Usage", "list": true, "default": "Business site", "values": {"Business site": "BUSINESS SITE", "Business asset": "BUSINESS ASSET", "Payroll tax": "PAYROLL TAX", "Warehouse": "WAREHOUSE", "Ship to": "SHIP-TO"}, "help": "What the place is for. Several allowed, separated by ;", "example": "Business site"},
+  {"name": "type", "label": "Type", "default": "Local office", "values": {"Local office": "Local_Office", "Headquarters": "Headquarters", "Regional office": "Regional_Office", "Remote": "Remote"}, "ref": "Location_Type_ID", "help": "Kind of place. A value that is not in the list is sent as written, as a Location_Type_ID.", "example": "Local office"},
+  {"name": "hours", "label": "Hours profile", "default": "Standard_Hours_40", "ref": "Time_Profile_ID", "help": "The working-time profile, as its Workday ID.", "example": "Standard_Hours_40"},
+  {"name": "time_zone", "label": "Time zone", "required": true, "ref": "Time_Zone_ID", "help": "IANA-style zone Workday knows, for example Europe/London or US/Central.", "example": "Europe/London"},
+  {"name": "locale", "label": "Locale", "default": "en_US", "ref": "Locale_ID", "pattern": "^[a-z]{2}_[A-Z]{2}$", "example": "en_GB"},
+  {"name": "currency", "label": "Currency", "required": true, "pattern": "^[A-Z]{3}$", "ref": "Currency_ID", "help": "ISO 4217 code.", "example": "GBP"},
+  {"name": "address_line_1", "label": "Address line 1", "required": true, "max": 150, "example": "1 Example Street"},
+  {"name": "address_line_2", "label": "Address line 2", "max": 150, "example": ""},
+  {"name": "city", "label": "City", "required": true, "max": 100, "example": "London"},
+  {"name": "region", "label": "State or region", "pattern": "^[A-Z0-9]{1,3}$", "help": "The ISO 3166-2 subdivision code after the country, for example TX for Texas or NSW for New South Wales. Leave empty where the country has none in Workday.", "example": ""},
+  {"name": "postal_code", "label": "Postal code", "max": 20, "example": "EC1A 1AA"},
+  {"name": "country", "label": "Country", "required": true, "pattern": "^[A-Z]{2}$", "ref": "ISO_3166-1_Alpha-2_Code", "help": "ISO 3166-1 two-letter code.", "example": "GB"},
+  {"name": "inactive", "label": "Inactive", "type": "bool", "default": "no", "example": "no"}
+ ],
+ "notes": [
+  "Put_Location replaces the whole Contact_Data block. This template owns the address only, so the plan refuses to update a location that has email or phone data unless the run allows it (allow_contact_replace), and says what would be lost.",
+  "Records are created with Add_Only=true, so a create can never overwrite a location someone made by hand in between the plan and the write."
+ ]
+}
