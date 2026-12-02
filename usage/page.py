@@ -322,7 +322,7 @@ def orderform_section(of: dict | None) -> str:
             f'A line counts as a saving only when none of its areas is in use, because part of a line cannot be dropped. '
             f'Idle lines: {fmt(of["idle"])} {cur} a year. Falling lines: {fmt(of["falling"])} {cur} a year.</p></div>'
             + (f'<p>{badge("warning", "Illustrative prices")} This order form is made up, not the customer\'s.</p>' if of["illustrative"] else "")
-            + table([("s", "Order-form line", False), ("p", f"Yearly price {cur}".strip(), True), ("v", "Usage", False), ("a", "Areas", False), ("t", "Counts in total", False)], rws, "Order form lines")
+            + table([("s", "Order-form line", False), ("p", f"Yearly price {of['currency']}".strip(), True), ("v", "Usage", False), ("a", "Areas", False), ("t", "Counts in total", False)], rws, "Order form lines")
             + (f'<p>Not mapped to any functional area, so not priced: {unm}. Add an "areas" list to these lines or a row to usage/sku_areas.json.</p>' if unm else "")
             + f'<p class="use-small">{e(of["map_basis"] or "")}</p></section>')
 
@@ -411,3 +411,52 @@ def render(m: dict) -> str:
 {orderform_section(m.get('order_form'))}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
+
+
+def render_renewal(m: dict) -> str:
+    """USE-012: the one-page renewal pack."""
+    r = m["renewal"]
+    mods, pool = r["modules"], r["pool"]
+    cur = e(mods["currency"])
+    banner = ("Synthetic sample data: every name and number here is made up." if m.get("synthetic")
+              else "PRIVATE: tenant data and order-form figures. Do not publish or commit this page (SEC-003).")
+
+    def mod_rows(lst):
+        return [{"n": e(x["name"]), "p": fmt(x["price"]) if x["price"] is not None else "Not priced", "a": e(", ".join(x["areas"]))} for x in lst]
+    cols = [("n", "Order-form line" if mods["priced"] else "Functional area", False), ("p", f"Yearly price {mods['currency']}".strip(), True), ("a", "Areas", False)]
+    rec = pool.get("recommended")
+    tiles = (stat("Idle modules", len(mods["idle"]), f"{fmt(mods['idle_total'])} {mods['currency']} a year".strip() if mods["priced"] else "not priced")
+             + stat("Falling modules", len(mods["falling"]), f"{fmt(mods['falling_total'])} {mods['currency']} a year".strip() if mods["priced"] else "not priced")
+             + stat("Recommended credit pool", fmt(rec) if rec is not None else "No forecast",
+                    f"80% range {fmt(pool['range'][0])} to {fmt(pool['range'][1])}" if rec is not None else "")
+             + stat("Current pool", fmt(pool["current"]) if pool.get("current") else "Not given",
+                    pool.get("current_verdict", "pass pool_credits in the contract file")))
+    money = pool.get("money")
+    pool_txt = ("" if rec is None else
+                f'<p><b>Recommendation: {fmt(rec)} Flex Credits</b>, {e(pool["case_label"])}, in blocks of {fmt(pool["block"])}. '
+                f'Point forecast {fmt(pool["point"])}; 80% range {fmt(pool["range"][0])} to {fmt(pool["range"][1])}.'
+                + (f' The current pool of {fmt(pool["current"])} is {e(pool["current_verdict"])} ({pool["gap"]:+,} credits against the {e(pool["case"])} case).' if pool.get("current") else "")
+                + (f' At the contract price that is {(e(money["currency"]) + " ") if money["currency"] else ""}{fmt(money["recommended"])} a year (range {fmt(money["range"][0])} to {fmt(money["range"][1])}).' if money else "")
+                + f'</p><p class="use-small">{e(pool["note"])}' + (f' {e(pool["reason"])}' if pool.get("reason") else "") + "</p>")
+    badges = ((badge("warning", "Illustrative prices") + " " if mods["illustrative"] else "")
+              + (badge("warning", "Illustrative rates") + " " if pool.get("illustrative") else ""))
+    agents = ", ".join(r["agents_not_worth_it"])
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renewal pack</title><style>{CSS}{EXTRA_CSS}</style></head>
+<body class="ds"><main class="ds-page">
+<section class="ds-hero"><p class="ds-eyebrow">Renewal pack</p><h1 class="ds-title">What to drop, and how many Flex Credits to buy</h1>
+<p class="ds-lede">{e(r["headline"])} Captured {e(str(m.get('captured_at') or ''))}.</p>
+<div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div>{('<p>' + badges + '</p>') if badges else ''}</section>
+<section class="ds-section" aria-labelledby="h-r-sum"><h2 id="h-r-sum" class="ds-sr">Summary</h2><div class="ds-grid ds-grid--stats">{tiles}</div></section>
+<section class="ds-section" aria-labelledby="h-r-idle"><div class="ds-section__head"><h2 id="h-r-idle">1. Modules with no activity</h2>
+<p>{'Order-form lines where none of the areas had a business process event in 12 months. Dropping one saves its whole price.' if mods['priced'] else e(mods.get('reason', ''))}</p></div>
+{table(cols, mod_rows(mods['idle']), 'Idle modules') if mods['idle'] else '<p>None.</p>'}</section>
+<section class="ds-section" aria-labelledby="h-r-fall"><div class="ds-section__head"><h2 id="h-r-fall">2. Modules falling away</h2>
+<p>Use fell to under a quarter of the usual monthly volume in the last 3 months and nothing in the line is still in steady use. Ask what replaced it before dropping it.</p></div>
+{table(cols, mod_rows(mods['falling']), 'Falling modules') if mods['falling'] else '<p>None.</p>'}
+{('<p class="use-small">Order-form lines not mapped to areas, so not judged: ' + e(', '.join(mods['unmapped'])) + '.</p>') if mods['unmapped'] else ''}</section>
+<section class="ds-section" aria-labelledby="h-r-pool"><div class="ds-section__head"><h2 id="h-r-pool">3. Flex Credit pool</h2>
+<p>From the 12-month credit forecast: API calls above the allowance and agent use at their meters.</p></div>{pool_txt or '<p>No credit forecast in this build.</p>'}
+{('<p>Agents whose credit cost beats the time they save at current settings: ' + e(agents) + '. Leave them out of the pool or change how they are used.</p>') if agents else ''}</section>
+<footer class="ds-footer">Built by usage/build.py from model.json (levers {e(m['levers_version'])}). Full detail: usage.html.</footer>
+</main></body></html>"""

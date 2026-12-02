@@ -45,7 +45,7 @@ python -m usage.build <private>/capture.json --out <private dir> [--prices price
 python -m usage.synthetic && python -m usage.build usage/fixtures/synthetic_capture.json --out /tmp/usage   # made-up sample
 ```
 
-Writes `model.json` and `usage.html` (design system, insight first). Real output is refused inside the repo (SEC-003).
+Writes `model.json`, `usage.html` and `renewal.html` (design system, insight first). Real output is refused inside the repo (SEC-003).
 Tests: `python -m pytest -q tests/test_usage.py` (synthetic data only).
 
 ## Flex Credits (USE-009)
@@ -126,3 +126,11 @@ counts in the total only when none of its areas is in use, because part of a lin
 prices the idle-modules proposal, any falling and none in use prices the falling-areas proposal. Lines with no mapping are listed in
 section 8 and not priced. The older shape, functional area to yearly price, still works. A line that is not an object, has no price or a negative price, or whose `areas` is not a list of names stops the build with an error. Country payroll lines map to their country area only; the shared Core Payroll area is its own `Workday Payroll` line, so one unused country is not hidden by another that runs. [orderform.example.json](orderform.example.json)
 is made up (`"illustrative": true`); figures from it carry basis `illustrative` and an Illustrative prices badge.
+
+## Renewal pack (USE-012)
+
+`build.py` also writes `renewal.html`: one page for the renewal conversation. It lists order-form lines with no activity and lines that
+are falling (USE-007; by functional area and unpriced when no order form is given), and recommends a Flex Credit pool from the 12-month
+credit forecast (USE-009). The recommendation always names its case and range: by default it is sized for the high end of the 80% range,
+rounded up to blocks of 1,000 credits (`renewal` in [levers.json](levers.json)), and compared with the current pool and the contract price
+when those are given. Agents whose credits cost more than the time they save are named.

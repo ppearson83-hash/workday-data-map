@@ -593,3 +593,46 @@ def test_illustrative_value_is_badged(cap):
     m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()))
     p = next(p for p in m["proposals"] if p["id"] == "USE-L01")
     assert "Illustrative prices" in page.insight(p)
+
+
+# USE-012: renewal pack
+def test_renewal_pool_states_case_and_range(cap, tmp_path):
+    m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()),
+                          contract={"api_allowance_calls": 100000, "pool_credits": 1000, "price_per_credit": 2, "currency": "USD"})
+    r = m["renewal"]
+    y = m["credits"]["year"]
+    pool = r["pool"]
+    assert pool["case"] == "high" and pool["recommended"] >= y["high"] and pool["recommended"] % pool["block"] == 0
+    assert pool["recommended"] - y["high"] < pool["block"] and pool["range"] == [round(y["low"]), round(y["high"])]
+    assert pool["current_verdict"] == "smaller than needed" and pool["money"]["recommended"] == pool["recommended"] * 2
+    assert [x["name"] for x in r["modules"]["idle"]] == ["Workday Talent Management"] and r["modules"]["falling_total"] == 15000
+    assert "80% range" in r["headline"] and "sized for the high case" in r["headline"]
+    html = page.render_renewal(m)
+    assert "Recommendation:" in html and "Illustrative prices" in html and "Sample Add-on Pack" in html
+
+
+def test_renewal_without_order_form_or_use(cap):
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    m = model.build_model(c0)
+    r = m["renewal"]
+    assert not r["modules"]["priced"] and r["modules"]["idle"][0]["name"] == "Talent Pipeline"
+    assert r["pool"]["recommended"] == 0 and "no metered Flex Credit use" in r["headline"]
+    assert "agents have no meter" in r["headline"] and "no pool is needed" not in r["headline"]  # use left out is not zero use
+    assert r["headline"].startswith("1 functional area has no activity") and "1 functional area is falling" in r["headline"]
+    assert "Not priced" in page.render_renewal(m)
+
+
+def test_renewal_current_pool_verdicts():
+    from usage import renewal
+    cr = lambda high: {"year": {"low": high / 2, "point": high * 0.8, "high": high}, "pool": None, "rate_card": {}, "unmapped_agents": [],
+                       "api_allowance": {"basis": "contract"}}
+    def v(high, cur):
+        c = cr(high); c["pool"] = cur
+        return renewal.pool_advice(c, {"price_per_credit": 1})
+    a = v(10001, 10500)
+    assert a["recommended"] == 11000 and a["current_verdict"] == "about right" and a["gap"] == 499   # covers the high case
+    assert v(10001, 9000)["current_verdict"] == "smaller than needed"
+    assert v(10001, 12000)["current_verdict"] == "larger than needed"
+    z = v(0, 500)
+    assert z["current_verdict"] == "larger than needed" and "money" not in z
