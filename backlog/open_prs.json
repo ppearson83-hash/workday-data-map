@@ -68,7 +68,7 @@
  {
   "number": 119,
   "title": "Tenant timeline: per-account activity, audit trail, BP events, adoption items (TH-030)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/119"
  },
  {
@@ -76,5 +76,11 @@
   "title": "ASM-008: fix plan per finding from the map chain",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/120"
+ },
+ {
+  "number": 121,
+  "title": "TH-018: capture list counts chunked sources once",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/121"
  }
 ]
