@@ -72,12 +72,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/77"
  },
  {
-  "number": 78,
-  "title": "Benchmark library with a source on every threshold (ASM-007)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/78"
- },
- {
   "number": 79,
   "title": "Tenant health: /health on the shared design system, and TH-002 native exception audits as findings",
   "state": "Ready for review",
@@ -110,7 +104,7 @@
  {
   "number": 84,
   "title": "Add expense report tenant sample (local only)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/84"
  }
 ]
