@@ -93,6 +93,10 @@ def test_the_shipped_budget_allows_free_models_only(w):
         assert r.returncode != 0 and 'free model cannot record a cost' in r.stderr
         ok(w.session(w.me, f"select core_complete_agent_run('{rid}', 100, 10, 0, 'answered', 1);"))
         ok(w.session(w.me, "select core_record_agent_run('free-a', 'p', 't', 1, 1, 0);"))
+        # A free run needs no currency match and cannot be turned into a paid one later.
+        ok(w.session(w.me, "select core_begin_agent_run('free-a', 'v', 'p', 't', 'x', null, 'EUR', false);"))
+        r = w.sql(f"update agent_run set paid = true where id = '{rid}';", check=False)
+        assert r.returncode != 0 and 'cannot change' in r.stderr
         assert w.val('select core_model_budget_used()') == '1'
         # allow_free = false stops free runs as well.
         w.sql("update model_budget set allow_free = false where scope = 'tenant';")

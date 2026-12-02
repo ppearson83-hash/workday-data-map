@@ -1,7 +1,8 @@
 -- AI-040, migration 0035: the owner's standing rule is no paid services, so the tenant ships with a model budget
 -- of 0, and a 0 budget means "free models only", not "no model at all".
 --
--- * A run says whether its model is paid (agent_run.paid). The core decides, not the gateway:
+-- * A run says whether its model is paid (agent_run.paid). The model gateway (mcp/act/trace.mjs) declares it from the
+--   model's price, so the gateway is trusted to price models honestly; the core then enforces the budget:
 --   - a paid run is opened, recorded or continued only while every applicable budget has something left
 --     (spend < limit), so a 0 budget refuses every paid run before the first call;
 --   - a free run never counts against a limit and can never record a cost, so free models keep working whatever was
@@ -24,9 +25,21 @@ update model_budget set allow_free = false where monthly_limit = 0;
 alter table agent_run add column paid boolean not null default true;
 comment on column agent_run.paid is 'Whether the run''s model is priced. A free run can never record a cost and never counts against a limit. Runs from before 0035 count as paid. AI-040.';
 
+-- In the currency the existing budgets already use, so it never clashes with them.
 insert into model_budget (scope, monthly_limit, currency, note)
-select 'tenant', 0, 'USD', 'No paid model spend (owner rule: no paid services). Free models only.'
+select 'tenant', 0, coalesce((select min(currency) from model_budget), 'USD'),
+       'No paid model spend (owner rule: no paid services). Free models only.'
  where not exists (select 1 from model_budget where scope = 'tenant');
+
+-- Whether a run is paid is fixed when it opens: changing it later would lift the budget for a paid run.
+create function core_agent_run_paid_fixed() returns trigger language plpgsql as $$
+begin
+  if new.paid is distinct from old.paid then
+    raise exception 'agent_run.paid is set when the run opens and cannot change' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+create trigger agent_run_paid_fixed before update of paid on agent_run for each row execute function core_agent_run_paid_fixed();
 
 -- Raises MODEL_BUDGET_EXCEEDED when a run of this kind may not start or go on: a paid run once spend has reached a
 -- limit (at once with a 0 limit), a free run only where a budget has allow_free = false.
@@ -73,12 +86,16 @@ begin
   if p_paid is null then
     raise exception 'core_begin_agent_run: say whether the model is paid' using errcode = 'check_violation';
   end if;
-  -- One opening at a time, so parallel runs cannot all pass the check at the limit.
-  perform pg_advisory_xact_lock(hashtextextended('core_model_budget', 0));
-  -- A budget counts runs in its own currency: a run in any other currency would escape it.
-  if exists (select 1 from model_budget where currency <> coalesce(p_cost_currency, 'USD')) then
-    raise exception 'core_begin_agent_run: runs must be costed in the budget currency (%)',
-      (select string_agg(distinct currency, ', ') from model_budget) using errcode = 'check_violation';
+  -- Paid runs only: a free run reads no spend, so it takes no lock and needs no currency match, and nothing another
+  -- session holds can keep free models waiting.
+  if p_paid then
+    -- One paid opening at a time, so parallel runs cannot all pass the check at the limit.
+    perform pg_advisory_xact_lock(hashtextextended('core_model_budget', 0));
+    -- A budget counts runs in its own currency: a run in any other currency would escape it.
+    if exists (select 1 from model_budget where currency <> coalesce(p_cost_currency, 'USD')) then
+      raise exception 'core_begin_agent_run: runs must be costed in the budget currency (%)',
+        (select string_agg(distinct currency, ', ') from model_budget) using errcode = 'check_violation';
+    end if;
   end if;
   perform core_model_budget_check(p_paid);
   insert into agent_run (person_id, agent, model, model_version, prompt_version, tool_schema_version, process, case_ref,
@@ -155,9 +172,11 @@ begin
   if p_cost = 'NaN'::numeric or p_cost < 0 then
     raise exception 'core_record_agent_run: a run needs a cost' using errcode = 'check_violation';
   end if;
-  perform pg_advisory_xact_lock(hashtextextended('core_model_budget', 0));
-  if exists (select 1 from model_budget where currency <> coalesce(p_cost_currency, 'USD')) then
-    raise exception 'core_record_agent_run: runs must be costed in the budget currency' using errcode = 'check_violation';
+  if is_paid then
+    perform pg_advisory_xact_lock(hashtextextended('core_model_budget', 0));
+    if exists (select 1 from model_budget where currency <> coalesce(p_cost_currency, 'USD')) then
+      raise exception 'core_record_agent_run: runs must be costed in the budget currency' using errcode = 'check_violation';
+    end if;
   end if;
   perform core_model_budget_check(is_paid);
   insert into agent_run (person_id, agent, model, prompt_version, tool_schema_version, input_tokens, output_tokens, cost, cost_currency,
@@ -188,10 +207,11 @@ do $$ declare f text; begin
                            'core_begin_agent_run(text, text, text, text, text, text, char)',
                            'core_add_agent_run_usage(uuid, int, int, numeric)',
                            'core_complete_agent_run(uuid, int, int, numeric, text, int)',
-                           'core_record_agent_run(text, text, text, int, int, numeric, char)'] loop
+                           'core_record_agent_run(text, text, text, int, int, numeric, char)', 'core_agent_run_paid_fixed()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;
 end $$;
+revoke execute on function core_agent_run_paid_fixed() from public;
 revoke execute on function core_model_budget_check(boolean), core_model_budget_remaining(),
   core_begin_agent_run(text, text, text, text, text, text, char, boolean) from public;
 grant execute on function core_model_budget_check(boolean), core_model_budget_remaining(),
