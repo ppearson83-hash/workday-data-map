@@ -69,10 +69,12 @@ export async function discover({ wd }, { search, fields }) {
     out.searches[term] = ds.map(d => ({ id: d.id, alias: d.alias || d.descriptor, name: d.descriptor, prompts: (d.requiredParameters || []).map(p => p.alias || p.descriptor) }));
   }
   // Field lists and data source filters for named sources (ids from a search), still metadata only.
-  for (const id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
+  for (let id of String(fields || '').split(',').map(t => t.trim()).filter(Boolean)) {
     out.fields ||= {}; out.filters ||= {};
-    try { out.fields[id] = (await wd.wqlFields(id)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
-    try { out.filters[id] = (await wd.wqlFilters(id)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
+    // A source can be named by its alias: it is looked up by exact alias, so no tenant id needs to sit in a request file.
+    if (!/^[0-9a-f]{32}$/.test(id)) { const hit = (await wd.wqlDataSources(id)).find(d => d.alias === id); if (!hit) { out.fields[id] = { error: 'no data source with this alias' }; continue; } out.aliases = { ...(out.aliases || {}), [id]: hit.id }; id = hit.alias; var realId = hit.id; } else { var realId = id; }
+    try { out.fields[id] = (await wd.wqlFields(realId)).map(f => `${f.alias} (${f.type?.descriptor || f.type || ''})`); } catch (e) { out.fields[id] = { error: String(e.message).slice(0, 200) }; }
+    try { out.filters[id] = (await wd.wqlFilters(realId)).map(f => f.alias || f.descriptor); } catch (e) { out.filters[id] = { error: String(e.message).slice(0, 200) }; }
   }
   return out;
 }
