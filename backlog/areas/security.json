@@ -1162,6 +1162,62 @@
    ],
    "evidence": "Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md",
    "status": "done"
+  },
+  {
+   "id": "SEC-035",
+   "title": "Move the raw Workday exports out of the public repo and keep only derived data public",
+   "type": "build",
+   "problem": "The repo is public and pipeline/source/ holds the raw Workday catalog spreadsheet and API operations export. The right to redistribute them is not confirmed, and the owner has decided they should not be public. Today pipeline/run.sh, the manifest, the tests and CI all read those files, so they cannot simply be deleted.",
+   "outcome": "The raw exports live only in the private project store. The public repo keeps the derived data and a record of each source's name, hash and date. The pipeline's first stage (raw export to tables and operations) runs only where the sources are present, and CI verifies everything downstream from the committed first-stage outputs.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "pipeline/source/ on main holds no raw Workday export, only the source record with names, hashes and dates",
+    "The raw files are in the private project store, and pipeline/run.sh uses them when present and otherwise skips the first stage with a clear message",
+    "CI still fails on drift for every later stage, and a test fails if a raw export is committed again",
+    "The rights register marks the raw exports as private and no longer pending for publication",
+    "Every thread can still rebuild data/ after a blueprint or knowledge base change without the raw files",
+    "Removing the files from git history is a separate owner decision and is not done by this item"
+   ],
+   "depends_on": [
+    "SEC-019"
+   ],
+   "evidence": "Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)",
+   "status": "in_progress"
+  },
+  {
+   "id": "SEC-036",
+   "title": "Purge the raw Workday exports from git history at a quiet time",
+   "type": "build",
+   "problem": "After SEC-035 the raw Workday exports are gone from main, but every earlier commit on GitHub still contains them, so they remain downloadable from the public repo. Separately, Workday rate-card figures were briefly pushed on the usage module's branch (pull request 189); they were rewritten out, but the old commits are still reachable by id.",
+   "outcome": "The two raw export files are removed from the whole history of main in one planned rewrite, done when no pull requests are open, and every thread starts again from the new main.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Done only when SEC-035 is on main and no pull request is open; the backlog thread calls the quiet window and tells every thread first",
+    "No commit reachable from main or any remaining branch contains workday_core_catalog.xlsx or workday_api_operations.csv, and old branches that held them are deleted",
+    "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
+    "Every active thread has re-cloned or reset to the new main, and CI is green on it",
+    "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views",
+    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed"
+   ],
+   "depends_on": [
+    "SEC-035"
+   ],
+   "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
+   "status": "proposed"
   }
  ]
 }

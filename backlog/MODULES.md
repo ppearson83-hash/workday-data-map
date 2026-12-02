@@ -24,15 +24,17 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | in_progress | yes |
-| 2 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
-| 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 4 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | yes |
-| 5 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 6 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 7 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 8 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 9 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
+| 1 | SEC-035 Move the raw Workday exports out of the public repo and keep only derived data public | P0 | in_progress | waits on SEC-019 |
+| 2 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | in_progress | yes |
+| 3 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
+| 4 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
+| 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
+| 6 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | yes |
+| 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 10 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 11 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
 
 ## Data map and knowledge bases
 
@@ -40,20 +42,21 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | MAP-019 Add an API field layer: request and response fields for the essential migration operations | P1 | in_progress | yes |
-| 2 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
-| 3 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | in_progress | yes |
-| 4 | MAP-009 Publish a migration field-coverage report: which target columns have no Workday source | P1 | in_progress | waits on MAP-005, MAP-019 |
+| 1 | MAP-005 Replace API-to-table name matching with a scored, sourced mapping and an unmapped worklist | P1 | in_progress | yes |
+| 2 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | in_progress | yes |
+| 3 | MAP-029 Fail CI when a new module folder, workflow or AI model is missing from the architecture view | P1 | in_progress | yes |
+| 4 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
 | 5 | MAP-006 Reconcile the HR, PSA and Finance knowledge bases and report every disagreement | P1 | proposed | yes |
 | 6 | MAP-022 Publish manager task cards generated from the map | P1 | proposed | yes |
 | 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 8 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | proposed | yes |
-| 9 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 10 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 11 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
-| 12 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
-| 13 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
-| 14 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, MAP-009, HR-008 |
+| 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 9 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 10 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
+| 11 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
+| 12 | MAP-031 Measure HR migration coverage column by column | P2 | proposed | yes |
+| 13 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
+| 14 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | waits on MAP-005 |
+| 15 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on MAP-005, HR-008 |
 
 ## MCP and AI platform
 
@@ -90,7 +93,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | 4 | HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation | P1 | proposed | yes |
 | 5 | HR-005 Run time off on a ledger: request, approve, balance and projection | P1 | proposed | waits on AI-004 |
 | 6 | HR-007 Publish governed people analytics views with written definitions | P1 | proposed | waits on HR-002, HR-023 |
-| 7 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-002, HR-007, INT-019, MAP-009 |
+| 7 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-002, HR-007, INT-019 |
 | 8 | HR-004 Make correct and rescind one-step actions with an as-known timeline | P1 | proposed | waits on HR-002 |
 | 9 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-002, HR-010 |
 | 10 | HR-011 Give employees a self-service page for their own details, with safe bank changes | P1 | proposed | waits on HR-005, HR-024 |
@@ -135,7 +138,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | 4 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003 |
 | 5 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-003 |
 | 6 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005 |
-| 7 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
+| 7 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
 | 8 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006 |
 | 9 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-007 |
 | 10 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
@@ -177,6 +180,12 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
+| 1 | ASM-023 Run the first real gated pull end to end on the demo tenant | P0 | in_progress | yes |
+| 2 | ASM-026 Guard against differencing across runs and scenarios | P1 | proposed | yes |
+| 3 | ASM-024 Build the board pack and team sheets on real results | P1 | proposed | waits on ASM-023 |
+| 4 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | proposed | waits on ASM-023 |
+| 5 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 6 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
 
 ## Integration engine
 
@@ -184,8 +193,8 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
-| 2 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | proposed | waits on MAP-009 |
+| 1 | INT-019 Use the engine as the migration extractor: target table in, Workday extract out | P1 | in_progress | yes |
+| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
 | 4 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | waits on AI-012 |
 | 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
@@ -227,10 +236,7 @@ Owns: `activity/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account | P1 | in_progress | yes |
-| 2 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | proposed | yes |
-| 3 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
-| 4 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |
+| 1 | ACT-005 Serve the activity page from the private local viewer | P2 | in_progress | yes |
 
 ## Tenant build
 
@@ -252,10 +258,19 @@ Owns: `usage/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | USE-006 Read the daily snapshot ledger for usage trends | P1 | proposed | yes |
-| 2 | USE-010 Is this agent worth it: credits against time saved per agent | P1 | proposed | yes |
-| 3 | USE-011 API diet: credits each integration fix would save | P1 | proposed | yes |
-| 4 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
-| 5 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
-| 6 | USE-008 Active users per area and report runs on the heat map | P2 | proposed | waits on USE-006 |
-| 7 | USE-013 Daily credit meter and spike alerts on the tenant timeline | P2 | proposed | waits on USE-006 |
+| 1 | USE-006 Read the daily snapshot ledger for usage trends | P1 | in_progress | yes |
+| 2 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
+| 3 | USE-012 Renewal pack: unused modules and the right credit pool | P2 | proposed | waits on USE-007 |
+| 4 | USE-008 Active users per area and report runs on the heat map | P2 | proposed | waits on USE-006 |
+| 5 | USE-013 Daily credit meter and spike alerts on the tenant timeline | P2 | proposed | waits on USE-006 |
+
+## Tenant connections
+
+Owns: `connections/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | CONN-001 Tenant connections page: choose a tenant and authorise it | P1 | in_progress | yes |
+| 2 | CONN-002 Token broker so Actions jobs get short-lived tokens | P1 | proposed | waits on CONN-001 |
+| 3 | CONN-003 Tenant picker for the live tenant tools and tenant health | P1 | proposed | waits on CONN-001 |
+| 4 | CONN-004 Assessment connector reads through a chosen connection and the pull gate | P2 | proposed | waits on CONN-002 |
