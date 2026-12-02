@@ -44,7 +44,7 @@
     "SOX 404 (ITGC configuration)",
     "COSO Control Activities"
    ],
-   "score_impact": "Severity 3 (weight 4 in the config pillar). Amber on the demo tenant (half credit).",
+   "score_impact": "Severity 3 (weight 4 in the config pillar).",
    "runnable_from_capture": true,
    "capture_source": "companies",
    "duplicate_of": null,
@@ -90,7 +90,7 @@
     "SOX 404 financial reporting",
     "COSO Control Activities"
    ],
-   "score_impact": "Severity 3 (weight 4 in the config pillar). Green on the demo tenant, so it adds 4 weight points of coverage and credit.",
+   "score_impact": "Severity 3 (weight 4 in the config pillar).",
    "runnable_from_capture": true,
    "capture_source": "ledger_accounts",
    "duplicate_of": null,
@@ -135,7 +135,7 @@
     "SOX 404 business process controls",
     "COSO Control Activities"
    ],
-   "score_impact": "Severity 2 (weight 2 in the config pillar). Green on the demo tenant; adds 2 weight points of coverage.",
+   "score_impact": "Severity 2 (weight 2 in the config pillar).",
    "runnable_from_capture": true,
    "capture_source": "companies",
    "duplicate_of": null,
@@ -180,7 +180,7 @@
     "SOX 404 business process controls",
     "COSO Principle 8 (fraud risk)"
    ],
-   "score_impact": "Severity 3 (weight 4 in the data pillar). Red on the demo tenant (demo data): costs 4 weight points in the data pillar, no cap.",
+   "score_impact": "Severity 3 (weight 4 in the data pillar).",
    "runnable_from_capture": true,
    "capture_source": "suppliers",
    "duplicate_of": null,
@@ -226,7 +226,7 @@
    "frameworks": [
     "COSO Control Activities"
    ],
-   "score_impact": "Severity 2 (weight 2 in the data pillar). Red on the demo tenant; low weight.",
+   "score_impact": "Severity 2 (weight 2 in the data pillar).",
    "runnable_from_capture": true,
    "capture_source": "suppliers",
    "duplicate_of": null,
@@ -270,7 +270,7 @@
    "frameworks": [
     "COSO Control Activities"
    ],
-   "score_impact": "Severity 2 (weight 2 in the config pillar). Green on the demo tenant; adds 2 weight points of coverage.",
+   "score_impact": "Severity 2 (weight 2 in the config pillar).",
    "runnable_from_capture": true,
    "capture_source": "cost_centers",
    "duplicate_of": null,

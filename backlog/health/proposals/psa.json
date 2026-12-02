@@ -44,7 +44,7 @@
     "SOC 1 CO authorisation",
     "ASC 606"
    ],
-   "score_impact": "Severity 4 (weight 7 in the config pillar). Green on the demo tenant: adds 7 weight points of config coverage and credit. It is the only PSA check the capture can answer.",
+   "score_impact": "Severity 4 (weight 7 in the config pillar). It is the only PSA check the capture can answer.",
    "runnable_from_capture": true,
    "capture_source": "all_business_process_types",
    "duplicate_of": null,

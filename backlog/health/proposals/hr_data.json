@@ -1,7 +1,7 @@
 {
  "area": "hr_data",
  "researched_at": "2026-12-02",
- "summary": "Good looks like: every active worker has the attributes that pay, tax, reporting and access depend on (manager, organisation, job data, home address, right-to-work basis), dates make sense, and nothing is kept longer than the law allows. Fixed-term and contingent engagements carry an end date that is acted on, expired certifications and work authorisations are chased, and former workers are purged on schedule. Four skipped catalogue checks (HC-D-017, HC-D-019, HC-D-022, HC-D-023) can run today as two counts on the worker bulk reads, and ten of the eleven new proposals also run from them. The demo tenant is small (79 active employees, 30 terminated, 3 contingent, 108 positions), so rates move in steps of more than 1%.",
+ "summary": "Good looks like: every active worker has the attributes that pay, tax, reporting and access depend on (manager, organisation, job data, home address, right-to-work basis), dates make sense, and nothing is kept longer than the law allows. Fixed-term and contingent engagements carry an end date that is acted on, expired certifications and work authorisations are chased, and former workers are purged on schedule. Four skipped catalogue checks (HC-D-017, HC-D-019, HC-D-022, HC-D-023) can run today as two counts on the worker bulk reads, and ten of the eleven new proposals also run from them.",
  "proposals": [
   {
    "id": "P-HRD-01",

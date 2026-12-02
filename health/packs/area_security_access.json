@@ -114,7 +114,7 @@
    "green_max": 0,
    "amber_max": 2,
    "evidence_field": "workdayID",
-   "notes": "Boolean tests only. Agent system users are in the population; none is exempt on the demo tenant."
+   "notes": "Boolean tests only. Agent system users are in the population;"
   }
  ]
 }

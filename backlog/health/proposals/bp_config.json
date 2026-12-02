@@ -179,7 +179,7 @@
     "ISO 27001 A.5.15",
     "SOC 2 CC6.1"
    ],
-   "score_impact": "Severity 2 (weight 2 in the config pillar). Low weight; on the demo tenant it is red, which costs 2 weight points of the config pillar.",
+   "score_impact": "Severity 2 (weight 2 in the config pillar). Low weight;",
    "runnable_from_capture": true,
    "capture_source": "all_business_process_types",
    "duplicate_of": null,
@@ -224,7 +224,7 @@
    "frameworks": [
     "SOX 404 ITGC change management"
    ],
-   "score_impact": "Severity 2 (weight 2 in the config pillar). Low weight; red on the demo tenant.",
+   "score_impact": "Severity 2 (weight 2 in the config pillar). Low weight;",
    "runnable_from_capture": true,
    "capture_source": "business_process_definitions",
    "duplicate_of": null,

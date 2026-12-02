@@ -189,7 +189,7 @@
     "SOC 2 CC6.1",
     "ISO 27001 A.8.2"
    ],
-   "score_impact": "Severity 3 (weight 4) if scored on its own. It is one clause of HC-C-002's metric (severity 5, already red on the demo tenant), so it is better added there as a detail than counted twice.",
+   "score_impact": "Severity 3 (weight 4) if scored on its own.",
    "runnable_from_capture": true,
    "capture_source": "all_workday_accounts",
    "duplicate_of": null,
