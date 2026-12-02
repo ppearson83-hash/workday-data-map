@@ -4,8 +4,8 @@
 Usage: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo python3 .github/scripts/actions_usage.py [--budget MINUTES]
 
 Counts workflow runs created since the first of the month (UTC) and adds up their wall-clock run time
-(run_started_at to updated_at), per workflow. Wall-clock time is a lower bound on runner minutes, because a run's
-jobs can run in parallel. Writes a Markdown table to $GITHUB_STEP_SUMMARY when set, and prints a ::warning when the
+(run_started_at to updated_at), per workflow. This is an estimate: it counts time a run waited in a queue, and
+it undercounts runs whose jobs ran in parallel. Summing job times would need one API call per run. Writes a Markdown table to $GITHUB_STEP_SUMMARY when set, and prints a ::warning when the
 total passes the budget. Needs only the read access of the workflow's GITHUB_TOKEN (actions: read).
 """
 import argparse, datetime as dt, json, os, sys, urllib.request
@@ -62,12 +62,12 @@ def render(by, budget, month):
     total_runs = sum(w["runs"] for w in by.values())
     total_min = sum(w["minutes"] for w in by.values())
     lines = [f"## Actions use, {month:%B %Y} (to date)", "",
-             f"**{total_min:,.0f} wall-clock minutes** in {total_runs} runs; budget {budget:,} minutes "
-             f"({100 * total_min / budget:.0f}%).", "",
+             f"**about {total_min:,.0f} wall-clock minutes** in {total_runs} runs; budget {budget:,} minutes "
+             f"({100 * total_min / max(budget, 1):.0f}%).", "",
              "| Workflow | Runs | Cancelled (superseded) | Wall-clock minutes |", "|---|---:|---:|---:|"]
     for name, w in sorted(by.items(), key=lambda kv: -kv[1]["minutes"]):
         lines.append(f"| {name} | {w['runs']} | {w['cancelled']} | {w['minutes']:,.0f} |")
-    lines += ["", "Wall-clock time is a lower bound on runner minutes (jobs in one run can run in parallel). "
+    lines += ["", "Wall-clock time is an estimate of runner minutes: it includes queue time and counts parallel jobs once. "
               "Budget and what it is for: .github/CI_GATE.md, section 'Speed and the Actions budget'."]
     return "\n".join(lines) + "\n", total_min
 

@@ -38,7 +38,8 @@ jobs:
           done
       - name: Generated backlog files match backlog/areas
         run: |
-          python3 backlog/build_backlog.py
+          # rebuild with the committed date, so the check does not fail just because a day has passed
+          BACKLOG_DATE=$(python3 -c 'import json; print(json.load(open("backlog.json"))["generated"])') python3 backlog/build_backlog.py
           if ! git diff --quiet -- backlog.json BACKLOG.md backlog/MODULES.md backlog/status/status.json; then
             echo "::error::backlog.json, BACKLOG.md, backlog/MODULES.md or backlog/status/status.json is out of date. Run python3 backlog/build_backlog.py and commit the result."
             git diff --stat -- backlog.json BACKLOG.md backlog/MODULES.md backlog/status/status.json
@@ -46,3 +47,23 @@ jobs:
           fi
       - name: Backlog tool tests
         run: pip install --require-hashes -r requirements.lock -q && python -m pytest -q backlog/tools
+
+  secret-scan:
+    # SEC-013: the same gitleaks job as pipeline.yml, because pipeline.yml skips backlog-only and docs-only changes.
+    # The release tarball is checked against its published sha256 before it runs.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (hash-checked)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan the repository and its history for secrets
+        run: $RUNNER_TEMP/gitleaks git --config .gitleaks.toml --no-banner --redact --verbose .
