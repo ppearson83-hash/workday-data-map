@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
  },
  {
-  "number": 48,
-  "title": "Tenant health: why it matters, risk, who is affected, next step and source on all 87 checks",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/48"
- },
- {
   "number": 50,
   "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
   "state": "Ready for review",
@@ -64,12 +58,6 @@
   "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
- },
- {
-  "number": 53,
-  "title": "Live-tool behaviour pack: read path, go-ahead before writes, planted instructions (AI-027)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/53"
  },
  {
   "number": 54,
@@ -94,5 +82,17 @@
   "title": "Migration: load 2024 to 2027 and follow-ups",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/57"
+ },
+ {
+  "number": 58,
+  "title": "SEC-005: core access rules by position and scope, with a leak suite",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/58"
+ },
+ {
+  "number": 59,
+  "title": "Tenant health: insights first, polished visuals, and the why next to every result",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/59"
  }
 ]

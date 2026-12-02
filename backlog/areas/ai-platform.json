@@ -834,7 +834,7 @@
    ],
    "depends_on": [],
    "evidence": "mcp/live.js (TENANT_NOTICE, INSTRUCTIONS); mcp/test/live.test.js (20 tests, mockWorkday fetch, no model); AI-003 (six map tools only); SEC-012 (proposed, depends on SEC-005 and AI-008)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-028",
