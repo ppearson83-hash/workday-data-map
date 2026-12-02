@@ -192,7 +192,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     it["action"], it["reason"] = "blocked", "write budget for this run is spent (max_writes)"; continue
                 budget -= 1
                 rsha = hashlib.sha256(it["request"].encode()).hexdigest()
-                ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha)
+                ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha, **rule)
                 try:
                     status, body = client.soap(svc, it["request"])
                 except Exception as e:   # a timeout may or may not have written: stop, and let the next run re-read
