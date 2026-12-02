@@ -371,7 +371,7 @@ Personas: ceo, cio. From wishes: . Depends on: MAP-011. Evidence: data/*.parquet
 
 ### MAP-027 Give the explorer and Project status a visual polish pass on the shared design system
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The explorer and the status page work but read as tools for their builders: dense lists, little hierarchy and no explanation of what a number means. The owner asked for really nice visuals and insights on everything.
 
@@ -3275,7 +3275,7 @@ Personas: cfo, ceo, manager. From wishes: MGR-19, CFO-20. Depends on: ASM-004, F
 
 ### ASM-014 Add a short guided interview for what the data cannot show
 
-P3 · value 2 · effort S · build · status in_progress
+P3 · value 2 · effort S · build · status done
 
 **Problem.** Strategy and pain points are not in the tenant.
 
