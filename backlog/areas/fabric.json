@@ -194,7 +194,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "FAB-009",

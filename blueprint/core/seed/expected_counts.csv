@@ -9,7 +9,7 @@ job_profile,8
 person,209
 position,209
 employment,209
-event_log,209
+seed_events,209
 assignment,209
 org_assignment,418
-bp_definition,2
+seed_bp_definitions,2

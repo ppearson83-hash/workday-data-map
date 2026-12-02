@@ -1,6 +1,8 @@
-# Workday Data Map
+# Tenant Atlas (workday-data-map)
 
-An explorable map of the Workday data model (tables, fields, relationships, security domains, API operations), plus blueprints for building free-to-run HR, Finance and PSA systems.
+The open map of Workday, and the tools to check it, rebuild it and move off it. Organised in five sections: Map, Check, Build, Move and Platform ([docs/BRAND.md](docs/BRAND.md)). An independent project, not affiliated with Workday, Inc.
+
+At its core: an explorable map of the Workday data model (tables, fields, relationships, security domains, API operations), plus blueprints for building free-to-run HR, Finance and PSA systems.
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
@@ -55,7 +57,8 @@ The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the p
 | `data/columns.parquet` | One row per column: field name, type, key (PK/FK/FK[]), referenced tables, description, column-level domains |
 | `data/relationships.parquet` | FK edges between tables (`many` = multi-valued FK[], `polymorphic` = FK can point to several tables) |
 | `data/domains.parquet` | Security domain to table/column assignments |
-| `data/apis.parquet` | Workday API operations (from the Workday MCP catalog), with a best-effort match to tables by name |
+| `data/apis.parquet` | Workday API operations (from the Workday MCP catalog). `tables`, `table_match`, `source` and `confidence` come from `op_table_map.parquet` |
+| `data/op_table_map.parquet`, `op_unmapped.parquet` | **Operation to table map (MAP-005)**: one row per link with `access`, `kb`, `match_method`, `score`, `source`, `confidence`; knowledge base links first, a name match only as a fallback. Every operation without a link is on the `op_unmapped` worklist with a reason. Hand-checked precision of the inferred links: 90% (`pipeline/README_op_table_map.md`) |
 | `data/processes.parquet` | HR / Finance / PSA business processes: purpose, steps, initiating and approving security groups, source |
 | `data/chain.parquet` | **The one chain dataset (MAP-007)**: table to business process to API operation to security domains, HR, PSA and Finance, in contract ids (`table_id`, `bp_id`, `op_id`, `domain_ids`). `origin = kb_chain` rows are every row of each KB's chain file, the same rows the MCP `trace_chain` tool answers from; `origin = process_link` rows are process links the KBs give outside their chain files. Each row has `kb`, per-hop sources (`src_table`, `src_table_to_bp`, `src_bp`, `src_bp_to_op`, `src_op`, `src_domains`), `confidence` and `evidence_grade` (MAP-004, `kb/kb-contract.md` section 5). Built by `pipeline/chain.py` |
 | `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table and process to API operation (views of `chain.parquet`: its distinct pairs), and ordered steps |
@@ -115,6 +118,7 @@ python -m pytest       # check the invariants and the manifest
 - The raw Workday exports (the Data Cloud catalog export and the API operation list) are not in this repository (SEC-035). They are kept in the project's private file store, and `pipeline/source/SOURCES.json` records each one's origin, export date, sha256, size and the first-stage files it builds. With `PIPELINE_SOURCE_DIR` pointing at them, `pipeline/run.sh` checks the hashes and rebuilds the first stage too; without it, every later stage runs from the committed first-stage outputs, which is all a blueprint or knowledge-base change needs. A test fails if a raw export, or any spreadsheet, is committed again. A new export means new hashes in `SOURCES.json` and new first-stage outputs in the same change.
 - `tests/test_pipeline.py` asserts the invariants in `LESSONS.md` (header row 3, one PK per table, 1,250 tables, operation count, FK targets exist, Parquet = Arrow, manifest matches). Expected counts are constants at the top of the file; change them in the same commit as new source exports.
 - CI (`.github/workflows/pipeline.yml`) runs the tests, validates the three snapshots (`python -m kb.validate --all --fail-on integrity`), rebuilds `data/`, `mcp/data/` and `kb/reports/`, and fails if the rebuild differs from what is committed.
+- `python -m kb.reconcile` (MAP-006) writes `kb/reports/reconcile.csv` and `reconcile.md`: every table, process, operation, security domain and group that two knowledge bases both describe, with both values, sources and files, typed `table_area`, `bp_alias`, `op_link`, `domain_mapping`, `group_mapping` or `tenant_vs_inferred`, and an empty `proposed_resolution` column for a person. It reads the rebuilt `data/`, so CI runs it after `pipeline/run.sh` and checks it for drift. Values read from a tenant are withheld (SEC-003).
 
 ## Blueprint
 

@@ -28,15 +28,15 @@
       "ai": ["mcp-clients"]
     },
     {
-      "id": "explorer", "layer": "surfaces", "name": "Explorer site", "backlog": "data-map",
+      "id": "explorer", "layer": "surfaces", "section": "platform", "open": [{"label": "See the architecture", "href": "#arch"}, {"label": "Design system", "href": "/design/dist/example.html"}], "name": "Explorer site", "backlog": "data-map",
       "summary": "The static site you are on. DuckDB runs in the browser over the published Parquet and Arrow files, so nothing is queried on a server.",
-      "does": ["Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
-      "paths": ["index.html", "app.js", "explorer", "docs/EXPLORER.md", "map.js", "procmap.js", "design", "architecture", "local"],
+      "does": ["Five sections named for the job people come to do: Map, Check, Build, Move and Platform (docs/BRAND.md)", "Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
+      "paths": ["index.html", "app.js", "explorer", "docs/EXPLORER.md", "docs/BRAND.md", "map.js", "procmap.js", "design", "architecture", "local"],
       "workflows": ["e2e"],
       "docs": "README.md"
     },
     {
-      "id": "nl2sql", "layer": "surfaces", "name": "Plain-English SQL", "backlog": "ai-platform", "item": "AI-032",
+      "id": "nl2sql", "layer": "surfaces", "section": "platform", "open": [{"label": "Ask in plain English", "href": "#sql"}], "name": "Plain-English SQL", "backlog": "ai-platform", "item": "AI-032",
       "summary": "The SQL tab's \"Ask in plain English\" box. A model writes one read-only query from the question and the list of views; the browser checks it again and runs it locally.",
       "does": ["Only the schema and the question go to the model, never data rows", "Rate limited per address and overall", "Scored by a live eval of example questions"],
       "paths": ["nl2sql", "evals/nl2sql"],
@@ -44,7 +44,7 @@
       "docs": "nl2sql/server.mjs"
     },
     {
-      "id": "map_mcp", "layer": "surfaces", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
+      "id": "map_mcp", "layer": "surfaces", "section": "platform", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
       "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)"],
       "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
@@ -53,7 +53,7 @@
       "docs": "mcp/README.md"
     },
     {
-      "id": "live_mcp", "layer": "surfaces", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
+      "id": "live_mcp", "layer": "surfaces", "section": "platform", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
       "summary": "The sign-in-protected twin of the map MCP. Adds read tools (WQL, REST, SOAP Get, custom reports) and write tools, always acting as the signed-in person.",
       "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
       "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/LIVE.md"],
@@ -62,7 +62,7 @@
       "docs": "mcp/LIVE.md"
     },
     {
-      "id": "health", "layer": "products", "name": "Tenant health", "backlog": "tenant-health",
+      "id": "health", "layer": "products", "section": "check", "open": [{"label": "Run checks on your tenant", "href": "/health"}, {"label": "Browse the check catalogue", "href": "#health"}], "name": "Tenant health", "backlog": "tenant-health",
       "summary": "A catalogue of health checks, each saying why it matters, who it affects and what to do, rolled up into a 300 to 850 score.",
       "does": ["Definitions are public on the Health checks tab", "Results run behind the person's own Workday sign-in on the private /health page, in batches that fit the free plan", "Offline scoring from a captured store"],
       "paths": ["health", "backlog/health"],
@@ -70,13 +70,13 @@
       "docs": "health/README.md"
     },
     {
-      "id": "connections", "layer": "surfaces", "name": "Tenant connections (/connections)", "backlog": "tenant-connections",
+      "id": "connections", "layer": "surfaces", "section": "platform", "open": [{"label": "Manage connections", "href": "/connections"}], "name": "Tenant connections (/connections)", "backlog": "tenant-connections",
       "summary": "The owner-only page for choosing which Workday systems this deployment can reach, and how each one signs in.",
       "does": ["Authorise through Workday OAuth sign-in, an API client with a refresh token, or an Integration System User (direct login)", "Encrypts each system's secrets on the Worker as soon as they are typed, and never shows them again", "Is locked by Cloudflare Access plus an owner list, and has a Test connection check for each system"],
       "paths": ["connections"], "ai": [], "docs": "connections/README.md"
     },
     {
-      "id": "capture", "layer": "products", "name": "Capture, snapshots and change ledger", "backlog": "tenant-health",
+      "id": "capture", "layer": "products", "section": "check", "name": "Capture, snapshots and change ledger", "backlog": "tenant-health",
       "summary": "Read-only bulk copies of a Workday system, a daily snapshot of its configuration, and a timeline of what changed between days.",
       "does": ["GET-only requests run in GitHub Actions", "Output is minimised and sealed before it leaves the job, because job logs are public", "Unsealed only in the owner's private store, never committed"],
       "paths": ["capture", "timeline"],
@@ -85,7 +85,7 @@
       "docs": "timeline/README.md"
     },
     {
-      "id": "assessment", "layer": "products", "name": "People assessment", "backlog": "assessment",
+      "id": "assessment", "layer": "products", "section": "check", "name": "People assessment", "backlog": "assessment",
       "summary": "A consultant in a box: checks, controls and a guided interview that turn a system's data into findings, fix plans and a board pack.",
       "does": ["Deterministic checks and scoring", "Reports stay private; only the check library is public (SQL table chk)",
                "Regulation packs with effective dates (EU pay transparency, UK gender pay gap)",
@@ -94,16 +94,18 @@
                "What-if scenarios: span, pay range and remediation budget",
                "A gated pull: a request file starts a two-stage GitHub Actions run that reads through the read-only connector and security's pull gate, shapes the worker extract into the engine's rows and runs the people pack",
                "The pull is sealed before it leaves the job, then unsealed, shaped and run again offline only in the owner's private store",
-               "Team sheets, then the board pack, built on the real pull in the private store; every finding says why it matters, who can fix it (a role) and what to do"],
+               "Team sheets, then the board pack, built on the real pull in the private store; every finding says why it matters, who can fix it (a role) and what to do",
+               "An event extract step: business process reads become the event tables, at step level from event records or at instance level from transactions, with approvers as salted keys and the limits written beside them"],
       "paths": ["assessment", "assessment/connector/connector.py", "assessment/connector/demo_pull.py", "assessment/connector/shape.py",
                 "assessment/connector/run_local.py", "assessment/connector/fetch_pull.sh",
-                "assessment/connector/run_board.py"],
+                "assessment/connector/run_board.py", "assessment/events/event_extract.py",
+                "assessment/connector/run_events.py"],
       "workflows": ["assessment-pull-request", "assessment-pull"],
       "ai": [],
       "docs": "assessment/README.md"
     },
     {
-      "id": "engine", "layer": "products", "name": "Integration engine", "backlog": "integration",
+      "id": "engine", "layer": "products", "section": "build", "name": "Integration engine", "backlog": "integration",
       "summary": "Turns a supplier's interface spec into a mapped, tested integration design using the map and knowledge bases.",
       "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs"],
       "paths": ["engine"],
@@ -112,26 +114,26 @@
       "docs": "engine/README.md"
     },
     {
-      "id": "tenantbuild", "layer": "products", "name": "Tenant Build", "backlog": "tenant-build",
+      "id": "tenantbuild", "layer": "products", "section": "build", "name": "Tenant Build", "backlog": "tenant-build",
       "summary": "Fills a Workday system with packages of setup data (locations, jobs and more) from plain CSV templates, through the API.",
-      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Live today: foundation (locations) and jobs (families, groups, profiles)", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
+      "does": ["Discover, plan, then apply, with a preview and a read-back", "Every request is checked against Workday's own schema first", "Live today: foundation (locations) and jobs (families, groups, profiles)", "Business process writes go as drafts; demo tenants alone may auto-complete them (rule R-SETUP-002)", "Steps a person must do (SEC-002 human_only) come out as an EIB file (hires) or a guided checklist (security groups, domain policies), then are read back", "A pushed request file is checked without secrets, then run with main's code and the tenant credentials"],
       "paths": ["tenantbuild"],
       "workflows": ["tenant-build-request", "tenant-build"],
       "ai": [],
       "docs": "tenantbuild/README.md"
     },
     {
-      "id": "usage", "layer": "products", "name": "Module usage and API forecast", "backlog": "usage",
+      "id": "usage", "layer": "products", "section": "check", "name": "Module usage and API forecast", "backlog": "usage",
       "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, next year's API calls, and the Flex Credits they and agents will use.",
       "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance",
                "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent",
-               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention", "Daily credit meter with spike alerts", "Heat map layers: people signing in, report runs, Workday Usage Metrics"],
+               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention", "Daily credit meter with spike alerts", "Heat map layers: people signing in, report runs, Workday Usage Metrics", "Prices idle and falling modules from the order form (SKU to area map)", "Renewal pack: modules to drop and the Flex Credit pool to buy"],
       "paths": ["usage"],
       "ai": [],
       "docs": "usage/README.md"
     },
     {
-      "id": "activity", "layer": "products", "name": "Agents and activity", "backlog": "agents-activity",
+      "id": "activity", "layer": "products", "section": "check", "name": "Agents and activity", "backlog": "agents-activity",
       "summary": "Which of Workday's own agents are in use, who has delegated their account to an API client or agent, and a per-person timeline.",
       "does": ["All sources are WQL data sources, most with required parameters (time range, account)", "Builds each timeline from the daily capture in the private store", "Viewed only in the local viewer at /private/activity, never on the public site", "Observes Workday's agents; runs no model itself"],
       "paths": ["activity"],
@@ -139,43 +141,43 @@
       "docs": "activity/README.md"
     },
     {
-      "id": "migrate", "layer": "products", "name": "Business Central migration", "backlog": "integration",
+      "id": "migrate", "layer": "products", "section": "move", "name": "Business Central migration", "backlog": "integration",
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers, ledger history and open invoices can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
-      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "Reports carry counts and statuses only"],
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "After a load, a read-only check compares every record field by field and can confirm a named person by a hash of the name", "Approval processes are mapped, not loaded: each one becomes a planned target workflow or an entry in a cannot-map report, from the tenant's own definitions and step history", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
       "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
       "docs": "migrate/README.md"
     },
     {
-      "id": "fabric", "layer": "products", "name": "Microsoft Fabric target", "backlog": "data-map",
+      "id": "fabric", "layer": "products", "section": "move", "name": "Microsoft Fabric target", "backlog": "data-map",
       "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
-      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity"],
+      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity", "Lakehouse locked: people read only through the model's generated roles"],
       "paths": ["fabric"],
       "workflows": ["fabric"],
       "ai": [],
       "docs": "fabric"
     },
     {
-      "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
+      "id": "datamap", "layer": "foundation", "section": "map", "open": [{"label": "Open the map", "href": "#map"}, {"label": "Browse tables", "href": "#tables"}], "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
-      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)"],
+      "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "The raw Workday exports stay in a private store (SEC-035): CI rebuilds every later stage from the committed catalog tables and fails if an export is committed", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)", "Operation to table map: knowledge base links first, a checked name match as fallback, and a worklist of unmapped operations (data/op_table_map.parquet, data/op_unmapped.parquet)", "Knowledge base reconciliation: where the HR, Finance and PSA knowledge bases disagree on shared tables, processes, operations and security groups, with the source on each side and a proposed resolution (python -m kb.reconcile, kb/reports/reconcile.csv)"],
       "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py"],
       "workflows": ["pipeline"],
       "ai": [],
       "docs": "kb/kb-contract.md"
     },
     {
-      "id": "blueprints", "layer": "foundation", "name": "HR, Finance and PSA blueprints", "backlog": "hr",
+      "id": "blueprints", "layer": "foundation", "section": "build", "open": [{"label": "Open the blueprint", "href": "#blueprint"}], "name": "HR, Finance and PSA blueprints", "backlog": "hr",
       "summary": "Postgres schemas for a free-to-run replacement, all on one shared core schema with row-level security on every table, plus working slices such as leave.",
-      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Finance ledger and posting engine slice; PSA ownership checks", "Leave app slice with manager approval"],
+      "does": ["Core migrations, seed data and an access leak suite", "Agent runs, idempotency keys and rule versions on every event; AI recommendations recorded with the human outcome (AI-028)", "CI upgrades the core from the base commit and checks it matches a fresh build, and repeats the upgrade on Supabase's Postgres image with its API roles checked", "Employment status answerable as of any date; personal details change only through recorded events, with history and restore", "One approvals inbox for every area, with dated delegation", "Finance ledger: posting engine, period locks, intercompany journals with an eliminated consolidated view, a source-to-ledger lineage chain, and approvals routed to dated cost center and project role holders through the shared inbox; PSA ownership checks", "Leave app slice with manager approval and the inbox", "Hire and Change Job as events with a dry-run diff, pay checked against the grade (HR-002)"],
       "paths": ["blueprint", "apps"],
       "workflows": ["blueprint-schemas", "leave", "psa-act"],
       "ai": [],
       "docs": "blueprint/README.md"
     },
     {
-      "id": "staging", "layer": "foundation", "name": "Staging contract", "backlog": "integration",
+      "id": "staging", "layer": "foundation", "section": "move", "name": "Staging contract", "backlog": "integration",
       "summary": "The hub between Workday and every target: one Parquet file per table with a manifest of rows, hashes, keys and the sensitivity class of each column.",
       "does": ["Workday to staging to target adapter", "Shared by the Business Central and Fabric targets", "The synthetic run carries all four areas: core, HR, Finance and PSA"],
       "paths": ["staging"],
@@ -208,15 +210,15 @@
       "ai": ["nl2sql-workers-ai", "nl2sql-claude", "evals-claude"]
     },
     {
-      "id": "security", "layer": "crosscutting", "name": "Security controls", "backlog": "security",
+      "id": "security", "layer": "crosscutting", "section": "platform", "open": [{"label": "See where each control sits", "href": "#arch/security"}], "name": "Security controls", "backlog": "security",
       "summary": "The rules every module follows: agents act as the signed-in person, an autonomy policy per command, a sensitivity class for every column, a gate on every pull from a Workday system, and nothing from a Workday system on the public site.",
-      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0"],
+      "does": ["Publish allow-list plus a scan of everything served", "Sensitivity register and row-level security in the core schema", "Red-team corpus run before every deploy", "Write ledger and session scope on the live MCP", "Two-stage workflows: a branch push hands a checked request to a main-code job, the only one holding Workday credentials, in the tenant-write environment", "Rights register: every source and published file has a publish decision; our own work is Apache 2.0", "Autonomy policy held and enforced by the database: kill switches per agent, command and rule, declared row and amount ceilings, per-agent rate limits", "No secret reaches branch code: secret-holding jobs run on main in a GitHub environment (model evals in model-evals)"],
       "paths": ["security", "pipeline/publish.json", "pipeline/scan_public.py", ".github/scripts/handoff.py", "LICENSE", "NOTICE"],
       "ai": [],
       "docs": "security/README.md"
     },
     {
-      "id": "backlog", "layer": "crosscutting", "name": "Backlog and decisions", "backlog": "ai-platform",
+      "id": "backlog", "layer": "crosscutting", "section": "platform", "name": "Backlog and decisions", "backlog": "ai-platform",
       "summary": "How the work is planned and tracked: the backlog by area, persona wish lists, decisions, module queues and the status page, all generated from backlog/areas by one script.",
       "does": ["backlog/build_backlog.py builds BACKLOG.md, backlog.json, the module queues and the status page", "Every item has a problem, an outcome and acceptance criteria", "backlog-light checks the generated files match their sources"],
       "paths": ["backlog", "BACKLOG.md", "backlog.json", "docs/BUILD_LOG.md", "docs/PLAYBOOK.md"],
@@ -225,7 +227,7 @@
       "docs": "backlog/OPERATING_MODEL.md"
     },
     {
-      "id": "platform", "layer": "crosscutting", "name": "Hosting and CI", "backlog": "ai-platform",
+      "id": "platform", "layer": "crosscutting", "section": "platform", "name": "Hosting and CI", "backlog": "ai-platform",
       "summary": "One Cloudflare Worker on the free plan serves the static site, /mcp, /live/mcp and /health. GitHub Actions runs every check and deploys from main only when all of them pass.",
       "does": ["Static files are served without invoking the Worker", "Pull requests never see deploy or system secrets", "Weekly report of Actions use against its budget", "A fast check fails any PR that adds a folder, workflow or AI model without updating this page", "api/ and vercel.json: the Vercel copy, kept until the Worker cut-over (docs/HOSTING.md)"],
       "paths": ["worker/index.js", "wrangler.jsonc", "api", "vercel.json", "pipeline/publish.mjs", ".github", "docs/HOSTING.md", "docs/SUPPLY_CHAIN.md"],

@@ -17,7 +17,24 @@ the registry yet. The follow-ups below wire up the consumers.
 
 Who owns each kind, and what it may be used for, is decided in
 [backlog/decisions/CONN-001-connection-credentials.md](../backlog/decisions/CONN-001-connection-credentials.md).
-In short: an Authorise token is the person's and is never used for a job. Jobs (CONN-002) may use only the two
+In short: an Authorise token is the person's and is never used for a job.
+
+**Job eligibility** (`jobEligibility()` in connections/eligibility.mjs, re-exported by server.mjs; CONN-002 must call
+it): a connection is eligible for unattended jobs only if all of these hold. Anything unknown counts as "no".
+- It is an ISU or an API Client for Integrations connection.
+- The owner ticked "belongs to an Integration System User, not a person". Ticking or unticking it is kept in history.
+- Its last test passed.
+- For a refresh-token connection, the last test's `workers/me` check (`person_check`) found **no worker** (HTTP 403
+  or 404). A 200 marks the token as a person's (`person`), and that mark stays until the secrets or the API client
+  change. A network error, 5xx, 429 or any other answer is `inconclusive`, which is also "no". The person mark is
+  written before the rest of the result, and a test whose secrets were replaced meanwhile is dropped, so a save and a
+  test racing cannot lose or forge it.
+  If a test finds a person while a new token is being saved, the new token gets the mark too (erring safe); pasting
+  the same token again keeps the mark, and only a different token or API client clears it.
+- An ISU has no technical person check: Workday ISUs are not workers, so eligibility rests on the owner's attestation,
+  the owner of record and the grant.
+
+The page shows the verdict on each connection. Jobs (CONN-002) may use only the two
 service-account kinds, through the main-only `tenant-write` stage 2 jobs.
 
 Hosts must be Workday tenant hosts: `<name>[.wdNNN].myworkday.com`, `.myworkdaygov.com`, or

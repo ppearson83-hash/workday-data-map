@@ -1,0 +1,18 @@
+{
+ "illustrative": true,
+ "note": "Made-up order form for demos and tests. Every price here is invented; it is not Workday pricing.",
+ "currency": "USD",
+ "lines": [
+  {"sku": "Workday HCM", "annual_price": 250000},
+  {"sku": "Workday Benefits", "annual_price": 30000},
+  {"sku": "Workday Talent Management", "annual_price": 40000},
+  {"sku": "Workday Recruiting", "annual_price": 35000},
+  {"sku": "Workday Learning", "annual_price": 25000},
+  {"sku": "Workday Payroll for US", "annual_price": 60000},
+  {"sku": "Workday Payroll for UK", "annual_price": 20000},
+  {"sku": "Workday Financials", "annual_price": 200000},
+  {"sku": "Workday Expenses", "annual_price": 15000},
+  {"sku": "Workday Inventory", "annual_price": 18000},
+  {"sku": "Sample Add-on Pack", "annual_price": 5000}
+ ]
+}

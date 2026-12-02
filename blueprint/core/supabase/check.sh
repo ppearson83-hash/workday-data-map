@@ -3,7 +3,8 @@
 #   blueprint/core/supabase/check.sh [base-ref]      default base: origin/main; database: PGDATABASE or postgres
 # CI runs it in the `supabase` job of blueprint-schemas.yml against the supabase/postgres image.
 # 1. Builds the released core (base-ref's migrations, seed and setup.sql) in Supabase's database.
-# 2. Applies this branch's migrations and setup.sql; any existing table that gains or loses rows fails.
+# 2. Applies this branch's migrations and setup.sql; an existing table that gains or loses rows fails, unless a new
+#    migration declares the growth in blueprint/core/upgrade_growth.csv (as upgrade_check.sh allows).
 # 3. Checks what Supabase's API roles can reach: anon nothing in public, authenticated only through core_app.
 # 4. Signs in as a seeded person through request.jwt.claims (as PostgREST does): they read their own employment and
 #    not everyone's;
@@ -22,6 +23,8 @@ done
   current_database(), version()) from pg_roles where rolname = session_user"
 git archive "$BASE" blueprint/core | tar -x -C "$TMP"
 OLD="$TMP/blueprint/core"
+new_migs=$(comm -13 <(ls "$OLD/migrations" | sort) <(ls blueprint/core/migrations | sort) | tr '\n' ' ')
+echo "base $BASE: $(ls "$OLD/migrations" | wc -l) migrations; new here: ${new_migs:-none}"
 "$OLD/migrate.sh" -d "$DB" | tail -1
 "$OLD/seed.sh" -d "$DB" | tail -1
 "${PSQL[@]}" -f "$OLD/supabase/setup.sql" 2>&1 | grep -v 'no privileges could be revoked' || true
@@ -34,9 +37,17 @@ counts > "$TMP/before"
 blueprint/core/migrate.sh -d "$DB"
 "${PSQL[@]}" -f blueprint/core/supabase/setup.sql 2>&1 | grep -v 'no privileges could be revoked' || true
 counts > "$TMP/after"
-join -a1 -a2 -e0 -o 0,1.2,2.2 "$TMP/before" "$TMP/after" | awk '$2 != $3 && $2 != 0 {print "   CHANGED", $0}' > "$TMP/changed"
-if [ -s "$TMP/changed" ]; then cat "$TMP/changed" >&2; echo "upgrade changed rows in existing tables" >&2; exit 1; fi
-echo "upgrade kept every existing row ($(wc -l < "$TMP/after") tables)"
+# As in upgrade_check.sh: a NEW migration may add rows only to a table it names in blueprint/core/upgrade_growth.csv.
+grow=""
+for m in $new_migs; do
+  grow="$grow $(awk -F, -v m="$m" 'NR > 1 && $1 == m {print $2}' blueprint/core/upgrade_growth.csv 2>/dev/null | tr '\n' ' ')"
+done
+join -a1 -a2 -e0 -o 0,1.2,2.2 "$TMP/before" "$TMP/after" | awk -v grow="$grow" '
+  BEGIN { n = split(grow, g, " "); for (i = 1; i <= n; i++) ok[g[i]] = 1 }
+  $2 != $3 && $2 != 0 { print (($3 > $2 && ($1 in ok)) ? "   grew (upgrade_growth.csv)" : "   CHANGED"), $0 }' > "$TMP/changed"
+cat "$TMP/changed"
+if grep -q CHANGED "$TMP/changed"; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
+echo "upgrade kept every existing row, declared growth aside ($(wc -l < "$TMP/after") tables)"
 
 # What Supabase's API roles reach. anon: nothing. authenticated: only by being a member of core_app.
 "${PSQL[@]}" -A -t -c "select c.relname || ' (' || c.relkind::text || ')' from pg_class c join pg_namespace n on n.oid = c.relnamespace

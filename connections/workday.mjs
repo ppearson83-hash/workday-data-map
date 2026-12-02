@@ -104,10 +104,15 @@ export async function probe(c, s) {
     const refresh = t.refresh && t.refresh !== s.refresh_token ? t.refresh : undefined;
     let r;
     try { r = await _fetch(`${endpoints(c).rest}/common/v1/${c.tenant}/workers/me`, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Authorization: `Bearer ${t.access}`, Accept: 'application/json' } }); }
-    catch { return { ok: true, refresh, note: 'Token refreshed; the workers/me check could not reach Workday.' }; }
+    catch { return { ok: true, refresh, person: null, note: 'Token refreshed; the workers/me check could not reach Workday, so whose token it is is unknown.' }; }
     await r.body?.cancel?.().catch(() => {});
-    if (r.ok) return { ok: true, refresh, note: 'Token refreshed and the signed-in account was read (workers/me).' };
-    return { ok: true, refresh, note: `Token refreshed; workers/me answered HTTP ${r.status} (the account may not be a worker, or the client lacks that scope).` };
+    // person: Workday answered workers/me, so the token belongs to a worker (a person), not an integration user.
+    // Only a 200 proves it; any other answer proves nothing (it may just be a missing scope), so it stays null.
+    if (r.ok) return { ok: true, refresh, person: true, note: 'Token refreshed. It belongs to a worker (a person): workers/me answered.' };
+    // 403/404: Workday says no worker stands behind it (or the scope is missing): not a person as far as we can tell.
+    // Anything else (5xx, 429, 401, a redirect) proves nothing either way: inconclusive.
+    if (r.status === 403 || r.status === 404) return { ok: true, refresh, person: false, note: `Token refreshed; workers/me answered HTTP ${r.status}, so no worker stands behind it.` };
+    return { ok: true, refresh, person: null, note: `Token refreshed; workers/me answered HTTP ${r.status}, so whose token it is is unknown.` };
   } catch (e) {
     if (e instanceof WorkdayAuthError) {
       if (e.code === 'invalid_grant') return { ok: false, note: 'Workday refused the refresh token (expired or revoked). Authorise again or paste a new one.' };

@@ -28,7 +28,8 @@
        "auth_user_id",
        "created_at",
        "preferred_given_name",
-       "preferred_family_name"
+       "preferred_family_name",
+       "event_id"
       ]
      },
      {
@@ -228,7 +229,8 @@
        "actor_type",
        "policy_id",
        "comment",
-       "at"
+       "at",
+       "detail"
       ]
      }
     ]

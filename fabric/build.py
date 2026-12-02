@@ -14,6 +14,9 @@ Writes (all generated; never edit by hand)
                        Workforce.SemanticModel (TMDL, Direct Lake), plus parameter.yml
   - fabric/out/model.json      tables, columns, classes, row counts on the run, and what each role can see
   - fabric/out/lineage.csv     gold column -> source column -> sensitivity class
+  - fabric/out/onelake_roles.json   the lakehouse's OneLake data access roles (FAB-008, SEC-041): none. Default deny:
+                       no Viewer reads bronze, silver or gold files or tables; people read only through the semantic
+                       model, whose roles come from the core access model. deploy.py applies it and checks it.
 
 It also runs the gold SQL in DuckDB against the run, so a SQL error, a column missing from model/columns.csv or a
 column without a class fails here, not in Fabric. --check fails if the committed outputs differ from a fresh build.
@@ -213,6 +216,10 @@ def build(run: Path, dest: Path):
                         for t, tb in tables.items()},
              'roles': roles}
     (out / 'model.json').write_text(json.dumps(model, indent=1, sort_keys=True) + '\n')
+    # FAB-008: no OneLake data access role at all. The PUT replaces the whole set, so this also removes the lakehouse's
+    # DefaultReader (every ReadAll holder). Admin, Member and Contributor keep access through Write: the deploy service
+    # principal and the named admins in fabric/README.md, nobody else.
+    (out / 'onelake_roles.json').write_text(json.dumps({'value': []}, indent=1) + '\n')
     with (out / 'lineage.csv').open('w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['gold_table', 'gold_column', 'source', 'sensitivity_class'])
@@ -425,7 +432,7 @@ def main(argv=None):
         with tempfile.TemporaryDirectory() as tmp:
             build(args.staging, Path(tmp))
             stale = [f'workspace/{x}' for x in same_tree(HERE / 'workspace', Path(tmp) / 'workspace')]
-            for f in ('model.json', 'lineage.csv'):
+            for f in ('model.json', 'lineage.csv', 'onelake_roles.json'):
                 if not (HERE / 'out' / f).exists() or (HERE / 'out' / f).read_bytes() != (Path(tmp) / 'out' / f).read_bytes():
                     stale.append(f'out/{f}')
             if stale:

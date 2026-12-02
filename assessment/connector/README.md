@@ -100,6 +100,23 @@ committed; `diff_detail.json` beside it holds counts and stays in the store. Kno
   is listed in `level_map_needed.json`; map it in `<store>/level_map.json` as `{"mlevel": {"<label>": 5}}` and run
   `run_local.py` again.
 
+### Event tables (ASM-025)
+
+Three more templates read one event source each: `demo-events-bp` (business process event records, step level,
+for BP-02), `demo-events-bp-instances` (business process transactions, instance level, for BP-06) and
+`demo-events-close` (ledger period statuses; refused before any read today, because the source has no period end
+field). A request names one of them the same way; stage 2 shapes the read with
+`assessment/events/event_extract.py` and runs the events pack instead of the people pack. Offline, name the fetched
+pulls of different tables and they are run together, written under the first (two reads of one table, such as the
+two business process templates, are run one at a time):
+
+```
+python3 assessment/connector/run_events.py <store of the bp pull> <store of the close pull>
+```
+
+What each table is built from, and its limits (`bp_step` is step level or instance level by the source read, no
+period close source has a period end yet, journals and time blocks are not shaped), is in [`../events/README.md`](../events/README.md).
+
 ### Not done here
 
 The controls pack (`packs/controls.json`) is not run. It needs security groups, domain permissions and business

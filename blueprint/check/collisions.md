@@ -33,7 +33,7 @@ From `blueprint/check/synonyms.csv` (input for HR-001; `core` is the shared core
 
 The core person is a human (HR-001). The core party (FIN-005, owner Finance) is any counterparty with roles (supplier, customer, worker, payee); a worker payee links to its person. PSA-001 replaced PSA worker with core person and employment plus psa.worker_profile (PSA-only facts keyed by employment); PSA-021 dropped psa.customer: PSA customer keys point at party, and PSA-only customer facts are in psa.customer_account keyed by party.
 
-- core `person`: id, public_id, preferred_name, legal_name, work_email, auth_user_id, created_at, preferred_given_name, preferred_family_name
+- core `person`: id, public_id, preferred_name, legal_name, work_email, auth_user_id, created_at, preferred_given_name, preferred_family_name, event_id
 - core `party`: id, party_number, name, roles, status, tax_id, country, default_currency, payment_terms_days, person_id, company_id, valid_during, created_at
 - hr: no table
 - finance: no table
@@ -65,7 +65,7 @@ Append-only history of state changes. The core event_log replaced HR's and PSA's
 - core `bp_instance`: id, bp_type, bp_version, subject_type, subject_id, initiator_person_id, via_agent, input, status, effective_date, created_at, parent_instance_id
 - core `event_log`: id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, previous, reason_code, actor_person_id, actor_service, via_agent, rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id, load_batch_id, idempotency_key, rule_id, rule_version, agent_run_id
 - hr: no table
-- finance `workflow_event`: id, document_id, from_state, to_state, action, actor, actor_type, policy_id, comment, at
+- finance `workflow_event`: id, document_id, from_state, to_state, action, actor, actor_type, policy_id, comment, at, detail
 - psa: no table
 
 ### Audit trail

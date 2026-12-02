@@ -65,6 +65,18 @@ def pack_label(p):
     return f"tenant health ({p.split(':', 1)[1].replace('_', ' ')})" if p.startswith('health:') else p.lower()
 
 
+def scope_lines(config):
+    """The run's own statement of what its reads take (config read_scope, ASM-025), when the catalogue's field names
+    above say less than the read does: whose records, every field selected and the field a filter uses. A run file
+    without read_scope gives the same notice as before."""
+    scope = config.get('read_scope') or []
+    if not scope:
+        return []
+    return ['## Exactly what this run reads', '',
+            'The lists above name fields as the check catalogue holds them. The read itself is wider or narrower than '
+            'those names suggest, so it is stated here in full:', '', *[f'- {s}' for s in scope], '']
+
+
 def render(config, plan):
     labels = field_labels(plan['fields'])
     pers = {t for t in plan['tables'] if personal(t)}
@@ -94,6 +106,7 @@ def render(config, plan):
         *([f"- {labels[f]} (`{f}`)" for f in org] + whole(sorted(set(plan['tables']) - pers))
           or ['- Nothing beyond the items above.']),
         '',
+        *scope_lines(config),
         '## Who runs it',
         '',
         f"{r['role']} at {r['organisation']}, through an integration user that {config['organisation']} created and "
