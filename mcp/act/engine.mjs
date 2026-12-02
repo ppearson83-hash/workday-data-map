@@ -223,20 +223,27 @@ export function createActServer({ db, policy, commands, env = process.env }) {
     // Only a refusal of a real command is kept: a made-up command name is not written to the permanent log.
     if (!GATE_CODES.has(e.code) || !byId.has(req?.command) || !session?.via_agent || !session?.person_id) return e;
     // SEC-042 (D5): a looping agent writes the same refusal (person, command, code and reason) once a minute, and at
-    // most REFUSALS_PER_MINUTE refusals a minute in all; the last one written says so. Sessions cannot write these rows.
-    const seen = (await db.query(
-      `select count(*)::int as n,
-              count(*) filter (where actor_person_id = $2 and payload->>'command' = $3 and payload->>'code' = $4
-                                 and payload->>'reason' = $5)::int as same
-         from event_log where event_type = 'autonomy.refused' and via_agent = $1 and recorded_at > now() - interval '1 minute'`,
-      [session.via_agent, session.person_id, String(req.command), e.code, e.message])).rows[0];
-    if (seen.same > 0 || seen.n >= REFUSALS_PER_MINUTE) return e;
-    const capped = seen.n + 1 === REFUSALS_PER_MINUTE;
-    await db.query(
-      `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
-       values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
-      [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message,
-        ...(capped ? { capped: `more refusals by this agent in this minute are not written` } : {}) }), session.person_id, session.via_agent]);
+    // most REFUSALS_PER_MINUTE refusals a minute in all; the last one written says so. Only the engine's own rows
+    // count (sessions and loads cannot write these, and a future-dated row is ignored), and one agent's refusals are
+    // counted and written one at a time, so parallel refusals cannot pass the cap without the marker.
+    await db.transaction(async (tx) => {
+      await tx.query(`select pg_advisory_xact_lock(hashtextextended('autonomy_refused:' || $1, 0))`, [session.via_agent]);
+      const seen = (await tx.query(
+        `select count(*)::int as n,
+                count(*) filter (where actor_person_id = $2 and payload->>'command' = $3 and payload->>'code' = $4
+                                   and payload->>'reason' = $5)::int as same
+           from event_log where event_type = 'autonomy.refused' and via_agent = $1
+            and recorded_at > now() - interval '1 minute' and recorded_at <= now()
+            and load_batch_id is null and actor_service is null`,
+        [session.via_agent, session.person_id, String(req.command), e.code, e.message])).rows[0];
+      if (seen.same > 0 || seen.n >= REFUSALS_PER_MINUTE) return;
+      const capped = seen.n + 1 >= REFUSALS_PER_MINUTE;
+      await tx.query(
+        `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+         values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+        [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message,
+          ...(capped ? { capped: `more refusals by this agent in this minute are not written` } : {}) }), session.person_id, session.via_agent]);
+    });
     return e;
   }
 
@@ -380,7 +387,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       // SEC-042 (L5): a kill switch flipped between the gate and the rule's task insert is refused by the database
       // trigger. Had it been on at the gate, an agent switch would have refused and a rule switch would have routed
       // the request to a person; either way nothing was written, so it is answered and audited as AUTONOMY_OFF.
-      if (e?.code === '42501' && /^bp_task: rule completions are stopped by kill switch \S+$/.test(e.message || '')) e = new ActError('AUTONOMY_OFF', e.message);
+      if (e?.code === '42501' && /^bp_task: rule completions are stopped by kill switch .+$/.test(e.message || '')) e = new ActError('AUTONOMY_OFF', e.message);
       if (e instanceof ActError) return errorResponse(await audited(session, req, e));
       throw e;
     }

@@ -71,10 +71,11 @@ begin
   return n;
 end $$;
 
--- Refusal rows are written by the act engine only, never from a signed-in session.
+-- Refusal rows are written by the act engine only (the owner's connection), never from a signed-in session, a load
+-- or a service account; any case or spacing of the name counts.
 create function core_autonomy_refused_guard() returns trigger language plpgsql security definer as $$
 begin
-  if core_in_session() and new.event_type like 'autonomy.refused%' then
+  if lower(btrim(new.event_type)) like 'autonomy.refused%' and core_writer_kind() <> 'owner' then
     raise exception 'event_log: % events are written by the act engine only', new.event_type using errcode = 'insufficient_privilege';
   end if;
   return new;

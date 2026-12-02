@@ -225,6 +225,29 @@ test('an agent cannot forge the refusal rows the dedup reads, and its refusals a
   } finally { await db.close(); }
 });
 
+test('parallel refusals cannot pass the cap without the marker, and no other spelling or writer forges a refusal (SEC-042 r2)', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42), via_agent: AGENT };
+    for (const t of ['Autonomy.refused', ' autonomy.refused', 'AUTONOMY.REFUSED']) {
+      await assert.rejects(as(me.person_id, `select core_append_event($1, 'command', null)`, [t], AGENT), /written by the act engine only/);
+    }
+    for (let i = 0; i < 27; i++) {
+      await db.query(`insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+        [JSON.stringify({ command: 'x', code: 'AUTONOMY_OFF', reason: `earlier ${i}` }), me.person_id, AGENT]);
+    }
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
+    const people = await Promise.all([43, 44, 45, 46, 47, 48].map((n) => person(n)));
+    const rs = await Promise.all(people.map((pid, i) => go(s, { person_id: pid, via_agent: AGENT }, timeOff, timeOff.conformance.valid, `sec042-par-000${i}`)));
+    for (const r of rs) assert.equal(r.error?.code, 'AUTONOMY_OFF', JSON.stringify(r));
+    const rows = (await db.query(`select payload from event_log where event_type = 'autonomy.refused' and via_agent = $1`, [AGENT])).rows;
+    assert.equal(rows.length, 30);
+    assert.equal(rows.filter((r) => r.payload.capped).length, 1);
+  } finally { await db.close(); }
+});
+
 test('a kill switch flipped between the gate and the rule step is answered and audited as AUTONOMY_OFF (L5)', async () => {
   const { db, person, server } = await setup();
   try {
