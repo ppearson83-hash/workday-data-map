@@ -12,10 +12,14 @@ const q = s => `'${String(s).replace(/'/g, "''")}'`;
 
 // Pure: turn source rows into journal lines, or reject them with a reason code. No values leave in rejects.
 export function planOpenItems(kind, rows, parties, controlAccount) {
-  const f = kind.fields, lines = [], rejects = {}, seen = new Set();
+  const f = kind.fields, lines = [], rejects = {}, seen = new Set(), newParties = new Map();
   const reject = c => { rejects[c] = (rejects[c] || 0) + 1; };
   for (const r of rows) {
-    const party = parties.get(String(getPath(r, f.party) ?? ''));
+    const wid = String(getPath(r, f.party) ?? '');
+    let party = parties.get(wid);
+    // A payee the master sources do not list (for example a contingent worker paid as a supplier) gets a
+    // stable number made from its Workday id, and is created with the name on the invoice.
+    if (!party && f.party_name && wid && !blank(getPath(r, f.party_name))) { party = code(`W-${wid}`, 20); newParties.set(party, String(getPath(r, f.party_name)).trim().slice(0, 100)); }
     const doc = code(getPath(r, f.document), 20), date = String(getPath(r, f.date) ?? '').slice(0, 10);
     let open, signed;
     try { open = Math.abs(cents(getPath(r, f.amount))); signed = f.signed_amount ? cents(getPath(r, f.signed_amount)) : 1; } catch { reject('not_a_number'); continue; }
@@ -28,7 +32,7 @@ export function planOpenItems(kind, rows, parties, controlAccount) {
     // kind.sign is the side of a normal invoice (-1 payable, +1 receivable); a credit note flips it.
     lines.push({ accountType: kind.account_type, accountNumber: party, postingDate: date, documentNumber: doc, amountCents: kind.sign * (signed < 0 ? -1 : 1) * open, control: controlAccount });
   }
-  return { lines, rejects };
+  return { lines, rejects, newParties };
 }
 
 async function postedDocs(bc, docs) {
@@ -47,7 +51,7 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
   const params = { ...(cfg.params || {}), ...extra };
   const accounts = await extract(wd, cfg.setup.accounts.source, params);
   const report = { mode: apply ? 'apply' : 'dry_run', kinds: [] };
-  const all = [], tables = [];
+  const all = [], tables = [], creates = [];
   for (const kind of o.kinds) {
     const step = { kind: kind.id };
     report.kinds.push(step);
@@ -56,11 +60,13 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
     const partyRows = await extract(wd, kind.parties.source, params);
     const parties = new Map(partyRows.filter(r => !blank(getPath(r, kind.parties.id)) && !blank(getPath(r, kind.parties.number))).map(r => [String(getPath(r, kind.parties.id)), code(getPath(r, kind.parties.number), 20)]));
     const rows = await extract(wd, kind.source, params);
-    const { lines, rejects } = planOpenItems(kind, rows, parties, control[0]);
+    const { lines, rejects, newParties } = planOpenItems(kind, rows, parties, control[0]);
     const inBc = new Set((await bc.list(kind.bc_resource, { select: 'number' })).map(p => p.number));
-    const notLoaded = lines.filter(l => !inBc.has(l.accountNumber)).length;
+    const create = [...newParties].filter(([n]) => !inBc.has(n));
+    creates.push(...create.map(([number, displayName]) => ({ resource: kind.bc_resource, number, displayName })));
+    const notLoaded = lines.filter(l => !inBc.has(l.accountNumber) && !newParties.has(l.accountNumber)).length;
     if (notLoaded) rejects.party_not_in_business_central = notLoaded;
-    Object.assign(step, { source: rows.length, lines: lines.length, open_total: lines.reduce((s, l) => s + Math.abs(l.amountCents), 0) / 100, rejects });
+    Object.assign(step, { source: rows.length, lines: lines.length, parties_to_create: create.length, open_total: lines.reduce((s, l) => s + Math.abs(l.amountCents), 0) / 100, rejects });
     if (Object.keys(rejects).length) { step.status = 'rejected'; report.status = 'stopped'; return report; }
     all.push(...lines);
     const used = [...new Set(lines.map(l => l.accountNumber))];
@@ -74,6 +80,7 @@ export async function openItems({ bc, wd }, cfg, { apply = false, extra = {} } =
   if (!todo.length) { report.check = await verify(); report.status = all.length ? 'already_posted' : 'empty'; return report; }
   if (!apply) { report.status = 'would_post'; return report; }
 
+  for (const p of creates) await bc.create(p.resource, { number: p.number, displayName: p.displayName });
   report.package = await runPackage(bc, o.package_code, packageFile(packageXml(o.package_code, tables)));
   if (report.package.import_status !== 'Completed' || report.package.apply_status !== 'Completed' || report.package.errors) { report.status = 'setup_failed'; return report; }
   let journal = await bc.findByKey('journals', 'code', o.journal_code);

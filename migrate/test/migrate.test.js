@@ -279,4 +279,8 @@ test('open items: sides, credit notes and rejects, with no values in the reject 
   assert.deepEqual(lines.map(l => [l.accountNumber, l.documentNumber, l.amountCents, l.control]), [['S-1', 'SINV-1', -10010, '2000'], ['S-1', 'SADJ-2', 4000, '2000']]);
   assert.deepEqual(rejects, { unknown_party: 1, duplicate_document: 1, zero_open_amount: 1, bad_date: 1 });
   assert.ok(!JSON.stringify(rejects).includes('Secret'));
+  const named = planOpenItems({ ...kind, fields: { ...kind.fields, party_name: 'supplier.descriptor' } }, [row('SINV-3', 'nobody', '5', '5')], new Map(), '2000');
+  assert.equal(named.lines.length, 1);
+  assert.deepEqual([...named.newParties], [[named.lines[0].accountNumber, 'Secret Name']]);
+  assert.match(named.lines[0].accountNumber, /^W-NOBODY$/);
 });

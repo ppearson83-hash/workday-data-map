@@ -483,7 +483,8 @@
           "document": "invoiceNumber",
           "date": "invoiceDate",
           "amount": "openAmount",
-          "signed_amount": "invoiceAmountWithSign"
+          "signed_amount": "invoiceAmountWithSign",
+          "party_name": "supplier.descriptor"
         }
       },
       {
