@@ -12,7 +12,8 @@
   ],
   "crosscutting": [
     { "id": "security", "name": "Security controls", "about": "Applies to every layer." },
-    { "id": "platform", "name": "Hosting and CI", "about": "Builds, checks and serves every layer." }
+    { "id": "platform", "name": "Hosting and CI", "about": "Builds, checks and serves every layer." },
+    { "id": "backlog", "name": "Backlog and decisions", "about": "Plans and tracks the work on every layer." }
   ],
   "modules": [
     {
@@ -29,8 +30,8 @@
     {
       "id": "explorer", "layer": "surfaces", "name": "Explorer site", "backlog": "data-map",
       "summary": "The static site you are on. DuckDB runs in the browser over the published Parquet and Arrow files, so nothing is queried on a server.",
-      "does": ["Every page uses the shared design system (tokens, charts, insights)"],
-      "paths": ["index.html", "app.js", "map.js", "procmap.js", "design", "architecture"],
+      "does": ["Every page uses the shared design system (tokens, charts, insights)", "Each tab is a view in explorer/ that plugs into one registry (docs/EXPLORER.md)", "npm run local serves the same site with the local-only examples"],
+      "paths": ["index.html", "app.js", "explorer", "docs/EXPLORER.md", "map.js", "procmap.js", "design", "architecture", "local"],
       "workflows": ["e2e"],
       "docs": "README.md"
     },
@@ -46,7 +47,7 @@
       "id": "map_mcp", "layer": "surfaces", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
       "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)"],
-      "paths": ["mcp/server.js", "mcp/data", "evals"],
+      "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
       "workflows": ["evals"],
       "ai": ["evals-claude", "mcp-clients"],
       "docs": "mcp/README.md"
@@ -55,7 +56,7 @@
       "id": "live_mcp", "layer": "surfaces", "name": "Live MCP (/live/mcp)", "backlog": "ai-platform",
       "summary": "The sign-in-protected twin of the map MCP. Adds read tools (WQL, REST, SOAP Get, custom reports) and write tools, always acting as the signed-in person.",
       "does": ["OAuth through the Worker; read-only unless write is asked for and agreed", "Every write lands in an append-only ledger", "Write commands follow a tested contract and autonomy policy"],
-      "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act"],
+      "paths": ["mcp/live.js", "mcp/sessions.js", "mcp/ledger.js", "mcp/write_allowlist.js", "mcp/act", "mcp/LIVE.md"],
       "workflows": ["act", "evals"],
       "ai": ["evals-claude", "mcp-clients"],
       "docs": "mcp/LIVE.md"
@@ -143,7 +144,7 @@
       "id": "datamap", "layer": "foundation", "name": "Data map and knowledge bases", "backlog": "data-map",
       "summary": "The Workday catalogue (about 1,250 tables and 19k columns) joined to business processes, API operations and security domains, plus HR, Finance and PSA knowledge bases under one contract.",
       "does": ["pipeline/run.sh rebuilds data/*.parquet; CI fails on drift", "Every row says its source and confidence", "Feeds the explorer, both MCP servers and the engine", "API field layer: request and response fields of the essential migration operations from Workday's published schemas (data/api_fields.parquet)", "Migration field coverage: what would feed each target column of the HR, Finance and PSA schemas (data/migration_coverage.parquet)"],
-      "paths": ["pipeline", "data", "kb"],
+      "paths": ["pipeline", "data", "kb", "api_fields", "mcp/build_bundle.py"],
       "workflows": ["pipeline"],
       "ai": [],
       "docs": "kb/kb-contract.md"
@@ -199,11 +200,20 @@
       "docs": "security/README.md"
     },
     {
+      "id": "backlog", "layer": "crosscutting", "name": "Backlog and decisions", "backlog": "ai-platform",
+      "summary": "How the work is planned and tracked: the backlog by area, persona wish lists, decisions, module queues and the status page, all generated from backlog/areas by one script.",
+      "does": ["backlog/build_backlog.py builds BACKLOG.md, backlog.json, the module queues and the status page", "Every item has a problem, an outcome and acceptance criteria", "backlog-light checks the generated files match their sources"],
+      "paths": ["backlog", "BACKLOG.md", "backlog.json", "docs/BUILD_LOG.md", "docs/PLAYBOOK.md"],
+      "workflows": ["backlog-light"],
+      "ai": [],
+      "docs": "backlog/OPERATING_MODEL.md"
+    },
+    {
       "id": "platform", "layer": "crosscutting", "name": "Hosting and CI", "backlog": "ai-platform",
       "summary": "One Cloudflare Worker on the free plan serves the static site, /mcp, /live/mcp and /health. GitHub Actions runs every check and deploys from main only when all of them pass.",
-      "does": ["Static files are served without invoking the Worker", "Pull requests never see deploy or system secrets", "Weekly report of Actions use against its budget"],
-      "paths": ["worker/index.js", "wrangler.jsonc", "pipeline/publish.mjs", ".github/workflows", "docs/HOSTING.md"],
-      "workflows": ["deploy-cloudflare", "pipeline", "backlog-light", "actions-usage"],
+      "does": ["Static files are served without invoking the Worker", "Pull requests never see deploy or system secrets", "Weekly report of Actions use against its budget", "A fast check fails any PR that adds a folder, workflow or AI model without updating this page", "api/ and vercel.json: the Vercel copy, kept until the Worker cut-over (docs/HOSTING.md)"],
+      "paths": ["worker/index.js", "wrangler.jsonc", "api", "vercel.json", "pipeline/publish.mjs", ".github", "docs/HOSTING.md", "docs/SUPPLY_CHAIN.md"],
+      "workflows": ["deploy-cloudflare", "pipeline", "actions-usage", "architecture"],
       "ai": ["build-agents"],
       "docs": "docs/HOSTING.md"
     }
