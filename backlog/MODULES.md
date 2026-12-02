@@ -257,3 +257,13 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | 6 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
 | 7 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
 | 8 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
+
+## Module usage and API forecast
+
+Owns: `usage/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | USE-006 Read the daily snapshot ledger for usage trends | P1 | proposed | yes |
+| 2 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
+| 3 | USE-008 Active users per area and report runs on the heat map | P2 | proposed | waits on USE-006 |
