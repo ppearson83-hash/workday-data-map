@@ -69,7 +69,7 @@ jobs:
         env:
           REQUEST_FILE: ${{ steps.req.outputs.file }}
           # One repository variable holding the non-secret settings as JSON (tenant ids, hosts, names).
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS || vars.MIGRATE_SETTINGS }}  # a secret is masked in the job log; the variable is printed
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
