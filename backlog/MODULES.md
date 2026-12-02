@@ -24,17 +24,16 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-035 Move the raw Workday exports out of the public repo and keep only derived data public | P0 | in_progress | waits on SEC-019 |
-| 2 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | in_progress | yes |
-| 3 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
-| 4 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
-| 6 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | yes |
-| 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
-| 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 10 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 11 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
+| 1 | SEC-035 Move the raw Workday exports out of the public repo and keep only derived data public | P0 | in_progress | yes |
+| 2 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
+| 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
+| 4 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
+| 5 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | yes |
+| 6 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
+| 7 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 8 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 9 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 10 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
 
 ## Data map and knowledge bases
 
@@ -71,15 +70,17 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 5 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017, MAP-005 |
 | 6 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
 | 7 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 8 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |
-| 9 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-008 |
-| 10 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | proposed | waits on AI-004 |
-| 11 | AI-010 Expose the target system's own catalog as a describe tool | P2 | proposed | waits on AI-004 |
-| 12 | AI-011 Trace every agent run and enforce model-cost budgets | P2 | proposed | waits on AI-028 |
-| 13 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on AI-011 |
-| 14 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008, AI-011, AI-004 |
-| 15 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on HR-002, PSA-005 |
-| 16 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
+| 8 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | proposed | waits on PSA-004 |
+| 9 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |
+| 10 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-008 |
+| 11 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | proposed | waits on AI-004 |
+| 12 | AI-010 Expose the target system's own catalog as a describe tool | P2 | proposed | waits on AI-004 |
+| 13 | AI-011 Trace every agent run and enforce model-cost budgets | P2 | proposed | waits on AI-028 |
+| 14 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | proposed | waits on AI-011 |
+| 15 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008, AI-011, AI-004 |
+| 16 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on HR-002, PSA-005 |
+| 17 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
+| 18 | AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time | P2 | proposed | waits on PSA-004 |
 
 ## HR app
 

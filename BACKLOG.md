@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-305 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+307 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -958,6 +958,22 @@ P1 · value 4 · effort M · build · status done
 
 Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence: 
 
+### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
+
+P1 · value 3 · effort S · safeguard · status proposed
+
+**Problem.** PSA-004 added its own switched_off flag for approving time by rule, while the act engine has the autonomy switch AUTONOMY_OFF_R-TIME-001 for the same rule. Turning one off leaves the other on. Found in the Security review of PR #220.
+
+**Outcome.** The PSA switched_off state is derived from AUTONOMY_OFF_R-TIME-001, so one switch stops rule approval of time everywhere.
+
+**Acceptance criteria**
+
+- [ ] Setting AUTONOMY_OFF_R-TIME-001 stops PSA rule approval of time, shown by a test.
+- [ ] There is no second, independent switch for the same rule.
+- [ ] The autonomy register names the single switch.
+
+Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence: 
+
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
 P2 · value 5 · effort L · build · status proposed
@@ -1114,6 +1130,21 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] The seed reuses PSA-001's demo practice and ASM-001's synthetic generator where they exist; a test shows the same person and project ids in all three.
 
 Personas: ceo, caio, cio, manager. From wishes: CEO-14. Depends on: HR-001, HR-002, PSA-001, PSA-005, ASM-001, SEC-003. Evidence: hr-kb/docs/ai-native-design.md section 2 (PGlite for demos) and section 9 roadmap phases 0-2; psa-kb/data_model/postgres_schema.sql (41 tables); psa-kb/business_processes/lifecycle.md (staff to bill)
+
+### AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time
+
+P2 · value 3 · effort S · safeguard · status proposed
+
+**Problem.** After PSA-004, enter_time in mcp/act only records submitted time and the approval happens by rule in PSA, but its system task text still says the time was approved by rule. The record misleads anyone reading the audit trail. Found in the Security review of PR #220.
+
+**Outcome.** The system task text says what happened: time submitted, with approval recorded separately by the PSA rule or a person.
+
+**Acceptance criteria**
+
+- [ ] enter_time's system task no longer claims approval.
+- [ ] A test checks the wording against the action taken.
+
+Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence: 
 
 
 ## Security and trust
@@ -1341,7 +1372,7 @@ Personas: caio, ciso, cfo. From wishes: CAIO-15, CISO-12, CAIO-08. Depends on: S
 
 ### SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** The map is public and now served to any AI client, and the Finance knowledge base added content from Workday Education course manuals and from reports run in an implementation tenant. SEC-003 checks for customer data and MAP-004 records the source, but nothing records whether we have the right to publish or sell it, and the repo has no licence file.
 
