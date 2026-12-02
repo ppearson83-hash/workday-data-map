@@ -78,7 +78,8 @@
        "notes",
        "attributes",
        "created_at",
-       "updated_at"
+       "updated_at",
+       "party_id"
       ]
      }
     ]

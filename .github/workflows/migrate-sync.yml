@@ -1,18 +1,16 @@
 name: migrate-sync
-# The repeatable Workday -> Business Central run, with no AI and no person in the loop: setup, suppliers and
-# customers, the last months that have ended, then open invoices. Every step is safe to repeat and the run
-# stops at the first step that is not clean, so a red run here means the two systems need a look.
-# Runs from main only (a schedule never runs from a fork or a branch), so the secrets stay out of reach of
-# pull requests. Reports hold counts and statuses only.
+# The whole Workday -> Business Central migration run in one command, for a cutover or a rehearsal: setup,
+# suppliers and customers, the settled months, then open invoices. This is a migration tool, not an ongoing
+# sync, so it never runs on a schedule: a person starts it (Actions, migrate-sync, Run workflow).
+# Every step is safe to repeat and the run stops at the first step that is not clean.
+# Runs from main only, so the secrets stay out of reach of pull requests. Reports hold counts and statuses only.
 on:
-  schedule:
-    - cron: '17 5 * * *'
   workflow_dispatch:
     inputs:
       apply:
         description: 'Write to Business Central (false = dry run)'
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +33,7 @@ jobs:
           node-version: '22'
       - name: Run the sync
         env:
-          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          APPLY: ${{ inputs.apply }}
           MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
