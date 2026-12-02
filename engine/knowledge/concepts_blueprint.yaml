@@ -54,6 +54,11 @@ bindings:
     expr: to_char(ps.date_of_birth, 'YYYY-MM-DD')
     columns: [person_statutory.date_of_birth]
     confidence: high
+  person.reporting_gender_or_gender:
+    expr: initcap(nullif(ps.legal_sex, 'not_known'))
+    columns: [person_statutory.legal_sex]
+    confidence: high
+    note: The blueprint holds legal sex only, which is the reporting value for statutory files.
   person.gender:
     expr: initcap(nullif(ps.legal_sex, 'not_known'))
     columns: [person_statutory.legal_sex]
@@ -107,6 +112,10 @@ bindings:
     note: HR-027 fixed the home_address keys (migration 0015); an unknown key is refused by a check.
   address.line2:
     expr: pc.home_address->>'line2'
+    columns: [person_contact.home_address]
+    confidence: high
+  address.line2_or_town:
+    expr: coalesce(nullif(pc.home_address->>'line2', ''), pc.home_address->>'city')
     columns: [person_contact.home_address]
     confidence: high
   address.line3:

@@ -27,23 +27,23 @@
 | Surname | Legal last name (surname) | public | no | M |  |
 | EmployeeId | Employee ID or payroll number | employment | no | M |  |
 | BirthDate | Date of birth | special_category | yes | M |  |
-| Gender | Gender (legal or sex) | special_category | yes | M |  |
+| Gender | Reporting gender, or gender when none is recorded | special_category | yes | M |  |
 | Address1 | Home address line 1 | contact | no | M |  |
-| Address2 | Home address line 2 | contact | no | M |  |
+| Address2 | Home address line 2, or town when there is no line 2 | contact | no | M |  |
 | Postcode | Postcode or ZIP | contact | no | O | Statutory member letters go by post; an address without a postcode is not deliverable |
 | EmploymentStartDate | Hire date (most recent) | employment | no | M |  |
-| ExitDate | Exit date | employment | no | O | The provider stops contributions and closes the membership on the leaving date |
-| ExitReasonCode | Exit reason code | employment | no | C |  |
+| ExitDate | Pension scheme exit date | employment | no | O | The provider stops contributions and closes the membership on the leaving date |
+| ExitReasonCode | Pension scheme exit reason | employment | no | C |  |
 | AssessmentCode | Auto-enrolment worker assessment category | compensation | no | O | The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code |
-| EventCode | Event code | compensation | no | M |  |
-| EventDate | Event date | compensation | no | C |  |
+| EventCode | Auto-enrolment event code | compensation | no | M |  |
+| EventDate | Auto-enrolment event date | compensation | no | C |  |
 | DeferralDate | Postponement or deferral date | compensation | no | C |  |
 | AEOptOutDate | Opt-out date | compensation | no | C |  |
 | EmployerContributionsAmount | Employer contribution amount | compensation | no | M |  |
 | EmployeeContributionsAmount | Employee contribution amount | compensation | no | M |  |
-| AdditionalVoluntaryContributionsAmount | Additional voluntary contributions amount | compensation | no | O | Members who pay AVCs must have them invested; the amount is the only way the provider learns of them |
+| AdditionalVoluntaryContributionsAmount | Additional voluntary contribution amount | compensation | no | O | Members who pay AVCs must have them invested; the amount is the only way the provider learns of them |
 | PensionableEarningsAmount | Pensionable earnings or pensionable pay | compensation | no | O | The provider checks contributions against pensionable pay for the scheme basis |
-| TotalGrossQualifyingEarningsAmount | Total gross qualifying earnings amount | compensation | no | O | Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it |
+| TotalGrossQualifyingEarningsAmount | Gross qualifying earnings | compensation | no | O | Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it |
 
 ### Fields left blank (24)
 
@@ -92,7 +92,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 - Multiple employers in one file only if the recipient accepts it
 
 ## 4. Field mapping
-55 supplier fields. Sources: 24 blank, 2 constant, 7 parameter, 22 workday. **6 need a functional decision or confirmation** (marked ⚠).
+55 supplier fields. Sources: 24 blank, 2 constant, 7 parameter, 22 workday. **14 need a functional decision or confirmation** (marked ⚠).
 
 | # | Supplier field | Req | Meaning | Workday source | Rule |
 |---|---|---|---|---|---|
@@ -112,34 +112,34 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | 14 | Surname | M | Employee's surname. Same character rules as Forename1. | Legal Name - Last Name | trim; truncate(len=35) |
 | 15 | EmployeeId | M | Primary identifier of the employee, unique within the employer's payroll (payroll, HR or RTI number). Must not | Employee ID | trim; truncate(len=35) |
 | 16 | BirthDate | M | Employee's date of birth. Not in the future and not more than 130 years ago. | Date of Birth | date(to=YYYY-MM-DD) |
-| 17 | Gender | M | Employee's current legal gender. | Reporting Gender | trim; map(4 values) |
+| 17 | Gender | M | Employee's current legal gender. | CF_Reporting_Gender_Or_Gender | trim; map(4 values) ⚠ |
 | 18 | NationalInsuranceNumber | O | National Insurance number: 2 letters, 6 digits, then A, B, C, D or a space. Leave blank if not known; temporar | Blank: optional, no reason to send (was national_identifier_interface.identification_number) | none |
 | 19 | Address1 | M | Address line 1. Send the full address every time. | Address Line 1 | trim; truncate(len=35) |
-| 20 | Address2 | M | Address line 2. | Address Line 2 | trim; truncate(len=35) |
+| 20 | Address2 | M | Address line 2. | CF_Address_Line2_Or_Town | trim; truncate(len=35) ⚠ |
 | 21 | Address3 | O | Address line 3. | Blank: optional, no reason to send (was address.address_line_3) | none |
 | 22 | Address4 | O | Address line 4. | Blank: optional, no reason to send (was address.address_line_4) | none |
 | 23 | Postcode | O | Employee's UK postcode. Must be provided if known, otherwise blank. (Some providers allow 12 characters for no | Postal Code | trim; truncate(len=10) |
 | 24 | Country | O | Country of residence for address purposes. | Blank: optional, no reason to send (was address.country_code) | none |
 | 25 | EmailAddress | O | Primary email address. Pensions BIB recommends the individual's work email address. | Blank: optional, no reason to send (was worker.email_primary_work) | none |
 | 26 | EmploymentStartDate | M | Date the employee started employment with the employer (original start date, including TUPE/payroll transfers) | Hire Date | date(to=YYYY-MM-DD) |
-| 27 | ExitDate | O | Date the employee leaves the pension scheme. Complete when an exit occurs, otherwise blank. Not later than Pay | Termination Date - All | date(to=YYYY-MM-DD) |
-| 28 | ExitReasonCode | C | Reason for leaving the scheme. AE opt-outs use AEOptOutDate, not code 2. | CF_PAPDIS_Exit_Reason | trim ⚠ |
-| 29 | AssessmentCode | O | Automatic enrolment assessment outcome for the worker; used with EventCode (valid combinations in Appendix A). | UK Pension Enrolment > Assessment Category (custom object) | trim; map(10 values) ⚠ |
-| 30 | EventCode | M | Enrolment event that occurred in the period. Codes 1-4 must be used when the worker was enrolled, otherwise 0. | UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object) | trim; default(value=0) ⚠ |
-| 31 | EventDate | C | Date of the enrolment event. Not later than PayPeriodEndDate. | UK Pension Enrolment > Enrolment Event Date (custom object) | date(to=YYYY-MM-DD) ⚠ |
-| 32 | DeferralDate | C | Deferred (next) assessment date after postponement: the day after the postponement period ends. | UK Pension Enrolment > Postponement End Date (custom object) | date(to=YYYY-MM-DD) ⚠ |
-| 33 | AEOptOutDate | C | Date a valid automatic enrolment opt-out notice was received. | UK Pension Enrolment > Opt-out Date (custom object) | date(to=YYYY-MM-DD) ⚠ |
+| 27 | ExitDate | O | Date the employee leaves the pension scheme. Complete when an exit occurs, otherwise blank. Not later than Pay | CF_Pension_Exit_Date | date(to=YYYY-MM-DD) ⚠ |
+| 28 | ExitReasonCode | C | Reason for leaving the scheme. AE opt-outs use AEOptOutDate, not code 2. | CF_Pension_Exit_Reason | trim ⚠ |
+| 29 | AssessmentCode | O | Automatic enrolment assessment outcome for the worker; used with EventCode (valid combinations in Appendix A). | CF_Pension_Assessment_Category | trim; map(10 values) ⚠ |
+| 30 | EventCode | M | Enrolment event that occurred in the period. Codes 1-4 must be used when the worker was enrolled, otherwise 0. | CF_Pension_Enrolment_Event | trim; default(value=0) ⚠ |
+| 31 | EventDate | C | Date of the enrolment event. Not later than PayPeriodEndDate. | CF_Pension_Enrolment_Event_Date | date(to=YYYY-MM-DD) ⚠ |
+| 32 | DeferralDate | C | Deferred (next) assessment date after postponement: the day after the postponement period ends. | Don't Assess Until | date(to=YYYY-MM-DD) ⚠ |
+| 33 | AEOptOutDate | C | Date a valid automatic enrolment opt-out notice was received. | CF_Pension_Opt_Out_Date | date(to=YYYY-MM-DD) ⚠ |
 | 34 | AEOptOutReference | O | Opt-out reference issued by the pension provider, if used. Automatic enrolment opt-outs only. | Always blank | none |
 | 35 | EnrolmentCommunicationsIssuedDate | O | Date enrolment communications were issued to the worker (not the postponement notice date). | Always blank | none |
-| 36 | EmployerContributionsAmount | M | Employer pension contribution for the period, including sacrificed amounts under salary sacrifice. Negatives a | Payroll Results (Completed) | number(decimals=2); default(value=0.00) |
-| 37 | EmployeeContributionsAmount | M | Employee pension contribution for the period (core, excluding AVCs); 0.00 under salary sacrifice. Negatives ma | Payroll Results (Completed) | number(decimals=2); default(value=0.00) |
-| 38 | AdditionalVoluntaryContributionsAmount | O | Employee AVC amount, reported separately from core contributions. Should be 0.00 under salary sacrifice. | Payroll Results (Completed) | number(decimals=2) |
+| 36 | EmployerContributionsAmount | M | Employer pension contribution for the period, including sacrificed amounts under salary sacrifice. Negatives a | CF_Pension_ER_Amount | number(decimals=2); default(value=0.00) ⚠ |
+| 37 | EmployeeContributionsAmount | M | Employee pension contribution for the period (core, excluding AVCs); 0.00 under salary sacrifice. Negatives ma | CF_Pension_EE_Amount | number(decimals=2); default(value=0.00) ⚠ |
+| 38 | AdditionalVoluntaryContributionsAmount | O | Employee AVC amount, reported separately from core contributions. Should be 0.00 under salary sacrifice. | CF_Pension_AVC_Amount | number(decimals=2) ⚠ |
 | 39 | AdditionalVoluntaryContributionsPercent | O | AVC percentage. | Always blank | none |
-| 40 | PensionableEarningsAmount | O | Pensionable pay used to calculate contributions (banded amount if band earnings; pre-sacrifice amount under sa | Payroll Results (Completed) | number(decimals=2) |
+| 40 | PensionableEarningsAmount | O | Pensionable pay used to calculate contributions (banded amount if band earnings; pre-sacrifice amount under sa | CF_Pension_Pensionable_Pay | number(decimals=2) ⚠ |
 | 41 | EmployerContributionsPercent | O | Employer contribution percentage; under salary sacrifice, the pre-sacrifice combined rate. | Always blank | none |
 | 42 | EmployeeContributionsPercent | O | Core employee contribution percentage, excluding AVCs. Expected to be 0 under salary sacrifice. | Always blank | none |
 | 43 | SalarySacrificeIndicator | C | Whether salary sacrifice applies to this worker's contributions. | Always blank | none |
-| 44 | TotalGrossQualifyingEarningsAmount | O | Total gross (unbanded) qualifying earnings used to assess the worker, not banded qualifying earnings. Mandator | Payroll Results (Completed) | number(decimals=2) |
+| 44 | TotalGrossQualifyingEarningsAmount | O | Total gross (unbanded) qualifying earnings used to assess the worker, not banded qualifying earnings. Mandator | CF_Pension_Qualifying_Earnings | number(decimals=2) ⚠ |
 | 45 | WorkerExclusionCode | O | Reason the worker is excluded from assessment. Recommended when AssessmentCode is 0. | Always blank | none |
 | 46 | StatutoryLetterCode | O | Statutory letter template to use for worker communications. | Always blank | none |
 | 47 | IsIndividualAlreadyMemberOfQPS | O | Whether the worker is already an active member of a qualifying pension scheme. Mandatory for MessageFunctionCo | Always blank | none |
@@ -153,7 +153,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | 55 | OptOutWindowEndDate | O | Last day of the one-calendar-month statutory opt-out window. | Always blank | none |
 
 ## 5. Value mappings
-**Gender** (Reporting Gender)
+**Gender** (CF_Reporting_Gender_Or_Gender)
 
 | Workday value | Supplier code |
 |---|---|
@@ -161,7 +161,7 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | Female | F |
 | *anything else* | "" |
 
-**AssessmentCode** (UK Pension Enrolment > Assessment Category (custom object))
+**AssessmentCode** (CF_Pension_Assessment_Category)
 
 | Workday value | Supplier code |
 |---|---|
@@ -183,12 +183,20 @@ Shared across every interface with the same code set (`knowledge/decision_regist
 | DEC-003 No enrolment event in the pay period | EventCode | default (send "0") | Pensions administrator (client) | EventCode is mandatory and its code 0 means "not an enrolment event". A worker with no enrolment event in the period has no value in the custom object, so 0 is the true value, not a guess. | Blank enrolment event is sent as 0. A non-blank value outside 1-7 is never recoded and fails the spec check. | 2026-12-01 |
 
 ## 6. Decisions and open questions
-- **ExitReasonCode** (C): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
-- **AssessmentCode** (O): source is a calculated field / custom object not in the core catalog; build and confirm in tenant; value map proposed from supplier meanings; confirm against tenant reference values
-- **EventCode** (M): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
-- **EventDate** (C): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
-- **DeferralDate** (C): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
-- **AEOptOutDate** (C): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
+- **Gender** (M): source is a calculated field from the concept library; build and confirm in tenant
+- **Address2** (M): source is a calculated field from the concept library; build and confirm in tenant
+- **ExitDate** (O): source is a calculated field from the concept library; build and confirm in tenant
+- **ExitReasonCode** (C): source is a calculated field from the concept library; build and confirm in tenant
+- **AssessmentCode** (O): outside the core catalog: read from Payroll_GBR/Get_Pensions_Auto_Enrolment_Legacy_Assessment_History_Only; build and confirm in tenant; value map proposed from supplier meanings; confirm against tenant reference values
+- **EventCode** (M): outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant
+- **EventDate** (C): outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant
+- **DeferralDate** (C): outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant
+- **AEOptOutDate** (C): outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant
+- **EmployerContributionsAmount** (M): outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant
+- **EmployeeContributionsAmount** (M): outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant
+- **AdditionalVoluntaryContributionsAmount** (O): outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant
+- **PensionableEarningsAmount** (O): outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant
+- **TotalGrossQualifyingEarningsAmount** (O): outside the core catalog: read from Payroll/Get_Payroll_Results; build and confirm in tenant
 
 Decisions already taken (from `decisions.yaml`):
 - `papdis_version`: Fixed by the standard
@@ -201,26 +209,16 @@ Decisions already taken (from `decisions.yaml`):
 - `contribution_deduction_date`: {'kind': 'parameter', 'name': 'payment_date'}
 - `frequency_code`: Pay group frequency is per run, not per worker
 - `tax_period`: UK tax period of the payment date (01-12 / 01-56)
-- `address2`: PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data.
+- `address2`: PAPDIS makes Address2 mandatory; many UK addresses have one line, so the spec hints concept address.line2_or_town. Found by the engine's spec validator on synthetic data.
 - `gender`: Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome).
-- `exit_date`: {'kind': 'workday', 'table': 'worker', 'column': 'termination_date', 'calculated_field': 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'}
-- `exit_reason_code`: Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1
-- `assessment_code`: {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Assessment Category (custom object)', 'confidence': 'medium'}
+- `exit_reason_code`: The calculated field returns the provider's codes: 1 when the worker left employment in the period, 3 when the termination reason is death. Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1
 - `event_code`: Default 0 (no enrolment event) keeps the mandatory field valid
-- `event_date`: {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Enrolment Event Date (custom object)', 'confidence': 'medium'}
-- `deferral_date`: {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Postponement End Date (custom object)', 'confidence': 'medium'}
-- `ae_opt_out_date`: {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Opt-out Date (custom object)', 'confidence': 'medium'}
 - `ae_opt_out_reference`: {'kind': 'blank'}
 - `enrolment_communications_issued_date`: {'kind': 'blank'}
-- `employer_contributions_amount`: {'kind': 'workday', 'table': 'worker', 'column': 'payroll_results_completed', 'calculated_field': 'CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date'}
-- `employee_contributions_amount`: {'kind': 'workday', 'table': 'worker', 'column': 'payroll_results_completed', 'calculated_field': 'CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date'}
-- `additional_voluntary_contributions_amount`: {'kind': 'workday', 'table': 'worker', 'column': 'payroll_results_completed', 'calculated_field': 'CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC'}
 - `additional_voluntary_contributions_percent`: {'kind': 'blank'}
-- `pensionable_earnings_amount`: {'kind': 'workday', 'table': 'worker', 'column': 'payroll_results_completed', 'calculated_field': 'CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment'}
 - `employer_contributions_percent`: Amounts are sent; percentages optional
 - `employee_contributions_percent`: {'kind': 'blank'}
 - `salary_sacrifice_indicator`: No salary sacrifice scheme at this client (assumed)
-- `total_gross_qualifying_earnings_amount`: {'kind': 'workday', 'table': 'worker', 'column': 'payroll_results_completed', 'calculated_field': 'CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS'}
 - `worker_exclusion_code`: {'kind': 'blank'}
 - `statutory_letter_code`: {'kind': 'blank'}
 - `is_individual_already_member_of_qps`: {'kind': 'blank'}
@@ -242,7 +240,7 @@ The file carries personal data to a third party (PAPDIS (UK workplace pension pr
 - **compensation**: AEOptOutDate, AdditionalVoluntaryContributionsAmount, AssessmentCode, DeferralDate, EmployeeContributionsAmount, EmployerContributionsAmount, EventCode, EventDate, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount
 - **special_category**: BirthDate, Gender
 
-Workday domains that guard them (Get only): Reports: Pay Calculation Results for Worker (Results), Custom Object: UK Pension Enrolment, Public Reporting Items, Worker Data: Current Staffing Information, Person Data: Home Address, Worker Data: Terminations, Person Data: Reporting Gender, Person Data: Date of Birth.
+Workday domains that guard them (Get only): Reports: Pay Calculation Results for Worker (Results), Worker Data: Payroll (Company Specific) - GBR, Worker Data: Current Staffing Information, Person Data: Home Address, Public Reporting Items, Worker Data: Active and Terminated Workers, Person Data: Reporting Gender, Person Data: Date of Birth, Person Data: Gender.
 Transport: sftp with pgp payload encryption (key owner: Payroll systems lead (holds the provider's public key; rotates on the provider's notice)).
 The machine-readable summary is `out/security/summary.json`.
 
@@ -278,7 +276,7 @@ Source: official PAPDIS Version 1.1 FINAL (Pensions BIB / BCS-IReeN-BASDA, dated
 Automated run on synthetic data: 6 rows, 1 spec violations, runtime and in-Workday transform outputs identical.
 
 ## 11. Sign-off
-Status: **unsigned** for mapping `539b2fbb46b6` (INT-015). The runtime refuses a live run until hr_owner and finance_owner sign `signoff.yaml` for this exact mapping; any change to the mapping voids it. The file carries amounts, so HR and Finance must be two different people.
+Status: **unsigned** for mapping `5dfd2ec61a8d` (INT-015). The runtime refuses a live run until hr_owner and finance_owner sign `signoff.yaml` for this exact mapping; any change to the mapping voids it. The file carries amounts, so HR and Finance must be two different people.
 
 | Role | Signed on |
 |---|---|
