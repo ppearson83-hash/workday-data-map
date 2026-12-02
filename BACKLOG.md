@@ -4032,7 +4032,7 @@ Personas: cio, caio, ciso. From wishes: CISO-21. Depends on: INT-001, SEC-022. E
 
 ### INT-015 Refuse to run an interface without a named owner sign-off on its current mapping
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** A passing test is the only gate before people or money data goes to a supplier; nobody accountable has accepted the fields sent, the agreed blanks or the open decisions.
 
@@ -4427,7 +4427,7 @@ Personas: cio, cfo, ceo. From wishes: CIO-26. Depends on: INT-021, INT-019, ASM-
 
 ### INT-008 Export the generated design documents to Claude Docs or Word
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** Generated functional and technical designs are Markdown files, which customers do not sign off.
 

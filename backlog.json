@@ -2738,7 +2738,7 @@
     "INT-013"
    ],
    "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8629,7 +8629,7 @@
     "INT-014"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
