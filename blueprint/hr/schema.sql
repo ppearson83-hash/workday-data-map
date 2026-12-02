@@ -6,7 +6,7 @@ create extension if not exists vector;      -- pgvector
 -- 3.1 to 3.5 (reference data, person and satellites, org_unit and org_closure, job_profile, position, employment,
 -- assignment, org_assignment) are the shared core: blueprint/core/migrations, applied before this file (HR-001).
 
--- A person's own pay account (class: bank): person_bank_account is in the shared core (SEC-030, migration 0036).
+-- A person's own pay account (class: bank): person_bank_account is in the shared core (SEC-030, migration 0037).
 
 -- 3.6 Compensation (class: compensation): pay_grade and compensation are in the shared core (HR-002, migration 0026).
 
