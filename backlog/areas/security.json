@@ -449,7 +449,7 @@
     "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-013",
@@ -915,7 +915,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-027",
