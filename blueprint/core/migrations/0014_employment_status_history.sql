@@ -357,6 +357,11 @@ begin
       today := first;
     end if;
   end if;
+  -- Leaving 'terminated' with no termination date (it was never given): that undated termination is rescinded.
+  if old.status = 'terminated' and new.status <> 'terminated' and new.termination_date is null and term.id is not null then
+    perform employment_status_rescind_core(new.id, null);
+    term := null;
+  end if;
   -- Only an explicit status change moves the status: the column can lag history until employment_status_daily()
   -- runs (a planned return or leave whose date has come), and an unrelated write must not undo that plan.
   if today.id is not null and new.status <> today.status and new.status is distinct from old.status then
