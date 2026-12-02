@@ -182,6 +182,9 @@ def run(request, request_name, out_dir, env=None, transport=None, today=None, no
             bad = evx.outside_plan(mapping, set(plan['fields']))
             if bad:
                 raise gatemod.PullRefused(f"the plan for these packs names no field for: {', '.join(bad)}")
+            # The plan names catalogue fields (for BP-02, a performance review's); the read takes every business
+            # process type, the row key and a filter field. The notice and the preview say so in full.
+            cfg['read_scope'] = evx.scope(mapping, set(plan['fields']), today)
         else:
             bad = outside_plan(mapping, plan)
             if bad:

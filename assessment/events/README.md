@@ -54,13 +54,15 @@ holds it and the pull-plan field it stands for. Only mapped fields are read from
 an input or an output column outside the shape is refused, so an amount, a comment or a name has no way in.
 `connector/run_events.py <store> [<another pull's store>]` shapes the extracts of one or more fetched pulls, runs
 `packs/events.json` and writes everything under the first store (which must be outside every git work tree): the tables
-(`events/<table>.tsv`), the results, a limits report with names and types only (`events_limits.md`) and the row counts
-in a private detail file. It prints file names and fixed words, never a number.
+(`events/<table>.tsv`), the results and their report, a limits report with names and types only (`events_limits.md`)
+and the row counts in a private detail file. Each pull's extract, read list and record go into a snapshot folder of
+that pull's own. The run date is the day the latest of the pulls finished. It prints file names and fixed words,
+never a number.
 
 | Table | WQL source | What a row is | State |
 |---|---|---|---|
 | `bp_step` | `businessProcessTransactions` (field names checked against the source's field list) | **one business process instance, not one step** | shaped |
-| `period_close` | `ledgerPeriodStatusActivityForFinancialReporting` (field names from the map's catalogue, **not confirmed**) | one ledger period; closed when every status row read for it is closed, on the latest status update | shaped once the field names are confirmed |
+| `period_close` | `ledgerPeriodStatusActivityForFinancialReporting` (field names from the map's catalogue, **not confirmed**) | one ledger period instance; open or closed as its latest status row says | shaped once the field names are confirmed |
 | `journal` | `journalLines` | one posted journal | **not shaped**: no field is confirmed for the day a journal was posted or for its ledger period |
 | `time_block` | none yet | | **not shaped**: no mapping |
 
@@ -71,22 +73,41 @@ the shaper does not invent steps:
   `waiting_on` = other and no approver;
 - an instance still in progress is one row for the step awaiting action, starting at the assignment date when that
   field is read and at initiation otherwise (which overstates the wait on that step);
-- `outcome` comes from the transaction status, the rescind date and the corrected and sent-back flags; an instance
-  closed without an end date is not loaded;
+- `outcome` comes from the transaction status, matched exactly against the statuses the mapping lists (so
+  "Incomplete" is never "completed"), then the rescind date and the corrected and sent-back flags. An instance whose
+  status the mapping does not list, or that has none, is not loaded: it is never assumed approved;
+- an instance that ended (rescinded, cancelled and so on) with no end date is kept with a zero-length duration, so
+  BP-06 counts it and it never ages as if it were still waiting;
+- the process and step names are taken from the label of a type or step instance only, never from free text;
 - `waiting_on` comes from comparing the awaiting persons with the row's manager, HR partner and subject fields, then
   from the step name, and is "other" when neither is read;
 - `step_order` is blank and `absent_no_delegate` is 0 on every row: absence and delegation reads are not in the pull.
 
-So BP-02 on these rows is the share of finished instances and of awaiting steps that took more than a week, and its
-split by step shows only awaiting steps that at least the minimum cohort of people hold. BP-06 is unchanged: it
-counts instances. True step rows need the event record source (`businessProcessSteps` in the WQL source list), whose
-field list has not been read yet.
+**BP-02 is not given a colour on end-to-end durations.** Its thresholds are for a wait on a step. Unless both the
+awaiting step and its assignment date were read, every row is an end-to-end duration, and the runner writes
+ASM-EV-BP-02 as `not_assessable` with that reason in the results and the report (`event_extract.qualify`). When both
+are read, BP-02 has a figure, with a note that finished instances still count end to end and that its split by step
+shows only awaiting steps the minimum cohort of people hold. BP-06 counts instances and stands either way. True step
+rows need the event record source (`businessProcessSteps` in the WQL source list), whose field list has not been read
+yet (`capture/requests/0008-asm025-event-sources.json` asks for it).
+
+**`period_close` reads the status rows as a history.** Per ledger period instance (and company and ledger type when a
+mapping reads them; two periods with one label stay two rows), the latest row by its update moment decides: the
+period is closed only if that row's status equals a closed status of the mapping exactly ("Not Closed" is not
+closed), and its date is the close date, so a period reopened and closed again shows the last close. If the source
+turns out to hold one row per close activity group instead of a history, a period whose last-updated group is closed
+would read as closed while another group is open: the field list will say which it is.
+
+A table is "not shaped", with the reason in the limits report, when a needed input is missing, when it arrived but no
+value could be read as a date, or when no row survives; an empty table that reads as "nothing waits" is never written.
 
 **People.** The only person reference written is `bp_step.approver`: HMAC-SHA256 of the awaiting person's id under a
 private salt (`events/approver_salt` in the store, 64 hex characters, mode 0600, refused if anyone else can read it),
 cut to 20 characters. A step awaiting several people gets one key for the group. Manager, HR partner and subject
-fields are compared and dropped, instance and journal ids are keyed the same way, and the shaper refuses to return
-tables in which any person id of the extract, or any worker id of the people extract, appears in a cell.
+fields are compared and dropped, and instance and journal ids are keyed the same way (the kind of key is part of
+what is hashed, so one id gives unrelated approver and instance keys). The shaper refuses to return tables in which a
+person id of the extract or a worker id of the people extract is a cell or a word inside a label, or in which a
+label holds the name of anyone seen in a person field ("Approval by Jane Doe (EMP123)" is refused twice over).
 
 **Gated pulls.** A gated pull selects only the mapped fields that stand for a field of the pull plan, plus the row
 key, so the query reads nothing the staff notice does not list. Two templates are in `connector/demo/`, each one
@@ -94,8 +115,17 @@ read-only WQL GET (the connector makes one WQL read per pull, so they are two re
 
 | Template | Plan | Selects | Gives |
 |---|---|---|---|
-| `demo-events-bp` | BP-02, BP-06 | the event id, initiated and completed date-times and the transaction status of instances initiated in the last 365 days (the whole source times out when read at once) | `bp_step` with no process type, no awaiting step and no approver: the headline figures of BP-02 and BP-06 only |
+| `demo-events-bp` | BP-02, BP-06 | the event id, initiated and completed date-times and the transaction status of instances of every business process type initiated in the last 365 days (the whole source times out when read at once) | `bp_step` with no process type, no awaiting step and no approver: BP-06 only; BP-02 is not assessable |
 | `demo-events-close` | FIN-03 | ledger period, its status, the status update date and the fiscal period end date | `period_close`, so FIN-03 |
+
+The plan names these reads by the catalogue's fields, which for BP-02 are a performance review's. The read is
+wider: every business process type, plus the row key, filtered on the initiation date. So the run file carries a
+`read_scope` (`event_extract.scope`: the data source and whose rows, every field selected, the filter field), and the
+staff notice and the preview print it under "Exactly what this run reads"; it is part of the notice text the gate
+hashes and the signed record names. The date window also means instances initiated before it are not read, open ones
+included, so the oldest waits are missing: the results say so on BP-06 (and on BP-02 when it has a figure). Reading
+open instances without the cutoff would need an OR on a flag that makes the source scan everything again, which is
+the read that timed out.
 
 The plan names no field for the business process type, the awaiting step or the awaiting persons, and none for
 journals (the Finance knowledge base lists journals as a known gap), so a gated pull cannot read them until the check
@@ -105,7 +135,7 @@ extract holds them.
 ## Limits
 
 - The extract step gives instance-level `bp_step` rows, an unconfirmed `period_close` mapping and no `journal` or
-  `time_block` (see above), so on a tenant pull FIN-15, PSA-01 and PSA-03 are not assessable yet.
+  `time_block` (see above), so on a gated tenant pull BP-02, FIN-15, PSA-01 and PSA-03 are not assessable yet.
 - Ages are calendar days (7 stands in for 5 business days); a holiday calendar would sharpen BP-02.
 - FIN-04 (manual journal share), FIN-05 (certification) and the FIN controls of ASM-017 read the same tables but are
   not in this pack yet; PSA-02 and PSA-04 need project cost and plan tables.

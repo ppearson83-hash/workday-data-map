@@ -8,13 +8,16 @@ names a table, a role or an output column outside the shape is refused.
 
     bp_step       one row per business process INSTANCE, not per step: the mapped source returns instances. An open
                   instance becomes its awaiting step; a finished one becomes one whole-process row. See LIMITS.
-    period_close  one row per ledger period, closed when every status row of the period is closed.
+    period_close  one row per ledger period, open or closed as its latest status row says.
     journal       one row per posted journal. Not shaped until a mapping names a posting date and a period field.
     time_block    no mapping yet (GAPS).
 
 People: the only person reference that leaves this module is bp_step.approver, a key made with a private salt
 (HMAC-SHA256, never the id). Every other person field is used to tell who a step waited on and then dropped, and
-check_no_ids refuses tables in which any person id of the extract, or any worker id, survives.
+check_no_ids refuses tables in which a person id or name of the extract, or a worker id, survives in any cell.
+
+qualify() marks what the shaped rows cannot support in the pack's results: on instance-level rows BP-02 is not
+assessable, because an end-to-end duration is not a wait on a step.
 
 The limits report (limits, limits_markdown) holds table, role and field names, types and fixed sentences only: no
 value, count or name from the tenant. Stdlib only.
@@ -38,21 +41,25 @@ MAPPINGS = HERE / 'mappings'
 ALIAS = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 SOURCE = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*(\([A-Za-z_][A-Za-z0-9_]*=[A-Za-z_][A-Za-z0-9_]*\))?$')
 DATE = re.compile(r'^(\d{4}-\d{2}-\d{2})')
+KEY = re.compile(r'^[a-z]-[0-9a-f]{20}$')
 SALT = 'approver_salt'
 WHOLE = 'Whole process (instance level)'
 AWAITING = 'Awaiting action (step not read)'
 NO_PROCESS = '(process type not read)'
+OUTCOMES = ('approved', 'sent_back', 'rescinded', 'corrected', 'cancelled', 'open')
+BP02, BP06 = 'ASM-EV-BP-02', 'ASM-EV-BP-06'
 
 # role: (kind, needed). kind says how the value is taken; a person is only ever compared or keyed, never written.
+# type_label takes the label of an instance only (a type or a step definition), never free text that could hold a name.
 ROLES = {
     'bp_step': {'id': ('text', True), 'initiated': ('date', True), 'status': ('label', True), 'completed': ('date', False),
-                'process': ('label', False), 'awaiting_step': ('label', False), 'assigned': ('date', False),
+                'process': ('type_label', False), 'awaiting_step': ('type_label', False), 'assigned': ('date', False),
                 'rescinded_on': ('date', False), 'corrected': ('flag', False), 'sent_back': ('flag', False),
                 'awaiting_persons': ('persons', False), 'subject': ('persons', False), 'managers': ('persons', False),
                 'hr_partners': ('persons', False), 'finance_partners': ('persons', False)},
-    'period_close': {'period': ('label', True), 'status': ('label', True), 'updated': ('date', True),
-                     'period_end': ('date', True)},
-    'journal': {'journal': ('id', True), 'source': ('label', True), 'posted': ('date', True), 'period': ('label', True),
+    'period_close': {'period': ('instance', True), 'status': ('label', True), 'updated': ('moment', True),
+                     'period_end': ('date', True), 'company': ('type_label', False), 'ledger_type': ('type_label', False)},
+    'journal': {'journal': ('id', True), 'source': ('label', True), 'posted': ('date', True), 'period': ('instance', True),
                 'status': ('label', False)},
 }
 GAPS = {'time_block': 'no mapping: the field list of a time block WQL source has not been read, and the map holds the '
@@ -64,21 +71,29 @@ LIMITS = {
         f'instance is one row named "{WHOLE}" from initiation to completion, with nobody named as waited on.',
         'An instance still in progress is one row for the step awaiting action. It starts at the assignment date when '
         'that field is read, otherwise at initiation, which overstates the wait on that step.',
-        'Steps already completed inside an instance are not rows, step_order is blank, and BP-02 is therefore the '
-        'share of instances (finished) and awaiting steps (open) over a week, not of every step.',
+        'Steps already completed inside an instance are not rows and step_order is blank. Unless both the awaiting '
+        'step and its assignment date are read, the rows hold end-to-end durations only and BP-02 is reported as not '
+        'assessable. When they are read, BP-02 still counts every finished instance end to end.',
+        'The outcome is the transaction status, matched exactly against the statuses the mapping lists. An instance '
+        'with a status the mapping does not list, or with none, is not loaded: it is never assumed approved.',
+        'An instance that ended (rescinded, cancelled and so on) with no end date is kept with a zero-length '
+        'duration, so BP-06 counts it and it never ages as if it were still waiting.',
         'waiting_on comes from comparing the awaiting persons with the manager, HR partner and subject fields of the '
         'row, then from the step name; when neither is read it is "other".',
         'absent_no_delegate is 0 on every row: absence and delegation reads are not in the pull.',
         'A step awaiting several people gets one approver key for the group, so people are under-counted, never '
-        'over-counted. An instance closed without an end date is not loaded.',
-        'Whole-process rows name nobody, so the split by step shows only awaiting steps that enough people hold; the '
-        'headline share is still computed over every row.',
+        'over-counted.',
+        'A read with a date window takes instances initiated inside it only: older instances are missing, including '
+        'any that are still open, so the oldest waits are under-counted.',
     ],
     'period_close': [
-        'A period is closed when every status row read for it is closed; its close date is the latest status update, '
-        'so a period reopened and closed again shows the last close.',
-        'One row per ledger period as the tenant names it (a period per company and ledger type where the tenant '
-        'holds them apart).',
+        'The status rows are read as a history: the latest row of a period, by its update moment, says whether the '
+        'period is closed, and its date is the close date. A period reopened and closed again shows the last close.',
+        'A status counts as closed only when it equals a closed status of the mapping exactly.',
+        'If the source holds one row per close activity group and not a history, a period whose last-updated group is '
+        'closed reads as closed while another group is still open.',
+        'One row per ledger period instance (with its company and ledger type when those are read); two periods with '
+        'the same label are kept apart.',
     ],
     'journal': [
         'Only posted journals are loaded, one row per journal; a journal whose period is not in period_close is '
@@ -87,9 +102,12 @@ LIMITS = {
         'journal. The table is not shaped until the mapping names a field for the day the journal was posted.',
     ],
 }
-
-
-OUTCOMES = ('approved', 'sent_back', 'rescinded', 'corrected', 'cancelled', 'open')
+INSTANCE_ONLY = ('the business process rows are instance level: the awaiting step and its assignment date were not '
+                 'read, so each row is an end-to-end duration and not a wait on a step')
+MIXED_NOTE = ('finished instances count end to end (one row each); only instances still in progress are measured on '
+              'their awaiting step')
+WINDOW_NOTE = ('the read took only instances initiated inside its date window, so older instances are missing, '
+               'including any still open')
 
 
 class Refused(Exception):
@@ -114,9 +132,8 @@ def load_mapping(path):
     if bad or not SOURCE.match(str(m.get('data_source', ''))):
         raise ValueError(f'mapping {path.name}: every role of {table} needs an entry with a WQL field alias (or field '
                          f'null), no other role may be named, and data_source must be a WQL source: {sorted(set(bad))}')
-    for key in ('where_field', 'order_field'):
-        if m.get(key) is not None and not ALIAS.match(str(m[key])):
-            raise ValueError(f'mapping {path.name}: {key} must be a WQL field alias')
+    if m.get('where_field') is not None and not ALIAS.match(str(m['where_field'])):
+        raise ValueError(f'mapping {path.name}: where_field must be a WQL field alias')
     for name, allowed in (('outcomes', OUTCOMES), ('step_roles', engine.WAITING_ON)):
         for rule in m.get(name) or []:
             if not (isinstance(rule, list) and len(rule) == 2 and isinstance(rule[0], str) and rule[1] in allowed):
@@ -124,6 +141,8 @@ def load_mapping(path):
     for name in ('closed_statuses', 'posted_statuses', 'manual_sources'):
         if not all(isinstance(x, str) and x for x in m.get(name) or []):
             raise ValueError(f'mapping {path.name}: {name} is a list of texts')
+    if not isinstance(m.get('scope', ''), str) or not re.fullmatch(r"[A-Za-z0-9 ,.:;'()/-]{0,300}", m.get('scope', '')):
+        raise ValueError(f'mapping {path.name}: scope is one plain sentence')
     return m
 
 
@@ -137,10 +156,9 @@ def load_mappings(folder=MAPPINGS):
     return out
 
 
-
 def fields(mapping, plan_fields=None):
     """The WQL fields a read selects, once each. With plan_fields (a gated pull), only fields that stand for a field
-    of the pull plan, plus the row key: the query reads nothing the staff notice does not list."""
+    of the pull plan, plus the row key: the query selects nothing the staff notice does not list."""
     out = []
     for role, spec in mapping['fields'].items():
         f = spec.get('field')
@@ -159,13 +177,32 @@ def outside_plan(mapping, plan_fields):
                   if needed and mapping['fields'][r].get('field') not in got)
 
 
+def _since(mapping, today=None):
+    if mapping.get('where_field') and mapping.get('since_days'):
+        return ((today or dt.date.today()) - dt.timedelta(days=int(mapping['since_days']))).isoformat()
+    return None
+
+
 def query(mapping, plan_fields=None, today=None):
     """The one WQL query for this mapping: named fields only, with the mapping's date window when it has one."""
     q = f"SELECT {', '.join(fields(mapping, plan_fields))} FROM {mapping['data_source']}"
-    if mapping.get('where_field') and mapping.get('since_days'):
-        since = (today or dt.date.today()) - dt.timedelta(days=int(mapping['since_days']))
-        q += f" WHERE {mapping['where_field']} >= \"{since.isoformat()}\""
-    return q
+    since = _since(mapping, today)
+    return q + (f" WHERE {mapping['where_field']} >= \"{since}\"" if since else '')
+
+
+def scope(mapping, plan_fields=None, today=None):
+    """What a gated read of this mapping really takes, in plain sentences for the staff notice and the preview: the
+    data source and whose rows, every field selected (the row key named as such) and the field it filters on."""
+    sel = fields(mapping, plan_fields)
+    keys = {s['field'] for s in mapping['fields'].values() if s.get('row_key')}
+    named = [f"{f} (the row key: Workday's id of the record, replaced by a salted key before a table is stored)"
+             if f in keys else f for f in sel]
+    out = [f"Workday data source {mapping['data_source'].split('(')[0]}: {mapping.get('scope') or 'every row it returns'}.",
+           f"Fields selected, and no others: {', '.join(named)}."]
+    since = _since(mapping, today)
+    if since:
+        out.append(f"Filtered on {mapping['where_field']} (not selected): rows on or after {since} only.")
+    return out
 
 
 # ---------------------------------------------------------------- taking a value ----------------------------------
@@ -177,10 +214,27 @@ def _text(v):
     return s or None
 
 
-def _label(v):
+def _one(v):
     if isinstance(v, list):
         v = v[0] if v else None
+    return v
+
+
+def _label(v):
+    v = _one(v)
     return _text(v.get('descriptor')) if isinstance(v, dict) else _text(v)
+
+
+def _type_label(v):
+    v = _one(v)
+    return _text(v.get('descriptor')) if isinstance(v, dict) else None
+
+
+def _instance(v):
+    """(id, label) of an instance; a plain text is a label with no id."""
+    v = _one(v)
+    got = (_text(v.get('id')), _text(v.get('descriptor'))) if isinstance(v, dict) else (None, _text(v))
+    return got if any(got) else None
 
 
 def _ids(v):
@@ -190,9 +244,20 @@ def _ids(v):
     return sorted({i for i in out if i})
 
 
+def _names(v):
+    items = v if isinstance(v, list) else [v]
+    return {n for n in (_text(i.get('descriptor')) for i in items if isinstance(i, dict)) if n}
+
+
 def _date(v):
     m = DATE.match(_text(v) or '')
     return m.group(1) if m else None
+
+
+def _moment(v):
+    """A date or date-time as written (ISO text sorts in time order), or nothing."""
+    s = _text(v) or ''
+    return s if DATE.match(s) else None
 
 
 def _flag(v):
@@ -201,8 +266,8 @@ def _flag(v):
     return (_text(v) or '').lower() in ('1', 'true', 'yes', 'y')
 
 
-TAKE = {'text': _text, 'label': _label, 'date': _date, 'flag': _flag, 'persons': _ids,
-        'id': lambda v: (_ids(v) or [None])[0]}
+TAKE = {'text': _text, 'label': _label, 'type_label': _type_label, 'instance': _instance, 'date': _date,
+        'moment': _moment, 'flag': _flag, 'persons': _ids, 'id': lambda v: (_ids(v) or [None])[0]}
 
 
 def _source_type(v):
@@ -219,14 +284,44 @@ def _source_type(v):
     return 'date' if DATE.match(str(v).strip()) else 'text'
 
 
+def _norm(text):
+    return re.sub(r'\s+', ' ', text or '').strip().lower()
+
+
+def _exact(rules, text, default=None):
+    """The value of the [text, value] rule whose text IS the label (case and spacing aside). Never a part of it:
+    "Incomplete" is not "complete" and "Not Closed" is not "closed"."""
+    low = _norm(text)
+    for needle, value in rules or []:
+        if _norm(needle) == low:
+            return value
+    return default
+
+
+def _is(texts, text):
+    return _norm(text) in {_norm(t) for t in texts or []}
+
+
+def _contains(rules, text, default):
+    """Step names differ per tenant, so a role word inside the name decides who the step waits on."""
+    low = _norm(text)
+    for needle, value in rules or []:
+        if _norm(needle) in low:
+            return value
+    return default
+
+
 class _Reader:
-    """Takes mapped roles from raw rows and remembers, per role, whether the field came back and as what type."""
+    """Takes mapped roles from raw rows and remembers, per role, whether the field came back, as what type, and
+    whether any value could be read from it."""
 
     def __init__(self, mapping):
         self.mapping, self.table = mapping, mapping['table']
         self.seen = {r: set() for r in ROLES[self.table]}
+        self.filled = {r: False for r in ROLES[self.table]}
         self.mapped = {s['field'] for s in mapping['fields'].values() if s.get('field')}
-        self.unread, self.person_ids, self.dropped = set(), set(), {}
+        self.unread, self.person_ids, self.person_names = set(), set(), set()
+        self.dropped, self.kept, self.names = {}, {}, {}
 
     def take(self, raw):
         self.unread |= set(raw) - self.mapped
@@ -238,25 +333,41 @@ class _Reader:
             if st:
                 self.seen[role].add(st)
             out[role] = TAKE[kind](rv)
+            if out[role] not in (None, [], False):
+                self.filled[role] = True
             if kind == 'persons':
                 self.person_ids |= set(out[role])
+                self.person_names |= _names(rv)
         return out
 
     def drop(self, why):
         self.dropped[why] = self.dropped.get(why, 0) + 1
 
-    def missing(self):
-        """Needed roles the extract never filled: the table cannot be shaped honestly without them."""
-        return sorted(r for r, (_, needed) in ROLES[self.table].items() if needed and not self.seen[r])
+    def keep(self, why):
+        self.kept[why] = self.kept.get(why, 0) + 1
+
+    def problem(self):
+        """Why the table cannot be shaped honestly from this extract, in fixed words, or None."""
+        needed = [r for r, (_, n) in ROLES[self.table].items() if n]
+        absent = sorted(r for r in needed if not self.seen[r])
+        if absent:
+            return f"the extract holds nothing for: {', '.join(absent)}"
+        unread = sorted(r for r in needed if not self.filled[r])
+        if unread:
+            return f"a value arrived but none could be read as the type the shape needs for: {', '.join(unread)}"
+        return None
 
 
 # ---------------------------------------------------------------- the salt and the keys ---------------------------
 
 def load_salt(folder):
     """The private salt for approver and instance keys: 64 hex characters in <folder>/approver_salt, written whole
-    or not at all with mode 0600 (the differencing guard's pattern), and refused if anyone else can read it."""
+    or not at all with mode 0600 (the differencing guard's pattern). Refused if anyone else can read the file or
+    the folder it is in."""
     folder = Path(folder)
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if folder.stat().st_mode & 0o077:
+        raise Refused('the folder of the approver salt is open to others; it must be mode 0700')
     path = folder / SALT
     if not path.exists():
         tmp = path.with_name(f'.{SALT}.{secrets.token_hex(8)}')
@@ -280,27 +391,14 @@ def load_salt(folder):
 
 
 def key(salt, value, prefix='a'):
-    """A pseudonymous key: HMAC-SHA256 under the private salt, cut to 20 hex characters. Never the id itself."""
-    if not re.fullmatch(r'[0-9a-f]{64}', salt or ''):
-        raise Refused('a key needs the private salt (64 hex characters)')
-    return f'{prefix}-' + hmac.new(bytes.fromhex(salt), str(value).encode(), hashlib.sha256).hexdigest()[:20]
+    """A pseudonymous key: HMAC-SHA256 under the private salt over the kind of key and the id, cut to 20 hex
+    characters. Never the id itself; the same id keyed as an approver and as an instance gives unrelated keys."""
+    if not re.fullmatch(r'[0-9a-f]{64}', salt or '') or not re.fullmatch(r'[a-z]', prefix):
+        raise Refused('a key needs the private salt (64 hex characters) and a one-letter kind')
+    return f'{prefix}-' + hmac.new(bytes.fromhex(salt), f'{prefix}:{value}'.encode(), hashlib.sha256).hexdigest()[:20]
 
 
 # ---------------------------------------------------------------- the shapers ------------------------------------
-
-def _rule(rules, text, default):
-    """The value of the first [text, value] rule whose text is in the label, whatever its case."""
-    low = (text or '').lower()
-    for needle, value in rules or []:
-        if needle.lower() in low:
-            return value
-    return default
-
-
-def _any(needles, text):
-    low = (text or '').lower()
-    return any(n.lower() in low for n in needles or [])
-
 
 def shape_bp_step(raw_rows, mapping, salt):
     rd = _Reader(mapping)
@@ -314,10 +412,11 @@ def shape_bp_step(raw_rows, mapping, salt):
             rd.drop('repeated_id')
             continue
         seen.add(v['id'])
-        outcome = _rule(mapping.get('outcomes'), v['status'], 'approved' if v['completed'] else 'open')
-        if v['rescinded_on']:
-            outcome = 'rescinded'
-        elif v['corrected'] and outcome == 'approved':
+        outcome = 'rescinded' if v['rescinded_on'] else _exact(mapping.get('outcomes'), v['status'])
+        if outcome is None:
+            rd.drop('status_not_in_the_mapping')      # never assumed approved, never assumed still waiting
+            continue
+        if v['corrected'] and outcome == 'approved':
             outcome = 'corrected'
         elif v['sent_back'] and outcome in ('approved', 'open'):
             outcome = 'sent_back'
@@ -330,19 +429,20 @@ def shape_bp_step(raw_rows, mapping, salt):
                          'hr_partner' if who & set(v['hr_partners']) else
                          'finance_partner' if who & set(v['finance_partners']) else None)
             row.update(step=v['awaiting_step'] or AWAITING, started=v['assigned'] or v['initiated'], completed='',
-                       waiting_on=by_person or _rule(mapping.get('step_roles'), v['awaiting_step'], 'other'),
+                       waiting_on=by_person or _contains(mapping.get('step_roles'), v['awaiting_step'], 'other'),
                        approver=key(salt, '|'.join(sorted(who))) if who else None)
         else:
             end = v['completed'] or v['rescinded_on']
             if not end:
-                rd.drop('closed_without_end_date')
-                continue
-            row.update(step=WHOLE, started=v['initiated'], completed=end, waiting_on='other', approver=None)
+                rd.keep('ended_with_no_end_date_as_zero_length')
+                end = v['initiated']
+            row.update(step=WHOLE, started=v['initiated'], completed=max(end, v['initiated']), waiting_on='other',
+                       approver=None)
         rows.append({c: row[c] for c in engine.EXTRA['bp_step']})
     return rows, rd
 
 
-def shape_period_close(raw_rows, mapping, salt=None):
+def shape_period_close(raw_rows, mapping, salt):
     rd = _Reader(mapping)
     periods = {}
     for raw in raw_rows:
@@ -350,91 +450,145 @@ def shape_period_close(raw_rows, mapping, salt=None):
         if v['period'] is None:
             rd.drop('no_period')
             continue
-        p = periods.setdefault(v['period'], {'end': None, 'closed': [], 'open': False})
+        k = (v['company'] or '', v['ledger_type'] or '', v['period'][0] or '', v['period'][1] or '')
+        p = periods.setdefault(k, {'end': None, 'log': []})
         p['end'] = p['end'] or v['period_end']
-        is_closed = _any(mapping.get('closed_statuses'), v['status']) and v['updated']
-        p['closed'].append(v['updated']) if is_closed else p.update(open=True)
+        p['log'].append((v['updated'] or '', _is(mapping.get('closed_statuses'), v['status'])))
+    labels = {}
+    for k in periods:
+        labels.setdefault(' / '.join(x for x in (k[0], k[1], k[3] or k[2]) if x), []).append(k)
     rows = []
-    for name in sorted(periods):
-        p = periods[name]
-        if not p['end']:
-            rd.drop('no_period_end')
-            continue
-        rows.append({'period': name, 'period_end': p['end'], 'closed': '' if p['open'] else max(p['closed'])})
+    for label in sorted(labels):
+        for k in sorted(labels[label]):
+            p = periods[k]
+            name = label if len(labels[label]) == 1 else f"{label} #{key(salt, '|'.join(k), 'p')[2:10]}"
+            if not p['end']:
+                rd.drop('no_period_end')
+                continue
+            if k[2]:
+                rd.names[k[2]] = name
+            rd.names.setdefault(('label', k[3]), name)
+            last = max(m for m, _ in p['log'])
+            closed = bool(last) and all(c for m, c in p['log'] if m == last)   # the latest status row decides
+            rows.append({'period': name, 'period_end': p['end'], 'closed': last[:10] if closed else ''})
     return rows, rd
 
 
-def shape_journal(raw_rows, mapping, salt):
+def shape_journal(raw_rows, mapping, salt, period_names=None):
     rd = _Reader(mapping)
     rows, seen = [], set()
+    names = period_names or {}
     for raw in raw_rows:
         v = rd.take(raw)
         if v['journal'] is None or v['posted'] is None or v['period'] is None:
             rd.drop('no_id_posting_date_or_period')
             continue
-        if v['status'] is not None and not _any(mapping.get('posted_statuses'), v['status']):
+        if v['status'] is not None and not _is(mapping.get('posted_statuses'), v['status']):
             rd.drop('not_posted')
             continue
         if v['journal'] in seen:        # journal lines repeat their journal: one row per journal
             continue
         seen.add(v['journal'])
-        rows.append({'journal': key(salt, v['journal'], 'j'), 'period': v['period'], 'posted': v['posted'],
-                     'source': 'manual' if _any(mapping.get('manual_sources'), v['source']) else 'system'})
+        pid, plabel = v['period']
+        period = names.get(pid) if pid else names.get(('label', plabel))
+        if period is None:
+            rd.drop('period_not_in_period_close')
+            continue
+        rows.append({'journal': key(salt, v['journal'], 'j'), 'period': period, 'posted': v['posted'],
+                     'source': 'manual' if _is(mapping.get('manual_sources'), v['source']) else 'system'})
     return rows, rd
-
-
-SHAPERS = {'bp_step': shape_bp_step, 'period_close': shape_period_close, 'journal': shape_journal}
 
 
 def shape(extracts, mappings, salt, worker_ids=()):
     """extracts: {table: raw rows}. Returns (tables, observed). tables holds only the tables that could be shaped;
-    observed[table] = {'state', 'reason', 'reader'} for the limits report and the private detail file."""
+    observed[table] = {'state', 'reason', 'reader', 'instance_only'} for the limits report, qualify() and the
+    private detail file."""
     tables, observed = {}, {}
-    for table in ROLES:
+    for table in ROLES:                    # period_close before journal: a journal's period is looked up there
         m = mappings.get(table)
+        o = observed[table] = {'state': 'not read', 'reason': 'no extract for this table in the store', 'reader': None}
         if m is None or table not in extracts:
-            observed[table] = {'state': 'not read', 'reason': 'no extract for this table in the store', 'reader': None}
             continue
         unnamed = sorted(r for r, (_, needed) in ROLES[table].items() if needed and not m['fields'][r].get('field'))
         if unnamed:
-            observed[table] = {'state': 'not shaped', 'reader': None,
-                               'reason': f"the mapping names no field for: {', '.join(unnamed)}"}
+            o.update(state='not shaped', reason=f"the mapping names no field for: {', '.join(unnamed)}")
             continue
-        rows, rd = SHAPERS[table](extracts[table], m, salt)
-        if rd.missing():
-            observed[table] = {'state': 'not shaped', 'reader': rd,
-                               'reason': f"the extract holds nothing for: {', '.join(rd.missing())}"}
+        if table == 'journal':
+            if 'period_close' not in tables:
+                o.update(state='not shaped', reason='period_close was not shaped, and every journal needs its period there')
+                continue
+            rows, rd = shape_journal(extracts[table], m, salt, observed['period_close']['reader'].names)
+        else:
+            rows, rd = {'bp_step': shape_bp_step, 'period_close': shape_period_close}[table](extracts[table], m, salt)
+        o['reader'] = rd
+        why = rd.problem() or (None if rows else 'no row of the extract could be shaped')
+        if why:
+            o.update(state='not shaped', reason=why)
             continue
         tables[table] = rows
-        observed[table] = {'state': 'shaped', 'reason': None, 'reader': rd}
-    if 'journal' in tables:
-        known = {r['period'] for r in tables.get('period_close', [])}
-        if 'period_close' not in tables:
-            del tables['journal']
-            observed['journal'].update(state='not shaped', reason='period_close was not shaped, and every journal '
-                                                                 'needs its period there')
-        else:
-            kept = [r for r in tables['journal'] if r['period'] in known]
-            observed['journal']['reader'].dropped['period_not_in_period_close'] = len(tables['journal']) - len(kept)
-            tables['journal'] = kept
-    ids = set(worker_ids)
+        o.update(state='shaped', reason=None)
+        if table == 'bp_step':
+            o['instance_only'] = not (rd.filled['awaiting_step'] and rd.filled['assigned'])
+    ids, names = set(worker_ids), set()
     for o in observed.values():
         if o['reader']:
             ids |= o['reader'].person_ids
-    check_no_ids(tables, ids)
+            names |= o['reader'].person_names
+    check_no_ids(tables, ids, names)
     return tables, observed
 
 
-def check_no_ids(tables, ids):
-    """Refuse tables in which a person id of the extract or a worker id survives in any cell."""
+def _plain_cell(x):
+    """A cell this module made itself (a key, a date, a number): nothing a person's id or name could sit inside."""
+    s = str(x)
+    return bool(KEY.match(s) or re.fullmatch(r'\d{4}-\d{2}-\d{2}|\d+(\.\d+)?', s))
+
+
+def check_no_ids(tables, ids, names=()):
+    """Refuse tables in which a person survives: a cell that is a person or worker id, a label that holds one as a
+    word ("Approval by Jane Doe (EMP123)"), or a label that holds the name of a person seen in a person field.
+    Ids and names under four characters are matched as whole cells only (a one-digit id is in every date)."""
     ids = {str(i) for i in ids if i not in (None, '')}
+    long_ids = {i.lower() for i in ids if len(i) >= 4}
+    low_names = {_norm(n) for n in names if len(_norm(n)) >= 4}
     for table, rows in tables.items():
         cols = engine.EXTRA[table]
+        cells = set()
         for r in rows:
             if set(r) != set(cols):
                 raise Refused(f'{table}: a row holds columns outside the shape')
-            if ids & {str(x) for x in r.values() if x not in (None, '')}:
-                raise Refused(f'{table}: a person id survived shaping; nothing was written')
+            cells |= {str(x) for x in r.values() if x not in (None, '')}
+        if ids & cells:
+            raise Refused(f'{table}: a person id survived shaping; nothing was written')
+        for cell in (c for c in cells if not _plain_cell(c)):
+            low = cell.lower()
+            words = set(re.split(r'[^a-z0-9_-]+', low)) | set(re.split(r'[^a-z0-9]+', low))
+            if long_ids & words:
+                raise Refused(f'{table}: a person id survived shaping inside a label; nothing was written')
+            if any(n in _norm(cell) for n in low_names):
+                raise Refused(f"{table}: a person's name survived shaping inside a label; nothing was written")
+
+
+# ---------------------------------------------------------------- what the rows can support -----------------------
+
+def qualify(res, observed, windowed=()):
+    """Mark in the pack's results what the shaped rows cannot support. On instance-level rows BP-02 is not
+    assessable: its thresholds are for a wait on a step, and an end-to-end duration against them would be a false
+    red, amber or green. BP-06 counts instances and stands. windowed: tables whose read had a date window."""
+    o = observed.get('bp_step') or {}
+    if o.get('state') != 'shaped':
+        return res
+    window = [WINDOW_NOTE] if 'bp_step' in windowed else []
+    for r in res['results']:
+        if r['id'] == BP02 and o.get('instance_only'):
+            r.update(metric=None, status='not_assessable', detail=[], note=INSTANCE_ONLY)
+            for k in ('suppressed_groups', 'evidence', 'evidence_count', 'evidence_detail'):
+                r.pop(k, None)
+        elif r['id'] == BP02 and r.get('status') != 'not_assessable':
+            r['note'] = '; '.join(x for x in (r.get('note'), MIXED_NOTE, *window) if x)
+        elif r['id'] == BP06 and window and r.get('status') != 'not_assessable':
+            r['note'] = '; '.join(x for x in (r.get('note'), *window) if x)
+    return res
 
 
 # ---------------------------------------------------------------- files ------------------------------------------
@@ -475,7 +629,8 @@ def limits(observed, mappings):
             spec = (m or {'fields': {}})['fields'].get(role, {})
             f = spec.get('field')
             got = sorted(rd.seen[role]) if rd else []
-            state = 'not named in the mapping' if not f else 'read' if got else 'not in the extract'
+            state = ('not named in the mapping' if not f else 'not in the extract' if not got else
+                     'read' if rd.filled[role] else 'arrived, but no value could be read')
             roles.append({'role': role, 'needed': needed, 'person': kind == 'persons', 'wql_field': f,
                           'stands_for': spec.get('stands_for'), 'source_types': got, 'state': state,
                           'note': spec.get('note')})
@@ -510,8 +665,9 @@ def limits_markdown(entries):
 
 
 def detail(observed, tables):
-    """Row and drop counts: tenant numbers, for the private store only."""
-    return {t: {'state': o['state'], 'rows': len(tables.get(t, [])), 'dropped': o['reader'].dropped if o['reader'] else {}}
+    """Row, drop and kept-with-a-note counts: tenant numbers, for the private store only."""
+    return {t: {'state': o['state'], 'rows': len(tables.get(t, [])), 'dropped': o['reader'].dropped if o['reader'] else {},
+                'kept': o['reader'].kept if o['reader'] else {}}
             for t, o in observed.items()}
 
 

@@ -12,5 +12,5 @@
   "period": {"field": null, "stands_for": null, "note": "not confirmed: must be the ledger period exactly as period_close names it"}
  },
  "posted_statuses": ["posted"],
- "manual_sources": ["manual"]
+ "manual_sources": ["manual journal"]
 }

@@ -15,7 +15,13 @@ by a file called extract/<data source>.jsonl or extract/<table>.jsonl. Everythin
     results/events.json          the pack's results
     results/events_report.md     the same as a report
     events_summary.json          the run date, each table's state and the files written
-    snapshot/<id>/               a frozen, hash-checked snapshot of all of it, kept until the run file's delete_by date
+    snapshot/<id>/               a frozen, hash-checked snapshot of all of it with the first pull's extract, read list
+                                 and record, kept until the run file's delete_by date
+    snapshot/<id>-pullN/         the same three files of each further pull, in a snapshot folder of its own
+
+The run date is the day the latest of the named pulls finished (its signed record), so every table is aged to one
+date; with no record, today. On instance-level business process rows BP-02 is written as not assessable, with the
+reason (event_extract.qualify).
 
 If the first store holds shaped/people.tsv (run_local.py), its workers are loaded beside the tables, and no worker id
 may appear in any table. It makes no network request and prints file names and fixed words, never a number or a
@@ -23,6 +29,7 @@ value. Every store must be outside every git work tree and every public/ folder.
 """
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -45,9 +52,9 @@ def _base(data_source):
 
 
 def find_extracts(store, mappings):
-    """{table: extract file} for one pull store."""
+    """({table: extract file}, the tables whose read had a WHERE window) for one pull store."""
     by_source = {_base(m['data_source']): t for t, m in mappings.items()}
-    folder, found = store / 'extract', {}
+    folder, found, windowed = store / 'extract', {}, set()
     reads = store / 'reads.json'
     if reads.is_file():
         for r in json.loads(reads.read_text()).get('reads', []):
@@ -55,11 +62,44 @@ def find_extracts(store, mappings):
             p = folder / cx.extract_name(r.get('source', ''))
             if len(froms) == 1 and froms[0] in by_source and p.is_file():
                 found[by_source[froms[0]]] = p
+                if re.search(r'(?i)\swhere\s', r['query']):
+                    windowed.add(by_source[froms[0]])
     for source, table in by_source.items():
         for name in (source, table):
             if table not in found and (folder / f'{name}.jsonl').is_file():
                 found[table] = folder / f'{name}.jsonl'
-    return found
+    return found, windowed
+
+
+def finished(store):
+    """The day a pull finished, from its signed record, or None."""
+    rec = store / 'pull_record.json'
+    return json.loads(rec.read_text())['finished'][:10] if rec.is_file() else None
+
+
+def render(res, tables):
+    """The events report: its own heading (no worker count: these checks are about processes, periods and hours),
+    each check with its finding or the reason it could not be assessed, and the detail of red and amber checks."""
+    rs = res['results']
+    count = {st: sum(r['status'] == st for r in rs) for st in report.RANK}
+    out = [f"# Process, close and services (events pack), as of {res['as_of']}", '',
+           f"{len(rs)} checks: **{count['red']} red, {count['amber']} amber**, {count['green']} green, "
+           f"{count['not_assessable']} not assessable.", '',
+           'Event tables: ' + ', '.join(f'`{t}` {state}' for t, state in tables.items()) + '. What each table is built '
+           'from, and its limits, is in `events_limits.md`.']
+    for r in report.ordered(rs):
+        out += ['', f"## {report.ICON[r['status']]}: {r['title']} ({r['catalogue_ref']})", '', f'**Found:** {report.finding(r)}']
+        if r.get('note') and r['status'] != 'not_assessable':
+            out += ['', f"**Read this figure with care:** {r['note']}."]
+        if r['status'] in ('red', 'amber'):
+            out += ['', f"**Why it matters:** {r['why_it_matters']}", '', f"**What to do:** {r['fix_hint']}"]
+            if r.get('detail'):
+                keys = list(r['detail'][0])
+                out += ['', '| ' + ' | '.join(k.replace('_', ' ') for k in keys) + ' |', '|' + '---|' * len(keys)]
+                out += ['| ' + ' | '.join(report.fmt(d.get(k)) for k in keys) + ' |' for d in r['detail']]
+        if r.get('suppressed_groups'):
+            out += ['', f"{r['suppressed_groups']} group(s) hidden to protect individuals."]
+    return '\n'.join(out) + '\n'
 
 
 def run(store_dirs, mappings_dir=None, today=None):
@@ -68,12 +108,14 @@ def run(store_dirs, mappings_dir=None, today=None):
     stores = [run_local.private_dir(s) for s in store_dirs]
     store = stores[0]
     mappings = evx.load_mappings(mappings_dir or evx.MAPPINGS)
-    files = {}
+    files, windowed, origin = {}, set(), {}
     for s in stores:
-        for table, p in find_extracts(s, mappings).items():
+        found, win = find_extracts(s, mappings)
+        windowed |= win
+        for table, p in found.items():
             if table in files:
                 raise Refused(f'two extracts for {table}: name each pull once')
-            files[table] = p
+            files[table], origin[table] = p, s
     if not files:
         raise Refused('no event extract in the store: the pull read none of the sources the event mappings name')
     people = store / 'shaped' / 'people.tsv'
@@ -98,15 +140,17 @@ def run(store_dirs, mappings_dir=None, today=None):
     out('events_limits.json', json.dumps({'tables': entries}, indent=1) + '\n')
     out('events_detail.json', json.dumps(evx.detail(observed, tables), indent=1) + '\n')
 
-    rec = store / 'pull_record.json'
-    as_of = json.loads(rec.read_text())['finished'][:10] if rec.is_file() else (today or dt.date.today()).isoformat()
+    # One run date for every table: the day the LATEST of the pulls finished, so no open item is aged to a day
+    # before another pull's rows were read. Without any pull record, today.
+    ends = [d for d in map(finished, stores) if d]
+    as_of = max(ends) if ends else (today or dt.date.today()).isoformat()
     status = {'events': 'ok', 'tables': {e['table']: e['state'] for e in entries}}
     try:
         # read back from the files, so the run is on exactly what the store holds
         extra = {t: evx.read_table(store / 'events' / f'{t}.tsv') for t in tables}
-        res = engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra)
+        res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed)
         out('results/events.json', json.dumps(res, indent=1) + '\n')
-        out('results/events_report.md', report.render(res))
+        out('results/events_report.md', render(res, status['tables']))
     except Exception as e:  # noqa: BLE001 - the message may hold a tenant value, so it goes to the store, not the screen
         out('results/events.error.txt', f'{type(e).__name__}: {e}\n')
         status['events'] = 'failed'
@@ -119,14 +163,19 @@ def run(store_dirs, mappings_dir=None, today=None):
         days = (dt.date.fromisoformat(cfg['store']['delete_by']) - storemod._today()).days
     except (KeyError, TypeError, ValueError):
         days = 30
-    keep, names = [store / w for w in written], set()
-    for p in (rec, store / 'reads.json', *files.values()):       # two pulls name their extract alike: keep the first
-        if p.is_file() and p.name not in names:
-            keep.append(p)
-            names.add(p.name)
-    snap = storemod.put(storemod.root(str(store / 'snapshot')), f"{cfg.get('run_id') or store.name}-events", keep,
-                        days=max(days, 1), freeze_now=True, note='tenant pull, event tables shaped and assessed (ASM-025)')
-    written.append(f"snapshot/{snap['id']}/")
+    # The snapshot store keeps plain file names, and two pulls name their extract, read list and record alike. So
+    # the outputs go into one snapshot with the first pull's own files, and every further pull gets a snapshot folder
+    # of its own beside it: nothing is dropped and no file of one pull can be taken for another's.
+    snaps = storemod.root(str(store / 'snapshot'))
+    name = cfg.get('run_id') or store.name
+    for n, s in enumerate(stores, 1):
+        own = [p for p in (s / 'pull_record.json', s / 'reads.json') if p.is_file()]
+        own += [p for t, p in files.items() if origin[t] == s]
+        keep = ([store / w for w in written] if n == 1 else []) + own
+        if keep:
+            snap = storemod.put(snaps, f'{name}-events' + ('' if n == 1 else f'-pull{n}'), keep, days=max(days, 1),
+                                freeze_now=True, note=f'tenant pull {n} of {len(stores)}, event tables shaped and assessed (ASM-025)')
+            written.append(f"snapshot/{snap['id']}/")
     return written, status
 
 
