@@ -1434,3 +1434,18 @@ core,catalog_column_class,table_name,public,"Schema metadata, no personal data."
 core,catalog_column_class,column_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 core,catalog_column_class,class,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+psa,billable_transaction,rate_card_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,priced_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_action,id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,billable_transaction_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,action,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,from_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,to_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,reason,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,amount,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,decided_by,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,event_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,created_at,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql

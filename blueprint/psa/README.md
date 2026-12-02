@@ -57,6 +57,33 @@ Entries are grouped per project and approver into one `psa_time_approval` proces
 
 Tests: [tests/test_time_approval.py](tests/test_time_approval.py).
 
+## Billable transaction hub (PSA-003)
+
+Migration `0011_billable_hub.sql`. Approving a time entry, by a person or by rule R-TIME-001, bills it in the same
+transaction: one cost row in `project_transaction` (source `time`) and one priced row in `billable_transaction`. A
+unique key on the source means a replay adds nothing.
+
+- **Rating** (`billable_rate_for`): the project's active time-and-materials contract lines whose dates and rate card
+  cover the work date. On those cards, a line for this worker (`worker_override`) comes first, then the line for the
+  entry's or assignment's role, the highest when several apply (`role`, as PSA-004's checks use). After that comes the
+  worker's own default bill rate (`worker_default`). The row keeps the line, the contract line, the rule and the dates
+  the rate was in force, and `explain_rate(id)` returns them with the check that hours times rate equals the amount.
+- **Not billed is still a row**: a non-billable, internal or fixed-fee project, a non-billable task or a non-billable
+  entry gives `do_not_bill`, amount 0 and the reason in words. Billable time with no rate goes `on_hold` with the
+  reason. It is never priced at 0 and never dropped.
+- **The priced row never changes**: amount, rate, quantity and dates are fixed, and nothing is deleted or truncated.
+  `hold_billable`, `release_billable` and `write_off_billable` change only the status. Each needs a reason, writes a
+  `billable_action` row (append-only) and a `billable_item.held`, `.released` or `.written_off` event.
+- **Who**: the project's manager or a `billing_admin` reads (`get_unbilled`, `explain_rate`, `wip_ageing`) and holds
+  or releases. A `billing_admin` or `invoice_approver` writes off, never their own time. Agents read only. No function
+  returns cost (SEC-030).
+- **WIP**: `v_wip_ageing` (owner reports) and `wip_ageing(as_of)` give unbilled and held amounts per project, customer
+  and status in 0-30, 31-60 and 61+ day buckets.
+
+Not yet: expenses and ad hoc costs into the hub, re-pricing a held no-rate row once a rate exists (it stays held until then, so
+it shows in WIP), partial write-offs, and invoicing (the `invoiced` status is reserved for it). Tests:
+`blueprint/psa/tests/test_billable_hub.py`.
+
 ## Project span (PSA-018)
 
 Who approves time and staffing for whom on the project side, next to the line view. The definition is written once in [project_span/definition.txt](project_span/definition.txt), and migration [0005](migrations/0005_project_span.sql) puts the same text on `psa.project_span(as_of date)` and on the view `psa.v_project_span` (today) as their COMMENT. Each row gives a person's `projects_managed`, `direct_reports` (Worker's Manager), `project_members` and `combined_span` (the distinct union).
