@@ -30,18 +30,25 @@ Only Claude's callback URLs (`https://claude.ai/api/mcp/auth_callback`, `https:/
 | `tenant_rest_get` | GET any REST resource (`service`/`version`/`resource` + params), paged | `GET ccx/api/...` |
 | `tenant_soap_get` | One `Get_` operation that the map's catalogue marks read-only; optional inner request XML; paged by Workday page | `POST ccx/service/{tenant}/{Service}/{version}` |
 | `tenant_run_report` | Existing web-service-enabled custom report as JSON | `GET ccx/service/customreport2/...` |
-| `tenant_soap_call` | **Writes.** Any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...); optional inner request XML and request attributes such as `Add_Only` | `POST ccx/service/{tenant}/{Service}/{version}` |
-| `tenant_rest_write` | **Writes.** POST, PUT, PATCH or DELETE on a REST resource with a JSON body | `POST/PUT/PATCH/DELETE ccx/api/...` |
+| `tenant_soap_call` | **Writes, allow-listed only.** One operation from `mcp/write_allowlist.js`, as preview then submit; optional inner request XML and request attributes such as `Add_Only` | preview: `POST ccx/service/...` with `Validate_Only`; submit: the same without it |
+| `tenant_rest_write` | **Writes, allow-listed only.** A method + resource pattern from `mcp/write_allowlist.js`, as preview then submit | preview: nothing (GET read-back for PUT/PATCH); submit: `POST/PUT/PATCH/DELETE ccx/api/...` |
 
-### Writes
+The two write tools are listed only when writes are on (see below).
 
-- Every call runs as the signed-in Workday user (decision SEC-001), so the tenant's own security decides what each person may change.
-- Write tools are annotated `readOnlyHint: false, destructiveHint: true`, so Claude clients ask before each call; the server instructions also tell Claude to say what will change and get a go-ahead first.
-- The server still writes the SOAP envelope and request root itself and applies the same `request_xml` checks as the read tool, so one call is exactly one operation.
-- Each write call logs one JSON line after Workday answers (`audit: "tenant_write"`, tool, method, target, outcome, time, and a session hash that groups calls within one sign-in hour but does not name a person) to the Vercel runtime logs. No request body or token is logged.
-- `tenant_soap_call` checks that the operation belongs to the named service in the catalogue. A write that Workday accepted is never reported as an error, even if its response can't be parsed, so Claude is not tempted to retry it.
-- Write arguments are capped at 40 KB (`request_xml`, `body`); responses are cut to fit 48 KB.
-- OAuth scope advertised to Claude: `tenant.read tenant.write`.
+### Writes (SEC-024, AI-024)
+
+The server itself enforces these; client prompts and instructions are extra, not the control.
+
+- **Off switch and tenant list.** Writes are on only when `LIVE_WRITES` is not `off` and the configured tenant is named in `WRITE_TENANTS` (comma list of `tenant=kind`, kind `demo`, `sandbox`, `implementation` or `test`). The default list is empty, so a fresh deployment is read-only. When writes are off, `tenant_soap_call` and `tenant_rest_write` are left out of `tools/list`, a direct call gets `writes_switched_off` or `tenant_not_on_write_list`, nothing reaches Workday, and every read tool still works. Never put a production tenant on the list.
+- **Allow-list.** `mcp/write_allowlist.js` names every SOAP operation and every REST method + resource pattern the tools may send, each with one SEC-002 tier, a reason, the reviewer and the date. Anything else gets `not_on_allow_list` before any Workday request. Adding an operation is a reviewed PR.
+- **Tiers** (backlog/decisions/SEC-002-autonomy-policy.md): `draft_only` refuses any caller-set `Auto_Complete` and sends `Business_Process_Parameters` (added if missing) with `Auto_Complete` `false`, so Workday does not auto-complete the process steps and people act on them (check on a sandbox how each operation behaves); `rule_completed` is sent as the signed-in person after their confirmed preview and Workday's own routing still applies; `human_only` is never sent. Operation names in a human_only family (hire, termination, compensation and pay, bank, payee and payment, role assignment and security groups, journals and ledgers, invoices and billing, revenue) are refused even if someone lists them, and the tests fail the build if the list holds one.
+- **Preview, then submit.** `mode: "preview"` (the default) builds the exact request, runs Workday's validate-only mode for SOAP (`Workday_Common_Header/Validate_Only`), reads the target back for REST PUT/PATCH, and returns the request, its tier, the signed-in person, the records it affects and a `confirm_token` (sealed, 10 minutes, bound to the request hash and the person). A preview Workday rejects gets no token, and a request too large to show in full is refused rather than cut. `mode: "submit"` needs that token and a new `idempotency_key`; a missing, expired or reused token, a reused key, another person's token or any changed argument sends nothing. PUT/PATCH answers carry a before and after read-back.
+- **Single use is per Worker instance.** Tokens and keys are remembered in memory, so the same token could in theory be replayed on another isolate within its 10 minutes. A KV-backed store is the follow-up if that matters.
+- **Assistant marker.** Where the SOAP request has `Business_Process_Parameters`, the server adds the comment "Made through an assistant (Workday data map live MCP)" (or prefixes an existing comment), so the business process history shows it.
+- **Audit.** Each preview and submit logs one JSON line (`audit: "tenant_write"`, tool, phase, `person` = the signed-in worker's Workday id and name from `workers/me`, tier, method, target, idempotency key, outcome, time) to the Worker logs. No request body or token is logged. If Workday can't say who is signed in, writes are refused.
+- Every call still runs as the signed-in Workday user (SEC-001), so the tenant's own security also applies. The server writes the SOAP envelope and request root itself and applies the same `request_xml` checks as the read tool (plus no `Validate_Only` or header elements), so one call is exactly one operation.
+- A write Workday accepted is never reported as an error, even if its response can't be parsed, so Claude is not tempted to retry it.
+- Write arguments are capped at 30 KB (`request_xml`, `body`); answers are cut to fit 48 KB.
 
 ### Read tools stay read-only
 
@@ -62,6 +69,8 @@ Tenant data arrives in `untrusted_record`, with `source: "tenant"`. It is data e
 | `WORKDAY_TENANT_URL` | `https://<host>.myworkday.com/<tenant>` |
 | `WORKDAY_SERVICES_HOST` | `<host>-services1.<dc>.myworkday.com` |
 | `PUBLIC_BASE_URL` | optional, defaults to `https://workday-data-map.vercel.app` |
+| `WRITE_TENANTS` | optional text, e.g. `<tenant>=demo`; empty means writes off |
+| `LIVE_WRITES` | optional, `off` switches writes off at once (reads keep working) |
 
 Without them `/live/mcp` answers 503 and nothing else changes. Tenant names, endpoints and secrets are never in the repo (the repo root is served as the static site).
 

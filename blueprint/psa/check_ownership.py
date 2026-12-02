@@ -182,6 +182,10 @@ def load_check(rows, schema_dir, out_md):
         errs += [f'sensitivity.csv lists psa.{t}.{c}, which does not exist' for t, c in sorted(set(sens) - cols)]
         errs += [f'sensitivity.csv lists psa.{t}.{c} more than once' for t, c in sorted({x for x in sens if sens.count(x) > 1})]
 
+        no_rls = [l for l in sql("select c.relname from pg_class c where c.relnamespace = 'psa'::regnamespace "
+                                 "and c.relkind = 'r' and not c.relrowsecurity") if l]
+        errs += [f'psa.{t} has row-level security off (deny by default, SEC-027)' for t in no_rls]
+
         counts = sql("select (select count(*) from information_schema.tables where table_schema = 'psa' and table_type = 'BASE TABLE'), "
                      "(select count(*) from information_schema.tables where table_schema = 'psa' and table_type = 'VIEW')")[0]
         n_tables, n_views = counts.split('|')
@@ -218,7 +222,9 @@ def migrate_and_seed(schema_dir, env):
     db = 'psa_seed_check'
     q = ['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db]
     subprocess.run(['dropdb', '--if-exists', db], env=env, capture_output=True)
-    subprocess.run(['createdb', db], env=env, check=True, capture_output=True)
+    rc, _ = run(['createdb', db], env, shown)
+    if rc:
+        return [f'createdb {db} failed: {shown[-1]}'], shown, []
     try:
         for s in (['bash', os.path.join(schema_dir, 'core', 'migrate.sh'), '-d', db],
                   ['bash', os.path.join(schema_dir, 'core', 'seed.sh'), '-d', db],

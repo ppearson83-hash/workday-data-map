@@ -367,7 +367,7 @@ CREATE INDEX ix_invoice_customer       ON invoice (customer_id, invoice_date);
 CREATE INDEX ix_note_entity            ON note (entity_type, entity_id);
 CREATE INDEX ix_embedding_entity       ON ai_embedding (entity_type, entity_id);
 
-CREATE VIEW v_worker_week_load AS
+CREATE VIEW v_worker_week_load WITH (security_invoker = true) AS
 SELECT ra.employment_id, al.period_start, SUM(al.hours) AS booked_hours,
        MAX(w.weekly_capacity_hours) AS capacity_hours,
        SUM(al.hours) / NULLIF(MAX(w.weekly_capacity_hours),0) AS utilisation
@@ -377,7 +377,7 @@ JOIN worker_profile w ON w.employment_id = ra.employment_id
 GROUP BY ra.employment_id, al.period_start;
 COMMENT ON VIEW v_worker_week_load IS 'Forecast utilisation per worker-week (Workday: resource forecast reports).';
 
-CREATE VIEW v_project_actuals AS
+CREATE VIEW v_project_actuals WITH (security_invoker = true) AS
 SELECT p.id AS project_id, p.name,
        (SELECT COALESCE(SUM(t.hours),0) FROM time_entry t WHERE t.project_id = p.id AND t.status IN ('approved','billed')) AS actual_hours,
        (SELECT COALESCE(SUM(x.cost_amount),0) FROM project_transaction x WHERE x.project_id = p.id) AS actual_cost,
@@ -398,9 +398,22 @@ DO $$ DECLARE t text; BEGIN
   LOOP EXECUTE format('CREATE TRIGGER trg_%1$s_updated BEFORE UPDATE ON %1$I FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t);
   END LOOP; END $$;
 
--- Applications connect through core_app (blueprint/core 0007, SEC-001); row-level security comes with SEC-005.
+-- Applications connect through core_app (blueprint/core 0007, SEC-001). Deny by default, as the core does (SEC-027):
+-- every PSA table has row-level security on and no policy, so core_app sees and writes no rows until SEC-005 adds
+-- policies. Tables that hold or point at a worker or person also FORCE it, so the owner is held to it too; run
+-- migrations and seed.sh as a role with BYPASSRLS. The views are security_invoker, so they never bypass it.
 GRANT USAGE ON SCHEMA psa TO core_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA psa TO core_app;
+DO $$ DECLARE t text; BEGIN
+  FOR t IN SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'psa'::regnamespace AND c.relkind = 'r' LOOP
+    EXECUTE format('ALTER TABLE psa.%I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+  FOR t IN SELECT DISTINCT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+           WHERE c.relnamespace = 'psa'::regnamespace AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
+             AND (a.attname = 'employment_id' OR a.attname LIKE '%person_id') LOOP
+    EXECUTE format('ALTER TABLE psa.%I FORCE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;
 
 -- Optional semantic search with pgvector (free on Supabase/Neon):
 --   CREATE EXTENSION IF NOT EXISTS vector;

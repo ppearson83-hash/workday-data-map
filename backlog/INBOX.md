@@ -7,3 +7,13 @@ Ideas sent in by other threads between iterations. The product managers turn the
 - AI platform or assessment: `wdcli tenant token` for a short-lived tenant token for read-only REST calls from local pipeline runs. Never commit tokens.
 - Data map: `wdcli app download` to read app source and link apps to operations to tables.
 - Integration: `wdcli app validate/deploy/promote` in CI if the blueprint ever ships an Extend app.
+
+- (thread "Serve Finance from the map MCP", 2026-12-01) Finance has no docs-sourced approve or view security groups in the published KB snapshot (the master approvers were tenant reads), so AI-017 acceptance criterion 1 (approve/view) cannot be met until the Finance KB gets docs-sourced approvers. Needs a backlog item at the next refresh.
+
+- (thread "Publish the shared HR core schema", 2026-12-01) Follow-up for AI-002: core_app can still set recorded_during and event_log.recorded_at itself on insert; the write contract should set both on the server. HR-001 unblocks AI-002, HR-003, PSA-001 and FIN-005 (next steps in blueprint/core/design.md).
+
+- (thread guarding live tenant writes, 2026-12-01) Follow-up after PR #35: single use of confirm tokens and idempotency keys is per Worker isolate only; needs a shared store (KV). Fold into AI-025 or a new item at the next refresh.
+
+- (thread building the golden-question evals, 2026-12-02) "Project Event" cannot be a negative eval case: the Finance KB uses it as the display name of create_project while the PSA KB says it is not real. Data map module to reconcile.
+
+- (thread building the map view, 2026-12-02) The area heuristic puts Finance tables such as purchase_order and supplier invoices under HR. Data map module to fix the area assignment.

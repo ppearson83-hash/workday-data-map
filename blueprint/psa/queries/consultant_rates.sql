@@ -4,7 +4,7 @@
 -- psql -v worker_number=PSA-0001 -f blueprint/psa/queries/consultant_rates.sql   (search_path must include psa)
 select e.worker_number, p.preferred_name, pj.code as project, r.name as role,
        rl.rate as bill_rate, wp.cost_rate, rl.rate - wp.cost_rate as margin_per_hour,
-       round(100 * (rl.rate - wp.cost_rate) / rl.rate, 1) as margin_pct
+       round(100 * (rl.rate - wp.cost_rate) / nullif(rl.rate, 0), 1) as margin_pct
 from worker_profile wp
 join employment e on e.id = wp.employment_id
 join person p on p.id = e.person_id

@@ -15,7 +15,8 @@ applied 0004_employment
 applied 0005_events_and_processes
 applied 0006_as_of
 applied 0007_app_role
-core migrations: 7 applied, 7 in total
+applied 0008_deny_by_default
+core migrations: 8 applied, 8 in total
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/hr/schema.sql
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/finance/schema.sql
 psql:blueprint/finance/schema.sql:6: NOTICE:  extension "pgcrypto" already exists, skipping
@@ -27,6 +28,7 @@ $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/psa/schema.s
 A second empty Postgres: core migrations and the core demo organisation, then the PSA migrations and the PSA seed, each run twice to prove they are rerunnable, then the consultant rate query.
 
 ```
+$ createdb psa_seed_check
 $ bash blueprint/core/migrate.sh -d psa_seed_check
 applied 0001_reference
 applied 0002_person
@@ -35,7 +37,8 @@ applied 0004_employment
 applied 0005_events_and_processes
 applied 0006_as_of
 applied 0007_app_role
-core migrations: 7 applied, 7 in total
+applied 0008_deny_by_default
+core migrations: 8 applied, 8 in total
 $ bash blueprint/core/seed.sh -d psa_seed_check
 currency 3
 ref_code 10
