@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Body>
+<wd:Get_Locations_Response xmlns:wd="urn:com.workday/bsvc" wd:version="v45.0">
+<wd:Response_Results><wd:Total_Results>2</wd:Total_Results><wd:Total_Pages>1</wd:Total_Pages><wd:Page>1</wd:Page></wd:Response_Results>
+<wd:Response_Data>
+<wd:Location><wd:Location_Reference><wd:ID wd:type="Location_ID">FX_HQ</wd:ID></wd:Location_Reference>
+<wd:Location_Data><wd:Location_ID>FX_HQ</wd:Location_ID><wd:Location_Name>Fixture HQ</wd:Location_Name>
+<wd:Location_Usage_Reference><wd:ID wd:type="Location_Usage_ID">BUSINESS SITE</wd:ID></wd:Location_Usage_Reference>
+<wd:Location_Type_Reference><wd:ID wd:type="Location_Type_ID">Local_Office</wd:ID></wd:Location_Type_Reference>
+<wd:Inactive>0</wd:Inactive>
+<wd:Time_Profile_Reference><wd:ID wd:type="Time_Profile_ID">Standard_Hours_40</wd:ID></wd:Time_Profile_Reference>
+<wd:Locale_Reference><wd:ID wd:type="Locale_ID">en_US</wd:ID></wd:Locale_Reference>
+<wd:Time_Zone_Reference><wd:ID wd:type="Time_Zone_ID">US/Central</wd:ID></wd:Time_Zone_Reference>
+<wd:Default_Currency_Reference><wd:ID wd:type="Currency_ID">USD</wd:ID></wd:Default_Currency_Reference>
+<wd:Contact_Data><wd:Address_Data wd:Effective_Date="2000-01-01">
+<wd:Country_Reference><wd:ID wd:type="ISO_3166-1_Alpha-2_Code">US</wd:ID></wd:Country_Reference>
+<wd:Address_Line_Data wd:Type="ADDRESS_LINE_1">1 Fixture Way</wd:Address_Line_Data>
+<wd:Municipality>Austin</wd:Municipality>
+<wd:Country_Region_Reference><wd:ID wd:type="ISO_3166-2_Code">TX</wd:ID></wd:Country_Region_Reference>
+<wd:Postal_Code>78701</wd:Postal_Code></wd:Address_Data>
+<wd:Email_Address_Data><wd:Email_Address>hq@example.invalid</wd:Email_Address></wd:Email_Address_Data>
+</wd:Contact_Data></wd:Location_Data></wd:Location>
+<wd:Location><wd:Location_Reference><wd:ID wd:type="Location_ID">FX_SAME</wd:ID></wd:Location_Reference>
+<wd:Location_Data><wd:Location_ID>FX_SAME</wd:Location_ID><wd:Location_Name>Fixture Same</wd:Location_Name>
+<wd:Location_Usage_Reference><wd:ID wd:type="Location_Usage_ID">BUSINESS SITE</wd:ID></wd:Location_Usage_Reference>
+<wd:Location_Type_Reference><wd:ID wd:type="Location_Type_ID">Local_Office</wd:ID></wd:Location_Type_Reference>
+<wd:Inactive>0</wd:Inactive>
+<wd:Time_Profile_Reference><wd:ID wd:type="Time_Profile_ID">Standard_Hours_40</wd:ID></wd:Time_Profile_Reference>
+<wd:Locale_Reference><wd:ID wd:type="Locale_ID">en_US</wd:ID></wd:Locale_Reference>
+<wd:Time_Zone_Reference><wd:ID wd:type="Time_Zone_ID">US/Central</wd:ID></wd:Time_Zone_Reference>
+<wd:Default_Currency_Reference><wd:ID wd:type="Currency_ID">USD</wd:ID></wd:Default_Currency_Reference>
+<wd:Contact_Data><wd:Address_Data wd:Effective_Date="2000-01-01">
+<wd:Country_Reference><wd:ID wd:type="ISO_3166-1_Alpha-2_Code">US</wd:ID></wd:Country_Reference>
+<wd:Address_Line_Data wd:Type="ADDRESS_LINE_1">2 Fixture Way</wd:Address_Line_Data>
+<wd:Municipality>Austin</wd:Municipality>
+<wd:Country_Region_Reference><wd:ID wd:type="ISO_3166-2_Code">TX</wd:ID></wd:Country_Region_Reference>
+<wd:Postal_Code>78701</wd:Postal_Code></wd:Address_Data>
+</wd:Contact_Data></wd:Location_Data></wd:Location>
+</wd:Response_Data></wd:Get_Locations_Response></env:Body></env:Envelope>
