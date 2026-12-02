@@ -67,7 +67,13 @@ async function init() {
     }
     window.HAS_COV = true;
   } catch { window.HAS_COV = false; }
-  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint(), initCoverage()]);
+  // MAP-005 worklist: operations with no table link, loaded on its own like the scorecard
+  try {
+    const r = await fetch('data/op_unmapped.arrow'); if (!r.ok) throw new Error('op_unmapped');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'op_unmapped'});
+    window.HAS_UNMAPPED = true;
+  } catch { window.HAS_UNMAPPED = false; }
+  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint(), initCoverage(), initUnmapped()]);
   route();
 }
 
@@ -524,4 +530,24 @@ async function loadCoverage() {
   $('#covsub').innerHTML = sub.length > 1 ? `<details class="card"><summary>By sub-area (${sub.length})</summary>${dataTable(sub)}</details>` : '';
   $('#covlist').innerHTML = rows.length ? dataTable(rows, {table_name: tableLink, stub: v => v ? 'stub' : '', has_api: v => v ? 'yes' : ''})
     : `<p class="desc" style="padding:10px">No tables match${text ? ` "${esc(text)}"` : ''}. ${text && !inCatalog ? 'This name is not in the catalog.' : 'No tables match these filters.'}</p>`;
+}
+
+/* ---------- unmapped operations worklist (MAP-005) ---------- */
+const UNMAPPED_REASON = {no_table_name: 'No table name in the operation name', weak_name_match: 'Weak name match to confirm'};
+async function initUnmapped() {
+  if (!window.HAS_UNMAPPED) { $('#opwork').innerHTML = '<p class="desc">The unmapped operations worklist is not in this build.</p>'; return; }
+  const [{n}] = await q(`select count(*)::int n from op_unmapped`);
+  const segs = await q(`select segment, any_value(area) area, count(*)::int operations, sum((reason = 'weak_name_match')::int)::int weak_candidates
+    from op_unmapped group by 1 order by operations desc, segment`);
+  $('#opworkcount').textContent = `${n.toLocaleString()} operations in ${segs.length} segments`;
+  $('#opwork').innerHTML = `<table class="data" id="opworksegs"><thead><tr><th>Segment</th><th>Area</th><th>Operations</th><th>Weak candidates</th></tr></thead><tbody>${segs.map(s =>
+    `<tr data-seg="${esc(s.segment)}"><td><button class="linkish" data-seg="${esc(s.segment)}">${esc(s.segment)}</button></td><td>${esc(s.area)}</td><td>${s.operations}</td><td>${s.weak_candidates}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td></td><td>${segs.reduce((a, s) => a + s.operations, 0)}</td><td>${segs.reduce((a, s) => a + s.weak_candidates, 0)}</td></tr></tfoot></table><div id="opworkops"></div>`;
+  $('#opwork').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-seg]'); if (!b) return;
+    const rows = await q(`select name operation, reason, coalesce(candidate_table, '') candidate_table, coalesce(candidate_score::varchar, '') score
+      from op_unmapped where segment = ? order by reason, name`, [b.dataset.seg]);
+    $('#opworkops').innerHTML = `<h3>${esc(b.dataset.seg)}: ${rows.length} operations</h3>` +
+      dataTable(rows, {reason: v => esc(UNMAPPED_REASON[v] || v), candidate_table: v => v ? tableLink(v) : ''});
+  });
 }

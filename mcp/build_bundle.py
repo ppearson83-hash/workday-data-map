@@ -202,7 +202,8 @@ for r in apis.itertuples():
     oid, spelling = contract_op(r.name)
     B['operations'].append(dict(id=oid, op_id=oid, catalog_name=r.name, op_id_spelling=spelling, segment=r.segment,
                                 read_only=bool(r.read_only), verb=r.verb, object=r.object, area=r.area,
-                                tables=list(r.tables), source='public_api_directory', table_match_source='inferred'))
+                                tables=list(r.tables), source='public_api_directory', table_match=r.table_match,
+                                table_match_source=r.source, table_match_confidence=r.confidence))
 assert len({o['id'] for o in B['operations']}) == len(B['operations']), 'contract op ids collide'
 assert all(keys.check_format('op_id', o['id']) is None for o in B['operations']), 'op id not in contract format'
 

@@ -8,6 +8,9 @@ if [ -z "${PYTHON:-}" ] && [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python
 PY="${PYTHON:-python3}"
 "$PY" pipeline/build.py pipeline/source/workday_core_catalog.xlsx data
 "$PY" pipeline/apis.py pipeline/source/workday_api_operations.csv data/tables.parquet data/apis.parquet
+# Operation -> table links, scored and sourced (MAP-005): data/op_table_map.parquet, the data/op_unmapped.parquet
+# worklist, and apis.parquet's tables rewritten from the map (KB links first, the name match only as a fallback)
+"$PY" pipeline/op_table_map.py data
 # Knowledge bases: the pinned snapshot in kb/snapshot/ (refresh with python3 -m kb.refresh)
 "$PY" pipeline/processes.py data
 # MCP server bundle (mcp/data/map.json.gz): reads tables, columns, relationships, domains, apis and the snapshot

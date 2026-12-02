@@ -136,6 +136,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 @media (max-width:1100px){#hctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #covlist,#covsub{overflow-x:auto;max-width:100%}
 #v-coverage .controls{flex-wrap:wrap}
+.linkish{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;text-align:left}
 #v-coverage .controls input,#v-coverage .controls select{min-width:0;max-width:100%}
 .covgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 .covgrid .card button.n{border:0;background:none;padding:0;font:600 22px var(--sans);color:var(--accent);cursor:pointer}
@@ -232,6 +233,9 @@ svg text{fill:var(--ink);font:11px var(--sans)}
       <span class="desc" id="covcount"></span></div>
     <div id="covsub"></div>
     <div id="covlist"></div>
+    <h3 style="margin-top:24px">API operations with no table link</h3>
+    <p class="desc">The worklist from the operation to table map: operations no knowledge base links to a table and whose name names no table, or only weakly. Pick a segment to list them. Every other operation has at least one link in data/op_table_map.parquet, with its source and confidence. <span id="opworkcount"></span></p>
+    <div class="tablewrap" id="opwork"></div>
   </section>
   <section class="view" id="v-health">
     <div class="note">The tenant health check catalogue: why each check matters, who it affects and what to do about it, plus what it reads, the thresholds for green, amber and red, the control frameworks it evidences and the tables it touches. Definitions only. No tenant results or evidence are published here.</div>

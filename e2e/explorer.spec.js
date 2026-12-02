@@ -266,3 +266,15 @@ test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('MAP-005: coverage tab lists unmapped operations by segment, counts sum to the total', async ({ page }) => {
+  await openExplorer(page, 'coverage');
+  const total = Number((await page.locator('#opworkcount').textContent()).match(/[\d,]+/)[0].replace(/,/g, ''));
+  expect(total).toBeGreaterThan(0);
+  const counts = await page.locator('#opworksegs tbody tr td:nth-child(3)').allTextContents();
+  expect(counts.reduce((a, c) => a + Number(c), 0)).toBe(total);
+  await expect(page.locator('#opworksegs tfoot')).toContainText(String(total));
+  await page.locator('#opworksegs button[data-seg="Moments"]').click();
+  await expect(page.locator('#opworkops')).toContainText('moments_get_journey_categories');
+  await expect(page.locator('#opworkops')).toContainText('Weak name match to confirm');
+});

@@ -47,11 +47,12 @@
     }
   },
   "pipeline": {
-    "code_sha256": "82ea12d827b076a37c62f7c689bf290c6240c81bd9933187193f5507e7425129",
+    "code_sha256": "a0394fa448cdbf199ec4de82aa1bbb2a9879d62db10984af3e6615b0390b7c4d",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
       "pipeline/apis.py",
+      "pipeline/op_table_map.py",
       "pipeline/processes.py",
       "pipeline/process_model.py",
       "pipeline/blueprint.py",
@@ -70,11 +71,11 @@
   "outputs": {
     "apis.parquet": {
       "rows": 3362,
-      "sha256": "f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1"
+      "sha256": "003bb05645390ed07c502d906fd1ef5af41427e74b143c46333afa1ee600ba13"
     },
     "apis.arrow": {
       "rows": 3362,
-      "sha256": "e092ab71d01b120c39d7d78bd517941bb25c7a03ac2c0c14eff99825d98cad83"
+      "sha256": "0cc43b41dc1681c0acca3179a993ef96ff04f1fc6f98a93054489e9099156551"
     },
     "chain.parquet": {
       "rows": 2606,
@@ -94,19 +95,19 @@
     },
     "coverage.parquet": {
       "rows": 1250,
-      "sha256": "06e44a0f4b175f97f43e00fe2339e3d007d1130d6ba96a1aa9955d8038480c39"
+      "sha256": "78883a10d275855789bf88f6deab340f0aed0d7374ca7f30d0666a123fd69cd7"
     },
     "coverage.arrow": {
       "rows": 1250,
-      "sha256": "d8ee5359aabe327c1b6e320321595c43498381a02850347e965c852a28358300"
+      "sha256": "f6edc05cb93be2aa220799e18506025e789ea22dd513f64593721697aadb61c1"
     },
     "coverage_areas.parquet": {
       "rows": 3,
-      "sha256": "e3c1850d124f9101f00d680cca8f25b83fe063ae8f4425c7be92daef84c0161f"
+      "sha256": "c2722dedf20bc3e2e94bd18eff5758fa80d26092164d5700bbad6a78a5972150"
     },
     "coverage_areas.arrow": {
       "rows": 3,
-      "sha256": "28637f60c7addffe4ec4e975015710a2e8086f6f836be17fd6bb84370c143591"
+      "sha256": "6a4de423767547d8312ad676c626f8d73de9d9202e87955ef22183a095f85f11"
     },
     "domains.parquet": {
       "rows": 10436,
@@ -123,6 +124,22 @@
     "health_checks.arrow": {
       "rows": 87,
       "sha256": "7323f520b43660c4de3710dc529270b742fe6d7a7f596506720017747107a53f"
+    },
+    "op_table_map.parquet": {
+      "rows": 1773,
+      "sha256": "130fc987c87ad5aa7baa129ecc8609f8abb8450dbc9277452b464cf9e816d01e"
+    },
+    "op_table_map.arrow": {
+      "rows": 1773,
+      "sha256": "d4fcb409715ef8d46492326759dcdd03882ee2e890d23912f3a3d0419b191b32"
+    },
+    "op_unmapped.parquet": {
+      "rows": 2290,
+      "sha256": "54c53850308183f1d795a2e623a47c96515111539b28e2cbf1d81e9ac4f0aed8"
+    },
+    "op_unmapped.arrow": {
+      "rows": 2290,
+      "sha256": "88c1e5e3589c50db733440ab62ee64978d3fdf9a9ae8236ebd558631a9e50845"
     },
     "process_apis.parquet": {
       "rows": 154,
