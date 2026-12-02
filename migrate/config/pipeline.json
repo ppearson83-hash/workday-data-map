@@ -193,6 +193,115 @@
           ]
         }
       ]
+    },
+    {
+      "id": "employee",
+      "source": {
+        "kind": "wql",
+        "verified": true,
+        "skip_blank": [
+          "employeeID"
+        ],
+        "note": "Every worker of the company, active and terminated. Rows with no employee id (contingent workers) are skipped; they are paid as suppliers.",
+        "query": "SELECT employeeID, legalName_FirstName, legalName_LastName, email_PrimaryWork, businessTitle, hireDate, terminationDate1, activeStatus, onLeave FROM allActiveAndTerminatedWorkers WHERE company in ({company})"
+      },
+      "target": {
+        "resource": "employees",
+        "key": "number",
+        "create_only": []
+      },
+      "fields": [
+        {
+          "dst": "number",
+          "src": "employeeID",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "employee id"
+            ]
+          ]
+        },
+        {
+          "dst": "givenName",
+          "src": "legalName_FirstName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ]
+        },
+        {
+          "dst": "surname",
+          "src": "legalName_LastName",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ],
+            [
+              "required",
+              "family name"
+            ]
+          ]
+        },
+        {
+          "dst": "email",
+          "src": "email_PrimaryWork",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              80
+            ]
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "jobTitle",
+          "src": "businessTitle",
+          "ops": [
+            "trim",
+            [
+              "truncate",
+              30
+            ]
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "employmentDate",
+          "src": "hireDate",
+          "ops": [
+            "date_optional"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "terminationDate",
+          "src": "terminationDate1",
+          "ops": [
+            "date_optional"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "status",
+          "ops": [
+            [
+              "employee_status",
+              "activeStatus",
+              "onLeave"
+            ]
+          ]
+        }
+      ]
     }
   ],
   "setup": {

@@ -66,6 +66,7 @@ def main(data):
                 map_support_with_setup=support[r['check_id']]['with_setup'],
                 setup_basis=support[r['check_id']]['setup_basis'] or None,
                 setup_gaps=support[r['check_id']]['setup_gaps'],
+                history_needed=r.get('history_needed') or None,
                 source=r['source'])
            for r in rows]
     pd.DataFrame(out).to_parquet(f'{data}/assessment_checks.parquet', index=False)
