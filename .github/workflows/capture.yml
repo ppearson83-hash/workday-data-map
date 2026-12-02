@@ -2,8 +2,12 @@ name: capture
 # TH-018: read-only bulk capture of the demo tenant before it expires. Runs capture/bulk.py on the newest request
 # file added by a push and uploads the result, sealed by timeline/seal.sh, as a short-lived artifact (copied to the private project
 # store, never committed or published). Push-only, so a fork's pull request can never reach the secrets.
+# A request runs once: only on a working branch (never main, where merged requests land after they ran), only when
+# the push itself adds it (before..after, not HEAD~1, so merging main into a branch does not count), and never when
+# the same file is already on main (it ran when it was first pushed).
 on:
   push:
+    branches-ignore: [main]
     paths: ['capture/requests/*.json']
 permissions:
   contents: read
@@ -17,11 +21,19 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - id: req
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
-          file=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'capture/requests/*.json' | sort | tail -n 1)
-          echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: $file"
+          git fetch -q origin main
+          base="$BEFORE"; case "$base" in ''|0000000000000000000000000000000000000000) base=$(git merge-base origin/main HEAD);; esac
+          file=""
+          for f in $(git diff --name-only --diff-filter=A "$base" HEAD -- 'capture/requests/*.json' | sort); do
+            if git cat-file -e "origin/main:$f" 2>/dev/null; then echo "Skip $f: already on main, so it has run"; continue; fi
+            file=$f
+          done
+          echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: ${file:-none}"
       - name: Capture
         if: steps.req.outputs.file != ''
         env:
