@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  },
  {
-  "number": 158,
-  "title": "PSA-021: point PSA customer keys at core party and drop psa.customer",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/158"
- },
- {
   "number": 159,
   "title": "migrate: data dictionary, and no tenant settings or records in public job logs",
   "state": "Draft",
@@ -42,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/161"
  },
  {
-  "number": 163,
-  "title": "MAP-027: explorer and Project status on the shared design system",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/163"
- },
- {
   "number": 169,
   "title": "FIN-015: multi-company design note and reserved columns",
   "state": "Draft",
@@ -58,5 +46,11 @@
   "title": "Tenant Build: jobs package (job families, groups, profiles) (TB-006)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/171"
+ },
+ {
+  "number": 173,
+  "title": "INT-015: no live run without a named owner sign-off on the current mapping",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/173"
  }
 ]
