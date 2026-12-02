@@ -8,7 +8,7 @@ import html, json, sys
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
 import library  # noqa: E402
-from report import PACKS, RANK, fmt, headline, is_share, metric, ordered, finding, fairness, annotated_list
+from report import PACKS, RANK, fmt, headline, is_share, metric, ordered, finding, fairness, annotated_list, top_findings, interview_lines
 
 LABEL = {"red": "Red", "amber": "Amber", "green": "Green", "not_assessable": "Not assessable"}
 GLYPH = {"red": "!", "amber": "▲", "green": "✓", "not_assessable": "–"}
@@ -177,7 +177,7 @@ def render(res, fragment=False):
     rs = res["results"]
     count = {s: sum(r["status"] == s for r in rs) for s in RANK}
     act = [r for r in ordered(rs) if r["status"] in ("red", "amber")]
-    top = [x for x in act if x["status"] == "red"][:5] or act[:5]
+    top = top_findings(res)
     head = (f'<title>People assessment</title><meta name="claude:viewport-fit-sides" content="cover"><style>{CSS}</style>'
             if fragment else
             f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -192,6 +192,9 @@ def render(res, fragment=False):
         o.append(f'<div class="insight">{dot(r["status"])}<div><span class="k">{e(r["title"])}: {e(headline(r))}.</span>'
                  + (f'<p>{e(fairness(r)[0])}</p>' if r.get("beside") else "") + f'<p>{e(r["why_it_matters"])}</p><p><span class="k">Next step:</span> {e(r["fix_hint"])} '
                  f'<a href="#{e(r["id"])}" style="color:var(--accent)">Details</a></p></div></div>')
+    iv = [x for x in interview_lines(res) if x]
+    if iv:
+        o.append(f'<p class="basis">{e(iv[0])}</p><ul class="fair">' + "".join(f"<li>{e(x[2:])}</li>" for x in iv[1:]) + "</ul>")
     o.append('</div><h2>Scorecard by area</h2><div class="panel">')
     most = max(sum(1 for r in rs if r["pack"] == p) for p in PACKS) or 1
     for p, name in PACKS.items():

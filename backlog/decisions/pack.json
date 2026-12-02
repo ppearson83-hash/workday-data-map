@@ -69,6 +69,7 @@
         "INT-023",
         "INT-024",
         "INT-026",
+        "INT-032",
         "MAP-016",
         "PSA-003",
         "PSA-004",
@@ -102,7 +103,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 75
+      "blocks_count": 76
     },
     {
       "key": "ai-platform#3",
@@ -160,6 +161,7 @@
         "INT-023",
         "INT-024",
         "INT-026",
+        "INT-032",
         "MAP-016",
         "PSA-008",
         "PSA-009",
@@ -185,7 +187,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 61
+      "blocks_count": 62
     },
     {
       "key": "psa#1",
@@ -237,6 +239,7 @@
         "HR-018",
         "HR-025",
         "INT-024",
+        "INT-032",
         "PSA-005",
         "PSA-007",
         "PSA-008",
@@ -262,7 +265,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 54
+      "blocks_count": 55
     },
     {
       "key": "finance#1",
@@ -309,6 +312,7 @@
         "HR-015",
         "HR-018",
         "INT-024",
+        "INT-032",
         "PSA-008",
         "PSA-009",
         "PSA-011",
@@ -329,7 +333,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 45
+      "blocks_count": 46
     },
     {
       "key": "finance#2",
@@ -373,6 +377,7 @@
         "HR-015",
         "HR-018",
         "INT-024",
+        "INT-032",
         "PSA-008",
         "PSA-009",
         "PSA-011",
@@ -393,7 +398,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 43
+      "blocks_count": 44
     },
     {
       "key": "psa#3",
@@ -491,6 +496,7 @@
         "INT-023",
         "INT-024",
         "INT-026",
+        "INT-032",
         "MAP-016",
         "PSA-015",
         "PSA-016",
@@ -510,7 +516,7 @@
         "TH-021",
         "TH-023"
       ],
-      "blocks_count": 33
+      "blocks_count": 34
     },
     {
       "key": "assessment#1",
@@ -702,9 +708,10 @@
         "INT-023",
         "INT-024",
         "INT-025",
-        "INT-026"
+        "INT-026",
+        "INT-032"
       ],
-      "blocks_count": 4
+      "blocks_count": 5
     },
     {
       "key": "hr#2",
