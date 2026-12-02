@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "a4c575e9d1c115979f995be6b860bee3f0040b4d4b32b0100fcea6d660ea7666",
+      "sha256": "69b1d512256657d689e3cc8a579437223c71b06c15fc9202ac4e9c69870901e4",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "8a2010b9d74bd7cbc75b78672bb9f6ffbd8bc1e4509b52dc12d4859ad07fa3dd",
+    "code_sha256": "12fb4ac57c021b6fe4f805e3954e19a8c3dd0365efe55b23766211e325e0df67",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -75,6 +75,8 @@
       "pipeline/processes.py",
       "pipeline/process_model.py",
       "pipeline/targets.py",
+      "pipeline/task_cards.py",
+      "pipeline/manager_tasks.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -285,10 +287,13 @@
       "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
     },
     "blueprint.json": {
-      "sha256": "04a5feaf31f2d066e10179fc0fbba6f4177cd3e3f7b698e145764b401e8d9048"
+      "sha256": "706756d0b2f7865f52c0f1ec0db248aa3411521a4b451924e3b6d4235df4c28c"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"
+    },
+    "task_cards.json": {
+      "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
     }
   }
 }

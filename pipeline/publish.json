@@ -20,7 +20,8 @@
       "*.arrow",
       "blueprint.json",
       "manifest.json",
-      "process_model.json"
+      "process_model.json",
+      "task_cards.json"
     ],
     "design/dist": [
       "design.css",

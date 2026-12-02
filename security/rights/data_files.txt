@@ -25,3 +25,4 @@ data/sod_matrix.*
 data/tables.*
 opmodel/operating_model.json
 data/target_map.*
+data/task_cards.*

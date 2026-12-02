@@ -4,7 +4,7 @@
 // Builds the reference database, runs four traced agent runs through the act engine (a time entry the rule
 // completes, one a project manager approves, a run that drafts nothing, and a hire draft nobody has accepted yet),
 // then reads core_cost_per_accepted_draft. The model is a stand-in that reports token usage; its price is a
-// placeholder, because the owner has not set model prices or a budget for the demo.
+// placeholder (the shipped budget allows free models only, so the demo lifts it in its own throwaway database).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +45,9 @@ export async function tracedCommand(db, server, session, { process, input, key, 
 
 export async function runDemo(db) {
   await signInEveryone(db);
+  // The shipped budget allows free models only (no paid services). The demo prices its stand-in model with a
+  // placeholder to show the arithmetic, so it lifts that budget in its own throwaway database.
+  await db.query(`delete from model_budget where scope = 'tenant' and monthly_limit = 0`);
   const server = createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
   const session = { person_id: await uid(db, 'person', 42), via_agent: AGENT };
   const byId = Object.fromEntries(REFERENCE_COMMANDS.map((c) => [c.id, c]));
