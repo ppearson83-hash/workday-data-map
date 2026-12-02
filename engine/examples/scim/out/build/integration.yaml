@@ -22,9 +22,9 @@ security:
   group: unconstrained
   domains:
   - Public Reporting Items
-  - 'Worker Data: Worker ID'
   - 'Worker Data: All Positions'
   - 'Manage: Flex Teams'
+  - 'Worker Data: Worker ID'
   - 'Person Data: Work Email'
   summary: security/summary.json
 runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)

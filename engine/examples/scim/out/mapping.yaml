@@ -85,6 +85,7 @@ fields:
     path: Worker
   transform:
   - op: trim
+  send_reason: Shown on the user's profile and in sharing dialogs in the app
   class: public
   security_domain: Public Reporting Items
 - record: user
@@ -111,6 +112,7 @@ fields:
     path: Worker
   transform:
   - op: trim
+  send_reason: Shown on the user's profile and in sharing dialogs in the app
   class: public
   security_domain: Public Reporting Items
 - record: user
@@ -137,6 +139,7 @@ fields:
     path: Worker
   transform:
   - op: trim
+  send_reason: The name colleagues search for in the app directory
   class: public
   security_domain: Public Reporting Items
 - record: user
@@ -163,6 +166,7 @@ fields:
     path: Worker > Position
   transform:
   - op: trim
+  send_reason: Shown in the app directory so colleagues can tell people with the same name apart
   class: employment
   security_domain: 'Worker Data: All Positions'
 - record: user
@@ -189,6 +193,7 @@ fields:
     path: Worker
   transform:
   - op: trim
+  send_reason: The app sends sign-in links and notifications to the work email
   class: contact
   security_domain: 'Person Data: Work Email'
 - record: user
@@ -236,23 +241,14 @@ fields:
   alias: employee_number
   review: []
   concept: worker.employee_id
-  match: hint
+  match: minimised
   source:
-    kind: workday
-    table: worker
-    column: employee_id
-    raas_field: Employee ID
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Worker_ID
-    reference: false
-    ref_tables: []
-    data_type: VARCHAR
-    domain: 'Worker Data: Current Staffing Information'
+    kind: blank
+    minimised: true
+    was: worker.employee_id
     confidence: high
-    path: Worker
-  transform:
-  - op: trim
-  class: employment
-  security_domain: 'Worker Data: Worker ID'
+  transform: []
+  class: null
 - record: user
   field_id: cost_center
   name: enterprise:costCenter
@@ -262,24 +258,14 @@ fields:
   alias: cost_center
   review: []
   concept: job.cost_center
-  match: synonym
+  match: minimised
   source:
-    kind: workday
-    table: worker
-    column: cost_center
-    raas_field: Cost Center
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Organization_Data/Worker_Organization_Data/Organization_Data[Organization_Type_Reference/ID='COST_CENTER']/Organization_Reference
-    reference: true
-    ref_tables:
-    - cost_center
-    data_type: BIGINT
-    domain: Public Reporting Items
+    kind: blank
+    minimised: true
+    was: worker.cost_center
     confidence: high
-    path: Worker
-  transform:
-  - op: trim
-  class: public
-  security_domain: Public Reporting Items
+  transform: []
+  class: null
 - record: user
   field_id: department
   name: enterprise:department
@@ -313,6 +299,7 @@ fields:
     path: Worker
   transform:
   - op: trim
+  send_reason: The app grants group access by department
   class: public
   security_domain: Public Reporting Items
 - record: user
@@ -339,5 +326,15 @@ fields:
     path: Worker > Position
   transform:
   - op: trim
+  send_reason: Approvals in the app route to the user's manager
   class: employment
   security_domain: 'Worker Data: All Positions'
+minimised:
+- record: user
+  field_id: employee_number
+  name: enterprise:employeeNumber
+  was: worker.employee_id
+- record: user
+  field_id: cost_center
+  name: enterprise:costCenter
+  was: worker.cost_center

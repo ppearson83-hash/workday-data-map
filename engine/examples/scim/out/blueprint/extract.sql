@@ -10,8 +10,6 @@ from (
     (jp.title)::text as "title",
     (p.work_email)::text as "email_work",
     (case when e.status in ('active', 'on_leave') then 'true' else 'false' end)::text as "active",
-    (e.worker_number)::text as "employee_number",
-    (cc.name)::text as "cost_center",
     (sup.name)::text as "department",
     (mgr.worker_number)::text as "manager_id"
   from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary
@@ -20,7 +18,4 @@ from (
   left join job_profile jp on jp.id = e.job_profile_id
   left join org_unit sup on sup.id = e.supervisory_org_id
   left join employment mgr on mgr.id = e.manager_employment_id
-  left join lateral (select o.* from org_assignment oa join org_unit o on o.id = oa.org_unit_id
-    where oa.employment_id = e.id and oa.org_type = 'cost_center' and oa.valid_during @> current_date
-      and upper_inf(oa.recorded_during) order by oa.id limit 1) cc on true
   order by e.worker_number) r;
