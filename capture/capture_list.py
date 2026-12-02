@@ -37,6 +37,8 @@ def bulk_items(store):
     for m in sorted(glob.glob(os.path.join(store, "bulk", "*", "manifest.json"))):
         run = os.path.basename(os.path.dirname(m))
         for it in json.load(open(m))["items"]:
+            if it["status"] == "ok" and not it.get("parts"):  # every field failed (needed a prompt or filter): nothing was read
+                it = dict(it, status="no data", error="every field needed a prompt or filter, so no rows were read")
             prev = items.get(it["name"])
             if prev is None or (it["status"] == "ok" and prev["status"] != "ok") or (it["status"] == prev["status"] and run > prev["run"]):
                 items[it["name"]] = dict(it, run=run)
@@ -62,8 +64,10 @@ def build(store, as_of=capture.DEFAULT_AS_OF):
             if p:
                 row["pack"] = p["pack"]
         else:
+            why = r.get("why") or ("pack query not recorded yet" if p else "no runnable query in any pack")
+            failed = [f"{b}: {bulk[b].get('error') or bulk[b]['status']}" for b in r.get("raw", []) if b in bulk]
             row.update(status=r.get("status", "cannot be captured from the demo tenant"),
-                       reason=r.get("why") or ("pack query not recorded yet" if p else "no runnable query in any pack"))
+                       reason=why + ("; raw source tried, " + "; ".join(failed) if failed else ""))
             if p:
                 row["pack"] = p["pack"]
         raw = [b for b in r.get("raw", []) if b in bulk and bulk[b]["status"] == "ok"]
