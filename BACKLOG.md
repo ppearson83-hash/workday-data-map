@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-291 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+292 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -41,6 +41,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | done |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
+| SEC-035 | Move the raw Workday exports out of the public repo and keep only derived data public | Security and trust | 5 | M | ciso, cio | in_progress |
 | TB-002 | Give Tenant Build a guarded Workday client that runs from GitHub Actions and returns sealed results | Tenant build | 5 | M | cio, chro, cfo | done |
 | TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
@@ -1140,6 +1141,25 @@ P0 · value 5 · effort M · safeguard · status done
 - [ ] mcp/LIVE.md states these rules, and the tests run in CI on every push
 
 Personas: caio, ceo, cfo, chro, cio, ciso. From wishes: CAIO-23, CEO-25, CFO-23, CHRO-25, CIO-23, CISO-25. Depends on: SEC-002. Evidence: mcp/LIVE.md 'Writes'; mcp/live.js (tenant_soap_call, tenant_rest_write, destructiveHint, INSTRUCTIONS; no check on WORKDAY_TENANT_URL); backlog/decisions/SEC-002-autonomy-policy.md; AI-002 (the write contract for the target system, still proposed)
+
+### SEC-035 Move the raw Workday exports out of the public repo and keep only derived data public
+
+P0 · value 5 · effort M · build · status in_progress
+
+**Problem.** The repo is public and pipeline/source/ holds the raw Workday catalog spreadsheet and API operations export. The right to redistribute them is not confirmed, and the owner has decided they should not be public. Today pipeline/run.sh, the manifest, the tests and CI all read those files, so they cannot simply be deleted.
+
+**Outcome.** The raw exports live only in the private project store. The public repo keeps the derived data and a record of each source's name, hash and date. The pipeline's first stage (raw export to tables and operations) runs only where the sources are present, and CI verifies everything downstream from the committed first-stage outputs.
+
+**Acceptance criteria**
+
+- [ ] pipeline/source/ on main holds no raw Workday export, only the source record with names, hashes and dates
+- [ ] The raw files are in the private project store, and pipeline/run.sh uses them when present and otherwise skips the first stage with a clear message
+- [ ] CI still fails on drift for every later stage, and a test fails if a raw export is committed again
+- [ ] The rights register marks the raw exports as private and no longer pending for publication
+- [ ] Every thread can still rebuild data/ after a blueprint or knowledge base change without the raw files
+- [ ] Removing the files from git history is a separate owner decision and is not done by this item
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-019. Evidence: Owner decision in the project chat, 2026-12-02 12:35 UTC ('yes' to moving the raw exports out of the public repo); rights register finding from SEC-019 (pull request 214)
 
 ### SEC-005 Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access
 

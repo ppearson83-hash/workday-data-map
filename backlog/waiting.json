@@ -9,10 +9,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
  },
  {
-  "title": "Decide whether the raw Workday exports can stay in the public repo, and record a legal sign-off",
-  "note": "The repo is public and pipeline/source/ holds raw Workday exports (the catalog spreadsheet and the MCP tool list). The right to redistribute them is not confirmed, so Security's rights register (SEC-019, pull request 214) marks them pending for legal, with a review date of 16 December 2026. Your call: confirm you have the right to publish them, or tell Claude to move them out of the public repo and keep only the derived data. Either way the sign-off is recorded in security/rights/signoff.json. Our own work is under Apache 2.0, as you chose."
- },
- {
   "title": "Re-paste the Fabric client secret: the saved one is the secret's ID, not its value",
   "note": "The first Fabric deploy failed at sign-in because the FABRIC_CLIENT_SECRET secret in the GitHub environment 'fabric' holds the secret ID. In the Entra app 'Workday Fabric Deploy', create a new client secret, copy its Value (shown once), and save that as FABRIC_CLIENT_SECRET. Only you can do this. The Fabric thread has the steps and reruns the deploy afterwards.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
