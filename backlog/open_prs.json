@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
  },
  {
-  "number": 36,
-  "title": "Point docs and e2e at the Cloudflare Worker",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/36"
- },
- {
   "number": 38,
   "title": "Finance: running-cost model by headcount band (FIN-004)",
   "state": "Ready for review",
@@ -78,12 +72,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/48"
  },
  {
-  "number": 49,
-  "title": "Pin evals.yml actions by commit SHA (SEC-018 follow-up)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/49"
- },
- {
   "number": 50,
   "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
   "state": "Ready for review",
@@ -94,11 +82,5 @@
   "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
- },
- {
-  "number": 52,
-  "title": "Pin the evals workflow's actions to commit SHAs (SEC-018)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/52"
  }
 ]
