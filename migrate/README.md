@@ -106,3 +106,10 @@ type to Business Central dimension code. Setup, history, the control check and o
 chart that is created, the lines that are posted and the totals that are compared can never use different codes.
 `account_map._default: "same_code"` copies the chart as it is; list an account only to send it somewhere else.
 A map that would merge two accounts is refused. A test checks both files against the same rules.
+
+## Data dictionary
+
+`DATA_DICTIONARY.md` lists every field the pipeline moves: Workday source and field, the staging column it passes
+through, the Business Central field, the rule applied and whether it is proven. It is generated from the config
+(`node migrate/tools/dictionary.mjs`), and CI fails when it is out of date or names a staging column that does
+not exist. Planned rows (people, approval processes) are marked as such.

@@ -1,0 +1,43 @@
+{
+  "_about": "Data dictionary inputs. For every field the pipeline loads (config/pipeline.json), the staging column it passes through (blueprint tables) and a plain meaning. tools/dictionary.mjs joins this with pipeline.json into DATA_DICTIONARY.md and fails if a field has no entry or a staging column does not exist. 'planned' rows are designed but not built; their Workday fields are still to confirm.",
+  "staging": {
+    "setup.accounts.number": ["finance.ledger_account.code", "Ledger account code"],
+    "setup.accounts.displayName": ["finance.ledger_account.name", "Ledger account name"],
+    "setup.accounts.type": ["finance.ledger_account.account_type", "Asset, liability, equity, revenue or expense"],
+    "setup.dimension.code": ["finance.dimension_value.code", "Cost centre code"],
+    "setup.dimension.displayName": ["finance.dimension_value.name", "Cost centre name"],
+    "history._line": ["finance.journal_line.id", "One ledger line (Workday line id, used for order and audit)"],
+    "history.account": ["finance.journal_line.ledger_account_id", "Ledger account the line posts to"],
+    "history.postingDate": ["finance.journal.accounting_date", "Accounting date"],
+    "history.journalKey": ["finance.journal.id", "The journal the line belongs to (kept as the external document number)"],
+    "history.documentNumber": ["finance.journal.id", "Document number (numbered per month in a stable order)"],
+    "history.description": ["finance.journal.memo", "Line memo"],
+    "history.amount": ["finance.journal_line.base_amount", "Debit minus credit in the company's currency"],
+    "history.dim:cost_center": ["finance.journal_line.dimensions", "Cost centre on the line"],
+    "vendor.number": ["core.party.party_number", "Supplier id"],
+    "vendor.displayName": ["core.party.name", "Supplier name"],
+    "vendor_ledger.number": ["core.party.party_number", "Supplier id, for suppliers seen only on ledger lines"],
+    "vendor_ledger.displayName": ["core.party.name", "Supplier name"],
+    "customer.number": ["core.party.party_number", "Customer id"],
+    "customer.displayName": ["core.party.name", "Customer name"],
+    "currency.code": ["core.currency.code", "Currency code"],
+    "currency.displayName": ["core.currency.name", "Currency name"],
+    "open.party": ["finance.document.party_id", "Supplier or customer the invoice belongs to"],
+    "open.document": ["finance.document.number", "Invoice number"],
+    "open.date": ["finance.document.doc_date", "Invoice date"],
+    "open.amount": ["finance.document.total", "Amount still unpaid"],
+    "open.signed_amount": ["finance.document.total", "Sign of the invoice (a credit note flips the side)"],
+    "open.party_name": ["core.party.name", "Payee name, used only when the payee is not in the supplier list"]
+  },
+  "open_targets": { "party": "journalLines.accountNumber", "document": "journalLines.documentNumber", "date": "journalLines.postingDate", "amount": "journalLines.amount", "signed_amount": "journalLines.amount (sign)", "party_name": "vendors.displayName" },
+  "planned": [
+    ["People", "Worker", "employee id (to confirm)", "core.employment.worker_number", "employees.number", "Worker number"],
+    ["People", "Worker", "legal name (to confirm)", "core.person.legal_name", "employees.givenName, employees.surname", "Given and family name"],
+    ["People", "Worker", "work email (to confirm)", "core.person.work_email", "employees.email", "Work email"],
+    ["People", "Worker", "hire date (to confirm)", "core.employment.hire_date", "employees.employmentDate", "Hire date"],
+    ["People", "Worker", "worker status (to confirm)", "core.employment.status", "employees.status", "Active, on leave or terminated"],
+    ["People", "Worker", "termination date (to confirm)", "core.employment.termination_date", "employees.terminationDate", "Leaving date"],
+    ["Process", "Business process definition", "process type and steps (to confirm)", "core.bp_definition.steps", "Approval workflow (configuration package, to verify)", "Approval steps of one process"],
+    ["Process", "Business process step", "approving role (to confirm)", "core.bp_task.assignee_role", "Approval user setup or workflow user group (configuration package, to verify)", "Who approves a step"]
+  ]
+}
