@@ -64,23 +64,24 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-039 Run the live model evals on the free Workers AI model, with no paid key | P1 | in_progress | yes |
-| 4 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | waits on PSA-004 |
-| 5 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | picked | yes |
-| 6 | AI-010 Expose the target system's own catalog as a describe tool | P2 | picked | yes |
-| 7 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | picked | yes |
-| 8 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 9 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 10 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 11 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 12 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 13 | AI-036 Python-rendered reports use the shared site header and footer | P2 | proposed | yes |
-| 14 | AI-038 Each module page names its section in its eyebrow | P2 | proposed | yes |
-| 15 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |
-| 16 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-008 |
-| 17 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
-| 18 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on PSA-005 |
-| 19 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
-| 20 | AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time | P2 | proposed | waits on PSA-004 |
+| 4 | AI-040 Set the model budget to zero so only free models can run | P1 | in_progress | yes |
+| 5 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | waits on PSA-004 |
+| 6 | AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry | P2 | picked | yes |
+| 7 | AI-010 Expose the target system's own catalog as a describe tool | P2 | picked | yes |
+| 8 | AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004) | P2 | picked | yes |
+| 9 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 10 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 11 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 12 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 13 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 14 | AI-036 Python-rendered reports use the shared site header and footer | P2 | proposed | yes |
+| 15 | AI-038 Each module page names its section in its eyebrow | P2 | proposed | yes |
+| 16 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |
+| 17 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-010, AI-014, HR-007, PSA-006, SEC-008 |
+| 18 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
+| 19 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on PSA-005 |
+| 20 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
+| 21 | AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time | P2 | proposed | waits on PSA-004 |
 
 ## HR app
 

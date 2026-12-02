@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 344,
+  "items": 345,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4568,6 +4568,34 @@
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only",
    "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-040",
+   "title": "Set the model budget to zero so only free models can run",
+   "type": "build",
+   "problem": "The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.",
+   "outcome": "A shipped policy sets the tenant model budget to 0, which means free models only. The gateway refuses a paid model before making the call, and the free Workers AI runs still pass.",
+   "personas": [
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A budget of 0 means free models only, and that is the shipped default",
+    "A call to a paid model is refused before any request is sent, with a plain reason",
+    "The free-model eval runs still pass",
+    "Raising the budget needs an owner decision recorded in the repository"
+   ],
+   "depends_on": [
+    "AI-011"
+   ],
+   "evidence": "Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-344 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+345 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -865,6 +865,23 @@ P1 · value 4 · effort S · build · status proposed
 - [ ] Threshold text is returned in an untrusted_* field with its basis, and benchmark thresholds carry the source tag ASM-007 defines once it exists.
 
 Personas: caio, cio, ceo, chro. From wishes: CAIO-20. Depends on: AI-017, MAP-018, ASM-007, SEC-017, ASM-002. Evidence: /mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns check_id, threshold, threshold_basis, data_needed, read_source, map_support); gaps.csv G1 and G4; INT-007 does the same for the engine only
+
+### AI-040 Set the model budget to zero so only free models can run
+
+P1 · value 4 · effort S · build · status in_progress
+
+**Problem.** The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.
+
+**Outcome.** A shipped policy sets the tenant model budget to 0, which means free models only. The gateway refuses a paid model before making the call, and the free Workers AI runs still pass.
+
+**Acceptance criteria**
+
+- [ ] A budget of 0 means free models only, and that is the shipped default
+- [ ] A call to a paid model is refused before any request is sent, with a plain reason
+- [ ] The free-model eval runs still pass
+- [ ] Raising the budget needs an owner decision recorded in the repository
+
+Personas: cfo, caio. From wishes: . Depends on: AI-011. Evidence: Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035
 
 ### AI-007 Add hybrid semantic search over the map as an MCP search tool
 
