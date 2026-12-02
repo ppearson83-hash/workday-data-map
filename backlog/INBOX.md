@@ -60,3 +60,4 @@ The decision pack (AI-029) found one loop of 52 open items and five loops of two
 - Data map: kb/snapshot/finance/data_model/postgres_schema.sql no longer matches blueprint/finance/schema.sql (drifted after HR-001 and again with FIN-018). Add a re-sync item, or a CI check that the snapshot and the blueprint schema agree, at the next refresh.
 - INT-006 finding (PR #75): the tenant's Semimonthly pay frequency has no PAPDIS code. Open point for the payroll owner and the provider; add to the integration open questions at the next refresh. Pension assessment category cannot be checked until INT-010.
 - Idea from the map view thread (2026-12-02): link the Map tab's transit lines to the process map at #flows/bp:<bp_id>.
+- From the Assessment thread (2026-12-02): anyone writing ASM-002 check SQL should use kb/library/assessment/checks.csv (the keyed catalogue), not the copy in project files; its computed map_support differs from the hand label on 14 of the 62 checks.
