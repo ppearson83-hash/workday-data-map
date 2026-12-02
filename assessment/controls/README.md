@@ -33,14 +33,16 @@ Real captures and their results stay out of this repository and the public site 
 comes from the health check's own threshold in `backlog/health/checks.json`.
 
 ```sh
-python3 assessment/controls/native_audit.py assessment/packs/native_audits.json <export_dir> > results.json
+python3 assessment/controls/native_audit.py assessment/controls/native_audits.json <export_dir> > results.json
 python3 -m pytest tests/test_native_audit.py        # synthetic exports in tests/fixtures/native_audits
 ```
 
-- **Config only** (`packs/native_audits.json`): one entry per check with its reports (`name`, `file`, how it is
+- **Config only** (`controls/native_audits.json`): one entry per check with its reports (`name`, `file`, how it is
   fetched). A new audit is a new entry, never new code. Column headers are matched through alias lists (`columns`;
   case, spaces and underscores ignored). `default_severity` covers reports whose rows carry no severity, and
-  `skip_when` drops rows that are not exceptions (a recommendation that is met).
+  `skip_when` drops rows that are not exceptions (a recommendation that is met). It lives beside the rule, not in
+  `assessment/packs/`, because it holds no thresholds: each check's threshold is read from `backlog/health/checks.json`,
+  where the check's `source` cites it. The ASM-007 benchmark library validates only the packs that set thresholds.
 - **Severity**: Critical, Warning and Information (also Info) map to findings of that severity (a
   reference `{descriptor, id}` counts by its descriptor). Any other value
   makes the report unreadable, so a typo or a changed report never passes quietly.

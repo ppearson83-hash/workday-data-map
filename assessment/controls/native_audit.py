@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NativeAudit rule type: import Workday's delivered exception audits as findings (TH-002).
 
-One rule for every delivered audit. A pack entry (assessment/packs/native_audits.json) names the health check, the
+One rule for every delivered audit. A pack entry (assessment/controls/native_audits.json) names the health check, the
 delivered reports behind it and, where a report can be fetched, the read call. Each report row becomes one finding
 (object id, severity, hash of the problem text) with Workday's solution text as its first fix line. The status comes
 from the threshold of the same check in backlog/health/checks.json ("0 Critical and at most N Warning rows").
@@ -13,7 +13,7 @@ Rows come from one of two read paths, never a write:
 
 A report that cannot be read gives status `error` with the reason, never red and never green.
 
-usage: native_audit.py packs/native_audits.json <export_dir> [checks.json] > results.json
+usage: native_audit.py controls/native_audits.json <export_dir> [checks.json] > results.json
 Stdlib only.
 """
 import csv, hashlib, hmac, json, pathlib, re, secrets, sys
@@ -269,7 +269,7 @@ _names = None
 def _report_names():
     global _names
     if _names is None:
-        pack = json.loads((ROOT / "assessment/packs/native_audits.json").read_text())
+        pack = json.loads((ROOT / "assessment/controls/native_audits.json").read_text())
         _names = {r["name"] for e in pack["checks"] for r in e["reports"]}
     return _names
 
@@ -278,7 +278,7 @@ def check_stored(rec, report_names=None):
     """Raise if a stored record holds anything but the allowed keys and value shapes.
 
     Keys come from the allow lists. Values are checked too: report names must be the pack's (report_names, by default
-    those of packs/native_audits.json), a reason must be made of the known messages, a source row must be file:line,
+    those of controls/native_audits.json), a reason must be made of the known messages, a source row must be file:line,
     and an object id must be a Workday ID or a keyed hash. So a name cannot ride in under an allowed key."""
     names = set(report_names) if report_names is not None else _report_names()
 

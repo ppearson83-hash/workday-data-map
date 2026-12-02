@@ -12,7 +12,7 @@ import sys  # noqa: E402
 sys.path.insert(0, str(ROOT / "assessment"))
 from controls import native_audit as na  # noqa: E402
 
-PACK = json.loads((ROOT / "assessment/packs/native_audits.json").read_text())
+PACK = json.loads((ROOT / "assessment/controls/native_audits.json").read_text())
 FIX = ROOT / "tests/fixtures/native_audits"
 CAT = na.catalogue()
 IDS = ["HC-C-025", "HC-C-026", "HC-C-027", "HC-C-028", "HC-C-029", "HC-C-030", "HC-D-013", "HC-D-037", "HC-I-019", "HC-I-020"]
@@ -211,7 +211,7 @@ def test_an_object_id_that_is_not_a_wid_or_hash_cannot_be_stored():
 
 
 def test_command_line_prints_stored_records_only(capsys, monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["native_audit.py", str(ROOT / "assessment/packs/native_audits.json"), str(FIX)])
+    monkeypatch.setattr(sys, "argv", ["native_audit.py", str(ROOT / "assessment/controls/native_audits.json"), str(FIX)])
     import runpy
     runpy.run_path(str(ROOT / "assessment/controls/native_audit.py"), run_name="__main__")
     out = json.loads(capsys.readouterr().out)
