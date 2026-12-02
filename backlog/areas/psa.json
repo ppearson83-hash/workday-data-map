@@ -71,7 +71,7 @@
     "SEC-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md tools log_time, submit_timesheet and /time-entries; business_processes/ai_native_notes.md row enter_time; README key finding 1 (time_block has no worker or project link in the catalog)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-003",
@@ -347,7 +347,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql skill, worker_skill; README key finding 7 (skills/capacity missing from catalog); api_design_ai_native.md find_available_people skills[]",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-011",

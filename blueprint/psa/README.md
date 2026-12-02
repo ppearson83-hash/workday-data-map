@@ -6,6 +6,7 @@ The PSA module's schema on the shared core (blueprint/core). Owned by the PSA ap
 |---|---|
 | `migrations/0001_core_slice.sql` | PSA-001 core slice: worker_profile, customer, roles, rate cards, contracts and lines, projects, phases, tasks, resource assignments, timesheets, time entries |
 | `migrations/0002_full_blueprint.sql` | The rest: skills, pools, opportunities, planning, resource requests, expenses, actuals, billing, revenue, notes, embeddings, views, grants to `core_app` |
+| `migrations/0003_skills_profile.sql` | PSA-010 skills profile: levels and last confirmed on worker_skill, resource managers, project skills, suggestions pending the worker's decision, ranking history with its factors, the staffing view and the functions that edit, suggest, decide and rank |
 | `migrate.sh` | Applies the migrations once each (after `blueprint/core/migrate.sh`) |
 | `schema.sql` | Generated from the migrations by `build_schema.py`, for blueprint/check and the Blueprint tab. Do not edit |
 | `seed.sh`, `seed/` | Rerunnable demo consulting practice: 60 consultants, 5 customers, 20 projects, 8 weeks of time, 54 open timesheet approvals in the core inbox. `seed/expected_counts.csv` holds the counts |
@@ -13,6 +14,7 @@ The PSA module's schema on the shared core (blueprint/core). Owned by the PSA ap
 | `ownership.csv`, `ownership.md`, `fk_targets.csv` | Which PSA tables PSA owns, which moved to the core, and where every foreign key points (PSA-017) |
 | `security/sensitivity/register.csv` (psa rows) | The SEC-004 class of every PSA column; PSA keeps its rows current when its columns change |
 | `crosswalk.csv` | Each PSA table and the Workday table(s) it replaces; every id is in kb/snapshot/psa/data_model/tables.csv (`gap` rows have none) |
+| `tests/` | Behaviour tests on a fresh seeded database (PSA-010: own edits and events, resource manager edits, suggestions, staffing view vs the sensitivity register, ranking history) |
 | `check_ownership.py`, `load_check.md` | The check behind all of the above, and its committed output |
 
 ```
@@ -24,3 +26,11 @@ PGHOST=... python3 blueprint/psa/check_ownership.py --load
 What the demo shows: every consultant's hours roll up to a project on a T&M contract line priced from the
 customer's rate card, so bill rate, cost rate and margin per hour come from one join. Week-8 timesheets wait in the
 core `bp_task` inbox for the project manager role, which is how PSA approvals work now that `approval_task` is gone.
+
+## Skills profile (PSA-010)
+
+- A worker edits their own skills with `set_skill(actor, employment, skill, level)` and `remove_skill(...)`; a resource manager (`staffing_role`) may edit anyone's. Anyone else gets a permission error. Skill names match the shared list ignoring case, and only a resource manager can add a new skill to it. Each change is a `skill.added`, `skill.changed` or `skill.removed` event with the before-values.
+- `close_project(actor, project)` suggests the project's skills (`project_skill`) to its members who don't already hold them at that level; only the project's manager or a resource manager can close it, and only once. Suggestions stay `pending` until the worker calls `decide_skill_suggestion` (nobody else can, not even a resource manager), and each says why it was suggested. Accepting never lowers a level the worker has reached since.
+- Staffing reads only `v_staffing_profile`: name, location, capacity and skills. A test traces every column it reads to the sensitivity register and fails on compensation, bank, gov_id or special_category, so cost rate, leave reasons and notes stay out.
+- `rank_resource_request` ranks by rules (0.7 skill, 0.3 availability) and stores every ranking with its per-skill detail; a required skill without a name or a min level of 1 to 5 is refused; `my_rankings(actor)` shows a worker every request they were ranked for and why.
+- The functions take the acting person as an argument, so `core_app` cannot execute them until SEC-005 can supply the signed-in person. Their search_path ends in pg_temp, so a temporary table cannot stand in for a real one.
