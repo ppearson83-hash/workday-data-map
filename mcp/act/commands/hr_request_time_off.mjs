@@ -35,17 +35,23 @@ export default {
 
   async plan(tx, input, actor) {
     if (input.end_date < input.start_date) throw new ActError('INPUT_INVALID', 'end_date is before start_date');
-    const emp = input.employment_id
-      ? (await tx.query(`select id, person_id from employment where id::text = $1`, [input.employment_id])).rows[0]
-      : await employmentOf(tx, actor.person_id);
+    const emp = await employmentOf(tx, actor.person_id);
     if (!emp) throw new ActError('INPUT_INVALID', 'No active employment for this request');
+    // Until delegation exists (SEC-005), a person requests time off only for themselves.
+    if (input.employment_id && input.employment_id !== emp.id) throw new ActError('NOT_AUTHORIZED', 'You can request time off only for yourself.');
     const plan = (await tx.query(`select code, name from time_off_plan where code = $1`, [input.plan_code])).rows[0];
     if (!plan) throw new ActError('INPUT_INVALID', `No time off plan ${input.plan_code}`);
     const days = workingDays(input.start_date, input.end_date);
     if (!days) throw new ActError('INPUT_INVALID', 'The dates hold no working days');
-    const balance = Number((await tx.query(`select coalesce(sum(quantity), 0) as b from time_off_ledger where employment_id = $1 and plan_code = $2`,
+    const ledger = Number((await tx.query(`select coalesce(sum(quantity), 0) as b from time_off_ledger where employment_id = $1 and plan_code = $2`,
       [emp.id, plan.code])).rows[0].b);
-    const overlapping = Number((await tx.query(
+    // Requests still waiting for a person are not in time_off_request yet; they hold days and dates all the same.
+    const pending = (await tx.query(`select coalesce(sum((input->'planned_changes'->0->'row'->>'quantity')::numeric), 0) as days,
+        count(*) filter (where daterange((input->'input'->>'start_date')::date, (input->'input'->>'end_date')::date, '[]') && daterange($3::date, $4::date, '[]'))::int as overlapping
+      from bp_instance where bp_type = 'request_time_off' and subject_id = $1 and status in ('draft', 'in_progress')
+        and input->'input'->>'plan_code' = $2`, [emp.id, plan.code, input.start_date, input.end_date])).rows[0];
+    const balance = ledger - Number(pending.days);
+    const overlapping = Number(pending.overlapping) + Number((await tx.query(
       `select count(*)::int as n from time_off_request where employment_id = $1 and status not in ('cancelled', 'denied', 'withdrawn')
        and days && daterange($2::date, $3::date, '[]')`, [emp.id, input.start_date, input.end_date])).rows[0].n);
     const who = (await tx.query(`select preferred_name from person where id = $1`, [emp.person_id])).rows[0].preferred_name;
@@ -53,7 +59,7 @@ export default {
     return {
       subject_type: 'employment', subject_id: emp.id, effective_date: input.start_date,
       summary: `${plan.name} for ${who}, ${input.start_date} to ${input.end_date} (${days} working days)`,
-      reads: { employment_id: emp.id, worker_person_id: emp.person_id, balance, working_days: days, overlapping_requests: overlapping },
+      reads: { employment_id: emp.id, worker_person_id: emp.person_id, balance, pending_days: Number(pending.days), working_days: days, overlapping_requests: overlapping },
       approver: { role: 'Manager', person_id: await managerOf(tx, emp.id) },
       warnings,
       changes: [

@@ -36,20 +36,30 @@ test('every reference command is listed in the SEC-002 policy and none declares 
 });
 
 // ---------- the kit must fail broken commands ----------
-test('kit fails a command whose rule refuses the person instead of routing to a human', async () => {
-  const refusing = {
-    ...timeOff,
-    async plan(tx, input, actor) {
-      const p = await timeOff.plan(tx, input, actor);
-      if (p.reads.working_days > 5) p.changes = [{ ...p.changes[0], row: { ...p.changes[0].row, status: 'denied' } }];
-      return p;
-    },
-    async rule() { return { pass: true, reasons: [] }; },          // "completes" the refusal itself
-  };
-  const r = await runConformance(refusing, { only: ['K09'] });
+test('kit fails a server that lets a rule complete an outcome against the person', async () => {
+  // The reference engine routes an adverse change to a person whatever the rule says (next test), so simulate an
+  // implementation without that guard: it writes a refusal when the request is outside the rule.
+  const r = await runConformance(timeOff, { only: ['K09'], makeServer: wrap(timeOff, (s, db) => ({
+    async submit(session, req) {
+      const out = await s.submit(session, req);
+      if (out.status === 'awaiting_approval') await db.query(`insert into time_off_request (employment_id, plan_code, days, quantity, status)
+        select id, 'PTO', daterange('2026-04-06', '2026-04-15', '[]'), 8, 'denied' from employment where person_id = $1`, [session.person_id]);
+      return out;
+    } })) });
   const f = failed(r, 'K09');
-  assert.ok(f, 'K09 should fail');
-  assert.ok(f.detail.some((d) => /denied|awaiting_approval|domain tables/.test(d)), f.detail.join('; '));
+  assert.ok(f && f.detail.some((d) => /denied/.test(d)), f?.detail.join('; '));
+});
+
+test('the engine never lets a rule complete a change against the person', async () => {
+  const db = await openReferenceDb();
+  try {
+    const refusing = { ...timeOff, async plan(tx, i, a) { const p = await timeOff.plan(tx, i, a); p.changes[0].row.status = 'denied'; return p; },
+      async rule() { return { pass: true, reasons: [] }; } };
+    const s = createActServer({ db, policy: loadPolicy(), commands: [refusing], env: {} });
+    const d = await s.dryRun({ person_id: await uid(db, 'person', 42), via_agent: 'a' }, { command: timeOff.id, input: timeOff.conformance.valid });
+    assert.equal(d.routing.outcome, 'awaiting_approval');
+    assert.match(d.routing.rule.reasons[0], /against the person/);
+  } finally { await db.close(); }
 });
 
 test('kit fails a server whose submit omits requires_approval or the rule statement', async () => {
@@ -139,6 +149,14 @@ test('tokens expire, rules have a kill switch, requestHuman is for the requester
     assert.equal((await s.dryRun(me, { command: 'hr/nope', input: {} })).error.code, 'UNKNOWN_COMMAND');
     assert.equal((await s.dryRun({}, { command: timeOff.id, input })).error.code, 'NOT_SIGNED_IN');
     assert.equal((await s.dryRun(me, { command: timeOff.id, input: { ...input, surprise: 1 } })).error.code, 'INPUT_INVALID');
+    assert.equal((await s.dryRun(me, { command: enterTime.id, input: { ...enterTime.conformance.valid, work_date: '2026-02-31' } })).error.code, 'INPUT_INVALID');
+    assert.equal((await s.requestHuman(me, { event_id: 'abc' })).error.code, 'EVENT_NOT_FOUND');
+    assert.equal((await s.dryRun(me, { command: timeOff.id, input: { ...input, employment_id: await uid(db, 'employment', 43) } })).error.code, 'NOT_AUTHORIZED');
+    // The same key with a different rationale, or from another agent, is a different request.
+    const d4 = await s.dryRun(me, { command: timeOff.id, input: timeOff.conformance.variant });
+    const first = await s.submit(me, { command: timeOff.id, input: timeOff.conformance.variant, dry_run_token: d4.dry_run_token, idempotency_key: 'rationale-key', rationale: 'one' });
+    assert.ok(!first.error);
+    assert.equal((await s.submit(me, { command: timeOff.id, input: timeOff.conformance.variant, dry_run_token: d4.dry_run_token, idempotency_key: 'rationale-key', rationale: 'two' })).error.code, 'IDEMPOTENCY_CONFLICT');
     for (const code of ['TOKEN_MISSING', 'STALE_DIFF', 'IDEMPOTENCY_CONFLICT', 'TOKEN_USED']) assert.ok(ERROR_CODES[code]);
   } finally { await db.close(); }
 });
@@ -164,6 +182,29 @@ test('a rule-completed submit applies the change, records the rule as a system s
     const note = (await db.query(`select payload from outbox where topic = 'notify' and event_id = $1`, [r.event_id])).rows[0];
     assert.equal(note.payload.to_person_id, await uid(db, 'person', 18));
     assert.match(note.payload.text, /Approved by rule R-TOFF-001, not by a person/);
+  } finally { await db.close(); }
+});
+
+test('nobody approves their own request, and pending time off counts against the balance and dates', async () => {
+  const db = await openReferenceDb();
+  try {
+    const s = createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
+    // Person 18 is the project manager of PRJ-001 and is not assigned to it, so the rule routes their time: not to themselves.
+    const pm = { person_id: await uid(db, 'person', 18), via_agent: null };
+    const d = await s.dryRun(pm, { command: enterTime.id, input: enterTime.conformance.valid });
+    assert.equal(d.routing.outcome, 'awaiting_approval');
+    assert.notEqual(d.routing.approver.person_id, pm.person_id);
+    assert.match(d.routing.approver.role, /manager/);
+    // A long request waits for the manager; a short one inside it must not be approved by the rule.
+    const me = { person_id: await uid(db, 'person', 42), via_agent: 'a' };
+    const long = timeOff.conformance.out_of_policy;
+    const dl = await s.dryRun(me, { command: timeOff.id, input: long });
+    assert.equal((await s.submit(me, { command: timeOff.id, input: long, dry_run_token: dl.dry_run_token, idempotency_key: 'long-request' })).status, 'awaiting_approval');
+    const inside = { plan_code: 'PTO', start_date: '2026-04-08', end_date: '2026-04-09' };
+    const di = await s.dryRun(me, { command: timeOff.id, input: inside });
+    assert.equal(di.routing.outcome, 'awaiting_approval');
+    assert.ok(di.routing.rule.reasons.some((r) => /overlaps/.test(r)));
+    assert.equal((await s.dryRun(me, { command: timeOff.id, input: timeOff.conformance.valid })).diff.length, 2);
   } finally { await db.close(); }
 });
 

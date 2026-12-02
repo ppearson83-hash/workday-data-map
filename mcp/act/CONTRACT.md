@@ -34,6 +34,10 @@ A command's tier, and its rule, are read from `security/autonomy/commands.csv` a
 
 **A rule may only say yes.** If a rule does not approve, the step goes to a named person with the rule's reasons. A rule never refuses, denies, cancels or claws back. The kit fails any command where a rule writes an outcome against the person, such as a denied or rejected status, a `.denied`, `.rescinded` or `.clawback` event, or any domain write before a person decides.
 
+**Nobody approves their own request.** If the approver a command names is the requester, the step goes to the requester's own manager instead. If there is no such person, the submit returns `NO_OTHER_APPROVER`.
+
+The engine also checks every row the plan would write. If a status-like column (`status`, `state`, `entry_type`, `decision`) holds an adverse value, a person decides, even when the rule said yes.
+
 Domain rows (for example `time_off_request` or `journal_line`) are written only when the step completes. Until then, the planned rows wait in `bp_instance.input.planned_changes`, and the approver's inbox (HR-003) applies them on approval.
 
 ## 3. Dry-run
@@ -58,9 +62,11 @@ A dry-run runs its reads in a `READ ONLY` transaction. The only row it writes is
 
 Request: `submit(session, { command, input, dry_run_token, idempotency_key, rationale? })`
 
-These checks run in order, in one transaction. Any error leaves the database exactly as it was.
+These checks run in order, in one SERIALIZABLE transaction. Any error leaves the database exactly as it was.
 
-1. `idempotency_key` must be a string of 8 to 200 characters. A key the person already used for this command returns the stored response with `replayed: true`, provided the request is the same. A different request with the same key returns `IDEMPOTENCY_CONFLICT`.
+The transaction first takes an advisory lock on (person, command, key), so a retry that races its own original waits and then replays the original's response. If two submits with different keys read the same data, for example the same time off balance, one of them gets a serialization failure. The server re-runs it once, and that run either completes against the committed data or returns `STALE_DIFF`.
+
+1. `idempotency_key` must be a string of 8 to 200 characters. A key the person already used for this command returns the stored response with `replayed: true`, provided the request is the same. The same request means the same input, token, `rationale` and `via_agent`. A different request with the same key returns `IDEMPOTENCY_CONFLICT`.
 2. The token must exist, belong to this person, this agent and this command, be unused, be unexpired, and match the input.
 3. The server plans the change again from current data. If the diff, the data it read, or the route differs from the dry-run, the submit returns `STALE_DIFF`.
 4. The server writes the following in the same transaction:
@@ -88,17 +94,19 @@ A rule-completed step also does these things:
 - It sends a `notify` outbox row to the accountable person, so the manager is told at once.
 - At the rule's `review_sample_rate`, it opens a `sample_review` task, chosen deterministically from the event id.
 
-`requestHuman(session, { event_id, reason? })` can be called only by the person the step was done for. It opens a `human_review` task for the rule's accountable person and records a `rule_decision.review_requested` event. Calling it again returns the same task.
+`requestHuman(session, { event_id, reason? })` can be called only by the person the step was done for. It opens a `human_review` task for the rule's accountable person and records a `rule_decision.review_requested` event. Calling it again while that task is open returns the same task.
 
 ## 5. Error codes
 
-Every error is returned as `{ contract, error: { code, message } }`, and nothing is written.
+Every error is returned as `{ contract, error: { code, message } }`, and nothing is written. A database constraint error while the change is applied is returned as `INPUT_INVALID`. Anything else unexpected is thrown to the caller and rolls back.
 
 | Code | When |
 |---|---|
 | `NOT_SIGNED_IN` | There is no signed-in person in the session. |
 | `UNKNOWN_COMMAND` | There is no such command, or `security/autonomy/commands.csv` does not list it. |
-| `INPUT_INVALID` | The input fails the command's schema (unknown fields included), or the data it refers to. Examples: no such project, a closed period, an unbalanced journal, or an email already in use. |
+| `NOT_AUTHORIZED` | The person tried to act for someone else, for example time off for another worker, before delegation (SEC-005) exists. |
+| `NO_OTHER_APPROVER` | The approver is the requester, and the requester has no manager to send it to instead. |
+| `INPUT_INVALID` | The input fails the command's schema (unknown fields and impossible dates included), or the data it refers to. Examples: no such project, a closed period, an unbalanced journal, or an email already in use. |
 | `WRITE_NOT_DECLARED` | The command planned a write to a table it does not declare, or to a table the contract owns (`event_log`, `bp_*`, `outbox`, `act_*`). |
 | `TOKEN_MISSING` | The submit has no `dry_run_token`. |
 | `TOKEN_INVALID` | The token is unknown, or was issued to another person, agent or command. |
@@ -239,15 +247,15 @@ An 8-day request, or one beyond the balance, goes to person 18 as `awaiting_appr
 |---|---|
 | K01 | The command is not in the policy file, declares a tier different from the policy, or reports a different tier or rule. |
 | K02 | A dry-run response field from section 3 is missing. |
-| K03 | A dry-run changes any table except `act_dry_run_token`. The output shows the before and after checksums. |
+| K03 | A dry-run changes any table in schemas `public` and `psa` except `act_dry_run_token`. The output shows the before and after checksums. |
 | K04 | A submit with no token, a made-up token, another input's token, another person's token or another agent's token is not refused with its code, or it writes anything. Row checksums must be identical before and after. |
 | K05 | A submit after `perturb()` changed the data the dry-run read is not refused as `STALE_DIFF`, or it writes anything. |
 | K06 | One key, submitted twice or twice at the same moment, does not give one event and the same event id. Also fails if a spent token is accepted with a new key (`TOKEN_USED`), or a reused key with a different request is accepted (`IDEMPOTENCY_CONFLICT`). |
 | K07 | A submit response lacks `requires_approval`, the actor fields or `event_id`. For a rule completion, it also fails without `rule_id`, the "approved by rule R, not by a person" statement, or a working `ask_for_human`. For a pending step, it fails without an open task for a named person. A `draft_only` or `human_only` command that completes without approval also fails. |
-| K08 | A caller-supplied `via_agent`, `actor_person_id`, `recorded_at` or `recorded_during` reaches any row. The kit checks this both via an agent and by the person directly. |
+| K08 | A caller-supplied `via_agent`, `actor_person_id`, `recorded_at` or `recorded_during` reaches any new row (the spoofed person id included). The kit checks this both via an agent and by the person directly. |
 | K09 | For `rule_completed`: a rule writes an adverse status or event, an out-of-policy request is not routed to a named person other than the requester with the rule's reasons on the task, domain rows are written before a person decides, or the kill switch does not stop the rule. For `draft_only` and `human_only`: an agent's submit writes domain rows, or closes or decides a task. |
 
-The test file shows the kit failing a refusing rule, a response without `requires_approval`, a server that trusts the caller's `via_agent`, a server that ignores the idempotency key, a dry-run that writes, a submit that skips the stale check, and a command that is not in the policy.
+The test file shows the kit failing a server that writes a refusal, a response without `requires_approval`, a server that trusts the caller's `via_agent`, a server that ignores the idempotency key, a dry-run that writes, a submit that skips the stale check, and a command that is not in the policy.
 
 ## 8. What the reference implementation does not do yet
 
@@ -256,4 +264,4 @@ The test file shows the kit failing a refusing rule, a response without `require
 - `act_dry_run_token` and `act_idempotency` live in [schema.sql](schema.sql). They move into a core migration with AI-004.
 - PSA has no time period table yet, so R-TIME-001's "open period" is checked as a past or current date inside the project's dates.
 - PGlite has no pgvector build, so the reference database loads the HR schema's one embedding column as `real[]`.
-- PGlite runs one transaction at a time. On Postgres, two concurrent submits with one key collide on `act_idempotency`'s primary key, and the server retries once, which replays the stored response.
+- PGlite runs one transaction at a time, so K06's concurrent case and the serialization retry are not tested against real Postgres concurrency there. The advisory lock and the SERIALIZABLE retry are the Postgres path. A Postgres run of the kit is a follow-up, using the `blueprint-schemas` service.

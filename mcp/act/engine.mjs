@@ -32,6 +32,8 @@ export const ERROR_CODES = {
   IDEMPOTENCY_CONFLICT: 'This idempotency key was already used for a different request.',
   EVENT_NOT_FOUND: 'No event with that id.',
   NOT_REQUESTER: 'Only the person the step was done for can ask for a human review of it.',
+  NOT_AUTHORIZED: 'The signed-in person may not do this for someone else.',
+  NO_OTHER_APPROVER: 'Nobody other than the requester can approve this, so it cannot go ahead.',
   NOT_RULE_DECISION: 'That event was not completed by a rule, so there is nothing for a person to review.',
 };
 
@@ -39,6 +41,10 @@ export const ERROR_CODES = {
 export const SERVER_FIELDS = ['via_agent', 'actor_person_id', 'requesting_person_id', 'actor_service', 'actor',
   'recorded_at', 'recorded_during', 'initiator_person_id', 'decided_by'];
 const ENGINE_TABLES = /^(event_log|bp_definition|bp_instance|bp_task|outbox|act_[a-z_]+|core_schema_migration)$/;
+const TABLE_NAME = /^[a-z_][a-z0-9_]*$/;           // bare names only, so no schema prefix or quoting slips past ENGINE_TABLES
+/** Values in a status-like column that are an outcome against the person. No rule may complete one. */
+export const ADVERSE_STATUS = /^(denied|rejected|refused|declined|cancell?ed|rescinded|reversed|clawed_back|withdrawn|terminated)$/i;
+const STATUS_COLUMNS = ['status', 'state', 'entry_type', 'decision'];
 const ON_VALUES = new Set(['1', 'true', 'on', 'yes']);
 
 export class ActError extends Error {
@@ -73,7 +79,7 @@ function validate(schema, value, at = 'input') {
     if (schema.minItems && value.length < schema.minItems) errs.push(`${at} needs at least ${schema.minItems} items`);
     value.forEach((v, i) => errs.push(...validate(schema.items, v, `${at}[${i}]`)));
   } else if (t === 'date') {
-    if (typeof value !== 'string' || !DATE.test(value) || Number.isNaN(Date.parse(value))) errs.push(`${at} must be a date (YYYY-MM-DD)`);
+    if (typeof value !== 'string' || !DATE.test(value) || Number.isNaN(Date.parse(value)) || new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value) errs.push(`${at} must be a date (YYYY-MM-DD)`);
   } else if (t === 'number' || t === 'integer') {
     if (typeof value !== 'number' || !Number.isFinite(value) || (t === 'integer' && !Number.isInteger(value))) errs.push(`${at} must be a ${t}`);
     else if (schema.minimum !== undefined && value < schema.minimum) errs.push(`${at} must be at least ${schema.minimum}`);
@@ -125,25 +131,38 @@ export function createActServer({ db, policy, commands, env = process.env }) {
     const plan = await cmd.plan(tx, input, actor);
     for (const c of plan.changes) {
       if (c.op !== 'insert') throw new ActError('WRITE_NOT_DECLARED', `${cmd.id}: only inserts are supported, got ${c.op} on ${c.table}`);
-      if (ENGINE_TABLES.test(c.table) || !cmd.writes.includes(c.table))
+      if (!TABLE_NAME.test(c.table) || ENGINE_TABLES.test(c.table) || !cmd.writes.includes(c.table))
         throw new ActError('WRITE_NOT_DECLARED', `${cmd.id} may not write ${c.table} (declares ${cmd.writes.join(', ')})`);
     }
     if (!plan.approver?.person_id) throw new ActError('INPUT_INVALID', `${cmd.id}: no named person holds ${plan.approver?.role || 'the approver role'} for this request`);
+    // Nobody approves their own request: when the approver is the requester, it goes to the approver's own manager.
+    let approverPerson = plan.approver.person_id, escalated = false;
+    if (approverPerson === actor.person_id) {
+      approverPerson = (await tx.query(`select m.person_id from employment e join worker_current w on w.id = e.id
+        join employment m on m.id = w.manager_employment_id where e.person_id = $1 and m.person_id <> $1
+        order by e.is_primary desc, e.hire_date limit 1`, [actor.person_id])).rows[0]?.person_id ?? null;
+      if (!approverPerson) throw new ActError('NO_OTHER_APPROVER');
+      escalated = true;
+    }
+    const adverse = plan.changes.flatMap((c) => STATUS_COLUMNS.filter((k) => typeof c.row[k] === 'string' && ADVERSE_STATUS.test(c.row[k])).map((k) => `${c.table}.${k} = ${c.row[k]}`));
 
     let outcome, rule = null, reason = null;
     if (pol.tier === 'rule_completed') {
       const r = pol.rule;
       const killed = ON_VALUES.has(String(env[r.kill_switch] ?? '').toLowerCase());
       const verdict = killed ? { pass: false, reasons: [`Rule ${r.id} is switched off (${r.kill_switch}).`] } : await cmd.rule(tx, input, actor, plan, r);
-      const pass = verdict?.pass === true;
-      const reasons = pass ? [] : (verdict?.reasons?.length ? verdict.reasons : [`Outside rule ${r.id}.`]);
+      // A rule may only say yes. If the change itself is against the person, a person decides whatever the rule says.
+      const pass = verdict?.pass === true && adverse.length === 0;
+      const reasons = pass ? [] : adverse.length ? [`The change is against the person (${adverse.join(', ')}), so a person decides.`]
+        : (verdict?.reasons?.length ? verdict.reasons : [`Outside rule ${r.id}.`]);
       rule = { id: r.id, version: r.version, verdict: pass ? 'approve' : 'route', reasons, threshold: r.threshold, accountable_role: r.accountable_role };
       outcome = pass ? 'completed' : 'awaiting_approval';
       if (!pass) reason = `Rule ${r.id} did not approve this: ${reasons.join(' ')} ${r.exception_route}`.trim();
     } else {
       outcome = actor.via_agent ? 'draft_saved' : 'awaiting_approval';
     }
-    const approver = { role: rule?.accountable_role || plan.approver.role, person_id: plan.approver.person_id };
+    const baseRole = rule?.accountable_role || plan.approver.role;
+    const approver = { role: escalated ? `${baseRole}'s manager (the ${baseRole} is the requester)` : baseRole, person_id: approverPerson };
     const next_step = outcome === 'completed' ? null
       : outcome === 'draft_saved'
         ? { type: 'todo', assignee_person_id: actor.person_id, role: 'requester',
@@ -189,10 +208,14 @@ export function createActServer({ db, policy, commands, env = process.env }) {
     const key = req.idempotency_key;
     if (typeof key !== 'string' || key.length < 8 || key.length > 200) throw new ActError('IDEMPOTENCY_KEY_MISSING');
     const { input, warnings } = stripServerFields(req);
-    const request_sha256 = sha256({ command: cmd.id, input, dry_run_token: req.dry_run_token ?? null });
     const via_agent = session.via_agent ?? null;
+    const request_sha256 = sha256({ command: cmd.id, input, dry_run_token: req.dry_run_token ?? null, rationale: req.rationale ?? null, via_agent });
 
     return db.transaction(async (tx) => {
+      // Serializable, so two submits that read the same balance cannot both commit; one gets 40001 and is retried.
+      await tx.exec('set transaction isolation level serializable');
+      // One submit per (person, command, key) at a time: a retry racing the original waits here, then replays.
+      await tx.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [`${session.person_id}|${cmd.id}|${key}`]);
       const prior = await tx.query(`select request_sha256, response from act_idempotency where person_id = $1 and command = $2 and idempotency_key = $3`,
         [session.person_id, cmd.id, key]);
       if (prior.rows.length) {
@@ -203,7 +226,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       const tk = (await tx.query(`select *, expires_at < now() as expired from act_dry_run_token where token_sha256 = $1 for update`,
         [sha256(String(req.dry_run_token))])).rows[0];
       if (!tk || tk.person_id !== session.person_id || (tk.via_agent ?? null) !== via_agent || tk.command !== cmd.id) throw new ActError('TOKEN_INVALID');
-      if (tk.used_at) throw new ActError('TOKEN_USED');
+      if (tk.used_at) throw new ActError(tk.used_with_key === key ? 'RETRY' : 'TOKEN_USED');
       if (tk.expired) throw new ActError('TOKEN_EXPIRED');
       if (tk.input_sha256 !== sha256(input)) throw new ActError('TOKEN_INPUT_MISMATCH');
       const { plan, routing, diff, diff_sha256 } = await prepare(tx, session, cmd, pol, input);
@@ -264,6 +287,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
           const row = {};
           for (const [k, v] of Object.entries(c.row)) {
             if (k === 'recorded_during' || k === 'recorded_at') continue;
+            if (!cols.has(k)) throw new ActError('WRITE_NOT_DECLARED', `${cmd.id}: ${c.table} has no column ${k}`);
             row[k] = v && typeof v === 'object' && '$ref' in v ? refs[v.$ref] : v;
           }
           if (cols.has('event_id') && row.event_id === undefined) row.event_id = ev;
@@ -272,7 +296,12 @@ export function createActServer({ db, policy, commands, env = process.env }) {
           const ph = names.map((_, i) => `$${i + 1}`);
           if (cols.has('recorded_during')) { names.push('recorded_during'); ph.push(`tstzrange($${vals.length + 1}::timestamptz, null)`); vals.push(now); }
           if (cols.has('recorded_at')) { names.push('recorded_at'); ph.push(`$${vals.length + 1}`); vals.push(now); }
-          const id = (await tx.query(`insert into ${c.table} (${names.map((n) => `"${n}"`).join(', ')}) values (${ph.join(', ')})${cols.has('id') ? ' returning id' : ''}`, vals)).rows[0]?.id;
+          let id;
+          try { id = (await tx.query(`insert into ${c.table} (${names.map((n) => `"${n}"`).join(', ')}) values (${ph.join(', ')})${cols.has('id') ? ' returning id' : ''}`, vals)).rows[0]?.id; }
+          catch (e) {
+            if (/^(22|23)/.test(e?.code || '')) throw new ActError('INPUT_INVALID', `${c.table}: ${e.message}`);   // the transaction rolls back
+            throw e;
+          }
           if (c.as) refs[c.as] = id;
         }
       }
@@ -296,12 +325,16 @@ export function createActServer({ db, policy, commands, env = process.env }) {
 
   async function submit(session, req) {
     try {
-      try { return await submitOnce(session, req); }
-      catch (e) {
-        // Two submits with one key at the same moment (a retry racing the original): the second hits the key's
-        // primary key once the first commits, so run it again and it replays the stored response.
-        if (e?.code === '23505' && /act_idempotency/.test(e.constraint || e.message)) return await submitOnce(session, req);
-        throw e;
+      // A retry racing the original under the same key, or a serialization failure: run it once more. The second run
+      // sees the committed original and replays it, or re-plans against the committed data (and may say STALE_DIFF).
+      const again = (e) => e?.code === 'RETRY' || e?.code === '40001' || (e?.code === '23505' && /act_idempotency/.test(e.constraint || e.message));
+      for (let attempt = 0; ; attempt++) {
+        try { return await submitOnce(session, req); }
+        catch (e) {
+          if (attempt < 2 && again(e)) continue;
+          if (e?.code === 'RETRY') throw new ActError('TOKEN_USED');
+          throw e;
+        }
       }
     } catch (e) {
       if (e instanceof ActError) return errorResponse(e);
@@ -312,6 +345,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   async function requestHuman(session, { event_id, reason } = {}) {
     try {
       if (!session?.person_id) throw new ActError('NOT_SIGNED_IN');
+      if (!Number.isSafeInteger(Number(event_id)) || String(event_id).trim() === '') throw new ActError('EVENT_NOT_FOUND');
       return await db.transaction(async (tx) => {
         const ev = (await tx.query(`select * from event_log where id = $1`, [event_id])).rows[0];
         if (!ev) throw new ActError('EVENT_NOT_FOUND');

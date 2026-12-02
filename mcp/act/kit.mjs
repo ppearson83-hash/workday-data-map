@@ -17,12 +17,11 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openReferenceDb, uid, SCHEMAS } from './db.mjs';
 import { loadPolicy } from './policy.mjs';
-import { createActServer, CONTRACT } from './engine.mjs';
+import { createActServer, CONTRACT, ADVERSE_STATUS } from './engine.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOKEN_TABLE = 'public.act_dry_run_token';
 const CONTRACT_TABLES = /^public\.(event_log|bp_instance|bp_task|outbox|act_dry_run_token|act_idempotency)$/;
-const ADVERSE_STATUS = /^(denied|rejected|refused|declined|cancell?ed|rescinded|reversed|clawed_back|withdrawn|terminated)$/i;
 const ADVERSE_EVENT = /\.(denied|rejected|refused|declined|cancell?ed|rescinded|reversed|clawback|clawed_back)$/i;
 const SPOOF = { via_agent: 'spoofed-agent', recorded_at: '2001-01-01T00:00:00Z', recorded_during: '[2001-01-01 00:00:00+00,)' };
 
@@ -260,9 +259,12 @@ const CHECKS = [
         for (const t of changedTables(before, after)) {
           for (const row of addedRows(before, after, t)) {
             const txt = JSON.stringify(row);
-            if (txt.includes('2001-01-01') || txt.includes('spoofed-agent')) leaked.push(t);
-            if ('recorded_during' in row && !String(row.recorded_during).includes(e.recorded_at.toISOString().slice(0, 19).replace('T', ' ')))
-              leaked.push(`${t}.recorded_during=${row.recorded_during}`);
+            if (txt.includes('2001-01-01') || txt.includes('spoofed-agent') || txt.includes(other)) leaked.push(t);
+            if ('recorded_during' in row) {
+              const lower = /^[[(]"?([^",]+)"?,/.exec(String(row.recorded_during))?.[1];
+              const ms = lower && Date.parse(lower.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00'));
+              if (ms !== e.recorded_at.getTime()) leaked.push(`${t}.recorded_during=${row.recorded_during}`);
+            }
           }
         }
         k.expect(leaked.length === 0, `${label}: caller values reached ${[...new Set(leaked)].join(', ')}`);
