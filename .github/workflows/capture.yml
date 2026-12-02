@@ -41,10 +41,15 @@ jobs:
             file=$f
           done
           echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: ${file:-none}"
+      - name: Check the settings secret
+        if: steps.req.outputs.file != ''
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret, never a variable: variables are printed in the public job log
+        run: '[ -n "$MIGRATE_SETTINGS" ] || { echo "::error::Repository secret MIGRATE_SETTINGS is not set (it replaces the old MIGRATE_SETTINGS variable)."; exit 1; }'
       - name: Capture
         if: steps.req.outputs.file != ''
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
         run: python3 capture/bulk.py "${{ steps.req.outputs.file }}" out

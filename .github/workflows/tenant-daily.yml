@@ -23,9 +23,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Window
         run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json
+      - name: Check the settings secret
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret, never a variable: variables are printed in the public job log
+        run: '[ -n "$MIGRATE_SETTINGS" ] || { echo "::error::Repository secret MIGRATE_SETTINGS is not set (it replaces the old MIGRATE_SETTINGS variable)."; exit 1; }'
       - name: Capture
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '40'
@@ -34,7 +38,7 @@ jobs:
         # user activity and audit trail are read one account at a time, for the accounts in this run's sign-ons
         if: ${{ !cancelled() }}
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '10'

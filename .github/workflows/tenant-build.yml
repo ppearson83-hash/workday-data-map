@@ -40,11 +40,16 @@ jobs:
       - name: Offline tests
         if: steps.req.outputs.file != ''
         run: pip install -q --require-hashes -r requirements.lock && python3 -m pytest -q tenantbuild/tests -p no:cacheprovider
+      - name: Check the settings secret
+        if: steps.req.outputs.file != ''
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret, never a variable: variables are printed in the public job log
+        run: '[ -n "$MIGRATE_SETTINGS" ] || { echo "::error::Repository secret MIGRATE_SETTINGS is not set (it replaces the old MIGRATE_SETTINGS variable)."; exit 1; }'
       - name: Run
         if: steps.req.outputs.file != ''
         working-directory: tenantbuild
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           REQ: ${{ steps.req.outputs.file }}
