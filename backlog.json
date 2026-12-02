@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 323,
+  "items": 324,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5147,9 +5147,12 @@
     "The force-push to main is confirmed by the owner on a decision card at the time, since it cannot be undone",
     "Every active thread has re-cloned or reset to the new main, and CI is green on it",
     "The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views",
-    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed"
+    "One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed",
+    "The purge also covers the old verbatim versions of data/columns.*, mcp/data/map.json.gz and the kb/snapshot column files (about 12 commits), once MAP-032 and MAP-033 have landed; the owner approves the exact list on the decision card before the force-push"
    ],
    "depends_on": [
+    "MAP-032",
+    "MAP-033",
     "SEC-035"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
@@ -6770,7 +6773,34 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "picked",
+   "status": "in_progress",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "MAP-033",
+   "title": "Rewrite the knowledge base snapshot column descriptions in our own words",
+   "type": "build",
+   "problem": "kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.",
+   "outcome": "The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.",
+   "personas": [
+    "ceo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.",
+    "kb.validate --all and the conformance checks still pass.",
+    "The rights register rows for the snapshots are updated."
+   ],
+   "depends_on": [
+    "MAP-032"
+   ],
+   "status": "proposed",
    "area": "data-map",
    "recommended": false
   },

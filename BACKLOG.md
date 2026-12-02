@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-323 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+324 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -430,7 +430,7 @@ Personas: ceo, manager, chro, cfo. From wishes: . Depends on: MAP-011. Evidence:
 
 ### MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** columns.parquet publishes Workday's catalog descriptions word for word. The raw exports are now private (SEC-035), but the right to redistribute the text is not settled. Names, segments and read-only flags are facts and can stay.
 
@@ -444,6 +444,22 @@ P1 · value 4 · effort M · build · status picked
 - [ ] The local viewer can still show the original text from the private store.
 
 Personas: ceo, ciso, cio. From wishes: . Depends on: SEC-035. Evidence: 
+
+### MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** kb/snapshot/*/columns.csv and related files still hold about 6,900 Workday catalog descriptions word for word, in the public repo. MAP-032 replaces them on the public site but not in the snapshots. Found in the Security review of PR #265.
+
+**Outcome.** The knowledge base snapshots carry our own short summaries, generated the same way as MAP-032, and no verbatim catalog description remains in any tracked file.
+
+**Acceptance criteria**
+
+- [ ] No file under kb/snapshot contains a verbatim catalog description, checked against the private source when present.
+- [ ] kb.validate --all and the conformance checks still pass.
+- [ ] The rights register rows for the snapshots are updated.
+
+Personas: ceo, ciso, cio. From wishes: . Depends on: MAP-032. Evidence: 
 
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
@@ -1681,8 +1697,9 @@ P1 · value 4 · effort S · build · status proposed
 - [ ] Every active thread has re-cloned or reset to the new main, and CI is green on it
 - [ ] The owner is told that existing forks and clones still hold the files, and that GitHub support can be asked to clear cached views
 - [ ] One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed
+- [ ] The purge also covers the old verbatim versions of data/columns.*, mcp/data/map.json.gz and the kb/snapshot column files (about 12 commits), once MAP-032 and MAP-033 have landed; the owner approves the exact list on the decision card before the force-push
 
-Personas: ciso, cio. From wishes: . Depends on: SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
+Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
 
 ### SEC-037 Make the credential scan's 'fake' marker match by prefix only
 
