@@ -9395,7 +9395,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -9851,7 +9851,7 @@
     "ASM-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G13; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   }

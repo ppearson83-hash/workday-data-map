@@ -3365,7 +3365,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks
 
-P2 · value 3 · effort L · explore · status in_progress
+P2 · value 3 · effort L · explore · status done
 
 **Problem.** Process, finance and PSA checks need history, not just current state.
 
@@ -3413,7 +3413,7 @@ Personas: chro, cfo. From wishes: . Depends on: ASM-002. Evidence: /mnt/project-
 
 ### ASM-015 Model what-if scenarios: spans, range redesign, remediation budget
 
-P3 · value 2 · effort L · build · status proposed
+P3 · value 2 · effort L · build · status in_progress
 
 **Problem.** Leaders need to choose between fixes.
 

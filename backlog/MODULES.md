@@ -164,15 +164,15 @@ Owns: `health/`, `backlog/health/`.
 | 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
 | 10 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
 | 11 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | yes |
-| 12 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
-| 13 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, TH-021 |
-| 14 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
-| 15 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
-| 16 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
-| 17 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
-| 18 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
-| 19 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
-| 20 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | waits on ASM-011 |
+| 12 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | yes |
+| 13 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
+| 14 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, TH-021 |
+| 15 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
+| 16 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
+| 17 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
+| 18 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
+| 19 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
+| 20 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
 | 21 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
 
 ## Assessment
@@ -181,8 +181,7 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | in_progress | yes |
-| 2 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | yes |
+| 1 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | in_progress | yes |
 
 ## Integration engine
 
