@@ -1,4 +1,4 @@
--- AI-028 shared core, migration 0017: what an agent ran, what it recommended, and what the person did with it.
+-- AI-028 shared core, migration 0023: what an agent ran, what it recommended, and what the person did with it.
 --
 -- * agent_run: one agent run (model, prompt version, tool-schema version, tokens, cost) for the signed-in person
 --   through a named agent. Written only by core_record_agent_run, from an agent session; the person, the agent and
@@ -6,8 +6,9 @@
 -- * event_log gains an idempotency key (the same key from the same actor gives one event: AI-002's kit), a rule id
 --   and version (an event a rule completed must name both: SEC-002), and the agent run it came from.
 -- * bp_task gains a structured recommendation (summary, evidence, checks passed, checks failed, agent run), set
---   only by core_recommend, and the human outcome (accepted, edited, rejected), set only when the person decides
---   it through core_decide_task.
+--   only by core_recommend, and the human outcome (accepted, edited, rejected). Deciding a step that carries a
+--   recommendation needs the outcome, given through core_decide_recommended; core_decide_task and inbox_decide
+--   (HR-003, 0020) are unchanged and refuse such a step without one.
 -- * core_agent_draft_outcomes: per agent and model, the share of recommendations accepted, edited and rejected,
 --   and the cost per accepted one.
 -- event_log stays append-only for every role: nothing here grants update or delete on it.
@@ -190,9 +191,12 @@ comment on column bp_task.agent_run_id is 'The agent run that made the recommend
 comment on column bp_task.human_outcome is 'What the person who decided did with the recommendation: accepted, edited or rejected. AI-028.';
 
 -- Recommendation and outcome change only through the functions below. The 0012 stamp keeps decided_by and the
--- rest; this one keeps the new columns unless the function that owns them set core.ai028_writer for this statement.
+-- rest; this one keeps the recommendation unless core_recommend set core.ai028_writer for this statement, and sets
+-- the outcome only on a decision, from core.ai028_outcome (core_decide_recommended).
 create function core_bp_task_ai_stamp() returns trigger language plpgsql security definer as $$
-declare writer text := coalesce(current_setting('core.ai028_writer', true), '');
+declare
+  writer text := coalesce(current_setting('core.ai028_writer', true), '');
+  outcome text;
 begin
   if not core_in_session() then
     return new;
@@ -208,8 +212,17 @@ begin
     new.recommendation := old.recommendation; new.checks_passed := old.checks_passed;
     new.checks_failed := old.checks_failed; new.agent_run_id := old.agent_run_id;
   end if;
-  if writer <> 'decide' then
-    new.human_outcome := old.human_outcome;
+  new.human_outcome := old.human_outcome;
+  if old.status = 'open' and new.status in ('approved', 'denied', 'sent_back', 'done') then
+    -- A decision: a recommended step needs its outcome (core_decide_recommended), a plain one takes none.
+    outcome := nullif(current_setting('core.ai028_outcome', true), '');
+    if old.recommendation is not null and outcome is null then
+      raise exception 'bp_task: step % has a recommendation; decide it with core_decide_recommended and say whether you accepted, edited or rejected it', old.id;
+    end if;
+    if old.recommendation is null and outcome is not null then
+      raise exception 'bp_task: step % has no recommendation to accept, edit or reject', old.id;
+    end if;
+    new.human_outcome := outcome;
   end if;
   return new;
 end $$;
@@ -243,60 +256,21 @@ end $$;
 comment on function core_recommend(uuid, jsonb, text[], text[], uuid) is
   'An agent session attaches its recommendation to an open step in a process the person is part of. AI-028.';
 
--- core_decide_task gains the outcome. A step with a recommendation must say what was done with it.
-drop function core_decide_task(uuid, text, text);
-create function core_decide_task(p_task uuid, p_decision text, p_comment text default null, p_outcome text default null)
+-- The person says what they did with a recommendation while deciding: core_decide_recommended sets the outcome for
+-- this transaction and decides through core_decide_task (HR-003's rules and event). The trigger above takes it.
+create function core_decide_recommended(p_task uuid, p_decision text, p_outcome text, p_comment text default null)
 returns uuid language plpgsql volatile security definer as $$
-declare
-  me uuid := core_person_id();
-  t bp_task;
-  i bp_instance;
 begin
-  if me is null then
-    raise exception 'core_decide_task: no signed-in person' using errcode = 'insufficient_privilege';
+  if p_outcome is null or p_outcome not in ('accepted', 'edited', 'rejected') then
+    raise exception 'core_decide_recommended: the outcome is accepted, edited or rejected, not %', coalesce(p_outcome, 'null');
   end if;
-  if core_via_agent() is not null then
-    raise exception 'core_decide_task: an agent session cannot decide a step; the person decides it themselves'
-      using errcode = 'insufficient_privilege';
-  end if;
-  select * into t from bp_task where id = p_task for update;
-  if not found or not (t.assignee_person_id = me
-                       or (t.assignee_person_id is null and t.assignee_role is not null and core_has_role(t.assignee_role))) then
-    raise exception 'core_decide_task: no open step % assigned to you', p_task using errcode = 'insufficient_privilege';
-  end if;
-  if t.status <> 'open' then
-    raise exception 'core_decide_task: step % is already %', p_task, t.status;
-  end if;
-  if (t.step_type in ('approval', 'review') and p_decision not in ('approved', 'denied', 'sent_back'))
-     or (t.step_type not in ('approval', 'review') and p_decision <> 'done') then
-    raise exception 'core_decide_task: % is not a decision for a % step', p_decision, t.step_type;
-  end if;
-  if t.recommendation is not null and p_outcome is null then
-    raise exception 'core_decide_task: step % has a recommendation; say whether you accepted, edited or rejected it', p_task;
-  end if;
-  if t.recommendation is null and p_outcome is not null then
-    raise exception 'core_decide_task: step % has no recommendation to accept, edit or reject', p_task;
-  end if;
-  select * into i from bp_instance where id = t.bp_instance_id;
-  if i.status not in ('draft', 'in_progress') then
-    raise exception 'core_decide_task: process % is %', i.id, i.status;
-  end if;
-  if t.step_type = 'approval' and i.initiator_person_id = me then
-    raise exception 'core_decide_task: you cannot approve your own request' using errcode = 'insufficient_privilege';
-  end if;
-  perform set_config('core.ai028_writer', 'decide', true);
-  update bp_task set status = p_decision, decision = p_decision, comment = coalesce(p_comment, comment),
-                     assignee_person_id = coalesce(assignee_person_id, me), human_outcome = p_outcome
-   where id = p_task;
-  perform set_config('core.ai028_writer', '', true);
-  perform core_insert_event('bp_task.decided', 'bp_task', p_task, current_date,
-    jsonb_strip_nulls(jsonb_build_object('decision', p_decision, 'step_key', t.step_key, 'step_type', t.step_type,
-                                         'human_outcome', p_outcome)),
-    null, null, null, t.bp_instance_id, null, null, null);
+  perform set_config('core.ai028_outcome', p_outcome, true);
+  perform core_decide_task(p_task, p_decision, p_comment);
+  perform set_config('core.ai028_outcome', '', true);
   return p_task;
 end $$;
-comment on function core_decide_task(uuid, text, text, text) is
-  'Decide an open step assigned to the signed-in person (or to a role they hold), with the outcome of any recommendation (accepted, edited, rejected). Refuses agent sessions, self-approval, decisions that do not fit the step, and closed processes. Records a bp_task.decided event. SEC-028, AI-028.';
+comment on function core_decide_recommended(uuid, text, text, text) is
+  'Decide an open step that carries an agent recommendation, saying whether the recommendation was accepted, edited or rejected. Same rules as core_decide_task. AI-028.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- How agent recommendations fare, and what an accepted one costs.
@@ -322,13 +296,13 @@ do $$ declare f text; begin
                            'core_event_log_agent_check()',
                            'core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid)',
                            'core_bp_task_ai_stamp()', 'core_recommend(uuid, jsonb, text[], text[], uuid)',
-                           'core_decide_task(uuid, text, text, text)'] loop
+                           'core_decide_recommended(uuid, text, text, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
   end loop;
 end $$;
 revoke execute on function core_record_agent_run(text, text, text, int, int, numeric, char), core_own_agent_run(uuid),
   core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid),
-  core_recommend(uuid, jsonb, text[], text[], uuid), core_decide_task(uuid, text, text, text) from public;
+  core_recommend(uuid, jsonb, text[], text[], uuid), core_decide_recommended(uuid, text, text, text) from public;
 grant execute on function core_record_agent_run(text, text, text, int, int, numeric, char),
   core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid),
-  core_recommend(uuid, jsonb, text[], text[], uuid), core_decide_task(uuid, text, text, text) to core_app;
+  core_recommend(uuid, jsonb, text[], text[], uuid), core_decide_recommended(uuid, text, text, text) to core_app;

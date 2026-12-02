@@ -156,20 +156,20 @@ def recommend(w, task, rid):
 def test_an_agent_recommends_and_the_person_records_the_outcome(w):
     task, rid = new_task(w, w.me), agent_run(w)
     w.last(recommend(w, task, rid))
-    w.last(w.session(w.me, f"select core_decide_task('{task}', 'approved', null, 'accepted');"))
+    w.last(w.session(w.me, f"select core_decide_recommended('{task}', 'approved', 'accepted');"))
     row = w.val(f"""select recommendation ->> 'summary' || '|' || array_to_string(checks_passed, ',') || '|' ||
       array_to_string(checks_failed, ',') || '|' || agent_run_id || '|' || human_outcome from bp_task where id = '{task}'""")
     assert row == f'Approve: within policy|within_balance|notice_period|{rid}|accepted'
-    assert w.val(f"""select payload ->> 'human_outcome' from event_log where event_type = 'bp_task.decided' and subject_id = '{task}'""") == 'accepted'
+    assert w.val(f"""select count(*) from event_log where event_type = 'bp_task.decided' and subject_id = '{task}'""") == '1'
 
 
 def test_a_recommended_step_needs_an_outcome_and_a_plain_step_takes_none(w):
     task, rid = new_task(w, w.me), agent_run(w)
     w.last(recommend(w, task, rid))
     r = w.session(w.me, f"select core_decide_task('{task}', 'approved');")
-    assert r.returncode != 0 and 'say whether you accepted, edited or rejected it' in r.stderr
+    assert r.returncode != 0 and 'decide it with core_decide_recommended' in r.stderr
     plain = new_task(w, w.me)
-    r = w.session(w.me, f"select core_decide_task('{plain}', 'approved', null, 'accepted');")
+    r = w.session(w.me, f"select core_decide_recommended('{plain}', 'approved', 'accepted');")
     assert r.returncode != 0 and 'has no recommendation' in r.stderr
 
 
@@ -200,7 +200,7 @@ def test_draft_outcomes_and_cost_per_accepted(w):
     for outcome in ('accepted', 'edited', 'rejected'):
         task, rid = new_task(w, w.me), agent_run(w, cost='0.30', model='model-b', prompt='p9')
         w.last(recommend(w, task, rid))
-        w.last(w.session(w.me, f"select core_decide_task('{task}', 'approved', null, '{outcome}');"))
+        w.last(w.session(w.me, f"select core_decide_recommended('{task}', 'approved', '{outcome}');"))
     row = w.val("""select decided || '|' || share_accepted || '|' || share_edited || '|' || share_rejected || '|' ||
       cost_per_accepted from core_agent_draft_outcomes where model = 'model-b' and prompt_version = 'p9'""")
     assert row == '3|0.3333|0.3333|0.3333|0.900000'

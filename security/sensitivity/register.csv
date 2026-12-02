@@ -1131,26 +1131,26 @@ finance,dimension_value,party_id,internal,Business data with no personal detail 
 finance,dimension_value,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,party_bank_account_history,changed_by,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
 finance,party_bank_account_history,changed_by_role,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
-core,agent_run,id,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,person_id,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,agent,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,model,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,prompt_version,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,tool_schema_version,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,input_tokens,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,output_tokens,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,cost,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,cost_currency,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,agent_run,recorded_at,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0017_agent_runs.sql
-core,event_log,idempotency_key,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0017_agent_runs.sql
-core,event_log,rule_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0017_agent_runs.sql
-core,event_log,rule_version,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0017_agent_runs.sql
-core,event_log,agent_run_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0017_agent_runs.sql
-core,bp_task,recommendation,bank,"Can quote the process input (pay, bank), like ai_recommendation.",blueprint/core/migrations/0017_agent_runs.sql
-core,bp_task,checks_passed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0017_agent_runs.sql
-core,bp_task,checks_failed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0017_agent_runs.sql
-core,bp_task,agent_run_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0017_agent_runs.sql
-core,bp_task,human_outcome,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0017_agent_runs.sql
+core,agent_run,id,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,person_id,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,agent,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,model,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,prompt_version,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,tool_schema_version,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,input_tokens,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,output_tokens,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,cost,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,cost_currency,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,agent_run,recorded_at,internal,"Agent run metadata for the signed-in person: model, versions, tokens and cost; no process data.",blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,idempotency_key,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,rule_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,rule_version,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,event_log,agent_run_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,recommendation,bank,"Can quote the process input (pay, bank), like ai_recommendation.",blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,checks_passed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,checks_failed,internal,Names of checks an agent ran; no process data.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,agent_run_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0023_agent_runs.sql
+core,bp_task,human_outcome,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0023_agent_runs.sql
 core,employment_status,leave_start,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,leave_return,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
 core,employment_status,id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
