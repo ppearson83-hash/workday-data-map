@@ -24,22 +24,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 147,
-  "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
- },
- {
   "number": 151,
   "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
- },
- {
-  "number": 154,
-  "title": "Tenant timeline: usage and API activity sources for the usage module",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/154"
  },
  {
   "number": 155,
@@ -64,5 +52,11 @@
   "title": "Migration: data dictionary from Workday through staging to Business Central",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/159"
+ },
+ {
+  "number": 160,
+  "title": "USE: module usage heat map, savings proposals and API call forecast",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/160"
  }
 ]
