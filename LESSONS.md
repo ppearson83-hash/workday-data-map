@@ -176,6 +176,11 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
+## Map tab (macro to micro visual)
+- One canvas with semantic zoom handles all 1,250 tables and 19k columns in the browser: draw only what is on screen, draw columns only once a table is about 170 px wide, and load columns after the first picture. No graph library is needed.
+- A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
+- DuckDB: `tables` is reserved as a column alias too, not just `table` and `column`.
+- Seeing the whole map at once exposes classification errors that lists hide. The area heuristic puts purchase_order and supplier invoices in HR.
 ## Shared design system (AI-030, 2026-12-02)
 - Pages served by the Worker use a nonce-only `style-src`, which also blocks inline `style=""` attributes. Chart builders must position marks with SVG attributes and colour them with classes, never inline styles.
 - Responsive SVG without scaling text: use `%` for x positions and nested `<svg x="..%" overflow="visible">` for marks sized in px. A viewBox that scales shrinks labels to 6px on phones.
@@ -241,6 +246,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Static-asset headers on Cloudflare come from public/_headers, which pipeline/publish.mjs generates from publish.json `headers`; a hand-written _headers is overwritten.
 - In this sandbox, running a downloaded binary (gitleaks, actionlint) is blocked; leave those checks to CI and verify the tarball's sha256 there.
 
+## GitHub Actions minutes ran out (2026-12-02)
+
+- A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
+- When all checks fail within seconds of starting, read the check's annotation before looking at the code.
+- Checks came back about six hours later, once the account owner fixed billing. Item AI-031 is the lasting fix.
+- Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
+
 ## Keeping real people out of sample files (SEC-022)
 
 - Pick synthetic values from ranges that can't be real: NI prefix QQ, example.com e-mails, Ofcom's 07700 900xxx phones, sort codes starting 00. Then the detector can flag everything else without false alarms.
@@ -264,6 +276,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+## Importing Workday's delivered audits (TH-002)
+
+- Read a rule's threshold from the catalogue instead of copying it into the rule's config; fail loudly when the catalogue text changes shape, so the two cannot drift.
+- Build stored evidence from an allow list of keys and check it again on the way out. A deny list of column names misses the next column Workday adds.
+- A reference id or a display name can hold a person's name. Keep an object id only when it is a Workday ID, otherwise store its hash.
+- An unknown severity value makes the report unreadable (error), not a silent zero: dropping rows you cannot classify turns a changed report into a pass.
+- The proof-run notes for an audit are not a capture. If the rows were not saved, the test that needs them can only skip; save the export when you run the proof.
+
 - gitleaks' generic-api-key rule flags sha256 file fingerprints stored under keys containing "api" (apis.parquet, apis/apis.md). .gitleaks.toml allows only a bare 64-hex value in those generated files; extend it the same narrow way rather than ignoring a whole rule.
 ## MAP-023 (coverage matrix, not known with a reason)
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.

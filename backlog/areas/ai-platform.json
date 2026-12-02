@@ -1,11 +1,7 @@
 {
  "area": "ai-platform",
  "vision": "Any agent or person can ask the map, and later the target system, a question and get a sourced, checkable answer through a small set of stable tools that cover HR, PSA and Finance with one set of ids. Every agent write goes through one registry and one write contract, is measured by evals fed from real use, and stays affordable and optional.",
- "open_questions_for_owner": [
-  "How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as 'not known, set per tenant' and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant's approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: 'approver not known' plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.",
-  "Should the live tenant write tools stay switched on while the allow-list and dry run (AI-024) are built, or be turned off until it lands? Today they accept any operation, including Hire_Employee and a REST DELETE, with only a client prompt as the brake.",
-  "Which API and event style wins for all three modules: HR's POST /events with a type field, or PSA's resource REST with CloudEvents? The registry and write contract will follow that choice."
- ],
+ "open_questions_for_owner": [],
  "items": [
   {
    "id": "AI-001",
@@ -87,7 +83,7 @@
     "HR-001"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 5 and 7.2 (draft, confirm, route); psa-kb/apis/api_design_ai_native.md section 3 ('every write supports dry_run: true and returns a diff + requires_approval', :batch idempotency key per row); psa-kb/security/security.md section 3; blueprint/finance/schema.sql (outbox); backlog.json HR-002 and PSA-002 depend on this contract; blueprint/core/design.md (AI-002 next step; core_app can set recorded_during and recorded_at); backlog/decisions/SEC-001-agent-identity.md and SEC-002-autonomy-policy.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-003",
@@ -602,7 +598,7 @@
     "SEC-017"
    ],
    "evidence": "mcp/server.js has zero occurrences of outputSchema or structuredContent; server negotiates protocol 2025-06-18 and 2025-11-25; api/mcp.js keeps no request log; trace_chain total 92 at about 39 rows per 20,000-byte page",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "AI-020",
@@ -890,7 +886,7 @@
    ],
    "depends_on": [],
    "evidence": "BACKLOG.md 'Decisions needed from the owner' (26 bullets across 9 areas); backlog/decisions/ (SEC-001-agent-identity.md and SEC-002-autonomy-policy.md only); backlog/decisions/SEC-002-autonomy-policy.md ('decided under the owner's standing approval'); backlog/build_backlog.py (writes the decisions list)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-030",
@@ -916,6 +912,30 @@
    ],
    "depends_on": [],
    "evidence": "index.html, backlog/status/index.html, health/",
+   "status": "in_progress"
+  },
+  {
+   "id": "AI-031",
+   "title": "Cut GitHub Actions use so the checks never stop again: path filters, cancel superseded runs, and a minutes budget",
+   "type": "build",
+   "problem": "On 2 December the repository used all its included Actions minutes in about a day (673 runs), and every check and deploy stopped for six hours until billing was fixed. Each push starts three to six workflows whatever it changes, superseded runs keep going, and a backlog-only push runs the full pipeline.",
+   "outcome": "Each workflow runs only when files it covers change, a new push cancels the older run on the same branch, backlog-only and docs-only changes run a light check, and the minutes used this month are reported against a stated budget.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Every workflow has a paths filter or an explicit reason it runs on everything, listed in .github/CI_GATE.md",
+    "Every pull request workflow has a concurrency group with cancel-in-progress, and the deploy workflow never cancels a running deploy",
+    "A push that changes only backlog/, BACKLOG.md, backlog.json or docs/ starts at most one light job",
+    "The deploy gate still requires every check that covers the changed files",
+    "A scheduled or on-demand job reports Actions minutes used this month against the budget, and the FIN-025 trigger for Actions points at it"
+   ],
+   "depends_on": [],
    "status": "in_progress"
   }
  ]

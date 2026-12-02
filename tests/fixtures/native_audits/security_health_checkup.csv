@@ -1,0 +1,3 @@
+Recommendation,Status,Severity,Affected Object
+Synthetic recommendation: require a second factor for administrators.,Not Met,Warning,Sample Setting 1
+Synthetic recommendation: limit session length.,Met,Critical,Sample Setting 2

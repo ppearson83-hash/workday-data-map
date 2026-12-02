@@ -1,0 +1,162 @@
+{
+  "summary": {
+    "bound": 10,
+    "gap": 2,
+    "unbound": 0,
+    "workday_sourced_fields": 12
+  },
+  "fields": [
+    {
+      "record": "user",
+      "field": "externalId",
+      "alias": "external_id",
+      "concept": "worker.employee_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "e.worker_number",
+      "columns": [
+        "employment.worker_number"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "userName",
+      "alias": "user_name",
+      "concept": "identity.user_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.work_email",
+      "columns": [
+        "person.work_email"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "record": "user",
+      "field": "name.givenName",
+      "alias": "given_name",
+      "concept": "person.preferred_first_name",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "person.preferred_name is one display string. Given and family names exist only as legal names (person.legal_name). Needs preferred given/family on person, or a decision to send legal names."
+    },
+    {
+      "record": "user",
+      "field": "name.familyName",
+      "alias": "family_name",
+      "concept": "person.preferred_last_name",
+      "workday_source": "workday",
+      "blueprint": "gap",
+      "reason": "Same as person.preferred_first_name."
+    },
+    {
+      "record": "user",
+      "field": "displayName",
+      "alias": "display_name",
+      "concept": "person.preferred_full_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.preferred_name",
+      "columns": [
+        "person.preferred_name"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "title",
+      "alias": "title",
+      "concept": "job.job_title",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "jp.title",
+      "columns": [
+        "job_profile.title",
+        "assignment.job_profile_id"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "record": "user",
+      "field": "emails.work.value",
+      "alias": "email_work",
+      "concept": "contact.email_work",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.work_email",
+      "columns": [
+        "person.work_email"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "active",
+      "alias": "active",
+      "concept": "identity.active",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "case when e.status in ('active', 'on_leave') then 'true' else 'false' end",
+      "columns": [
+        "employment.status"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "enterprise:employeeNumber",
+      "alias": "employee_number",
+      "concept": "worker.employee_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "e.worker_number",
+      "columns": [
+        "employment.worker_number"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "enterprise:costCenter",
+      "alias": "cost_center",
+      "concept": "job.cost_center",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "cc.name",
+      "columns": [
+        "org_unit.name",
+        "org_assignment.org_type"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "enterprise:department",
+      "alias": "department",
+      "concept": "job.department",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "sup.name",
+      "columns": [
+        "org_unit.name",
+        "assignment.supervisory_org_id"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "user",
+      "field": "enterprise:manager.value",
+      "alias": "manager_id",
+      "concept": "job.manager_id",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "mgr.worker_number",
+      "columns": [
+        "employment.worker_number",
+        "assignment.manager_employment_id"
+      ],
+      "confidence": "high"
+    }
+  ]
+}

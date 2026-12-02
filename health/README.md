@@ -8,6 +8,10 @@ turns catalogue checks into calls on the live tenant MCP tools (`tenant_wql_quer
 - `runner.mjs`: JavaScript, used server-side by the private signed-in Tenant health page (`api/health.js`).
   It must give the same result as `runner.py` on every fixture (conformance test).
 
+The ten native audit checks (HC-C-025 to HC-C-030, HC-D-013, HC-D-037, HC-I-019, HC-I-020) can also be scored from
+exported delivered audits with the NativeAudit rule (`assessment/controls/native_audit.py`, Python only); its
+`health_results()` gives the `{check id: {status, detail?}}` shape the score takes. See `assessment/controls/README.md`.
+
 Nothing in this folder is published as a static file: only the private `/health` function bundles the code, the
 generated modules below and nothing else (`pipeline/publish.json`). Fixtures are synthetic, never tenant data.
 
@@ -53,19 +57,26 @@ file system) as well as on Vercel, so one run is many small requests driven by t
 
 ## The page (`page.mjs`)
 
-Server-side the page is a constant string with the CSP nonce spliced in; everything is drawn in the browser from
-the `/health/score` answer, with `textContent` only and no `style=""` attributes (the CSP has no `unsafe-inline`).
+Server-side the page is a constant string with the CSP nonce spliced in. It is on the shared design system
+(`design/`, AI-030): `design/dist/design.mjs` gives the CSS and `ui.js` (theme toggle, tooltips), inlined in the one
+nonce style and the one nonce script, and the page's own rules use its tokens only. The design system's builders
+return HTML strings, and this page's data arrives in the browser, so `scoreGauge()` and `statTile()` run once at
+module load as skeletons the script fills in, and the script builds findings with the markup of `insight()` and
+`checkRow()` (`ds-insight`, `ds-check`), with `textContent` only and no `style=""` attributes (the CSP has no
+`unsafe-inline`). A test compares that markup with the builders' output.
 
-- **Insights first**: a one-sentence headline, Top risks (`reason_codes` with status, severity, points lost, why it
-  matters and the next step), Fix first (the three fixes worth the most points: a check's lost points come back and,
-  for a severity-5 red, the cap may move; an estimate, hence "about"), and caps and coverage in plain words.
-- **Visuals**: the 300 to 850 gauge with the five bands, cap mark and uncapped pointer; a card per pillar (sub-score
-  on the band scale, status mix, coverage); the trend (band shading, restated and not-scored markers, hover values,
-  table view); what moved as a diverging bar per check.
-- **All checks**: grouped by pillar and severity (or status), filter by status, pillar and text, sort; each row opens
-  to the result against the pack's thresholds, why it matters, business risk, who is affected, next step, fix hint,
-  source and impact area. A check without `why_it_matters` shows general guidance from its pillar and severity,
-  labelled as such, so no result is ever shown without a reason to care.
+- **Insights first**: a one-sentence headline, Top risks (`reason_codes` as insight cards: status, severity, points
+  lost, what we found, why it matters, what to do), Fix first (the three fixes worth the most points: a check's lost
+  points come back and, for a severity-5 red, the cap may move; an estimate, hence "about"), and caps and coverage in
+  plain words.
+- **Visuals**: the 300 to 850 gauge with the five bands, cap mark and uncapped score; stat tiles for coverage,
+  uncapped score, cap and points lost; a tile per pillar (sub-score on the band scale, status mix, coverage); the
+  trend (band shading, restated and not-scored markers, hover values, table view); what moved as a diverging bar per
+  check.
+- **All checks**: grouped by pillar and severity (or status), filter by status, pillar and text, sort; each line
+  shows why the check matters and opens to the full insight, the result against the pack's thresholds, business risk,
+  who is affected, fix hint, source and impact area. A check without `why_it_matters` shows general guidance from its
+  pillar and severity, labelled as such, so no result is ever shown without a reason to care.
 - **Not scored**: under 60% coverage the gauge shows the coverage and "not scored", with no number and no pointer;
   the trend marks such a run on the baseline.
 - **Caps** name what is behind them: red severity-5 checks and, separately, severity-5 checks that were not tested.
