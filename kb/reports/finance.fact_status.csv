@@ -38,7 +38,7 @@ accounting_center_summarization_event,process_to_operation,not_known,no_document
 accounting_journal_event,initiate_groups,known,,3,workday_docs
 accounting_journal_event,approve_groups,known,,3,workday_docs
 accounting_journal_event,view_groups,known,,3,workday_docs
-accounting_journal_event,process_to_operation,not_known,no_documentation_source,0,
+accounting_journal_event,process_to_operation,known,,24,inferred
 accounting_journal_intercompany_event,initiate_groups,not_known,tenant_only_not_published,0,
 accounting_journal_intercompany_event,approve_groups,not_known,tenant_only_not_published,0,
 accounting_journal_intercompany_event,view_groups,not_known,tenant_only_not_published,0,
@@ -274,7 +274,7 @@ bank_statement_event,process_to_operation,not_known,no_documentation_source,0,
 bank_statement_load,initiate_groups,known,,2,workday_docs
 bank_statement_load,approve_groups,not_known,no_documentation_source,0,
 bank_statement_load,view_groups,not_known,no_documentation_source,0,
-bank_statement_load,process_to_operation,not_known,no_documentation_source,0,
+bank_statement_load,process_to_operation,known,,6,inferred
 billing_schedule_amendment_event,initiate_groups,known,,1,workday_docs
 billing_schedule_amendment_event,approve_groups,known,,1,workday_docs
 billing_schedule_amendment_event,view_groups,known,,1,workday_docs
@@ -286,7 +286,7 @@ billing_schedule_event,process_to_operation,known,,12,workday_docs
 budget_amendment_event,initiate_groups,known,,2,workday_docs
 budget_amendment_event,approve_groups,known,,1,workday_docs
 budget_amendment_event,view_groups,known,,2,workday_docs
-budget_amendment_event,process_to_operation,not_known,no_documentation_source,0,
+budget_amendment_event,process_to_operation,known,,4,inferred
 budgetary_roll_forward_close_event,initiate_groups,not_known,tenant_only_not_published,0,
 budgetary_roll_forward_close_event,approve_groups,not_known,tenant_only_not_published,0,
 budgetary_roll_forward_close_event,view_groups,not_known,tenant_only_not_published,0,
@@ -386,7 +386,7 @@ create_supplier_contract_schedule_installments_for_receipt,process_to_operation,
 credit_card_transaction_load,initiate_groups,known,,2,workday_docs
 credit_card_transaction_load,approve_groups,not_known,no_documentation_source,0,
 credit_card_transaction_load,view_groups,known,,1,workday_docs
-credit_card_transaction_load,process_to_operation,not_known,no_documentation_source,0,
+credit_card_transaction_load,process_to_operation,known,,3,inferred
 cta_run_event,initiate_groups,not_known,tenant_only_not_published,0,
 cta_run_event,approve_groups,not_known,tenant_only_not_published,0,
 cta_run_event,view_groups,not_known,tenant_only_not_published,0,
@@ -402,7 +402,7 @@ customer_contract_alternate_event,process_to_operation,not_known,no_documentatio
 customer_contract_amendment_event,initiate_groups,known,,1,workday_docs
 customer_contract_amendment_event,approve_groups,known,,1,workday_docs
 customer_contract_amendment_event,view_groups,known,,1,workday_docs
-customer_contract_amendment_event,process_to_operation,not_known,no_documentation_source,0,
+customer_contract_amendment_event,process_to_operation,known,,3,inferred
 customer_contract_asset_liability_reclass_journal_event,initiate_groups,not_known,tenant_only_not_published,0,
 customer_contract_asset_liability_reclass_journal_event,approve_groups,not_known,tenant_only_not_published,0,
 customer_contract_asset_liability_reclass_journal_event,view_groups,not_known,tenant_only_not_published,0,
@@ -442,7 +442,7 @@ customer_invoice_intercompany_event,process_to_operation,not_known,no_documentat
 customer_invoice_maintenance_event,initiate_groups,known,,2,workday_docs
 customer_invoice_maintenance_event,approve_groups,known,,1,workday_docs
 customer_invoice_maintenance_event,view_groups,known,,2,workday_docs
-customer_invoice_maintenance_event,process_to_operation,not_known,no_documentation_source,0,
+customer_invoice_maintenance_event,process_to_operation,known,,1,inferred
 customer_invoice_proposal_event,initiate_groups,not_known,tenant_only_not_published,0,
 customer_invoice_proposal_event,approve_groups,not_known,tenant_only_not_published,0,
 customer_invoice_proposal_event,view_groups,not_known,tenant_only_not_published,0,
@@ -462,7 +462,7 @@ customer_payment_change_event,process_to_operation,not_known,no_documentation_so
 customer_payment_event,initiate_groups,known,,2,workday_docs
 customer_payment_event,approve_groups,known,,3,workday_docs
 customer_payment_event,view_groups,known,,3,workday_docs
-customer_payment_event,process_to_operation,not_known,no_documentation_source,0,
+customer_payment_event,process_to_operation,known,,8,inferred
 customer_refund_document_event,initiate_groups,not_known,tenant_only_not_published,0,
 customer_refund_document_event,approve_groups,not_known,tenant_only_not_published,0,
 customer_refund_document_event,view_groups,not_known,tenant_only_not_published,0,
@@ -550,7 +550,7 @@ goods_delivery_run,process_to_operation,not_known,no_documentation_source,0,
 grant_event,initiate_groups,known,,1,workday_docs
 grant_event,approve_groups,not_known,no_documentation_source,0,
 grant_event,view_groups,known,,1,workday_docs
-grant_event,process_to_operation,not_known,no_documentation_source,0,
+grant_event,process_to_operation,known,,2,inferred
 intercompany_customer_contract_event,initiate_groups,not_known,tenant_only_not_published,0,
 intercompany_customer_contract_event,approve_groups,not_known,tenant_only_not_published,0,
 intercompany_customer_contract_event,view_groups,not_known,tenant_only_not_published,0,
@@ -730,7 +730,7 @@ period_close_notification_event,process_to_operation,not_known,no_documentation_
 plan_event,initiate_groups,known,,2,workday_docs
 plan_event,approve_groups,known,,1,workday_docs
 plan_event,view_groups,known,,2,workday_docs
-plan_event,process_to_operation,not_known,no_documentation_source,0,
+plan_event,process_to_operation,known,,5,inferred
 planning_event,initiate_groups,not_known,tenant_only_not_published,0,
 planning_event,approve_groups,not_known,tenant_only_not_published,0,
 planning_event,view_groups,not_known,tenant_only_not_published,0,
@@ -802,11 +802,11 @@ purchase_order_acknowledgement_event,process_to_operation,not_known,no_documenta
 purchase_order_acknowledgment_event,initiate_groups,known,,1,workday_docs
 purchase_order_acknowledgment_event,approve_groups,not_known,no_documentation_source,0,
 purchase_order_acknowledgment_event,view_groups,known,,1,workday_docs
-purchase_order_acknowledgment_event,process_to_operation,not_known,no_documentation_source,0,
+purchase_order_acknowledgment_event,process_to_operation,known,,4,inferred
 purchase_order_event,initiate_groups,known,,1,workday_docs
 purchase_order_event,approve_groups,known,,3,workday_docs
 purchase_order_event,view_groups,known,,1,workday_docs
-purchase_order_event,process_to_operation,not_known,no_documentation_source,0,
+purchase_order_event,process_to_operation,known,,12,inferred
 purchase_order_intercompany_event,initiate_groups,not_known,tenant_only_not_published,0,
 purchase_order_intercompany_event,approve_groups,not_known,tenant_only_not_published,0,
 purchase_order_intercompany_event,view_groups,not_known,tenant_only_not_published,0,
@@ -850,7 +850,7 @@ receipt_adjustment,process_to_operation,not_known,no_documentation_source,0,
 receivable_repayment_event,initiate_groups,known,,1,workday_docs
 receivable_repayment_event,approve_groups,not_known,no_documentation_source,0,
 receivable_repayment_event,view_groups,known,,1,workday_docs
-receivable_repayment_event,process_to_operation,not_known,no_documentation_source,0,
+receivable_repayment_event,process_to_operation,known,,3,inferred
 recognize_revenue,initiate_groups,known,,1,workday_docs
 recognize_revenue,approve_groups,not_known,no_documentation_source,0,
 recognize_revenue,view_groups,known,,1,workday_docs

@@ -35,8 +35,8 @@ API_OBJECTS = {
                        'custom_report', 'Custom report (trial balance by ledger account, period and worktag); no balance operation exists, so balances are derived from journals'),
     'budget': ('budgets', 'Budget (header)', ['Financial_Management.Import_Budget', 'Financial_Management.Import_Budget_Amendment', 'Financial_Management.Get_Budget_Structures'],
                'fin017_capture', 'FIN-017: capture a Get_Budget_Structures response; budget amounts come from Import_Budget requests'),
-    'payroll_result': ('payroll_accounting', 'Payroll Result', ['Payroll.Get_Payroll_Balances', 'Payroll.Get_Payroll_Accounting_Options'],
-                       'design_decision', 'Design decision: bring payroll results in from the HR/payroll side (Payroll operations are not in the Finance KB today)'),
+    'payroll_result': ('payroll_accounting', 'Payroll Result', ['Payroll.Get_Payroll_Results', 'Payroll.Get_Payroll_Balances', 'Payroll.Get_Payroll_Accounting_Options'],
+                       'fin017_capture', 'FIN-017: capture a Get_Payroll_Results response to read result and costing lines (Payroll operations added by FIN-027)'),
 }
 
 
