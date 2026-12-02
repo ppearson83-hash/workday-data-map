@@ -24,27 +24,39 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
  },
  {
-  "number": 82,
-  "title": "PSA-010: worker-owned skills profile that staffing can read and explain",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/82"
- },
- {
-  "number": 83,
-  "title": "Show source and confidence on every published row (MAP-004)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
- },
- {
-  "number": 91,
-  "title": "Move the explorer onto the shared design system (AI-030 adoption)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/91"
- },
- {
   "number": 93,
   "title": "SEC-025: append-only write ledger for live tenant writes",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
+ },
+ {
+  "number": 94,
+  "title": "Migration: open supplier and customer invoices in Business Central",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
+ },
+ {
+  "number": 96,
+  "title": "Engine: ingest adapters for OpenAPI, XSD and field tables, and a PDF ingest skill (INT-002)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/96"
+ },
+ {
+  "number": 98,
+  "title": "MAP-003: coverage and evidence scorecard per area",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/98"
+ },
+ {
+  "number": 99,
+  "title": "PSA-002: log_time and submit_timesheet, time entry from one sentence with a confirmable diff",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/99"
+ },
+ {
+  "number": 100,
+  "title": "Record six owner decisions from cards; keepNames note for design builders",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
  }
 ]
