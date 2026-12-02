@@ -353,3 +353,5 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+## SECURITY DEFINER search path (2026-12-02)
+- `SET search_path FROM CURRENT` on a SECURITY DEFINER function leaves pg_temp first, so a caller's temp table can shadow a core table. Pin the schema and put pg_temp last, and test the attack. Found in review of the leave functions (migration 0010), fixed in 0011.
