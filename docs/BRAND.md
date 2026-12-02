@@ -63,7 +63,8 @@ used only as a small dot in the nav and a 3px rule on its cards, never on text:
 A map, a path through it, a destination. Use it at 22px in the header; never recolour it or put the Workday logo near it.
 
 **Type.** Inter for text, JetBrains Mono for ids, SQL and code. Sentence case everywhere, including buttons and tabs.
-Page titles use `ds-title`; the eyebrow above names the section (or "Private" for signed-in pages).
+Page titles use `ds-title`; the eyebrow above starts with the section ("Check · Module usage"), then "Private" for
+signed-in pages ("Check · Private · read-only"). `tests/test_eyebrows.py` checks every page with a hero.
 
 **Light and dark.** Every page works in both and at 390px wide. Check all three before opening a pull request.
 

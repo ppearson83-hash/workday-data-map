@@ -1430,7 +1430,7 @@
     "MAP-032"
    ],
    "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-045",
@@ -1455,6 +1455,33 @@
     "ASM-004"
    ],
    "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-046",
+   "title": "Bank account changes: erasure path and a change notice for payroll",
+   "type": "build",
+   "problem": "Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.",
+   "outcome": "Bank history has an erasure path that removes the account number but keeps the fact of the change, and each bank change raises a notice payroll can act on before the next run.",
+   "personas": [
+    "ciso",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "An erasure removes the account number from history and keeps who, when and that a change happened",
+    "Erasure itself writes an event and needs a role separate from the one that changes bank details",
+    "Each bank change raises a notice for payroll, with a hold window before the new account is used",
+    "The new columns are in the sensitivity register"
+   ],
+   "depends_on": [
+    "SEC-030"
+   ],
+   "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
    "status": "proposed"
   }
  ]

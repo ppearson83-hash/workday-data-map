@@ -14,4 +14,5 @@ migration,table,reason
 0031_autonomy_hardening.sql,sensitivity_register,SEC-042: register rows for autonomy_agent_usage.person_id and autonomy_switch.set_by
 0033_leave_accrual_job.sql,autonomy_command,HR-005 job/accrue_time_off (security/autonomy policy loaded by migrate.sh)
 0033_leave_accrual_job.sql,autonomy_rule,HR-005 rule R-ACCRUE-001 (security/autonomy policy loaded by migrate.sh)
+0036_catalog.sql,sensitivity_class,AI-010: adds the public class for reference columns (codes, rules, definitions)
 0037_access_segment_bank.sql,sensitivity_register,SEC-030 registers person_bank_account (moved into the core) and its history

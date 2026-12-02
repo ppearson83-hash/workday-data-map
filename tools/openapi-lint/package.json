@@ -1,0 +1,7 @@
+{
+  "name": "workday-data-map-openapi-lint",
+  "private": true,
+  "description": "AI-005: the standard OpenAPI 3.1 linter (Redocly CLI) for mcp/act/registry/generated/openapi.json. Run: npm ci --prefix tools/openapi-lint && npm --prefix tools/openapi-lint run lint",
+  "scripts": { "lint": "REDOCLY_TELEMETRY=off REDOCLY_SUPPRESS_UPDATE_NOTICE=true redocly lint --config redocly.yaml ../../mcp/act/registry/generated/openapi.json" },
+  "devDependencies": { "@redocly/cli": "2.77.0" }
+}
