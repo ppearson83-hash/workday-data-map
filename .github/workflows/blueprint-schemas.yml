@@ -133,7 +133,12 @@ jobs:
         run: |
           pip install --require-hashes -r requirements.lock
           base="$BASE_SHA"
-          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # A dispatched run on a branch has no base: upgrade from where the branch left main, not from the branch's
+            # own previous commit (an unmerged migration may change between commits).
+            base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+            if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          fi
           blueprint/core/upgrade_check.sh "$base"
 
   supabase:
@@ -165,5 +170,10 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           base="$BASE_SHA"
-          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # A dispatched run on a branch has no base: upgrade from where the branch left main, not from the branch's
+            # own previous commit (an unmerged migration may change between commits).
+            base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+            if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          fi
           blueprint/core/supabase/check.sh "$base"

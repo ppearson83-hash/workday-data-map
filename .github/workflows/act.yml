@@ -35,7 +35,7 @@ jobs:
         run: node mcp/act/kit.mjs --out mcp/act/out
       - name: The kit fails broken commands and servers; engine details
         if: always()
-        run: node --test mcp/act/test/act.test.mjs
+        run: node --test mcp/act/test/act.test.mjs mcp/act/test/autonomy.test.mjs
       - name: Registry generator, lint and registry commands through the kit (AI-004)
         if: always()
         run: node --test mcp/act/registry/test/registry.test.mjs
