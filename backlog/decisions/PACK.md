@@ -22,12 +22,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The order of HR items can change at any refresh.
 
-### Ledger of record or beside an existing one (finance#2)
-- **Blocks 70** (3 directly: FIN-006, FIN-016, FIN-019)
-- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
-
 ### One API and event style (ai-platform#3)
 - **Blocks 63** (3 directly: AI-004, AI-005, HR-002)
 - **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
@@ -45,6 +39,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
+
+### Ledger of record or beside an existing one (finance#2)
+- **Blocks 43** (2 directly: FIN-006, FIN-016)
+- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 43** (2 directly: PSA-004, PSA-019)
@@ -77,7 +77,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
 ### Finance approvers in the published map (ai-platform#1)
-- **Blocks 29** (4 directly: AI-017, FIN-024, MAP-024, SEC-019)
+- **Blocks 28** (3 directly: AI-017, MAP-024, SEC-019)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
@@ -106,12 +106,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
 - **Cost to reverse**: Low. Charging for it later is a pricing change.
 
-### Assessment: own product or front door (assessment#2)
-- **Blocks 4** (3 directly: ASM-008, ASM-010, ASM-022)
-- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
-
 ### Identity and payroll targets (hr#2)
 - **Blocks 4** (3 directly: HR-009, HR-010, SEC-016)
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
@@ -123,6 +117,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Consent to read later only adds a source.
+
+### Assessment: own product or front door (assessment#2)
+- **Blocks 3** (2 directly: ASM-010, ASM-022)
+- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
 
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)
