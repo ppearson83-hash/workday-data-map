@@ -35,19 +35,38 @@ def test_synthetic_sample_passes_unchanged():
                                                      'ok': True, 'left_after_scrub': []})
 
 
-def test_refused_sample_exits_nonzero_without_values(tmp_path):
+def test_file_name_never_reaches_the_report(tmp_path):
     m = planted()
-    p = tmp_path / 'sample.csv'
+    p = tmp_path / f"{m.PLANTED['email']}.csv"
     p.write_text(m.CSV)
     r = subprocess.run([sys.executable, '-m', 'ie', 'ingest', str(p)], cwd=ENGINE, capture_output=True, text=True)
     out = r.stdout + r.stderr
-    assert all(v not in out for v in m.PLANTED.values())
-    if r.returncode == 0:
-        assert m.PLANTED['ni'] not in r.stdout and r.stderr        # scrubbed: report shown, values gone
-    else:
-        assert r.stdout == '' and json.loads(r.stderr)['ok'] is False
+    assert r.stderr and all(v not in out for v in m.PLANTED.values())
+
+
+def test_refusal_sends_nothing(monkeypatch, tmp_path, capsys):
+    """When the gate is not ok (values left after scrubbing), prepare raises and the CLI prints only the report."""
+    det = ingest._detect()
+    bad = {'file': 'sample.csv', 'found': [{'rule': 'ni_number'}], 'scrubbed': True, 'ok': False, 'left_after_scrub': [{'rule': 'ni_number'}]}
+    monkeypatch.setattr(ingest, '_detect', lambda: type('D', (), {'gate': staticmethod(lambda t, n: ('UNSAFE TEXT', bad))}))
+    with pytest.raises(ingest.SampleRefused) as e:
+        ingest.prepare('x', 'sample.csv')
+    assert e.value.report is bad and 'UNSAFE' not in str(e.value)
+    p = tmp_path / 'sample.csv'
+    p.write_text('x')
+    assert ingest.main([str(p)]) == 1
+    out = capsys.readouterr()
+    assert out.out == '' and json.loads(out.err)['ok'] is False and 'UNSAFE' not in out.err
+    assert det.gate  # the real module still loads
 
 
 def test_fictional_names_cover_the_generator():
-    assert testdata.FICTIONAL_NAMES == frozenset(testdata.FIRST + testdata.LAST)
+    m = planted()
+    import yaml
+    mapping = yaml.safe_load(open(os.path.join(ENGINE, 'examples', 'papdis', 'out', 'mapping.yaml')))
+    rows, _ = testdata.generate(mapping, 8)
+    keys = ('title', 'forename1', 'forename2', 'surname')
+    names = {r[k] for r in rows for k in keys[1:] if r.get(k)}
+    assert names and names <= testdata.FICTIONAL_NAMES, names - testdata.FICTIONAL_NAMES
+    assert m.PLANTED['first'] not in testdata.FICTIONAL_NAMES
     assert {'QQ', 'example.com', '07700 900'} <= {w for w in ('QQ', 'example.com', '07700 900') if w in testdata.__doc__}

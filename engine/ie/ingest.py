@@ -39,8 +39,10 @@ def prepare(text, name='sample'):
 
 
 def prepare_file(path):
+    """The report names the file only as 'sample' plus its extension: a supplier's file name can itself hold a
+    person's name or e-mail, and the report is shown to a model."""
     with open(path, encoding='utf-8-sig', errors='replace') as f:
-        return prepare(f.read(), os.path.basename(path))
+        return prepare(f.read(), 'sample' + os.path.splitext(path)[1].lower()[:8])
 
 
 def main(paths):
