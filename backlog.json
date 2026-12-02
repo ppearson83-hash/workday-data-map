@@ -3111,7 +3111,7 @@
     "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },

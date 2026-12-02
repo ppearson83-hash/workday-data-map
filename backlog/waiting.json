@@ -10,7 +10,7 @@
   "link_label": "Repository secrets"
  },
  {
-  "title": "Set the write ledger's two Worker settings: the secret AUDIT_PSEUDONYM_KEY and the text setting AUDIT_READERS",
-  "note": "The live tenant endpoint now keeps a ledger of every write (SEC-025). It needs a secret of 32 or more random bytes, which only you can create and paste, and AUDIT_READERS set to your Workday ID so you can read the ledger. Steps are in mcp/LIVE.md under 'Write ledger'."
+  "title": "Optional: set the Worker text setting AUDIT_READERS so you can read the whole write ledger",
+  "note": "The ledger's secret is now set, so every write on the live tenant endpoint is recorded and each person can read their own records. Setting AUDIT_READERS to your Workday ID lets you read everyone's. It is not a secret. Steps are in mcp/LIVE.md under 'Write ledger'."
  }
 ]
