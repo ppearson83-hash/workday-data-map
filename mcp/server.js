@@ -138,9 +138,36 @@ function needTable(m, t) {
   return tb;
 }
 
+// ---------------------------------------------------------------- anonymous access rule (SEC-017)
+// /mcp has no sign-in, so every tool on it must stay a small, read-only lookup over public map metadata.
+// anonToolViolations() is run by mcp/test/server.test.js on TOOLS; a tool that breaks the rule fails CI.
+export const ANON_RULE = { maxStringLength: 100, source: 'mcp/data/map.json.gz' };
+const BANNED_ARG = /file|document|upload|attach|content|blob|base64|bytes|url|path|spec|sql|statement|body|payload|text|xml|json/i;
+export function anonToolViolations(tools) {
+  const errs = [];
+  for (const t of tools) {
+    const a = t.annotations || {}, s = t.inputSchema || {};
+    if (a.readOnlyHint !== true || a.destructiveHint !== false) errs.push(`${t.name}: not read-only (readOnlyHint true and destructiveHint false required)`);
+    if (a.openWorldHint !== false) errs.push(`${t.name}: openWorldHint must be false (the tool may read only the map)`);
+    if (s.type !== 'object' || s.additionalProperties !== false) errs.push(`${t.name}: inputSchema must be an object with additionalProperties false`);
+    for (const [k, p] of Object.entries(s.properties || {})) {
+      const where = `${t.name}.${k}`;
+      if (BANNED_ARG.test(k)) errs.push(`${where}: argument name suggests a file, document or free text`);
+      if (p.type === 'string') {
+        if (!Array.isArray(p.enum) && !(Number.isInteger(p.maxLength) && p.maxLength <= ANON_RULE.maxStringLength)) errs.push(`${where}: free text must have maxLength <= ${ANON_RULE.maxStringLength}`);
+      } else if (p.type === 'array') {
+        if (p.items?.type !== 'string' || !Array.isArray(p.items.enum)) errs.push(`${where}: arrays may only hold values from a fixed list`);
+      } else if (p.type !== 'integer' && p.type !== 'boolean') {
+        errs.push(`${where}: type ${JSON.stringify(p.type)} is not allowed (objects, files and documents are refused)`);
+      }
+    }
+  }
+  return errs;
+}
+
 // ---------------------------------------------------------------- tools
 const KINDS = ['table', 'column', 'business_process', 'operation', 'security_domain', 'security_group'];
-const page = { limit: { type: 'integer', minimum: 1, maximum: MAX_LIMIT, description: `Max rows per page (default ${DEFAULT_LIMIT}); a page also stops before ${SIZE_LIMIT_BYTES} bytes.` }, cursor: { type: 'string', description: 'next_cursor from the previous page of the same call.' } };
+const page = { limit: { type: 'integer', minimum: 1, maximum: MAX_LIMIT, description: `Max rows per page (default ${DEFAULT_LIMIT}); a page also stops before ${SIZE_LIMIT_BYTES} bytes.` }, cursor: { type: 'string', maxLength: 100, description: 'next_cursor from the previous page of the same call.' } };
 const ann = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export const TOOLS = [
@@ -152,27 +179,27 @@ export const TOOLS = [
       required: ['query'], additionalProperties: false }, annotations: { title: 'Find an object', ...ann } },
   { name: 'describe_table', title: 'Describe a table',
     description: 'One Workday table: summary plus one section of detail rows (columns, outbound or inbound foreign keys, security domains, or API operations that match it by name).',
-    inputSchema: { type: 'object', properties: { table: { type: 'string', description: 'Table id, e.g. "worker", "customer_contract".' },
+    inputSchema: { type: 'object', properties: { table: { type: 'string', maxLength: 100, description: 'Table id, e.g. "worker", "customer_contract".' },
       section: { type: 'string', enum: ['columns', 'relationships_out', 'relationships_in', 'domains', 'operations'], description: 'Detail rows to return (default columns).' }, ...page },
       required: ['table'], additionalProperties: false }, annotations: { title: 'Describe a table', ...ann } },
   { name: 'trace_chain', title: 'Trace table, process, operation and domain',
     description: 'Rows of table -> business process -> API operation -> security domains from the HR, PSA and Finance knowledge bases, one row per row of each knowledge base\'s chain file. Ids are contract ids: bp_id (e.g. "accounting_journal_event"), op_id ("Resource_Management.Submit_Project"), table_id. Start from a business process (e.g. "Hire", "Accounting Journal Event"), an operation (e.g. "Submit_Project") or a table id.',
-    inputSchema: { type: 'object', properties: { start: { type: 'string', description: 'Business process name or bp_id, operation (op_id or bare name), or table id.' },
+    inputSchema: { type: 'object', properties: { start: { type: 'string', maxLength: 100, description: 'Business process name or bp_id, operation (op_id or bare name), or table id.' },
       kb: { type: 'string', enum: KBS, description: 'Limit to one knowledge base.' }, ...page },
       required: ['start'], additionalProperties: false }, annotations: { title: 'Trace a chain', ...ann } },
   { name: 'list_operations_for', title: 'List API operations for a table or process',
     description: 'Workday API operations that act on a table (name match to the operation catalogue, plus knowledge base links) or that a business process uses.',
-    inputSchema: { type: 'object', properties: { target: { type: 'string', description: 'Table id or business process name/id.' },
+    inputSchema: { type: 'object', properties: { target: { type: 'string', maxLength: 100, description: 'Table id or business process name/id.' },
       read_only: { type: 'boolean', description: 'true = only read operations, false = only write operations.' }, ...page },
       required: ['target'], additionalProperties: false }, annotations: { title: 'List operations', ...ann } },
   { name: 'who_can_see', title: 'Who can see this',
     description: 'Security domains that secure a table or column (from the catalog) and the security groups typically granted them (inferred), or the groups that initiate, approve and view a business process.',
-    inputSchema: { type: 'object', properties: { target: { type: 'string', description: 'Table id, "table.column", or business process name/id.' },
+    inputSchema: { type: 'object', properties: { target: { type: 'string', maxLength: 100, description: 'Table id, "table.column", or business process name/id.' },
       kb: { type: 'string', enum: KBS, description: 'Limit group rows to one knowledge base.' }, ...page },
       required: ['target'], additionalProperties: false }, annotations: { title: 'Who can see', ...ann } },
   { name: 'compare_to_target_schema', title: 'Compare to the target schema',
     description: 'How Workday tables map to the free-to-run target schemas (HR mapping, the PSA and Finance PostgreSQL schemas). Give a Workday table or a target table, or list mappings, or list catalog tables in an area that have no mapping yet. The Finance schema names no Workday table per target table yet, so its rows list target tables only.',
-    inputSchema: { type: 'object', properties: { workday_table: { type: 'string' }, target_table: { type: 'string' },
+    inputSchema: { type: 'object', properties: { workday_table: { type: 'string', maxLength: 100 }, target_table: { type: 'string', maxLength: 100 },
       kb: { type: 'string', enum: KBS }, mode: { type: 'string', enum: ['mappings', 'unmapped'], description: 'mappings (default) or unmapped catalog tables in area.' },
       area: { type: 'string', enum: ['HR', 'Finance', 'PSA', 'Shared', 'Platform'], description: 'Area for mode=unmapped (default HR).' }, ...page },
       additionalProperties: false }, annotations: { title: 'Compare to target schema', ...ann } },
@@ -340,7 +367,7 @@ function validate(tool, a) {
   for (const [k, v] of Object.entries(a)) {
     const p = schema.properties[k];
     if (p.type === 'string' && typeof v !== 'string') throw new ToolError(`${k} must be a string.`);
-    if (p.type === 'string' && v.length > (p.maxLength || 200)) throw new ToolError(`${k} is too long.`);
+    if (p.type === 'string' && v.length > (p.maxLength || ANON_RULE.maxStringLength)) throw new ToolError(`${k} is too long.`);
     if (p.type === 'integer' && (!Number.isInteger(v) || v < p.minimum || v > p.maximum)) throw new ToolError(`${k} must be an integer from ${p.minimum} to ${p.maximum}.`);
     if (p.type === 'boolean' && typeof v !== 'boolean') throw new ToolError(`${k} must be true or false.`);
     if (p.enum && !p.enum.includes(v)) throw new ToolError(`${k} must be one of ${p.enum.join(', ')}.`);
@@ -432,10 +459,38 @@ export function rateLimited(key, n = 1, now = Date.now()) {
 }
 export function _resetRateLimit() { hits.clear(); globalWin = { start: 0, n: 0 }; }
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Authorization', 'Access-Control-Expose-Headers': 'Mcp-Session-Id' };
+// Client key for the rate limits: only the header the platform sets from the connecting address. Callers can send
+// any X-Forwarded-For, so it is never read (test: "a forged x-forwarded-for does not change the client key").
+export function clientKey(headers, platform) {
+  const get = k => { const v = typeof headers?.get === 'function' ? headers.get(k) : headers?.[k]; return v == null ? '' : String(v); };
+  const v = platform === 'cloudflare' ? get('cf-connecting-ip') : (get('x-real-ip') || get('x-vercel-forwarded-for'));
+  return v.split(',')[0].trim() || 'unknown';
+}
+
+// Shared limiter (Cloudflare Workers rate limiting bindings, wrangler.jsonc): counts are shared by every isolate in a
+// Cloudflare location, unlike rateLimited() above, which counts per isolate and stays as the fallback.
+export async function sharedLimited(env, key) {
+  try {
+    if (env?.MCP_RATE_CLIENT && !(await env.MCP_RATE_CLIENT.limit({ key })).success) return true;
+    if (env?.MCP_RATE_ALL && !(await env.MCP_RATE_ALL.limit({ key: 'all' })).success) return true;
+  } catch { /* binding missing or failing: the in-memory limiter still applies */ }
+  return false;
+}
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version', 'Access-Control-Expose-Headers': 'Mcp-Session-Id' };
 
 // Transport-agnostic HTTP handling. Returns { status, headers, body }.
-export function handleHttp({ method, body, ip }) {
+// `limited` is the shared limiter's answer (worker/index.js); the in-memory limiter runs as well.
+// The result carries `log` (JSON-RPC method, tool name, status): no client address, arguments or query text.
+const LOGGED_METHODS = ['initialize', 'notifications/initialized', 'ping', 'tools/list', 'tools/call'];
+export function handleHttp({ method, body, ip, limited = false }) {
+  const out = handleHttpInner({ method, body, ip, limited });
+  const m = out._msg; delete out._msg;
+  const tool = m?.method === 'tools/call' ? (TOOLS.some(t => t.name === m.params?.name) ? m.params.name : 'unknown') : undefined;
+  out.log = { event: 'map_mcp', http: method, rpc: m?.method === undefined ? undefined : (LOGGED_METHODS.includes(m.method) ? m.method : 'other'), tool, status: out.status };
+  return out;
+}
+function handleHttpInner({ method, body, ip, limited }) {
   const json = (status, obj, extra = {}) => ({ status, headers: { ...CORS, 'Content-Type': 'application/json', ...extra }, body: obj === undefined ? '' : JSON.stringify(obj) });
   if (method === 'OPTIONS') return { status: 204, headers: CORS, body: '' };
   if (method === 'GET') return json(405, rpcError(null, -32000, 'This server does not offer an SSE stream. POST JSON-RPC to this URL.'), { Allow: 'POST, OPTIONS' });
@@ -447,7 +502,7 @@ export function handleHttp({ method, body, ip }) {
     try { msg = JSON.parse(String(body)); } catch { return json(400, rpcError(null, -32700, 'Parse error')); }
   }
   if (Array.isArray(msg)) return json(400, rpcError(null, -32600, 'Batch requests are not supported; send one JSON-RPC message per request.'));
-  if (rateLimited(ip || 'unknown')) return json(429, rpcError(msg?.id, -32029, `Rate limit exceeded: ${RATE_LIMIT.requests} requests per ${RATE_LIMIT.windowMs / 1000} s per client. Retry later.`), { 'Retry-After': String(Math.ceil(RATE_LIMIT.windowMs / 1000)) });
+  if (limited || rateLimited(ip || 'unknown')) return { ...json(429, rpcError(msg?.id, -32029, `Rate limit exceeded: ${RATE_LIMIT.requests} requests per ${RATE_LIMIT.windowMs / 1000} s per client. Retry later.`), { 'Retry-After': String(Math.ceil(RATE_LIMIT.windowMs / 1000)) }), _msg: msg };
   const out = handleRpc(msg);
-  return out ? json(200, out) : { status: 202, headers: CORS, body: '' };
+  return { ...(out ? json(200, out) : { status: 202, headers: CORS, body: '' }), _msg: msg };
 }
