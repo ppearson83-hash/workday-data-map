@@ -191,3 +191,17 @@ def test_numeric_grades_are_guarded(log):
     scenario.pay_range(rows, 0.90, 1.10, guard=log)
     b = scenario.pay_range(rows, 0.95, 1.10, guard=log)
     assert "cost_to_floor" not in b["budget"]
+
+
+def test_a_change_in_a_suppressed_group_holds_the_share(log):
+    """G8 and G9 hold 3 people each, so the engine hides their rows; one G8 person sits at 0.92. Moving the floor and
+    ceiling together moves G1 by 6 and the hidden grades by 1: the share must be held."""
+    rows = [_row(i, compa_ratio=0.8) for i in range(6)] + [_row(10 + i, compa_ratio=1.3) for i in range(6)]
+    rows += [_row(20 + i, compa_ratio=1.12) for i in range(6)] + [_row(30 + i, compa_ratio=1.0) for i in range(20)]
+    rows += [_row(40, grade="G8", compa_ratio=0.92), _row(41, grade="G8"), _row(42, grade="G8")]
+    rows += [_row(50 + i, grade="G9") for i in range(3)]
+    a = scenario.pay_range(rows, 0.90, 1.10, guard=log)
+    assert a["scenario_finding"].get("metric") is not None
+    b = scenario.pay_range(rows, 0.95, 1.15, guard=log)
+    assert b["scenario_finding"].get("metric") is None
+    assert scenario.pay_range(rows, 0.95, 1.15)["scenario_finding"].get("metric") is not None  # unguarded it shows

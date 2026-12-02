@@ -145,7 +145,11 @@ def _span(rows, target, as_of, annotations, min_cohort, guard):
     for d in scen["detail"]:
         for c, w in cols.items():
             cells[f"{lkey(d)}.{c}"] = _ids(db, f"({w}) AND layer IS ?", (d["layer"],))
+    # the share also counts layers the engine suppressed: their remainder is a figure too, screened like any other
+    cells["span.hidden"] = cells["span.metric"] - set().union(*[cells[f"{lkey(d)}.below_target"] for d in scen["detail"]])
     held = _hold_rows(scen["detail"], list(cols), lkey, _screen(guard, cells, log, "SCN-SPAN"), "span.metric")
+    if "span.hidden" in held:
+        held.add("span.metric")
     if "span.metric" in held:
         finding["metric"] = None
     if guard is not None:
@@ -199,7 +203,12 @@ def _pay_range(rows, low, high, as_of, min_cohort, guard):
         else:
             d["cost_to_floor"] = 0 if not (d.get("below_floor") or 0) else None
             small += bool(d.get("below_floor"))
+    # the share also counts grades the engine suppressed: their remainder is a figure too, screened like any other
+    cells["range.hidden"] = cells["range.outside"] - set().union(
+        *[cells[f"{gkey(d)}.{c}"] for d in scen["detail"] for c in ("below_floor", "above_ceiling")])
     guard_held = _screen(guard, cells, log, "SCN-RANGE")
+    if "range.hidden" in guard_held:
+        guard_held.add("range.outside")
     gheld = _hold_rows(scen["detail"], ["below_floor", "above_ceiling", "cost_to_floor"], gkey, guard_held, "range.outside")
     if "range.outside" in gheld:
         finding["metric"] = None
