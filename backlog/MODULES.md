@@ -28,7 +28,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 2 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | in_progress | yes |
 | 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | yes |
 | 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-032, MAP-033 |
+| 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 6 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
 | 7 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
 | 8 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
@@ -44,18 +44,17 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 |---|---|---|---|---|
 | 1 | MAP-008 Finish the business process and lifecycle view in the explorer | P1 | in_progress | yes |
 | 2 | MAP-022 Publish manager task cards generated from the map | P1 | in_progress | yes |
-| 3 | MAP-032 Replace verbatim Workday catalog descriptions on the public site with our own short summaries | P1 | in_progress | yes |
+| 3 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
 | 4 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
 | 5 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
 | 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 7 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | proposed | waits on MAP-032 |
-| 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 9 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 10 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
-| 11 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
-| 12 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
-| 13 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
-| 14 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
+| 7 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 8 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 9 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
+| 10 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
+| 11 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
+| 12 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
+| 13 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
 ## MCP and AI platform
 

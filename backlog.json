@@ -6841,7 +6841,7 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -6868,7 +6868,7 @@
    "depends_on": [
     "MAP-032"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },

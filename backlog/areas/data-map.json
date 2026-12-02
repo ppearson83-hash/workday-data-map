@@ -968,7 +968,7 @@
    "depends_on": [
     "SEC-035"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-033",
@@ -993,7 +993,7 @@
    "depends_on": [
     "MAP-032"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   }
  ]
 }
