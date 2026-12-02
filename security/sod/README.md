@@ -1,0 +1,73 @@
+# Segregation of duties (SEC-009)
+
+Two parts: a conflict lens on the map, and rules as data in the shared core.
+
+## 1. Conflict matrix
+
+`conflict_matrix.csv` (and `data/sod_matrix.parquet`, table `sod` in the explorer's SQL box) lists every business
+process in the pinned KB snapshot: 24 PSA processes (psa-kb `security/bp_security.csv`; the backlog item says 26, the
+KB holds 24), 40 HR processes (hr-kb `business_processes_hr.csv`) and 268 Finance processes (finance-kb
+`security/bp_security.csv`). For each: the groups that can initiate, the groups that can approve, the groups that can
+do both (`both_groups`, `conflict = yes`), and where each fact comes from:
+
+| Column | Values |
+|---|---|
+| `bp_source` | `docs` (Workday documentation), `tenant` (captured from the demo tenant's policy list), or both |
+| `initiate_source`, `approve_source` | `docs`, or `inferred` (PSA groups the KB inferred; Finance approvers derived from a group's description, FIN-024; HR rows of low confidence) |
+| `conflict` | `yes`, `no`, `no_approval` (starters known, no approver), `unknown` (no groups in the KB) |
+| `assessment_checks` | the consultant-in-a-box checks that already test the row: `CTL-SEC-01` (record and pay), `CTL-SEC-03` (too many starters), `CTL-BP-04a/b` (money events with no approval, or started and approved by one group) |
+
+The money-event list and the check parameters are read from `assessment/packs/controls.json`, not restated here.
+Rebuild with `python3 security/sod/build_matrix.py` (pipeline/run.sh does it). `security/tests/test_sod.py` fails if
+the CSV is stale.
+
+A group appearing on both sides is not by itself a breach: Workday, and this blueprint, stop one person approving
+their own event. It shows where that rule is the only control.
+
+## 2. Rules as data (core migration 0021)
+
+| Table | What it holds |
+|---|---|
+| `sod_duty` | things a role lets its holder do: change_bank_details, run_payroll, create_rate_card, approve_invoice, assign_roles, hold_hr_data |
+| `sod_role_duty` | which roles carry which duties |
+| `sod_rule` | `no_self_approval`, and toxic pairs: bank_and_payroll, rate_card_and_invoice, roles_and_hr_data |
+| `sod_override` | a logged exception for one person or agent and one rule: a reason, approved by someone else, at most 90 days |
+| `sod_agent_duty` | the narrow grant of a named agent or unattended job, with its accountable owner |
+
+- **Self-approval**: approving a `bp_task` is refused when the person deciding, or the person they act for
+  (`on_behalf_of_person_id`, delegation), started the process.
+- **Toxic pairs**: giving someone both duties of an active pair is refused, whether by a `role_assignment` on their
+  position or by an `assignment` that moves them into a position carrying roles (a vacant position can be given
+  roles; whoever moves in is checked). It passes only when an override for that person and rule covers every date
+  they would hold both, so the roles must end by the override's end. Agent grants are checked the same way. Checks
+  for one person or position take a transaction advisory lock, so two concurrent grants cannot both pass.
+- **Overrides**: the approver is the signed-in person (stamped from the session), never the beneficiary or an
+  agent's owner (checked both when the override is written and when the agent's grant or its owner changes). An edit keeps the approver and may only shorten the override or reword its reason. An override cannot be deleted or shortened while the roles it covers still conflict from today on.
+- **Audit**: every change to the five tables goes to `sod_audit` (append-only, no update, delete or truncate), with the signed-in person and agent.
+- **Report**: `v_sod_conflict` lists every person or agent holding both duties of an active pair today, through which
+  roles or grants, and the override that allows it. A pair added later shows existing holders straight away. It
+  reads through a security definer function (the people and positions it joins are row-level secured) and returns
+  rows only to a `security_admin` session or the database owner.
+- **Payroll and bank**: `payroll_admin` now reads bank details but no longer changes them (its bank grant moves from
+  write to read), so changing bank details and running payroll sit with different people.
+- **Rules are rows**: a new pair is an insert into `sod_duty`, `sod_role_duty` and `sod_rule`, from the app, with no
+  migration; existing holders show in the report at once. Weakening (switching a rule off, changing its duties,
+  deleting a rule, duty or mapping) is refused from the app and done in a reviewed migration, so a security admin
+  cannot switch a rule off, give themselves a role and switch it back on.
+- **Employment changes**: a person becoming active or on leave again (pre-hire to active, a rehire) is checked for
+  every position they hold from today.
+- All six tables have row-level security: only `security_admin` reads or changes the rules and reads the audit.
+
+Demo: `security/sod/seed.sql` (after `blueprint/core/seed.sh`) seeds a small-team override, a pair added after the
+roles were given (assign roles + approve project time), an agent under an override, and an expired override that no
+longer shows.
+
+## Review (Security thread, PR #178)
+
+Fixed with a test each: H1 (move into a position with roles), H2 (override approver is the session, audit; rule
+weakening is migration-only), H3 (report as owner, security_admin only), M1 (advisory lock), M2 (override removal),
+payroll bank write, employment status changes, override edits keep their approver, and no truncate on the audit.
+
+Left for the backlog: switching a rule on or adding a mapping does not refuse people who already hold both duties
+(they show in the report instead); a second admin can approve 90-day overrides back to back; the act layer does not pre-check (a refused decision or grant surfaces as a database error),
+and the review's other medium and low items.

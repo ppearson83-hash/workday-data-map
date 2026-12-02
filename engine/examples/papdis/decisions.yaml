@@ -13,59 +13,38 @@ fields:
   frequency_code:   {source: {kind: parameter, name: frequency_code}, transform: [], note: "Pay group frequency is per run, not per worker"}
   tax_period:       {source: {kind: parameter, name: tax_period}, transform: [], note: "UK tax period of the payment date (01-12 / 01-56)"}
   address2:
-    source: {kind: workday, table: address, column: address_line_2, calculated_field: "CF_PAPDIS_Address2: Address Line 2 if not blank, else Municipality (city)"}
     transform: [{op: trim}, {op: truncate, len: 35}]
-    note: "PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data."
+    note: "PAPDIS makes Address2 mandatory; many UK addresses have one line, so the spec hints concept address.line2_or_town. Found by the engine's spec validator on synthetic data."
   gender:
-    source: {kind: workday, table: worker, column: reporting_gender, calculated_field: "CF_PAPDIS_Gender: Reporting Gender if set, else Gender"}
     transform:
       - {op: trim}
       - {op: map, values: {Male: M, Female: F, M: M, F: F}, else: ""}
     note: "Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome)."
   exit_date:
     send_reason: "The provider stops contributions and closes the membership on the leaving date"
-    source: {kind: workday, table: worker, column: termination_date, calculated_field: "CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank"}
     transform: [{op: date, to: YYYY-MM-DD}]
   exit_reason_code:
-    security: {domain: "Worker Data: Terminations"}
-    source: {kind: workday, calculated_field: "CF_PAPDIS_Exit_Reason: '1' when CF_PAPDIS_Exit_Date is set and the worker is terminated; '3' when termination reason category is Death", confidence: medium}
     transform: [{op: trim}]
-    note: "Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
-  # UK auto-enrolment status is not in the Workday core catalog. Decision: hold it on a custom object
-  # 'UK Pension Enrolment' on Worker (Extend custom object), maintained by the payroll/pension team.
+    note: "The calculated field returns the provider's codes: 1 when the worker left employment in the period, 3 when the termination reason is death. Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
+  # INT-010: UK auto-enrolment status, contributions and earnings resolve from the concept library (Payroll GBR
+  # auto-enrolment details and pay results). Clients on a third-party payroll get them back through Payroll Interface.
   assessment_code:
-    source: {kind: workday, calculated_field: "UK Pension Enrolment > Assessment Category (custom object)", confidence: medium}
-    security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}
     send_reason: "The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code"
   event_code:
-    security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}
-    source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Code where Event Date is in the pay period (custom object)", confidence: medium}
     transform: [{op: trim}, {op: default, value: "0"}]
     note: "Default 0 (no enrolment event) keeps the mandatory field valid"
-  event_date:       {source: {kind: workday, calculated_field: "UK Pension Enrolment > Enrolment Event Date (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
-  deferral_date:    {source: {kind: workday, calculated_field: "UK Pension Enrolment > Postponement End Date (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
-  ae_opt_out_date:  {source: {kind: workday, calculated_field: "UK Pension Enrolment > Opt-out Date (custom object)", confidence: medium}, security: {domain: "Custom Object: UK Pension Enrolment", class: compensation}}
   ae_opt_out_reference: {source: {kind: blank}}
   enrolment_communications_issued_date: {source: {kind: blank}}
-  # Contributions and earnings: Workday Payroll customers take them from pay results; clients on a
-  # third-party payroll get them back through the payroll results import (PECI partner).
-  employer_contributions_amount:
-    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_ER_Amount: sum of pay result lines, deduction code PEN_ER, payment date = prompt Payment Date"}
-  employee_contributions_amount:
-    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_EE_Amount: sum of pay result lines, deduction code PEN_EE, payment date = prompt Payment Date"}
   additional_voluntary_contributions_amount:
     send_reason: "Members who pay AVCs must have them invested; the amount is the only way the provider learns of them"
-    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_AVC_Amount: sum of pay result lines, deduction code PEN_AVC"}
   additional_voluntary_contributions_percent: {source: {kind: blank}}
   pensionable_earnings_amount:
     send_reason: "The provider checks contributions against pensionable pay for the scheme basis"
-    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_Pensionable_Pay: sum of pay result lines in balance PENSIONABLE_PAY for the payment"}
   employer_contributions_percent: {source: {kind: blank}, note: "Amounts are sent; percentages optional"}
   employee_contributions_percent: {source: {kind: blank}}
   salary_sacrifice_indicator: {source: {kind: blank}, note: "No salary sacrifice scheme at this client (assumed)"}
   total_gross_qualifying_earnings_amount:
     send_reason: "Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it"
-    source: {kind: workday, table: worker, column: payroll_results_completed, calculated_field: "CF_PAPDIS_QE: sum of pay result lines in balance QUALIFYING_EARNINGS"}
   worker_exclusion_code: {source: {kind: blank}}
   # INT-016: other optional fields go blank unless a reason is named here. Blank by default: Forename2,
   # NationalInsuranceNumber (government id: needs sign-off as well), Address3, Address4, Country, EmailAddress.
@@ -83,6 +62,15 @@ fields:
   opt_out_window_end_date: {source: {kind: blank}}
 
 # INT-014: plain wording for the staff sheet and the disclosure record.
+# INT-010: the tenant's own pay component and pay accumulation codes that the pension concepts add up, by role.
+# Example codes; confirm them against the tenant's deductions and accumulations before the build is signed off.
+selectors:
+  employer_pension: [PEN_ER]
+  employee_pension: [PEN_EE]
+  avc: [PEN_AVC]
+  pensionable_pay: PENSIONABLE_PAY
+  qualifying_earnings: QUALIFYING_EARNINGS
+
 disclosure:
   purpose_plain: "Your workplace pension provider needs these details each pay period to enrol you in the pension scheme, to know what you and the employer paid in, and to write to you about your pension."
 

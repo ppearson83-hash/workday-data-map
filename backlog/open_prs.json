@@ -18,39 +18,39 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
  },
  {
-  "number": 191,
-  "title": "INT-010: fill concept library gaps (pay result lines, UK auto-enrolment, benefit elections)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/191"
- },
- {
-  "number": 192,
-  "title": "Build the approvals inbox with dated delegation (HR-003)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/192"
- },
- {
-  "number": 193,
-  "title": "migrate: employees through the shared staging run (INT-029, first slice)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/193"
- },
- {
-  "number": 194,
-  "title": "SEC-033: gated pull plan from tenant health packs",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/194"
- },
- {
   "number": 196,
-  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0017)",
+  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
-  "number": 197,
-  "title": "ASM-009: regulation packs with effective dates (EU pay transparency by country, UK gender pay gap)",
+  "number": 200,
+  "title": "FIN-003: Finance lineage chain from source document to payment and ledger",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/200"
+ },
+ {
+  "number": 202,
+  "title": "MAP-019: API field layer for the essential migration operations",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/202"
+ },
+ {
+  "number": 203,
+  "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/197"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
+ },
+ {
+  "number": 204,
+  "title": "migrate: Finance masters through the shared staging run (INT-029)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/204"
+ },
+ {
+  "number": 205,
+  "title": "MAP-009: migration field coverage report",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
  }
 ]

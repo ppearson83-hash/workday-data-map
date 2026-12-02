@@ -10,6 +10,11 @@ import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
 import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
+import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql } from './stage.js';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
@@ -23,7 +28,7 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
   cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
   // INT-025: worker data moves only inside the published people scope.
   cfg.people_scope = loadScope(new URL(cfg.people_scope_file || './people_scope.json', path));
-  const outside = scopeProblems(cfg, cfg.people_scope, loadRegister());
+  const outside = scopeProblems(cfg, cfg.people_scope, loadRegister(), STAGER_READS);
   if (outside.length) throw new Error(`people scope: ${outside.join('; ')}`);
   return cfg;
 }
@@ -89,7 +94,24 @@ export async function discover({ wd }, { search, fields }) {
   return out;
 }
 
-export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {} } = {}) {
+// INT-029: source rows -> blueprint tables -> a staging run -> the rows a target maps from. The target side sees
+// only what the staging run holds. Needs psql (PG* variables) and Python with pyarrow; the work folder holds
+// records and is removed afterwards.
+export function throughStaging(e, rows, { runId, asOf, build = fileURLToPath(new URL('../stage/build.sh', import.meta.url)) } = {}) {
+  const staged = STAGERS[e.id](rows);
+  const work = mkdtempSync(`${tmpdir()}/mg-stage-`);
+  try {
+    writeFileSync(`${work}/load.sql`, stageSql(staged.tables));
+    try { execFileSync(build, [work, runId, `workday:${e.id}`, ...STAGED_TABLES[e.id]], { stdio: ['ignore', 'ignore', 'pipe'] }); }
+    catch (err) { throw Object.assign(new Error(`staging build failed: ${String(err.stderr || err.message).slice(0, 2000)}`), { code: 'staging_build_failed' }); }
+    const run = JSON.parse(readFileSync(`${work}/rows.json`, 'utf8'));
+    return { rows: READERS[e.id](run.tables), source_rows: rows.length, info: { run_id: run.run_id, contract_version: 1, tables: run.manifest, stage_rejects: staged.rejects, cannot_map: staged.cannot_map } };
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}
+
+export async function masters({ bc, wd }, cfg, { entities, apply = false, extra = {}, via, runId, asOf, stage = throughStaging } = {}) {
+  // An unknown route never falls back to the direct one: the run record must say which route really ran.
+  if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
   await bc.useCompany();
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
@@ -102,18 +124,27 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
     const before = rows.length;
     const blank = [].concat(e.source.skip_blank || []);
     if (blank.length) rows = rows.filter(r => blank.some(p => { const v = getPath(r, p); return v != null && v !== ''; }));
-    const plan = await planEntity(e, rows, bc, { crosswalks: cfg.crosswalks || {} });
+    const afterBlank = rows.length;
+    // via=staging: the rows go through the blueprint tables first and the target maps from the staged columns.
+    let entity = e, staging = null;
+    if (via === 'staging') {
+      if (!STAGERS[e.id] || !e.staging_fields) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'entity_has_no_staging_path'; return report; }
+      let sourceRows; ({ rows, info: staging, source_rows: sourceRows } = stage(e, rows, { runId: runId || `run-${new Date().toISOString().slice(0, 10)}`, asOf: asOf || new Date().toISOString().slice(0, 10) }));
+      entity = { ...e, fields: e.staging_fields }; staging.source_rows = sourceRows ?? null;
+    }
+    const plan = await planEntity(entity, rows, bc, { crosswalks: cfg.crosswalks || {} });
     const step = slim(plan);
-    if (blank.length) step.skipped_blank = before - rows.length;
+    if (staging) { step.staging = staging; if (Object.keys(staging.stage_rejects).length) step.rejects = { ...step.rejects, ...Object.fromEntries(Object.entries(staging.stage_rejects).map(([k, v]) => [`staging_${k}`, v])) }; }
+    if (blank.length) step.skipped_blank = before - (staging ? afterBlank : rows.length);
     // Field names of the source rows (never values), so a new source can be mapped without printing records.
     if (!apply) step.source_fields = [...new Set(rows.slice(0, 5).flatMap(r => Object.keys(r)))].sort();
     // Rejected rows would be silently left out of the load, so nothing is applied until they are fixed.
-    if (apply && plan.rejects.length) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
+    if (apply && (plan.rejects.length || Object.keys(staging?.stage_rejects || {}).length)) { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     if (apply) {
-      const done = await applyPlan(e, plan, bc);
+      const done = await applyPlan(entity, plan, bc);
       step.applied = { create: done.create, update: done.update, failed: done.failed.length, first_errors: done.failed.slice(0, 5).map(f => `${f.status || ''} ${f.code || ''}`.trim()) };
       const keys = plan.actions.map(a => a.key);
-      step.reconcile = await reconcileCounts(bc, e, keys); delete step.reconcile.missing_keys;
+      step.reconcile = await reconcileCounts(bc, entity, keys); delete step.reconcile.missing_keys;
       if (done.failed.length || step.reconcile.status !== 'pass') { report.steps.push(step); report.status = 'stopped'; report.stopped_at = e.id; return report; }
     }
     report.steps.push(step);
