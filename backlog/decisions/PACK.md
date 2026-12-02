@@ -58,17 +58,17 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The order of HR items can change at any refresh.
 
-### One API and event style (ai-platform#3)
-- **Blocks 76** (4 directly: AI-004, AI-005, HR-002, PSA-002)
-- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
-
 ### Ledger of record or beside an existing one (finance#2)
 - **Blocks 70** (3 directly: FIN-006, FIN-016, FIN-019)
 - **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
+
+### One API and event style (ai-platform#3)
+- **Blocks 63** (3 directly: AI-004, AI-005, HR-002)
+- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### Finance v1: one entity or many (finance#1)
 - **Blocks 62** (4 directly: FIN-005, FIN-006, FIN-015, FIN-020)

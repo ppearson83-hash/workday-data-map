@@ -36,7 +36,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | MAP-004 | Carry source and confidence on every published row, per hop, with an evidence grade on chain rows | Data map and explorer | 5 | M | caio, cfo, cio, ceo | done |
 | MAP-023 | Publish a coverage matrix per knowledge base and mark every missing fact 'not known' with a reason | Data map and explorer | 5 | M | caio, ciso, manager | done |
 | PSA-001 | Stand up the PSA core schema slice with a seeded demo practice | PSA system | 5 | M | cio, ceo, cfo, manager | done |
-| PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | in_progress |
+| PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | done |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
@@ -2110,7 +2110,7 @@ Personas: cio, ceo, cfo, manager. From wishes: CIO-01, CEO-14, CIO-17. Depends o
 
 ### PSA-002 Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** Time entry is the one PSA action every consultant does weekly, and late or wrong time is the main cause of unbilled work. Workday needs Import_Reported_Time_Blocks or workerTimeBlocks plus reference-id resolution.
 
@@ -2287,7 +2287,7 @@ Personas: manager. From wishes: MGR-25. Depends on: PSA-004, SEC-002, SEC-006, H
 
 ### PSA-018 Publish the project-side reporting line: who approves time and staffing for whom
 
-P1 · value 3 · effort S · research · status proposed
+P1 · value 3 · effort S · research · status in_progress
 
 **Problem.** The assessment's span and cost-of-management checks (ORG-01, ORG-04) read only the supervisory organisation, so a project manager with 5 direct reports and 14 project members is reported as a narrow span. The 'unless task-based' exception in the check has no data source, and the PSA knowledge base holds it.
 
@@ -4029,7 +4029,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-004. Evidence:
 
 ### INT-007 Expose the engine stages as MCP tools on a signed-in server, not the anonymous map endpoint
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The engine can only be driven from the command line, and the only MCP server today is anonymous and must stay metadata-only. No backlog item yet provides a signed-in MCP server host in the AI platform area; SEC-017 only rules that such tools must live on one, so this item has to stand one up or wait for it.
 
@@ -4064,7 +4064,7 @@ Personas: manager, employee, chro, cfo. From wishes: MGR-28. Depends on: INT-021
 
 ### INT-009 Support the inbound direction: supplier to Workday
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The engine only builds outbound integrations.
 
@@ -4150,7 +4150,7 @@ Show who and what acts in a customer's Workday: the Workday agents they switched
 
 ### ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.
 
@@ -4167,7 +4167,7 @@ Personas: ciso, cio, caio, auditor. From wishes: . Depends on: nothing. Evidence
 
 ### ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account
 
-P1 · value 4 · effort S · config · status todo
+P1 · value 4 · effort S · config · status proposed
 
 **Problem.** agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.
 
@@ -4183,7 +4183,7 @@ Personas: ciso, auditor. From wishes: . Depends on: ACT-001. Evidence: activity/
 
 ### ACT-003 Read the daily change ledger so timelines cover more than the sign-on window
 
-P1 · value 4 · effort S · build · status todo
+P1 · value 4 · effort S · build · status proposed
 
 **Problem.** Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.
 
@@ -4198,7 +4198,7 @@ Personas: auditor, ciso. From wishes: . Depends on: ACT-001. Evidence: Daily led
 
 ### ACT-004 Agent and delegation checks in tenant health
 
-P2 · value 4 · effort M · build · status todo
+P2 · value 4 · effort M · build · status proposed
 
 **Problem.** The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.
 
@@ -4213,7 +4213,7 @@ Personas: ciso, cio. From wishes: . Depends on: ACT-001. Evidence: activity/buil
 
 ### ACT-005 Serve the activity page from the private local viewer
 
-P2 · value 3 · effort S · build · status todo
+P2 · value 3 · effort S · build · status proposed
 
 **Problem.** The page is a file in the private store; people want it next to the other private views.
 
