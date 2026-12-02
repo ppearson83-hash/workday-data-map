@@ -48,22 +48,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
  },
  {
-  "number": 263,
-  "title": "SEC-040: keep the model key off branch code",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/263"
- },
- {
   "number": 265,
   "title": "MAP-032: our own column summaries on the public site",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
- },
- {
-  "number": 268,
-  "title": "MAP-006: reconcile the HR, PSA and Finance knowledge bases",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/268"
  },
  {
   "number": 271,
@@ -76,5 +64,17 @@
   "title": "Fabric deploy: check semantic model shares (FAB-008 N6, M5)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/272"
+ },
+ {
+  "number": 273,
+  "title": "ASM-025: step-level process waits from event records",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/273"
+ },
+ {
+  "number": 274,
+  "title": "SEC-037: the credential scan's fake marker matches by prefix only",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/274"
  }
 ]
