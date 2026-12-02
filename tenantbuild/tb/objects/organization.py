@@ -6,7 +6,8 @@ reports type and subtype back as IDs (the same words with _ for spaces).
 
 arrange() orders the rows parent first and rejects a row whose superior is missing, of another type, or part of a loop.
 manager_less is checked on read-back only: Tenant Build never assigns a manager (a human_only role assignment), so an
-organisation that has one is reported, not "fixed".
+organisation that has one is reported, never changed. refuse_update() blocks any update to an organisation with a
+manager, any move to a new superior, and any update the request does not name in update_existing.
 """
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
@@ -72,6 +73,22 @@ def parse(xml_bytes):
     return out, total_pages(root), {"Organization_Reference_ID": set(out)}
 
 
+def refuse_update(key, have, want, opts):
+    """Why an update to an existing organisation is not sent, or None. Tenant Build only creates organisations and
+    changes ones the request names: renaming or moving a team that has a manager, or moving any organisation under a
+    new superior, is a reorganisation that goes through Workday's business process with people (security review #292)."""
+    if have.get("manager_less") is False:
+        return ("this organisation has a manager, so a change to it is a reorganisation that people make in Workday; "
+                "Tenant Build does not send it")
+    if have.get("superior", "") != want.get("superior", ""):
+        return (f"moving an existing organisation from superior {have.get('superior') or '(none)'} to "
+                f"{want.get('superior') or '(none)'} is a reorganisation that people make in Workday")
+    if key not in (opts.get("update_existing") or []):
+        return ("this organisation already exists. Tenant Build changes an existing organisation only when the request "
+                "names it in update_existing (check it is one Tenant Build loaded)")
+    return None
+
+
 def arrange(rows, existing, rejected=()):
     """(rows parent first, rejects). A superior must be in this file or already in the tenant, of the same type.
     rejected: keys the template check already rejected, so a child of one says so."""
@@ -90,7 +107,9 @@ def arrange(rows, existing, rejected=()):
             return None
         if sup in existing:
             t = existing[sup].get("type")
-            if t and t.lower() != v["type"].lower():
+            if not t:
+                return f"superior {sup} is in the tenant but its type is unknown, so it may be in another hierarchy"
+            if t.lower() != v["type"].lower():
                 return f"superior {sup} is a {t} in the tenant, not a {v['type']}"
             return None
         if sup in rejected:

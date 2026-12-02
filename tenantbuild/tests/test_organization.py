@@ -118,14 +118,14 @@ class OrgFake:
         return 200, get_response(*self.tenant.values())
 
 
-def run(tmp_path, apply, tenant, csv_text, name="o"):
+def run(tmp_path, apply, tenant, csv_text, name="o", step="supervisory_orgs", **kw):
     p = os.path.join(HERE, "tests", "fixtures", f"_org_{name}.csv")
     open(p, "w").write(HEAD + csv_text)
     try:
         f = OrgFake(apply, tenant)
         out = str(tmp_path / name)
-        rc = runner.run(f, {"package": "foundation", "steps": ["supervisory_orgs"],
-                            "data": {"supervisory_orgs": os.path.relpath(p, HERE)}}, out, apply=apply)
+        rc = runner.run(f, {"package": "foundation", "steps": [step],
+                            "data": {step: os.path.relpath(p, HERE)}, **kw}, out, apply=apply)
         return rc, f, json.load(open(os.path.join(out, "report.json")))["steps"][0]
     finally:
         os.remove(p)
@@ -149,3 +149,77 @@ def test_plan_rejects_an_orphan_and_never_writes(tmp_path):
     rc, f, s = run(tmp_path, False, {}, "K,Kid,Supervisory,Department,GONE,,,\n")
     assert rc == 1 and f.calls["write"] == 0
     assert s["rejected"][0]["key"] == "K" and "neither in this file nor in the tenant" in s["rejected"][0]["errors"][0]
+
+
+# Security review of #292: updates to existing organisations, one type per step, unknown superior type, alias pinning.
+
+def test_a_managed_org_is_never_renamed_or_moved_and_nothing_is_sent(tmp_path):
+    tenant = {"REAL": org_xml("REAL", "Sales", "Supervisory", "Department", "TOP", manager=True),
+              "TOP": org_xml("TOP", "Top", "Supervisory", "Department"), "TB_X": org_xml("TB_X", "X", "Supervisory", "Department")}
+    rc, f, s = run(tmp_path, True, tenant, "REAL,Renamed,Supervisory,Department,TB_X,,,\n", update_existing=["REAL"])
+    assert rc == 1 and f.calls["write"] == 0
+    assert s["items"][0]["action"] == "blocked" and "has a manager" in s["items"][0]["reason"]
+
+
+def test_moving_an_existing_org_under_a_new_superior_is_blocked(tmp_path):
+    tenant = {"A": org_xml("A", "A", "Supervisory", "Department", "TOP"), "TOP": org_xml("TOP", "Top", "Supervisory", "Department"),
+              "B": org_xml("B", "B", "Supervisory", "Department")}
+    rc, f, s = run(tmp_path, True, tenant, "A,A,Supervisory,Department,B,,,\n", update_existing=["A"])
+    assert f.calls["write"] == 0 and "reorganisation" in s["items"][0]["reason"]
+
+
+def test_an_existing_org_changes_only_when_the_request_names_it(tmp_path):
+    tenant = {"A": org_xml("A", "Old name", "Supervisory", "Department")}
+    rc, f, s = run(tmp_path, True, dict(tenant), "A,New name,Supervisory,Department,,,,\n")
+    assert f.calls["write"] == 0 and "update_existing" in s["items"][0]["reason"]
+    rc, f, s = run(tmp_path, True, dict(tenant), "A,New name,Supervisory,Department,,,,\n", name="o2", update_existing=["A"])
+    assert rc == 0 and f.calls["write"] == 1 and s["items"][0]["verified"]
+
+
+def test_each_step_loads_one_organisation_type(tmp_path):
+    rc, f, s = run(tmp_path, False, {}, "A,A,Supervisory,Department,,,,\nC,C,Cost centre,Cost centre,,,,\n")
+    assert [r["key"] for r in s["rejected"]] == ["C"] and "only Supervisory" in s["rejected"][0]["errors"][0]
+    r, rej = rows("R,R,Region,Region,,,,\n")   # Region organisations are out of TB-007's scope
+    assert r == [] and "Type" in rej[0]["errors"][0]
+
+
+def test_a_superior_whose_type_is_unknown_is_refused():
+    r, _ = rows("K,Kid,Supervisory,Department,P,,,\n")
+    order, rej = O.arrange(r, {"P": {"type": ""}})
+    assert order == [] and "type is unknown" in rej[0]["errors"][0]
+
+
+def test_built_request_never_carries_reorg_or_staffing_fields():
+    r, _ = rows("TB_SUP_ENG,Eng,Supervisory,Department,TB_SUP_TOP,E1,TB_LON,\n")
+    body = O.build(r[0]["values"], add_only=False)
+    for bad in ("Frozen_Status", "Management_Enabled", "Container", "Manager", "Leader", "Role"):
+        assert bad not in body, bad
+
+
+def _ops(tmp_path, monkeypatch, alias, op):
+    ops = json.load(open(C.OPS_PATH))
+    ops["operations"].append({"operation": op, "tier": "rule_completed", "request_element": alias})
+    p = tmp_path / "ops.json"; p.write_text(json.dumps(ops))
+    monkeypatch.setattr(C, "OPS_PATH", str(p))
+
+
+@pytest.mark.parametrize("alias,op,why", [
+    ("Hire_Employee_Request", "Human_Resources.Put_Location", "ends in _Request"),
+    ("Location_Data", "Human_Resources.Put_Location", "not one of the operation's elements"),
+    ("Organization_Add_Update", "Human_Resources.Put_Location", "listed twice"),
+    ("Location_Data", "Human_Resources.Get_Locations", "Get_ operation"),
+    ("Hire_Data", "Staffing.Hire_Employee", "human_only"),
+    ("Bad<x", "Human_Resources.Put_Location", "plain element name"),
+])
+def test_a_loose_request_element_refuses_every_request(tmp_path, monkeypatch, alias, op, why):
+    _ops(tmp_path, monkeypatch, alias, op)
+    with pytest.raises(C.Refused, match=why):
+        C.check_soap("Human_Resources", C.envelope("<wd:Get_Locations_Request/>"), apply=False)
+
+
+def test_an_alias_nested_in_an_alias_is_refused():
+    r, _ = rows("A,A,Supervisory,Department,,,,\n")
+    body = O.build(r[0]["values"], True)
+    nested = body.replace("</wd:Organization_Data>", "</wd:Organization_Data><wd:Organization_Add_Update/>")
+    with pytest.raises(C.Refused, match="another request"):
+        C.check_soap("Human_Resources", C.envelope(nested), apply=True)

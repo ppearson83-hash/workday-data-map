@@ -55,6 +55,10 @@ One template, `organization`, loads the location hierarchy, cost centres and sup
 - Organisations are created with no manager: a manager is a role assignment, human_only under SEC-002. The read-back
   checks name, type, subtype, superior, code, primary location and that there is still no manager. An existing
   organisation that has a manager is reported as a warning and not rewritten.
+- An existing organisation is changed only when the request lists its ID in `update_existing`, never when it has a
+  manager, and never moved under a new superior: those are reorganisations people make in Workday. Each step loads one
+  type (`fixed` on the catalogue step). The live MCP server refuses this operation (`tenant_build_only`): only this
+  fixed builder sends it, never free-form XML.
 - Companies (`Put_Company_Organization`) stay planned.
 
 ## Steps a person does: EIB files and guided checklists (TB-008)
