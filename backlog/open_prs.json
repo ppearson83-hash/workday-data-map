@@ -1,11 +1,5 @@
 [
  {
-  "number": 109,
-  "title": "Migration: one-command sync and a daily scheduled run",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/109"
- },
- {
   "number": 114,
   "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
   "state": "Draft",
@@ -54,9 +48,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
  },
  {
-  "number": 145,
-  "title": "SEC-012: red-team corpus for planted record text, and a per-person write limit",
+  "number": 146,
+  "title": "ASM-021: project span, team annotations and who can fix each gap",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/145"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/146"
+ },
+ {
+  "number": 147,
+  "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
  }
 ]
