@@ -68,6 +68,12 @@ async function init() {
     }
     window.HAS_COV = true;
   } catch { window.HAS_COV = false; }
+  // SEC-009 segregation-of-duties conflict matrix (table sod in the SQL box): optional too
+  try {
+    const r = await fetch('data/sod_matrix.arrow'); if (!r.ok) throw new Error('sod_matrix');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'sod'});
+    window.HAS_SOD = true;
+  } catch { window.HAS_SOD = false; }
   // ASM-006 setup layer: optional too
   try {
     const r = await fetch('data/setup_objects.arrow'); if (!r.ok) throw new Error('setup_objects');
