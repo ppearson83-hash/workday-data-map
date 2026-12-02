@@ -45,7 +45,7 @@ Rules: supported: every table and column resolves, no stub table, nothing listed
 | SEC-06 | Security & SoD | 1 of 1 | 2 of 2 |  | 0 of 0 |  | partial | partial |  |
 | SEC-07 | Security & SoD | 0 of 0 | 0 of 0 |  | 1 of 1 | `report:custom_report` | not_in_map | not_in_map |  |
 | BP-01 | Process design | 1 of 1 | 1 of 1 |  | 0 of 0 | `wql:businessProcessDefinitions`, `report:business_process_definition` | supported | partial | **differs** |
-| BP-02 | Process design | 1 of 1 | 3 of 3 |  | 0 of 0 | `wql:any` | partial | partial |  |
+| BP-02 | Process design | 2 of 2 | 9 of 9 |  | 0 of 0 | `wql:any` | partial | partial |  |
 | BP-03 | Process design | 2 of 2 | 1 of 1 |  | 0 of 0 |  | partial | partial |  |
 | BP-04 | Process design | 1 of 1 | 0 of 0 |  | 0 of 0 | `report:business_process_definition`, `report:business_process_events` | partial | partial |  |
 | BP-05 | Process design | 0 of 0 | 0 of 0 |  | 0 of 0 | `wql:any` | not_in_map | partial | **differs** |

@@ -329,3 +329,310 @@ def test_agent_worth_verdict_per_event_and_currency(cap):
     assert verdict({"price_per_credit": 1}) == "depends"           # 3 per event
     assert verdict({"price_per_credit": 5}) == "not worth it"      # 15 per event
     assert verdict({"price_per_credit": 0.3, "currency": "EUR"}) == "currencies differ"
+
+
+# ---- API diet (USE-011) ----
+def test_api_diet_fixes_and_pricing(cap):
+    d = model.build_model(cap, contract={"api_allowance_calls": 0, "price_per_credit": 2, "currency": "USD"})["api_diet"]
+    shares = sum(r["share"] for r in d["rows"])
+    assert abs(shares - 1) < 0.01
+    kinds = {(f["integration"], f["fix"].split()[0]) for f in d["fixes"]}
+    assert ("Sample Badge Sync", "Load") in kinds and ("Sample Benefits Feed", "Fix") in kinds
+    badge = next(f for f in d["fixes"] if f["integration"] == "Sample Badge Sync")
+    row = next(r for r in d["rows"] if r["integration"] == "Sample Badge Sync")
+    assert badge["calls_saved"]["high"] == pytest.approx(row["calls"]["high"] * 0.9, abs=2)
+    assert badge["credits_saved"]["high"] == pytest.approx(badge["calls_saved"]["high"] / 10000 * 100, abs=1)  # example card, no allowance
+    assert badge["money_saved"]["high"] == badge["credits_saved"]["high"] * 2
+    assert d["apis"][0]["api"] == "Get_Workers" and "changes only" in d["apis"][0]["hint"]
+
+
+def test_api_diet_inside_allowance_and_without_report(cap):
+    d = model.build_model(cap, contract={"api_allowance_calls": 10**9})["api_diet"]
+    assert all(f["credits_saved"] == {"low": 0, "high": 0} for f in d["fixes"])
+    assert any("inside the allowance" in n for n in d["notes"])
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    m0 = model.build_model(c0)
+    assert m0["api_diet"]["fixes"] == [] and "cannot be priced" in m0["api_diet"]["notes"][0]
+    html = page.render(m0)
+    assert "6. API diet" in html
+    assert "6. API diet" in page.render(model.build_model(cap))
+
+
+def test_api_diet_frequent_uses_yearly_rate(cap):
+    c = copy.deepcopy(cap)
+    c["allIntegrationEvents"]["rows"] = [r for r in c["allIntegrationEvents"]["rows"] if (r.get("actualStartDateAndTime") or "") >= "2026-06"]
+    d = model.build_model(c, contract={"api_allowance_calls": 0})["api_diet"]
+    assert any(f["integration"] == "Sample Badge Sync" and f["fix"].startswith("Load") for f in d["fixes"])
+
+
+# ---- Daily snapshot ledger (USE-006) ----
+def _snap(tmp_path, name, stamp, items):
+    import gzip
+    d = tmp_path / name; d.mkdir()
+    man = []
+    for snap_name, rows in items.items():
+        with gzip.open(d / f"{snap_name}.jsonl.gz", "wt") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in rows))
+        man.append({"name": snap_name, "status": "ok", "file": f"{snap_name}.jsonl.gz", "mode": "events"})
+    (d / "manifest.json").write_text(json.dumps({"schema": "wdmap-timeline/1", "captured_at": stamp, "items": man}))
+    return d
+
+
+def test_overlapping_snapshots_no_duplicate_events(tmp_path):
+    s1 = {"sessionID": "s1", "sign_OnTime": "2026-12-01T09:00:00Z", "systemAccount1": "isu_a", "authenticationType": "OAuth 2.0"}
+    s2 = {"sessionID": "s2", "sign_OnTime": "2026-12-02T09:00:00Z", "systemAccount1": "isu_a", "authenticationType": "OAuth 2.0"}
+    bp = {"workdayID": "bp1", "dateAndTimeInitiated": "2026-12-01T10:00:00Z", "automaticallyInitiated": False}
+    a = _snap(tmp_path, "20261201T0517_run1", "2026-12-01T05:17:00Z", {"sign_ons": [s1], "bp_events": [bp]})
+    b = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [s1, s2], "bp_events": [bp]})
+    cap = collect([a, b])
+    assert len(cap["allSystemAccountSignons"]["rows"]) == 2
+    assert len(cap["businessProcessTransactions"]["rows"]) == 1
+    assert cap["captured_at"] == "2026-12-02T05:17:00Z"
+
+
+def test_snapshot_row_keeps_bulk_fields(tmp_path):
+    import gzip
+    bulk = tmp_path / "bulk1"; bulk.mkdir()
+    with gzip.open(bulk / "bp.0.jsonl.gz", "wt") as f:
+        f.write(json.dumps({"workdayID": "bp1", "businessProcessType": {"descriptor": "Hire"}, "dateAndTimeInitiated": "2026-11-01T10:00:00Z"}) + "\n")
+    (bulk / "manifest.json").write_text(json.dumps({"items": [{"name": "bp", "status": "ok", "source": "businessProcessTransactions",
+        "parts": [{"file": "bp.0.jsonl.gz", "query": "SELECT workdayID FROM businessProcessTransactions"}]}]}))
+    snap = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z",
+                 {"bp_events": [{"workdayID": "bp1", "dateAndTimeInitiated": "2026-11-01T10:00:00Z", "automaticallyInitiated": True},
+                                {"workdayID": "bp2", "dateAndTimeInitiated": "2026-12-01T10:00:00Z", "automaticallyInitiated": False}]})
+    rows = {r["workdayID"]: r for r in collect([bulk, snap])["businessProcessTransactions"]["rows"]}
+    assert len(rows) == 2 and rows["bp1"]["businessProcessType"] == {"descriptor": "Hire"} and rows["bp1"]["automaticallyInitiated"] is True
+    ev = {"workdayID": "ie1", "actualStartDateAndTime": "2026-12-01T10:00:00Z"}
+    a = _snap(tmp_path, "s_a", "2026-12-01T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Processing"}]})
+    b = _snap(tmp_path, "s_b", "2026-12-02T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Completed"}]})
+    assert collect([a, b])["allIntegrationEvents"]["rows"][0]["integrationEventStatus"] == "Completed"
+
+
+def test_collect_snapshots_flag(tmp_path):
+    from usage.collect import main
+    store = tmp_path / "snapshots"; store.mkdir()
+    s = {"sessionID": "s1", "sign_OnTime": "2026-12-01T09:00:00Z", "systemAccount1": "isu_a"}
+    _snap(store, "20261201T0517_run1", "2026-12-01T05:17:00Z", {"sign_ons": [s]})
+    _snap(store, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [s]})
+    out = tmp_path / "cap.json"
+    assert main(["--snapshots", str(store), "--out", str(out)]) == 0
+    assert len(json.loads(out.read_text())["allSystemAccountSignons"]["rows"]) == 1
+
+
+def test_signons_bulk_and_snapshot_match_and_keep_same_second(tmp_path):
+    import gzip
+    t, acct = "2026-12-01T09:00:00Z", {"descriptor": "isu_a"}
+    base = {"sign_OnTime": t, "systemAccount1": acct, "authenticationType": "OAuth 2.0", "requestOriginator": "Web Service", "failedSignOn": False}
+    bulk = tmp_path / "bulk1"; bulk.mkdir()
+    with gzip.open(bulk / "so.0.jsonl.gz", "wt") as f:
+        f.write(json.dumps(base) + "\n" + json.dumps(base) + "\n" + json.dumps({**base, "requestOriginator": "UI"}) + "\n")
+    (bulk / "manifest.json").write_text(json.dumps({"captured_at": "2026-12-01T12:00:00Z", "items": [{"name": "so", "status": "ok",
+        "source": "allSystemAccountSignons", "parts": [{"file": "so.0.jsonl.gz", "query": "SELECT x FROM allSystemAccountSignons"}]}]}))
+    snap = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"sign_ons": [{**base, "sessionID": "s1"}]})
+    rows = collect([snap, bulk])["allSystemAccountSignons"]["rows"]
+    assert len(rows) == 3  # two same-second sign-ons + one UI sign-on; the snapshot copy matched the first
+    assert sum(1 for r in rows if r.get("sessionID") == "s1") == 1
+
+
+def test_merge_order_by_capture_time_and_snapshot_metric_date(tmp_path):
+    ev = {"workdayID": "ie1", "actualStartDateAndTime": "2026-11-20T10:00:00Z"}
+    old = _snap(tmp_path, "20261120T0517_run7", "2026-11-20T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Processing"}]})
+    new = _snap(tmp_path, "20261202T0517_run9", "2026-12-02T05:17:00Z", {"integration_events": [{**ev, "integrationEventStatus": "Completed"}]})
+    assert collect([new, old])["allIntegrationEvents"]["rows"][0]["integrationEventStatus"] == "Completed"
+    m1 = _snap(tmp_path, "20261102T0517_run1", "2026-11-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 5}]})
+    m2 = _snap(tmp_path, "20261202T0517_run2", "2026-12-02T05:17:00Z", {"usage_metrics": [{"workdayID": "m1", "value": 9}]})
+    rows = collect([m1, m2])["workdayUsageMetrics"]["rows"]
+    assert sorted((r["metricDate"], r["value"]) for r in rows) == [("2026-10-31", 5), ("2026-11-30", 9)]
+
+
+# ---- Daily credit meter (USE-013) ----
+def test_credit_meter_daily_series_and_spike(cap):
+    import datetime as dt
+    c = copy.deepcopy(cap)
+    end = dt.date.fromisoformat(c["captured_at"][:10]) - dt.timedelta(days=1)
+    c["countOfAllAgentSessionsByDay"]["rows"] = [
+        {"agent": {"descriptor": "Sample Recruiting Agent"}, "agentSessionStartDate": (end - dt.timedelta(days=i)).isoformat(),
+         "countOfAgentSessions": 200 if i == 0 else 10} for i in range(30)]
+    m = model.build_model(c)["credit_meter"]
+    rec = next(x for x in m["meters"] if x["label"] == "Sample Recruiting Agent")
+    assert rec["credits"][-1] == credits.credits_for("recruiting_grade", 200) and rec["credits"][-2] == credits.credits_for("recruiting_grade", 10)
+    a = [x for x in m["alerts"] if x["meter"] == "recruiting_grade"]
+    assert len(a) == 1 and a[0]["at"] == end.isoformat() and a[0]["source"] == "countOfAllAgentSessionsByDay" and a[0]["rows"] == 1
+    assert a[0]["op"] == "alert" and a[0]["row_filter"]["agent"] == "Sample Recruiting Agent"
+    api = next(x for x in m["meters"] if x["meter"] == "api_requests")
+    assert sum(api["credits"]) > 0 and m["month_on_month"]
+    assert "7. Daily credit meter" in page.render(model.build_model(c))
+
+
+def test_credit_meter_alerts_file(tmp_path):
+    from usage.build import main
+    from usage import synthetic
+    capf = tmp_path / "cap.json"
+    capf.write_text(json.dumps(synthetic.build()))
+    main([str(capf), "--out", str(tmp_path / "out")])
+    assert (tmp_path / "out" / "credit_alerts.jsonl").exists()
+
+
+def test_credit_meter_12_month_calibration_and_full_months(cap):
+    c = copy.deepcopy(cap)
+    c["PCCActivityMonthlyTotalAPICount"]["rows"] = [{"yearMonth": m, "totalCount": 30000} for m in model.months_back("2026-11", 23)]
+    m = model.build_model(c)
+    assert m["api"]["calls_forecast"]["basis"].startswith("api_activity_report (12+")
+    assert any(x["meter"] == "api_requests" for x in m["credit_meter"]["meters"])
+    c2 = copy.deepcopy(cap)
+    c2["captured_at"] = "2026-08-31T06:00:00Z"
+    mom = model.build_model(c2)["credit_meter"]["month_on_month"]
+    assert all(x["from"] != "2026-06" for x in mom)
+
+
+# ---- Heat map layers (USE-008) ----
+def test_heat_layers_sources_and_retention(cap):
+    c = copy.deepcopy(cap)
+    months = model.build_model(c)["heat_map"]["months"]
+    last = months[-1]
+    c["allSystemAccountSignons"]["rows"] = [
+        {"sign_OnTime": f"{last}-03T09:00:00Z", "systemAccount1": {"descriptor": "u1"}, "authenticationType": {"descriptor": "User Name Password"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "u1"}, "authenticationType": {"descriptor": "User Name Password"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "u2"}, "authenticationType": {"descriptor": "SAML"}},
+        {"sign_OnTime": f"{last}-04T09:00:00Z", "systemAccount1": {"descriptor": "isu"}, "authenticationType": {"descriptor": "OAuth 2.0"}},
+        {"sign_OnTime": f"{last}-05T09:00:00Z", "systemAccount1": {"descriptor": "u3"}, "failedSignOn": True}]
+    c["indexedReportRunHistory"] = {"rows": [{"reportName": "Headcount", "startDateAndTime": f"{last}-02T08:00:00Z"},
+                                             {"reportName": "Headcount", "startDateAndTime": f"{last}-03T08:00:00Z"},
+                                             {"reportName": "Payroll", "startDateAndTime": f"{last}-03T08:00:00Z"}]}
+    area, names = next(iter(model.feature_metrics(c)["areas"].items()))
+    c["workdayUsageMetrics"] = {"rows": [{"name": names[0], "value": True, "metricDate": f"{last}-28"}]}
+    m = model.build_model(c)
+    layers = {l["layer"]: l for l in m["heat_map"]["layers"]}
+    assert layers["People signing in"]["series"][-1] == 2
+    assert layers["Report runs"]["series"][-1] == 3 and layers["Reports run"]["series"][-1] == 2
+    assert layers[f"Usage metrics: {area}"]["series"][-1] == 1
+    assert layers["People signing in"]["total_12m"] == 2 and layers["Reports run"]["total_12m"] == 2 and layers["Report runs"]["total_12m"] == 3
+    assert all(l["source"] and l["retention"] for l in layers.values())
+    html = page.render(m)
+    assert "Other layers" in html and "indexedReportRunHistory" in html
+
+
+def test_report_runs_accumulate_across_captures(tmp_path):
+    import gzip
+    dirs = []
+    for i, (stamp, runs) in enumerate((("2026-06-01T00:00:00Z", ["2026-01-05", "2026-05-05"]), ("2026-11-01T00:00:00Z", ["2026-05-05", "2026-10-05"]))):
+        d = tmp_path / f"run{i}"; d.mkdir()
+        with gzip.open(d / "r.0.jsonl.gz", "wt") as f:
+            f.write("".join(json.dumps({"reportName": "Headcount", "startDateAndTime": f"{x}T08:00:00Z"}) + "\n" for x in runs))
+        (d / "manifest.json").write_text(json.dumps({"captured_at": stamp, "items": [{"name": "report_runs", "status": "ok",
+            "query": "SELECT reportName FROM indexedReportRunHistory", "parts": [{"file": "r.0.jsonl.gz", "query": "SELECT reportName FROM indexedReportRunHistory"}]}]}))
+        dirs.append(d)
+    got = sorted(r["startDateAndTime"][:7] for r in collect(dirs)["indexedReportRunHistory"]["rows"])
+    assert got == ["2026-01", "2026-05", "2026-10"]
+
+
+# USE-007: order-form lines priced against the heat map
+def test_order_form_prices_whole_lines(cap):
+    from usage import orderform
+    prices = json.loads((ROOT / "usage/orderform.example.json").read_text())
+    m = model.build_model(cap, prices=prices)
+    of = m["order_form"]
+    v = {l["sku"]: l["verdict"] for l in of["lines"]}
+    assert v["Workday Talent Management"] == "idle"           # only Talent Pipeline is in the tenant, and it is idle
+    assert v["Workday Expenses"] == "falling"
+    assert v["Workday HCM"] == "in_use" and v["Workday Inventory"] == "not_in_tenant"
+    assert [u["sku"] for u in of["unmapped"]] == ["Sample Add-on Pack"]
+    idle = next(p for p in m["proposals"] if p["id"] == "USE-L01")["value"]
+    fall = next(p for p in m["proposals"] if p["rule"] == "falling_area")["value"]
+    assert idle["low"] == 40000 and idle["basis"] == "illustrative" and idle["in_total"]
+    assert fall["low"] == 15000 and fall["unit"] == "USD per year"
+    assert m["rollup"]["in_total"] == [55000, 55000] and m["rollup"]["illustrative"]
+    html = page.render(m)
+    assert "8. Order form lines" in html and "Sample Add-on Pack" in html and "Illustrative prices" in html
+    assert orderform.lookup("workday  financials") == orderform.lookup("Workday Financial Management")
+
+
+def test_order_form_line_with_any_area_in_use_is_not_a_saving(cap):
+    from usage import orderform
+    hm = model.heat_map(cap)
+    of = orderform.price({"currency": "GBP", "lines": [{"sku": "Mixed", "annual_price": 9000, "areas": ["Talent Pipeline", "Staffing"]},
+                                                       {"sku": "Gone", "annual_price": 100, "areas": ["Grants Management"]}]}, hm)
+    assert [l["verdict"] for l in of["lines"]] == ["in_use", "not_in_tenant"] and of["idle"] == 0
+    assert of["lines"][1]["missing"] == ["Grants Management"]
+    assert orderform.value(of, "idle")["basis"] == "not_priced"
+    with pytest.raises(ValueError):
+        orderform.price({"lines": [{"sku": "X", "annual_price": "lots"}]}, hm)
+
+
+def test_sku_map_names_are_known_areas():
+    m = json.loads((ROOT / "usage/sku_areas.json").read_text())
+    assert m["version"] and all(isinstance(v, list) and v for v in m["skus"].values())
+    assert all(t in m["skus"] for t in m["aliases"].values())
+
+
+def test_order_form_odd_inputs_and_unlisted_areas(cap):
+    from usage import orderform
+    hm = copy.deepcopy(model.heat_map(cap))
+    of = orderform.price({"currency": 840, "lines": [{"sku": "X", "annual_price": 1, "areas": "Expenses"}]}, hm)
+    assert of["lines"][0]["verdict"] == "falling" and of["currency"] == "840"
+    page.orderform_section(of)
+    for bad in ({"lines": [None]}, {"lines": [{"sku": "X", "annual_price": 1, "areas": 5}]}, {"lines": [{"sku": "X", "annual_price": -1}]}):
+        with pytest.raises(ValueError):
+            orderform.price(bad, hm)
+    # an area outside the functional area list (enabled None) never counts, matching the idle proposal
+    next(a for a in hm["areas"] if a["area"] == "Talent Pipeline")["enabled"] = None
+    of = orderform.price({"lines": [{"sku": "Workday Talent Management", "annual_price": 40000}]}, hm)
+    assert of["lines"][0]["verdict"] == "not_in_tenant" and not of["lines"][0]["in_total"]
+
+
+def test_country_payroll_is_not_hidden_by_shared_core(cap):
+    from usage import orderform
+    hm = {"areas": [{"area": "USA Payroll", "enabled": True, "state": "in_use"}, {"area": "Core Payroll", "enabled": True, "state": "in_use"},
+                    {"area": "UK Payroll", "enabled": True, "state": "idle"}]}
+    of = orderform.price({"lines": [{"sku": "Workday Payroll for UK", "annual_price": 20000}, {"sku": "Workday Payroll for US", "annual_price": 60000}]}, hm)
+    assert [l["verdict"] for l in of["lines"]] == ["idle", "in_use"] and of["idle"] == 20000
+
+
+def test_illustrative_value_is_badged(cap):
+    m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()))
+    p = next(p for p in m["proposals"] if p["id"] == "USE-L01")
+    assert "Illustrative prices" in page.insight(p)
+
+
+# USE-012: renewal pack
+def test_renewal_pool_states_case_and_range(cap, tmp_path):
+    m = model.build_model(cap, prices=json.loads((ROOT / "usage/orderform.example.json").read_text()),
+                          contract={"api_allowance_calls": 100000, "pool_credits": 1000, "price_per_credit": 2, "currency": "USD"})
+    r = m["renewal"]
+    y = m["credits"]["year"]
+    pool = r["pool"]
+    assert pool["case"] == "high" and pool["recommended"] >= y["high"] and pool["recommended"] % pool["block"] == 0
+    assert pool["recommended"] - y["high"] < pool["block"] and pool["range"] == [round(y["low"]), round(y["high"])]
+    assert pool["current_verdict"] == "smaller than needed" and pool["money"]["recommended"] == pool["recommended"] * 2
+    assert [x["name"] for x in r["modules"]["idle"]] == ["Workday Talent Management"] and r["modules"]["falling_total"] == 15000
+    assert "80% range" in r["headline"] and "sized for the high case" in r["headline"]
+    html = page.render_renewal(m)
+    assert "Recommendation:" in html and "Illustrative prices" in html and "Sample Add-on Pack" in html
+
+
+def test_renewal_without_order_form_or_use(cap):
+    c0 = copy.deepcopy(cap)
+    c0.pop("PCCActivityMonthlyTotalAPICount")
+    m = model.build_model(c0)
+    r = m["renewal"]
+    assert not r["modules"]["priced"] and r["modules"]["idle"][0]["name"] == "Talent Pipeline"
+    assert r["pool"]["recommended"] == 0 and "no metered Flex Credit use" in r["headline"]
+    assert "agents have no meter" in r["headline"] and "no pool is needed" not in r["headline"]  # use left out is not zero use
+    assert r["headline"].startswith("1 functional area has no activity") and "1 functional area is falling" in r["headline"]
+    assert "Not priced" in page.render_renewal(m)
+
+
+def test_renewal_current_pool_verdicts():
+    from usage import renewal
+    cr = lambda high: {"year": {"low": high / 2, "point": high * 0.8, "high": high}, "pool": None, "rate_card": {}, "unmapped_agents": [],
+                       "api_allowance": {"basis": "contract"}}
+    def v(high, cur):
+        c = cr(high); c["pool"] = cur
+        return renewal.pool_advice(c, {"price_per_credit": 1})
+    a = v(10001, 10500)
+    assert a["recommended"] == 11000 and a["current_verdict"] == "about right" and a["gap"] == 499   # covers the high case
+    assert v(10001, 9000)["current_verdict"] == "smaller than needed"
+    assert v(10001, 12000)["current_verdict"] == "larger than needed"
+    z = v(0, 500)
+    assert z["current_verdict"] == "larger than needed" and "money" not in z

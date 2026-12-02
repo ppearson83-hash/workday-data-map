@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workday Data Map</title>
+<title>Tenant Atlas</title>
+<meta name="description" content="The open map of Workday, and the tools to check it, rebuild it and move off it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="design/dist/design.css">
@@ -19,15 +20,48 @@
   --ok:var(--good);--warn:var(--warning);--bad:var(--critical);
 }
 #ovcharts{margin:var(--space-4) 0}
+.hub-hero{margin:8px 0 20px;max-width:var(--measure)}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:var(--space-4)}
 #ovstats{margin:0 0 var(--space-4)}
+/* Operating model page (explorer/view-opmodel.js) */
+#v-opmodel h2{margin:var(--space-6) 0 var(--space-2)}
+#v-opmodel .ds-callout{margin:0 0 var(--space-4)}
+.opm-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--space-4)}
+.opm-tier h3{margin:4px 0}.opm-tier p{margin:6px 0}.opm-agent{color:var(--ink-2);font-size:var(--fs-sm)}
+.opm-chips{display:flex;flex-wrap:wrap;gap:4px}.opm-chip{text-decoration:none;white-space:normal}
+.opm-seg{margin:0 0 var(--space-3)}
+.opm-gridwrap{max-height:none}
+.opm-grid{border-collapse:collapse;font-size:var(--fs-sm)}
+.opm-grid th[scope=row]{text-align:left;padding:4px 10px 4px 8px;white-space:nowrap;position:sticky;left:0;background:var(--surface);z-index:1;font-weight:var(--fw-medium)}
+.opm-grid th[scope=row] small{display:block;color:var(--ink-3);font-weight:400}
+.opm-grid th[scope=row] a{color:var(--ink);text-decoration:none}
+.opm-col{height:150px;vertical-align:bottom;padding:4px 2px;font-weight:var(--fw-medium);color:var(--ink-2)}
+.opm-col span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.opm-grid td{width:30px;min-width:30px;height:30px;text-align:center;border:2px solid var(--surface);font:var(--fw-semibold) 11px var(--font-mono)}
+.opm-cell.opm-q1{background:var(--seq-1)}.opm-cell.opm-q2{background:var(--seq-2)}.opm-cell.opm-q3{background:var(--seq-3)}.opm-cell.opm-q4{background:var(--seq-4)}
+.opm-cell.opm-q5{background:var(--seq-5);color:var(--surface)}.opm-cell.opm-q6{background:var(--seq-6);color:var(--surface)}.opm-cell.opm-q7{background:var(--seq-7);color:var(--surface)}
+.opm-cell.opm-q1,.opm-cell.opm-q2,.opm-cell.opm-q3,.opm-cell.opm-q4{color:var(--ink)}
+.opm-cell.opm-inf{outline:1px dashed var(--ink-2);outline-offset:-4px}
+@media (max-width:700px){.opm-grid th[scope=row]{white-space:normal;min-width:130px;max-width:150px}}
+.opm-more{margin:var(--space-3) 0}.opm-more summary{cursor:pointer;color:var(--accent);font-weight:var(--fw-medium);margin-bottom:var(--space-2)}
+.opm-detail{margin:0 0 var(--space-4)}.opm-detail h2{margin:4px 0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
-header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-.ds header h1{font-size:var(--fs-lg);margin:0;font-weight:700;letter-spacing:-.01em}
-header .sub{color:var(--muted);font-size:12px}
-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-nav button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
-nav button.on{background:var(--accent-soft);color:var(--accent)}
+header.site{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.site-top,.site-sub{max-width:1400px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px}
+.site-top{padding-top:10px;padding-bottom:6px}
+.site-top .ds-nav--sections{margin-left:auto}
+.site-top .ds-nav--sections button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-2);padding:6px 10px;border-radius:var(--radius-md);font:var(--fw-medium) var(--fs-sm) var(--sans);cursor:pointer}
+.site-top .ds-nav--sections button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sec,var(--line-strong))}
+.site-top .ds-nav--sections button:hover{color:var(--ink);background:var(--surface-2)}
+.site-top .ds-nav--sections button.on{color:var(--ink);background:var(--surface-2);box-shadow:inset 0 -2px 0 var(--sec,var(--accent))}
+.site-sub{padding-bottom:8px}
+.sub{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap}
+nav#nav{display:flex;gap:2px;flex-wrap:wrap}
+nav#nav button{border:0;background:none;color:var(--muted);padding:5px 10px;border-radius:6px;font:500 13px var(--sans);cursor:pointer}
+nav#nav button:hover{color:var(--ink)}
+nav#nav button.on{background:var(--accent-soft);color:var(--accent-ink)}
+nav#nav button[hidden]{display:none}
 main{padding:20px;max-width:1400px;margin:0 auto}
 .view{display:none}.view.on{display:block}
 .status{color:var(--muted);font-size:12px}
@@ -154,43 +188,76 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 @media (max-width:1100px){#hctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #covlist,#covsub,#covsetup .tablewrap{overflow-x:auto;max-width:100%}
 #v-coverage .controls{flex-wrap:wrap}
+.linkish{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;text-align:left}
 #v-coverage .controls input,#v-coverage .controls select{min-width:0;max-width:100%}
 .covgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 .covgrid .card button.n{border:0;background:none;padding:0;font:600 22px var(--sans);color:var(--accent);cursor:pointer}
 .covgrid .stat{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line,#e4e4e0);padding:6px 0}
 .covgrid .live{font-size:13px;margin-top:8px}
 @media (max-width:860px){.covgrid{grid-template-columns:minmax(0,1fr)}}
+.covmods{width:100%;border-collapse:collapse;margin:12px 0}
+.covmods th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.covmods td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.covmods tr.mod{cursor:pointer}
+.covmods tr.mod:hover td,.covmods tr.mod:focus-within td{background:var(--panel)}
+.covmods .mname button{border:0;background:none;padding:0;font:600 15px var(--sans);color:var(--accent);cursor:pointer;text-align:left}
+.covmods .mname .desc{display:block;font-size:12px}
+.covmods .score{min-width:140px}
+.covmods .score b{font-size:18px}
+.covmods .pct{font-variant-numeric:tabular-nums;white-space:nowrap}
+.covmods .pct small{display:block;color:var(--muted);font-size:11px}
+.covmods tr.out td{opacity:.75}
+.covdrillhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+.covdrillhead h2{margin:0;font-size:18px}
+.covback{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.covmore{margin-top:16px}
+#covsummary .ds-stat{flex:1 1 160px}
+#covsummary{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+@media (max-width:860px){.covmods .hide-sm{display:none}}
 @media (max-width:860px){#v-health .split{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px}.kv div:nth-child(odd){margin-top:6px}main{padding:16px}}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
-/* MAP-027: on phones the tabs sit on one row that scrolls sideways inside itself, so the header stays two lines */
+/* MAP-027: on phones each nav row scrolls sideways inside itself, so the header stays three short lines */
 @media (max-width:700px){
-  header{padding:10px 16px;gap:6px}
-  nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
-  nav::-webkit-scrollbar{display:none}
-  nav button{flex:0 0 auto;padding:6px 10px}
+  .site-top,.site-sub{padding-left:16px;padding-right:16px;gap:8px}
+  .site-top{flex-wrap:wrap}
+  .site-top .ds-nav--sections{order:3;width:100%;margin-left:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
+  .site-top .ds-nav--sections button{flex:0 0 auto}
+  .site-top .ds-theme-toggle{margin-left:auto}
+  .site-sub{flex-direction:column;align-items:stretch;gap:2px}
+  .sub{margin-left:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  nav#nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,black calc(100% - 28px),transparent);padding-right:28px}
+  nav#nav::-webkit-scrollbar{display:none}
+  nav#nav button{flex:0 0 auto;padding:6px 10px}
   #ovstats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
   #ovstats .ds-stat{padding:var(--space-3)}
 }
 </style>
 </head>
 <body class="ds">
-<header>
-  <div>
-    <h1>Workday Data Map</h1>
+<header class="site">
+  <div class="site-top">
+    <a class="ds-brand" href="#overview" id="brand"><span class="ds-brand__mark" aria-hidden="true"></span><span>Tenant Atlas</span></a>
+    <nav id="sections" class="ds-nav ds-nav--sections" aria-label="Sections"></nav>
+    <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
+  </div>
+  <div class="site-sub">
+    <nav id="nav" aria-label="Pages in this section">
+      <button data-v="overview" class="on">Overview</button>
+      <button data-v="map">Map</button>
+      <button data-v="tables">Tables</button>
+      <button data-v="processes">Processes</button>
+      <button data-v="security">Security</button>
+      <button data-v="coverage">Coverage</button>
+      <button data-v="sql">SQL</button>
+      <button data-v="check">Overview</button>
+      <button data-v="health">Health checks</button>
+      <button data-v="build">Overview</button>
+      <button data-v="blueprint">Blueprint</button>
+      <button data-v="move">Overview</button>
+      <button data-v="platform">Overview</button>
+    </nav>
     <div class="sub" id="status">Loading DuckDB…</div>
   </div>
-  <nav id="nav">
-    <button data-v="overview" class="on">Overview</button>
-    <button data-v="map">Map</button>
-    <button data-v="tables">Tables</button>
-    <button data-v="processes">Processes</button>
-    <button data-v="security">Security</button>
-    <button data-v="coverage">Coverage</button>
-    <button data-v="health">Health checks</button>
-    <button data-v="blueprint">Blueprint</button>
-    <button data-v="sql">SQL</button>
-    <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
-  </nav>
 </header>
 <main>
   <section class="view on" id="v-overview">
@@ -253,16 +320,26 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
   </section>
 
   <section class="view" id="v-coverage">
-    <div class="note" id="covbanner"><strong>What has not been read from a Workday system.</strong> Every table here comes from the Workday catalog. HR and PSA security group mappings and business process step flows are inferred from Workday documentation; nothing in them was read from a live system. Finance holds a separate count of business process rows read from read-only reports in a demo system, shown below and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
-    <div id="covareas" class="covgrid" aria-label="Coverage by area"></div>
-    <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
-    <div id="covmig" aria-label="Migration field coverage"></div>
-    <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
-      <select id="covarea" aria-label="Area"><option value="">All areas</option></select>
-      <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
-      <span class="desc" id="covcount"></span></div>
-    <div id="covsub"></div>
-    <div id="covlist"></div>
+    <div class="note" id="covbanner"><strong>How much of each module the map covers.</strong> One row per module. The coverage score is the average of the shares shown beside it: catalog tables with a mapped API operation, tables in the module's own knowledge base and, where the new system has a target schema, migration columns with a Workday source. Pick a module to see its tables. Not read from a live Workday system: HR and PSA security group mappings and business process step flows are inferred from Workday documentation; Finance's business process rows read from a demo system are counted separately and never added to the inferred figures. A stub is a table with 3 columns or fewer (n_columns &lt;= 3): the catalog publishes only its ids, so it has no business fields.</div>
+    <div id="covsummary" aria-label="Coverage summary"></div>
+    <div id="covmods" aria-label="Coverage by module"></div>
+    <div id="covdrill" hidden>
+      <div class="covdrillhead"><h2 id="covdrilltitle"></h2><button type="button" class="covback" id="covback">Back to all modules</button></div>
+      <div id="covareas" class="covgrid" aria-label="Module detail"></div>
+      <div class="controls"><input id="covq" type="search" placeholder="Filter tables, e.g. journal" aria-label="Filter tables">
+        <select id="covarea" aria-label="Module"><option value="">All modules</option></select>
+        <select id="covkind" aria-label="Which tables"><option value="">All tables</option><option value="stub">Stub tables</option><option value="api">With a mapped API operation</option><option value="kb">In its own area's knowledge base</option><option value="anykb">In any knowledge base</option><option value="nokb">Not in a knowledge base</option></select>
+        <span class="desc" id="covcount"></span></div>
+      <div id="covsub"></div>
+      <div id="covlist"></div>
+    </div>
+    <details class="card covmore" id="covmore"><summary><strong>Assessment checks and migration feeds in detail</strong> <span class="desc">the setup layer, and percent covered per target table</span></summary>
+      <div id="covsetup" aria-label="Assessment checks and the setup layer"></div>
+      <div id="covmig" aria-label="Migration field coverage"></div>
+    </details>
+    <h3 style="margin-top:24px">API operations with no table link</h3>
+    <p class="desc">The worklist from the operation to table map: operations no knowledge base links to a table and whose name names no table, or only weakly. Pick a segment to list them. Every other operation has at least one link in data/op_table_map.parquet, with its source and confidence. <span id="opworkcount"></span></p>
+    <div class="tablewrap" id="opwork"></div>
   </section>
   <section class="view" id="v-health">
     <div class="note">The tenant health check catalogue: why each check matters, who it affects and what to do about it, plus what it reads, the thresholds for green, amber and red, the control frameworks it evidences and the tables it touches. Definitions only. No tenant results or evidence are published here.</div>

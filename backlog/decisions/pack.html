@@ -17,19 +17,19 @@
 <div class="ds-stack"></div></section>
 <section class="ds-section"><div class="ds-section__head"><h2>Taken, ranked by what it unblocked</h2></div>
 <div class="ds-stack"><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#3</span>
-<h3 class="ds-insight__title">One API and event style</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Which API and event style wins for all three modules: HR&#x27;s POST /events with a type field, or PSA&#x27;s resource REST with CloudEvents? The registry and write contract will follow that choice.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 62 unfinished items, 3 directly: AI-004, AI-005, HR-002.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Resource REST for commands and reads, CloudEvents envelopes for the event log. HR&#x27;s POST /events becomes a thin adapter.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#3</span>
 <h3 class="ds-insight__title">Who reviews rule-completed time</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 43 unfinished items, 2 directly: PSA-004, PSA-019.</p><p>Cost to reverse: Low. The reviewer and the share are settings.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 45 unfinished items, 2 directly: PSA-004, PSA-019.</p><p>Cost to reverse: Low. The reviewer and the share are settings.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#1</span>
+<h3 class="ds-insight__title">Integration engine: product or migration tool</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 35 unfinished items, 1 directly: INT-019.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">psa</span><span class="ds-insight__id">psa#1</span>
 <h3 class="ds-insight__title">Revenue recognition in the first PSA release</h3></div>
@@ -38,18 +38,11 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 34 unfinished items, 3 directly: PSA-005, PSA-007, PSA-008.</p><p>Cost to reverse: Low. It only orders the work; nothing is posted until PSA-008 is built.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">integration</span><span class="ds-insight__id">integration#1</span>
-<h3 class="ds-insight__title">Integration engine: product or migration tool</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 34 unfinished items, 1 directly: INT-019.</p><p>Cost to reverse: Low. The engine stays general; only priorities change.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#1</span>
 <h3 class="ds-insight__title">Finance approvers in the published map</h3></div>
 <div class="ds-insight__body">
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as &#x27;not known, set per tenant&#x27; and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant&#x27;s approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: &#x27;approver not known&#x27; plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 28 unfinished items, 3 directly: AI-017, MAP-024, SEC-019.</p><p>Cost to reverse: Low. Publishing the demo tenant&#x27;s approvers later is an additive export once SEC-003 and SEC-019 clear them.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 27 unfinished items, 2 directly: AI-017, MAP-024.</p><p>Cost to reverse: Low. Publishing the demo tenant&#x27;s approvers later is an additive export once SEC-003 and SEC-019 clear them.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Middle option (MGR-29): approve and view show &#x27;not known, set per tenant&#x27;, with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">finance</span><span class="ds-insight__id">finance#2</span>
@@ -58,6 +51,13 @@
 <div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.</p></div>
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 27 unfinished items, 1 directly: FIN-016.</p><p>Cost to reverse: Medium. Becoming the record later needs the close and audit items, which were needed anyway.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">ai-platform</span><span class="ds-insight__id">ai-platform#3</span>
+<h3 class="ds-insight__title">One API and event style</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Which API and event style wins for all three modules: HR&#x27;s POST /events with a type field, or PSA&#x27;s resource REST with CloudEvents? The registry and write contract will follow that choice.</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 23 unfinished items, 2 directly: AI-004, AI-005.</p><p>Cost to reverse: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module&#x27;s endpoints would move.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Resource REST for commands and reads, CloudEvents envelopes for the event log. HR&#x27;s POST /events becomes a thin adapter.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">hr</span><span class="ds-insight__id">hr#1</span>
 <h3 class="ds-insight__title">First HR slice</h3></div>
@@ -136,13 +136,6 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 1 unfinished item, 1 directly: FIN-020.</p><p>Cost to reverse: Medium. The columns are there, but intercompany and consolidation would be new build.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
-<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#2</span>
-<h3 class="ds-insight__title">Legal sign-off to publish Workday-derived material</h3></div>
-<div class="ds-insight__body">
-<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?</p></div>
-<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 1 unfinished item, 1 directly: SEC-019.</p><p>Cost to reverse: Low. Withdrawn rows can be republished once signed off.</p></div>
-<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.</p></div>
-</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">tenant-health</span><span class="ds-insight__id">tenant-health#1</span>
 <h3 class="ds-insight__title">Showing the demo score outside the project</h3></div>
 <div class="ds-insight__body">
@@ -192,6 +185,13 @@
 <div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.</p></div>
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article><article class="ds-insight ds-insight--good">
+<div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#2</span>
+<h3 class="ds-insight__title">Legal sign-off to publish Workday-derived material</h3></div>
+<div class="ds-insight__body">
+<div class="ds-insight__part"><span class="ds-insight__label">The question</span><p>Rights to publish: who gives legal sign-off that we may publish and sell material derived from the Workday catalog export, doc.workday.com, Workday Education course manuals and read-only reports run in a partner implementation tenant, and should the tenant-derived Finance rows and course-manual content be withdrawn from the public site and /mcp until that sign-off exists?</p></div>
+<div class="ds-insight__part ds-insight__part--why"><span class="ds-insight__label">Why it matters</span><p>Blocks 0 unfinished items, 0 directly: none.</p><p>Cost to reverse: Low. Withdrawn rows can be republished once signed off.</p></div>
+<div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Keep it public meanwhile, as this is a demo: the tenant-derived Finance rows and course-manual content stay on the public site and /mcp while legal review is arranged, accepting the risk that Workday objects. Revisit before anything is sold. You picked this on a decision card on 2026-12-02.</p></div>
+</div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by you</span></div></article><article class="ds-insight ds-insight--good">
 <div class="ds-insight__head"><span class="ds-badge ds-badge--good">Taken</span><span class="ds-tag ds-tag--plain">security</span><span class="ds-insight__id">security#3</span>
 <h3 class="ds-insight__title">Which tenants may ever receive a write</h3></div>
 <div class="ds-insight__body">
@@ -207,6 +207,6 @@
 <div class="ds-insight__part ds-insight__part--do"><span class="ds-insight__label">Default</span><p>Cap the score at 669 (&#x27;Fair&#x27;) and say which untested check caused the cap and why it matters, as TH-001 proposed.</p></div>
 </div><div class="ds-insight__foot"><span>Taken <b>2026-12-02</b> by standing approval</span></div></article></div></section>
 <section class="ds-section"><div class="ds-section__head"><h2>Decisions recorded earlier</h2></div>
-<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>Decision</th><th>Taken</th><th>By</th></tr></thead><tbody><tr><td>SEC-001: agent identity model</td><td>2026-12-01</td><td>You</td></tr><tr><td>SEC-002: autonomy policy</td><td>2026-12-01</td><td>Standing approval</td></tr></tbody></table></div></section>
+<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>Decision</th><th>Taken</th><th>By</th></tr></thead><tbody><tr><td>CONN-001: stored tenant connection credentials</td><td>2026-12-02</td><td>Standing approval</td></tr><tr><td>SEC-001: agent identity model</td><td>2026-12-01</td><td>You</td></tr><tr><td>SEC-002: autonomy policy</td><td>2026-12-01</td><td>Standing approval</td></tr></tbody></table></div></section>
 <footer class="ds-footer">Generated by backlog/tools/decision_pack.py from backlog/areas and backlog/decisions/register.json.</footer>
 </main></body></html>

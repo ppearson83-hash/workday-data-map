@@ -166,6 +166,12 @@ async function readBody(req) {
   for await (const chunk of req) { s += chunk; if (s.length > 10_000) throw new Error('body too large'); }
   return Object.fromEntries(new URLSearchParams(s));
 }
+async function readJson(req) {
+  let s = '';
+  for await (const chunk of req) { s += chunk; if (s.length > 50_000) throw new Error('body too large'); }
+  return JSON.parse(s || '{}');
+}
+const sendJson = (res, status, obj) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const send = (res, status, html, headers = {}) => { res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(html); };
 const redirect = (res, to, headers = {}) => { res.writeHead(303, { location: to, ...headers }); res.end(); };
 const sessionCookie = (v, maxAge) => `leave_session=${encodeURIComponent(v)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
@@ -186,6 +192,51 @@ async function handle(req, res) {
   }
   if (p === '/sign-out' && req.method === 'POST') return redirect(res, '/sign-in', { 'set-cookie': sessionCookie('', 0) });
   if (!personId) return redirect(res, '/sign-in');
+
+  // HR-002: POST /events?dry_run=true|false with {"type": "hire"|"change_job", "input": {...}} and an optional
+  // Idempotency-Key header. A dry run (the default) returns the diff and writes nothing; dry_run=false submits it
+  // for approval. Everything is decided by hr_event() in the database (migration 0026).
+  if (p === '/events' && req.method === 'POST') {
+    if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
+    let body;
+    try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'the body is not JSON' }); }
+    const dry = url.searchParams.get('dry_run') !== 'false';
+    try {
+      const r = await asPerson(personId, (c) => c.query('select hr_event($1, $2::jsonb, $3, $4) as r',
+        [String(body.type || ''), JSON.stringify(body.input ?? {}), dry, req.headers['idempotency-key'] || null]).then((x) => x.rows[0].r));
+      return sendJson(res, dry || r.replayed ? 200 : 201, r);
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      return sendJson(res, e.code === '42501' ? 403 : 422, { error: um });
+    }
+  }
+
+  // HR-004: POST /bp/{event id}/correct with {"changes": {...}} and POST /bp/{event id}/rescind with {"reason": "..."}.
+  // ?dry_run=true (the default) previews the change, later events and exported payroll periods; dry_run=false applies it.
+  const fx = p.match(/^\/bp\/(\d+)\/(correct|rescind)$/);
+  if (fx && req.method === 'POST') {
+    if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'send application/json' });
+    let body;
+    try { body = await readJson(req); } catch { return sendJson(res, 400, { error: 'the body is not JSON' }); }
+    const dry = url.searchParams.get('dry_run') !== 'false';
+    try {
+      const r = await asPerson(personId, (c) => (fx[2] === 'correct'
+        ? c.query('select hr_correct($1, $2::jsonb, $3) as r', [fx[1], JSON.stringify(body.changes ?? {}), dry])
+        : c.query('select hr_rescind($1, $2, $3) as r', [fx[1], body.reason ?? null, dry])).then((x) => x.rows[0].r));
+      return sendJson(res, dry ? 200 : 201, r);
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      return sendJson(res, e.code === '42501' ? 403 : 422, { error: um });
+    }
+  }
+  const tl = p.match(/^\/workers\/([^/]+)\/timeline$/);
+  if (tl && req.method === 'GET') {
+    if (!UUID.test(tl[1])) return sendJson(res, 404, { error: 'not found' });
+    const known = url.searchParams.get('known_at');
+    const rows = await asPerson(personId, (c) => c.query('select * from hr_timeline($1, coalesce($2::timestamptz, now()))',
+      [tl[1], known || null]).then((x) => x.rows));
+    return sendJson(res, 200, rows);
+  }
 
   const flash = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : '';
   if (p === '/leave' && req.method === 'GET') {

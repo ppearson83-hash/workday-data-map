@@ -52,7 +52,8 @@ def test_the_credential_stage_runs_main_code_only():
 CRED_SECRETS = WRITE_SECRETS + ('BC_CLIENT_SECRET',)
 PAIRS = [('tenant-build-request.yml', 'tenant-build.yml', 'tenant-build-request', 'tenantbuild'),
          ('capture-request.yml', 'capture.yml', 'capture-request', 'capture'),
-         ('migrate.yml', 'migrate-run.yml', 'migrate', 'migrate')]
+         ('migrate.yml', 'migrate-run.yml', 'migrate', 'migrate'),
+         ('assessment-pull-request.yml', 'assessment-pull.yml', 'assessment-pull-request', 'assessment-pull')]
 
 
 WORKFLOWS = sorted(list(WF.glob('*.yml')) + list(WF.glob('*.yaml')))
@@ -115,7 +116,8 @@ def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_e
                     f'{f.name} holds tenant credentials on a push or pull request (branch code)'
     assert on_branch_code('name: x\non: [push]\njobs:\n') and on_branch_code('on: push\njobs:\n')
     assert on_branch_code('on:\n# a comment\n  push:\njobs:\n')
-    assert holders == {'tenant-build.yml', 'capture.yml', 'migrate-run.yml', 'migrate-sync.yml', 'tenant-daily.yml'}
+    assert holders == {'tenant-build.yml', 'capture.yml', 'migrate-run.yml', 'migrate-sync.yml', 'tenant-daily.yml',
+                       'assessment-pull.yml'}
 
 
 @pytest.mark.parametrize('kind,good,bad', [
@@ -125,6 +127,13 @@ def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_e
       ({'items': [{'name': 'r', 'report': 'owner/a/b'}]}, 'report')]),
     ('migrate', {'command': 'masters', 'args': {'entities': 'vendor', 'apply': True}},
      [({'command': 'rm -rf'}, 'command'), ({'args': {}}, 'command'), ({'command': 'check', 'args': [1]}, 'args')]),
+    # ASM-023: the request picks a template main holds and nothing else; packs, tenant and reads cannot ride in on it.
+    ('assessment-pull', {'template': 'demo-people', 'reason': 'first gated pull'},
+     [({}, 'template'), ({'template': '../x'}, 'template'), ({'template': 'Demo People'}, 'template'),
+      ({'template': 'demo-people', 'packs': ['Finance']}, 'only template and reason'),
+      ({'template': 'demo-people', 'tenant': {'host': 'x'}}, 'only template and reason'),
+      ({'template': 'demo-people', 'reason': 'x' * 301}, 'reason'), ({'template': 'demo-people', 'reason': 1}, 'reason'),
+      ({'template': 'demo-people', 'pad': 'x' * 5000}, 'too large')]),
 ])
 def test_capture_and_migrate_handoffs_are_checked(tmp_path, kind, good, bad):
     m = _tb()
@@ -145,6 +154,76 @@ def test_capture_and_migrate_handoffs_are_checked(tmp_path, kind, good, bad):
             m.check(handoff(tmp_path / f'b{i}', req), kind)
     with pytest.raises(ValueError, match='name'):
         m.check(handoff(tmp_path / 'n', good, '0100-$(id).json'), kind)
+
+
+def _check_assessment_pull_pair(t1, t2, capture1):
+    """ASM-023: the new pair holds what the capture pair holds and nothing looser. Stage 1 differs from
+    capture-request.yml only in its name and request folder; stage 2 gives the credentials to one step, which runs
+    main's gated driver into a folder outside the checkout, and uploads only the sealed file for 7 days."""
+    swap = lambda t: re.sub(r'(?m)^#.*\n', '', t)
+    t1 = swap(t1)
+    assert t1 == swap(capture1).replace('capture/requests/', 'assessment/pull_requests/') \
+        .replace('capture-request', 'assessment-pull-request')
+    # permissions: once, at the top level, read-only; a job-level block could widen the token for the credential job
+    assert len(re.findall(r'^\s*permissions:', t2, re.M)) == 1 and not re.search(r':\s*write\b', re.sub(r'(?m)#.*$', '', t2))
+    assert "group: assessment-pull-${{ github.event.workflow_run.head_branch }}\n" in t2 and 'cancel-in-progress: false\n' in t2
+    assert re.findall(r'^permissions:\n((?:  .*\n)+)', t2, re.M) == ['  contents: read\n  actions: read      # to download the request handed over by stage 1\n']
+    assert list(jobs(t2)) == ['pull']
+    # no secret, env or environment variable at job level: a job-level env would reach every step, the pip install included
+    header = jobs(t2)['pull'].split('    steps:\n', 1)[0]
+    assert 'secrets.' not in header and not re.search(r'^    env:', header, re.M)
+    assert 'secrets.' not in t2.split('\njobs:\n', 1)[0] and not re.search(r'^env:', t2, re.M)
+    steps = re.split(r'^      - ', t2.split('    steps:\n', 1)[1], flags=re.M)[1:]
+    holding = [s for s in steps if 'secrets.' in s]
+    assert len(holding) == 2 and 'mask_settings.py' in holding[0]
+    pull = holding[1]
+    assert re.findall(r'secrets\.([A-Z_]+)', pull) == ['MIGRATE_SETTINGS', 'WORKDAY_MIGRATE_CLIENT_SECRET', 'WORKDAY_REFRESH_TOKEN']
+    assert 'run: python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"\n' in pull
+    assert "if: steps.req.outputs.file != ''" in pull and 'always()' not in pull
+    # nothing else runs tenant code or carries a credential forward, and nothing but the sealed file is uploaded
+    runs = re.findall(r'^\s+run: (.*)$', t2, re.M)
+    assert runs == ['python3 .github/scripts/mask_settings.py',
+                    'python3 .github/scripts/handoff.py assessment-pull handoff >> "$GITHUB_OUTPUT"',
+                    'pip install --require-hashes -r requirements.lock',
+                    'python3 assessment/connector/demo_pull.py "$REQ" "$RUNNER_TEMP/assessment-pull"',
+                    'mkdir -p sealed && test -d "$RUNNER_TEMP/assessment-pull" && timeline/seal.sh "$RUNNER_TEMP/assessment-pull" sealed/assessment-pull.cms']
+    assert not re.search(r'GITHUB_ENV|GITHUB_PATH|WDPULL_|connector\.py|run: \|', re.sub(r'(?m)^\s*#.*\n', '', t2))
+    upload = [s for s in steps if 'upload-artifact@' in s]
+    assert len(upload) == 1 and 'path: sealed/assessment-pull.cms\n' in upload[0] and 'retention-days: 7\n' in upload[0]
+    for u in re.findall(r'uses: (\S+)', t1 + t2):
+        assert re.fullmatch(r'actions/[a-z-]+@[0-9a-f]{40}', u), u
+
+
+def test_the_assessment_pull_pair_is_exactly_the_reviewed_shape():
+    _check_assessment_pull_pair(text('assessment-pull-request.yml'), text('assessment-pull.yml'), text('capture-request.yml'))
+
+
+@pytest.mark.parametrize('why,stage,old,new', [
+    ('job-level env holding a secret', 2, "    environment: tenant-write\n",
+     "    environment: tenant-write\n    env:\n      WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n"),
+    ('job-level env without a secret', 2, "    environment: tenant-write\n", "    environment: tenant-write\n    env:\n      X: y\n"),
+    ('workflow-level env', 2, "permissions:\n", "env:\n  X: y\npermissions:\n"),
+    ('job-level permissions', 2, "    environment: tenant-write\n", "    environment: tenant-write\n    permissions:\n      contents: write\n"),
+    ('job-level read permissions', 2, "    environment: tenant-write\n", "    environment: tenant-write\n    permissions:\n      contents: read\n"),
+    ('wider top-level permissions', 2, "  contents: read\n", "  contents: write\n"),
+    ('a shared concurrency group', 2, "group: assessment-pull-${{ github.event.workflow_run.head_branch }}", "group: assessment-pull"),
+    ('cancelling a running pull', 2, "cancel-in-progress: false", "cancel-in-progress: true"),
+    ('a second step holding a secret', 2, "        run: pip install --require-hashes -r requirements.lock\n",
+     "        env:\n          T: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n        run: pip install --require-hashes -r requirements.lock\n"),
+    ('an unsealed upload', 2, "path: sealed/assessment-pull.cms", "path: ${{ runner.temp }}/assessment-pull"),
+    ('a secret in stage 1', 1, "          BRANCH: ${{ github.ref_name }}\n",
+     "          BRANCH: ${{ github.ref_name }}\n          T: ${{ secrets.WORKDAY_REFRESH_TOKEN }}\n"),
+])
+def test_a_looser_assessment_pull_pair_fails_the_lint(why, stage, old, new):
+    """Mutated copies of the two workflows: each loosening must fail the pair check."""
+    t1, t2, cap = text('assessment-pull-request.yml'), text('assessment-pull.yml'), text('capture-request.yml')
+    assert (t2 if stage == 2 else t1).count(old) == 1, why
+    if stage == 2:
+        t2 = t2.replace(old, new)
+    else:
+        t1 = t1.replace(old, new)
+    with pytest.raises(AssertionError):
+        _check_assessment_pull_pair(t1, t2, cap)
 
 
 def test_no_other_branch_workflow_runs_tenant_build_with_credentials():

@@ -175,7 +175,7 @@ export function memoryLedgerNamespace({ unavailable = false } = {}) {
 // their own recorded_at is a load (FIN-023): run it as a core_loader login inside core_open_load_batch.
 export const EVENT_LOG_COLUMNS = ['event_type', 'subject_type', 'subject_id', 'effective_date', 'recorded_at', 'payload', 'previous',
   'reason_code', 'actor_person_id', 'actor_service', 'via_agent', 'rationale', 'bp_instance_id', 'parent_event_id', 'corrects_event_id', 'rescinds_event_id',
-  'load_batch_id'];
+  'load_batch_id', 'idempotency_key', 'rule_id', 'rule_version', 'agent_run_id'];
 export function personUuid(pseudo) {
   const h = createHash('sha256').update('ledger-person:' + pseudo).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${(8 | (parseInt(h[16], 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
@@ -198,5 +198,8 @@ export function toEventLog(r) {
     // FIN-023 (core 0013): set by the database from the open load batch. Rows that keep their own recorded_at must
     // be inserted by a core_loader login after core_open_load_batch(run_by, source).
     load_batch_id: null,
+    // AI-028 (core 0017). The ledger's own idempotency key stays in the payload: a retried write has the same key and
+    // its own record, and the core column allows one event per key and actor.
+    idempotency_key: null, rule_id: null, rule_version: null, agent_run_id: null,
   };
 }

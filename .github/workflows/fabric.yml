@@ -1,13 +1,13 @@
 name: fabric
-# FAB-001/002 and INT-029: build the synthetic staging run from the core seed, check the shared staging contract,
+# FAB-001/002 and INT-029: build the synthetic staging run from the core, HR, Finance and PSA seeds, check the shared staging contract,
 # rebuild the Microsoft Fabric items from it and fail if the committed fabric/workspace or fabric/out are stale.
 # Deploy (FAB-002) runs only by hand from main, in the `fabric` environment, so no fork or PR can reach its secrets.
 on:
   pull_request:
-    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
+    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/finance/schema.sql', 'blueprint/finance/seed/**', 'blueprint/psa/migrations/**', 'blueprint/psa/seed/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
   push:
     branches: [main]
-    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
+    paths: ['fabric/**', 'staging/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/finance/schema.sql', 'blueprint/finance/seed/**', 'blueprint/psa/migrations/**', 'blueprint/psa/seed/**', 'security/sensitivity/register.csv', '.github/workflows/fabric.yml']
   workflow_dispatch:
     inputs:
       deploy:
@@ -85,5 +85,6 @@ jobs:
           FABRIC_TENANT_ID: ${{ secrets.FABRIC_TENANT_ID }}
           FABRIC_CLIENT_ID: ${{ secrets.FABRIC_CLIENT_ID }}
           FABRIC_CLIENT_SECRET: ${{ secrets.FABRIC_CLIENT_SECRET }}
-          FABRIC_WORKSPACE_ID: ${{ vars.FABRIC_WORKSPACE_ID }}
+          FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+          FABRIC_ADMIN_OBJECT_IDS: ${{ secrets.FABRIC_ADMIN_OBJECT_IDS }}
         run: python3 fabric/deploy.py --staging staging-run

@@ -1,0 +1,5 @@
+Domain,Group name,Report and task access,Integration access
+Job Information,TB HR Partner,View only,None
+Job Information,TB Job Architect,View and modify,None
+Job Information,TB Build Integrations,None,Get and put
+Worker Data: Public Worker Reports,TB HR Partner,View only,None

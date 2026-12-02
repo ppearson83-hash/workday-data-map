@@ -201,5 +201,25 @@
   "areas": [
    "usage"
   ]
+ },
+ {
+  "key": "connections",
+  "name": "Tenant connections",
+  "owns": [
+   "connections/"
+  ],
+  "areas": [
+   "connections"
+  ]
+ },
+ {
+  "key": "operating-model",
+  "name": "Operating model",
+  "owns": [
+   "opmodel/"
+  ],
+  "areas": [
+   "operating-model"
+  ]
  }
 ]

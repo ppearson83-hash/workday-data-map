@@ -1,0 +1,112 @@
+{
+ "area": "connections",
+ "vision": "One place to choose which Workday tenant the tools connect to and to authorise it, so tenant credentials stop living in repository secrets and every job gets short-lived access for the tenant the owner picked.",
+ "open_questions_for_owner": [],
+ "items": [
+  {
+   "id": "CONN-001",
+   "title": "Tenant connections page: choose a tenant and authorise it",
+   "type": "build",
+   "problem": "Tenant details and credentials are spread across repository secrets and settings, so pointing the tools at another tenant means editing secrets by hand.",
+   "outcome": "A protected page lists tenant connections, lets the owner add one and authorise it with Workday sign-in, an API client with refresh token, or an integration user, and tests the connection. Secrets are sealed and never shown, logged or put in a link.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The page sits behind Cloudflare Access and an owners list, and fails closed with a clear message when a setting is missing",
+    "Each connection's secrets are stored sealed and bound to its tenant and hosts; changing the tenant or hosts clears them",
+    "Test connection reports success or a fixed error code only",
+    "Security has reviewed the storage and access design before merge",
+    "The architecture view lists the connections module"
+   ],
+   "depends_on": [],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "done"
+  },
+  {
+   "id": "CONN-002",
+   "title": "Token broker so Actions jobs get short-lived tokens",
+   "type": "build",
+   "problem": "The Actions jobs that call the tenant still hold long-lived settings and a refresh token as secrets.",
+   "outcome": "Jobs running main's code present their GitHub identity token to a broker on the Worker and receive a short-lived tenant token for the chosen connection, so the long-lived tenant secrets can be removed from GitHub.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The broker accepts only this repository's identity tokens from main and the tenant-write environment",
+    "Tokens are short-lived and scoped to one connection",
+    "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
+    "The owner gets the list of GitHub secrets that can then be deleted",
+    "The broker refuses a connection that holds a person's token; it serves service-account connections only",
+    "The owner has confirmed the CONN-001 connection credentials decision before this is built"
+   ],
+   "depends_on": [
+    "CONN-001",
+    "SEC-034"
+   ],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "proposed"
+  },
+  {
+   "id": "CONN-003",
+   "title": "Tenant picker for the live tenant tools and tenant health",
+   "type": "build",
+   "problem": "The live tenant tools and the health checks are wired to one tenant.",
+   "outcome": "The signed-in person picks which connected tenant the live tools and health checks use, and still acts as themselves on that tenant.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The live tools and health checks read the tenant from the chosen connection",
+    "A person only sees connections they are allowed to use",
+    "Write tools keep their existing guards on every tenant, and no tenant data reaches the public site"
+   ],
+   "depends_on": [
+    "CONN-001"
+   ],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "in_progress"
+  },
+  {
+   "id": "CONN-004",
+   "title": "Assessment connector reads through a chosen connection and the pull gate",
+   "type": "build",
+   "problem": "The assessment connector takes its tenant access from job settings rather than from a connection the owner chose.",
+   "outcome": "A gated assessment pull runs against a named connection, still read-only and still through the pull gate.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The connector takes a connection id and gets its token from the broker",
+    "Every read still passes the pull gate with its source name",
+    "Results stay in the private store"
+   ],
+   "depends_on": [
+    "CONN-002",
+    "ASM-004"
+   ],
+   "evidence": "Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md",
+   "status": "proposed"
+  }
+ ]
+}

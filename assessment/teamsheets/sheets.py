@@ -259,7 +259,7 @@ def board_pack_allowed(out_dir, today):
     issued = rec["issued"]
     missing = [m["manager"] for m in lead["managers"] if m["manager"] not in issued]
     if missing:
-        return False, f"{len(missing)} managers have no issued sheet"
+        return False, "some managers have no issued sheet"
     last = max(datetime.date.fromisoformat(d) for d in issued.values()) if issued else None
     if last and datetime.date.fromisoformat(iso(today)) < last:
         return False, f"team sheets are issued on {last.isoformat()}; the board pack cannot be generated before then"

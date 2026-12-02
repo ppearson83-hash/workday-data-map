@@ -7,11 +7,16 @@
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
+//   node migrate/cli.mjs verify [--entities employee] [--person <name hash>]   (read only: field by field, source against target)
+//   node migrate/cli.mjs name-hash --name "Given Family"                     (local only; prints the hash a verify request takes)
+//   node migrate/cli.mjs approvals [--via direct] [--target business_central]   (plan only: approval workflows and a cannot-map report)
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
-import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync } from './src/run.js';
+import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync, buildRun } from './src/run.js';
 import { openItems } from './src/openitems.js';
+import { verify, nameHash } from './src/verify.js';
+import { approvals } from './src/approvals.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -30,16 +35,25 @@ export async function run(command, args, env = process.env) {
   // Tenant-specific run parameters (company id, status ids) stay out of the repo: MIGRATE_PARAMS is a JSON object.
   const runParams = typeof env.MIGRATE_PARAMS === 'string' ? JSON.parse(env.MIGRATE_PARAMS) : env.MIGRATE_PARAMS || {};
   const loadConfig = () => { const cfg = readConfig(); cfg.params = { ...(cfg.params || {}), ...runParams }; return cfg; };
-  const c = clients(env, { write });
+  // name-hash is for a person's own machine: a request file is public, so a name must never arrive that way.
+  if (command === 'name-hash') {
+    if (env.GITHUB_ACTIONS || env.MIGRATE_SEAL_DIR || typeof args.name !== 'string' || !args.name.trim()) { const err = new Error('name-hash runs locally with --name "Given Family"'); err.code = 'name_hash_is_local_only'; throw err; }
+    return { status: 'ok', keyed: !!env.MIGRATE_NAME_KEY, person: nameHash(args.name, env.MIGRATE_NAME_KEY) };
+  }
+  // Approvals only plans: creating workflows in a target is a separate step that needs a named go-ahead.
+  if (command === 'approvals' && write) { const err = new Error('approvals writes a plan only'); err.code = 'approvals_plan_only'; throw err; }
+  const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {
     case 'check': return check(c);
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write });
     case 'sync': return sync(c, loadConfig(), { apply: write });
-    case 'open-items': return openItems(c, loadConfig(), { apply: write });
+    case 'open-items': return openItems(c, loadConfig(), { apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail, via: args.via, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+    case 'verify': return verify(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, person: args.person, via: args.via, nameKey: env.MIGRATE_NAME_KEY });
+    case 'approvals': return approvals(c, loadConfig(), { via: args.via, target: args.target, apply: write, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined, stage: (staged, opt) => buildRun(staged, opt) });
     case 'reconcile': return reconcile(c, loadConfig(), { from: args.from, to: args.to, detail: !!args.detail });
     default: throw new Error(`unknown command "${command}"`);
   }

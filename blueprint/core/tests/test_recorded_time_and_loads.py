@@ -8,6 +8,8 @@ The back-dating tests run twice: against the core as it is, and against the core
 import glob, os, shutil, subprocess, tempfile, uuid
 import pytest
 
+from test_core import seed_base_only
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 CORE = os.path.join(ROOT, 'blueprint', 'core')
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
@@ -62,7 +64,11 @@ def make_db(upto=None):
                 shutil.copy(f, os.path.join(tmp, 'migrations'))
         core = tmp
     run(os.path.join(core, 'migrate.sh'), '-d', name)
-    run(os.path.join(CORE, 'seed.sh'), '-d', name)
+    if upto:
+        # An older schema gets the 209 base people only: the HR-023 cases in the seed need migrations 0014 and 0020.
+        seed_base_only(name)
+    else:
+        run(os.path.join(CORE, 'seed.sh'), '-d', name)
     if tmp:
         shutil.rmtree(tmp)
     db = Db(name, suffix)
