@@ -6,8 +6,93 @@
   "errors": 0,
   "warnings": 6,
   "key_columns": 43,
-  "key_rows_failing": 510
+  "key_rows_failing": 510,
+  "coverage_gaps": 0
  },
+ "coverage": [
+  {
+   "fact_type": "initiate_groups",
+   "unit": "processes",
+   "rows": 92,
+   "of": 268,
+   "by_source": {
+    "workday_docs": 92
+   },
+   "column_present": true,
+   "status": "covered"
+  },
+  {
+   "fact_type": "approve_groups",
+   "unit": "processes",
+   "rows": 57,
+   "of": 268,
+   "by_source": {
+    "workday_docs": 57
+   },
+   "column_present": true,
+   "status": "covered"
+  },
+  {
+   "fact_type": "view_groups",
+   "unit": "processes",
+   "rows": 84,
+   "of": 268,
+   "by_source": {
+    "workday_docs": 84
+   },
+   "column_present": true,
+   "status": "covered"
+  },
+  {
+   "fact_type": "process_to_operation",
+   "unit": "rows",
+   "rows": 195,
+   "of": null,
+   "by_source": {
+    "workday_docs": 195
+   },
+   "column_present": true,
+   "processes_covered": 33,
+   "processes_total": 268,
+   "status": "covered"
+  },
+  {
+   "fact_type": "table_to_process",
+   "unit": "rows",
+   "rows": 362,
+   "of": null,
+   "by_source": {
+    "inferred": 362
+   },
+   "column_present": true,
+   "processes_covered": 92,
+   "processes_total": 268,
+   "status": "covered"
+  },
+  {
+   "fact_type": "operation_to_table",
+   "unit": "rows",
+   "rows": 452,
+   "of": null,
+   "by_source": {
+    "inferred": 452
+   },
+   "column_present": true,
+   "status": "covered"
+  },
+  {
+   "fact_type": "domain_to_group",
+   "unit": "rows",
+   "rows": 106,
+   "of": null,
+   "by_source": {
+    "workday_docs": 106
+   },
+   "column_present": true,
+   "status": "covered"
+  }
+ ],
+ "coverage_gaps": [],
  "issues": [
   {
    "severity": "warning",

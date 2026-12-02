@@ -392,3 +392,50 @@ test('Vercel handler works end to end over HTTP', async () => {
     assert.equal((await fetch(url)).status, 405);
   } finally { srv.close(); _resetRateLimit(); }
 });
+
+// ---------------------------------------------------------------- MAP-023: not known, with a reason
+const REASONS = ['no_documentation_source', 'tenant_only_not_published'];
+// FIN-024 documented approve/view groups for most Finance BPs; these two have none in the docs.
+for (const target of ['Bank Statement Load', 'Consolidation']) {
+  test(`MAP-023: who_can_see and trace_chain for ${target} say not_known with a reason for approve and view`, () => {
+    const rows = pageAll('who_can_see', { target });
+    const env = callTool('who_can_see', { target });
+    for (const role of ['approve', 'view']) {
+      const r = rows.filter(x => x.role === role);
+      assert.equal(r.length, 1, `${role}: one explicit row`);
+      assert.equal(r[0].status, 'not_known');
+      assert.ok(REASONS.includes(r[0].reason), r[0].reason);
+      assert.ok(r[0].reason_text, 'reason_text');
+      assert.equal(env.subject.group_status.finance[role].status, 'not_known');
+      assert.ok(REASONS.includes(env.subject.group_status.finance[role].reason));
+    }
+    assert.ok(rows.filter(x => x.role === 'initiate').every(x => x.status === 'known'));
+    const tc = callTool('trace_chain', { start: target });
+    for (const role of ['initiate', 'approve', 'view']) {
+      const st = tc.subject.group_status?.finance?.[role];
+      assert.ok(st, `trace_chain group_status.finance.${role} present`);
+      if (st.status === 'known') assert.ok(st.groups.length > 0);
+      else assert.ok(REASONS.includes(st.reason));
+    }
+    assert.equal(tc.subject.group_status.finance.approve.status, 'not_known');
+    assert.equal(tc.subject.group_status.finance.view.status, 'not_known');
+  });
+}
+
+test('MAP-023: no business process in the bundle has an empty group list without a status', () => {
+  for (const b of m.B.business_processes) {
+    for (const [role, key] of [['initiate', 'initiators'], ['approve', 'approvers'], ['view', 'viewers']]) {
+      const st = b.group_status?.[role];
+      assert.ok(st, `${b.id} ${role}: group_status missing`);
+      if (b[key].length) assert.equal(st.status, 'known', `${b.id} ${role}`);
+      else { assert.equal(st.status, 'not_known', `${b.id} ${role}`); assert.ok(REASONS.includes(st.reason), `${b.id} ${role}: ${st.reason}`); }
+    }
+    const env = callTool('who_can_see', { target: b.id, kb: b.kb });
+    assert.equal(env.subject.as, 'business_process', b.id);
+    const gs = env.subject.group_status;
+    assert.ok(gs[b.kb], b.id);
+    for (const role of ['initiate', 'approve', 'view']) {
+      for (const kb of Object.keys(gs)) assert.ok(['known', 'not_known'].includes(gs[kb][role].status), `${b.id} ${kb} ${role}`);
+    }
+  }
+});
