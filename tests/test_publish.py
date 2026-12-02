@@ -23,10 +23,10 @@ def scan(*args):
 @pytest.fixture
 def repo_copy(tmp_path):
     """The files the publish step reads, copied so tests can plant strays without touching the repo."""
-    for rel in ('index.html', 'app.js', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
+    for rel in ('index.html', 'app.js', 'procmap.js', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
         os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), tmp_path / rel)
-    for d in ('data', 'api', 'design/dist'):
+    for d in ('data', 'api', 'design/dist', 'vendor/duckdb'):
         shutil.copytree(os.path.join(ROOT, d), tmp_path / d)
     return tmp_path
 

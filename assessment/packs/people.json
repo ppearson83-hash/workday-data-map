@@ -21,7 +21,8 @@
     "threshold_note": "share of managers with span 1-2"
    },
    "why_it_matters": "Every manager with one or two reports is a salary spent on coordination rather than output, and it adds a hand-off to every decision. Thin teams are usually the cheapest place to remove cost without losing capacity.",
-   "fix_hint": "Merge single- and two-person teams into a neighbouring team, or make the lead a player-coach without a separate management layer."
+   "fix_hint": "Merge single- and two-person teams into a neighbouring team, or make the lead a player-coach without a separate management layer.",
+   "basis_ref": "BM-ORG-01"
   },
   {
    "id": "ASM-ORG-02",
@@ -35,11 +36,12 @@
    "green_max": 0,
    "amber_max": 2,
    "basis": {
-    "type": "heuristic",
+    "type": "benchmark",
     "source": "Common org design practice: a manager of one is a layer without a team"
    },
    "why_it_matters": "A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.",
-   "fix_hint": "Remove the layer or give the manager a real team."
+   "fix_hint": "Remove the layer or give the manager a real team.",
+   "basis_ref": "BM-ORG-02"
   },
   {
    "id": "ASM-ORG-03",
@@ -57,7 +59,8 @@
     "source": "McKinsey: coordinator archetype 15+ only for highly standardised work; Bain best in class 10-15"
    },
    "why_it_matters": "Very wide spans mean little coaching, slow feedback and higher attrition risk, unless the work is highly standardised. Burnout of the manager is the usual first symptom.",
-   "fix_hint": "Check the work is standardised; otherwise add a team lead."
+   "fix_hint": "Check the work is standardised; otherwise add a team lead.",
+   "basis_ref": "BM-ORG-03"
   },
   {
    "id": "ASM-ORG-04",
@@ -76,7 +79,8 @@
    },
    "why_it_matters": "Each extra layer slows decisions and distorts information on its way to the top. Bain finds best-in-class firms run at most 7 layers.",
    "fix_hint": "Remove a layer where a manager has one or two managers below them.",
-   "unit": "layers, counting the top role"
+   "unit": "layers, counting the top role",
+   "basis_ref": "BM-ORG-04"
   },
   {
    "id": "ASM-ORG-05",
@@ -90,12 +94,13 @@
    "green_max": 0.35,
    "amber_max": 0.5,
    "basis": {
-    "type": "heuristic",
+    "type": "benchmark",
     "source": "McKinsey: rightsizing spans typically saves 10-15% of managerial cost; manager:IC 1:8-1:10 common practice",
     "threshold_note": "tune by industry"
    },
    "why_it_matters": "This is the cost of management as a share of pay. A high share means the organisation pays a lot to coordinate itself, and is the first number a cost review asks for.",
-   "fix_hint": "Model a span target in the what-if tool (ASM-015) and cost the saving as a range."
+   "fix_hint": "Model a span target in the what-if tool (ASM-015) and cost the saving as a range.",
+   "basis_ref": "BM-ORG-05"
   },
   {
    "id": "ASM-ORG-06",
@@ -113,7 +118,8 @@
     "source": "Location strategy practice: control roles need at least two people per hub"
    },
    "why_it_matters": "A site with one person has no cover for absence or leaving, and no second pair of eyes for control roles. It is also a sign of drift in the location strategy.",
-   "fix_hint": "Check whether the person holds a control role; if so, plan cover."
+   "fix_hint": "Check whether the person holds a control role; if so, plan cover.",
+   "basis_ref": "BM-ORG-06"
   },
   {
    "id": "ASM-JA-01",
@@ -131,7 +137,8 @@
     "source": "Job architecture practice: more than 30-40% single-incumbent profiles signals proliferation"
    },
    "why_it_matters": "When many job profiles have one person, pay ranges, career paths and reporting stop working: you cannot benchmark or compare like with like. It also inflates admin.",
-   "fix_hint": "Group single-incumbent profiles into generic profiles by family and level."
+   "fix_hint": "Group single-incumbent profiles into generic profiles by family and level.",
+   "basis_ref": "BM-JA-01"
   },
   {
    "id": "ASM-JA-02",
@@ -150,7 +157,8 @@
     "threshold_note": "mlevel 7+ = individual contributor in the demo tenant's level list"
    },
    "why_it_matters": "Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong.",
-   "fix_hint": "Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people."
+   "fix_hint": "Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people.",
+   "basis_ref": "BM-JA-02"
   },
   {
    "id": "ASM-JA-03",
@@ -168,7 +176,8 @@
     "source": "Data quality: manager role and supervisory structure must agree for routing and security"
    },
    "why_it_matters": "Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not.",
-   "fix_hint": "Fix the supervisory org assignment or the manager role; check business process routing for the same orgs."
+   "fix_hint": "Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.",
+   "basis_ref": "BM-JA-03"
   },
   {
    "id": "ASM-JA-04",
@@ -186,7 +195,8 @@
     "source": "Grading practice: a level should map to one or two grades"
    },
    "why_it_matters": "If one level spans many grades, the grade no longer says what the job is worth. That undermines pay ranges and makes equal-pay comparisons hard to defend.",
-   "fix_hint": "Review the grade on each profile at that level; split the level or merge grades."
+   "fix_hint": "Review the grade on each profile at that level; split the level or merge grades.",
+   "basis_ref": "BM-JA-04"
   },
   {
    "id": "ASM-RW-01",
@@ -204,7 +214,8 @@
     "source": "Compa-ratio practice: 0.80-1.20 acceptable band (AIHR; University of Missouri guide)"
    },
    "why_it_matters": "People far below midpoint are a flight risk; people far above are paying a premium that is hard to justify. Both are where pay review budget goes wrong.",
-   "fix_hint": "Raise those below 0.80 over one or two cycles; freeze or red-circle those above 1.20 and check their grade."
+   "fix_hint": "Raise those below 0.80 over one or two cycles; freeze or red-circle those above 1.20 and check their grade.",
+   "basis_ref": "BM-RW-01"
   },
   {
    "id": "ASM-RW-02",
@@ -222,7 +233,8 @@
     "source": "Range practice: pay below min (green circle) or above max (red circle) needs a documented reason"
    },
    "why_it_matters": "Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show.",
-   "fix_hint": "Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade."
+   "fix_hint": "Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade.",
+   "basis_ref": "BM-RW-02"
   },
   {
    "id": "ASM-RW-03",
@@ -236,11 +248,12 @@
    "green_max": 0,
    "amber_max": 2,
    "basis": {
-    "type": "benchmark",
+    "type": "practice",
     "source": "Pay compression practice (SHRM): manager typically 10-15% above top report"
    },
    "why_it_matters": "When a report earns as much as their manager, promotion stops paying, managers disengage, and it is often a sign of compression from market hiring.",
-   "fix_hint": "Check whether the report is a specialist on a higher market rate; otherwise adjust the manager's pay or grade."
+   "fix_hint": "Check whether the report is a specialist on a higher market rate; otherwise adjust the manager's pay or grade.",
+   "basis_ref": "BM-RW-03"
   },
   {
    "id": "ASM-RW-04",
@@ -256,11 +269,12 @@
    "green_max": 0,
    "amber_max": 2,
    "basis": {
-    "type": "benchmark",
+    "type": "practice",
     "source": "Pay compression practice (SHRM)"
    },
    "why_it_matters": "New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.",
-   "fix_hint": "Review incumbents in the same profile at the next pay review; budget the gap as remediation."
+   "fix_hint": "Review incumbents in the same profile at the next pay review; budget the gap as remediation.",
+   "basis_ref": "BM-RW-04"
   },
   {
    "id": "ASM-RW-05",
@@ -274,11 +288,12 @@
    "green_max": 0.1,
    "amber_max": 0.2,
    "basis": {
-    "type": "heuristic",
+    "type": "practice",
     "source": "Merit matrix practice: increases follow rating x position in range"
    },
    "why_it_matters": "If pay position does not follow performance, the reward budget is not buying performance. Top performers low in range are the people competitors hire first.",
-   "fix_hint": "Use a merit matrix that gives more to high performers low in range at the next cycle."
+   "fix_hint": "Use a merit matrix that gives more to high performers low in range at the next cycle.",
+   "basis_ref": "BM-RW-05"
   },
   {
    "id": "ASM-PE-01",
@@ -296,7 +311,8 @@
     "threshold_note": "the law requires publication, not a threshold; 5%/10% bands are for triage"
    },
    "why_it_matters": "This is the figure UK law (250+ staff) and the EU Pay Transparency Directive require you to publish. It shapes employer brand and invites questions from staff and regulators.",
-   "fix_hint": "Explain the gap by grade mix first (see ASM-PE-03); act on what is left."
+   "fix_hint": "Explain the gap by grade mix first (see ASM-PE-03); act on what is left.",
+   "basis_ref": "BM-PE-01"
   },
   {
    "id": "ASM-PE-02",
@@ -321,7 +337,8 @@
     "threshold_note": "category proxy = compensation grade x grade profile until worker categories are defined"
    },
    "why_it_matters": "Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives.",
-   "fix_hint": "For each flagged category, document the objective factors or budget remediation within 6 months."
+   "fix_hint": "For each flagged category, document the objective factors or budget remediation within 6 months.",
+   "basis_ref": "BM-PE-02"
   },
   {
    "id": "ASM-PE-03",
@@ -346,7 +363,8 @@
     "source": "Regression method common in pay equity audits; EU 5% trigger; 2-3% internal standard"
    },
    "why_it_matters": "This is the part of the gap that grade, level and location do not explain. It is the number that drives equal-pay claims and the remediation budget.",
-   "fix_hint": "Run cohort outliers (ASM-PE-05, coming) and cost remediation."
+   "fix_hint": "Run cohort outliers (ASM-PE-05, coming) and cost remediation.",
+   "basis_ref": "BM-PE-03"
   },
   {
    "id": "ASM-DQ-01",
@@ -364,7 +382,8 @@
     "source": "Workday data quality practice; EU reporting needs gender and category for every worker"
    },
    "why_it_matters": "Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.",
-   "fix_hint": "Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews."
+   "fix_hint": "Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.",
+   "basis_ref": "BM-DQ-01"
   }
  ]
 }
