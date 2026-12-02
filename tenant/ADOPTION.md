@@ -25,4 +25,5 @@
 ## Limits
 
 - The SEC-020 pull record holds source, fields or tables, and a row count per object. It has no query hash, so the scored snapshot carries one per check (`query_hash`) instead. Adding a query hash to the record would change security's signed format, so that is for the security thread.
-- `health/live.py` reads a source only when the run's plan covers it. SEC-033 (PR #194) adds the health packs to the plan; until that merges, `health_covers` refuses and the caller passes its own `covers_for`.
+- `health/live.py` reads a source only when the run's plan covers it. The plan learns the health packs from SEC-033 (`health:<pack>` in the run file), and `health_covers` takes each read's tables from it.
+- The pull plan names a REST source after a `path` argument that the REST read tool does not have. The gate and this layer name it `rest:<service>/<version>/<resource>`, so a REST health check will not match its plan entry until the plan does the same. No health pack reads REST today.

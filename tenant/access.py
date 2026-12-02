@@ -97,7 +97,8 @@ def check_read(tool, args):
 def source_of(tool, args):
     """The pull plan's name for what a call reads (security/pull_gate/pull_plan.py, SEC-033)."""
     if tool == 'tenant_wql_query':
-        froms = set(re.findall(r'(?i)\bfrom\s+([A-Za-z_][A-Za-z0-9_]*)', args['query']))
+        import pull_plan as planmod  # the gate's own reading of FROM, so the read's source is the one it checks
+        froms = set(planmod.wql_froms(args['query']))
         if len(froms) != 1:
             raise Refused('a WQL read must name exactly one data source in FROM')
         return f'wql:{froms.pop()}'

@@ -222,3 +222,13 @@ def test_rest_paging_without_a_total_reads_every_page():
     r = access.Reader(G(), S(), lambda s: ["worker"])
     got = r("tenant_rest_get", {"service": "common", "version": "v1", "resource": "workers"})
     assert got["total"] == 150
+
+
+def test_health_covers_follow_the_real_plan():
+    import pull_plan as planmod
+    plan = planmod.build_plan(["health:access_change"])
+    covers = access.health_covers(plan)
+    src = access.source_of("tenant_wql_query", {"query": "SELECT workdayID FROM allTerminatedEmployees WHERE hasWorkdayAccount = true"})
+    assert src in plan["sources"] and covers(src) and set(covers(src)) <= set(plan["tables"])
+    with pytest.raises(access.Refused):
+        covers("wql:allJournalLines")
