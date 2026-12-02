@@ -131,7 +131,7 @@ export function pageHtml({ list, history, nonce, form, email, message, focus, ca
 <body class="ds">${siteHeader({ section: 'platform', page: 'Tenant connections', toggle: false })}<main class="ds-page ds-stack">
 <header class="ds-stack--tight"><p class="ds-eyebrow">Platform · owner only</p><h1 class="ds-title">Tenant connections</h1>
 <p class="ds-lede">Choose which Workday tenants this site can reach and how each one signs in. Secrets you type here are encrypted on the server at once and never shown again. Signed in as ${esc(email)}.</p>${signout ? `<form method="post" action="/connections/signout">${hidden(form)}<button class="ds-btn" type="submit">Sign out</button></form>` : ''}</header>
-${msg}}
+${msg}
 ${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation is in progress (CONNECTIONS_SEALING_KEY_OLD is set). <form method="post" action="/connections/reseal">${hidden(form)}<button class="ds-btn" type="submit">Re-seal all now</button></form></div>` : ''}
 <section class="ds-section ds-stack"><h2 class="ds-title">Connections</h2>${cards}</section>
 <section class="ds-section ds-stack"><h2 class="ds-title">Add a connection</h2>

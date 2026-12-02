@@ -8,9 +8,9 @@
 //   POST /connections/reseal     re-seal every stored blob under the current key (after a key rotation)
 //   GET  /oauth/workday/callback Workday returns here; worker/index.js hands states sealed as 'cstate' to connectionsCallback()
 //   GET  /connections/signin, /connections/github/callback, POST /connections/signout   GitHub sign-in (github.mjs)
-// Every /connections request needs a verified owner, by either lock the owner has set up:
-//  - GitHub sign-in (free, no payment method): a sealed session cookie for an account on CONNECTIONS_GITHUB_OWNERS
-//    (connections/github.mjs), or
+// Every /connections request needs a verified owner, by the lock(s) the owner has set up (both, if both are set up):
+//  - GitHub sign-in (free, no payment method): a sealed, not signed-out session cookie for a numeric account id on
+//    CONNECTIONS_GITHUB_OWNERS (connections/github.mjs);
 //  - Cloudflare Access AND an email on CONNECTIONS_OWNERS (connections/access.mjs).
 // Every POST also needs this site's Origin and a form token sealed for the signed-in owner. Nothing missing or
 // unreadable is ever treated as allowed. No secret, token or Workday message text reaches a page, a URL or a log.
@@ -113,6 +113,7 @@ const clearBind = (r) => ({ ...r, headers: { ...r.headers, 'Set-Cookie': [CLEAR_
  */
 export async function identify(cfg, headers = {}, store = cfg.store) {
   const useAccess = !!cfg.access?.configured, useGithub = !!cfg.github?.configured;
+  if (!useAccess && !useGithub) return { error: 'not_configured' };
   let a = null;
   if (useAccess) { a = await verifyAccess(headers, cfg.access); if (a.error) return a; }
   if (!useGithub) return { ident: a.email, display: a.email, via: 'access' };

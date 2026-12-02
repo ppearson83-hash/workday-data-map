@@ -146,7 +146,7 @@ only to a verified owner. Everyone else sees a generic page, and the list goes t
 self-hosted Access application for the path `connections` only, with a one-time PIN policy for your email. Then set
 `ACCESS_TEAM_DOMAIN` (`<team>.cloudflareaccess.com`), `ACCESS_AUD` (the app's AUD tag) and `CONNECTIONS_OWNERS`
 (your email). Do not use the Worker's "Protect this Worker behind Access" switch, because that would lock the whole
-public site. If both locks are set up, either one lets an owner in.
+public site. If both locks are set up, both are required.
 
 `LIVE_SEALING_KEY` is not used here.
 

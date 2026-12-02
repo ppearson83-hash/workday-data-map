@@ -96,7 +96,8 @@ export async function finishSignin(cfg, req) {
   } catch { token = null; }
   if (!token) return { ok: false, status: 502, title: 'Not signed in', msg: 'GitHub did not complete the sign-in. Try again.', reason: 'token_failed' };
   // Claimed only now (after GitHub accepted the code), so junk callbacks cost no registry writes; still before any session.
-  const claimed = await cfg.store.claimState('gh:' + s256(String(q.state)), st.exp);
+  let claimed = false;
+  try { claimed = await cfg.store.claimState('gh:' + s256(String(q.state)), st.exp); } catch { claimed = false; } // revoked below either way
   let user = null;
   try {
     const r = await _fetch('https://api.github.com/user', { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': UA } });

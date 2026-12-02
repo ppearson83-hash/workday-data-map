@@ -718,7 +718,7 @@ function ghSetup(user = { id: 4242, login: 'Phill-Owner' }, extra = {}) {
     calls.push({ url: String(url), init });
     if (String(url) === 'https://github.com/login/oauth/access_token') return new Response(JSON.stringify({ access_token: 'fake-gh-token-1', token_type: 'bearer', scope: '' }), { status: 200 });
     if (String(url) === 'https://api.github.com/user') return new Response(JSON.stringify(user), { status: 200 });
-    if (String(url).startsWith('https://api.github.com/applications/')) return new Response('', { status: 204 });
+    if (String(url).startsWith('https://api.github.com/applications/')) return new Response(null, { status: 204 });
     return new Response('', { status: 404 });
   });
   const raw = (method, path, { query = {}, cookie = '', body, headers = {} } = {}) => handleConnections({ method, path, query, body, ip: '1.2.3.4', headers: { ...(cookie ? { cookie } : {}), ...(method === 'POST' ? { origin: BASE, 'content-type': 'application/x-www-form-urlencoded' } : {}), ...headers } }, { __cfg: t.cfg });
@@ -868,4 +868,20 @@ test('GitHub lock: GET only; a failed token revoke is logged; junk callbacks cla
   assert.equal(ok.status, 303, 'the junk callback did not use up the state');
   assert.ok(logs.some((l) => /github_token_revoke_failed/.test(l)));
   assert.ok(!logs.some((l) => l.includes('fake-gh-token-1')));
+});
+
+test('with no lock set up at all, the page answers 503, never 500', async () => {
+  const cfg = connectionsConfig({ CONNECTIONS_SEALING_KEY: SEAL, TENANT_CONNECTIONS: sqlStore() });
+  assert.equal(cfg.ok, false);
+  const r = await handleConnections({ method: 'GET', path: '/connections', headers: { 'cf-access-jwt-assertion': jwt({}) } }, { __cfg: cfg });
+  assert.equal(r.status, 503);
+  assert.ok(!/GITHUB_OAUTH/.test(r.body));
+});
+
+test('GitHub lock: a successful token revoke logs nothing', async () => {
+  const t = ghSetup();
+  const logs = []; const orig = console.log; console.log = (x) => logs.push(String(x));
+  try { assert.equal((await ghSignIn(t)).cb.status, 303); } finally { console.log = orig; }
+  assert.ok(!logs.some((l) => /revoke_failed/.test(l)));
+  assert.ok(t.calls.some((c) => c.url.includes('/applications/') && c.init.method === 'DELETE'));
 });
