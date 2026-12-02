@@ -95,3 +95,12 @@ Snapshots overlap by design (26-hour windows). Folders merge oldest capture firs
 authentication + originator for sign-ons, counting same-second repeats), later values win field by field so an event's status moves on, and fields only a fuller bulk read has are kept. Rolling sources
 (the API Activity Report, WQL usage, agent sessions by day) keep the latest snapshot per period. The daily `bp_events` snapshot has no
 business process type, so its new events count in the person / automatic / agent split but not in the module heat map until a bulk read adds the type.
+
+## Daily credit meter (USE-013)
+
+`meter.daily()` (section 7) turns the daily snapshots into credits per day for the last 90 days: agent sessions at each agent's meter, and
+integration runs (or integration process events, whichever the API forecast was calibrated on) times calls per unit at the API meter,
+gross before the allowance. A day is a spike when it is at least twice the median of the 28 days before it (counting only days since the
+meter started) and at least 10 credits above it (`credit_meter` in [levers.json](levers.json)). `build.py` also writes the spikes to
+`credit_alerts.jsonl` in the private output folder, one row per alert in the tenant timeline ledger's shape (op `alert`, domain `usage`),
+naming the meter, the source and the date filter for the rows behind it. Month-on-month change per meter is on the page.

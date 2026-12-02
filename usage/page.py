@@ -113,7 +113,8 @@ def heat_table(hm: dict) -> str:
             f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
-def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]], height: int = 180) -> str:
+def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]], height: int = 180, label_every: int = 3,
+                    aria: str = "Events per month by who started them") -> str:
     n = len(months)
     w = 960
     step = (w - 10) / max(n, 1)
@@ -126,9 +127,9 @@ def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]],
             if h > 0:
                 bars.append(f'<rect x="{5 + i * step:.1f}" y="{y - h:.1f}" width="{step * 0.72:.1f}" height="{h:.1f}" fill="var({var})"><title>{e(m)} {e(name)}: {vals[i]:,}</title></rect>')
             y -= h
-        if i % 3 == 0:
+        if i % label_every == 0:
             labels.append(f'<text x="{5 + i * step:.1f}" y="{height - 4}">{e(m)}</text>')
-    return f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="Events per month by who started them">{"".join(bars)}{"".join(labels)}</svg>'
+    return f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="{e(aria)}">{"".join(bars)}{"".join(labels)}</svg>'
 
 
 def forecast_chart(hist: dict, fc: dict, label: str, height: int = 200) -> str:
@@ -265,6 +266,26 @@ def diet_section(d: dict) -> str:
             + (f'<p class="use-small">{e(" ".join(d["notes"]))}</p>' if d["notes"] else "") + '</section>')
 
 
+def meter_section(c: dict) -> str:
+    if not c or not c["meters"]:
+        return ""
+    vars_ = [f"--series-{i}" for i in range(1, 9)]
+    series = [(m["label"], vars_[i % len(vars_)], [round(v) for v in m["credits"]]) for i, m in enumerate(c["meters"])]
+    legend = "".join(f'<span class="use-key"><i style="background:var({v})"></i>{e(n)}</span>' for n, v, _ in series)
+    alerts = "".join(f'<li>{badge("serious", "Spike")} {e(a["label"])}. Source: {e(a["source"])}, {a["rows"]:,} rows on that day.</li>' for a in c["alerts"][-10:])
+    mom = [{"l": e(x["label"]), "a": f'{e(x["from"])}: {x["before"]:,}', "b": f'{e(x["to"])}: {x["after"]:,}',
+            "c": "{:+.0%}".format(x["change"]) if x["change"] is not None else "new"} for x in c["month_on_month"]]
+    return (f'<section class="ds-section" aria-labelledby="h-meter"><div class="ds-section__head"><h2 id="h-meter">7. Daily credit meter</h2>'
+            f'<p>Credits used per day over the last {len(c["days"])} days, from the daily snapshots, with an alert when a meter jumps. '
+            f'{e(c["gross_note"])}</p></div>'
+            + (f'<p>{badge("warning", "Illustrative rates")} Credits use the example rate card, not Workday\'s.</p>' if c["illustrative"] else "")
+            + f'<div class="ds-chart"><div class="ds-chart__head"><h3 class="ds-chart__title">Credits per day</h3><p class="ds-chart__sub">{legend}</p></div>'
+            + stacked_columns(c["days"], series, label_every=14, aria="Credits per day by meter") + '</div>'
+            + (f'<h3>Spikes</h3><ul>{alerts}</ul>' if alerts else '<p>No spikes in this window.</p>')
+            + (table([("l", "Meter", False), ("a", "Month before", True), ("b", "Last month", True), ("c", "Change", True)], mom, "Month on month") if mom else "")
+            + (f'<p class="use-small">{e(" ".join(c["notes"]))}</p>' if c["notes"] else "") + '</section>')
+
+
 def table(cols, rws, caption) -> str:
     head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
     body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
@@ -344,5 +365,6 @@ def render(m: dict) -> str:
 {credits_section(m['credits']) if m.get('credits') else ''}
 {worth_section(m['agent_worth']) if m.get('agent_worth') else ''}
 {diet_section(m.get('api_diet'))}
+{meter_section(m.get('credit_meter'))}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
