@@ -361,3 +361,32 @@ def test_publish_errors_are_redacted(monkeypatch):
     with pytest.raises(SystemExit) as e:
         deploy.publish(None, F_WS, ['Lakehouse'])
     assert F_WS not in str(e.value) and F_LH not in str(e.value) and '<id>' in str(e.value)
+
+
+def test_log_tracebacks_are_redacted(capsys):
+    import logging
+    before = logging.getLogRecordFactory()
+    deploy.redact_logging()
+    log = logging.getLogger('fabric_cicd.tb')
+    h = logging.StreamHandler(sys.stdout)
+    log.addHandler(h)
+    try:
+        try:
+            raise RuntimeError(f'GET https://api.fabric.microsoft.com/v1/workspaces/{F_WS}/items failed')
+        except RuntimeError:
+            log.error('boom', exc_info=True, stack_info=True)
+    finally:
+        log.removeHandler(h)
+        logging.setLogRecordFactory(before)
+        logging._fabric_redacting = False
+    out = capsys.readouterr().out
+    assert 'RuntimeError' in out and F_WS not in out and '<id>' in out
+
+
+def test_uncaught_errors_exit_redacted(monkeypatch):
+    def boom(argv=None):
+        raise ConnectionError(f'https://api.fabric.microsoft.com/v1/workspaces/{F_WS}/items timed out')
+    monkeypatch.setattr(deploy, 'main', boom)
+    with pytest.raises(SystemExit) as e:
+        deploy.run([])
+    assert F_WS not in str(e.value.code) and 'ConnectionError' in str(e.value.code)

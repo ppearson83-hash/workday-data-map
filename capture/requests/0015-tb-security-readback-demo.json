@@ -1,0 +1,17 @@
+{
+ "note": "Tenant Build read-back for the security checklist (TB-008). GET only.",
+ "items": [
+  {
+   "name": "tb_security_groups",
+   "query": "SELECT displayID, type, inactive, assignableRole FROM allSecurityGroups WHERE workday_Owned = false"
+  },
+  {
+   "name": "tb_domain_01",
+   "query": "SELECT displayID, domainName, policyIsActive, modifySecurityGroups, view_OnlySecurityGroups, putSecurityGroups, get_OnlySecurityGroups FROM domainSecurityPolicies WHERE domainName = \"Job Information\""
+  },
+  {
+   "name": "tb_domain_02",
+   "query": "SELECT displayID, domainName, policyIsActive, modifySecurityGroups, view_OnlySecurityGroups, putSecurityGroups, get_OnlySecurityGroups FROM domainSecurityPolicies WHERE domainName = \"Worker Data: Public Worker Reports\""
+  }
+ ]
+}

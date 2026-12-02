@@ -2,7 +2,7 @@
 // response's CSP nonce. Plain forms, no script: every action is a POST with a sealed form token, answered by a
 // redirect back here with a message code from MESSAGES (never text taken from the request). Secret fields are
 // write-only: the page never holds a stored secret, only whether one is stored.
-import { css } from '../design/dist/design.mjs';
+import { css, siteHeader, siteFooter } from '../design/dist/design.mjs';
 import { METHODS, KINDS } from './store.mjs';
 import { suggestServicesHost } from './workday.mjs';
 import { jobEligibility } from './eligibility.mjs';
@@ -127,8 +127,8 @@ export function pageHtml({ list, history, nonce, form, email, message, focus, ca
   const hist = history.length ? `<div class="ds-table-wrap"><table class="ds-table"><thead><tr><th>When (UTC)</th><th>Connection</th><th>What</th><th>Who</th></tr></thead><tbody>${history.map((h) => `<tr><td>${esc(String(h.at).slice(0, 16).replace('T', ' '))}</td><td><code>${esc(h.conn)}</code></td><td>${esc(String(h.action).replace(/_/g, ' '))}${h.note ? ` (${esc(h.note)})` : ''}</td><td>${esc(h.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="ds-empty">Nothing yet.</p>';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Tenant connections</title><style nonce="${esc(nonce)}">${css}${PAGE_CSS}</style></head>
-<body class="ds"><main class="ds-page ds-stack">
-<header class="ds-stack--tight"><p class="ds-eyebrow">Workday data map</p><h1 class="ds-title">Tenant connections</h1>
+<body class="ds">${siteHeader({ section: 'platform', page: 'Tenant connections', toggle: false })}<main class="ds-page ds-stack">
+<header class="ds-stack--tight"><p class="ds-eyebrow">Platform · owner only</p><h1 class="ds-title">Tenant connections</h1>
 <p class="ds-lede">Choose which Workday tenants this site can reach and how each one signs in. Secrets you type here are encrypted on the server at once and never shown again. Signed in as ${esc(email)}.</p></header>
 ${msg}
 ${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation is in progress (CONNECTIONS_SEALING_KEY_OLD is set). <form method="post" action="/connections/reseal">${hidden(form)}<button class="ds-btn" type="submit">Re-seal all now</button></form></div>` : ''}
@@ -137,7 +137,7 @@ ${rotating ? `<div class="ds-callout ds-callout--warning">A sealing key rotation
 <p class="cn-meta">For <b>Authorise</b>, register an API client in the tenant (Register API Client, Authorization Code Grant, refresh tokens on) with redirect URI <code>${esc(callback)}</code>. For <b>refresh token</b>, use an API Client for Integrations and its refresh token. For <b>direct login</b>, use an Integration System User; it is used for SOAP and reports only. An Authorise token is the signed-in person's and is for interactive use only; jobs may use only the two service-account kinds, which need an owner of record and their grant. Every owner listed for this site sees and can change every connection.</p>
 ${connForm(form, null, workerClient)}</section>
 <section class="ds-section ds-stack"><h2 class="ds-title">Recent changes</h2>${hist}</section>
-</main></body></html>`;
+</main>${siteFooter()}</body></html>`;
 }
 
 export function messagePage(title, msg, nonce) {

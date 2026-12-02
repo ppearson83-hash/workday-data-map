@@ -1,0 +1,4 @@
+Group name,Type,Role,Comment
+TB HR Partner,Role-based constrained,TB HR Partner,Tenant Build demo: HR partners for their own teams
+TB Job Architect,User-based,,Tenant Build demo: people who look after the job catalogue
+TB Build Integrations,Integration system,,Tenant Build demo: integration accounts that load setup data
