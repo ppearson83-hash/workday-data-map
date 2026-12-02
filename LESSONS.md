@@ -219,17 +219,15 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
 
-<<<<<<< HEAD
 ## GitHub Actions minutes ran out (2026-12-02)
 
 - A private repository on the free plan gets a fixed number of Actions minutes a month. A dozen threads pushing every few minutes, each push starting three to six workflows, used them in about a day (673 runs). Every job then fails in seconds with "recent account payments have failed or your spending limit needs to be increased".
 - When all checks fail within seconds of starting, read the check's annotation before looking at the code.
 - Cut the load: batch status pushes, give every workflow path filters and a concurrency group that cancels superseded runs, and do not push to a pull request branch for every small tick.
-=======
+
 ## Assessment: pay transparency and the snapshot store (ASM-018, ASM-005)
 
 - A file whose hash goes in a manifest must be written as bytes (UTF-8, LF). On Windows, write_text uses CRLF and cp1252, so sha256sum no longer matches the manifest.
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
->>>>>>> origin/main
