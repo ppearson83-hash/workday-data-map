@@ -62,7 +62,7 @@
  {
   "number": 217,
   "title": "FIN-021: route finance approvals to dated role holders on dimension values",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
  }
 ]
