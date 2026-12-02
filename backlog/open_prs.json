@@ -54,24 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
  },
  {
-  "number": 231,
-  "title": "ASM-023: gated assessment pull of the demo tenant (two-stage, through the connector and pull gate)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/231"
- },
- {
-  "number": 233,
-  "title": "migrate: open items through the blueprint document table (INT-029)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/233"
- },
- {
-  "number": 234,
-  "title": "Agents and activity in the local viewer (ACT-005)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/234"
- },
- {
   "number": 237,
   "title": "USE-006: read the daily snapshots into the usage capture",
   "state": "Draft",
@@ -82,5 +64,11 @@
   "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
+ },
+ {
+  "number": 241,
+  "title": "FIN-029..031: close Finance KB gaps (bank balance, consolidation eliminations, default approvers)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/241"
  }
 ]
