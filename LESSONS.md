@@ -186,7 +186,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
 
 ## First leave slice (HR-021)
-- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Use `SET search_path FROM CURRENT`: it keeps the creation-time path wherever the migration runs, and a caller still cannot redirect it.
+- The collision check loads the core into a schema called `core`, not `public`, so a SECURITY DEFINER function pinned to `search_path = public` fails there. Pin it with `execute format('alter function ... set search_path = %I, pg_temp', current_schema())` so it follows the schema the migration runs in (not `SET search_path FROM CURRENT`, which leaves pg_temp searched first; see HR-026).
 - Rows a migration inserts count toward `blueprint/core/seed/expected_counts.csv` (bp_definition went from 1 to 2), so a migration that adds reference rows must update that file.
 - `psql -A -t` prints booleans from expressions as `true`/`false` when concatenated to text, not `t`/`f`.
 - With forced row-level security on the core tables (SEC-027), a slice's SECURITY DEFINER functions only work if their owner has BYPASSRLS. Say so in the migration rather than relying on the CI superuser.
@@ -332,6 +332,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Workday operation names can contain hyphens (get_user-based_security_group_assignments, form_i-9, w-4). A word pattern of letters and underscores cuts them in half and the check then passes over them.
 - Bumping catalogue_version changes the expected outputs in tests/fixtures/health/score_cases.json (7 cases use the real catalogue): regenerate with UPDATE_HEALTH_FIXTURES=1 and check that only the version moved.
 - Test a governance rule with a change that breaks only that rule. Retiring checks to thin a pillar also raised the severity-5 share past its limit.
+
+## Manager resolution (HR-026)
+- In plpgsql, `select * into rec from f()` leaves a record variable unassigned when no row comes back, and reading a field then fails. Select into scalar variables when "no row" is a normal answer (a vacant seat).
+- A worker who holds their own org's manager position is managed by the parent org's manager. Treat that skip as the normal case, not a fallback, or every team lead's approvals report a false reason.
+- Core migration PRs race main all day: each merge of main needs pipeline/run.sh, the engine examples, `blueprint/psa/check_ownership.py --load` and `security/sensitivity/check_register.py` rerun, so script the rebuild rather than hand-resolving generated files.
+- `SET search_path FROM CURRENT` on a SECURITY DEFINER function is not safe: the saved path omits `pg_temp`, and Postgres then searches temporary tables first, so a caller's `create temp table approval_setting` redirected approvals. Pin `search_path = <schema>, pg_temp` (pg_temp last), as `org_closure_rebuild()` does. A fresh reviewer found this; the unit tests did not.
+
 
 ## Capturing the demo tenant before it expires (TH-018)
 - Record and replay need one key per call: sha256 of the canonical `{"tool","args"}` with the runner's rendered args (limit and cursor included). Store the runner's args, not the transport's: health/server.mjs turns `limit` into `count` for tenant_soap_get, which rejects `limit`.
