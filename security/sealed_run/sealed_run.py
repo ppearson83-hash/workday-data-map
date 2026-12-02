@@ -33,6 +33,7 @@ tooling (SEC-010) cannot apply to it. This is the narrow exception, in two halve
 import argparse
 import contextlib
 import csv
+import io
 import datetime as dt
 import fcntl
 import hashlib
@@ -43,6 +44,7 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -159,10 +161,14 @@ FIGURE_FIELDS = ('id', 'pack', 'output_level', 'builtin', 'params', 'metric_sql'
 def _definition(chk):
     """Hash of what changes a figure (wording edits do not count), with the engine's version of the builtin."""
     body = {k: chk.get(k) for k in FIGURE_FIELDS}
-    if chk.get('builtin'):
-        import inspect
-        body['code'] = inspect.getsource(engine.BUILTINS[chk['builtin']])
+    body['engine'] = _engine_version()
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def _engine_version():
+    """Every line of the engine can change a figure (normalise, derive, suppression, the builtins), so its whole
+    source is part of each definition: an engine change is a changed check and starts a new reporting cycle."""
+    return hashlib.sha256(Path(engine.__file__).read_bytes()).hexdigest()[:16]
 
 
 def reviewed_pack():
@@ -182,11 +188,12 @@ def check_pack(pack):
     return pack
 
 
-def read_extract(path):
+def read_extract(path_or_text):
     """The sealed extract: the header must be exactly SEALED_COLUMNS. Messages never quote the file, whose first line
-    may be a data row."""
-    with open(path, newline='') as f:
-        rd = csv.reader(f, delimiter='\t')
+    may be a data row. Takes a path, or the text already read through _open."""
+    text = path_or_text if isinstance(path_or_text, str) and '\t' in path_or_text else Path(path_or_text).read_text()
+    if True:
+        rd = csv.reader(io.StringIO(text, newline=''), delimiter='\t')
         header = next(rd, None)
         if header != list(SEALED_COLUMNS):
             raise SealedRunError(f'the sealed extract header must be exactly: {", ".join(SEALED_COLUMNS)}')
@@ -221,15 +228,21 @@ def _digest(hashes):
     return f'{x:04x}'
 
 
+def _counts(rows):
+    """Counts and a digest of the people, of the women and of the men: a swap inside one gender is seen even when
+    other joiners hide it in the totals."""
+    w = [r for r in rows if r['gender'] == 'F']
+    m = [r for r in rows if r['gender'] == 'M']
+    return {'n': len(rows), 'women': len(w), 'men': len(m), 'digest': _digest(r['id'] for r in rows),
+            'women_digest': _digest(r['id'] for r in w), 'men_digest': _digest(r['id'] for r in m)}
+
+
 def _people(rows):
-    ok = [r for r in rows if r['gender'] in ('F', 'M') and (r['pay_fte'] or 0) > 0]
-    return {'n': len(ok), 'women': sum(r['gender'] == 'F' for r in ok), 'men': sum(r['gender'] == 'M' for r in ok),
-            'digest': _digest(r['id'] for r in ok)}
+    return _counts([r for r in rows if r['gender'] in ('F', 'M') and (r['pay_fte'] or 0) > 0])
 
 
 def _all(rows):
-    return {'n': len(rows), 'women': sum(r['gender'] == 'F' for r in rows), 'men': sum(r['gender'] == 'M' for r in rows),
-            'digest': _digest(r['id'] for r in rows)}
+    return _counts(rows)
 
 
 def groups(rows, pack):
@@ -253,11 +266,21 @@ def groups(rows, pack):
 
 
 def _moved(a, b):
-    """True when subtracting b from a could isolate fewer than MIN_COHORT people."""
-    counts = [abs(a[k] - b[k]) for k in ('n', 'women', 'men')]
-    if any(0 < d < MIN_COHORT for d in counts):
-        return True
-    return not any(counts) and a['digest'] != b['digest']
+    """True when subtracting b from a could isolate fewer than MIN_COHORT people: for all people, the women and the
+    men, a count that moved by 1 to 4, or the same count with different people."""
+    for count, digest in (('n', 'digest'), ('women', 'women_digest'), ('men', 'men_digest')):
+        d = abs(a[count] - b[count])
+        if 0 < d < MIN_COHORT or (d == 0 and a.get(digest) != b.get(digest)):
+            return True
+    return False
+
+
+def _share(d):
+    for k in ('value', 'share', 'metric'):
+        v = d.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return v if v <= 1 else v / 100
+    return None
 
 
 def _withhold(r, note):
@@ -344,29 +367,58 @@ def registry_file():
     return Path(os.environ.get('WDMAP_SEALED_REGISTRY') or Path.home() / '.wdmap' / 'sealed_stores.json')
 
 
-def bind_store(tenant, root):
-    """One store per customer: a tenant fingerprint already bound to another store is refused, so a fresh store (and
-    its empty ledger) cannot be used to rerun without the guard."""
+@contextlib.contextmanager
+def _registry():
     f = registry_file()
     f.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with open(f.with_suffix('.lock'), 'a') as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         reg = json.loads(f.read_text()) if f.exists() else {}
-        here = str(Path(root).resolve())
-        if reg.get(tenant, here) != here:
-            raise SealedRunError('refused: this customer\'s sealed runs belong to another store; run there, so its ledger applies')
-        if tenant not in reg:
-            reg[tenant] = here
-            tmp = f.with_suffix('.tmp')
-            tmp.write_text(json.dumps(reg, indent=1))
-            os.chmod(tmp, 0o600)
-            os.replace(tmp, f)
+        yield reg
+        tmp = f.with_suffix('.tmp')
+        tmp.write_text(json.dumps(reg, indent=1))
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, f)
 
 
-def read_ledger(root, tenant=None):
+def register(tenant, store_root, rotate_from=None, now=None):
+    """Onboarding, done once per customer: bind their tenant fingerprint to one store. A run only accepts a registered
+    fingerprint, so a made-up fingerprint (or a fresh store) cannot start an empty ledger. After the customer rotates
+    their key, register the new fingerprint with rotate_from=the old one: it joins the same store and ledger."""
+    if not HASH.match(tenant or '') or (rotate_from and not HASH.match(rotate_from)):
+        raise SealedRunError('a tenant fingerprint is 20 hex characters (seal-extract writes it to <extract>.tenant)')
+    here = str(store.root(store_root).resolve())
+    stamp = _stamp(now or (lambda: dt.datetime.now(dt.timezone.utc)))
+    with _registry() as reg:
+        if tenant in reg:
+            if reg[tenant]['store'] != here:
+                raise SealedRunError('refused: this customer is registered to another store; run there, so its ledger applies')
+            return reg[tenant]
+        if rotate_from:
+            if reg.get(rotate_from, {}).get('store') != here:
+                raise SealedRunError('refused: the old fingerprint is not registered to this store')
+        elif any(e['store'] == here for e in reg.values()):
+            raise SealedRunError('refused: this store belongs to another customer (for a rotated key, pass the old fingerprint)')
+        reg[tenant] = {'store': here, 'registered_at': stamp, 'rotated_from': rotate_from}
+        return reg[tenant]
+
+
+def check_registered(tenant, root):
+    """The fingerprints this store's ledger may hold: the tenant's own and those it was rotated from."""
+    here = str(Path(root).resolve())
+    with _registry() as reg:
+        entry = reg.get(tenant)
+        if not entry:
+            raise SealedRunError('refused: this customer is not registered (onboarding runs register-customer once)')
+        if entry['store'] != here:
+            raise SealedRunError('refused: this customer is registered to another store; run there, so its ledger applies')
+        return {t for t, e in reg.items() if e['store'] == here}
+
+
+def read_ledger(root, tenants=None):
     f = _ledger_file(root)
     ledger = json.loads(f.read_text()) if f.exists() else []
-    if tenant and any(e.get('tenant') != tenant for e in ledger):
+    if tenants and any(e.get('tenant') not in tenants for e in ledger):
         raise SealedRunError('refused: this store\'s ledger belongs to another customer')
     missing = _released(root) - {e['run_id'] for e in ledger}
     if missing:
@@ -392,18 +444,48 @@ def inbox(root):
     return d
 
 
-def _shred(path):
+def _open(path):
+    """Open a delivered file once: no symlink, a regular file, one link. Reads and the shred use this descriptor."""
     try:
         fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW)
-        with os.fdopen(fd, 'r+b') as f:
-            f.write(b'\0' * os.fstat(fd).st_size)
-            f.flush()
-            os.fsync(f.fileno())
-    except OSError:
-        pass
+    except OSError as e:
+        if os.path.islink(path):
+            raise SealedRunError('deliver the file itself, not a link') from None
+        raise SealedRunError(f'a delivered file could not be opened ({type(e).__name__})') from None
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+        os.close(fd)
+        raise SealedRunError('a delivered file must be a plain file with one link')
+    return fd
+
+
+def _read(fd):
+    os.lseek(fd, 0, os.SEEK_SET)
+    chunks = []
+    while chunk := os.read(fd, 1 << 20):
+        chunks.append(chunk)
+    return b''.join(chunks).decode('utf-8')
+
+
+def _shred(path, fd=None):
+    """Overwrite (through fd when given), sync and unlink. Returns (overwritten, gone)."""
+    overwritten = False
+    with contextlib.suppress(OSError, SealedRunError):
+        fd = fd if fd is not None else _open(path)
+    if fd is not None:
+        with contextlib.suppress(OSError):
+            size = os.fstat(fd).st_size
+            os.lseek(fd, 0, os.SEEK_SET)
+            left = size
+            while left > 0:
+                left -= os.write(fd, b'\0' * min(left, 1 << 20))
+            os.fsync(fd)
+            overwritten = True
+        with contextlib.suppress(OSError):
+            os.close(fd)
     with contextlib.suppress(OSError):
-        path.unlink()
-    return not os.path.lexists(path)
+        os.unlink(path)
+    return overwritten, not os.path.lexists(path)
 
 
 def _stamp(now):
@@ -427,41 +509,55 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
     The extract is destroyed whatever happens, and a run record (released, refused or failed) is always filed."""
     log = log or (lambda line: print(line, file=sys.stderr))
     now = now or (lambda: dt.datetime.now(dt.timezone.utc))
-    root = store.root(store_root)
-    box = inbox(root)
-    extract = Path(extract)
-    if box.is_symlink() or extract.is_symlink() or extract.parent.resolve() != box.resolve() or \
-            Path(os.path.abspath(extract)).parent != Path(os.path.abspath(box)):
-        raise SealedRunError(f'put the sealed extract itself (not a link) in {box} first: the run destroys it when it ends')
+    extract = Path(os.path.abspath(extract))
     tenant_file = extract.with_name(extract.name + '.tenant')
-    run_id = run_id or f"{as_of}-{secrets.token_hex(4)}"
-    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,60}', run_id):
-        raise SealedRunError('bad run id')
+    fds = {}
+    try:
+        root = store.root(store_root)
+        box = Path(os.path.abspath(inbox(root)))
+        run_id = run_id or f"{as_of}-{secrets.token_hex(4)}"
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,60}', run_id):
+            raise SealedRunError('bad run id')
+        if box.is_symlink() or extract.parent != box or box.resolve() != box:
+            raise SealedRunError(f'put the sealed extract itself (not a link) in {box} first: the run destroys it when it ends')
+        fds['tenant'] = _open(tenant_file) if os.path.lexists(tenant_file) else None
+        fds['extract'] = _open(extract)
+    except BaseException as e:
+        for name, path in (('tenant', tenant_file), ('extract', extract)):
+            if extract.parent.name == '_inbox':      # only ever destroy a file delivered to an inbox
+                _shred(path, fds.get(name))
+        if isinstance(e, SealedRunError):
+            raise
+        if isinstance(e, Exception):
+            raise SealedRunError(f'the run could not start ({type(e).__name__})') from None
+        raise
     record = {'run_id': run_id, 'pack': 'pay_equity (sealed)', 'as_of': as_of, 'cohort_min': MIN_COHORT,
-              'person_key': 'held by the customer; never supplied to this run'}
+              'person_key': 'held by the customer; never supplied to this run', 'registry': str(registry_file())}
     with locked(root):
         error = None
         try:
             pack = check_pack(pack or reviewed_pack())
-            tenant = tenant_file.read_text().strip() if tenant_file.exists() else ''
+            tenant = _read(fds['tenant']).strip() if fds['tenant'] is not None else ''
             if not HASH.match(tenant):
                 raise SealedRunError('the extract comes without its tenant fingerprint (seal-extract writes <extract>.tenant)')
-            bind_store(tenant, root)
-            ledger = read_ledger(root, tenant)
-            rows = read_extract(extract)
+            tenants = check_registered(tenant, root)
+            ledger = read_ledger(root, tenants)
+            rows = read_extract(_read(fds['extract']) or '\t')
         except SealedRunError as e:
             error = e
         except Exception as e:  # never echo the engine's message: it can carry a person hash
             error = SealedRunError(f'the extract could not be read ({type(e).__name__})')
-        _shred(tenant_file)
-        gone = _shred(extract)
-        record['extract'] = {'destroyed': gone, 'present_after': extract.exists(), 'checked_at': _stamp(now)}
-        if error is None and not gone:
-            error = SealedRunError('the sealed extract is still present after it was destroyed')
+        finally:
+            _shred(tenant_file, fds['tenant'])
+            overwritten, gone = _shred(extract, fds['extract'])
+        record['extract'] = {'destroyed': gone and overwritten, 'overwritten': overwritten, 'present_after': not gone,
+                             'checked_at': _stamp(now)}
+        if error is None and not (gone and overwritten):
+            error = SealedRunError('the sealed extract was not overwritten and removed')
         if error is not None:
             record.update(status='refused', reason=str(error))
-            sid = _file(root, run_id, {'run_record.json': record})
-            log(f'sealed run {run_id} refused; extract destroyed: {gone}')
+            _file(root, run_id, {'run_record.json': record})
+            log(f'sealed run {run_id} refused; extract destroyed: {gone and overwritten}')
             raise error
         try:
             res = engine.run_pack(pack, rows, as_of, salt=secrets.token_hex(16))
@@ -476,8 +572,9 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
                     r.pop(k, None)
                 if any('n' in d and (d['n'] or 0) < MIN_COHORT for d in r.get('detail', [])):
                     raise SealedRunError(f"{r['id']}: a group under {MIN_COHORT} reached the output")
-                if any(str(d.get('measure', '')).startswith('women in') for d in r.get('detail', [])) and \
-                        (r.get('population') or 0) < 4 * MIN_COHORT:  # each pay quartile needs MIN_COHORT people
+                quart = [d for d in r.get('detail', []) if str(d.get('measure', '')).startswith('women in')]
+                if quart and ((r.get('population') or 0) < 4 * MIN_COHORT or  # each pay quartile needs MIN_COHORT people
+                              any(_share(d) in (0, 1) for d in quart)):     # an all-women or all-men band names everyone's gender
                     r['detail'] = [d for d in r['detail'] if not str(d.get('measure', '')).startswith('women in')]
                     r['note'] = f'pay quartiles hidden: each needs at least {MIN_COHORT} people'
             results, actions = guard(results, pack, now_groups, ledger)
@@ -491,6 +588,10 @@ def run(extract, as_of, store_root=None, run_id=None, log=None, now=None, pack=N
             raise SealedRunError(record['reason']) from None
         moved = next((p for p in ledger if 'all' in p and _moved(_all_now, p['all'])), None)
         population = None if moved else res['population']
+        if moved:  # the benchmark's size note and fit are worded from the head count
+            for r in results:
+                if isinstance(r.get('benchmark'), dict):
+                    r['benchmark'] = {k: v for k, v in r['benchmark'].items() if k not in ('size_note', 'size_fit')}
         record.update(status='released', population=population, checks=[r['id'] for r in results],
                       differencing={'against': [p['run_id'] for p in ledger], 'actions': actions})
         # The ledger entry goes first: an entry with no snapshot only makes later runs stricter.
@@ -546,7 +647,15 @@ def main(argv):
     r.add_argument('extract')
     r.add_argument('as_of')
     r.add_argument('--store', help='private store folder (default $WDMAP_SNAPSHOT_DIR)')
+    g = sub.add_parser('register-customer', help='onboarding, once: bind a customer\'s tenant fingerprint to a store')
+    g.add_argument('fingerprint')
+    g.add_argument('--store', help='private store folder (default $WDMAP_SNAPSHOT_DIR)')
+    g.add_argument('--rotated-from', help='the old fingerprint, after the customer rotated their key')
     a = ap.parse_args(argv)
+    if a.cmd == 'register-customer':
+        e = register(a.fingerprint, a.store, a.rotated_from)
+        print(f"registered to {e['store']} at {e['registered_at']}")
+        return 0
     if a.cmd == 'seal-extract':
         raw = engine.read_tsv(a.raw)
         key = os.environ.get('WDMAP_PERSON_KEY', '')

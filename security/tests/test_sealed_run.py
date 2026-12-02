@@ -41,12 +41,14 @@ def registry(tmp_path, monkeypatch):
     return f
 
 
-def deliver(store, rows, name='sealed.tsv'):
+def deliver(store, rows, name='sealed.tsv', register=True):
     """The customer seals the extract and drops it in the store's inbox."""
     root = sealed.store.root(str(store))
     p = sealed.inbox(root) / name
     sealed.write_tsv(p, sealed.seal(copy.deepcopy(rows), KEY), list(sealed.SEALED_COLUMNS))
     p.with_name(p.name + '.tenant').write_text(sealed.tenant_fingerprint(KEY) + '\n')
+    if register:
+        sealed.register(sealed.tenant_fingerprint(KEY), str(store))      # onboarding; a no-op once registered
     return p
 
 
@@ -105,6 +107,7 @@ def test_our_run_refuses_raw_ids_or_extra_columns_and_still_destroys_the_extract
     raw = [dict(r, rating=1 if r.get('rating') else None, compa_ratio=1 if r.get('compa_ratio') else None) for r in ROWS]
     sealed.write_tsv(p, raw, list(sealed.SEALED_COLUMNS))            # ids not hashed
     p.with_name(p.name + '.tenant').write_text(sealed.tenant_fingerprint(KEY))
+    sealed.register(sealed.tenant_fingerprint(KEY), str(store))
     with pytest.raises(sealed.SealedRunError, match='person hash'):
         sealed.run(p, AS_OF, str(store), log=lambda _: None)
     assert not p.exists() and not p.with_name(p.name + '.tenant').exists()
@@ -149,9 +152,88 @@ def test_the_extract_needs_its_tenant_fingerprint(store):
 def test_a_fresh_store_for_the_same_customer_is_refused(store, tmp_path):
     run(store, run_id='r1')
     other = tmp_path / 'another-store'
+    p = deliver(other, [r for r in ROWS if r['id'] != 'W0010'], register=False)
     with pytest.raises(sealed.SealedRunError, match='another store'):
-        run(other, rows=[r for r in ROWS if r['id'] != 'W0010'], run_id='r2')
+        sealed.run(p, AS_OF, str(other), run_id='r2', log=lambda _: None)
     assert list((other / '_inbox').iterdir()) == []
+    with pytest.raises(sealed.SealedRunError, match='another store'):
+        sealed.register(sealed.tenant_fingerprint(KEY), str(other))
+
+
+def test_a_made_up_fingerprint_is_refused(store, tmp_path):
+    run(store, run_id='r1')
+    other = tmp_path / 'another-store'
+    root = sealed.store.root(str(other))
+    p = sealed.inbox(root) / 'sealed.tsv'
+    sealed.write_tsv(p, sealed.seal([r for r in ROWS if r['id'] != 'W0010'], KEY), list(sealed.SEALED_COLUMNS))
+    p.with_name('sealed.tsv.tenant').write_text('0' * 20)
+    with pytest.raises(sealed.SealedRunError, match='not registered'):
+        sealed.run(p, AS_OF, str(other), run_id='r2', log=lambda _: None)
+    assert list((other / '_inbox').iterdir()) == []
+    with pytest.raises(sealed.SealedRunError, match='another customer'):   # and the first store takes no second customer
+        sealed.register('1' * 20, str(store))
+
+
+def test_a_rotated_key_keeps_the_same_ledger(store):
+    run(store, run_id='r1')
+    new_key = 'rotated-person-key-' + 'Z9x8' * 5
+    with pytest.raises(sealed.SealedRunError, match='another customer'):
+        sealed.register(sealed.tenant_fingerprint(new_key), str(store))
+    sealed.register(sealed.tenant_fingerprint(new_key), str(store), rotate_from=sealed.tenant_fingerprint(KEY))
+    root = sealed.store.root(str(store))
+    p = sealed.inbox(root) / 'sealed.tsv'
+    sealed.write_tsv(p, sealed.seal(copy.deepcopy(ROWS), new_key), list(sealed.SEALED_COLUMNS))
+    p.with_name('sealed.tsv.tenant').write_text(sealed.tenant_fingerprint(new_key))
+    sid, rec = sealed.run(p, AS_OF, str(store), run_id='r2', log=lambda _: None)
+    assert rec['differencing']['against'] == ['r1']         # every person hash changed: nothing is comparable
+    res = results(store, sid)
+    assert all(res[c]['withheld'] for c in ('ASM-PE-01', 'ASM-PE-03', 'ASM-DQ-01'))
+    assert res['ASM-PE-02']['detail'] == []                  # every cell merged away
+
+
+def test_refusals_before_the_lock_still_destroy_the_extract(store):
+    p = deliver(store, ROWS)
+    with pytest.raises(sealed.SealedRunError, match='bad run id'):
+        sealed.run(p, AS_OF, str(store), run_id='../x', log=lambda _: None)
+    assert list((store / '_inbox').iterdir()) == []
+
+
+def test_a_hard_linked_or_swapped_extract_is_refused_and_its_target_kept(store, tmp_path):
+    import os
+    p = deliver(store, ROWS)
+    keep = tmp_path / 'outside.tsv'
+    os.link(p, keep)                                                      # a second link: shredding would hit both
+    with pytest.raises(sealed.SealedRunError, match='one link'):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert keep.read_text().startswith('id\t')
+    p2 = deliver(store, ROWS, name='t.tsv')
+    t = p2.with_name('t.tsv.tenant')
+    t.unlink()
+    t.symlink_to(keep)
+    with pytest.raises(sealed.SealedRunError):
+        sealed.run(p2, AS_OF, str(store), log=lambda _: None)
+    assert keep.read_text().startswith('id\t') and not p2.exists()
+
+
+def test_refused_records_hold_no_row_level_value(store):
+    lines_rows = sealed.seal(ROWS, KEY)
+    p = deliver(store, ROWS)
+    p.write_text('\n'.join(p.read_text().split('\n')[1:]))
+    with pytest.raises(sealed.SealedRunError):
+        sealed.run(p, AS_OF, str(store), log=lambda _: None)
+    assert sealed.scan_row_values([store], ROWS, KEY) == []
+    assert lines_rows
+
+
+def test_a_symlinked_inbox_is_refused(tmp_path):
+    real = tmp_path / 'elsewhere'
+    real.mkdir()
+    st = tmp_path / 'linked-store'
+    st.mkdir()
+    (st / '_inbox').symlink_to(real)
+    (real / 'sealed.tsv').write_text('x')
+    with pytest.raises(sealed.SealedRunError, match='not a link'):
+        sealed.run(st / '_inbox' / 'sealed.tsv', AS_OF, str(st), log=lambda _: None)
 
 
 def test_a_symlinked_inbox_or_extract_is_refused(store, tmp_path):
@@ -160,6 +242,7 @@ def test_a_symlinked_inbox_or_extract_is_refused(store, tmp_path):
     link.symlink_to(p)
     with pytest.raises(sealed.SealedRunError, match='not a link'):
         sealed.run(link, AS_OF, str(store), log=lambda _: None)
+    assert not link.exists() and not __import__('os').path.lexists(link)
     assert p.exists()                                                     # the link's target was not touched
 
 
@@ -293,6 +376,26 @@ def test_the_population_is_not_shown_when_it_moved(store):
     sid, _ = run(store, rows=[r for r in ROWS if r['id'] != 'W0010'], run_id='r2')
     assert filed(store, sid, 'results.json')['population'] == 'not shown'
     assert filed(store, sid, 'run_record.json')['population'] is None
+    text = (store / sid / 'results.json').read_text() + report.render(filed(store, sid, 'results.json'))
+    assert f'{len(ROWS) - 1} workers' not in text and 'size_note' not in text
+
+
+def test_turnover_does_not_hide_a_swap(store):
+    run(store, run_id='r1')
+    rows = copy.deepcopy(ROWS)
+    w = next(r for r in rows if r['gender'] == 'F' and r['id'] != 'W0001')
+    w['id'] = 'W9999'                                            # one woman swapped...
+    men = [dict(r, id=f'W98{i:02d}') for i, r in enumerate([r for r in ROWS if r['gender'] == 'M'][:5])]
+    sid, _ = run(store, rows=rows + men, run_id='r2')          # ...while five men join
+    res = results(store, sid)
+    assert res['ASM-PE-01']['withheld'] and res['ASM-PE-03']['withheld']
+
+
+def test_a_change_to_the_engine_changes_every_definition(monkeypatch):
+    c = sealed.reviewed_pack()['checks'][0]
+    before = sealed._definition(c)
+    monkeypatch.setattr(sealed, '_engine_version', lambda: 'edited')
+    assert sealed._definition(c) != before
 
 
 def test_a_wording_edit_does_not_change_the_definition():
@@ -334,7 +437,7 @@ def test_the_ledger_holds_no_person(store):
     run(store, run_id='r1')
     text = (store / '_ledgers' / 'pay_equity_sealed.json').read_text()
     assert sealed.scan_row_values([store / '_ledgers'], ROWS, KEY) == []
-    assert all(len(d) == 4 for d in __import__('re').findall(r'"digest": "([0-9a-f]+)"', text))
+    assert all(len(d) == 4 for d in __import__('re').findall(r'"(?:women_|men_)?digest": "([0-9a-f]+)"', text))
 
 
 # 4. No row-level value anywhere after a run ---------------------------------------------------------------------
@@ -381,3 +484,13 @@ def test_the_sec010_exception_lists_exactly_the_sealed_columns():
     assert listed == {v for v in sealed.SEALED_COLUMNS.values() if '.' in v and ' ' not in v}
     for s in ['PE-01', 'PE-02', 'DQ-02', 'Purpose']:
         assert s in section, s
+
+
+def test_an_all_women_or_all_men_quartile_hides_the_quartiles(store):
+    rows = copy.deepcopy(ROWS)
+    for r in rows:                                   # every man below every woman: the top quartile is all women
+        if r['gender'] == 'M' and r.get('base_pay'):
+            r['base_pay'] = 1000
+    sid, _ = run(store, rows=rows)
+    pe1 = results(store, sid)['ASM-PE-01']
+    assert not any(d['measure'].startswith('women in') for d in pe1['detail']) and 'quartiles hidden' in pe1['note']
