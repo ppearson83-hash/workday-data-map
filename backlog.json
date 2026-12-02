@@ -815,7 +815,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations 0001 to 0007 and blueprint/core/design.md (bp_task, event_log, assignment, next steps for HR-003); blueprint/core/seed/seed.sql (209 people, one bp_definition); BACKLOG.md 'Suggested first picks' is blank; backlog/areas/*.json status counts (9 done, 7 in progress, 167 proposed).",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": true
   },
@@ -1671,7 +1671,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -2445,7 +2445,7 @@
     "SEC-022"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -2656,7 +2656,7 @@
     "MAP-011"
    ],
    "evidence": "data/tables.parquet (n_columns), data/apis.parquet (tables); hr-kb/docs/data-model.md (247 of 380 stubs, 45 low-confidence), hr-kb/data/all_tables_classification.csv (confidence), hr-kb/data/security_tenant_snapshot.json (WORKDAY_CONSENT_REQUIRED); psa-kb/README.md Confidence and key finding 7; finance-kb/README.md key finding 1 (515 of 684 stubs, no ledger tables), kb/reports/{hr,psa,finance}.json",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -5204,7 +5204,7 @@
     "INT-001"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns data_needed, read_source, map_support); /mnt/project-files/integration-engine/ENGINE_README.md (127 concepts 'all verified against the map'); kb/kb-contract.md ('HR, PSA, Finance, and any later one')",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -6738,7 +6738,7 @@
     "SEC-001"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },

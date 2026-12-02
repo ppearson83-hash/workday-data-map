@@ -59,7 +59,15 @@ async function init() {
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
-  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint()]);
+  // MAP-003 coverage scorecard: loaded on its own so an older data/ without it still renders everything else
+  try {
+    for (const [t, f] of [['cov', 'coverage'], ['cov_area', 'coverage_areas']]) {
+      const r = await fetch(`data/${f}.arrow`); if (!r.ok) throw new Error(f);
+      await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: t});
+    }
+    window.HAS_COV = true;
+  } catch { window.HAS_COV = false; }
+  await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint(), initCoverage()]);
   route();
 }
 
@@ -78,6 +86,7 @@ function route() {
   if (view === 'tables' && arg) openTable(arg);
   if (view === 'security' && arg) openDomain(arg);
   if (view === 'health' && arg) openCheck(arg);
+  if (view === 'coverage' && arg) { const [a, k] = arg.split(':'); $('#covq').value = ''; $('#covarea').value = a || ''; $('#covkind').value = k || ''; loadCoverage(); }
   if (view === 'processes' && arg) { if (['HR','Finance','PSA'].includes(arg)) { $('#parea').value = arg; loadProcList(); } else openProcess(arg); }
 }
 const tableLink = t => `<a class="tl" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
@@ -466,3 +475,51 @@ async function runSql() {
 }
 
 init().catch(e => { status('Failed to load: ' + e.message); console.error(e); });
+
+/* ---------- coverage (MAP-003) ---------- */
+const REPO_FILE = p => `https://github.com/ppearson83-hash/workday-data-map/blob/main/${p}`;
+const COV_KIND = {stub: 'is_stub', api: 'has_api', kb: 'in_own_kb', anykb: 'in_kb is not null', nokb: 'in_kb is null'};
+let covSeq = 0;
+async function initCoverage() {
+  if (!window.HAS_COV) { $('#covareas').innerHTML = '<p class="desc">Coverage data is not in this build.</p>'; return; }
+  const areas = await q(`select * from cov_area order by case area when 'HR' then 1 when 'Finance' then 2 else 3 end`);
+  const all = await q(`select distinct area from cov order by 1`);
+  $('#covarea').innerHTML += all.map(a => `<option value="${esc(a.area)}">${esc(a.area)}</option>`).join('');
+  const stat = (a, kind, n, label) => `<div class="stat"><span>${label}</span><button class="n" data-a="${esc(a)}" data-k="${kind}" title="List these tables">${n.toLocaleString()}</button></div>`;
+  $('#covareas').innerHTML = areas.map(a => `<div class="card" style="border-top:3px solid ${AREA_COLOR[a.area] || 'var(--muted)'}">
+    <h3>${esc(a.area)}</h3>
+    ${stat(a.area, '', a.tables, 'Tables in the catalog')}
+    ${stat(a.area, 'stub', a.stub_tables, 'Stub tables (3 columns or fewer)')}
+    ${stat(a.area, 'api', a.api_tables, 'With a mapped API operation')}
+    ${stat(a.area, 'kb', a.kb_tables, `In the ${esc(a.area)} knowledge base`)}
+    <div class="stat"><span>KB conformance</span><span>${a.kb_loaded ? `${a.kb_errors} errors, ${a.kb_warnings} warnings` : 'KB: not loaded'}</span></div>
+    ${a.live_read_rows ? `<div class="stat"><span>Business process rows read from a demo system (kept separate)</span><span>${a.live_read_rows}</span></div>` : ''}
+    <p class="live desc"><strong>Read from a live system:</strong> ${esc(a.live_read)} <a href="${REPO_FILE(a.evidence_file)}" target="_blank" rel="noopener">Source: ${esc(a.evidence_file)}</a></p>
+  </div>`).join('');
+  $('#covareas').addEventListener('click', e => {
+    const b = e.target.closest('button.n'); if (!b) return;
+    $('#covq').value = ''; $('#covarea').value = b.dataset.a; $('#covkind').value = b.dataset.k; loadCoverage();
+    $('#covlist').scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+  let tm; $('#covq').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(loadCoverage, 150); });
+  for (const s of ['#covarea', '#covkind']) $(s).addEventListener('change', loadCoverage);
+  await loadCoverage();
+}
+async function loadCoverage() {
+  if (!window.HAS_COV) return;
+  const seq = ++covSeq;
+  const where = [], params = [];
+  const area = $('#covarea').value, kind = $('#covkind').value, text = $('#covq').value.trim().toLowerCase();
+  if (area) { where.push('area = ?'); params.push(area); }
+  if (COV_KIND[kind]) where.push(COV_KIND[kind]);
+  if (text) { where.push('contains(lower(table_name), ?)'); params.push(text); }
+  const w = where.length ? `where ${where.join(' and ')}` : '';
+  const sub = await q(`select subarea, count(*)::int n_tables, sum(is_stub::int)::int stubs, sum(has_api::int)::int with_api, count(in_kb)::int in_kb from cov ${w} group by 1 order by 2 desc`, params.length ? params : undefined);
+  const rows = await q(`select table_name, area, subarea, n_columns, is_stub stub, has_api, coalesce(in_kb, '') in_kb, coalesce(kb_confidence, '') kb_confidence from cov ${w} order by area, table_name limit 2000`, params.length ? params : undefined);
+  const inCatalog = !rows.length && text ? (await q(`select count(*)::int n from cov where contains(lower(table_name), ?)`, [text]))[0].n : 0;
+  if (seq !== covSeq) return;  // a newer filter change has already started
+  $('#covcount').textContent = `${rows.length.toLocaleString()} tables`;
+  $('#covsub').innerHTML = sub.length > 1 ? `<details class="card"><summary>By sub-area (${sub.length})</summary>${dataTable(sub)}</details>` : '';
+  $('#covlist').innerHTML = rows.length ? dataTable(rows, {table_name: tableLink, stub: v => v ? 'stub' : '', has_api: v => v ? 'yes' : ''})
+    : `<p class="desc" style="padding:10px">No tables match${text ? ` "${esc(text)}"` : ''}. ${text && !inCatalog ? 'This name is not in the catalog.' : 'No tables match these filters.'}</p>`;
+}
