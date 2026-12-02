@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
  },
  {
-  "number": 202,
-  "title": "MAP-019: API field layer for the essential migration operations",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/202"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
@@ -64,5 +58,17 @@
   "title": "FIN-021: route finance approvals to dated role holders on dimension values",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
+ },
+ {
+  "number": 218,
+  "title": "Fabric deploy: preflight names the missing setting",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/218"
+ },
+ {
+  "number": 219,
+  "title": "Change personal details only through events (HR-024)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
  }
 ]
