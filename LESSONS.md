@@ -218,3 +218,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.
 - data/manifest.json hashes blueprint/ as well, so a regenerated file there (blueprint/psa/load_check.md lists core migrations) needs pipeline/run.sh rerun and the manifest committed. Every new core migration makes load_check.md stale.
 - A squash-merged PR branch can't be force-pushed from here: merge main into it and keep going under the same name.
+
+## The write contract and conformance kit (AI-002)
+- The shared core, the HR, PSA and Finance schemas and the seed all load in PGlite 0.5 in about three seconds, with btree_gist and pgcrypto from its contrib set. There is no pgvector build, so the HR embedding column loads as `real[]`. Build once, `dumpDataDir`, then restore a fresh copy per check in about half a second.
+- The PSA schema prepends `psa` to the session search_path, so anything loaded after it in the same session lands in schema psa. Reset the search_path after loading PSA, and look up columns with `to_regclass` rather than `current_schema()`.
+- Bind the dry-run token to the person, the agent, the input and a hash of the diff and everything the plan read. Then one recheck at submit catches stale data, a swapped input and a borrowed token. Making the token single-use is what stops a retry under a fresh key from double-writing.
+- A rule decides only between "yes" and "route to a named person". Keep the domain writes out of the rule, so a refusal can never be completed by a rule, and have the kit scan every written row for adverse statuses and events.
+- As with AI-027, prove the kit can fail. Wrap the reference server to break one clause at a time (trust the caller's via_agent, drop requires_approval, ignore the key, write in a dry-run, skip the stale check), and test that the matching check fails.

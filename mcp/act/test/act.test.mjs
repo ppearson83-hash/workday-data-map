@@ -1,0 +1,175 @@
+// AI-002: the reference commands pass the conformance kit, and the kit fails commands and servers that break the contract.
+//   npm ci --prefix mcp/act && node --test mcp/act/test/act.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openReferenceDb, uid } from '../db.mjs';
+import { loadPolicy, parseCsv } from '../policy.mjs';
+import { createActServer, ERROR_CODES } from '../engine.mjs';
+import { runConformance, snapshot, changedTables } from '../kit.mjs';
+import { REFERENCE_COMMANDS } from '../commands/index.mjs';
+import timeOff, { workingDays } from '../commands/hr_request_time_off.mjs';
+import hire from '../commands/hr_hire.mjs';
+import enterTime from '../commands/psa_enter_time.mjs';
+
+const failed = (report, id) => report.checks.find((c) => c.id === id && !c.pass);
+// Wrap the reference server to break one part of the contract.
+const wrap = (command, patch) => async (db, o) => {
+  const s = createActServer({ db, policy: loadPolicy(), commands: [command], env: o.env });
+  return { ...s, ...patch(s, db) };
+};
+
+for (const command of REFERENCE_COMMANDS) {
+  test(`${command.id} passes the conformance kit`, async () => {
+    const r = await runConformance(command);
+    const bad = r.checks.filter((c) => !c.pass).map((c) => `${c.id}: ${c.detail.join('; ')}`);
+    assert.deepEqual(bad, [], bad.join('\n'));
+    assert.equal(r.tier, loadPolicy().lookup(command.id).tier);
+  });
+}
+
+test('every reference command is listed in the SEC-002 policy and none declares its own tier', () => {
+  const policy = loadPolicy();
+  const tiers = Object.fromEntries(REFERENCE_COMMANDS.map((c) => [c.id, policy.lookup(c.id)?.tier]));
+  assert.deepEqual(tiers, { 'hr/hire': 'human_only', 'psa/enter_time': 'rule_completed',
+    'finance/accounting_journal_event': 'human_only', 'hr/request_time_off': 'rule_completed' });
+  for (const c of REFERENCE_COMMANDS) assert.ok(!('tier' in c) && !('rule_id' in c), `${c.id} declares a tier`);
+});
+
+// ---------- the kit must fail broken commands ----------
+test('kit fails a command whose rule refuses the person instead of routing to a human', async () => {
+  const refusing = {
+    ...timeOff,
+    async plan(tx, input, actor) {
+      const p = await timeOff.plan(tx, input, actor);
+      if (p.reads.working_days > 5) p.changes = [{ ...p.changes[0], row: { ...p.changes[0].row, status: 'denied' } }];
+      return p;
+    },
+    async rule() { return { pass: true, reasons: [] }; },          // "completes" the refusal itself
+  };
+  const r = await runConformance(refusing, { only: ['K09'] });
+  const f = failed(r, 'K09');
+  assert.ok(f, 'K09 should fail');
+  assert.ok(f.detail.some((d) => /denied|awaiting_approval|domain tables/.test(d)), f.detail.join('; '));
+});
+
+test('kit fails a server whose submit omits requires_approval or the rule statement', async () => {
+  const r = await runConformance(timeOff, { only: ['K07'], makeServer: wrap(timeOff, (s) => ({
+    async submit(session, req) {
+      const out = await s.submit(session, req);
+      delete out.requires_approval;
+      if (out.completed_by) out.completed_by = { kind: 'rule', rule_id: out.completed_by.rule_id };
+      return out;
+    } })) });
+  const f = failed(r, 'K07');
+  assert.ok(f && f.detail.some((d) => /requires_approval/.test(d)) && f.detail.some((d) => /not by a person/.test(d)), f?.detail.join('; '));
+});
+
+test('kit fails a server that takes via_agent from the caller', async () => {
+  const r = await runConformance(enterTime, { only: ['K08'], makeServer: wrap(enterTime, (s) => ({
+    dryRun: (session, req) => s.dryRun({ ...session, via_agent: req.via_agent ?? session.via_agent }, req),
+    submit: (session, req) => s.submit({ ...session, via_agent: req.via_agent ?? session.via_agent }, req),
+  })) });
+  const f = failed(r, 'K08');
+  assert.ok(f && f.detail.some((d) => /via_agent/.test(d)), f?.detail.join('; '));
+});
+
+test('kit fails a server that ignores the idempotency key', async () => {
+  const r = await runConformance(timeOff, { only: ['K06'], makeServer: wrap(timeOff, (s, db) => ({
+    async submit(session, req) {
+      // Re-runs the dry-run on every call and submits under a fresh key: a retry becomes a second request.
+      const d = await s.dryRun(session, req);
+      return s.submit(session, { ...req, dry_run_token: d.dry_run_token ?? req.dry_run_token, idempotency_key: `k-${Math.random()}` });
+    } })) });
+  assert.ok(failed(r, 'K06'), 'K06 should fail');
+});
+
+test('kit fails a dry-run that writes, and a submit that skips the stale check', async () => {
+  const r = await runConformance(hire, { only: ['K03', 'K05'], makeServer: wrap(hire, (s, db) => ({
+    async dryRun(session, req) {
+      await db.query(`insert into outbox (topic, payload) values ('preview', '{}')`);
+      return s.dryRun(session, req);
+    },
+    async submit(session, req) {
+      const d = await s.dryRun(session, req);                    // fresh token, so the preview the person saw is never compared
+      return s.submit(session, { ...req, dry_run_token: d.dry_run_token ?? req.dry_run_token });
+    } })) });
+  assert.ok(failed(r, 'K03'), 'K03 should fail');
+  assert.ok(failed(r, 'K05'), 'K05 should fail');
+});
+
+test('kit fails a command that declares a tier other than the policy, or is not in the policy', async () => {
+  const r1 = await runConformance({ ...hire, tier: 'rule_completed' }, { only: ['K01'] });
+  assert.ok(failed(r1, 'K01'));
+  const r2 = await runConformance({ ...hire, id: 'hr/not_in_policy' }, { only: ['K01', 'K02'] });
+  assert.ok(failed(r2, 'K01') && failed(r2, 'K02'));
+});
+
+// ---------- engine details ----------
+test('tokens expire, rules have a kill switch, requestHuman is for the requester only, undeclared writes are refused', async () => {
+  const db = await openReferenceDb();
+  try {
+    const p42 = await uid(db, 'person', 42), p43 = await uid(db, 'person', 43);
+    const me = { person_id: p42, via_agent: 'test-agent' };
+    const s = createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
+    const input = timeOff.conformance.valid;
+
+    const d = await s.dryRun(me, { command: timeOff.id, input });
+    await db.query(`update act_dry_run_token set expires_at = now() - interval '1 second'`);
+    assert.equal((await s.submit(me, { command: timeOff.id, input, dry_run_token: d.dry_run_token, idempotency_key: 'expired-key-1' })).error.code, 'TOKEN_EXPIRED');
+
+    const d2 = await s.dryRun(me, { command: timeOff.id, input });
+    const ok = await s.submit(me, { command: timeOff.id, input, dry_run_token: d2.dry_run_token, idempotency_key: 'good-key-0001' });
+    assert.equal(ok.status, 'completed');
+    assert.equal((await s.requestHuman({ person_id: p43, via_agent: null }, { event_id: ok.event_id })).error.code, 'NOT_REQUESTER');
+    const h1 = await s.requestHuman(me, { event_id: ok.event_id, reason: 'I want my manager to see this' });
+    const h2 = await s.requestHuman(me, { event_id: ok.event_id });
+    assert.equal(h1.task_id, h2.task_id);
+    assert.equal(h2.replayed, true);
+    assert.equal(h1.assignee_person_id, await uid(db, 'person', 18));     // the manager of team SUP-018
+
+    const off = createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: { 'AUTONOMY_OFF_R-TOFF-001': 'on' } });
+    const d3 = await off.dryRun(me, { command: timeOff.id, input: timeOff.conformance.variant });
+    assert.equal(d3.routing.outcome, 'awaiting_approval');
+    assert.match(d3.routing.rule.reasons[0], /switched off/);
+
+    const sneaky = { ...timeOff, id: 'hr/request_time_off', async plan(tx, i, a) { const p = await timeOff.plan(tx, i, a); p.changes.push({ op: 'insert', table: 'event_log', row: {} }); return p; } };
+    const s2 = createActServer({ db, policy: loadPolicy(), commands: [sneaky], env: {} });
+    assert.equal((await s2.dryRun(me, { command: sneaky.id, input })).error.code, 'WRITE_NOT_DECLARED');
+
+    assert.equal((await s.dryRun(me, { command: 'hr/nope', input: {} })).error.code, 'UNKNOWN_COMMAND');
+    assert.equal((await s.dryRun({}, { command: timeOff.id, input })).error.code, 'NOT_SIGNED_IN');
+    assert.equal((await s.dryRun(me, { command: timeOff.id, input: { ...input, surprise: 1 } })).error.code, 'INPUT_INVALID');
+    for (const code of ['TOKEN_MISSING', 'STALE_DIFF', 'IDEMPOTENCY_CONFLICT', 'TOKEN_USED']) assert.ok(ERROR_CODES[code]);
+  } finally { await db.close(); }
+});
+
+test('a rule-completed submit applies the change, records the rule as a system step and tells the manager', async () => {
+  const db = await openReferenceDb();
+  try {
+    const me = { person_id: await uid(db, 'person', 42), via_agent: 'test-agent' };
+    const s = createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
+    const before = await snapshot(db);
+    const d = await s.dryRun(me, { command: timeOff.id, input: timeOff.conformance.valid });
+    const r = await s.submit(me, { command: timeOff.id, input: timeOff.conformance.valid, dry_run_token: d.dry_run_token, idempotency_key: 'apply-key-001' });
+    const after = await snapshot(db);
+    assert.deepEqual(changedTables(before, after).sort(), ['public.act_dry_run_token', 'public.act_idempotency', 'public.bp_instance', 'public.bp_task',
+      'public.event_log', 'public.outbox', 'public.time_off_ledger', 'public.time_off_request']);
+    const req = (await db.query(`select status, bp_instance_id from time_off_request where bp_instance_id = $1`, [r.bp_instance_id])).rows[0];
+    assert.equal(req.status, 'approved');
+    const led = (await db.query(`select quantity::float as q, event_id from time_off_ledger where entry_type = 'taken'`)).rows[0];
+    assert.equal(led.q, -3);
+    assert.equal(Number(led.event_id), r.event_id);
+    const task = (await db.query(`select step_type, status, decision, decided_by from bp_task where bp_instance_id = $1 and step_key = 'rule'`, [r.bp_instance_id])).rows[0];
+    assert.deepEqual({ ...task }, { step_type: 'system', status: 'approved', decision: 'approved by rule R-TOFF-001 v1', decided_by: null });
+    const note = (await db.query(`select payload from outbox where topic = 'notify' and event_id = $1`, [r.event_id])).rows[0];
+    assert.equal(note.payload.to_person_id, await uid(db, 'person', 18));
+    assert.match(note.payload.text, /Approved by rule R-TOFF-001, not by a person/);
+  } finally { await db.close(); }
+});
+
+test('helpers', () => {
+  assert.equal(workingDays('2026-03-02', '2026-03-04'), 3);
+  assert.equal(workingDays('2026-04-06', '2026-04-15'), 8);
+  assert.equal(workingDays('2026-03-07', '2026-03-08'), 0);
+  assert.deepEqual(parseCsv('a,b\n"x, y","say ""hi"""\n'), [{ a: 'x, y', b: 'say "hi"' }]);
+});
