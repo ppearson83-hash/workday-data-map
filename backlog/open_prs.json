@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/147"
  },
  {
-  "number": 149,
-  "title": "Ask the explorer's SQL tab in plain English (AI-032)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/149"
- },
- {
   "number": 151,
   "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
   "state": "Ready for review",
