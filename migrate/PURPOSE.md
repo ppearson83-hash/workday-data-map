@@ -1,0 +1,40 @@
+# What the Business Central route is for (INT-022)
+
+Owner decision, 2 December 2026: **proof of the extractor, plus a rung for customers who keep a commercial ledger.**
+It is not a product sold on its own.
+
+## Purpose
+
+1. **Proof.** It shows the Workday extract, mapping, load order and reconciliation working end to end against a
+   real commercial ledger, with no AI at run time. The first run loaded a chart of accounts, cost centres,
+   accounting periods and general ledger history month by month, each month checked before the next.
+2. **Keep-your-ledger rung.** A customer who leaves Workday for our HR or PSA blueprint but wants to keep, or
+   move to, a commercial ledger can use the same extract with Business Central as the ledger target.
+
+## Buyer and price
+
+- Buyer: the finance lead of a customer already adopting a blueprint module. Nobody buys this route alone.
+- Price: no separate charge. It is part of onboarding for customers on the keep-your-ledger rung; the customer
+  pays for their own Business Central licence and partner.
+
+## What we will not support
+
+- Business Central setup beyond what a load needs (posting groups, tax, bank, inventory, manufacturing).
+- Customisation, extensions or ongoing administration of the customer's Business Central.
+- HR, payroll, compensation, benefits and talent data: Business Central has no home for them and they stay out.
+- A live two-way sync. The route is a migration and, later, a one-way journal export.
+- Other commercial ledgers, until a customer asks and the ledger-target interface (FIN-019) exists.
+
+## Effect on other items
+
+| Item | Effect |
+|---|---|
+| FIN-019 keep-your-ledger mode | Changed: Business Central is the first external ledger target; its account and dimension mapping and read-back checks are the reference for the interface. |
+| INT-018 second target from the same spec | Unchanged. |
+| INT-019 engine as migration extractor | Changed: the journal, ledger account and cost centre extracts proven here become the first finance specs to express in the engine. |
+| INT-023 one staged extract for both loaders | Unchanged, and now needed: both the Business Central loader and the blueprint loaders should read it. |
+| INT-024 block a load until balances reconcile | Unchanged and next: today's check compares against the loaded extract; an independent trial balance control is still to add. |
+
+## Where it sits
+
+On the adoption ladder it belongs with keep-your-ledger mode, not as a rung of its own.

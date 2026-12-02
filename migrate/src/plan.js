@@ -36,7 +36,7 @@ export async function applyPlan(entity, plan, bc) {
       else if (a.action === 'update') await bc.update(t.resource, a.id, a.etag, a.payload, { api: t.api });
       done[a.action]++;
     } catch (e) {
-      done.failed.push({ key: a.key, action: a.action, status: e.status, error: String(e.message).slice(0, 200) });
+      done.failed.push({ key: a.key, action: a.action, status: e.status, code: e.bcCode, error: String(e.message).slice(0, 200) });
     }
   }
   return done;

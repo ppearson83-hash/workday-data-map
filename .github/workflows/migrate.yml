@@ -48,7 +48,9 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           base="$BEFORE"
-          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          # A brand new branch has no "before" commit. Nothing runs then, so a branch cut from one that
+          # already ran a request cannot run it again; push the request as a later commit instead.
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD; fi
           file=$(git diff --name-only --diff-filter=A "$base" HEAD -- 'migrate/requests/*.json' | sort | tail -n 1)
           # A request already on main has run before; only requests new to this branch count.
           if [ -n "$file" ] && git cat-file -e "origin/main:$file" 2>/dev/null; then file=""; fi

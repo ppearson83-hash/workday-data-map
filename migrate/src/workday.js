@@ -76,6 +76,10 @@ export class WorkdayClient {
     }
     return out;
   }
+  async wqlFilters(dataSourceId) {
+    const j = JSON.parse(await this.send(`${this.root()}/api/wql/v1/${this.cfg.tenant}/dataSources/${encodeURIComponent(dataSourceId)}/dataSourceFilters?limit=100`));
+    return j.data || [];
+  }
   // REST GET, all pages. path like "common/v1" + "currencies".
   async rest(service, resource, params = {}, { pageSize = 100 } = {}) {
     for (const seg of [...service.split('/'), ...resource.split('/')]) if (!SAFE_SEG.test(seg) || seg === '.' || seg === '..') throw new Error(`unsafe path segment "${seg}"`);
