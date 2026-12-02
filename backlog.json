@@ -8993,7 +8993,7 @@
     "TB-007"
    ],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -10894,7 +10894,7 @@
     "SEC-025"
    ],
    "evidence": "Split from TB-005 by the tenant build thread, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-build",
    "recommended": false
   },

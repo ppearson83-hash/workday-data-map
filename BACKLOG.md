@@ -5449,7 +5449,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/
 
 ### TB-013 Order tenant build packages from the tenant's own build sequence report
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Tenant build packages run in an order we worked out by hand. Workday publishes the dependency order in the tenant's Tenant Build Sequence Implementation Type Detail report, so our order can be wrong or incomplete.
 
@@ -5511,7 +5511,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004. Evidence: health/ca
 
 ### TB-014 Append each Tenant Build run ledger to the Worker's write ledger
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Tenant Build keeps a hash-chained ledger for each run, but it lives only in the run's sealed result. The site's own write ledger (SEC-025) does not see tenant build writes, so there is no single record of every write to a tenant.
 
