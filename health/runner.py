@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Run a health pack against a `call(tool, args) -> {"total": int, "rows": [dict, ...]}` function.
+Stdlib only. The JS twin (runner.mjs) must agree on every fixture. Format: health/README.md."""
+import datetime, hashlib, json, re, sys
+
+MAX_ROWS = 2000
+
+
+class Unavailable(Exception):
+    """Raised by `call` when a tool is not available (gives status 'skipped')."""
+
+
+class JoinTruncated(Exception):
+    """The join query has more rows than max_rows: matching against part of it would give wrong results."""
+
+
+def _date(v):
+    return datetime.date.fromisoformat(str(v)[:10])
+
+
+def matches(row, rule, as_of):
+    if "all" in rule:
+        return all(matches(row, r, as_of) for r in rule["all"])
+    if "any" in rule:
+        return any(matches(row, r, as_of) for r in rule["any"])
+    v, op, want = row.get(rule["field"]), rule["op"], rule.get("value")
+    empty = v is None or v == "" or v == []
+    if op == "empty":
+        return empty
+    if op == "not_empty":
+        return not empty
+    if op == "eq":
+        return v == want
+    if op == "ne":
+        return v != want
+    if op == "in":
+        return v in want
+    if op == "not_in":
+        return v not in want
+    if empty:
+        return False
+    if op == "gt":
+        return float(v) > float(want)
+    if op == "lt":
+        return float(v) < float(want)
+    if op == "older_than_days":
+        return (_date(as_of) - _date(v)).days > int(want)
+    raise ValueError(f"unknown op {op}")
+
+
+_TOKEN = re.compile(r"\{\{as_of(?:-(\d+)d)?\}\}")
+
+
+def render(args, as_of):
+    """Fill {{as_of}} and {{as_of-30d}} tokens in string args with ISO dates relative to the run date."""
+    d0 = _date(as_of)
+    sub = lambda m: (d0 - datetime.timedelta(days=int(m.group(1) or 0))).isoformat()
+    def fill(v):
+        if isinstance(v, str):
+            return _TOKEN.sub(sub, v)
+        if isinstance(v, dict):  # nested args, e.g. tenant_run_report params
+            return {k: fill(x) for k, x in v.items()}
+        return v
+    return {k: fill(v) for k, v in args.items()}
+
+
+def _rows(call, q, max_rows):
+    args = dict(q["args"], limit=200)
+    out, total = [], None
+    while True:
+        page = call(q["tool"], args)
+        total = page["total"] if total is None else total
+        out += page["rows"]
+        if not page.get("next_cursor") or len(out) >= max_rows:
+            return total, out[:max_rows]
+        args = dict(q["args"], limit=200, cursor=page["next_cursor"])
+
+
+def _key(v):
+    """Join key of one value: an instance {descriptor, id} counts by its id. Strings and numbers are typed, so "1"
+    never matches 1; None, "", booleans, lists and objects without an id give no key."""
+    if isinstance(v, dict):
+        v = v.get("id")
+    if v is None or v == "" or isinstance(v, bool):
+        return None
+    if isinstance(v, str):
+        return "s:" + v
+    if isinstance(v, (int, float)):
+        return "n:" + (str(int(v)) if float(v).is_integer() else repr(float(v)))
+    return None
+
+
+def _keys(v):
+    """Join keys of a field value; a list (multi-instance field) gives each item's key."""
+    return {k for k in map(_key, v if isinstance(v, list) else [v]) if k is not None}
+
+
+def _join_spec(j):
+    ok = isinstance(j, dict) and isinstance(j.get("query"), dict) and isinstance(j["query"].get("tool"), str) \
+        and isinstance(j["query"].get("args"), dict)
+    on = j.get("on") if ok else None
+    on = [on, on] if isinstance(on, str) else on
+    how, prefix = (j.get("how", "inner"), j.get("prefix", "j_")) if ok else (None, None)
+    if not (ok and isinstance(on, list) and len(on) == 2 and all(isinstance(f, str) for f in on)
+            and how in ("inner", "left", "anti") and isinstance(prefix, str) and prefix):
+        raise ValueError("join needs query {tool, args}, on [left, right], how inner|left|anti, non-empty prefix string")
+    return j["query"], on[0], on[1], how, prefix
+
+
+def _join(rows, chk, call, as_of):
+    """Failing population rows after joining the join query's rows (README: Joins). One per population row at most."""
+    q, lf, rf, how, prefix = _join_spec(chk["join"])
+    total, right = _rows(call, dict(q, args=render(q["args"], as_of)), chk["join"].get("max_rows", chk.get("max_rows", MAX_ROWS)))
+    if isinstance(total, bool) or not isinstance(total, int):
+        raise TypeError(f"join query total must be an integer, got {total!r}")
+    if total > len(right):
+        raise JoinTruncated(f"join query has {total} rows, fetched {len(right)}")
+    index = {}
+    for i, r in enumerate(right):
+        for k in _keys(r.get(rf)):
+            index.setdefault(k, []).append(i)
+    rule, bad = chk.get("fail_when"), []
+    for row in rows:
+        hits = sorted({i for k in _keys(row.get(lf)) for i in index.get(k, ())})
+        if how == "anti":
+            cands = [] if hits else [row]
+        elif hits:
+            cands = [{**row, **{prefix + k: v for k, v in right[i].items()}} for i in hits]
+        else:
+            cands = [row] if how == "left" else []
+        hit = next((c for c in cands if rule is None or matches(c, rule, as_of)), None)
+        if hit is not None:
+            bad.append(hit)
+    return bad
+
+
+def run_check(chk, call, as_of):
+    chk = {k: (dict(v, args=render(v["args"], as_of)) if k in ("population", "failing") else v) for k, v in chk.items()}
+    res = {"id": chk["id"], "status": "error", "metric": None, "population": None, "failing": None, "evidence": []}
+    try:
+        if "failing" in chk and "join" in chk:
+            raise ValueError("join works on population rows (fail_when), not on a failing query")
+        if "failing" in chk:
+            page = call(chk["failing"]["tool"], dict(chk["failing"]["args"], limit=chk.get("evidence_limit", 50)))
+            failing, bad = page["total"], page["rows"]
+            pop = call(chk["population"]["tool"], dict(chk["population"]["args"], limit=1))["total"] \
+                if "population" in chk else None
+        else:
+            pop, rows = _rows(call, chk["population"], chk.get("max_rows", MAX_ROWS))
+            if "join" in chk:
+                bad = _join(rows, chk, call, as_of)
+            else:
+                bad = [r for r in rows if matches(r, chk["fail_when"], as_of)]
+            failing = len(bad)
+    except Unavailable:
+        res["status"] = "skipped"
+        return res
+    except Exception as e:  # a failing tool is an error, never a red
+        res["detail"] = type(e).__name__
+        return res
+    metric = failing if chk["metric"] == "count" else (failing / pop if pop else 0.0)
+    res.update(population=pop, failing=failing, metric=round(metric, 4),
+               status="green" if metric <= chk["green_max"] else "amber" if metric <= chk["amber_max"] else "red")
+    f = chk.get("evidence_field")
+    if f:
+        res["evidence"] = sorted(hashlib.sha256(str(r.get(f)).encode()).hexdigest()[:16] for r in bad if r.get(f))
+    return res
+
+
+def run_pack(pack, call, as_of):
+    return {"pack": pack["pack"], "as_of": as_of, "results": [run_check(c, call, as_of) for c in pack["checks"]]}
+
+
+def fixture_call(fixture):
+    """A `call` that answers from a fixture: {"responses": [{"tool", "match": "substring of json args", "total", "rows"}]}."""
+    def call(tool, args):
+        key = json.dumps(args, sort_keys=True)
+        for r in fixture["responses"]:
+            if r["tool"] == tool and r.get("match", "") in key:
+                if r.get("unavailable"):
+                    raise Unavailable(tool)
+                if r.get("error"):
+                    raise RuntimeError(r["error"])
+                return {"total": r["total"], "rows": r.get("rows", []), "next_cursor": None}
+        raise Unavailable(f"no fixture for {tool} {key}")
+    return call
+
+
+if __name__ == "__main__":
+    # usage: runner.py packs/x.json fixtures/x.json  -> results JSON
+    pack, fx = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+    json.dump(run_pack(pack, fixture_call(fx), fx.get("as_of", "2026-12-01")), sys.stdout, indent=1)

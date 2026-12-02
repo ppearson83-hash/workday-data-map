@@ -1,5 +1,5 @@
 """Write data/manifest.json: source hashes (files and directories under pipeline/source/), the knowledge base
-snapshot hashes (kb/snapshot/, via kb.snapshot), blueprint/ hash, export dates, per-output row counts and hashes, pipeline code hash.
+snapshot hashes (kb/snapshot/, via kb.snapshot), blueprint/ and health check catalogue hashes, export dates, per-output row counts and hashes, pipeline code hash.
 
 Everything in the manifest is a pure function of the repo contents (no timestamps, no git commit),
 so rebuilding from the same sources with the pinned packages reproduces it byte for byte.
@@ -14,7 +14,7 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
 CODE = ['pipeline/run.sh', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/processes.py', 'pipeline/blueprint.py',
-        'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
+        'pipeline/health_checks.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
         'requirements.lock']
 
 def files_under(d):
@@ -82,7 +82,9 @@ manifest = dict(
     export_date=max(s['export_date'] for s in sources.values()),
     sources=sources,
     knowledge_bases=knowledge_bases,
-    inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)')},
+    inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)'),
+            'backlog/health/checks.json': dict(sha256=sha(os.path.join(root, 'backlog', 'health', 'checks.json')),
+                                               note='Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,
                   note='Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock'),
     outputs=outputs,
