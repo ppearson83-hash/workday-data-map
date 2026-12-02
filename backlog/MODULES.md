@@ -27,7 +27,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 1 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | in_progress | yes |
 | 2 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | in_progress | yes |
 | 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-008, FAB-009, FAB-010, FAB-011, FAB-007 |
+| 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-032, MAP-033 |
 | 6 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | proposed | yes |
 | 7 | SEC-039 Record a 'private' publish decision for raw source rows in the rights register | P2 | proposed | yes |
@@ -184,9 +184,9 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-025 Shape connector pages into the event tables for the events pack | P1 | in_progress | yes |
-| 2 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 3 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 1 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 3 | ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt | P2 | proposed | yes |
 
 ## Integration engine
 
@@ -224,15 +224,14 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-008 Limit bronze and silver in OneLake to admins so everyone else reads through the secured models | P1 | in_progress | yes |
-| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 3 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
-| 4 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-008, FAB-009 |
-| 5 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
-| 6 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | yes |
-| 7 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
-| 8 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | yes |
-| 9 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 1 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
+| 2 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
+| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-009 |
+| 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
+| 5 | FAB-003 Workforce report pages generated as a Power BI project report | P2 | proposed | yes |
+| 6 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 7 | FAB-006 Tenant health score and usage models in a private workspace | P3 | proposed | yes |
+| 8 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
