@@ -29,7 +29,8 @@ while IFS=, read -r name expected || [ -n "$name" ]; do
       # The seed's own events. Changes to personal details also write events (HR-024, migration 0022), and how many
       # depends on when that migration ran, so they are not counted here.
       # Posting leave plan lines (HR-005, migration 0030) writes leave.accrued events, which are not the seed's own either.
-      sql="select count(*) from event_log where event_type not in ('person.detail.changed', 'leave.accrued')" ;;
+      # HR-017's category events (migration 0038) are counted with its tables, not here.
+      sql="select count(*) from event_log where event_type not in ('person.detail.changed', 'leave.accrued', 'worker_category.changed', 'job_profile.category_changed')" ;;
     seed_bp_definitions)
       # The seed's process definitions and 0010's leave. Later migrations add their own (HR-002's hire v2 and
       # change_job), and tests seed part-way through the migrations, so those are not counted here.
