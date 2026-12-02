@@ -593,3 +593,20 @@ function parseBody(body, headers = {}) {
   if (ct.includes('application/x-www-form-urlencoded')) return Object.fromEntries(new URLSearchParams(body));
   try { return JSON.parse(body); } catch { return ct.includes('json') || !ct ? null : Object.fromEntries(new URLSearchParams(body)); }
 }
+
+// ---------------------------------------------------------------- Tenant health page (health/server.mjs, health/auth.mjs)
+// The page signs in with the same Workday API client and callback, and may run ONLY these read tools; no MCP, no map tools.
+export const HEALTH_READ_TOOLS = Object.freeze(['tenant_wql_query', 'tenant_soap_get', 'tenant_rest_get', 'tenant_run_report']);
+export const WORKDAY_CALLBACK_PATH = '/oauth/workday/callback';
+export function workdayAuthorizeUrl(cfg, state) {
+  return `${cfg.authorizeUrl}?${new URLSearchParams({ response_type: 'code', client_id: cfg.clientId, redirect_uri: `${cfg.base}${WORKDAY_CALLBACK_PATH}`, state })}`;
+}
+export function exchangeWorkdayCode(cfg, code) {
+  return workdayToken(cfg, { grant_type: 'authorization_code', code, redirect_uri: `${cfg.base}${WORKDAY_CALLBACK_PATH}` });
+}
+export async function healthReadTool(name, args, ctx) {
+  if (!HEALTH_READ_TOOLS.includes(name)) throw new ToolError(`${name} is not a read tool the health page may run.`);
+  return liveCall(name, args, ctx);
+}
+export const isToolError = (e) => e instanceof ToolError;
+export const isTenantError = (e) => e instanceof TenantError;
