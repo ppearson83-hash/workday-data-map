@@ -1,0 +1,8 @@
+{
+  "name": "workday-data-map-deploy",
+  "private": true,
+  "description": "Deploy-only tools, kept apart so npm ci at the root stays small. Installed with npm ci (hash-checked against package-lock.json).",
+  "devDependencies": {
+    "wrangler": "4.163.0"
+  }
+}

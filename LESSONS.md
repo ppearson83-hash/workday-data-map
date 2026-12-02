@@ -120,6 +120,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - SQL-standard function bodies (`begin atomic`) bind table names at creation, so as-of functions work whatever the caller's search_path; a security-definer trigger function needs `set search_path from current`.
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever the master KBs in the project folder have moved ahead of `kb/snapshot/`; it is not caused by blueprint changes.
 
+## Deny by default on the core (SEC-027)
+- Row-level security with no policy refuses INSERT with an error but makes SELECT, UPDATE and DELETE silently return or touch zero rows; test reads by counting rows, not by expecting an error.
+- FORCE row-level security also binds the table owner, which breaks security-definer functions owned by a non-bypass role (org_closure_rebuild); force it only on person tables, and run migrations and seed as a BYPASSRLS role.
+- To check a privilege test catches a regression, run the suite without the migration once (14 tests failed, as they should).
+- The core tests' own superuser bypasses RLS; to test as an app user, create a LOGIN role granted core_app in a fixture and `set role` to it.
+
 ## Backlog iteration 2
 - Give every parallel agent its own scratch file names. Two product manager agents both wrote `upd.py` in the shared scratchpad and one area file was applied twice (duplicate ids, doubled text).
 - After the product managers finish, check each area file for duplicate ids and more than three open P0s before rebuilding.
@@ -140,6 +146,14 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `kb/tests/test_snapshot.py::test_hash_list_equals_masters` fails locally whenever another thread has edited a master since the snapshot; it is skipped in CI. Refreshing the snapshot is its own PR (kb.refresh), not a side effect of an MCP change.
 - A fresh reviewer sweeping every process, table and op id through the tools (5,290 calls) found what unit tests missed: HR rows whose op_id was built from the KB's text instead of the matched catalog tool, catalog names with capitals not found after lowercasing input, and a PSA-scoped old alias (`psa:assign_roles`) lost. Sweep every id, not samples.
 
+- Vercel rate limit: one green "Deployment has completed" status on main does not mean the daily limit has reset; later merges the same evening were rate limited again. Check the status of the newest main commit before saying the pause is over.
+
+## Backlog iteration 3
+- Delta refresh (8 personas, 5 to 7 new wishes each, then 9 product managers) took about 10 minutes. A shared delta brief file (backlog/PM_DELTA_3.md) plus a one-line role prompt was enough.
+- "Take only wishes whose area equals your key" stops double claims. Overlap between neighbouring areas (SEC-024..028 and AI-024..028) still happens; link them with depends_on after the run.
+- Personas reading the actual code on main found real gaps (open grants on sensitive person tables, client-set audit fields, live writes without a server-side guard). Point personas at what shipped, not only at the backlog.
+- A mid-run status change by the orchestrator to an area file is safe only after that area's product manager has finished.
+
 ## Moving to Cloudflare Workers (free)
 - Cloudflare Workers free has no deploy cap and static assets are free and unlimited, but it allows only 10 ms CPU and 50 external fetches per request. Benchmark tool calls in Node first (`performance.now()` around `callTool`): `find_object` took ~20 ms until search strings were normalised once at map load (now 2-7 ms).
 - Workers have no file system for bundled files: import `map.json.gz` as a Data module (wrangler `rules` type Data for `**/*.gz`) and call `loadMapFromGzip`. `nodejs_compat` covers `node:crypto` (AES-GCM, HKDF, timingSafeEqual), `node:zlib` gunzipSync and `Buffer`, so `mcp/live.js` runs unchanged with `env` passed in instead of `process.env`.
@@ -153,3 +167,19 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A squarified treemap (street plan) and a golden-angle sunflower layout (universe) are both deterministic and instant, so there's no force simulation to wait for or tune.
 - DuckDB: `tables` is reserved as a column alias too, not just `table` and `column`.
 - Seeing the whole map at once exposes classification errors that lists hide. The area heuristic puts purchase_order and supplier invoices in HR.
+
+## Golden-question eval (AI-003)
+- Score the server with a scripted run (reference tool calls, no model) in CI and keep model runs manual: the scripted run needs no secret, is deterministic and still catches a renamed field or a dropped chain row; model runs cost money and vary run to run.
+- Negative cases need names checked against the bundle, not only the KB README: "Project Event" is called not real by the PSA KB but is Finance's display name for `create_project`, so `find_object` finds it.
+- Give each case the KB row that justifies it and test that the row is still there; otherwise a KB refresh silently turns a golden answer into a wrong one.
+- Node 22's `node --test <dir>/` treats a directory as a module; name the test files.
+
+## Guarding the live write tools (SEC-024, AI-024)
+- SEC-024 says human_only writes may run on a demo tenant; AI-024 says the build fails if the allow-list holds one. Took the stricter reading: human_only families are refused on every tenant, so hire, termination, pay and similar are done in the Workday UI.
+- Workers are stateless across isolates, so "single use" for preview tokens and idempotency keys is per isolate plus a 10 minute expiry and a request-hash binding. True single use needs KV or a Durable Object.
+- Workday SOAP has a validate-only mode (`Workday_Common_Header/Validate_Only` in the SOAP header); REST does not, so a REST preview sends nothing and PUT/PATCH use a GET read-back instead.
+- Name-based family checks need wide patterns: the catalogue has `Put_Ad_Hoc_Payee` and `Put_Goal_Payout_Band`, which a plain `payment` match misses. Sweep every write op in the catalogue through the gate in a test.
+- Keep the allow-list as a JS module, not JSON: JSON imports need import attributes, which differ between Node 20, Node 22 and the Workers bundler.
+
+## CI gate (SEC-018)
+- Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).
