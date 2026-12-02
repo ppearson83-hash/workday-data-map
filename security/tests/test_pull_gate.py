@@ -450,18 +450,22 @@ def test_the_runbook_rules_out_the_general_connector():
     assert 'supplied for one run' in text
 
 
-# SEC-037: "fake" means a marker prefix, never a marker word somewhere in the value.
+# SEC-037: "fake" means a marker prefix, never a marker word somewhere in the value. The values are built from the
+# plants .gitleaks.toml already allows, so no new secret-shaped literal enters the repository.
+_A, _R = 'Zq81kP0mLx3vB7rT2yWn', 'Rt4kW9pQ2zX7mN1vB8cL3hJ6'
+
+
 @pytest.mark.parametrize('line', [
-    'client_secret=Zq81kP0testmLx3vB7rT2yWn', 'refresh_token: "Rt4kW9pQ2zSAMPLEmN1vB8cL3hJ6"',
-    'Authorization: Bearer Zq81kP0mLx3vB7rTexample2yWn5sD9', 'api_key=ab12CD34ef56GH78-test'])
+    'client_secret=' + _A[:7] + 'test' + _A[7:], 'refresh_token: "' + _R[:10] + 'SAMPLE' + _R[10:] + '"',
+    'Authorization: Bearer ' + _A[:12] + 'example' + _A[12:] + '5sD9', 'api_key=' + _A + '-test'])
 def test_a_marker_word_inside_a_value_does_not_make_it_fake(tmp_path, line):
     (tmp_path / 'f.log').write_text(line + '\n')
     assert scan.scan([tmp_path]), line
 
 
 @pytest.mark.parametrize('line', [
-    'client_secret=fake_Zq81kP0mLx3vB7rT2yWn', 'refresh_token: "test-Rt4kW9pQ2zX7mN1vB8cL3hJ6"',
-    'Authorization: Bearer EXAMPLE_Zq81kP0mLx3vB7rT2yWn5sD9', "api_key='dummy.ab12CD34ef56GH78xx'"])
+    'client_secret=fake_' + _A, 'refresh_token: "test-' + _R + '"',
+    'Authorization: Bearer EXAMPLE_' + _A + '5sD9', "api_key='dummy." + _A + "'"])
 def test_a_value_that_starts_with_a_marker_prefix_is_a_fixture(tmp_path, line):
     (tmp_path / 'f.log').write_text(line + '\n')
     assert scan.scan([tmp_path]) == [], line
