@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 346,
+  "items": 348,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -7528,6 +7528,36 @@
    "recommended": false
   },
   {
+   "id": "FIN-032",
+   "title": "Harden finance approvals: void approvals that do not count, re-route when a role moves mid-flight, and start every document as a draft",
+   "type": "build",
+   "problem": "The FIN-021 security review (round 3, PR #217) left three gaps. An approval made in the plain inbox by a person the document is for was refused but left the document stuck in submitted. An approver who lost the role after submission kept the task and could still approve. The lifecycle check ran only on update, so the table owner could insert a document that was already approved.",
+   "outcome": "An approval that does not count (decided by or for a person the document is for, or by someone who no longer held the role on the day) cancels the process and returns the document to draft for fresh routing, with the reason on the workflow event. fin_decide refuses an approver who no longer holds the role. A new document starts as a draft unless a history load (core_loader) brings it in.",
+   "personas": [
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CFO-22"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A creator who approves as a delegate through the plain inbox does not leave the document stuck: it returns to draft and the void reason is on the workflow event.",
+    "An approver whose role ended after submission is refused by fin_decide, and an approval made by them in the plain inbox returns the document to draft; resubmitting routes it to the new holder.",
+    "Inserting a document in any state but draft is refused, except for a history load as core_loader."
+   ],
+   "depends_on": [
+    "FIN-021",
+    "SEC-009"
+   ],
+   "evidence": "/mnt/project-files/security-reviews/pr217-fin021.md round 3 findings R3-L1, R3-L2, R3-L3",
+   "status": "done",
+   "area": "finance",
+   "recommended": false
+  },
+  {
    "id": "HR-027",
    "title": "Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes",
    "type": "build",
@@ -7728,6 +7758,35 @@
    ],
    "status": "done",
    "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "FIN-033",
+   "title": "Finance approvals: fail closed without routed rows, one resolver pass at submit, server-set document creator",
+   "type": "build",
+   "problem": "The FIN-032 security review (PR #276) found that a task with no recorded coverage counted as still routed, that submission resolved approvers several times so a role change could land between the tasks and the recorded coverage, and that document.created_by was taken from the caller.",
+   "outcome": "A task with no routed rows is treated as moved on and the document is rerouted. Submission resolves approvers once and builds tasks, fallbacks and coverage from the same rows. For an app session the server sets created_by and created_by_type on insert and refuses to change them.",
+   "personas": [
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CFO-22"
+   ],
+   "value": 2,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Deciding a task whose routed coverage is empty takes no decision and returns the document to draft.",
+    "fin_submit_for_approval calls the resolver once.",
+    "An app session cannot choose or change a document's created_by or created_by_type."
+   ],
+   "depends_on": [
+    "FIN-032"
+   ],
+   "evidence": "/mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3",
+   "status": "done",
+   "area": "finance",
    "recommended": false
   },
   {
