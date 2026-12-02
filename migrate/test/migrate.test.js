@@ -437,3 +437,32 @@ test('people scope: worker fields outside the allow list or in an excluded class
   const r = await masters({ bc: { useCompany: async () => {} }, wd: null }, { ...cfg, people_scope: scope }, { entities: ['employee'], apply: true });
   assert.deepEqual([r.status, r.reason, r.stopped_at], ['stopped', 'people_scope_not_signed_off', 'employee']);
 });
+
+test('staging path: workers go through the blueprint tables and the target maps only from staged columns', async () => {
+  const { masters, loadConfig } = await import('../src/run.js');
+  const { STAGERS, READERS, stageSql, stableId } = await import('../src/stage.js');
+  const people = [
+    { employeeID: '21001', legalName_FirstName: 'Ada', legalName_LastName: "O'Neil", email_PrimaryWork: 'ada@demo.invalid', businessTitle: 'Clerk', hireDate: '2020-01-05', activeStatus: true, onLeave: false },
+    { employeeID: '21002', legalName_FirstName: 'Bo', legalName_LastName: 'Lin', hireDate: '2019-02-02', terminationDate1: '2024-03-01', activeStatus: false },
+    { employeeID: '21003', legalName_FirstName: 'Cy', legalName_LastName: 'Ng', activeStatus: true, onLeave: true },
+    { employeeID: '21003', legalName_FirstName: 'Cy', legalName_LastName: 'Ng', activeStatus: true },
+    { employeeID: '21004', legalName_LastName: 'NoFlag' },
+  ];
+  const staged = STAGERS.employee(people, { asOf: '2026-12-01' });
+  assert.deepEqual(staged.rejects, { duplicate_employee_id: 1, no_active_flag: 1 });
+  assert.deepEqual(staged.cannot_map.map(c => [c.source_field, c.rows]), [['businessTitle', 1]]);
+  assert.equal(staged.tables.person[0].id, stableId('person', '21001'));
+  assert.deepEqual(STAGERS.employee(people, { asOf: '2026-12-01' }), staged);
+  assert.match(stageSql(staged.tables), /'Ada O''Neil'/);
+  assert.deepEqual(staged.tables.employment.map(e => e.status), ['active', 'terminated', 'on_leave']);
+  // The same hand-over the real path does through Postgres and the staging writer, without the database.
+  const stage = (e, rows, opt) => { const s = STAGERS[e.id](rows, opt); return { rows: READERS[e.id]({ 'core.person': s.tables.person, 'core.employment': s.tables.employment.map(x => ({ ...x, hire_date: x.hire_date, termination_date: x.termination_date })) }), info: { run_id: opt.runId, tables: {}, stage_rejects: s.rejects, cannot_map: s.cannot_map } }; };
+  const cfg = loadConfig(); const employee = { ...cfg.entities.find(x => x.id === 'employee'), source: { kind: 'inline', rows: people.slice(0, 3) } };
+  const fake = fakeBc(); const bc = client(fake); bc.useCompany = async () => {};
+  const direct = await masters({ bc, wd: {} }, { ...cfg, entities: [employee] }, {});
+  const viaStaging = await masters({ bc, wd: {} }, { ...cfg, entities: [employee] }, { via: 'staging', stage });
+  assert.deepEqual(viaStaging.steps[0].counts, direct.steps[0].counts);
+  assert.equal(viaStaging.steps[0].staging.cannot_map[0].source_field, 'businessTitle');
+  const noPath = await masters({ bc, wd: {} }, { ...cfg, entities: [{ ...cfg.entities.find(x => x.id === 'vendor'), source: { kind: 'inline', rows: [] } }] }, { via: 'staging', stage });
+  assert.equal(noPath.reason, 'entity_has_no_staging_path');
+});
