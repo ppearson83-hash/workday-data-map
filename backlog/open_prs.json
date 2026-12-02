@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
  },
  {
-  "number": 217,
-  "title": "FIN-021: route finance approvals to dated role holders on dimension values",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
- },
- {
   "number": 220,
   "title": "PSA-004: approve time by rule, route exceptions with the reason",
   "state": "Draft",
@@ -72,15 +66,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/268"
  },
  {
-  "number": 269,
-  "title": "Fabric deploy: redact log tracebacks and uncaught errors",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/269"
- },
- {
   "number": 271,
   "title": "HR-002: Hire and Change Job as events with a dry-run diff (core 0026)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/271"
+ },
+ {
+  "number": 272,
+  "title": "Fabric deploy: check semantic model shares (FAB-008 N6, M5)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/272"
  }
 ]
