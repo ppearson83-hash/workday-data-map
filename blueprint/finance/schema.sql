@@ -44,8 +44,10 @@ create table party_bank_account (id uuid primary key default gen_random_uuid(), 
   check (valid_to is null or valid_to >= valid_from),
   check ((approved_by is null) = (approved_at is null)),
   check (approved_by is null or approved_by <> created_by));
-create table party_bank_account_history (like party_bank_account, operation text not null check (operation in ('UPDATE','DELETE')),
-  recorded_at timestamptz not null default now());
+create table party_bank_account_history (  -- one row per earlier version, written by a trigger; append-only
+  id uuid not null, party_id uuid not null, iban text, account_number text, routing text, currency char(3), is_default boolean,
+  valid_from date not null, valid_to date, created_by uuid not null, created_at timestamptz not null, approved_by uuid, approved_at timestamptz,
+  operation text not null check (operation in ('UPDATE','DELETE')), recorded_at timestamptz not null default now());
 create table category (  -- spend categories, revenue categories, expense items, purchase items
   id uuid primary key default gen_random_uuid(), kind text not null check (kind in ('spend','revenue','expense_item','purchase_item')),
   code text unique not null, name text not null);
@@ -204,7 +206,10 @@ begin
                           is distinct from (old.iban, old.account_number, old.routing, old.currency) then
     new.approved_by := null; new.approved_at := null;
   end if;
-  insert into party_bank_account_history select old.*, tg_op, now();
+  insert into party_bank_account_history (id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to,
+                                          created_by, created_at, approved_by, approved_at, operation)
+    values (old.id, old.party_id, old.iban, old.account_number, old.routing, old.currency, old.is_default, old.valid_from, old.valid_to,
+            old.created_by, old.created_at, old.approved_by, old.approved_at, tg_op);
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
 create trigger party_bank_account_versions before update or delete on party_bank_account

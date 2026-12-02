@@ -1,6 +1,6 @@
 # Finance control tests (FIN-018)
 
-`test_controls.py` loads the shared core and `blueprint/finance/schema.sql` into an empty Postgres and tries to break
+`test_finance_controls.py` loads the shared core and `blueprint/finance/schema.sql` into an empty Postgres and tries to break
 the books. It needs `PGHOST` (and is skipped without it); the `blueprint-schemas` workflow runs it.
 
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/finance/tests -q
