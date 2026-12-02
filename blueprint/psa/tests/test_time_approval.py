@@ -72,23 +72,26 @@ set local request.jwt.claims = '{json.dumps(claims)}';
 commit;""")
 
 
-def entry(worker, code, day, hours):
-    return q(f"insert into time_entry (employment_id, project_id, work_date, hours, status) "
-             f"select '{emp(worker)}', p.id, date '{day}', {hours}, 'submitted' from project p where p.code = '{code}' returning id"
-             ).split('\n')[0]
+def entry(worker, code, day, hours, role=None):
+    r = f"(select id from project_role where name = '{role}')" if role else 'null'
+    return q(f"insert into time_entry (employment_id, project_id, work_date, hours, status, project_role_id) "
+             f"select '{emp(worker)}', p.id, date '{day}', {hours}, 'submitted', {r} from project p where p.code = '{code}' "
+             f"returning id").split('\n')[0]
 
 
 # One entry that passes, and one that trips each rule.
 FIXTURES = {
     'clean': ('PSA-0001', 'PRJ-001', '2026-11-16', 7, []),
-    'not_assigned': ('PSA-0001', 'PRJ-002', '2026-11-17', 3, ['TIME-NOT-ASSIGNED']),
+    'not_assigned': ('PSA-0001', 'PRJ-002', '2026-11-17', 3, ['TIME-NOT-ASSIGNED', 'TIME-NO-RATE']),
     'over_planned_mon': ('PSA-0021', 'PRJ-001', '2026-11-16', 6, []),
     'over_planned': ('PSA-0021', 'PRJ-001', '2026-11-17', 6, ['TIME-OVER-PLANNED']),
     'weekend': ('PSA-0041', 'PRJ-001', '2026-11-21', 4, ['TIME-WEEKEND']),
     'daily_limit': ('PSA-0002', 'PRJ-002', '2026-11-18', 9, ['TIME-DAILY-LIMIT']),
     'closed_period': ('PSA-0022', 'PRJ-002', '2026-11-19', 5, ['TIME-CLOSED-PERIOD']),
-    'amount_limit': ('PSA-0042', 'PRJ-002', '2026-11-16', 6, ['TIME-AMOUNT-LIMIT']),
+    'amount_limit': ('PSA-0042', 'PRJ-002', '2026-11-16', 6, ['TIME-AMOUNT-LIMIT']),     # role Partner: 400 an hour
+    'no_rate': ('PSA-0056', 'PRJ-002', '2026-11-16', 6, ['TIME-NO-RATE']),               # role Associate: no rate line
 }
+ROLES = {'amount_limit': 'Partner', 'no_rate': 'Associate'}
 
 
 @pytest.fixture(scope='module')
@@ -106,36 +109,43 @@ def ids():
               select ra.id, date '{WEEK}', 10 from resource_assignment ra join project p on p.id = ra.project_id
               where p.code = 'PRJ-001' and ra.employment_id = '{emp('PSA-0021')}' limit 1""")
         q("insert into time_period (period_start, period_end, status, closed_at) values ('2026-11-19', '2026-11-19', 'closed', now())")
-        q(f"update worker_profile set attributes = attributes || '{{\"bill_rate\": 400}}' where employment_id = '{emp('PSA-0042')}'")
+        q("insert into project_role (name) values ('Partner'), ('Associate')")
+        q("insert into rate_card_line (rate_card_id, project_role_id, rate) select cl.rate_card_id, r.id, 400 "
+          "from contract_line cl join project p on p.id = cl.project_id, project_role r "
+          "where p.code = 'PRJ-002' and r.name = 'Partner' group by cl.rate_card_id, r.id")
         # The HR owner catches time nobody above the worker can approve (HR-026 fallback).
         q(f"update approval_setting set value = (select public_id from person where id = '{pm_of('PRJ-001')}') "
           f"where key = 'hr_owner_public_id'")
-        out = {k: entry(*v[:4]) for k, v in FIXTURES.items()}
+        out = {k: entry(*v[:4], role=ROLES.get(k)) for k, v in FIXTURES.items()}
         q(f"select count(*) from time_route(date '{WEEK}')")
         yield out
     finally:
         subprocess.run(['dropdb', '--if-exists', DB], capture_output=True)
 
 
-def test_the_policy_row_mirrors_security_autonomy():
+def test_the_deployed_policy_row_mirrors_security_autonomy_and_changes_are_events(ids):
     with open(os.path.join(ROOT, 'security', 'autonomy', 'commands.csv')) as f:
         cmd = next(r for r in csv.DictReader(f) if r['command_id'] == 'psa/review_project_time')
     with open(os.path.join(ROOT, 'security', 'autonomy', 'rules.csv')) as f:
         rule = next(r for r in csv.DictReader(f) if r['rule_id'] == 'R-TIME-001')
-    sql = open(os.path.join(ROOT, 'blueprint', 'psa', 'migrations', '0009_time_approval.sql')).read()
-    values = sql.split("VALUES ('psa/review_project_time', ", 1)[1].split(');', 1)[0]
-    assert values.startswith(f"'{cmd['tier']}', '{rule['rule_id']}', {rule['version']},")
-    for v in (rule['threshold'].replace("'", "''"), rule['amount_limit'], rule['accountable_role'], rule['exception_route'],
-              rule['review_sample_rate'].lstrip('0').rstrip('0') or '0'):
-        assert v in values, v
+    assert 'psa/review_project_time' in [a.strip() for a in rule['applies_to'].split('|')]
+    row = json.loads(q("select row_to_json(p) from time_approval_policy p"))
+    assert row['tier'] == cmd['tier'] == 'draft_only' and row['switched_off'] is False
+    assert (row['rule_id'], row['rule_version'], row['threshold'], row['accountable_role'], row['exception_route']) == \
+        (rule['rule_id'], int(rule['version']), rule['threshold'], rule['accountable_role'], rule['exception_route'])
+    assert float(row['amount_limit']) == float(rule['amount_limit'])
+    assert float(row['review_sample_rate']) == float(rule['review_sample_rate'])
+    before = q("select count(*) from event_log where event_type = 'time_approval_policy.update'")
+    q("update time_approval_policy set review_sample_rate = review_sample_rate")
+    assert int(q("select count(*) from event_log where event_type = 'time_approval_policy.update'")) == int(before) + 1
 
 
 def test_each_rule_has_a_fixture_that_trips_it_and_only_that_rule(ids):
     for k, (_, _, _, _, expected) in FIXTURES.items():
-        got = q(f"select coalesce(string_agg(x->>'rule_key', ',' order by x->>'rule_key'), '') from time_approval a "
+        got = q(f"select coalesce(string_agg(x->>'rule_key', ','), '') from time_approval a "
                 f"left join lateral jsonb_array_elements(a.checks) x on true where a.time_entry_id = '{ids[k]}'")
-        assert (got.split(',') if got else []) == expected, (k, got)
-    assert q("select count(*) from time_rule where active") == '6'
+        assert sorted(got.split(',') if got else []) == sorted(expected), (k, got)
+    assert q("select count(*) from time_rule where active") == '7'
 
 
 def test_draft_only_leaves_every_entry_to_a_person(ids):
@@ -143,6 +153,22 @@ def test_draft_only_leaves_every_entry_to_a_person(ids):
              f"and outcome = 'waiting'") == str(len(ids))
     # Nothing reaches approved without a decision on record, not even the owner writing the row directly.
     refused(psql(f"update time_entry set status = 'approved' where id = '{ids['clean']}'"), 'approved only by a named person')
+    # Nor can approved time be written directly (only owner-loaded history marked import).
+    refused(psql(f"insert into time_entry (employment_id, project_id, work_date, hours, status) select '{emp('PSA-0001')}', "
+                 f"p.id, date '2026-11-20', 1, 'approved' from project p where p.code = 'PRJ-001'"), 'new time is draft or submitted')
+
+
+def test_app_sessions_cannot_create_temp_tables_to_shadow_owner_code(ids):
+    r = session(person('PSA-0001'), "create temp table time_route_work (entry_id uuid)")
+    refused(r, 'permission denied')
+    assert 'pg_temp' not in open(os.path.join(ROOT, 'blueprint', 'psa', 'migrations', '0009_time_approval.sql')).read() \
+        .split('-- The routing work set', 1)[1].split('-- The weekly run', 1)[0].replace('pg_temp)', '')
+
+
+def test_approved_time_cannot_be_edited(ids):
+    old = q("select id from time_entry where status = 'approved' and source = 'import' limit 1")
+    refused(psql(f"update time_entry set hours = 24 where id = '{old}'"), 'approved time cannot be changed')
+    q(f"update time_entry set status = 'billed' where id = '{old}'")   # billing still moves it on
 
 
 def test_one_task_per_project_in_the_shared_inbox_not_one_per_timesheet(ids):
@@ -189,7 +215,7 @@ def test_the_approver_returns_exceptions_and_the_worker_sees_the_rule_in_plain_w
             assert json.loads(corrected)['hours'] == 7.5
         if k == 'closed_period':
             assert json.loads(corrected)['work_date'] == '2026-11-20' and 'closed period' in reason
-        if k in ('not_assigned', 'amount_limit'):
+        if k in ('not_assigned', 'amount_limit', 'no_rate'):
             assert corrected == '' and advice, (k, advice)
 
 
@@ -263,6 +289,15 @@ def test_rule_completion_records_its_evidence_and_only_when_the_policy_allows_it
         assert step == 'system|R-TIME-001|1|true'
         assert q(f"select count(*) from event_log where event_type = 'time.approved_by_rule' "
                  f"and bp_instance_id = (select bp_instance_id from time_approval where time_entry_id = '{a}')") == '1'
+        # A rule switched off, or a value over the limit, never completes by rule.
+        q("update time_rule set active = false where rule_key = 'TIME-AMOUNT-LIMIT'")
+        big = entry('PSA-0042', 'PRJ-002', '2026-12-01', 6, role='Partner')
+        small = entry('PSA-0002', 'PRJ-002', '2026-12-01', 6)
+        q("select count(*) from time_route(date '2026-11-30')")
+        assert q(f"select string_agg(outcome, ',' order by outcome) from time_approval where time_entry_id in ('{big}', '{small}')") \
+            == 'waiting,waiting'
+        q("update time_rule set active = true where rule_key = 'TIME-AMOUNT-LIMIT'")
+        assert int(q("select count(*) from event_log where event_type = 'time_rule.update'")) >= 2
         # Switched off, the same kind of entry waits for a person.
         q("update time_approval_policy set switched_off = true")
         c = entry('PSA-0001', 'PRJ-001', '2026-12-01', 7)
@@ -287,9 +322,9 @@ def test_bp04_reads_rule_completed_time_as_controlled_and_flags_no_rule_no_appro
     assert 'controlled step: completed by rule R-TIME-001 v1' in controls
     assert 'controlled step: approved by a named person' in controls
     # A billable entry approved with no rule and no approver on record is a finding.
-    bare = q(f"insert into time_entry (employment_id, project_id, work_date, hours, status, is_billable) "
-             f"select '{emp('PSA-0001')}', p.id, date '2026-11-02', 2, 'approved', true from project p where p.code = 'PRJ-001' returning id"
-             ).split('\n')[0]
+    bare = q(f"insert into time_entry (employment_id, project_id, work_date, hours, status, is_billable, source) "
+             f"select '{emp('PSA-0001')}', p.id, date '2026-11-02', 2, 'approved', true, 'import' from project p "
+             f"where p.code = 'PRJ-001' returning id").split('\n')[0]
     own_events.export(str(tmp_path), ['-d', DB])
     res = {x['id']: x for x in engine.run_pack(pack, tmp_path)['results']}['CTL-BP-04d']
     assert res['metric'] == 1 and res['status'] == 'red' and [e['event_ref'] for e in res['evidence']] == [bare]

@@ -1,5 +1,7 @@
 // psa/enter_time: rule_completed by R-TIME-001 (security/autonomy). Time inside the worker's schedule on a project
-// they are assigned to is approved by the rule; anything else goes to the project manager with the rule's reasons.
+// they are assigned to is recorded as submitted at once; anything else goes to the project manager with the rule's
+// reasons. Approving the time is a separate step (PSA-004: psa.time_route, policy row psa/review_project_time), so this
+// command never writes approved time.
 import { ActError } from '../engine.mjs';
 
 export default {
@@ -46,7 +48,7 @@ export default {
       warnings: [],
       changes: [{ op: 'insert', table: 'time_entry', row: {
         employment_id: w.id, project_id: p.id, work_date: input.work_date, hours: input.hours, time_type: 'project',
-        is_billable: billable, status: 'approved', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
+        is_billable: billable, status: 'submitted', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
     };
   },
 

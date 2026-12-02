@@ -190,7 +190,7 @@ select pg_temp.uid('time', ((c.n - 1) * 8 + w - 1) * 5 + d), pg_temp.uid('timesh
        pg_temp.uid('role', c.grade), date '2026-09-07' + 7 * (w - 1) + (d - 1), 7.5, 'project', true,
        case when w < 8 then 'approved' else 'submitted' end,
        (array['Workshops', 'Design document', 'Configuration', 'Testing'])[(ph - 1) * 2 + 1 + d % 2] || ', week ' || w,
-       'manual'
+       case when w < 8 then 'import' else 'manual' end   -- approved weeks are loaded history (PSA-004 guard)
 from consultant c
 cross join generate_series(1, 8) w
 cross join generate_series(1, 5) d
