@@ -8145,7 +8145,7 @@
    "depends_on": [
     "SEC-009"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -11402,7 +11402,7 @@
    "depends_on": [
     "SEC-006"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

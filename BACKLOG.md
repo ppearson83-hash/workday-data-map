@@ -1953,7 +1953,7 @@ Personas: ciso, chro, employee. From wishes: CISO-09, CHRO-13, EMP-09. Depends o
 
 ### SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days
 
-P2 · value 4 · effort S · safeguard · status in_progress
+P2 · value 4 · effort S · safeguard · status done
 
 **Problem.** The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.
 
@@ -2074,7 +2074,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
 
-P3 · value 2 · effort S · safeguard · status proposed
+P3 · value 2 · effort S · safeguard · status in_progress
 
 **Problem.** The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.
 

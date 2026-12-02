@@ -24,7 +24,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-044 Carry out the owner's four rights decisions and close the pending rows in the rights register | P1 | in_progress | yes |
-| 2 | SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days | P2 | in_progress | yes |
+| 2 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | in_progress | yes |
 | 3 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | yes |
 | 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033, SEC-044, TH-034 |
@@ -33,8 +33,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 8 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
 | 9 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
 | 10 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
-| 11 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | yes |
-| 12 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
+| 11 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | proposed | yes |
 
 ## Data map and knowledge bases
 
