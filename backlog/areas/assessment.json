@@ -36,7 +36,7 @@
    ],
    "depends_on": [],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G15; check_catalogue.csv; MAP-001 (done) gives the table shapes",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-002",
@@ -76,10 +76,10 @@
    "depends_on": [
     "ASM-001",
     "ASM-016",
-    "data-map: check catalogue under the KB contract (CAIO-19)"
+    "MAP-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G3; check_catalogue.csv; kb/kb-contract.md; MAP-001 and MAP-002 (done)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-003",
@@ -111,8 +111,8 @@
    ],
    "depends_on": [
     "ASM-002",
-    "security: SEC-010",
-    "security: sealed pay equity job (CISO-20)"
+    "SEC-010",
+    "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
    "status": "proposed"
@@ -121,7 +121,7 @@
    "id": "ASM-004",
    "title": "Build a read-only tenant connector (WQL and custom reports via a customer API client)",
    "type": "build",
-   "problem": "The map is metadata only; checks need tenant data.",
+   "problem": "The map is metadata only; checks need tenant data. Local pipeline runs also need a short-lived tenant token rather than a stored secret; the Workday Developer CLI (wdcli tenant token, v1.9.43) can issue one.",
    "outcome": "A connector that pulls only the fields a selected check pack needs, using a read-only integration user, into a private snapshot.",
    "personas": [
     "cio",
@@ -145,15 +145,15 @@
     "Runs resumably and records row counts per object",
     "Works against one consenting tenant or, until then, a recorded payload set",
     "For a chosen pack the tool generates the minimum security domain list and field list from the catalogue's data_needed, for the customer to build the integration user's group and for the staff notice",
-    "The connector refuses to pull unless the credential is the customer-owned, single-tenant, read-only one defined by security, and a staff notice is recorded as issued; both rules are security's and are only called here"
+    "The connector refuses to pull unless the credential is the customer-owned, single-tenant, read-only one defined by security, and a staff notice is recorded as issued; both rules are security's and are only called here",
+    "A local read-only run can take a short-lived token from `wdcli tenant token`; the token is held in memory or an ignored file only, a test shows it never appears in logs, snapshots or the repository, and an expired token stops the run with a clear message"
    ],
    "depends_on": [
     "ASM-005",
-    "security: SEC-001",
-    "security: customer-owned per-pack credential and signed pull record (CISO-19)",
-    "security: staff notice before extraction (EMP-20)"
+    "SEC-001",
+    "SEC-020"
    ],
-   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv; live tenant tools in draft PR #8 (/live/mcp: seven read-only tenant tools behind Workday sign-in). Demo tenant expires 2026-12-08.",
+   "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv; live tenant tools in draft PR #8 (/live/mcp: seven read-only tenant tools behind Workday sign-in). Demo tenant expires 2026-12-08. backlog/INBOX.md 2026-12-01 (wdcli tenant token).",
    "status": "in_progress"
   },
   {
@@ -185,8 +185,7 @@
     "A snapshot can be frozen: its content hash is recorded and a later read verifies it, so a filed figure can be reproduced"
    ],
    "depends_on": [
-    "security: SEC-003",
-    "data-map: publish the site from an allow-listed output folder (CISO-16)"
+    "SEC-003"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G2; check_catalogue.csv",
    "status": "proposed"
@@ -220,8 +219,8 @@
     "The Finance tenant capture (domain permissions, BP security policies) is recorded as the first evidenced read path for security group to domain policies, with its stated limits"
    ],
    "depends_on": [
-    "data-map: MAP-003",
-    "data-map: MAP-004"
+    "MAP-003",
+    "MAP-004"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G4; check_catalogue.csv; /mnt/project-files/finance-kb/tenant/README_tenant.md",
    "status": "proposed"
@@ -290,7 +289,7 @@
    ],
    "depends_on": [
     "ASM-002",
-    "data-map: MAP-007"
+    "MAP-007"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
    "status": "proposed"
@@ -330,7 +329,7 @@
     "ASM-003",
     "ASM-007",
     "ASM-018",
-    "hr: employee-facing pay transparency duties (CHRO-18)"
+    "HR-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G6; check_catalogue.csv",
    "status": "proposed"
@@ -405,7 +404,7 @@
    ],
    "depends_on": [
     "ASM-004",
-    "finance: FIN-002"
+    "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G9; check_catalogue.csv; /mnt/project-files/finance-kb/apis/operations.csv",
    "status": "proposed"
@@ -593,7 +592,7 @@
     "Each new check is marked as setup-only or needing transaction history, so ASM-011 knows which it must supply"
    ],
    "depends_on": [
-    "finance: FIN-002"
+    "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
    "status": "proposed"
@@ -665,11 +664,11 @@
    ],
    "depends_on": [
     "ASM-002",
-    "security: SEC-008",
-    "security: SEC-005"
+    "SEC-008",
+    "SEC-005"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv RW-03, RW-04, RW-05, PE-05, ORG-01, ORG-02, ORG-04, OM-03; gaps.csv G10",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "ASM-020",
@@ -733,8 +732,8 @@
    ],
    "depends_on": [
     "ASM-002",
-    "data-map: MAP-007",
-    "psa: PSA-015"
+    "MAP-007",
+    "PSA-015"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
    "status": "proposed"

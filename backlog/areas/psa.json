@@ -2,16 +2,16 @@
  "area": "psa",
  "vision": "A consultant logs time in a sentence, and that one approved entry flows through a single billable transaction hub to an invoice, recognised revenue and a live margin figure with no re-keying and no custom report. Agents draft time, staffing, invoices and contracts; named people approve, and every figure can be explained back to the rate and rule that produced it.",
  "open_questions_for_owner": [
-  "Auto-approval at launch: the PSA KB assumes in-policy time, expenses and small invoices complete on their own, the HR KB says approvals stay human. Should PSA ship draft-only first and switch on auto-completion per rule later, or is rule-based auto-approval of time part of the first release?",
   "Revenue recognition scope: is ASC 606 / IFRS 15 recognition (PSA-008) in the first usable release, or do we ship time to invoice first and add revenue only once the Finance ledger exists to post to? Iteration 2 adds a third option (CEO-19): post invoice and revenue journals out to the ledger you already run, which would let revenue recognition ship without waiting for FIN-006.",
-  "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?"
+  "Migration evidence: may we read real PSA data from a Workday tenant (for example the impl tenant) to test PSA-015 and PSA-016, or must migration be proven on recorded or synthetic payloads only?",
+  "Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?"
  ],
  "items": [
   {
    "id": "PSA-001",
    "title": "Stand up the PSA core schema slice with a seeded demo practice",
    "type": "build",
-   "problem": "Nothing in PSA can be built or verified until projects, contracts, rate cards, assignments and time tables exist on the shared core. blueprint/psa/schema.sql (41 tables) is now published but has never been executed, and it defines its own company, org_unit, worker, customer and event_log that collide with the HR and Finance blueprints.",
+   "problem": "Nothing in PSA can be built or verified until projects, contracts, rate cards, assignments and time tables exist on the shared core. blueprint/psa/schema.sql (41 tables) is now published but has never been executed, and it defines its own company, org_unit, worker, customer and event_log that collide with the HR and Finance blueprints. HR-001 is now on main (blueprint/core/migrations), and blueprint/core/design.md gives the next step for this item: point worker at person and employment, write PSA events and approvals to event_log and bp_task, and use org_type values team, practice and business_unit.",
    "outcome": "A migration that creates the first PSA tables (project, project_phase, project_task, customer_contract, contract_line, rate_card, rate_card_line, project_role, resource_assignment, timesheet, time_entry) referencing the shared-core worker, org_unit, customer and event_log, plus a seed script for a demo practice (about 20 projects, 5 customers, 60 consultants, 8 weeks of time).",
    "personas": [
     "cio",
@@ -28,7 +28,7 @@
    "effort": "M",
    "priority": "P0",
    "acceptance_criteria": [
-    "Running the migration on an empty Postgres creates the listed tables with no PSA-owned copy of company, org_unit, worker or customer (a query on information_schema shows a single definition of each).",
+    "Running the migration on an empty Postgres on top of blueprint/core/migrations creates the listed tables with no PSA-owned copy of company, org_unit, worker, customer, event_log or approval_task (a query on information_schema shows a single definition of each), and the collision check in blueprint/check passes.",
     "Every PSA table has a COMMENT and a row in a crosswalk file naming the Workday table(s) it replaces, and every crosswalk Workday table id exists in psa-kb/data_model/tables.csv.",
     "The seed script is rerunnable and yields the same row counts each run; counts are printed and match a checked-in expected file.",
     "A consultant from the seed data can be joined from worker to assignment to project to contract_line to rate_card_line in one query that returns a bill rate and a cost rate.",
@@ -40,7 +40,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/data_model/postgres_schema.sql (41 tables); README.md PSA spine; key finding 1 (catalog project has ids only, so header fields are designed, not copied)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "PSA-002",
@@ -113,7 +113,7 @@
    "id": "PSA-004",
    "title": "Approve time by rule: auto-complete in-policy entries, route exceptions with the reason",
    "type": "build",
-   "problem": "Weekly time approval is high volume and nearly always a rubber stamp, yet a bounced entry comes back with no explanation. The HR and PSA knowledge bases disagree on whether anything may auto-complete. The assessment's own check BP-04 flags any auto-approval on a money event as a missing control, so rule-completed approval must leave evidence that tells it apart from no control.",
+   "problem": "Weekly time approval is high volume and nearly always a rubber stamp, yet a bounced entry comes back with no explanation. SEC-002 (decided 2026-12-01) settles the disagreement between the HR and PSA knowledge bases: a named deterministic rule may complete in-policy time, with no model in the decision. The assessment's own check BP-04 flags any auto-approval on a money event as a missing control, so rule-completed approval must leave evidence that tells it apart from no control. The decision also says rule-completed steps are sampled for human review and have a kill switch; the review digest and pull-back are PSA-019, and this item must leave the fields PSA-019 reads.",
    "outcome": "approve_time with bulk decide, a small set of deterministic time rules as data (not assigned, over planned hours, weekend or over-daily-limit, closed period), and a routing outcome per entry: passes all rules, or exception with the rule that fired in plain words and a corrected draft the worker can resubmit. Whether a pass auto-completes is read from the security autonomy policy, defaulting to human approval.",
    "personas": [
     "manager",
@@ -135,7 +135,7 @@
     "With the autonomy policy set to draft-only, no entry reaches approved without a human actor on the event; with rule-completion enabled for time, each in-policy approval records the rule id, rule version, plain-language reason, the amount limit applied and the named person exceptions route to, and one query returns these for any approved entry.",
     "A worker can never approve their own time, including when they are the project manager (test fails the call).",
     "A rejected entry can be corrected and resubmitted in one command and keeps a link to the original; approval tasks appear in the shared approvals inbox split per project, not as one task per timesheet.",
-    "Run against the system's own approval events, assessment check BP-04 reports rule-completed time as a controlled step and reports a fixture with no rule and no approver as a finding; expenses and invoices are never rule-completed until SEC-002 states an amount limit."
+    "Run against the system's own approval events, assessment check BP-04 reports rule-completed time as a controlled step and reports a fixture with no rule and no approver as a finding; the rule set covers time only (expenses follow in PSA-012, and invoices and revenue recognition are human_only under SEC-002)."
    ],
    "depends_on": [
     "PSA-002",
@@ -143,7 +143,7 @@
     "SEC-006",
     "SEC-009",
     "HR-003",
-    "assessment: BP-04 tells a rule-completed step from a missing control (MGR-20, no item id yet)"
+    "ASM-016"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)",
    "status": "proposed"
@@ -181,8 +181,8 @@
     "FIN-010",
     "SEC-002",
     "HR-003",
-    "finance: external-ledger posting interface (CEO-19, no item id yet)",
-    "finance: indirect tax codes and rates (CFO-18, no item id yet)"
+    "FIN-019",
+    "FIN-020"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
    "status": "proposed"
@@ -432,7 +432,7 @@
    "id": "PSA-013",
    "title": "Pre-fill timesheets from assignments and calendar, and list who has not submitted",
    "type": "build",
-   "problem": "Invoices wait on late timesheets and project managers spend Fridays sending reminders.",
+   "problem": "Invoices wait on late timesheets and project managers spend Fridays sending reminders. Calendar-derived entries need a calendar connector from the AI platform, which has no backlog item yet; the assignments-only draft and the missing-time list do not wait for it.",
    "outcome": "A weekly draft timesheet per worker built from assignments (and calendar events when a calendar is connected), which the worker confirms or corrects, plus a missing-time list per project manager and period before the billing run.",
    "personas": [
     "manager",
@@ -452,8 +452,7 @@
     "Calendar-derived entries are marked with their source and can be removed in one action."
    ],
    "depends_on": [
-    "PSA-002",
-    "ai-platform: calendar connector"
+    "PSA-002"
    ],
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
    "status": "proposed"
@@ -562,7 +561,7 @@
     "HR-008",
     "SEC-003",
     "INT-001",
-    "integration: engine as migration extractor (CIO-19, no item id yet)"
+    "INT-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md import_from_workday; apis/apis.md Get_* extraction order; README key finding 5 (RaaS needed for billable transactions)",
    "status": "proposed"
@@ -571,7 +570,7 @@
    "id": "PSA-017",
    "title": "Declare PSA table ownership and make blueprint/psa/schema.sql load beside HR and Finance",
    "type": "safeguard",
-   "problem": "Three blueprint schemas now sit in the repo and none has ever been executed. blueprint/psa/schema.sql redefines event_log and org_unit (also in HR) and company (also in Finance), keeps its own worker and customer where HR has person and employment and Finance has party, and has approval_task, note, ai_embedding and no outbox. HR-001 cannot fix the shared core without knowing which of these PSA gives up.",
+   "problem": "Three blueprint schemas now sit in the repo and none has ever been executed. blueprint/psa/schema.sql redefines event_log and org_unit (also in HR) and company (also in Finance), keeps its own worker and customer where HR has person and employment and Finance has party, and has approval_task, note, ai_embedding and no outbox. HR-001 cannot fix the shared core without knowing which of these PSA gives up. Since iteration 3 the shared core exists (HR-001 done), and blueprint/core/design.md already names the core table that replaces PSA's company, org_unit, worker, event_log and approval_task; the ownership file must agree with that table and only customer, note, ai_embedding and the outbox remain to be decided.",
    "outcome": "A checked-in ownership file listing each of the 41 PSA tables as psa-owned, shared-core (owner named) or dropped, with the column each PSA foreign key will point to; and blueprint/psa/schema.sql changed so its PSA-owned tables live in a psa schema and load into the same empty Postgres as the HR and Finance blueprints.",
    "personas": [
     "cio",
@@ -593,7 +592,7 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/psa/schema.sql (41 tables), blueprint/hr/schema.sql (35), blueprint/finance/schema.sql (30); name collisions event_log, org_unit (PSA and HR), company (PSA and Finance); pipeline/blueprint.py only renders the SQL",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "PSA-018",
@@ -623,6 +622,37 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
+   "status": "proposed"
+  },
+  {
+   "id": "PSA-019",
+   "title": "Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state",
+   "type": "build",
+   "problem": "SEC-002 says rule-completed steps are 'sampled for human review' with a kill switch per process, but names no reviewer, no sample size and no outcome for a sampled entry that turns out to be wrong. Left as it is, the sample becomes a second approvals inbox and hands managers back the work the rule in PSA-004 was meant to remove. bp_task.status in the shared core has no value for 'completed by rule, later pulled back'.",
+   "outcome": "One weekly digest per approver for the time their team's rules completed: count, total hours and amount, per rule id, and the three entries nearest each rule threshold. From the digest the approver can pull one entry back for a human decision, and can see whether the kill switch for time approval is on. The digest is a read with one action, not a list of tasks to clear.",
+   "personas": [
+    "manager"
+   ],
+   "source_wishes": [
+    "MGR-25"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For a seeded week, the digest for a manager shows the count, total hours and total amount of rule-completed entries per rule id, and the totals equal a hand-written SQL query over the approval events.",
+    "For each rule with a numeric threshold the digest lists the three completed entries nearest the threshold, chosen deterministically (same inputs, same three) with no model involved.",
+    "Pulling an entry back creates one open task in the shared approvals inbox for a named person, records who pulled it back and why, and keeps the original rule-completed event unchanged; an entry that is already invoiced cannot be pulled back and the refusal says so.",
+    "The digest creates no inbox task by itself: after it is generated for the seeded week, the count of open bp_task rows is unchanged.",
+    "The digest states whether the kill switch for time approval is on or off and since when; with the switch on, a test shows no entry is completed by rule and the next digest reports zero."
+   ],
+   "depends_on": [
+    "PSA-004",
+    "SEC-002",
+    "SEC-006",
+    "HR-003"
+   ],
+   "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
    "status": "proposed"
   }
  ]

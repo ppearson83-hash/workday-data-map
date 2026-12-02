@@ -1,0 +1,86 @@
+[
+  {
+    "id": "CISO-23",
+    "persona": "ciso",
+    "title": "Put the live tenant write tools under the autonomy policy: an operation allow-list, human_only refused, a dry run first",
+    "story": "As a CISO, I want tenant_soap_call and tenant_rest_write to accept only operations on a written allow-list that carries a SEC-002 tier, to refuse every human_only operation (Hire_Employee, pay, bank details, role assignment, journals, payments), and to offer a validate-only dry run before any real call, so that the first agent write path we shipped obeys the policy we decided the same day instead of sitting outside it.",
+    "area": "ai-platform",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md 'Writes': tenant_soap_call takes 'any operation in the map's operation catalogue (Put_, Submit_, Hire_Employee, ...)' and tenant_rest_write takes POST/PUT/PATCH/DELETE on any resource; backlog/decisions/SEC-002-autonomy-policy.md lists hire, pay, bank details and role assignment as human_only. The only brake today is a client-side destructiveHint prompt and server instructions, which is the prompt-level control CISO-05 said was not enough. No backlog item covers /live/mcp.",
+    "value": 5,
+    "why_now": "Writes are already switched on in production; this is what we got most wrong, because the write path shipped before the policy, the registry (AI-004) and the write contract (AI-002) it was meant to run through.",
+    "reacts_to": "SEC-002"
+  },
+  {
+    "id": "CISO-24",
+    "persona": "ciso",
+    "title": "Make every live tenant write attributable and keep the record out of the runtime logs",
+    "story": "As a CISO, I want each tenant write to record who made it (a stable pseudonymous id of the signed-in Workday account that I can resolve), the agent it came through, the operation, the target record and a hash of the request body, written to an append-only store we control and not only to Vercel runtime logs, so that I can answer 'who changed this worker and through which agent' months later.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md: each write logs one JSON line with 'a session hash that groups calls within one sign-in hour but does not name a person' to the Vercel runtime logs, with no request body. SEC-001 open point 1 says every write should record via_agent alongside the person; blueprint/core/migrations/0005_events_and_processes.sql already has actor_person_id and via_agent on event_log, but the live endpoint uses neither. Hosting stays on the free Vercel plan (ITERATION_3.md), where log retention is not something we set.",
+    "value": 5,
+    "why_now": "Acting as the signed-in person only holds up as a decision if the trail can tell the person from the agent, and today the trail names neither.",
+    "reacts_to": "SEC-001"
+  },
+  {
+    "id": "CISO-25",
+    "persona": "ciso",
+    "title": "Give the live endpoint real session control: separate sealing key, per-session revocation, write scope by opt-in, non-production tenants only",
+    "story": "As a CISO, I want the token sealing key to be its own secret rather than derived from WORKDAY_CLIENT_SECRET, a way to revoke one person's session without signing everyone out, tenant.write issued only when the person asks for it at sign-in rather than bundled with tenant.read, a shorter refresh lifetime for write sessions, and a server check that refuses to start against a tenant not on a named non-production list, so that one leaked refresh token or one wrong environment variable is a contained event.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "mcp/LIVE.md: 'The sealing key is derived (HKDF) from WORKDAY_CLIENT_SECRET, so rotating the client secret signs everyone out'; 'Nothing is stored server-side'; scope advertised is 'tenant.read tenant.write' together. mcp/live.js line 18: REFRESH_TTL = 30 * 86400. The Workday tokens sit inside the sealed blob, so a stolen refresh token is 30 days of read and write as that person with no way to cancel it short of a global rotation. WORKDAY_TENANT_URL is a plain environment variable with no guard on which tenant it names.",
+    "value": 4,
+    "why_now": "The endpoint points at a demo tenant today; the same code pointed at a customer tenant is a production HR write path with no off switch per user.",
+    "reacts_to": "CISO-17"
+  },
+  {
+    "id": "CISO-26",
+    "persona": "ciso",
+    "title": "Close the gap between grants and row-level security in the shared core schema",
+    "story": "As a CISO, I want a migration that turns on row-level security with no policies (so everything is denied) on every core table before core_app is granted to any login role, a test in blueprint/core/tests that fails when a table has grants but no RLS, and delete removed from core_app on person, person_identity and person_sensitive, so that nobody can deploy the schema as published and hand every signed-in user the whole workforce's special-category data.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "blueprint/core/migrations/0007_app_role.sql grants select, insert, update, delete on person, person_identity (gov_id) and person_sensitive (special_category: date of birth, gender, ethnicity, disability) to core_app, tells the reader to run 'grant core_app to authenticated' on Supabase, and says 'Row-level security policies come with SEC-005'. blueprint/core/design.md lists SEC-004 and SEC-005 as later steps. Until then the published instructions produce an open database.",
+    "value": 5,
+    "why_now": "HR-001 is on main and unblocks AI-002, HR-003, PSA-001 and FIN-005, so four build threads are about to stack tables and seed data on a schema whose safe state depends on an item that has not started.",
+    "reacts_to": "HR-001"
+  },
+  {
+    "id": "CISO-27",
+    "persona": "ciso",
+    "title": "Set the actor, the agent name and the timestamps on the server, and prove a client cannot forge them",
+    "story": "As a CISO, I want event_log.actor_person_id, bp_task.decided_by, via_agent, recorded_at and recorded_during filled in by the database from the session (the signed-in user id, and an agent name the tool layer sets through a channel the caller cannot write to), with direct inserts to event_log by core_app replaced by a function, and a conformance test that tries to insert an event as another person, back-dated, with via_agent left null, so that the audit trail SEC-001 rests on is evidence rather than whatever the caller typed.",
+    "area": "security",
+    "kind": "safeguard",
+    "evidence": "backlog/INBOX.md (thread 'Publish the shared HR core schema'): 'core_app can still set recorded_during and event_log.recorded_at itself on insert'. The same holds for the identity columns: 0005_events_and_processes.sql has actor_person_id, actor_service and via_agent as plain columns with only a not-both-null check, and 0007 grants 'insert, select on event_log to core_app'. An agent holding the person's session can therefore write an approval with via_agent null, which makes the SEC-002 rule 'an agent is never the deciding actor' untestable.",
+    "value": 5,
+    "why_now": "AI-002 is about to fix the write contract; the inbox note covers the timestamps only, and the actor fields need to go into the same contract before act tools are generated from it.",
+    "reacts_to": "AI-002"
+  },
+  {
+    "id": "CISO-28",
+    "persona": "ciso",
+    "title": "Decide unattended jobs properly: a service account register with an owner, narrow grants and no interactive login",
+    "story": "As a CISO, I want event_log.actor_service to reference a service_account table (name, purpose, named human owner, the exact grants, secret rotation date, last used) instead of free text, each account limited to the tables and commands its job needs and barred from human_only commands, and a quarterly review report, so that the nightly sync, payroll export and migration loads do not become the superuser key SEC-001 said agents would never hold.",
+    "area": "security",
+    "kind": "build",
+    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2: scheduled work 'needs either a named service account with narrow grants, or to be out of scope for now'. 0005_events_and_processes.sql already ships 'actor_service text -- named service account for unattended jobs (SEC-001 open point 2)', so the schema has picked the answer without the controls. The outbox table, the open Workday to Business Central pipeline (pull request 22) and TH-015 continuous health checks all need a non-person actor.",
+    "value": 4,
+    "why_now": "Three unattended workloads are in flight and each will invent its own key unless the register exists first.",
+    "reacts_to": "SEC-001"
+  },
+  {
+    "id": "CISO-29",
+    "persona": "ciso",
+    "title": "Never let an unknown access answer read as 'nobody': mark missing security groups as unknown and keep tenant-read approvers out of the published KB",
+    "story": "As a CISO, I want who_can_see to return an explicit 'not documented' status with a reason when a knowledge base has no approve or view groups for a process, the contract validator to count those gaps per knowledge base, and a rule that the Finance gap is closed only from documentation sources and never by promoting the tenant-read approvers into kb/snapshot, so that a reviewer or an agent building a role design does not take an empty list as proof that access is restricted, and one tenant's configuration does not leak into the public bundle to tick an acceptance box.",
+    "area": "data-map",
+    "kind": "safeguard",
+    "evidence": "ITERATION_3.md AI-017: 'Finance has no documentation-sourced approve or view security groups, so that part of its acceptance criteria is unmet'; backlog/INBOX.md: 'the master approvers were tenant reads'. mcp/README.md: 'Finance publishes initiating groups and the policy domain only', and its test suite asserts 'no tenant-read field reaches the bundle'. MAP-017 reports 0 contract errors for all three knowledge bases, which shows the contract does not treat a missing approver as a finding. Journals and payments are exactly where SEC-009 segregation of duties needs the approver side.",
+    "value": 4,
+    "why_now": "The pressure to close AI-017 is now, and the quickest way to close it is the one that breaks SEC-003.",
+    "reacts_to": "AI-017"
+  }
+]
