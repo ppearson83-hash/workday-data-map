@@ -479,7 +479,7 @@
    ],
    "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-014",

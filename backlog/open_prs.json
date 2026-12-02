@@ -54,12 +54,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/65"
  },
  {
-  "number": 68,
-  "title": "TH-001: production health score engine (versions, restatement, not-tested caps, parameter sets)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/68"
- },
- {
   "number": 69,
   "title": "FIN-024: Finance approving and viewing groups from Workday docs",
   "state": "Ready for review",
@@ -88,5 +82,11 @@
   "title": "Finance: close the control holes in the published schema (FIN-018)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
+ },
+ {
+  "number": 75,
+  "title": "Engine: blueprint schema as a second build target (INT-018)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/75"
  }
 ]

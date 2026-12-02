@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-226 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+227 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -38,8 +38,8 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | PSA-002 | Ship log_time and submit_timesheet: time entry from one sentence with a confirmable diff | PSA system | 5 | M | employee, manager, ceo | proposed |
 | SEC-003 | Publish only an allow-listed folder, and prove no tenant data is in it | Security and trust | 5 | M | ciso, cio, ceo | done |
 | SEC-024 | Hold the live tenant write tools to the autonomy policy: reviewed operation allow-list, named non-production tenants only, preview before submit | Security and trust | 5 | M | caio, ceo, cfo, chro, cio, ciso | done |
-| TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | in_progress |
-| TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | proposed |
+| TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
+| TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | in_progress |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | picked |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
@@ -1357,7 +1357,7 @@ Personas: cfo, ciso, chro. From wishes: CFO-03, CFO-14, CISO-08, CHRO-14, CFO-19
 
 ### SEC-013 Harden the public explorer: CSP, SRI, pinned dependencies and security headers
 
-P1 · value 4 · effort S · safeguard · status picked
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** The live explorer loads code from cdn.jsdelivr.net and a DuckDB extension from extensions.duckdb.org, and vercel.json sets cache headers only. A changed third-party script would run on our origin today and, later, next to HR data.
 
@@ -1876,6 +1876,24 @@ P1 · value 4 · effort L · build · status proposed
 - [ ] Terminate dry run shows last day, notice warnings and the list of tasks and roles that will be reassigned, with no rows changed.
 
 Personas: chro, employee, manager, cio. From wishes: CHRO-05, EMP-08, MGR-03, MGR-11, CHRO-01. Depends on: HR-002, HR-003, HR-010, HR-022. Evidence: hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7
+
+### HR-027 Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes
+
+P1 · value 3 · effort S · build · status proposed
+
+**Problem.** With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.
+
+**Outcome.** The HR blueprint carries preferred given and family name on person, a documented fixed key set for home_address, and a fixed code list for compensation frequency, so the engine's blueprint build fills those fields without guessing.
+
+**Acceptance criteria**
+
+- [ ] person has preferred given name and preferred family name, with a stated fallback to legal name
+- [ ] home_address keys are fixed and listed in the schema, and a check rejects an unknown key
+- [ ] compensation frequency is a fixed code list enforced by the schema
+- [ ] Every new column has a row in security/sensitivity/register.csv
+- [ ] The engine's blueprint build of the SCIM example fills the two gap fields, and its coverage numbers are re-stated
+
+Personas: chro, cio. From wishes: . Depends on: INT-018. Evidence: 
 
 ### HR-015 Load full HR history as events and gate cutover on a parallel run
 
@@ -3243,7 +3261,7 @@ Personas: ceo, cio, cfo. From wishes: CEO-24. Depends on: nothing. Evidence: bac
 
 ### TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** score.py is a reference implementation with no packaging, no stored versions and no way to re-score history when checks.json or the rules change, so a new check would look like a fall in health. Skipped and errored checks only lower coverage, so a tenant can skip every severity 5 check that needs a custom report or consent (journals posted and approved by one person, account certifications, supplier bank changes, right to work) and still score 'Exceptional'. The run record also holds no parameter set, so two runs scored under different materiality thresholds would look comparable.
 
@@ -3264,7 +3282,7 @@ Personas: cfo, cio, ciso, auditor, ceo. From wishes: HC-C-001, HC-C-003, HC-D-00
 
 ### TH-002 Import Workday's native exception audits as findings with one generic rule type
 
-P0 · value 5 · effort M · build · status proposed
+P0 · value 5 · effort M · build · status in_progress
 
 **Problem.** Workday already ships Tenant Analyzer Validations, Security Health Checkup and 20+ exception audits whose rows carry severity, problem and solution text, but nothing turns them into scored findings.
 

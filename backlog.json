@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 226,
+  "items": 227,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1131,7 +1131,7 @@
    ],
    "depends_on": [],
    "evidence": "backlog/health/SCORE.md; backlog/health/score.py; backlog/health/checks.json (catalogue 0.1, 87 checks)",
-   "status": "in_progress",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -1173,7 +1173,7 @@
     "TH-001"
    ],
    "evidence": "/mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -4098,7 +4098,7 @@
    ],
    "depends_on": [],
    "evidence": "workday-data-map/vercel.json (cache headers only), index.html, app.js, LESSONS.md (DuckDB-WASM extension fetched from extensions.duckdb.org)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -5576,6 +5576,34 @@
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)",
    "status": "in_progress",
    "area": "finance",
+   "recommended": false
+  },
+  {
+   "id": "HR-027",
+   "title": "Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes",
+   "type": "build",
+   "problem": "With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.",
+   "outcome": "The HR blueprint carries preferred given and family name on person, a documented fixed key set for home_address, and a fixed code list for compensation frequency, so the engine's blueprint build fills those fields without guessing.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "person has preferred given name and preferred family name, with a stated fallback to legal name",
+    "home_address keys are fixed and listed in the schema, and a check rejects an unknown key",
+    "compensation frequency is a fixed code list enforced by the schema",
+    "Every new column has a row in security/sensitivity/register.csv",
+    "The engine's blueprint build of the SCIM example fills the two gap fields, and its coverage numbers are re-stated"
+   ],
+   "depends_on": [
+    "INT-018"
+   ],
+   "status": "proposed",
+   "area": "hr",
    "recommended": false
   },
   {

@@ -930,6 +930,32 @@
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.",
    "status": "proposed"
+  },
+  {
+   "id": "HR-027",
+   "title": "Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes",
+   "type": "build",
+   "problem": "With the blueprint schema as a second source for the integration engine (INT-018), SCIM covers 10 of 12 fields and PAPDIS 9 of 28. Three gaps sit in the HR schema: person has no preferred given and family name, home_address has no fixed keys, and compensation frequency has no fixed code list.",
+   "outcome": "The HR blueprint carries preferred given and family name on person, a documented fixed key set for home_address, and a fixed code list for compensation frequency, so the engine's blueprint build fills those fields without guessing.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "person has preferred given name and preferred family name, with a stated fallback to legal name",
+    "home_address keys are fixed and listed in the schema, and a check rejects an unknown key",
+    "compensation frequency is a fixed code list enforced by the schema",
+    "Every new column has a row in security/sensitivity/register.csv",
+    "The engine's blueprint build of the SCIM example fills the two gap fields, and its coverage numbers are re-stated"
+   ],
+   "depends_on": [
+    "INT-018"
+   ],
+   "status": "proposed"
   }
  ]
 }
