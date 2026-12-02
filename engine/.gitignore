@@ -1,0 +1,2 @@
+# INT-008: `python -m ie export <folder>` writes editable .docx here; generated on demand, not committed.
+examples/*/out/export/
