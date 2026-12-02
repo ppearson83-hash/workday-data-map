@@ -10,23 +10,6 @@
   },
   "domains": [
     {
-      "domain": "Person Data: Home Address",
-      "permission": "Get",
-      "fields": [
-        "Address1",
-        "Address2",
-        "Address3",
-        "Address4",
-        "Postcode",
-        "Country"
-      ],
-      "class": "contact",
-      "class_from": "crosswalk",
-      "exposes_columns": 62,
-      "columns_per_mapped_field": 10.3,
-      "warning": "Person Data: Home Address exposes 62 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
-    },
-    {
       "domain": "Reports: Pay Calculation Results for Worker (Results)",
       "permission": "Get",
       "fields": [
@@ -63,14 +46,13 @@
       "fields": [
         "Title",
         "Forename1",
-        "Forename2",
         "Surname"
       ],
       "class": "public",
       "class_from": "crosswalk",
       "exposes_columns": 618,
-      "columns_per_mapped_field": 154.5,
-      "warning": "Public Reporting Items exposes 618 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+      "columns_per_mapped_field": 206.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
       "domain": "Worker Data: Current Staffing Information",
@@ -87,6 +69,20 @@
       "warning": "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
     },
     {
+      "domain": "Person Data: Home Address",
+      "permission": "Get",
+      "fields": [
+        "Address1",
+        "Address2",
+        "Postcode"
+      ],
+      "class": "contact",
+      "class_from": "crosswalk",
+      "exposes_columns": 62,
+      "columns_per_mapped_field": 20.7,
+      "warning": "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
       "domain": "Worker Data: Terminations",
       "permission": "Get",
       "fields": [
@@ -96,28 +92,6 @@
       "class_from": "crosswalk",
       "exposes_columns": 4,
       "columns_per_mapped_field": 4.0
-    },
-    {
-      "domain": "Person Data: Work Email",
-      "permission": "Get",
-      "fields": [
-        "EmailAddress"
-      ],
-      "class": "contact",
-      "class_from": "crosswalk",
-      "exposes_columns": 9,
-      "columns_per_mapped_field": 9.0
-    },
-    {
-      "domain": "Person Data: Government IDs",
-      "permission": "Get",
-      "fields": [
-        "NationalInsuranceNumber"
-      ],
-      "class": "gov_id",
-      "class_from": "crosswalk",
-      "exposes_columns": 9,
-      "columns_per_mapped_field": 9.0
     },
     {
       "domain": "Person Data: Reporting Gender",
@@ -146,7 +120,6 @@
   "classes_sent": {
     "public": [
       "Forename1",
-      "Forename2",
       "MessageFunctionCode",
       "PAPDISVersion",
       "Surname",
@@ -170,10 +143,6 @@
     "contact": [
       "Address1",
       "Address2",
-      "Address3",
-      "Address4",
-      "Country",
-      "EmailAddress",
       "Postcode"
     ],
     "compensation": [
@@ -187,9 +156,6 @@
       "EventDate",
       "PensionableEarningsAmount",
       "TotalGrossQualifyingEarningsAmount"
-    ],
-    "gov_id": [
-      "NationalInsuranceNumber"
     ],
     "special_category": [
       "BirthDate",
@@ -280,14 +246,6 @@
     },
     {
       "record": "detail",
-      "field_id": "forename2",
-      "name": "Forename2",
-      "source": "workday",
-      "domain": "Public Reporting Items",
-      "class": "public"
-    },
-    {
-      "record": "detail",
       "field_id": "surname",
       "name": "Surname",
       "source": "workday",
@@ -320,14 +278,6 @@
     },
     {
       "record": "detail",
-      "field_id": "national_insurance_number",
-      "name": "NationalInsuranceNumber",
-      "source": "workday",
-      "domain": "Person Data: Government IDs",
-      "class": "gov_id"
-    },
-    {
-      "record": "detail",
       "field_id": "address1",
       "name": "Address1",
       "source": "workday",
@@ -344,42 +294,10 @@
     },
     {
       "record": "detail",
-      "field_id": "address3",
-      "name": "Address3",
-      "source": "workday",
-      "domain": "Person Data: Home Address",
-      "class": "contact"
-    },
-    {
-      "record": "detail",
-      "field_id": "address4",
-      "name": "Address4",
-      "source": "workday",
-      "domain": "Person Data: Home Address",
-      "class": "contact"
-    },
-    {
-      "record": "detail",
       "field_id": "postcode",
       "name": "Postcode",
       "source": "workday",
       "domain": "Person Data: Home Address",
-      "class": "contact"
-    },
-    {
-      "record": "detail",
-      "field_id": "country",
-      "name": "Country",
-      "source": "workday",
-      "domain": "Person Data: Home Address",
-      "class": "contact"
-    },
-    {
-      "record": "detail",
-      "field_id": "email_address",
-      "name": "EmailAddress",
-      "source": "workday",
-      "domain": "Person Data: Work Email",
       "class": "contact"
     },
     {
@@ -514,10 +432,10 @@
   },
   "exposure_ratio_limit": 10,
   "warnings": [
-    "Person Data: Home Address exposes 62 catalog columns for 6 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
     "Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Public Reporting Items exposes 618 catalog columns for 4 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
-    "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    "Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
   ],
   "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
 }

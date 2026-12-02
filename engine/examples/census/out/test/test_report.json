@@ -21,6 +21,11 @@
       }
     ]
   },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [],
+    "sent_without_reason": []
+  },
   "decisions": [
     {
       "decision": "DEC-001",

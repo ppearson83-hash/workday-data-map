@@ -306,3 +306,4 @@ fields:
   - op: number
     decimals: 2
   class: employment
+minimised: []
