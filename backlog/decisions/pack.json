@@ -579,29 +579,6 @@
       "blocks_count": 4
     },
     {
-      "key": "finance#1",
-      "area": "finance",
-      "short": "Finance v1: one entity or many",
-      "question": "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
-      "default": "One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium. The columns are there, but intercompany and consolidation would be new build.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "FIN-015",
-        "FIN-020"
-      ],
-      "blocks": [
-        "FIN-015",
-        "FIN-020"
-      ],
-      "blocks_count": 2
-    },
-    {
       "key": "integration#2",
       "area": "integration",
       "short": "Who runs a generated integration",
@@ -648,6 +625,28 @@
       "blocks_count": 2
     },
     {
+      "key": "assessment#1",
+      "area": "assessment",
+      "short": "Real data for assessment proofs",
+      "question": "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
+      "default": "Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Adding a consented customer later only adds a data source.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "TH-003"
+      ],
+      "blocks": [
+        "TH-003",
+        "TH-033"
+      ],
+      "blocks_count": 2
+    },
+    {
       "key": "finance#3",
       "area": "finance",
       "short": "Events that end free hosting, and the paid plan",
@@ -670,25 +669,26 @@
       "blocks_count": 2
     },
     {
-      "key": "assessment#1",
-      "area": "assessment",
-      "short": "Real data for assessment proofs",
-      "question": "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
-      "default": "Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Adding a consented customer later only adds a data source.",
+      "key": "tenant-health#2",
+      "area": "tenant-health",
+      "short": "Extend the demo tenant past 8 December",
+      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
+      "default": "Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.",
+      "take_by": "2026-12-05",
+      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
       "status": "taken",
       "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
+      "taken_by": "owner",
       "owner_reason": null,
       "record": null,
       "direct": [
         "TH-003"
       ],
       "blocks": [
-        "TH-003"
+        "TH-003",
+        "TH-033"
       ],
-      "blocks_count": 1
+      "blocks_count": 2
     },
     {
       "key": "assessment#3",
@@ -733,6 +733,27 @@
       "blocks_count": 1
     },
     {
+      "key": "finance#1",
+      "area": "finance",
+      "short": "Finance v1: one entity or many",
+      "question": "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
+      "default": "One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium. The columns are there, but intercompany and consolidation would be new build.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "FIN-020"
+      ],
+      "blocks": [
+        "FIN-020"
+      ],
+      "blocks_count": 1
+    },
+    {
       "key": "security#2",
       "area": "security",
       "short": "Legal sign-off to publish Workday-derived material",
@@ -771,27 +792,6 @@
       ],
       "blocks": [
         "TH-013"
-      ],
-      "blocks_count": 1
-    },
-    {
-      "key": "tenant-health#2",
-      "area": "tenant-health",
-      "short": "Extend the demo tenant past 8 December",
-      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-      "default": "Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.",
-      "take_by": "2026-12-05",
-      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "TH-003"
-      ],
-      "blocks": [
-        "TH-003"
       ],
       "blocks_count": 1
     },

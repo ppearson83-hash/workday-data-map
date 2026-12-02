@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-274 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+276 items from 230 persona wishes (8 personas, 12 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -44,6 +44,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
+| TH-033 | Grow the health check catalogue by area and run an area agent on every snapshot | Tenant health | 5 | M | cio, ciso | in_progress |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | done |
@@ -2963,9 +2964,27 @@ P2 · value 3 · effort S · build · status done
 
 Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/finance/quality/known_gaps.csv KG-03
 
+### FIN-028 Post intercompany journals and an eliminated consolidation view
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** The ledger can post in several companies (FIN-015) but has no way to post one transaction across two of them or to show a group view with the intercompany balances removed.
+
+**Outcome.** One balanced intercompany request writes a journal in each company with a shared group id and due-to and due-from lines, and a consolidated balance view sums a parent's companies, translates them into the parent's currency and eliminates matched intercompany lines.
+
+**Acceptance criteria**
+
+- [ ] Posting a 1,000 USD recharge from company A to company B writes two journals with the same group id; each balances in its own company, A has a due-from line and B a due-to line, and each line names the other company
+- [ ] If either company's period is closed, nothing is written for either company (one transaction)
+- [ ] The consolidated balance for the parent of A and B shows 0 on the due-to and due-from accounts and the original expense once, and equals the sum of the two trial balances minus the eliminated lines
+- [ ] With B in EUR and a dated closing rate, the consolidated view translates B's balances at that rate; a missing rate is an error, never a silent 1.0
+- [ ] A person needs the posting role in both companies, and an agent can only dry-run, as in FIN-006
+
+Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Evidence: blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02
+
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
-P3 · value 3 · effort S · research · status in_progress
+P3 · value 3 · effort S · research · status done
 
 **Problem.** The CEO expects consolidation across companies, but the catalog objects for it are stubs, so the design would be almost entirely inferred. Building it before the single-company ledger works would be guesswork.
 
@@ -3434,6 +3453,23 @@ P0 · value 5 · effort M · build · status done
 - [ ] The importer issues no write, and a report that cannot be read returns status error (not red) with the reason
 
 Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-C-027, HC-C-028, HC-C-029, HC-C-030, HC-D-013, HC-I-019, HC-I-020. Depends on: ASM-016, TH-001. Evidence: /mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)
+
+### TH-033 Grow the health check catalogue by area and run an area agent on every snapshot
+
+P0 · value 5 · effort M · build · status in_progress
+
+**Problem.** The health catalogue grew check by check, so some areas of a tenant had many checks and others none, and the demo capture exercised under half of them.
+
+**Outcome.** 12 canonical areas, researched proposals per area, catalogue 0.3 with 140 checks, an area agent per snapshot, and demo-capture coverage up from 43% to 71%.
+
+**Acceptance criteria**
+
+- [ ] Every check belongs to one of 12 canonical areas
+- [ ] Catalogue version 0.3 holds 140 checks and every check carries why it matters and what to do
+- [ ] An area agent runs for each area on every snapshot
+- [ ] Demo-capture coverage of the catalogue is at least 71%
+
+Personas: cio, ciso. From wishes: . Depends on: TH-003, TH-016. Evidence: Health checks by area thread, pull request 156, 2026-12-02
 
 ### TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December
 
