@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-330 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+331 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1718,7 +1718,7 @@ P1 · value 4 · effort S · build · status proposed
 - [ ] One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed
 - [ ] The purge also covers the old verbatim versions of data/columns.*, mcp/data/map.json.gz and the kb/snapshot column files (about 12 commits), once MAP-032 and MAP-033 have landed; the owner approves the exact list on the decision card before the force-push
 
-Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
+Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035, SEC-044. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
 
 ### SEC-037 Make the credential scan's 'fake' marker match by prefix only
 
@@ -1804,6 +1804,26 @@ P1 · value 4 · effort M · build · status done
 - [ ] Legal sex and gender identity are separate fields in separate tables
 
 Personas: ciso, chro, employee. From wishes: CISO-02, EMP-09. Depends on: SEC-004, SEC-028. Evidence: security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02
+
+### SEC-044 Carry out the owner's four rights decisions and close the pending rows in the rights register
+
+P1 · value 4 · effort M · build · status picked
+
+**Problem.** The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.
+
+**Outcome.** The register records the four decisions and no row is pending: catalog wording rewritten in our own words, copied API schema slices replaced by links and our own field lists with the copies private, only invented sample data published with tenant-derived files private, and only openly licensed third-party repositories kept, with credit.
+
+**Acceptance criteria**
+
+- [ ] security/rights/register.csv records each decision with the owner decision date, and no row is left pending
+- [ ] Catalog wording: MAP-032 and MAP-033 are the rewrite; table, field and operation names stay because they are facts
+- [ ] Copied Workday schema slices are replaced by links and our own field lists; the copies move to the private store and join the SEC-036 history purge list
+- [ ] Published samples are invented data only; tenant-derived files and samples are private and out of the repository
+- [ ] Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE
+- [ ] The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so
+- [ ] check_rights.py passes and fails if a pending row returns
+
+Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
