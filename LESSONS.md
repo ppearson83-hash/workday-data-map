@@ -190,3 +190,12 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Parse supplier XML with entity resolution, DTD loading and network access off.
 - Generated docs must not carry today's date: the CI drift check on committed example outputs would fail every day. Stamp them with the map version and catalog export date instead.
 - `concepts.yaml` lists fallback columns, so a renamed catalog column silently resolves to the fallback. Check every declared column exists and name the field and example when one does not.
+
+## Header and trailer records (INT-004)
+- Compute trailer totals from the detail values as written to the file (after each field's transform), not from the raw source, or a rounding or formatting transform makes the trailer disagree with its own detail lines.
+- XSLT 1.0 has no reduce over computed values without exsl:node-set; a tail-recursive named template that applies the detail field's ops per row keeps it portable to Workday's processor. Always force a `number` op on aggregates so XSLT's double string form and Python's Decimal string form print the same.
+## People assessment engine (assessment/, ASM-001/002)
+- WQL `allWorkers` field aliases are not the display names: guessing (primarySupervisoryOrganization, FTE, jobProfile) gives 400 "WQL error". Look each one up with tenant_wql_fields search first.
+- Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
+- CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
+- Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
