@@ -85,6 +85,45 @@ def mask(value):
         print(f'::add-mask::{value}')
 
 
+def redact(text):
+    return GUID.sub('<id>', str(text))
+
+
+def redact_logging():
+    """Replace every GUID in every log record, whoever logs it (fabric-cicd logs request URLs with item ids, N1)."""
+    import logging
+    if getattr(logging, '_fabric_redacting', False):
+        return
+    base = logging.getLogRecordFactory()
+
+    def factory(*a, **kw):
+        rec = base(*a, **kw)
+        try:
+            rec.msg, rec.args = redact(rec.getMessage()), ()
+        except Exception:
+            rec.msg, rec.args = '<log message withheld>', ()
+        return rec
+    logging.setLogRecordFactory(factory)
+    logging._fabric_redacting = True
+
+
+def parse_admins(raw):
+    """FABRIC_ADMIN_OBJECT_IDS: comma-separated Entra object ids, each a GUID (N3)."""
+    ids = {x.strip().lower() for x in (raw or '').split(',') if x.strip()}
+    bad = [x for x in ids if not GUID.fullmatch(x)]
+    if bad:
+        sys.exit(f'FABRIC_ADMIN_OBJECT_IDS has {len(bad)} entr(y/ies) that are not object ids')
+    if not ids:
+        sys.exit('missing environment: FABRIC_ADMIN_OBJECT_IDS (the named admins, a fabric environment secret)')
+    return ids
+
+
+def mask_all_items(api, ws):
+    """Mask every item id in the workspace before anything else can print one."""
+    for it in get_all(api, f'{FABRIC}/workspaces/{ws}/items'):
+        mask(it.get('id'))
+
+
 def get_all(api, url):
     """Every item of a paged Fabric list. Fails unless each page is a 200 whose value is a list (M1)."""
     items, page = [], url
@@ -95,6 +134,8 @@ def get_all(api, url):
             sys.exit(f'GET {what(url)} -> 200 without a value list; refusing to treat it as empty')
         items += body['value']
         page = body.get('continuationUri')
+        if page and not page.startswith(FABRIC + '/'):
+            sys.exit('a continuation link points outside the Fabric API; refusing to send the token there')
     return items
 
 
@@ -127,11 +168,15 @@ def preflight(api, ws):
 
 
 def publish(cred, ws, item_types):
+    redact_logging()
     from fabric_cicd import FabricWorkspace, publish_all_items
-    target = FabricWorkspace(workspace_id=ws, repository_directory=str(ROOT / 'fabric/workspace'),
-                             item_type_in_scope=item_types, environment='demo',
-                             token_credential=cred)
-    publish_all_items(target)
+    try:
+        target = FabricWorkspace(workspace_id=ws, repository_directory=str(ROOT / 'fabric/workspace'),
+                                 item_type_in_scope=item_types, environment='demo',
+                                 token_credential=cred)
+        publish_all_items(target)
+    except Exception as e:  # fabric-cicd errors carry request URLs with ids
+        sys.exit(f'publish of {", ".join(item_types)} failed: {type(e).__name__}: {redact(e)[:300]}')
 
 
 def upload(api, ws, lh, run: Path, run_id):
@@ -153,6 +198,7 @@ def run_notebook(api, ws, nb, run_id, timeout_s=1800):
     body = {'executionData': {'parameters': {'run_id': {'value': run_id, 'type': 'string'}}}}
     r = api.call('POST', f'{FABRIC}/workspaces/{ws}/items/{nb}/jobs/instances?jobType=RunNotebook', ok=(202,), json=body)
     loc = r.headers['Location']
+    mask(loc.rstrip('/').split('/')[-1])
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         time.sleep(int(r.headers.get('Retry-After', '20')))
@@ -223,7 +269,7 @@ def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
     holders = set()
     for a in got:
         p = a.get('principal') or {}
-        pid, kind, role = p.get('id'), p.get('type'), a.get('role')
+        pid, kind, role = (p.get('id') or '').lower() or None, p.get('type'), a.get('role')
         if not pid or role not in ('Admin', 'Member', 'Contributor', 'Viewer'):
             problems.append('an assignment without a principal id or a known role')
             continue
@@ -232,6 +278,8 @@ def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
             problems.append(f'a group holds {role}')
         elif role == 'Viewer':
             problems.append('a principal holds Viewer (readers get item Read on the model, never a workspace role)')
+        elif pid == sp_oid and role != 'Member':
+            problems.append(f'the deploy service principal holds {role}; it must be exactly Member')
         elif pid != sp_oid and pid not in allowed:
             problems.append(f'a principal outside FABRIC_ADMIN_OBJECT_IDS holds {role}')
     if sp_oid not in holders:
@@ -257,20 +305,21 @@ def main(argv=None):
     missing = [k for k in ('FABRIC_TENANT_ID', 'FABRIC_CLIENT_ID', 'FABRIC_CLIENT_SECRET', 'FABRIC_WORKSPACE_ID') if not os.environ.get(k)]
     if missing:
         sys.exit(f'missing environment: {", ".join(missing)}')
-    allowed = {x.strip() for x in os.environ.get('FABRIC_ADMIN_OBJECT_IDS', '').split(',') if x.strip()}
-    if not allowed:
-        sys.exit('missing environment: FABRIC_ADMIN_OBJECT_IDS (the named admins, a fabric environment secret)')
+    allowed = parse_admins(os.environ.get('FABRIC_ADMIN_OBJECT_IDS'))
+    redact_logging()
     from azure.identity import ClientSecretCredential
     cred = ClientSecretCredential(os.environ['FABRIC_TENANT_ID'], os.environ['FABRIC_CLIENT_ID'], os.environ['FABRIC_CLIENT_SECRET'])
     ws = os.environ['FABRIC_WORKSPACE_ID']
     mask(ws)
     api = Api(cred)
     preflight(api, ws)
-    sp = token_oid(cred)
+    sp = token_oid(cred).lower()
     mask(sp)
+    mask_all_items(api, ws)
     check_workspace_roles(api, ws, allowed, sp)
     if not args.skip_publish:
         publish(cred, ws, ['Lakehouse', 'Notebook'])
+    mask_all_items(api, ws)                          # items the publish just created
     lh = item_id(api, ws, 'Lakehouse', LAKEHOUSE)
     lock_lakehouse(api, ws, lh)                      # before any data goes in (M3)
     check_workspace_roles(api, ws, allowed, sp)      # after every step that could touch access

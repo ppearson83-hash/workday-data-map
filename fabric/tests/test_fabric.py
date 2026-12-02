@@ -306,3 +306,58 @@ def test_deploy_order_locks_before_loading():
     assert main.index('lock_lakehouse(api, ws, lh)') < main.index('upload(')
     assert main.index('lock_lakehouse(api, ws, lh, apply=False)') > main.index('refresh_model(')
     assert main.rindex('check_workspace_roles(') > main.index('refresh_model(')
+
+
+def test_app_must_be_exactly_member(capsys):
+    err = run_roles({'value': [assignment(F_SP, 'Admin', 'ServicePrincipal'), assignment(F_ADMIN, 'Admin')]}, capsys)
+    assert err and 'exactly Member' in err
+
+
+def test_admin_allow_list_parsing():
+    assert deploy.parse_admins(f' {F_ADMIN.upper()} ,{F_OTHER}') == {F_ADMIN, F_OTHER}
+    for bad in ('', ' , ', 'someone@example.com', f'{F_ADMIN},nope'):
+        with pytest.raises(SystemExit) as e:
+            deploy.parse_admins(bad)
+        assert 'example.com' not in str(e.value)
+
+
+def test_continuation_must_stay_on_the_fabric_api():
+    api = FakeApi({('GET', ROLES): (200, {'value': [], 'continuationUri': 'https://evil.example/next'})})
+    with pytest.raises(SystemExit, match='outside the Fabric API'):
+        deploy.get_all(api, ROLES)
+
+
+def test_library_logs_are_redacted(capsys):
+    import logging
+    before = logging.getLogRecordFactory()
+    deploy.redact_logging()
+    log = logging.getLogger('fabric_cicd.test')
+    log.propagate = False
+    h = logging.StreamHandler(sys.stdout)
+    log.addHandler(h)
+    try:
+        log.error('GET https://api.fabric.microsoft.com/v1/workspaces/%s/items/%s failed', F_WS, F_LH)
+    finally:
+        log.removeHandler(h)
+        logging.setLogRecordFactory(before)
+        logging._fabric_redacting = False
+    out = capsys.readouterr().out
+    assert F_WS not in out and F_LH not in out and '<id>' in out
+
+
+def test_publish_errors_are_redacted(monkeypatch):
+    import types
+    fake = types.ModuleType('fabric_cicd')
+
+    class Boom(Exception):
+        pass
+
+    def fail(*a, **k):
+        raise Boom(f'POST /v1/workspaces/{F_WS}/items/{F_LH} -> 400')
+    fake.FabricWorkspace, fake.publish_all_items = fail, fail
+    monkeypatch.setitem(sys.modules, 'fabric_cicd', fake)
+    import logging
+    monkeypatch.setattr(logging, '_fabric_redacting', True, raising=False)  # leave the global log factory alone
+    with pytest.raises(SystemExit) as e:
+        deploy.publish(None, F_WS, ['Lakehouse'])
+    assert F_WS not in str(e.value) and F_LH not in str(e.value) and '<id>' in str(e.value)
