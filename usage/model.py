@@ -563,4 +563,6 @@ def build_model(cap: dict, prices: dict | None = None, contract: dict | None = N
     from usage import meter
     out["credit_meter"] = meter.daily(cap, out, contract)
     out["heat_map"]["layers"] = heat_layers(cap, hm)
+    from usage import renewal
+    out["renewal"] = renewal.pack(out, contract)
     return out

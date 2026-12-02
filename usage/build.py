@@ -2,7 +2,7 @@
 
     python -m usage.build <capture.json> --out <dir> [--prices prices.json] [--headcount N] [--contract contract.json]
 
-Writes model.json and usage.html. prices.json is the order form (lines of sku and annual_price, mapped to areas by usage/sku_areas.json), so idle
+Writes model.json, usage.html and renewal.html (USE-012). prices.json is the order form (lines of sku and annual_price, mapped to areas by usage/sku_areas.json), so idle
 and falling modules can be priced (basis: contract). A real capture's output must go outside the repo (SEC-003); only the synthetic
 fixture in usage/fixtures/ may be written inside it.
 """
@@ -52,9 +52,11 @@ def main(argv=None) -> int:
     (out / "model.json").write_text(json.dumps(m, indent=1))
     from usage.page import render
     (out / "usage.html").write_text(render(m))
+    from usage.page import render_renewal
+    (out / "renewal.html").write_text(render_renewal(m))
     # spike alerts in the tenant timeline ledger's row shape, for the timeline to pick up (private, like everything here)
     (out / "credit_alerts.jsonl").write_text("".join(json.dumps(a) + "\n" for a in (m.get("credit_meter") or {}).get("alerts", [])))
-    print(f"wrote {out / 'model.json'} and {out / 'usage.html'}: {len(m['heat_map']['areas'])} areas, {len(m['proposals'])} proposals")
+    print(f"wrote {out / 'model.json'}, {out / 'usage.html'} and {out / 'renewal.html'}: {len(m['heat_map']['areas'])} areas, {len(m['proposals'])} proposals")
     return 0
 
 
