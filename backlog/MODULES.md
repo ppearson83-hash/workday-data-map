@@ -276,9 +276,8 @@ Owns: `migrate/`, `.github/workflows/migrate.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions | P1 | in_progress | yes |
-| 2 | INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off | P1 | proposed | yes |
-| 3 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | proposed | waits on INT-021, FIN-019, FIN-016 |
-| 4 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | waits on INT-021, SEC-004, INT-014 |
-| 5 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-021, INT-019, ASM-005, MAP-016 |
-| 6 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-021, INT-023, HR-008 |
+| 1 | INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off | P1 | in_progress | yes |
+| 2 | INT-024 Block a ledger load until balances reconcile, and share the account and dimension mapping with keep-your-ledger mode | P1 | proposed | waits on FIN-019, FIN-016 |
+| 3 | INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions | P1 | proposed | waits on SEC-004, INT-014 |
+| 4 | INT-023 Share one staged Workday extract between the Business Central loader and the blueprint loaders | P2 | proposed | waits on INT-019, ASM-005, MAP-016 |
+| 5 | INT-026 At cutover, list each manager's in-flight approvals and delegations and say what happened to each | P2 | proposed | waits on INT-023, HR-008 |

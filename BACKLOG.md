@@ -3787,7 +3787,7 @@ Personas: cio, ceo, chro, cfo. From wishes: CIO-19, CIO-26. Depends on: INT-001,
 
 ### INT-021 Land the Workday to Business Central migration pipeline (pull request 22) with a stated scope and merge conditions
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** A pipeline that copies a Workday company into Dynamics 365 Business Central sits in draft pull request 22 (migrate/ on its branch) with no backlog item, owner or acceptance criteria. Its Workday sources are placeholders marked verified: false, nothing has run against a real tenant, its workflow runs a command for each request file pushed, and the demo tenant it would be proved on expires on 8 December 2026.
 
@@ -3840,7 +3840,7 @@ Personas: ceo, cio, caio. From wishes: CEO-18. Depends on: INT-001, INT-003, HR-
 
 ### INT-022 Decide what the Business Central route is for and place it on the adoption ladder, or take it off
 
-P1 · value 4 · effort S · research · status proposed
+P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** Once pull request 22 is on main, a route to a commercial ledger becomes a product by default, beside our own Finance blueprint, without anyone having chosen it. No wish, item or owner question said who the buyer is.
 
