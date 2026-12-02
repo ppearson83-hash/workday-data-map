@@ -100,12 +100,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Consent to read later only adds a source.
 
-### Assessment: own product or front door (assessment#2)
-- **Blocks 2** (1 directly: ASM-010)
-- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
-
 ### Events that end free hosting, and the paid plan (finance#3)
 - **Blocks 2** (1 directly: SEC-014)
 - **Default**: The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.
@@ -147,6 +141,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.
+
+### Assessment: own product or front door (assessment#2)
+- **Blocks 0** (0 directly: none)
+- **Default**: Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Splitting it out later is packaging, not code.
 
 ### Capture HR and PSA setup before the tenant expires (data-map#1)
 - **Blocks 0** (0 directly: none)

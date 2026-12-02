@@ -3173,7 +3173,7 @@ Personas: cio, chro, cfo, ciso. From wishes: CFO-19. Depends on: MAP-003, MAP-00
 
 ### ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** ORG-01 says 'unless task-based' but has no data for it and reads only the supervisory organisation, so a manager with 5 reports and 14 project staff is flagged as narrow. DQ-02 blames a team for fields only the employee or HR can edit.
 
@@ -3190,7 +3190,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-010 Score maturity and operating model, and generate a board pack
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The assessment report is the consultancy's deliverable.
 
