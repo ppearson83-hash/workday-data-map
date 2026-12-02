@@ -1,4 +1,4 @@
-"""SEC-030 upgrade: a database that ran the old blueprint/hr/schema.sql already has person_bank_account. Migration 0037
+"""SEC-030 upgrade: a database that ran the old blueprint/hr/schema.sql already has person_bank_account. Migration 0040
 brings it up to the core's shape: overlapping open accounts are ended where the next starts, every old row gets a
 load event and a first version, and rows the new rules cannot hold stop the upgrade with a list of them.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_bank_upgrade.py -q
@@ -26,13 +26,13 @@ def sql(db, q, check=True):
 
 @pytest.fixture
 def old_core():
-    """A database built by the core without 0037, with the old HR bank table on top."""
+    """A database built by the core without 0040, with the old HR bank table on top."""
     name = f'bank_upgrade_{uuid.uuid4().hex[:10]}'
-    tmp = tempfile.mkdtemp(prefix='core_before_0037_')
+    tmp = tempfile.mkdtemp(prefix='core_before_0040_')
     old = os.path.join(tmp, 'core')
     shutil.copytree(CORE, old, ignore=shutil.ignore_patterns('tests', '__pycache__'))
     for f in os.listdir(os.path.join(old, 'migrations')):
-        if f >= '0037':
+        if f >= '0040':
             os.remove(os.path.join(old, 'migrations', f))
     run('psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}')
     try:
@@ -82,5 +82,5 @@ def test_rows_the_new_rules_cannot_hold_stop_the_upgrade_with_a_list(old_core):
     r = run(os.path.join(CORE, 'migrate.sh'), '-d', old_core, check=False)
     assert r.returncode != 0
     assert all(i in r.stderr for i in bad) and 'before this migration' in r.stderr, r.stderr
-    # Nothing of 0037 was applied: the migration runs in one transaction.
-    assert sql(old_core, "select count(*) from core_schema_migration where version like '0037%'").stdout.strip() == '0'
+    # Nothing of 0040 was applied: the migration runs in one transaction.
+    assert sql(old_core, "select count(*) from core_schema_migration where version like '0040%'").stdout.strip() == '0'

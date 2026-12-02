@@ -86,7 +86,7 @@ comment on column person_bank_account_history.sort_code is 'Routing code at this
 comment on column person_bank_account_history.account_no is 'Account number at this version.';
 comment on column person_bank_account_history.valid_during is 'The account''s days at this version.';
 comment on column person_bank_account_history.change is 'insert, update or delete.';
-comment on column person_bank_account_history.event_id is 'The event that made this version (a load event for rows from before 0037).';
+comment on column person_bank_account_history.event_id is 'The event that made this version (a load event for rows from before 0040).';
 comment on column person_bank_account_history.recorded_at is 'When the version was recorded (server time).';
 insert into sensitivity_register (table_name, class, person_column) values ('person_bank_account_history', 'bank', 'person_id');
 

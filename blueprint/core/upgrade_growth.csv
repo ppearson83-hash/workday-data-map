@@ -15,4 +15,5 @@ migration,table,reason
 0033_leave_accrual_job.sql,autonomy_command,HR-005 job/accrue_time_off (security/autonomy policy loaded by migrate.sh)
 0033_leave_accrual_job.sql,autonomy_rule,HR-005 rule R-ACCRUE-001 (security/autonomy policy loaded by migrate.sh)
 0036_catalog.sql,sensitivity_class,AI-010: adds the public class for reference columns (codes, rules, definitions)
-0037_access_segment_bank.sql,sensitivity_register,SEC-030 registers person_bank_account (moved into the core) and its history
+0039_bp_decision_hooks.sql,catalog_column_class,PSA-004 register rows (core bp_decision_hook and the PSA time approval tables) loaded by the policy file migrate.sh applies
+0040_access_segment_bank.sql,sensitivity_register,SEC-030 registers person_bank_account (moved into the core) and its history

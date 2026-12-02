@@ -644,6 +644,70 @@
       }
     },
     {
+      "type": "time_approval_policy.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was insertd; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "time_entry.completed",
       "version": 1,
       "emitted_by": "command",
@@ -943,6 +1007,90 @@
       },
       "system": "loads and manual adjustments",
       "dataschema": "urn:tenant-atlas:events:time_off.adjusted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was insertd; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time.approved_by_rule",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project",
+      "description": "Rule R-TIME-001 completed the time approval for a project's in-policy entries for a week, under the autonomy policy; the Project Manager named in the payload owns the exceptions. Actor: built-in service account psa_time_route.",
+      "example": {
+        "rule_id": "R-TIME-001",
+        "rule_version": 1,
+        "entries": 12,
+        "amount_limit": 2000,
+        "sampled": false,
+        "reason": "Within the worker's hours, on an assigned open project, in an open period"
+      },
+      "system": "psa 0009 time_route_entries (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time.approved_by_rule:v1",
       "data_schema": {
         "type": "object"
       }
