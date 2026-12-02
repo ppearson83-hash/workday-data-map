@@ -32,9 +32,10 @@ applied 0003_skills_profile
 applied 0004_timesheet_submission
 applied 0005_project_span
 applied 0006_timesheet_prefill
-psa migrations: 6 applied, 6 in total
+applied 0007_customer_party
+psa migrations: 7 applied, 7 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 6 in total
+psa migrations: 0 applied, 7 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -66,6 +67,7 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
+customer_parties 6
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -98,19 +100,20 @@ skill_suggestion 0
 timesheet_submission 0
 time_draft_removal 0
 line_reports 5
+customer_parties 6
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-11 passed
+14 passed
 ```
 
 ```
-psa schema: 43 tables, 4 views; PSA tables outside psa: 0
-foreign keys on psa tables: 99 (30 to the shared core)
-columns with a sensitivity class: 485 of 485
+psa schema: 43 tables, 5 views; PSA tables outside psa: 0
+foreign keys on psa tables: 100 (31 to the shared core)
+columns with a sensitivity class: 486 of 486
 definitions of shared names (table count): company 1, customer 1, event_log 1, org_unit 1
 result: pass
 ```
