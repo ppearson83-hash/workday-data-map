@@ -198,15 +198,43 @@ def valid_source(s):
     return bool(SOURCE.match(s)) and '..' not in s and (not s.startswith('op:') or bool(GET_OP.match(s[3:])))
 
 
-def load_health(packs_dir=HEALTH_PACKS):
+def _health_module(name):
+    """health/<name>.py loaded by path under its own name, so the top-level capture/ folder cannot shadow it."""
+    import importlib.util
+    key = f'_health_{name}'
+    if key not in sys.modules:
+        if str(ROOT / 'health') not in sys.path:
+            sys.path.insert(0, str(ROOT / 'health'))  # capture.py imports runner by name
+        spec = importlib.util.spec_from_file_location(key, ROOT / 'health' / f'{name}.py')
+        sys.modules[key] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[key])
+    return sys.modules[key]
+
+
+def _tenant_filled(chk, settings):
+    """The check with its {{tenant:<key>}} values filled from the tenant settings (TH-034), so a report or source named
+    by a setting is the real name the gate checks. A check whose setting is missing keeps its template: its source
+    holds '{{' and is refused by valid_source, as the runner skips the check without a call."""
+    runner = _health_module('runner')
+    if settings is None:
+        settings = _health_module('capture').tenant_settings()
+    try:
+        return runner.fill_tenant(chk, settings) if runner.tenant_keys(chk) else chk
+    except KeyError:
+        return chk
+
+
+def load_health(packs_dir=HEALTH_PACKS, settings=None):
     """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack). Every query
-    of a check counts (population, failing, join and any other)."""
+    of a check counts (population, failing, join and any other). Tenant settings: `settings`, else the file
+    HEALTH_TENANT_SETTINGS_FILE names (health/capture.py); health/live.py points it at <store>/tenant_settings.json
+    for its run. Without settings a check named by a setting keeps its template source, which the gate refuses."""
     out = {}
     for f in sorted(Path(packs_dir).glob('*.json')):
         d = json.loads(f.read_text())
         if not isinstance(d, dict) or not d.get('checks') or d.get('pack') == 'example':
             continue
-        out[d['pack']] = [{'id': c['id'], 'sources': sorted(set(_query_sources(c)))} for c in d['checks']]
+        out[d['pack']] = [{'id': c['id'], 'sources': sorted(set(_query_sources(_tenant_filled(c, settings))))} for c in d['checks']]
     return out
 
 

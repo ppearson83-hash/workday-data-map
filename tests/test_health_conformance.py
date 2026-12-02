@@ -28,7 +28,7 @@ def node(*args):
 
 def py_run(pack, fx):
     try:
-        return hr.run_pack(pack, hr.fixture_call(fx), fx.get("as_of", "2026-12-01"))
+        return hr.run_pack(pack, hr.fixture_call(fx), fx.get("as_of", "2026-12-01"), fx.get("tenant_settings"))
     except Exception as e:  # a crash outside a check's try must crash both
         return {"crash": type(e).__name__}
 
