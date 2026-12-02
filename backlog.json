@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 318,
+  "items": 319,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -10705,6 +10705,31 @@
    "evidence": "hr-kb/docs/data-model.md (talent_performance_learning, 111 tables); business-processes.md stage 4 (Performance Review, Manage Goals); roadmap note that talent and learning are left until last",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "SEC-042",
+   "title": "Autonomy guard hardening: the remaining low findings from the SEC-006 review",
+   "type": "safeguard",
+   "problem": "The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.",
+   "outcome": "The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.",
+    "Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.",
+    "Tests cover each fix."
+   ],
+   "depends_on": [
+    "SEC-006"
+   ],
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {

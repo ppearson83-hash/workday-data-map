@@ -38,6 +38,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 12 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
 | 13 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
 | 14 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-002, HR-006 |
+| 15 | SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review | P3 | proposed | waits on SEC-006 |
 
 ## Data map and knowledge bases
 

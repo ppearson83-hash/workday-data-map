@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-318 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+319 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1899,6 +1899,22 @@ P2 · value 3 · effort S · safeguard · status proposed
 - [ ] The rights README is updated.
 
 Personas: ciso. From wishes: . Depends on: SEC-035, SEC-019. Evidence: 
+
+### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
+
+P3 · value 2 · effort S · safeguard · status proposed
+
+**Problem.** The SEC-006 delta review left four low findings open (L2, L5, L6 and D5, the volume of refusal audit records). None blocks the guard, but each is a small gap.
+
+**Outcome.** The four findings are closed or recorded as accepted with a reason, and refusal audit records are bounded so a looping agent cannot flood the ledger.
+
+**Acceptance criteria**
+
+- [ ] Each of L2, L5, L6 and D5 is fixed or accepted in writing with a reason.
+- [ ] Repeated refusals for the same agent and rule are rate-limited or rolled up in the audit trail.
+- [ ] Tests cover each fix.
+
+Personas: ciso. From wishes: . Depends on: SEC-006. Evidence: 
 
 
 ## HR system
