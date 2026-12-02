@@ -77,7 +77,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 243,
+  "items": 245,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1417,6 +1417,34 @@
    "recommended": false
   },
   {
+   "id": "TH-032",
+   "title": "Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December",
+   "type": "build",
+   "problem": "The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.",
+   "outcome": "The private capture store holds businessProcessTransactions for the tenant's history, read in date or type slices, so HC-D-012 and HC-D-021 replay offline after the tenant is gone.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The source's required filters are read from the WQL dataSourceFilters call and recorded in the capture request",
+    "The capture runs in date or type slices with read-only calls only, and a manifest is written per slice so a timed-out slice does not lose the rest",
+    "The capture list shows HC-D-012 and HC-D-021 as captured, or names the slices that could not be read and why",
+    "All output stays in the private store and nothing tenant-derived is committed to the public repository"
+   ],
+   "depends_on": [
+    "TH-018"
+   ],
+   "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
+   "status": "in_progress",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "AI-029",
    "title": "Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks",
    "type": "build",
@@ -1544,7 +1572,7 @@
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -1576,7 +1604,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/design.md 'Effective dating' (core_app 'can still set recorded_during and event_log.recorded_at on insert (migration loads need back-dated values)'); blueprint/core/migrations/0005_events_and_processes.sql line 51 (recorded_at timestamptz not null default now()) and lines 113 and 124 (recorded_during default); 0007_app_role.sql (insert on event_log granted to core_app); backlog/INBOX.md entry from thread 'Publish the shared HR core schema'",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -2200,7 +2228,7 @@
     "ASM-019"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-04 and the replaces_consulting_service and threshold_basis columns; gaps.csv G7, G8",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -2241,7 +2269,7 @@
     "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -3014,7 +3042,7 @@
     "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3083,7 +3111,7 @@
     "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3190,7 +3218,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -4691,7 +4719,7 @@
     "SEC-025"
    ],
    "evidence": "mcp/live.js audited() (one console.log JSON line per write); mcp/LIVE.md ('a session hash that groups calls within one sign-in hour but does not name a person', 'Nothing is stored server-side'); backlog/decisions/SEC-001-agent-identity.md open point 1 (via_agent); blueprint/core/migrations/0005_events_and_processes.sql (event_log)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -4786,7 +4814,7 @@
     "SEC-028"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5576,7 +5604,7 @@
     "SEC-028"
    ],
    "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5735,7 +5763,7 @@
     "MAP-004"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G4; check_catalogue.csv; /mnt/project-files/finance-kb/tenant/README_tenant.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5990,6 +6018,34 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
+   "status": "done",
+   "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "PSA-020",
+   "title": "Point PSA customers at the shared core party record",
+   "type": "build",
+   "problem": "PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.",
+   "outcome": "psa.customer refers to core party, so a project, its time and its invoices all name the same customer record. Existing PSA seed data is carried over with no orphaned rows.",
+   "personas": [
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every psa.customer row maps to exactly one core party row after the migration, and the PSA load check passes.",
+    "A PSA project and a Finance invoice for the same customer join on the core party id with no name matching.",
+    "The sensitivity register and the PSA ownership check pass with the new columns."
+   ],
+   "depends_on": [
+    "FIN-005",
+    "PSA-001"
+   ],
+   "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
    "status": "in_progress",
    "area": "psa",
    "recommended": false
@@ -6619,10 +6675,10 @@
    "depends_on": [
     "ASM-002",
     "MAP-007",
-    "PSA-015"
+    "PSA-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -8025,7 +8081,7 @@
     "ASM-022"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -8220,7 +8276,7 @@
     "PSA-002"
    ],
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },

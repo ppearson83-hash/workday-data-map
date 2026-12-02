@@ -12,8 +12,16 @@
    "description": "What the check catalogue is, its key columns, and how map_support is computed."
   },
   "checks.csv": {
-   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, and their read sources keyed to API operations or typed data sources.",
-   "primary_key": ["check_id"]
+   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, their read sources keyed to API operations or typed data sources, and the setup objects they need (setup_needed).",
+   "primary_key": [
+    "check_id"
+   ]
+  },
+  "setup_objects.csv": {
+   "description": "The setup layer (ASM-006): configuration objects the checks need beyond the catalog, each with its catalog tables, read operations or typed data sources, read path, evidence (evidenced, documented, none), limits and source tag.",
+   "primary_key": [
+    "setup_id"
+   ]
   }
  }
 }

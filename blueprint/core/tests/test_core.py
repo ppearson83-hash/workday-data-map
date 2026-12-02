@@ -210,7 +210,7 @@ def test_as_of_differs_by_business_date_and_by_recorded_time(db):
 
 # SEC-027: deny by default until the SEC-005 policies exist.
 
-PERSON_SATELLITES = ('person_contact', 'person_identity', 'person_sensitive', 'person_relationship')
+PERSON_SATELLITES = ('person_contact', 'person_identity', 'person_statutory', 'person_special_category', 'person_relationship')
 TABLES_WITHOUT_RLS = """select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where c.relkind in ('r', 'p') and n.nspname = current_schema() and not c.relrowsecurity
     and exists (select 1 from aclexplode(c.relacl) a where a.grantee in ('core_app'::regrole, 0))  -- 0 is PUBLIC
@@ -227,10 +227,12 @@ def signed_in(db):
     """A login role for one seeded person, granted core_app the way design.md says to (Supabase: authenticated)."""
     role = f'core_login_{uuid.uuid4().hex[:8]}'
     # The seed has no satellite rows: give every person contact, government id and special-category data to hide.
-    if db.val('select count(*) from person_sensitive') == '0':
+    if db.val('select count(*) from person_statutory') == '0':
         db.sql("""insert into person_contact (person_id, personal_email) select id, public_id || '@example.test' from person;
           insert into person_identity (person_id, id_type, id_value) select id, 'national_id', 'X' || public_id from person;
-          insert into person_sensitive (person_id, date_of_birth, gender) select id, date '1990-01-01', 'x' from person;
+          insert into person_statutory (person_id, date_of_birth, legal_sex) select id, date '1990-01-01', 'x' from person;
+          insert into person_special_category (person_id, category, value, purpose)
+            select id, 'ethnicity', '"x"', 'equality_monitoring' from person;
           insert into person_relationship (person_id, related_person_id, rel_type)
             select a.id, b.id, 'emergency_contact' from person a join person b on b.public_id = (
               select min(public_id) from person where public_id > a.public_id);""")
@@ -240,7 +242,7 @@ def signed_in(db):
         yield role, me
     finally:
         db.sql(f'drop owned by {role}; drop role {role}', check=False)
-        db.sql('delete from person_relationship; delete from person_sensitive; delete from person_identity; delete from person_contact', check=False)
+        db.sql('delete from person_relationship; delete from person_special_category; delete from person_statutory; delete from person_identity; delete from person_contact', check=False)
 
 
 def test_rls_test_person_has_rows_to_hide(db, signed_in):
@@ -264,7 +266,10 @@ def test_signed_in_person_reads_no_rows(db, signed_in, table):
 
 def test_signed_in_person_cannot_write_person_data(db, signed_in):
     role, me = signed_in
-    err = db.error(f"set role {role}; insert into person_sensitive (person_id, gender) values (gen_random_uuid(), 'x')")
+    err = db.error(f"set role {role}; insert into person_statutory (person_id, legal_sex) values (gen_random_uuid(), 'x')")
+    assert 'row-level security' in err
+    err = db.error(f"""set role {role}; insert into person_special_category (person_id, category, value, purpose)
+      values (gen_random_uuid(), 'ethnicity', '"x"', 'equality_monitoring')""")
     assert 'row-level security' in err
     assert db.val(f"set role {role}; update person set preferred_name = 'x' returning id") == ''
 
@@ -295,12 +300,16 @@ def test_every_table_granted_to_core_app_has_row_level_security(db):
 
 def test_person_tables_force_row_level_security(db):
     forced = db.val("""select string_agg(relname, ',' order by relname) from pg_class
-      where relname in ('person', 'person_contact', 'person_identity', 'person_sensitive', 'person_relationship',
+      where relname in ('person', 'person_contact', 'person_identity', 'person_statutory', 'person_special_category', 'person_relationship',
                         'employment', 'assignment') and relkind = 'r' and relforcerowsecurity""")
     assert forced.split(',') == sorted(('person',) + PERSON_SATELLITES + ('employment', 'assignment'))
-    # Every policy is for core_app only (SEC-005 added the rest); reference tables stay select-only.
+    # Every policy is for core_app (SEC-005 added the rest), except FIN-023's loader policies, which sit only on the
+    # tables a load writes. Reference tables stay select-only.
     assert db.val("select string_agg(distinct array_to_string(roles, ','), ' ') from pg_policies where schemaname = current_schema()") \
-        == 'core_app'
+        == 'core_app core_loader'
+    assert db.val("""select string_agg(distinct tablename, ',' order by tablename) from pg_policies
+      where schemaname = current_schema() and 'core_loader' = any(roles)""") \
+        == 'assignment,event_log,load_batch,org_assignment'
     assert db.val("""select string_agg(distinct cmd, ',') from pg_policies
       where schemaname = current_schema() and tablename in ('ref_code', 'currency', 'company')""") == 'SELECT'
 
@@ -308,5 +317,6 @@ def test_person_tables_force_row_level_security(db):
 
 def test_core_app_cannot_delete_people(db):
     # SEC-005 gives back delete on person_contact and person_relationship (people move house), policed by class.
-    held = db.val("""select string_agg(t, ',') from unnest(array['person', 'person_identity', 'person_sensitive']) t where has_table_privilege('core_app', t, 'delete')""")
+    held = db.val("""select string_agg(t, ',') from unnest(array['person', 'person_identity', 'person_statutory', 'person_special_category',
+      'person_statutory_history', 'person_special_category_history']) t where has_table_privilege('core_app', t, 'delete')""")
     assert held == ''

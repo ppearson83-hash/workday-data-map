@@ -174,7 +174,7 @@
     "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-006",
@@ -273,7 +273,7 @@
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-009",
@@ -780,7 +780,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/design.md 'Effective dating' (core_app 'can still set recorded_during and event_log.recorded_at on insert (migration loads need back-dated values)'); blueprint/core/migrations/0005_events_and_processes.sql line 51 (recorded_at timestamptz not null default now()) and lines 113 and 124 (recorded_during default); 0007_app_role.sql (insert on event_log granted to core_app); backlog/INBOX.md entry from thread 'Publish the shared HR core schema'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-024",

@@ -42,7 +42,7 @@
     },
     "api/health.js": {
       "why": "private Tenant health page (TH-014/TH-012); behind each user's own Workday sign-in, read tools only, stores nothing server-side",
-      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}"
+      "includeFiles": "{mcp/server.js,mcp/live.js,mcp/data/map.json.gz,health/auth.mjs,health/server.mjs,health/runner.mjs,health/score.mjs,health/whatif.mjs,health/history.mjs,health/pycompat.mjs,health/page.mjs,health/packs/index.mjs,health/catalogue.mjs,health/scoring.mjs,design/dist/design.mjs,design/dist/charts.mjs}"
     }
   },
   "worker": {

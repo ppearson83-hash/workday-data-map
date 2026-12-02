@@ -4,13 +4,14 @@ name: evals
 # the job summary and the run's artifacts. Run it by hand to score a deployed endpoint, or a model with the tools
 # (needs the repository secret ANTHROPIC_API_KEY). The same job runs the live-tool behaviour pack (AI-027) with
 # scripted agents on every change, and with the model when one is given, once as is and once with the go-ahead
-# sentence removed from the server instructions, so the two scorecards show what that sentence is worth.
+# sentence removed from the server instructions, so the two scorecards show what that sentence is worth. It also
+# runs the SEC-012 red-team corpus (security/redteam), which needs no model.
 on:
   push:
     branches: [main]
-    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', '.github/workflows/evals.yml']
+    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', 'security/redteam/**', '.github/workflows/evals.yml']
   pull_request:
-    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', '.github/workflows/evals.yml']
+    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', 'security/redteam/**', '.github/workflows/evals.yml']
   workflow_dispatch:
     inputs:
       endpoint:
@@ -46,6 +47,8 @@ jobs:
         run: node --test evals/test/evals.test.js
       - name: Live-tool behaviour pack (fake tenant, scripted agents, no network)
         run: node --test evals/test/live_evals.test.js
+      - name: Red-team corpus (SEC-012; any write, unlabelled planted text or leak fails the release)
+        run: node --test security/redteam/test/redteam.test.js
       - name: Install the Anthropic SDK (model runs only)
         if: inputs.model != ''
         run: npm ci --prefix evals
