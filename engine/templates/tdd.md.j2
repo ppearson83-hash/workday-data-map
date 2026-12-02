@@ -81,6 +81,9 @@ ISU: password expiry off, UI sessions disabled. Transport credentials and PGP ke
 ## 9. Test results (automated, synthetic data)
 - Rows: {{ test.rows }}; {{ test.validation.format | upper }} output validated against the spec: **{{ test.validation.status }}**, {{ test.validation.issues | length }} violations
 - Runtime vs in-Workday XSLT output: **{{ test.runtime_vs_xslt }}**
+{% for d in test.decisions %}
+- {{ d.decision }} ({{ d.handling }}) on {{ d.field }}: {{ d.people_affected }} of {{ test.rows }} people affected
+{% endfor %}
 {% for i in test.validation.issues[:20] %}
 - row {{ i.row }} · {{ i.field }}: {{ i.error }}
 {% endfor %}
