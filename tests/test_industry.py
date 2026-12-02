@@ -39,7 +39,7 @@ def test_sample_insurer_scores_as_pc_insurance():
     ins = next(r for r in res['industries'] if r['id'] == 'insurance')
     assert ins["fit"] >= 60
     subs = {s['id']: s for s in ins['sub_sectors']}
-    assert max(subs.values(), key=lambda s: s['own_items_hit'])['id'] == 'pc'
+    assert max(subs.values(), key=lambda s: s['own_pct'])['id'] == 'pc'
     assert 'Statutory book' not in ins['missing']
     # an inactive custom worktag never counts, and delivered journal sources are ignored
     assert not any('Old Worktag' in str(x['evidence']) for k in ins['items'] for x in ins['items'][k])
@@ -65,3 +65,21 @@ def test_frameworks_hold_no_tenant_names():
     text = json.dumps(FW).lower()
     for word in ('zjgldxrbhk', 'odpimpl', 'next level enterprises', 'advanced solutions', 'pawsworth', 'nle usa'):
         assert word not in text
+
+
+def test_one_industry_account_does_not_make_a_generic_chart_industrial():
+    names = ['Cash', 'Accounts Receivable', 'Accounts Payable', 'Inventory', 'Work in Process', 'Freight', 'Deferred Revenue', 'Revenue', 'Retained Earnings']
+    res = score.score({'label': 'x', 'accounts': [{'name': n} for n in names], 'worktag_values': {'COMPANY': 1, 'COST_CENTER': 3}}, FW)
+    assert res['verdict'] == 'generic'
+
+
+def test_patterns_do_not_cross_match():
+    prof = {'label': 'x', 'accounts': [{'name': 'Deferred Revenue'}], 'books': ['Tax Book'],
+            'custom_worktags': [{'name': 'Annual Statement Line'}], 'custom_organizations': [{'name': 'Business Unit'}],
+            'journal_sources': [{'name': 'Parent Company Allocations', 'workday_source': False}], 'spend_categories': None}
+    res = {r['id']: r for r in score.score(prof, FW)['industries']}
+    gen = {x['name']: x['hit'] for k in res['generic']['items'] for x in res['generic']['items'][k]}
+    assert gen['Deferred revenue'] and not gen['Revenue']
+    pc = next(s for s in res['insurance']['sub_sectors'] if s['id'] == 'pc')
+    assert 'Jurisdiction or state' in pc['missing'] and 'Annual statement line' not in pc['missing']
+    assert {'Lease or unit', 'Rent roll source'} <= set(res['real_estate']['missing'])

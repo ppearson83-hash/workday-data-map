@@ -161,7 +161,7 @@
      "name": "Revenue",
      "d": "D1",
      "match": [
-      "^(revenue|sales)\\b|revenue$"
+      "^(revenue|sales)\\b|(?<!deferred )(?<!unearned )(?<!prepaid )revenue$"
      ]
     },
     {
@@ -306,7 +306,7 @@
      "name": "Tax adjustments",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     },
@@ -655,7 +655,7 @@
      "name": "Tax book",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     },
@@ -811,7 +811,7 @@
        "examples": "NY, TX, CA",
        "types": [],
        "match": [
-        "state|jurisdiction"
+        "\\bstates?\\b|jurisdiction"
        ]
       },
       {
@@ -1355,7 +1355,7 @@
      "name": "Tax book",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     }
@@ -1696,7 +1696,7 @@
      "name": "Tax book",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     }
@@ -2696,7 +2696,7 @@
      "name": "Tax adjustments",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     }
@@ -3001,7 +3001,7 @@
      "name": "Tax adjustments",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     },
@@ -3285,7 +3285,7 @@
      "name": "Tax adjustments",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     },
@@ -3529,7 +3529,7 @@
      "name": "Tax adjustments",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     }
@@ -3910,7 +3910,7 @@
      "examples": "Suite 200",
      "types": [],
      "match": [
-      "lease|unit"
+      "\\blease\\b|rental unit|\\bsuite\\b"
      ]
     },
     {
@@ -3955,7 +3955,7 @@
      "name": "Tax book",
      "d": "D3",
      "match": [
-      "\\btax\\b"
+      "tax (book|adjust)"
      ],
      "ledger": false
     }
@@ -3966,7 +3966,7 @@
      "d": "D2",
      "kind": "journal_source",
      "match": [
-      "rent|lease billing|property"
+      "\\brent\\b|rent roll|lease billing|\\bproperty\\b"
      ]
     }
    ],

@@ -3,11 +3,12 @@
 A profile is a small JSON summary of a tenant's FDM (shape: industry/sample_profile.json). Real tenant profiles and
 their scores are tenant data: keep them in the private store, never in the repo or on the public site (SEC-003).
 
-Run: python3 industry/score.py <profile.json> [--out <dir>]
-     writes <dir>/industry_scores.json and <dir>/industry_scores.md (default dir: next to the profile)
+Run: python3 industry/score.py <profile.json> --out <private dir>
+     writes <dir>/industry_scores.json and <dir>/industry_scores.md
 
 Score per industry (and per sub-sector, which adds its own items to the industry's):
   fit = 40% signature accounts + 30% signature worktags + 20% books and ledgers + 10% other signals
+The verdict names the best industry only when its fit is at least VERDICT_MIN; otherwise it is 'generic'.
 Each item names a decision (D1..D8), so every framework also gets a coverage figure per decision.
 A worktag counts only when the tenant has values for its type, or an active custom worktag or custom organization
 whose name matches. A journal source signal counts only for sources the customer created.
@@ -16,6 +17,7 @@ import argparse, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS = {'accounts': 0.4, 'worktags': 0.3, 'books': 0.2, 'signals': 0.1}
+VERDICT_MIN = 50
 
 
 def load_frameworks(path=None):
@@ -35,19 +37,20 @@ def _any(patterns, values):
 class Profile:
     def __init__(self, p):
         self.p = p
-        self.accounts = [f"{a.get('code', '')} {a['name']}".strip() for a in p.get('accounts', [])]
-        self.account_names = [a['name'] for a in p.get('accounts', [])]
+        self.accounts = [f"{a.get('code', '')} {a['name']}".strip() for a in (p.get('accounts') or [])]
+        self.account_names = [a['name'] for a in (p.get('accounts') or [])]
         self.wt_values = {k: v for k, v in (p.get('worktag_values') or {}).items() if v}
-        self.custom = [c['name'] for c in p.get('custom_worktags', []) + p.get('custom_organizations', []) if c.get('active', True)]
-        self.books = list(p.get('books', [])) + list(p.get('book_codes', []))
-        self.ledgers = list(p.get('ledger_types', []))
+        g = lambda k: list(p.get(k) or [])
+        self.custom = [c['name'] for c in g('custom_worktags') + g('custom_organizations') if c.get('active', True)]
+        self.books = g('books') + g('book_codes')
+        self.ledgers = g('ledger_types')
         self.lists = {
-            'journal_source': [j['name'] for j in p.get('journal_sources', []) if not j.get('workday_source', True)],
-            'spend_category': p.get('spend_categories', []),
-            'revenue_category': p.get('revenue_categories', []),
-            'posting_rule': p.get('posting_rules', []),
-            'sales_item': p.get('sales_items', []),
-            'book_code': list(p.get('book_codes', [])),
+            'journal_source': [j['name'] for j in g('journal_sources') if not j.get('workday_source', True)],
+            'spend_category': g('spend_categories'),
+            'revenue_category': g('revenue_categories'),
+            'posting_rule': g('posting_rules'),
+            'sales_item': g('sales_items'),
+            'book_code': g('book_codes'),
         }
 
     def account(self, it):
@@ -119,12 +122,15 @@ def score(profile, fw=None):
             own = score_items(prof, {k: sub.get(k, []) for k in ('accounts', 'worktags')})
             r['sub_sectors'].append({'id': sub['id'], 'name': sub['name'], 'fit': sr['fit'], 'own_items_hit': sum(x['hit'] for k in own['items'] for x in own['items'][k]),
                                      'own_items': sum(len(own['items'][k]) for k in own['items']), 'missing': own['missing']})
+            s = r['sub_sectors'][-1]; s['own_pct'] = round(100 * s['own_items_hit'] / s['own_items']) if s['own_items'] else 0
         out.append(r)
     ranked = sorted([r for r in out if r['id'] != 'generic'], key=lambda r: -r['fit'])
     generic = next(r for r in out if r['id'] == 'generic')
     best = ranked[0]
     lead = best['fit'] - ranked[1]['fit'] if len(ranked) > 1 else best['fit']
-    verdict = ('generic' if best['fit'] < 35 or best['fit'] < generic['fit'] - 40
+    # Generic is a floor most tenants cover in full, so an industry is named only when its own signature items
+    # reach half the model; below that the tenant is generic, however the industries rank among themselves.
+    verdict = ('generic' if best['fit'] < VERDICT_MIN
                else best['id'] if lead >= 10 else f"{best['id']} (close to {ranked[1]['id']})")
     return {'version': fw['version'], 'profile': profile.get('label', ''), 'verdict': verdict,
             'generic_fit': generic['fit'], 'ranking': [{'id': r['id'], 'name': r['name'], 'fit': r['fit']} for r in ranked],
@@ -149,19 +155,19 @@ def to_markdown(res, fw=None):
         L.append('')
         L.append('Missing: ' + ('; '.join(r['missing']) if r['missing'] else 'nothing'))
         for s in r['sub_sectors']:
-            L.append(f"- {s['name']}: fit {s['fit']}, own items {s['own_items_hit']}/{s['own_items']}. Missing: {'; '.join(s['missing']) or 'nothing'}")
+            L.append(f"- {s['name']}: fit {s['fit']}, own items {s['own_items_hit']}/{s['own_items']} ({s['own_pct']}%). Missing: {'; '.join(s['missing']) or 'nothing'}")
     return '\n'.join(L) + '\n'
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('profile')
-    ap.add_argument('--out')
+    ap.add_argument('--out', required=True, help='a folder in the private store; scores are tenant data and never go in the repo')
     a = ap.parse_args(argv)
     prof = json.load(open(a.profile, encoding='utf-8'))
     fw = load_frameworks()
     res = score(prof, fw)
-    out = a.out or os.path.dirname(os.path.abspath(a.profile))
+    out = a.out
     os.makedirs(out, exist_ok=True)
     json.dump(res, open(os.path.join(out, 'industry_scores.json'), 'w'), indent=1)
     open(os.path.join(out, 'industry_scores.md'), 'w').write(to_markdown(res, fw))

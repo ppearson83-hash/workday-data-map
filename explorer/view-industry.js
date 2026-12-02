@@ -80,6 +80,7 @@ function render(arg = '') {
     ${decisionsGrid(null)}
     <h2>Industry models</h2>${cards()}`;
   if (id) el.querySelector('#ind-detail')?.scrollIntoView({ block: 'start' });
+  else if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
 }
 
 async function open(arg) {

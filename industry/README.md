@@ -3,7 +3,7 @@
 Which Financial Data Model (FDM) fits which industry, and which one a tenant is already shaped for.
 
 - `build.py` holds the frameworks and writes `frameworks.json` (public, served to the **Build · Industry models** page, `#industry`). Run `python3 industry/build.py` after editing; tests run `--check`.
-- `score.py` rates an FDM profile against every framework: `python3 industry/score.py <profile.json> [--out <dir>]`.
+- `score.py` rates an FDM profile against every framework: `python3 industry/score.py <profile.json> --out <private dir>`.
 - `sample_profile.json` is a made-up insurer profile used by the tests. It is not tenant data.
 
 ## What a framework holds
@@ -31,7 +31,7 @@ The content is our own wording of common industry accounting practice. It names 
 
 A profile summarises one tenant's FDM: ledger account names, worktag value counts by type, custom worktags and organizations, books, book codes, ledger types, customer-created journal sources, posting rules, spend and revenue categories and sales items. That is tenant data (SEC-003). Keep profiles and their scores in the private store (`/mnt/project-files/tenant-captures/fdm-industry/`), never in the repo or on the site.
 
-How the fit is worked out: 40% signature accounts, 30% worktags, 20% books and ledgers, 10% other signals. A worktag counts only when its type has values in the tenant, or an active custom worktag or custom organization has a matching name. Journal source signals look only at sources the customer created, because delivered sources exist in every tenant. Books score high for most models in tenants that carry Workday's sample multi-book setup, so read the accounts and worktags columns first.
+How the fit is worked out: 40% signature accounts, 30% worktags, 20% books and ledgers, 10% other signals. A worktag counts only when its type has values in the tenant, or an active custom worktag or custom organization has a matching name. Journal source signals look only at sources the customer created, because delivered sources exist in every tenant. The verdict names an industry only when its fit reaches 50; below that the tenant is generic. Books score high for most models in tenants that carry Workday's sample multi-book setup, so read the accounts and worktags columns first.
 
 ## Adding an industry or sub-sector
 
