@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-329 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+330 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -990,6 +990,25 @@ P1 · value 4 · effort M · build · status done
 - [ ] It works with no paid key on the Worker, and uses a stronger model when the key is present.
 
 Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence: 
+
+### AI-039 Run the live model evals on the free Workers AI model, with no paid key
+
+P1 · value 4 · effort M · build · status picked
+
+**Problem.** The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.
+
+**Outcome.** The live eval packs (map questions, live-tool behaviour, plain-English SQL) run against the free Cloudflare Workers AI model the site already uses. A paid key stays optional: when none is present the paid-model run is skipped cleanly and the job stays green.
+
+**Acceptance criteria**
+
+- [ ] The live evals run on main against the free Workers AI model and record the model name with every score
+- [ ] With no paid key present, the paid-model steps report skipped with a plain reason and the workflow passes
+- [ ] No new owner secret is needed; any credential the run uses is one already in the cloudflare environment, used only from main
+- [ ] Free-plan limits are respected: the run is batched and reports a partial result rather than failing when the daily allowance runs out
+- [ ] Scores for the free model are published next to the scripted results, with the pass bar stated
+- [ ] evals/README.md says how to add a paid model later, and SEC-040's main-only gating still holds
+
+Personas: caio, cio. From wishes: . Depends on: AI-027, AI-032, SEC-040. Evidence: Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 

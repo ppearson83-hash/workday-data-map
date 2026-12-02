@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 329,
+  "items": 330,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5817,6 +5817,38 @@
    ],
    "depends_on": [],
    "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-039",
+   "title": "Run the live model evals on the free Workers AI model, with no paid key",
+   "type": "build",
+   "problem": "The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.",
+   "outcome": "The live eval packs (map questions, live-tool behaviour, plain-English SQL) run against the free Cloudflare Workers AI model the site already uses. A paid key stays optional: when none is present the paid-model run is skipped cleanly and the job stays green.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The live evals run on main against the free Workers AI model and record the model name with every score",
+    "With no paid key present, the paid-model steps report skipped with a plain reason and the workflow passes",
+    "No new owner secret is needed; any credential the run uses is one already in the cloudflare environment, used only from main",
+    "Free-plan limits are respected: the run is batched and reports a partial result rather than failing when the daily allowance runs out",
+    "Scores for the free model are published next to the scripted results, with the pass bar stated",
+    "evals/README.md says how to add a paid model later, and SEC-040's main-only gating still holds"
+   ],
+   "depends_on": [
+    "AI-027",
+    "AI-032",
+    "SEC-040"
+   ],
+   "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
