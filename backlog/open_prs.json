@@ -1,11 +1,5 @@
 [
  {
-  "number": 114,
-  "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
- },
- {
   "number": 203,
   "title": "TH-020: one tenant access layer; health checks read through it",
   "state": "Draft",
@@ -88,5 +82,11 @@
   "title": "INT-031: approval processes become a workflow plan or a cannot-map entry",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/266"
+ },
+ {
+  "number": 267,
+  "title": "Tenant Build: EIB file for hires and guided security checklist, both read back (TB-008)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/267"
  }
 ]
