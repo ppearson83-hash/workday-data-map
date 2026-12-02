@@ -1878,7 +1878,7 @@ Personas: ciso, chro, employee. From wishes: CISO-09, CHRO-13, EMP-09. Depends o
 
 ### SEC-038 Stop separation of duties being bypassed by holding toxic roles on different days
 
-P2 · value 4 · effort S · safeguard · status proposed
+P2 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** The SEC-009 toxic-pair check compares only roles held on the same day. A security admin can schedule the admin role, then a finance role, then admin again, so the check never sees both at once. Found during the SEC-006 work.
 
@@ -1966,7 +1966,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Repor
 
 ### SEC-039 Record a 'private' publish decision for raw source rows in the rights register
 
-P2 · value 3 · effort S · safeguard · status in_progress
+P2 · value 3 · effort S · safeguard · status done
 
 **Problem.** After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.
 
