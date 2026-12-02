@@ -832,7 +832,7 @@
     "HR-026"
    ],
    "evidence": "blueprint/core/seed/seed.sql (every employment 'active', manager_k = 18 + (n - 42) / 7, no matrix, vacancy, delegation or leave case); seed/expected_counts.csv (person 209, position 209, employment 209, event_log 209, assignment 209, bp_definition 1); blueprint/core/tests/test_core.py; AI-014, PSA-001, ASM-001, SEC-005 acceptance (project manager who is not line manager).",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-024",

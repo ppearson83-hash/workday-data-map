@@ -165,4 +165,14 @@ with the matching role and their Workday key in `external_ref`; each entity is s
 supplier seen in both supplier sources is the same party both times. The staged route is stricter than the direct
 one where the blueprint is: a party or currency with no name is refused (`no_party_name`, `no_currency_name`). The rows read back from the run must equal the rows
 staged, or the run stops with `staging_readback_mismatch`. A route other than `staging` or `direct` stops with
-`unknown_route`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
+`unknown_route`.
+
+`history --via staging` does the same for the ledger: each period's journals are staged into the blueprint's own
+ledger tables (`journal`, `journal_line`, with the chart in `ledger_account`, a `company`, its fiscal year and
+the period), so the hub's ledger rules run on them before Business Central sees anything: a journal that does
+not balance, an account missing from the chart or of an unknown type, a date outside the period or two dates
+on one journal each refuse that journal, and a refused journal stops the period. The lines read back from the
+run are then mapped (account map, dimension map, document numbering) exactly as on the direct route, so both
+routes give Business Central the same accounts, dates, documents, dimensions and amounts. Line memos have no
+blueprint column: they are counted in `cannot_map` and not sent. Lines with no amount are counted in
+`left_out`; a journal made only of such lines still takes its document number, so numbering matches the direct route. The ledger currency comes from the run parameter `base_currency`, else `history.base_currency`. A request file asks for it with `"via": "staging"`. Without it, the direct path runs as before.
