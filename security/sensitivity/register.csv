@@ -1337,6 +1337,29 @@ core,payroll_export,period,internal,Which payroll periods were exported.,bluepri
 core,payroll_export,exported_at,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,payroll_export,reference,internal,Which payroll periods were exported.,blueprint/core/migrations/0027_correct_and_rescind.sql
 core,hr_staffing_writing,xact,internal,Transaction marker while a hire or job change event is written; holds no data.,blueprint/core/migrations/0027_correct_and_rescind.sql
+core,agent_run,model_version,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,process,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,case_ref,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,outcome,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,latency_ms,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,tool_call_count,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,started_at,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_run,completed_at,internal,"Agent run trace metadata for the signed-in person: identifiers, tokens, cost and outcome; no prompt or response text (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,run_id,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,seq,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,tool,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,latency_ms,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,row_count,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,ok,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,error_code,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,agent_tool_call,recorded_at,internal,"Tool call trace metadata: tool name, latency, row count and error code; no arguments or results (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,id,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,scope,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,person_id,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,monthly_limit,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,currency,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,note,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
+core,model_budget,set_at,internal,"Model-spend budget configuration set by the owner (AI-011).",blueprint/core/migrations/0032_agent_traces.sql
 core,leave_plan,entitlement_days,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
 core,leave_plan,accrual,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
 core,leave_plan,carryover_max,internal,"Leave plan rule, no personal data.",blueprint/core/migrations/0030_time_off_ledger.sql
@@ -1345,3 +1368,6 @@ core,leave_plan,starts_on,internal,"Leave plan rule, no personal data.",blueprin
 core,leave_ledger,note,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
 core,leave_request,cancel_event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
 core,leave_ledger,event_id,employment,Leave request or balance movement of a person (absence).,blueprint/core/migrations/0030_time_off_ledger.sql
+core,autonomy_agent_counter,agent,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
+core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql

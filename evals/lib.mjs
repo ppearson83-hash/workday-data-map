@@ -171,13 +171,19 @@ export function parseAnswer(text) {
   catch { return null; }
 }
 
-export async function runModel(client, cases, { model = 'claude-opus-5-5', effort = 'medium', maxTurns = 8, log = () => {} } = {}) {
+// trace (AI-011): a tracer from mcp/act/trace.mjs; each case becomes one traced agent run (model calls budget-checked,
+// tool calls timed and counted, outcome passed or failed). anthropic: a model client to use instead of modelClient().
+export async function runModel(client, cases, { model = 'claude-opus-5-5', effort = 'medium', maxTurns = 8, log = () => {}, trace = null, anthropic: given = null } = {}) {
   const { modelClient } = await import('./model_client.mjs'); // Claude (own key) or the free Workers AI model (AI-039)
-  const anthropic = await modelClient(model);
+  const base = given ?? await modelClient(model);
   const tools = (await client.listTools()).map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
   const results = [];
   for (const c of cases) {
     const t0 = Date.now();
+    let run = null;
+    try {
+    run = trace ? await trace.start(c.id) : null;
+    const anthropic = run ? run.wrapModel(base) : base;
     const messages = [{ role: 'user', content: c.question }];
     let calls = 0, bytes = 0, inTok = 0, outTok = 0, final = '', stop = '';
     for (let turn = 0; turn < maxTurns; turn++) {
@@ -195,7 +201,7 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
       }
       const toolResults = [];
       for (const b of resp.content.filter(b => b.type === 'tool_use')) {
-        const r = await client.call(b.name, b.input ?? {});
+        const r = run ? await run.tool(b.name, () => client.call(b.name, b.input ?? {})) : await client.call(b.name, b.input ?? {});
         calls++; bytes += r.bytes;
         toolResults.push({ type: 'tool_result', tool_use_id: b.id, content: r.text, is_error: !r.ok });
       }
@@ -216,7 +222,12 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
     }
     const r = { id: c.id, module: c.module, pass, missing, extra_ids: extra, errors: [], tool_calls: calls, response_bytes: bytes,
       est_tokens: Math.ceil(bytes / 4), input_tokens: inTok, output_tokens: outTok, ms: Date.now() - t0 };
+    if (run) { await run.finish(pass ? 'passed' : 'failed'); r.trace_run_id = run.id; }
     log(r); results.push(r);
+    } catch (e) {
+      if (run) await run.finish(e?.code === 'MODEL_BUDGET_EXCEEDED' ? 'budget_refused' : 'error').catch(() => {});
+      throw e;
+    }
   }
   return results;
 }
@@ -225,6 +236,13 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
 // USD per million input / output tokens (Claude API list prices, 2026-11). Cache reads are counted at the input
 // price and cache writes (about 1.25x) are not marked up, so this is an estimate. Unknown models get no cost.
 export const PRICES = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40] };
+// AI-011: the price a traced run is costed at. The site's Workers AI model runs on the free plan, so it costs 0;
+// a model with no price cannot be traced (a trace never has a null cost).
+export function priceFor(model, { isFree = false } = {}) {
+  if (isFree) return { input_per_mtok: 0, output_per_mtok: 0, currency: 'USD' };
+  const p = PRICES[model];
+  return p ? { input_per_mtok: p[0], output_per_mtok: p[1], currency: 'USD' } : null;
+}
 export function scorecard({ header, results, endpoint, mode, model, map_version }) {
   const by = {};
   for (const r of results) { (by[r.module] ??= { cases: 0, passed: 0 }).cases++; if (r.pass) by[r.module].passed++; }

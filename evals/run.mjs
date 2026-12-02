@@ -8,18 +8,22 @@
 //   node evals/run.mjs --model workers-ai --sample 8 --seed 2026-12-02 --report-only
 //                                                       the site's free Workers AI model (AI-039; GitHub Actions on main
 //                                                       only, through /api/eval-model), on a dated subset, score reported
+//   --trace                                             AI-011: trace each case as an agent run in the core (the
+//                                                       PGlite reference database; needs "npm ci --prefix mcp/act"),
+//                                                       check every trace is complete and write traces.json
 // Options: --only HR-001,FIN --out DIR (default evals/scorecards/out) --min-score 0.95 (default: the suite's)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { ROOT, loadCases, localClient, httpClient, runScripted, runModel, scorecard, scorecardMarkdown, sampleCases } from './lib.mjs';
-import { ModelUnavailable } from './model_client.mjs';
+import { ROOT, loadCases, localClient, httpClient, runScripted, runModel, scorecard, scorecardMarkdown, sampleCases, priceFor } from './lib.mjs';
+import { ModelUnavailable, isWorkersAiModel, resolveModel } from './model_client.mjs';
 
 const { values: o } = parseArgs({ options: {
   endpoint: { type: 'string' }, model: { type: 'string' }, effort: { type: 'string', default: 'medium' },
   only: { type: 'string' }, out: { type: 'string', default: path.join(ROOT, 'evals/scorecards/out') },
   'min-score': { type: 'string' }, quiet: { type: 'boolean', default: false },
   sample: { type: 'string' }, seed: { type: 'string', default: '' }, 'report-only': { type: 'boolean', default: false },
+  trace: { type: 'boolean', default: false },
 } });
 
 const { header, cases: all } = loadCases();
@@ -31,13 +35,19 @@ if (!cases.length) { console.error('No cases selected.'); process.exit(2); }
 const client = o.endpoint ? httpClient(o.endpoint) : await localClient();
 const mode = o.model ? 'model' : 'scripted';
 const log = r => { if (!o.quiet) console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.id}${r.pass ? '' : '  missing: ' + r.missing.join(', ')}`); };
+let traced = null;
+if (o.trace && mode === 'model') {
+  const { openTraceStore } = await import('./trace_store.mjs');
+  traced = await openTraceStore({ model: o.model, process: 'eval:map', price: priceFor(o.model, { isFree: isWorkersAiModel(o.model) }),
+    model_version: resolveModel(o.model), prompt_version: `map-answer-${header.version ?? 1}`, tools: await client.listTools() });
+}
 let results;
 try {
   results = mode === 'model'
-    ? await runModel(client, cases, { model: o.model, effort: o.effort, log })
+    ? await runModel(client, cases, { model: o.model, effort: o.effort, log, trace: traced?.tracer })
     : await runScripted(client, cases);
 } catch (e) {
-  if (!(e instanceof ModelUnavailable)) throw e;
+  if (!(e instanceof ModelUnavailable) && e?.code !== 'MODEL_BUDGET_EXCEEDED') throw e;
   console.log(`Skipped: ${e.message}`); process.exit(0);
 }
 if (mode === 'scripted') results.forEach(log);
@@ -48,6 +58,12 @@ mkdirSync(o.out, { recursive: true });
 const stem = `scorecard-${mode}${o.model ? '-' + o.model.replace(/[^A-Za-z0-9_.-]+/g, '-') : ''}`;
 writeFileSync(path.join(o.out, `${stem}.json`), JSON.stringify(card, null, 1) + '\n');
 writeFileSync(path.join(o.out, `${stem}.md`), scorecardMarkdown(card));
+if (traced) {
+  const t = await traced.report(results);
+  writeFileSync(path.join(o.out, `${stem}-traces.json`), JSON.stringify(t, null, 1) + '\n');
+  console.log(`Traces: ${t.traces.length} runs for ${results.length} cases, ${t.problems.length} problems; spend against budget: ${t.budget_used ?? 'no tenant budget'}.`);
+  if (t.problems.length) { console.error(t.problems.join('\n')); process.exit(1); }
+}
 
 const min = Number(o['min-score'] ?? header.min_score ?? 0);
 console.log(`\n${card.passed}/${card.cases} passed (${(card.score * 100).toFixed(1)}%), ${card.tool_calls.per_question} tool calls per question. Scorecard: ${path.relative(process.cwd(), path.join(o.out, stem))}.{json,md}`);
