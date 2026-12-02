@@ -225,6 +225,13 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+## MAP-023 (coverage matrix, not known with a reason)
+- A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
+- An empty list from a tool reads as "nobody". Return an explicit not_known row with a reason code (no_documentation_source, tenant_only_not_published) instead.
+- The public-data scanner flags any JSON key named `rows` (row counts) and any key containing `tenant`. Put reason codes in values, not keys, and avoid `rows` as a key in the bundle.
+- The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
+- When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
+- With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
 ## Process map (L1 to L5 swimlanes)
 - Shared master data (worker, company, position, job_profile, project) is read by 10+ processes; counting it as a hand-off links everything to everything, so pipeline/process_model.py leaves it out of hand-off lines.
 - Most Finance BPs only have a Workday-delivered type name, no documented steps. They get the standard Initiate > Approve > Complete pattern and a "verify in your tenant" insight rather than invented steps.
