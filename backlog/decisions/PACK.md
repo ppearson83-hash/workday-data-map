@@ -52,12 +52,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The engine stays general; only priorities change.
 
-### Real data for assessment proofs (assessment#1)
-- **Blocks 30** (3 directly: ASM-004, SEC-020, TH-003)
-- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
-
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 28** (3 directly: AI-017, MAP-024, SEC-019)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
@@ -69,6 +63,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
+
+### Real data for assessment proofs (assessment#1)
+- **Blocks 12** (2 directly: ASM-004, TH-003)
+- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)

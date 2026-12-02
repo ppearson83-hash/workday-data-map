@@ -32,13 +32,15 @@ EXTRA_CSS = """
 .act-ev .act-k--grant{background:var(--serious)}
 .act-ev .act-k--failed{background:var(--critical)}
 .act-ev .act-k--signon,.act-ev .act-k--process{background:var(--info)}
+.act-ev .act-k--change{background:var(--accent)}
 .act-ev small{display:block;color:var(--ink-3)}
 .act-gaps code{overflow-wrap:anywhere}
 .act-sum{font-size:var(--fs-sm);color:var(--ink-2)}
 """
 
-KINDS = [("signon", "Signed in"), ("delegated", "API client as them"), ("grant", "Access granted"),
-         ("process", "Processes"), ("agent_process", "Agent processes"), ("failed", "Failed sign-ons")]
+KINDS = [("signon", "Signed in"), ("delegated", "API client as them"), ("grant", "Access granted or removed"),
+         ("change", "Data changes"), ("activity", "Sessions"), ("process", "Processes"), ("agent_process", "Agent processes"),
+         ("failed", "Failed sign-ons")]
 
 TIMELINE_JS = """
 (function(){
@@ -143,7 +145,7 @@ def render(m: dict) -> str:
 {table([('client','API client',False),('kind','Kind',False),('people','People',True),('tokens','Tokens',True),('never','Never expire',True),('last','Latest grant',False)], client_rows, 'API clients with refresh tokens')}
 <h3>Sign-ons by account</h3>
 {table([('acct','Account',False),('kind','Pattern',False),('ui','In person',True),('api','By API client',True),('fail','Failed',True),('clients','Customer clients granted',False),('last','Last sign-on (UTC)',False)], acct_rows, 'Sign-ons by account')}</section>
-<section class="ds-section" aria-labelledby="h-time"><div class="ds-section__head"><h2 id="h-time">3. One person's timeline</h2><p>Sign-ons, access grants and business processes, newest first, grouped by day (UTC). Pick a person or click one above; switch event types on and off.</p></div>
+<section class="ds-section" aria-labelledby="h-time"><div class="ds-section__head"><h2 id="h-time">3. One person's timeline</h2><p>Sign-ons, access grants, data changes, sessions and business processes, newest first, grouped by day (UTC). Pick a person or click one above; switch event types on and off.</p></div>
 <div class="act-controls"><label for="act-person">Person</label><select id="act-person"></select></div>
 <div class="act-controls" id="act-kinds" role="group" aria-label="Event types"></div>
 <p class="act-sum" id="act-sum" aria-live="polite"></p><div id="act-list"></div></section>
