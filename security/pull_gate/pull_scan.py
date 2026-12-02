@@ -24,16 +24,16 @@ PATTERNS = [
         r'(?i)(?:client_?secret|refresh_?token|access_?token|password|api_?key|x-api-key|secret_?key|private_?key)["\']?\s*[:=]\s*["\']?'
         r'(?!\$\{|\$\(|<|\*\*\*|REDACTED|xxx)[A-Za-z0-9._~+/=-]{16,}')),
 ]
-# SEC-037: a value is a fixture only when it STARTS with an agreed marker and a separator (fake_..., test-...,
-# EXAMPLE_...). A marker word anywhere else does not count, so a real secret that happens to contain "test" or
-# "sample" is still a finding. Quotes before the value are ignored.
-FAKE_PREFIXES = ('fake', 'test', 'example', 'dummy', 'placeholder', 'sample', 'notreal', 'not-real', 'not_real')
-NOT_REAL = re.compile(r'(?i)^["\']?(?:' + '|'.join(re.escape(p) for p in FAKE_PREFIXES) + r')[_.-]')
+# SEC-037: a value is a fixture only when it STARTS with an agreed marker and _ or - (fake_..., DUMMY-...). A marker
+# word anywhere else does not count, so a real secret that happens to contain "test" or "sample" is still a finding.
+# test, sample and example are not markers: people choose passwords like Test-Workday2026.
+FAKE_PREFIXES = ('fake', 'dummy', 'placeholder', 'notreal', 'not-real', 'not_real')
+NOT_REAL = re.compile(r'(?i)^["\']?(?:' + '|'.join(re.escape(p) for p in FAKE_PREFIXES) + r')[_-]')
 CODE = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$')    # this.cfg.clientSecret is code, not a value
 
 
 def real(kind, found):
-    value = re.split(r'[:=]\s*["\']?|\s+', found, maxsplit=1)[-1] if kind in ('secret assignment', 'bearer token', 'basic auth') else found
+    value = re.split(r'\s*[:=]\s*["\']?|\s+', found, maxsplit=1)[-1] if kind in ('secret assignment', 'bearer token', 'basic auth') else found
     if NOT_REAL.match(value):
         return False
     if kind == 'secret assignment':

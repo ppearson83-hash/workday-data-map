@@ -21,5 +21,5 @@ description = "SEC-020 pull gate tests: synthetic credential-shaped values plant
 condition = "AND"
 regexTarget = "secret"
 # SEC-037 adds variants of the same plants: a marker prefix in front, or a marker word spliced into the middle.
-regexes = ['''^(?:fake_|test-|EXAMPLE_|dummy\.)?(?:Zq81kP0|Rt4kW9pQ2z|Ab1/xY2\+zQ9=kLm8nP0)''']
+regexes = ['''^(?:fake_|placeholder-|DUMMY_|notreal_|Test-|test_|sample-|example_)?(?:Zq81kP0|Rt4kW9pQ2z|Ab1/xY2\+zQ9=kLm8nP0)''']
 paths = ['''^security/tests/test_pull_gate\.py$''']

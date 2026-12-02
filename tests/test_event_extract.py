@@ -34,7 +34,7 @@ NAME, COMMENT, AMOUNT = 'Jane Example', 'Please approve before Friday', '98765.4
 HOST, TENANT, CLIENT = 'acme-services1.myworkday.com', 'acme_demo7', 'TestClientIdNotReal01'
 ENV = {'MIGRATE_SETTINGS': json.dumps({'WORKDAY_SERVICES_HOST': HOST, 'WORKDAY_TENANT_URL': f'https://impl.myworkday.com/{TENANT}',
                                        'WORKDAY_CLIENT_ID': CLIENT}),
-       'WORKDAY_MIGRATE_CLIENT_SECRET': 'test-not-real-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'test-not-real-refresh-token-0001',
+       'WORKDAY_MIGRATE_CLIENT_SECRET': 'notreal-test-client-secret-0001', 'WORKDAY_REFRESH_TOKEN': 'notreal-test-refresh-token-0001',
        'GITHUB_ACTIONS': 'true', 'GITHUB_WORKFLOW': 'assessment-pull', 'GITHUB_EVENT_NAME': 'workflow_run'}
 
 

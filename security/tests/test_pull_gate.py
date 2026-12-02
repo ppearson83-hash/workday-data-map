@@ -457,15 +457,17 @@ _A, _R = 'Zq81kP0mLx3vB7rT2yWn', 'Rt4kW9pQ2zX7mN1vB8cL3hJ6'
 
 @pytest.mark.parametrize('line', [
     'client_secret=' + _A[:7] + 'test' + _A[7:], 'refresh_token: "' + _R[:10] + 'SAMPLE' + _R[10:] + '"',
-    'Authorization: Bearer ' + _A[:12] + 'example' + _A[12:] + '5sD9', 'api_key=' + _A + '-test'])
+    'Authorization: Bearer ' + _A[:12] + 'example' + _A[12:] + '5sD9', 'api_key=' + _A + '-test',
+    # test, sample and example are not markers, even at the start: people choose passwords like these.
+    'password=Test-' + _A, 'client_secret=test_' + _A, 'refresh_token=sample-' + _R, 'api_key=example_' + _A])
 def test_a_marker_word_inside_a_value_does_not_make_it_fake(tmp_path, line):
     (tmp_path / 'f.log').write_text(line + '\n')
     assert scan.scan([tmp_path]), line
 
 
 @pytest.mark.parametrize('line', [
-    'client_secret=fake_' + _A, 'refresh_token: "test-' + _R + '"',
-    'Authorization: Bearer EXAMPLE_' + _A + '5sD9', "api_key='dummy." + _A + "'"])
+    'client_secret=fake_' + _A, 'refresh_token: "placeholder-' + _R + '"',
+    'Authorization: Bearer DUMMY_' + _A + '5sD9', "api_key = 'notreal_" + _A + "'"])
 def test_a_value_that_starts_with_a_marker_prefix_is_a_fixture(tmp_path, line):
     (tmp_path / 'f.log').write_text(line + '\n')
     assert scan.scan([tmp_path]) == [], line
