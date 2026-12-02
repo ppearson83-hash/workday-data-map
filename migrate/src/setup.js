@@ -3,6 +3,7 @@
 // through the automation API. Only records missing from the target are sent, so a rerun sends nothing.
 import { gzipSync } from 'node:zlib';
 import { extract } from './workday.js';
+import { mapAccount, mapDimension } from './ledgermap.js';
 import { transformAll } from './transforms.js';
 import { periodsBetween } from './journals.js';
 
@@ -39,10 +40,12 @@ export async function desired(wd, cfg) {
     for (const { payload: p } of r.records) {
       const cat = s.accounts.categories[p.type];
       if (!cat) { out.rejects.push({ code: 'unmapped_account_type', detail: `${p.number}:${p.type}` }); continue; }
-      out.accounts.push({ number: p.number, displayName: p.displayName, category: cat.category, incomeBalance: cat.income_balance });
+      out.accounts.push({ number: mapAccount(cfg.ledger_map, p.number), displayName: p.displayName, category: cat.category, incomeBalance: cat.income_balance });
     }
   }
-  for (const d of s.dimensions || []) {
+  for (const dim of s.dimensions || []) {
+    // A dimension names its type; the shared ledger map says which Business Central dimension that is.
+    const d = { ...dim, code: dim.type ? mapDimension(cfg.ledger_map, dim.type) : dim.code };
     out.dimensions.push({ code: d.code, displayName: d.name });
     const r = records(`dimension_${d.code}`, 'code', d.fields, await extract(wd, d.source, params(cfg)), cfg);
     out.rejects.push(...r.rejects);
