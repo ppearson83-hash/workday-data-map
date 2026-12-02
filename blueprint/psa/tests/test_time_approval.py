@@ -169,6 +169,11 @@ def test_approved_time_cannot_be_edited(ids):
     old = q("select id from time_entry where status = 'approved' and source = 'import' limit 1")
     refused(psql(f"update time_entry set hours = 24 where id = '{old}'"), 'approved time cannot be changed')
     q(f"update time_entry set status = 'billed' where id = '{old}'")   # billing still moves it on
+    refused(psql(f"update time_entry set status = 'submitted' where id = '{old}'"), 'approved time cannot go back')
+    before = int(q("select count(*) from event_log where subject_type = 'time_rule'"))
+    q("begin; insert into time_rule (rule_key, name, reason_template, advice_template) values ('TIME-X', 'x', 'x', 'x'); "
+      "delete from time_rule where rule_key = 'TIME-X'; commit")
+    assert int(q("select count(*) from event_log where subject_type = 'time_rule'")) == before + 2
 
 
 def test_one_task_per_project_in_the_shared_inbox_not_one_per_timesheet(ids):

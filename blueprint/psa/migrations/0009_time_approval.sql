@@ -538,6 +538,11 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
+  -- Approved time does not go back: its decision would be reused. A correction is a new entry.
+  IF OLD.status IN ('approved', 'billed') AND NEW.status NOT IN ('approved', 'billed') THEN
+    RAISE EXCEPTION 'time entry %: approved time cannot go back to %; resubmit a corrected entry', NEW.id, NEW.status
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF OLD.status IN ('approved', 'billed')
      AND (NEW.hours, NEW.work_date, NEW.project_id, NEW.is_billable, NEW.employment_id, NEW.task_id, NEW.time_type)
          IS DISTINCT FROM (OLD.hours, OLD.work_date, OLD.project_id, OLD.is_billable, OLD.employment_id, OLD.task_id, OLD.time_type) THEN
@@ -568,21 +573,32 @@ BEGIN
   INSERT INTO event_log (event_type, subject_type, effective_date, payload, previous, recorded_at, actor_person_id,
                          actor_service)
   VALUES (TG_TABLE_NAME || '.' || lower(TG_OP), TG_TABLE_NAME, current_date,
-          CASE WHEN TG_OP = 'DELETE' THEN '{}'::jsonb ELSE to_jsonb(NEW) END,
-          CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE to_jsonb(OLD) END, now(), core_person_id(),
+          CASE WHEN TG_LEVEL = 'STATEMENT' OR TG_OP = 'DELETE' THEN '{}'::jsonb ELSE to_jsonb(NEW) END,
+          CASE WHEN TG_LEVEL = 'STATEMENT' OR TG_OP = 'INSERT' THEN NULL ELSE to_jsonb(OLD) END, now(), core_person_id(),
           CASE WHEN core_person_id() IS NULL THEN 'owner session (' || session_user || ')' END);
-  RETURN coalesce(NEW, OLD);
+  RETURN CASE WHEN TG_LEVEL = 'ROW' THEN coalesce(NEW, OLD) END;
 END $$;
 CREATE TRIGGER trg_time_approval_policy_audit AFTER INSERT OR UPDATE OR DELETE ON time_approval_policy
   FOR EACH ROW EXECUTE FUNCTION time_policy_audit();
-CREATE TRIGGER trg_time_rule_audit AFTER UPDATE OR DELETE ON time_rule
+CREATE TRIGGER trg_time_rule_audit AFTER INSERT OR UPDATE OR DELETE ON time_rule
   FOR EACH ROW EXECUTE FUNCTION time_policy_audit();
+CREATE TRIGGER trg_time_rule_truncate_audit AFTER TRUNCATE ON time_rule
+  FOR EACH STATEMENT EXECUTE FUNCTION time_policy_audit();
+CREATE TRIGGER trg_time_approval_policy_truncate_audit AFTER TRUNCATE ON time_approval_policy
+  FOR EACH STATEMENT EXECUTE FUNCTION time_policy_audit();
 
 -- A session temp table can shadow a name inside owner-rights code; app sessions get none (core_app reaches PSA only
 -- through the functions above).
 DO $$ BEGIN
   EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
   EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM core_app', current_database());
+  -- On Supabase the app's requests run as these roles (they inherit core_app's rights, never TEMP of their own).
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM authenticated', current_database());
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM anon', current_database());
+  END IF;
 END $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
