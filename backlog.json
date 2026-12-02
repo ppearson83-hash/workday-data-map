@@ -236,7 +236,7 @@
    ],
    "depends_on": [],
    "evidence": "blueprint/finance/schema.sql: journal has no balance constraint; 'create rule journal_line_no_update ... do instead nothing' and no rule on journal; journal.posted_by_type default 'human'; reconciliation_match.matched_by_type default 'agent' with nullable confirmed_by; fiscal_period.status has a check but no trigger references it; payment.state and document.state are free text. The file is identical to finance-kb/data_model/postgres_schema.sql, and pipeline/blueprint.py only renders it, nothing executes it.",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -1284,7 +1284,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/README.md key finding 1 (no journal, ledger or balance tables; journals API-only); finance-kb/ai_native_design.md 'Posting as a pure function' and the outbox table in blueprint/finance/schema.sql; open question 2 in this file",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -2241,7 +2241,7 @@
     "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -3226,7 +3226,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -4824,7 +4824,7 @@
     "MAP-007"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5843,7 +5843,7 @@
     "SEC-003"
    ],
    "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },

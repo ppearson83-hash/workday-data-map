@@ -980,7 +980,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (via_agent, rationale, actor_person_id, actor_service, decided_by); 0007_app_role.sql (grants on bp_definition, bp_instance, bp_task, event_log); blueprint/core/tests/test_core.py (no test on via_agent or a decision); backlog/INBOX.md (core schema thread); backlog/decisions/SEC-002-autonomy-policy.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-029",

@@ -368,5 +368,10 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - userActivity is mostly page and API plumbing, so fold it per session. Never select instancesUpdated from the audit trail without a narrow filter: one row can list hundreds of instances.
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+## Write records in the event_log shape (AI-025)
+- A free-text field kept forever (the write's stated reason) needs a refusal rule for personal data at the door; the append-only store can't scrub later.
+- To prove "loads without a mapping step", insert with json_populate_recordset(null::event_log, …) from the exact rows the tool returns; a uuid column with a foreign key still needs its parent rows, so say who creates them.
+- Adding fields to a hash-chained record: hash new fields only when set, so older records still verify.
+- A Python test that reads a JS allow-list with a regex breaks when keys are reordered; add new keys after the ones it matches.
 ## SECURITY DEFINER search path (2026-12-02)
 - `SET search_path FROM CURRENT` on a SECURITY DEFINER function leaves pg_temp first, so a caller's temp table can shadow a core table. Pin the schema and put pg_temp last, and test the attack. Found in review of the leave functions (migration 0010), fixed in 0011.
