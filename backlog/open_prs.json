@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 306,
-  "title": "IND-001/002: industry FDM models page and tenant FDM scorer",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/306"
- },
- {
   "number": 311,
   "title": "AI-011: trace every agent run and enforce model budgets (core 0032)",
   "state": "Draft",
