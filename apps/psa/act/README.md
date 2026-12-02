@@ -6,9 +6,16 @@ preview first, then submit with the token and an idempotency key.
 | Command | Input | Writes |
 |---|---|---|
 | `psa/log_time` | `entries[]` (project_code, task?, work_date, hours, is_billable?, comment?) **or** `free_text`, with optional `as_of` | `time_entry` rows as drafts on the worker's own assignments, or internal time |
+| `psa/prefill_week` | `week_of`, optional `as_of`, optional `calendar_events[]` (date, hours, title, project_code); or `week_of` with `remove: 'calendar'` | draft `time_entry` rows from the worker's forecast (source `ai_drafted`) and calendar (source `calendar`); or one `time_draft_removal` row that deletes the week's calendar drafts ([0006](../../../blueprint/psa/migrations/0006_timesheet_prefill.sql)) |
 | `psa/submit_timesheet` | `week_of` (any day of the week; defaults to this week) | one `timesheet_submission` row. Its trigger ([0004](../../../blueprint/psa/migrations/0004_timesheet_submission.sql)) marks that week's timesheet and draft entries as submitted |
 
 Both commands are steps of the Enter Time process. They set `policy_id: 'psa/enter_time'`, so their tier and rule come from that row of `security/autonomy/commands.csv`: `rule_completed` under R-TIME-001. Time inside the rule completes at once. Anything outside it, such as a day over the scheduled hours, a week over 40 hours or a closed project, goes to the project manager with the rule's reasons and is never refused.
+
+## Pre-filled weeks (PSA-013)
+
+`psa/prefill_week` drafts a week for the worker to check, correct and then submit themselves; it never submits. Each confirmed booking with forecast hours that week (`resource_allocation`) gets those hours, less what the worker already has on that project, filling the working days up to the scheduled day and only days up to `as_of` (a part week gets the same share). Entries the worker already made are never changed. Forecast hours that do not fit are reported as `FORECAST_NOT_PLACED` and not drafted. Calendar events, when a calendar is connected, become drafts marked `calendar` that count toward the forecast; `remove: 'calendar'` takes them all out of the week in one action.
+
+`psa.missing_time(period_start, period_end)` lists, per project manager, the assigned workers with no submitted or approved timesheet for each week of the period, for reminders before the billing run.
 
 ## Free text, with no model
 
@@ -24,7 +31,7 @@ Both commands are steps of the Enter Time process. They set `policy_id: 'psa/ent
 
 ```
 npm ci --prefix mcp/act && npm ci --prefix apps/psa/act
-node --test apps/psa/act/test/psa_act.test.mjs      # conformance kit K01-K09 on both commands, the fixture, acceptance tests
+node --test apps/psa/act/test/psa_act.test.mjs apps/psa/act/test/prefill.test.mjs   # conformance kit K01-K09 on every command, the fixture, acceptance tests
 ```
 
 The CI workflow is `.github/workflows/psa-act.yml`.
