@@ -164,5 +164,15 @@
   "areas": [
    "agents-activity"
   ]
+ },
+ {
+  "key": "usage",
+  "name": "Module usage and API forecast",
+  "owns": [
+   "usage/"
+  ],
+  "areas": [
+   "usage"
+  ]
  }
 ]

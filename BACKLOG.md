@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-252 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+260 items from 230 persona wishes (8 personas, 11 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4517,4 +4517,129 @@ P2 · value 3 · effort S · build · status proposed
 - [ ] The publish allow-list rejects activity output
 
 Personas: cio. From wishes: . Depends on: ACT-001. Evidence: local/serve.mjs
+
+
+## Module usage and API forecast
+
+Show a customer what Workday they have against what they use, where they could save money or switch on value they already pay for, how much of their work is done by people, automation and agents, and how many API calls they will make in a year. Per-tenant data stays private.
+
+### USE-001 Find and verify Workday's own usage, licensing and API sources
+
+P1 · value 5 · effort S · research · status done
+
+**Problem.** Nobody could say which Workday sources show what a customer has switched on, what they use, or how many API calls they make; doc-inferred answers were often wrong.
+
+**Outcome.** usage/sources.json lists 17 sources with query templates, each run live on the demo tenant (verified, empty in demo, or needs a parameter), including Workday's API Activity Report and Workday Usage Metrics.
+
+**Acceptance criteria**
+
+- [ ] Every source ran live, read only, with its status recorded
+- [ ] Parameterised sources name their required prompts
+
+Personas: cio, cfo, caio. From wishes: . Depends on: nothing. Evidence: capture runs 46854779358, 46858441839, 46860056579; private store /mnt/project-files/tenant-captures/2026-12-02/usage/
+
+### USE-002 Module heat map: what the customer has against what they use
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Customers pay for modules and switch on functional areas they never use, and nobody can see which.
+
+**Outcome.** usage/ builds a private page: every functional area (on or off) against business process events per month for 24 months, with a state (in use, falling, no activity, switched off) and Workday's own feature metrics.
+
+**Acceptance criteria**
+
+- [ ] Each area row is backed by allFunctionalAreas and allBusinessProcessTypes
+- [ ] Real output cannot be written in the repo
+- [ ] Tests run on synthetic data only
+
+Personas: cio, cfo, ceo. From wishes: . Depends on: USE-001. Evidence: usage/README.md
+
+### USE-003 Savings proposals with found, why, todo and an honest value range
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Usage evidence does not by itself tell a customer what to switch on, drop or automate, or what it is worth.
+
+**Outcome.** usage/levers.json rules (idle areas, falling areas, manual high-volume processes, adoption backlog, agents not switched on, API overage, failing integrations) produce proposals; heuristic and third-party values are shown but left out of the total, as in the assessment's cost rules.
+
+**Acceptance criteria**
+
+- [ ] Every proposal has found, why, todo, evidence and a value basis
+- [ ] Only order-form prices count in the total
+
+Personas: cfo, ceo, cio. From wishes: . Depends on: USE-002. Evidence: usage/README.md
+
+### USE-005 API calls per month and a yearly forecast with range and seasonality
+
+P1 · value 5 · effort M · build · status done
+
+**Problem.** Workday now meters API calls against a yearly allowance, and customers cannot predict their yearly volume.
+
+**Outcome.** Integration runs per integration and month, API sign-ons per account, Workday's API Activity Report when present, and a 12-month forecast (seasonal index, trend, 80% range, confidence) converted to calls with the report's months, compared with the allowance band.
+
+**Acceptance criteria**
+
+- [ ] Forecast states its method, history length and confidence
+- [ ] Without the API Activity Report, calls are not invented
+- [ ] The allowance is marked third-party until checked against the order form
+
+Personas: cfo, cio. From wishes: . Depends on: USE-001. Evidence: usage/README.md
+
+### USE-004 Base use against AI use
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** Customers cannot see how much work people still start by hand against automation and agents.
+
+**Outcome.** Monthly business process events split by person, automatic and agent (initiatingAgent), agent sessions, AI tenant switches and AI adoption items, reusing the agents module's sources.
+
+**Acceptance criteria**
+
+- [ ] Shares add to 100%
+- [ ] Agent-initiated events are counted per agent
+
+Personas: caio, cio. From wishes: . Depends on: USE-002, ACT-001. Evidence: usage/README.md
+
+### USE-006 Read the daily snapshot ledger for usage trends
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Sign-on history and agent sessions age out of Workday (30 days to 6 months), and the API Activity Report keeps only 12 months.
+
+**Outcome.** usage.collect reads every daily snapshot (the sources added in PR #154) so the forecast and active-user series keep growing past Workday's retention.
+
+**Acceptance criteria**
+
+- [ ] Two overlapping snapshots produce no duplicate events
+
+Personas: cio, cfo. From wishes: . Depends on: USE-005. Evidence: usage/README.md
+
+### USE-007 Price idle modules from the order form
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** Idle-area proposals are not priced without the customer's subscription lines.
+
+**Outcome.** A prices file (functional area or SKU to yearly price) maps order-form SKUs to functional areas, so idle and falling areas get a contract-basis value that counts in the total.
+
+**Acceptance criteria**
+
+- [ ] SKU to functional area map is a versioned file
+- [ ] Unmapped SKUs are listed
+
+Personas: cfo. From wishes: . Depends on: USE-003. Evidence: usage/README.md
+
+### USE-008 Active users per area and report runs on the heat map
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Business process events miss areas that are mostly used by reading (reports, dashboards).
+
+**Outcome.** Add monthly active users from sign-ons and report runs (indexedReportRunHistory, 6 months, captured monthly) and Workday Usage Metrics values when the tenant has them, as extra heat map layers.
+
+**Acceptance criteria**
+
+- [ ] Each layer names its source and retention
+
+Personas: cio. From wishes: . Depends on: USE-006. Evidence: usage/README.md
 

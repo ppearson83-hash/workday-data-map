@@ -73,11 +73,17 @@
    "name": "Agents and activity",
    "vision": "Show who and what acts in a customer's Workday: the Workday agents they switched on, the tools that act as named people through OAuth, and any one person's actions over time, from data Workday already keeps. Per-person views stay private.",
    "open_questions_for_owner": []
+  },
+  {
+   "key": "usage",
+   "name": "Module usage and API forecast",
+   "vision": "Show a customer what Workday they have against what they use, where they could save money or switch on value they already pay for, how much of their work is done by people, automation and agents, and how many API calls they will make in a year. Per-tenant data stays private.",
+   "open_questions_for_owner": []
   }
  ],
  "counts": {
   "wishes": 230,
-  "items": 252,
+  "items": 260,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2006,6 +2012,31 @@
    "recommended": false
   },
   {
+   "id": "USE-001",
+   "title": "Find and verify Workday's own usage, licensing and API sources",
+   "type": "research",
+   "problem": "Nobody could say which Workday sources show what a customer has switched on, what they use, or how many API calls they make; doc-inferred answers were often wrong.",
+   "outcome": "usage/sources.json lists 17 sources with query templates, each run live on the demo tenant (verified, empty in demo, or needs a parameter), including Workday's API Activity Report and Workday Usage Metrics.",
+   "personas": [
+    "cio",
+    "cfo",
+    "caio"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every source ran live, read only, with its status recorded",
+    "Parameterised sources name their required prompts"
+   ],
+   "depends_on": [],
+   "status": "done",
+   "evidence": "capture runs 46854779358, 46858441839, 46860056579; private store /mnt/project-files/tenant-captures/2026-12-02/usage/",
+   "source_wishes": [],
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "ACT-001",
    "title": "Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline",
    "type": "build",
@@ -3468,6 +3499,88 @@
    "recommended": false
   },
   {
+   "id": "USE-002",
+   "title": "Module heat map: what the customer has against what they use",
+   "type": "build",
+   "problem": "Customers pay for modules and switch on functional areas they never use, and nobody can see which.",
+   "outcome": "usage/ builds a private page: every functional area (on or off) against business process events per month for 24 months, with a state (in use, falling, no activity, switched off) and Workday's own feature metrics.",
+   "personas": [
+    "cio",
+    "cfo",
+    "ceo"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Each area row is backed by allFunctionalAreas and allBusinessProcessTypes",
+    "Real output cannot be written in the repo",
+    "Tests run on synthetic data only"
+   ],
+   "depends_on": [
+    "USE-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-003",
+   "title": "Savings proposals with found, why, todo and an honest value range",
+   "type": "build",
+   "problem": "Usage evidence does not by itself tell a customer what to switch on, drop or automate, or what it is worth.",
+   "outcome": "usage/levers.json rules (idle areas, falling areas, manual high-volume processes, adoption backlog, agents not switched on, API overage, failing integrations) produce proposals; heuristic and third-party values are shown but left out of the total, as in the assessment's cost rules.",
+   "personas": [
+    "cfo",
+    "ceo",
+    "cio"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every proposal has found, why, todo, evidence and a value basis",
+    "Only order-form prices count in the total"
+   ],
+   "depends_on": [
+    "USE-002"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-005",
+   "title": "API calls per month and a yearly forecast with range and seasonality",
+   "type": "build",
+   "problem": "Workday now meters API calls against a yearly allowance, and customers cannot predict their yearly volume.",
+   "outcome": "Integration runs per integration and month, API sign-ons per account, Workday's API Activity Report when present, and a 12-month forecast (seasonal index, trend, 80% range, confidence) converted to calls with the report's months, compared with the allowance band.",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "value": 5,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Forecast states its method, history length and confidence",
+    "Without the API Activity Report, calls are not invented",
+    "The allowance is marked third-party until checked against the order form"
+   ],
+   "depends_on": [
+    "USE-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "AI-004",
    "title": "Stand up the single command registry that generates MCP tools, validators and docs",
    "type": "build",
@@ -4568,6 +4681,58 @@
    "evidence": "backlog/health/checks.json HC-D-020, HC-D-032, HC-D-015, HC-D-027; backlog/health/SCORE.md (red credit 0, repeat weight 1.5)",
    "status": "proposed",
    "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "USE-004",
+   "title": "Base use against AI use",
+   "type": "build",
+   "problem": "Customers cannot see how much work people still start by hand against automation and agents.",
+   "outcome": "Monthly business process events split by person, automatic and agent (initiatingAgent), agent sessions, AI tenant switches and AI adoption items, reusing the agents module's sources.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Shares add to 100%",
+    "Agent-initiated events are counted per agent"
+   ],
+   "depends_on": [
+    "USE-002",
+    "ACT-001"
+   ],
+   "status": "done",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "USE-006",
+   "title": "Read the daily snapshot ledger for usage trends",
+   "type": "build",
+   "problem": "Sign-on history and agent sessions age out of Workday (30 days to 6 months), and the API Activity Report keeps only 12 months.",
+   "outcome": "usage.collect reads every daily snapshot (the sources added in PR #154) so the forecast and active-user series keep growing past Workday's retention.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Two overlapping snapshots produce no duplicate events"
+   ],
+   "depends_on": [
+    "USE-005"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
    "recommended": false
   },
   {
@@ -6579,6 +6744,31 @@
    "recommended": false
   },
   {
+   "id": "USE-007",
+   "title": "Price idle modules from the order form",
+   "type": "build",
+   "problem": "Idle-area proposals are not priced without the customer's subscription lines.",
+   "outcome": "A prices file (functional area or SKU to yearly price) maps order-form SKUs to functional areas, so idle and falling areas get a contract-basis value that counts in the total.",
+   "personas": [
+    "cfo"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "SKU to functional area map is a versioned file",
+    "Unmapped SKUs are listed"
+   ],
+   "depends_on": [
+    "USE-003"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
+   "recommended": false
+  },
+  {
    "id": "ACT-004",
    "title": "Agent and delegation checks in tenant health",
    "type": "build",
@@ -8499,6 +8689,30 @@
    "evidence": "backlog/status/status.json and index.html; SEC-003",
    "status": "done",
    "area": "tenant-health",
+   "recommended": false
+  },
+  {
+   "id": "USE-008",
+   "title": "Active users per area and report runs on the heat map",
+   "type": "build",
+   "problem": "Business process events miss areas that are mostly used by reading (reports, dashboards).",
+   "outcome": "Add monthly active users from sign-ons and report runs (indexedReportRunHistory, 6 months, captured monthly) and Workday Usage Metrics values when the tenant has them, as extra heat map layers.",
+   "personas": [
+    "cio"
+   ],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Each layer names its source and retention"
+   ],
+   "depends_on": [
+    "USE-006"
+   ],
+   "status": "proposed",
+   "source_wishes": [],
+   "evidence": "usage/README.md",
+   "area": "usage",
    "recommended": false
   },
   {

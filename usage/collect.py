@@ -1,0 +1,105 @@
+"""Assemble a usage capture (one JSON) from the private store: capture-workflow bulk runs and daily timeline snapshots.
+
+    python -m usage.collect <bulk run dir or snapshot dir> [...] --out <private capture.json> [--headcount N]
+
+Each bulk run has a manifest.json naming its items; an item's source alias comes from the manifest (`source`) or from
+the FROM clause of its query. Parts of one item are merged on workdayID. workdayUsageMetrics items get the metricDate of
+their filter on every row. Later directories win for the same alias, except event sources, which are unioned on workdayID.
+Tenant data: the output must be outside this repository (SEC-003).
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EVENTS = {"businessProcessTransactions", "allIntegrationEvents", "allSystemAccountSignons", "WQLRaaSUsage_Daily",
+          "countOfAllAgentSessionsByDay", "workdayUsageMetrics", "PCCActivityMonthlyTotalAPICount"}
+# daily snapshot names (timeline/requests/daily.json) -> source alias
+SNAPSHOT_NAMES = {"functional_areas": "allFunctionalAreas", "all_business_process_types": "allBusinessProcessTypes",
+                  "bp_events": "businessProcessTransactions", "integration_events": "allIntegrationEvents", "sign_ons": "allSystemAccountSignons",
+                  "api_activity_monthly": "PCCActivityMonthlyTotalAPICount", "api_activity_top10_names": "APIActivityReport_Top10APINames",
+                  "api_activity_top10_requests": "APIActivityReportTop10APIRequests", "usage_metrics": "workdayUsageMetrics",
+                  "adoption_items_history": "allAdoptionItemsHistorical", "adoption_items": "allAdoptionItems", "wql_raas_usage": "WQLRaaSUsage_Daily",
+                  "agent_sessions_by_day": "countOfAllAgentSessionsByDay", "agent_definitions": "allAgentDefinitions",
+                  "agent_registrations": "allAgentRegistrations", "all_active_employees": "allActiveEmployees"}
+
+
+WANTED = set(SNAPSHOT_NAMES.values()) | EVENTS | {"allAppUsageMetricsForDataSource", "tenantSetup", "indexedReportRunHistory"}
+
+
+def _alias(item: dict) -> str | None:
+    if item.get("source"):
+        return item["source"]
+    for p in item.get("parts") or []:
+        m = re.search(r"\bFROM\s+(\w+)", p.get("query") or "")
+        if m:
+            return m.group(1)
+    m = re.search(r"\bFROM\s+(\w+)", item.get("query") or "")
+    return m.group(1) if m else SNAPSHOT_NAMES.get(item.get("name"))
+
+
+def read_dir(d: Path) -> dict[str, list[dict]]:
+    man = json.loads((d / "manifest.json").read_text())
+    out: dict[str, dict] = {}
+    for it in man.get("items", []):
+        if it.get("status") != "ok":
+            continue
+        alias = SNAPSHOT_NAMES.get(it["name"]) if "file" in it else _alias(it)
+        if alias not in WANTED:  # skip big sources this module does not read (journal lines, workers)
+            continue
+        files = [p["file"] for p in it.get("parts", [])] or ([it["file"]] if it.get("file") else [])
+        metric_date = None
+        m = re.search(r'metricDate\s*=\s*"([^"]+)"', (it.get("parts") or [{}])[0].get("query") or "")
+        if m:
+            metric_date = m.group(1)
+        merged = out.setdefault(alias, {})
+        for f in files:
+            for n, line in enumerate(gzip.open(d / f)):
+                r = json.loads(line)
+                if metric_date:
+                    r["metricDate"] = metric_date
+                key = (r.get("workdayID") or f"{f}:{n}") + (metric_date or "")
+                merged.setdefault(key, {}).update(r)
+    return {a: list(v.values()) for a, v in out.items()}
+
+
+def collect(dirs: list[Path]) -> dict:
+    cap: dict = {"synthetic": False}
+    stamps = []
+    for d in dirs:
+        man = json.loads((d / "manifest.json").read_text())
+        stamps.append(man.get("captured_at") or max((i.get("captured_at") or "" for i in man.get("items", [])), default=""))
+        for alias, rs in read_dir(d).items():
+            if alias in EVENTS and alias in cap:
+                seen = {(r.get("workdayID"), r.get("metricDate")) for r in cap[alias]["rows"]}
+                cap[alias]["rows"] += [r for r in rs if (r.get("workdayID"), r.get("metricDate")) not in seen or not r.get("workdayID")]
+            else:
+                cap[alias] = {"rows": rs}
+    cap["captured_at"] = max(stamps) if stamps else None
+    return cap
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("dirs", nargs="+", type=Path)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--headcount", type=int)
+    a = ap.parse_args(argv)
+    out = a.out.resolve()
+    if out.is_relative_to(ROOT):
+        raise SystemExit("refusing to write a tenant capture inside the repository (SEC-003)")
+    cap = collect(a.dirs)
+    if a.headcount:
+        cap["headcount"] = a.headcount
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(cap))
+    print(json.dumps({"out": str(out), "sources": sorted(k for k in cap if isinstance(cap[k], dict))}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

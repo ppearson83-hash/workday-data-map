@@ -246,3 +246,13 @@ Owns: `activity/`.
 | 2 | ACT-003 Read the daily change ledger so timelines cover more than the sign-on window | P1 | proposed | yes |
 | 3 | ACT-004 Agent and delegation checks in tenant health | P2 | proposed | yes |
 | 4 | ACT-005 Serve the activity page from the private local viewer | P2 | proposed | yes |
+
+## Module usage and API forecast
+
+Owns: `usage/`.
+
+| # | Item | Priority | Status | Ready |
+|---|---|---|---|---|
+| 1 | USE-006 Read the daily snapshot ledger for usage trends | P1 | proposed | yes |
+| 2 | USE-007 Price idle modules from the order form | P2 | proposed | yes |
+| 3 | USE-008 Active users per area and report runs on the heat map | P2 | proposed | waits on USE-006 |
