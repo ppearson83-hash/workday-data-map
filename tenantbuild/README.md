@@ -18,10 +18,10 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 
 ## Run against the demo tenant
 
-Ready today: `foundation` (locations) and `jobs` (job families, job family groups, job profiles) through the API;
+Ready today: `foundation` (locations, location hierarchy, cost centres, supervisory organisations) and `jobs` (job families, job family groups, job profiles) through the API;
 `hr_core` workers as an EIB file and `security` as a guided checklist, both read back (see below).
 
-The integration user needs Get and Put on the domain behind each operation (locations: Location; jobs: Job
+The integration user needs Get and Put on the domain behind each operation (locations: Location; organisations: Organization Update Integration; jobs: Job
 Information), and the API client needs the matching functional areas in its scope (Organizations and Roles; Jobs &
 Positions; Integration for `Get_References`). A missing one shows as "The task submitted is not authorized".
 
@@ -43,6 +43,23 @@ credentials. Push a new file under `requests/` on a branch that is not main. Two
 names, and the name never appears in the public repo. The output (plan, requests, read-backs, ledger) holds tenant
 records, so the workflow seals it before upload. `tenantbuild/fetch_run.sh <run_id> <store>` unseals it into the
 private project store (`/mnt/project-files/tenant-build/runs/`).
+
+## Organisations (TB-007)
+
+One template, `organization`, loads the location hierarchy, cost centres and supervisory organisations through
+`Add_Update_Organization` (its request element is `Organization_Add_Update`, listed as `request_element` on
+`ops.json` so the client's one-request guard accepts it). Each row names its superior by organisation ID.
+
+- Rows load parent first, whatever their order in the file. A row is rejected, with the reason, when its superior is
+  neither in the file nor in the tenant, is of another type, is itself rejected, or the rows form a loop.
+- Organisations are created with no manager: a manager is a role assignment, human_only under SEC-002. The read-back
+  checks name, type, subtype, superior, code, primary location and that there is still no manager. An existing
+  organisation that has a manager is reported as a warning and not rewritten.
+- An existing organisation is changed only when the request lists its ID in `update_existing`, never when it has a
+  manager, and never moved under a new superior: those are reorganisations people make in Workday. Each step loads one
+  type (`fixed` on the catalogue step). The live MCP server refuses this operation (`tenant_build_only`): only this
+  fixed builder sends it, never free-form XML.
+- Companies (`Put_Company_Organization`) stay planned.
 
 ## Steps a person does: EIB files and guided checklists (TB-008)
 

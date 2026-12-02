@@ -349,13 +349,14 @@ test('allow-list file: every entry has one SEC-002 tier other than human_only, a
 });
 
 test('sweep: every write operation in the catalogue and every unlisted REST method is refused unless allow-listed, naming the operation and reason', () => {
-  const listed = new Set(ALLOW.soap.map(e => e.op));
+  const listed = new Set(ALLOW.soap.filter(e => !e.tenant_build_only).map(e => e.op));
+  for (const e of ALLOW.soap.filter(e => e.tenant_build_only)) { const [service, operation] = e.op.split('.'); assert.throws(() => writeGate(CFG, 'tenant_soap_call', { service, operation }), /^Error: tenant_build_only: /, e.op); }
   let passed = 0;
   for (const op of loadMap().B.operations.filter(o => o.read_only !== true)) {
     const [service, operation] = op.id.split('.');
     if (!/^[A-Z][A-Za-z_]*$/.test(service) || !/^[A-Z][A-Za-z0-9_]*$/.test(operation)) continue; // REST-style catalogue names can't be sent as SOAP at all
     if (listed.has(op.id)) { writeGate(CFG, 'tenant_soap_call', { service, operation }); passed++; continue; }
-    assert.throws(() => writeGate(CFG, 'tenant_soap_call', { service, operation }), e => /^(not_on_allow_list|human_only): /.test(e.message) && e.message.includes(`${service}.${operation}`), op.id);
+    assert.throws(() => writeGate(CFG, 'tenant_soap_call', { service, operation }), e => /^(not_on_allow_list|human_only|tenant_build_only): /.test(e.message) && e.message.includes(`${service}.${operation}`), op.id);
   }
   assert.equal(passed, listed.size);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) for (const resource of ['workers/w1', 'workers/w1/thing', 'workers/w1/requestTimeOff/x', 'workers', 'jobs/j1/requestTimeOff']) {
