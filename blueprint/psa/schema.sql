@@ -1890,49 +1890,53 @@ COMMENT ON FUNCTION time_route(date) IS 'PSA-004: route the week''s submitted ti
 -- ---------------------------------------------------------------------------------------------------------------
 -- A decision on a time approval task, from the inbox (inbox_decide) or approve_time: applied to its waiting entries.
 -- Nobody decides a task that holds their own time, directly or as a delegate.
-CREATE FUNCTION time_apply_decision() RETURNS trigger
+CREATE FUNCTION time_apply_decision(p_task uuid) RETURNS void
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE kind text; own uuid; decider uuid := coalesce(NEW.decided_by, core_person_id());
+DECLARE kind text; own uuid; decider uuid; tk bp_task;
 BEGIN
-  SELECT bp_type INTO kind FROM bp_instance WHERE id = NEW.bp_instance_id;
-  IF kind IS DISTINCT FROM 'psa_time_approval' OR NEW.step_key <> 'approve' THEN
-    RETURN NEW;
+  SELECT * INTO tk FROM bp_task WHERE id = p_task;
+  decider := coalesce(tk.decided_by, core_person_id());
+  SELECT bp_type INTO kind FROM bp_instance WHERE id = tk.bp_instance_id;
+  IF kind IS DISTINCT FROM 'psa_time_approval' OR tk.step_key <> 'approve' THEN
+    RETURN;
   END IF;
   SELECT a.time_entry_id INTO own FROM time_approval a JOIN time_entry e ON e.id = a.time_entry_id
     JOIN employment em ON em.id = e.employment_id
-   WHERE a.bp_task_id = NEW.id AND em.person_id IN (decider, NEW.on_behalf_of_person_id) LIMIT 1;
+   WHERE a.bp_task_id = tk.id AND em.person_id IN (decider, tk.on_behalf_of_person_id) LIMIT 1;
   IF own IS NOT NULL THEN
     RAISE EXCEPTION 'time approval: nobody approves their own time (entry % is yours)', own
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   -- Time goes back per entry, with the rule and a corrected draft, not as a whole task.
-  IF NEW.status = 'sent_back' THEN
+  IF tk.status = 'sent_back' THEN
     RAISE EXCEPTION 'time approval: return entries with approve_time (each with a reason), or deny the task'
       USING ERRCODE = '22023';
   END IF;
-  IF NEW.status = 'approved' THEN
+  IF tk.status = 'approved' THEN
     UPDATE time_approval SET outcome = 'person_approved', decided_by = decider,
-           on_behalf_of_person_id = NEW.on_behalf_of_person_id, decided_at = coalesce(NEW.decided_at, now())
-     WHERE bp_task_id = NEW.id AND outcome = 'waiting';
+           on_behalf_of_person_id = tk.on_behalf_of_person_id, decided_at = coalesce(tk.decided_at, now())
+     WHERE bp_task_id = tk.id AND outcome = 'waiting';
     UPDATE time_entry SET status = 'approved', updated_at = now()
-     WHERE id IN (SELECT time_entry_id FROM time_approval WHERE bp_task_id = NEW.id AND outcome = 'person_approved');
+     WHERE id IN (SELECT time_entry_id FROM time_approval WHERE bp_task_id = tk.id AND outcome = 'person_approved');
   ELSE
-    UPDATE time_approval SET outcome = 'rejected', decided_by = decider, on_behalf_of_person_id = NEW.on_behalf_of_person_id,
-           decided_at = coalesce(NEW.decided_at, now()),
-           reject_reason = coalesce(NEW.comment, 'Returned by the approver.')
-     WHERE bp_task_id = NEW.id AND outcome = 'waiting';
+    UPDATE time_approval SET outcome = 'rejected', decided_by = decider, on_behalf_of_person_id = tk.on_behalf_of_person_id,
+           decided_at = coalesce(tk.decided_at, now()),
+           reject_reason = coalesce(tk.comment, 'Returned by the approver.')
+     WHERE bp_task_id = tk.id AND outcome = 'waiting';
     UPDATE time_entry SET status = 'rejected', updated_at = now()
-     WHERE id IN (SELECT time_entry_id FROM time_approval WHERE bp_task_id = NEW.id AND outcome = 'rejected')
+     WHERE id IN (SELECT time_entry_id FROM time_approval WHERE bp_task_id = tk.id AND outcome = 'rejected')
        AND status = 'submitted';
   END IF;
   PERFORM time_sheet_refresh(x.timesheet_id, decider)
      FROM (SELECT DISTINCT e.timesheet_id FROM time_entry e JOIN time_approval a ON a.time_entry_id = e.id
-            WHERE a.bp_task_id = NEW.id) x;
-  RETURN NEW;
+            WHERE a.bp_task_id = tk.id) x;
 END $$;
-CREATE TRIGGER bp_task_time_decision AFTER UPDATE OF status ON bp_task
-  FOR EACH ROW WHEN (OLD.status = 'open' AND NEW.status IN ('approved', 'denied', 'sent_back'))
-  EXECUTE FUNCTION time_apply_decision();
+REVOKE EXECUTE ON FUNCTION time_apply_decision(uuid) FROM PUBLIC;
+-- Called by the core's decision hook (core 0039) when a person decides the approve step: no PSA trigger on a core table.
+INSERT INTO bp_decision_hook (bp_type, step_key, handler, purpose)
+VALUES ('psa_time_approval', 'approve', 'time_apply_decision(uuid)',
+        'PSA-004: approve or return the time entries behind the task; refuses own time and a whole-task send back')
+ON CONFLICT (bp_type, step_key) DO UPDATE SET handler = EXCLUDED.handler, purpose = EXCLUDED.purpose;
 
 -- An entry reaches approved only with a decision on record: a named person other than the worker, or the rule while the
 -- policy allows it and within the amount limit. It is written as draft or submitted (history loaded by the owner as
@@ -2141,7 +2145,7 @@ LEFT JOIN project p ON p.id = e.project_id;
 COMMENT ON VIEW v_time_approval_evidence IS 'PSA-004: one row per routed time entry with how it was decided: rule id, version, reason, amount limit and the person exceptions go to, or the named person (and on whose behalf).';
 
 REVOKE ALL ON FUNCTION time_rule_text(text, jsonb), time_policy_in_force(), time_approver(uuid), time_entry_checks(uuid),
-  time_sheet_refresh(uuid, uuid), time_route_entries(uuid[], boolean), time_route(date), time_apply_decision(),
+  time_sheet_refresh(uuid, uuid), time_route_entries(uuid[], boolean), time_route(date), time_apply_decision(uuid),
   time_entry_approval_guard(), time_policy_audit(), approve_time(uuid[], jsonb, text), my_returned_time(),
   resubmit_time(uuid, numeric, date, text) FROM public;
 GRANT EXECUTE ON FUNCTION approve_time(uuid[], jsonb, text), my_returned_time(), resubmit_time(uuid, numeric, date, text)

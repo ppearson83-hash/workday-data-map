@@ -1423,3 +1423,8 @@ core,autonomy_agent_counter,writes,internal,"SEC-042 per-agent write counter for
 core,autonomy_agent_counter,last_at,internal,"SEC-042 per-agent write counter for race-safe ceilings; no personal data.",blueprint/core/migrations/0031_autonomy_hardening.sql
 core,agent_run,paid,internal,"Agent run metadata: whether the model is priced (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
 core,model_budget,allow_free,internal,"Model-spend budget configuration set by the owner (AI-040).",blueprint/core/migrations/0034_free_models_only.sql
+core,bp_decision_hook,bp_type,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
+core,bp_decision_hook,step_key,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
+core,bp_decision_hook,handler,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
+core,bp_decision_hook,purpose,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
+core,bp_decision_hook,created_at,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
