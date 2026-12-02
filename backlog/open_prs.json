@@ -44,14 +44,8 @@
  {
   "number": 151,
   "title": "FAB-001/002, STG-001: Microsoft Fabric target and shared staging contract",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/151"
- },
- {
-  "number": 152,
-  "title": "ASM-014: guided interview that skips checks and reorders findings",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/152"
  },
  {
   "number": 153,
