@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-244 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+245 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -2320,6 +2320,22 @@ P1 · value 3 · effort S · research · status done
 
 Personas: manager, chro. From wishes: MGR-18. Depends on: MAP-017, ASM-001, ASM-002. Evidence: consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task
 
+### PSA-020 Point PSA customers at the shared core party record
+
+P1 · value 3 · effort S · build · status in_progress
+
+**Problem.** PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.
+
+**Outcome.** psa.customer refers to core party, so a project, its time and its invoices all name the same customer record. Existing PSA seed data is carried over with no orphaned rows.
+
+**Acceptance criteria**
+
+- [ ] Every psa.customer row maps to exactly one core party row after the migration, and the PSA load check passes.
+- [ ] A PSA project and a Finance invoice for the same customer join on the core party id with no name matching.
+- [ ] The sensitivity register and the PSA ownership check pass with the new columns.
+
+Personas: cfo, manager. From wishes: . Depends on: FIN-005, PSA-001. Evidence: blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)
+
 ### PSA-009 Forecast estimate at completion with what-if and drift alerts
 
 P2 · value 4 · effort M · build · status proposed
@@ -2375,7 +2391,7 @@ Personas: employee, manager, cfo. From wishes: EMP-03, MGR-02, EMP-02. Depends o
 
 ### PSA-013 Pre-fill timesheets from assignments and calendar, and list who has not submitted
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Invoices wait on late timesheets and project managers spend Fridays sending reminders. Calendar-derived entries need a calendar connector from the AI platform, which has no backlog item yet; the assignments-only draft and the missing-time list do not wait for it.
 
