@@ -72,12 +72,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/247"
  },
  {
-  "number": 250,
-  "title": "USE-008: heat map layers (sign-ins, report runs, usage metrics)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/250"
- },
- {
   "number": 251,
   "title": "ASM-024: board pack and team sheets on the real pull, with who can fix each finding",
   "state": "Draft",
