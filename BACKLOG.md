@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-308 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+309 items from 230 persona wishes (8 personas, 14 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1585,6 +1585,22 @@ P1 · value 4 · effort S · build · status proposed
 - [ ] One GitHub Support cache-purge request is drafted for the owner to send, covering both the raw exports and the orphaned commits from pull request 189's branch that held rate-card figures, with the commit ids listed
 
 Personas: ciso, cio. From wishes: . Depends on: SEC-035. Evidence: Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02
+
+### SEC-037 Make the credential scan's 'fake' marker match by prefix only
+
+P1 · value 4 · effort S · safeguard · status proposed
+
+**Problem.** The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.
+
+**Outcome.** A value counts as fake only when it starts with an agreed marker prefix, and everything else is scanned as a possible real secret.
+
+**Acceptance criteria**
+
+- [ ] A secret-shaped value containing test or sample in the middle is flagged.
+- [ ] Fixtures that start with the agreed prefix still pass.
+- [ ] Existing fixtures are renamed to the prefix where needed, with no check switched off.
+
+Personas: ciso. From wishes: . Depends on: SEC-020. Evidence: 
 
 ### SEC-023 Make each generated integration security design least-privilege and fail the build when a control is missing
 
@@ -5409,6 +5425,8 @@ P1 · value 5 · effort M · build · status proposed
 - [ ] Tokens are short-lived and scoped to one connection
 - [ ] capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret
 - [ ] The owner gets the list of GitHub secrets that can then be deleted
+- [ ] The broker refuses a connection that holds a person's token; it serves service-account connections only
+- [ ] The owner has confirmed the CONN-001 connection credentials decision before this is built
 
 Personas: cio, ciso. From wishes: . Depends on: CONN-001, SEC-034. Evidence: Requested by the owner in the Connections thread, 2026-12-02; pull request 227 and connections/README.md
 

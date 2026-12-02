@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 308,
+  "items": 309,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -2555,7 +2555,9 @@
     "The broker accepts only this repository's identity tokens from main and the tenant-write environment",
     "Tokens are short-lived and scoped to one connection",
     "capture, migrate, tenant-build and tenant-daily run with no long-lived tenant secret",
-    "The owner gets the list of GitHub secrets that can then be deleted"
+    "The owner gets the list of GitHub secrets that can then be deleted",
+    "The broker refuses a connection that holds a person's token; it serves service-account connections only",
+    "The owner has confirmed the CONN-001 connection credentials decision before this is built"
    ],
    "depends_on": [
     "CONN-001",
@@ -5118,6 +5120,31 @@
     "SEC-035"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-037",
+   "title": "Make the credential scan's 'fake' marker match by prefix only",
+   "type": "safeguard",
+   "problem": "The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.",
+   "outcome": "A value counts as fake only when it starts with an agreed marker prefix, and everything else is scanned as a possible real secret.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A secret-shaped value containing test or sample in the middle is flagged.",
+    "Fixtures that start with the agreed prefix still pass.",
+    "Existing fixtures are renamed to the prefix where needed, with no check switched off."
+   ],
+   "depends_on": [
+    "SEC-020"
+   ],
    "status": "proposed",
    "area": "security",
    "recommended": false
