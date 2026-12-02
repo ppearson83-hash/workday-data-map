@@ -35,11 +35,42 @@ core,person_identity,person_id,gov_id,Government identifiers.,blueprint/core/mig
 core,person_identity,id_type,gov_id,Government identifiers.,blueprint/core/migrations/0002_person.sql
 core,person_identity,id_value,gov_id,Government or tax identifier.,blueprint/core/migrations/0002_person.sql
 core,person_identity,country,gov_id,Government identifiers.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,person_id,special_category,"Special category data (split pending, see register README).",blueprint/core/migrations/0002_person.sql
-core,person_sensitive,date_of_birth,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,gender,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,ethnicity,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,disability,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
+core,person_statutory,person_id,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,date_of_birth,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,legal_sex,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,source,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,declared_by,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,declared_via_agent,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,declared_at,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,person_id,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,category,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,value,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,prefer_not_to_say,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,purpose,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,declared_by,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,declared_via_agent,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,declared_at,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,id,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,person_id,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,date_of_birth,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,legal_sex,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,source,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,declared_by,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,declared_via_agent,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,declared_at,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,change,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,recorded_at,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,id,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,person_id,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,category,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,value,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,prefer_not_to_say,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,purpose,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,declared_by,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,declared_via_agent,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,declared_at,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,change,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,recorded_at,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
 core,person_relationship,person_id,contact,"Dependents, beneficiaries, emergency contacts.",blueprint/core/migrations/0002_person.sql
 core,person_relationship,related_person_id,contact,"Dependents, beneficiaries, emergency contacts.",blueprint/core/migrations/0002_person.sql
 core,person_relationship,rel_type,contact,"Dependents, beneficiaries, emergency contacts.",blueprint/core/migrations/0002_person.sql
@@ -890,6 +921,15 @@ psa,timesheet_submission,total_hours,employment,"One worker's submission of a we
 psa,timesheet_submission,submitted_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,timesheet_submission,created_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,timesheet_submission,updated_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,time_draft_removal,id,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,employment_id,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,period_start,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,period_end,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,source,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,entry_count,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,removed_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,created_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,updated_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
 psa,worker_profile,employment_id,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,weekly_capacity_hours,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,cost_rate,compensation,An individual hourly cost reveals pay.,blueprint/psa/schema.sql
