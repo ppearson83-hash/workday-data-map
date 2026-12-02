@@ -121,11 +121,11 @@ def test_the_table_itself_keeps_one_row_per_key(w):
 
 def test_a_rule_completion_must_name_the_rule_and_version(w):
     payload = '{"completed_by": {"kind": "rule", "rule_id": "R1", "rule_version": 2}}'
-    r = w.sql(f"insert into event_log (event_type, subject_type, actor_service, payload) values ('x.completed', 'person', 'act', '{payload}')", check=False)
+    r = w.sql(f"insert into event_log (event_type, subject_type, actor_service, payload) values ('x.completed', 'person', 'seed', '{payload}')", check=False)
     assert r.returncode != 0 and 'event_log_rule_completed_names_rule' in r.stderr
-    r = w.sql(f"insert into event_log (event_type, subject_type, actor_service, payload, rule_id) values ('x.completed', 'person', 'act', '{payload}', 'R1')", check=False)
+    r = w.sql(f"insert into event_log (event_type, subject_type, actor_service, payload, rule_id) values ('x.completed', 'person', 'seed', '{payload}', 'R1')", check=False)
     assert r.returncode != 0 and 'event_log_rule_has_version' in r.stderr
-    w.sql(f"insert into event_log (event_type, subject_type, actor_service, payload, rule_id, rule_version) values ('x.completed', 'person', 'act', '{payload}', 'R1', 2)")
+    w.sql(f"insert into event_log (event_type, subject_type, actor_service, payload, rule_id, rule_version) values ('x.completed', 'person', 'seed', '{payload}', 'R1', 2)")
 
 
 def test_an_event_points_only_at_its_own_agent_run(w):
