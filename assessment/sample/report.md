@@ -6,7 +6,7 @@
 
 - **Manager or director titles on individual-contributor levels**: 6 of 112. Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong. *Next step:* Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people.
 - **Manager flag that disagrees with the reporting line**: 3 of 134. Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not. *Next step:* Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.
-- **Managers of one**: 3 of 22. A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix. *Next step:* Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.
+- **Managers of one**: 3 of 22. Line span and project span side by side: managers of one on line span: fewer than 5; of these, also leading a project team: fewer than 5; managers of one on combined span (line plus project): fewer than 5. A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix. *Next step:* Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.
 - **Worker categories with a gap of 5% or more**: 1 of 5. Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives. *Next step:* For each flagged category, document the objective factors or budget remediation within 6 months.
 - **Pay outside the range (green or red circled)**: 10 of 134. Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show. *Next step:* Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade.
 
@@ -32,6 +32,9 @@
 
 *Threshold basis (benchmark):* Common org design practice: a manager of one is a layer without a team. Library 2026.12.3 entry BM-ORG-02, drawn from organisations of any size, all sectors, global. This organisation's size is inside that population.
 
+- Line span and project span side by side: managers of one on line span: fewer than 5; of these, also leading a project team: fewer than 5; managers of one on combined span (line plus project): fewer than 5.
+- Annotated player-coach by HR Partner on 2026-11-20: Leads delivery on four customer projects as well as the team. Still counted above.
+
 3 people affected; hashed ids are in the restricted results file.
 
 ### 🟢 Green: Managers with narrow spans (fewer than 3 direct reports)
@@ -39,6 +42,9 @@
 **Found:** 13.6% of 22. Green is up to 15.0%, amber up to 30.0%.
 
 *Threshold basis (benchmark):* McKinsey span archetypes (player-coach 3-5); Gallup 2025: 37% of US managers have fewer than 5 reports. Library 2026.12.3 entry BM-ORG-01, drawn from organisations of any size, all sectors, US managers (Gallup 2025); McKinsey archetypes are not size-bound, 2025. This organisation's size is inside that population.
+
+- Line span and project span side by side: narrow on line span (1 or 2 direct reports): fewer than 5; of these, leading a project team of 3 or more: fewer than 5; share narrow on combined span (line plus project): 9.1%; project leads with no line reports: 0.
+- Annotated player-coach by HR Partner on 2026-11-20: Leads delivery on four customer projects as well as the team. Still counted above.
 
 7 group(s) hidden to protect individuals.
 
@@ -227,3 +233,12 @@
 | no grade profile (range) | 0 |
 | no current rating | 2 |
 | no compa-ratio | 0 |
+
+- no gender (2): the groups that may start the process that sets it (Change Personal Information) are Employee As Self, HR Partner, HR Administrator (inferred from the map, confirm in the tenant). The worker declares it; HR does not supply it.
+- no current rating (2): the groups that may start the process that sets it (Performance Review (Employee Review)) are Manager, Talent Administrator, HR Partner (inferred from the map, confirm in the tenant).
+
+## Annotated teams
+
+1 team(s) carry an annotation. Annotations explain a finding; they never remove a team from a count.
+
+- player-coach by HR Partner on 2026-11-20: Leads delivery on four customer projects as well as the team (ASM-ORG-01, ASM-ORG-02)

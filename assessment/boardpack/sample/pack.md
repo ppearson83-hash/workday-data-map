@@ -9,6 +9,7 @@
 - Staying as you are costs £55,000 to £68,800 a year; none of the priced fixes needs a pay lift. (ASM-RW-02)
 - Listed below but left out of those figures (heuristic, ill-fitting benchmark, context only, or already counted): fixing £40,000 to £75,000 a year. (ASM-PE-02)
 - Every finding can be fixed in Workday; none needs you to leave it. (ASM-ORG-02, ASM-JA-02, ASM-JA-03, ASM-RW-02, ASM-RW-04, ASM-PE-02, ASM-RW-01, ASM-DQ-01)
+- fewer than 5 team(s) carry an annotation (fewer than 5 player-coach); they explain findings and are still counted. (ASM-ORG-01, ASM-ORG-02)
 - Scores for Job architecture, Pay equity rest partly on checks the map only partly supports. (ASM-JA-03, ASM-PE-01)
 
 ## Maturity by pack
@@ -42,6 +43,8 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - What to do: Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Fewer than 5 people in that group of managers, so a sum would come close to one person's pay.
+- Line span and project span side by side: managers of one on line span: fewer than 5; of these, also leading a project team: fewer than 5; managers of one on combined span (line plus project): fewer than 5.
+- fewer than 5 of the teams behind this finding carry an annotation; they are still counted.
 
 ### ASM-JA-02: Manager or director titles on individual-contributor levels (red)
 
@@ -99,6 +102,8 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - What to do: Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Missing fields cost in reports that cannot be run; the cost is not in the extract.
+- no gender (fewer than 5): the groups that may start the process that sets it (Change Personal Information) are Employee As Self, HR Partner, HR Administrator (inferred from the map, confirm in the tenant). The worker declares it; HR does not supply it.
+- no current rating (fewer than 5): the groups that may start the process that sets it (Performance Review (Employee Review)) are Manager, Talent Administrator, HR Partner (inferred from the map, confirm in the tenant).
 
 ## Pay
 
