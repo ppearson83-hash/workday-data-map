@@ -134,6 +134,40 @@ def load(rows):
     return db
 
 
+# Event and transaction layer (ASM-011): history the people extract cannot hold. Each table's columns, in order.
+# bp_step: one row per step of a business process instance; waiting_on is who the step waited on (manager,
+# hr_partner, finance_partner, employee, other); absent_no_delegate = 1 when that person was on approved absence with
+# no delegate while it waited; completed is blank while the step is open; outcome is approved, sent_back, rescinded,
+# corrected, cancelled or open.
+EXTRA = {
+    "bp_step": ["process", "instance", "step", "step_order", "waiting_on", "absent_no_delegate", "started", "completed", "outcome"],
+    "period_close": ["period", "period_end", "closed"],
+    "journal": ["journal", "period", "posted", "source"],
+    "time_block": ["worker", "project", "work_date", "hours", "billable", "billed"],
+}
+WAITING_ON = {"manager", "hr_partner", "finance_partner", "employee", "other"}
+
+
+def load_extra(db, extra, as_of):
+    """Add the event and transaction tables, and `run_date(as_of)` so SQL can age open items."""
+    db.execute("CREATE TABLE run_date (as_of)")
+    db.execute("INSERT INTO run_date VALUES (?)", (as_of,))
+    for name, cols in EXTRA.items():
+        db.execute(f"CREATE TABLE {name} ({', '.join(cols)})")
+    for name, rows in (extra or {}).items():
+        if name not in EXTRA:
+            raise ValueError(f"unknown event table {name!r}; expected one of {sorted(EXTRA)}")
+        cols = EXTRA[name]
+        for r in rows:
+            if set(r) - set(cols):
+                raise ValueError(f"{name}: unexpected columns {sorted(set(r) - set(cols))}")
+            if name == "bp_step" and r.get("waiting_on") not in WAITING_ON:
+                raise ValueError(f"bp_step: waiting_on must be one of {sorted(WAITING_ON)}")
+        db.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(cols))})",
+                       [[None if r.get(c) == "" else r.get(c) for c in cols] for r in rows])
+    return db
+
+
 def _hash(v, salt):
     """Keyed hash: without the run's salt an id cannot be recovered by hashing every possible id."""
     return hmac.new(salt.encode(), str(v).encode(), hashlib.sha256).hexdigest()[:16]
@@ -494,16 +528,17 @@ def privacy_digest(res):
     return hashlib.sha256(json.dumps(res["privacy"], sort_keys=True).encode()).hexdigest()[:16]
 
 
-def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None, prior=None):
+def run_pack(pack, rows, as_of, salt=None, annotations=None, answers=None, prior=None, extra=None):
     """salt keys the evidence hashes. Leave it out for a fresh random salt per run (hashes match within one run
     only); keep it privately if restricted evidence must be traced back to workers later. annotations: see
     load_annotations. answers: the guided interview (ASM-014, interview/interview.py); it skips checks that do not
     apply and weights the ranking, and is stored in the results. prior: an earlier run's results for the same pack
-    and organisation; checks and groups that could be subtracted from it are withheld (ASM-003)."""
+    and organisation; checks and groups that could be subtracted from it are withheld (ASM-003). extra: the event and
+    transaction tables (EXTRA, ASM-011) as {table: rows}."""
     rows = derive(normalise(rows))
     anns = load_annotations(annotations, rows, as_of)
     pack, iv = interview.apply(pack, answers, has_project_span=any(r.get("project_span") is not None for r in rows))
-    db = load(rows)
+    db = load_extra(load(rows), extra, as_of)
     salt = salt or secrets.token_hex(16)
     k = pack_min_cohort(pack)
     if prior is not None and (prior.get("pack") != pack["pack"] or "privacy" not in prior):
