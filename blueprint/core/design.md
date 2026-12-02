@@ -2,7 +2,7 @@
 
 The tables that HR, Finance and PSA all build on, defined once. `blueprint/core/migrations/` is the canonical definition: the three area schemas load on top of it and must not redefine any of its tables, views or functions. The collision check (`blueprint/check`) treats the core as a fourth area, so a module that redefines a core table fails CI.
 
-Version 1 is migrations `0001` to `0009`. Later migrations add to it: `0011_manager_resolution.sql` resolves the manager approver (HR-026, below); `0010_leave_request.sql` is the first leave slice (HR-021, see `apps/leave/README.md`): `leave_plan`, `leave_request`, `leave_ledger` and the functions `leave_submit` and `leave_decide`, the only way to write them. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
+Version 1 is migrations `0001` to `0009`. Later migrations add to it: `0014_employment_status_history.sql` makes employment status and its dates bitemporal (HR-022); `0011_manager_resolution.sql` resolves the manager approver (HR-026, below); `0010_leave_request.sql` is the first leave slice (HR-021, see `apps/leave/README.md`): `leave_plan`, `leave_request`, `leave_ledger` and the functions `leave_submit` and `leave_decide`, the only way to write them. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
 
 ## Tables, views and functions
 
@@ -34,7 +34,9 @@ The owner area decides changes to a table. Any area may read it and add rows thr
 | `event_log_status` | view | core | all | Event status, derived (in effect, corrected, rescinded) |
 | `worker_current` | view | HR | all | Current worker |
 | `assignment_as_of(employment_id, on_date, known_at)` | function | HR | all | Effective-dated and "as of entry moment" reporting |
-| `worker_as_of(on_date, known_at)` | function | HR | all | The same for every employment (employment fields are today's: employment is not bitemporal) |
+| `worker_as_of(on_date, known_at)` | function | HR | all | The same for every employment, including status, hire date and termination date (HR-022) |
+| `employment_status` | table | HR | HR, PSA, Finance | Employment status, hire, termination and leave dates over time, bitemporal like `assignment` (HR-022, migration `0014`) |
+| `employment_status_as_of(employment_id, on_date, known_at)` | function | HR | all | The status version on a business date as known at a moment |
 | `core_app` | role | core | all | Application role: grants below |
 | `core_schema_migration` | table | core | tooling | Created by `migrate.sh`; one row per applied migration |
 
