@@ -34,6 +34,12 @@
       "field": "",
       "match": "demo tenant",
       "reason": "Prose in the live endpoint's code (server title, instructions, metadata) that names the demo tenant as a concept; the file holds no tenant values, and the tenant host and credentials come from Vercel environment variables at runtime"
+    },
+    {
+      "rule": "email",
+      "file": "*vendor/duckdb/*",
+      "match": "emn178@gmail\\.com",
+      "reason": "Open-source author credit in the js-sha256 licence header bundled inside DuckDB-WASM's worker (SEC-013 self-hosted copy), not tenant data"
     }
   ]
 }
