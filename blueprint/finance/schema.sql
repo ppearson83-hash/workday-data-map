@@ -1353,10 +1353,12 @@ revoke all on fin_approval_route from public;
 -- The one approval process of a submitted document, so nothing else can stand in for it.
 create table fin_document_approval (
   document_id uuid primary key references document, bp_instance_id uuid not null unique references bp_instance,
-  routed_hash text not null, submitted_on date not null);
+  routed_hash text not null, submitted_on date not null,
+  routed jsonb not null default '[]');
 comment on table fin_document_approval is 'The approval process bound to each submitted finance document, and a hash of the lines it routed (FIN-021).';
 comment on column fin_document_approval.document_id is 'The document.';
 comment on column fin_document_approval.bp_instance_id is 'Its current approval process; only this one moves the document.';
+comment on column fin_document_approval.routed is 'FIN-032: what each task was asked about at submission: [{task_id, line_id, dimension_type, value_id}].';
 comment on column fin_document_approval.routed_hash is 'Hash of the document header and lines that were routed; approval is refused if they differ.';
 comment on column fin_document_approval.submitted_on is 'The date the approvers were resolved for.';
 alter table fin_document_approval enable row level security;
@@ -1391,6 +1393,24 @@ begin
           using errcode = 'check_violation';
       end if;
       return old;
+    end if;
+    -- A document starts as a draft. Only a load of history (core_loader) may bring one in at a later state. (FIN-032)
+    if tg_op = 'INSERT' then
+      -- Who created it is set by the server for an app session, never taken from the caller. (FIN-033)
+      if core_writer_kind() = 'app' then
+        new.created_by := core_person_id();
+        if core_person_id() is not null then
+          new.created_by_type := case when core_via_agent() is not null then 'agent' else 'human' end;
+        end if;
+      end if;
+      if new.state <> 'draft' and core_writer_kind() <> 'loader' then
+        raise exception 'document %: a new document starts as draft, not %', coalesce(new.number, new.id::text), new.state
+          using errcode = 'check_violation';
+      end if;
+      return new;
+    end if;
+    if core_writer_kind() = 'app' and (new.created_by, new.created_by_type) is distinct from (old.created_by, old.created_by_type) then
+      raise exception 'document %: who created it cannot be changed', coalesce(old.number, old.id::text) using errcode = 'check_violation';
     end if;
     -- State moves only along the lifecycle, and in and out of submitted only with the bound approval process.
     if new.state is distinct from old.state then
@@ -1442,7 +1462,7 @@ begin
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
-create trigger document_frozen before update or delete on document for each row execute function fin_document_frozen();
+create trigger document_frozen before insert or update or delete on document for each row execute function fin_document_frozen();
 create trigger document_line_frozen before insert or update or delete on document_line for each row execute function fin_document_frozen();
 create trigger line_dimension_frozen before insert or update or delete on line_dimension for each row execute function fin_document_frozen();
 
@@ -1667,7 +1687,7 @@ create function fin_submit_for_approval(p_document uuid) returns jsonb
 language plpgsql volatile security definer as $$
 declare
   me uuid := core_person_id(); d document; inst uuid; a record; tasks jsonb := '[]'; fallbacks jsonb; tid uuid;
-  people uuid[]; subj uuid; bad text;
+  people uuid[]; subj uuid; bad text; rr jsonb;
 begin
   if me is null then
     raise exception 'submit for approval: no signed-in person' using errcode = 'insufficient_privilege';
@@ -1680,12 +1700,15 @@ begin
   if d.state <> 'draft' then
     raise exception 'submit for approval: document % is %, not draft', coalesce(d.number, d.id::text), d.state using errcode = 'check_violation';
   end if;
-  if not exists (select 1 from fin_resolve_approvers(p_document, current_date, array[me])) then
+  -- One resolver pass: the tasks, the fallbacks and the routed coverage all come from the same rows, so a role change
+  -- cannot land between them. (FIN-033)
+  rr := (select coalesce(jsonb_agg(to_jsonb(r0)), '[]') from fin_resolve_approvers(p_document, current_date, array[me]) r0);
+  if not exists (select 1 from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text)) then
     raise exception 'submit for approval: no line of % has a routed dimension (fin_approval_route)', coalesce(d.number, d.id::text)
       using errcode = 'check_violation';
   end if;
   select string_agg(distinct x.dimension_type || ' ' || x.value_code || ' (' || x.fallback_reason || ')', ', ') into bad
-    from fin_resolve_approvers(p_document, current_date, array[me]) x where x.approver_person_id is null;
+    from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) where x.approver_person_id is null;
   if bad is not null then
     raise exception 'submit for approval: no approver for %: no active holder, no parent holder and no finance_controller for the company, or a value that is ambiguous or from another company',
       bad using errcode = 'check_violation';
@@ -1693,8 +1716,8 @@ begin
   people := fin_document_people(p_document);
   subj := (select p.person_id from party p where p.id = d.party_id and p.person_id is not null);
   subj := coalesce(subj, (select x from unnest(people) x where x <> me limit 1));
-  insert into bp_instance (bp_type, bp_version, subject_type, subject_id, input, effective_date, status)
-  values ('fin_document_approval', 1, case when subj is not null then 'person' end, subj,
+  insert into bp_instance (bp_type, bp_version, subject_type, subject_id, initiator_person_id, input, effective_date, status)
+  values ('fin_document_approval', 1, case when subj is not null then 'person' end, subj, me,
           jsonb_build_object('document_id', d.id), current_date, 'in_progress')
   returning id into inst;
   for a in
@@ -1710,7 +1733,7 @@ begin
                                                         round(x.share * 100, 2), x.amount))
                      order by x.line_no, x.dimension_type) as diff,
            count(distinct x.line_id) as n
-      from fin_resolve_approvers(p_document, current_date, array[me]) x group by x.approver_person_id order by x.approver_person_id
+      from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) group by x.approver_person_id order by x.approver_person_id
   loop
     insert into bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, diff, waiting_on,
                          owning_role, normal_assignee_person_id, fallback_reason)
@@ -1729,11 +1752,15 @@ begin
                                                'value', x.value_code, 'role', x.role_code, 'approver', x.approver_person_id,
                                                'normal', x.normal_person_id, 'reason', x.fallback_reason)
                             order by x.line_no, x.dimension_type), '[]')
-    into fallbacks from fin_resolve_approvers(p_document, current_date, array[me]) x where x.fallback_reason is not null;
-  insert into fin_document_approval (document_id, bp_instance_id, routed_hash, submitted_on)
-  values (d.id, inst, fin_document_hash(d.id), current_date)
+    into fallbacks from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text) where x.fallback_reason is not null;
+  insert into fin_document_approval (document_id, bp_instance_id, routed_hash, submitted_on, routed)
+  values (d.id, inst, fin_document_hash(d.id), current_date,
+          (select coalesce(jsonb_agg(jsonb_build_object('task_id', t.id, 'line_id', x.line_id, 'dimension_type', x.dimension_type,
+                                                        'value_id', x.value_id)), '[]')
+             from jsonb_to_recordset(rr) as x(line_id uuid, line_no int, dimension_type text, value_id uuid, value_code text, share numeric, amount numeric, role_code text, approver_person_id uuid, normal_person_id uuid, fallback_reason text)
+             join bp_task t on t.bp_instance_id = inst and t.assignee_person_id = x.approver_person_id))
   on conflict (document_id) do update set bp_instance_id = excluded.bp_instance_id, routed_hash = excluded.routed_hash,
-                                          submitted_on = excluded.submitted_on;
+                                          submitted_on = excluded.submitted_on, routed = excluded.routed;
   update document set state = 'submitted' where id = d.id;
   insert into workflow_event (document_id, from_state, to_state, action, actor, actor_type, comment, detail)
   values (d.id, 'draft', 'submitted', 'submit', me, 'human',
@@ -1747,9 +1774,42 @@ comment on function fin_submit_for_approval(uuid) is 'FIN-021: submit a draft fi
 -- The document follows its bound approval process: approved when the process is approved (and the document still
 -- matches what was routed), back to draft when it is denied or sent back (a send-back cancels the process, so a
 -- resubmission is routed afresh). Idempotent.
+-- FIN-032: does a task's assignee still approve every routed line value they were asked about at submission, on p_on?
+-- Checked per line and dimension value, so keeping one of two cost centers does not cover the one that moved on.
+create function fin_task_still_routed(p_document uuid, p_task uuid, p_on date) returns boolean
+language sql stable security definer as $$
+  -- Fails closed: a task with no routed rows is not still routed. (FIN-033)
+  select exists (select 1 from fin_document_approval b cross join lateral jsonb_array_elements(b.routed) w
+                  where b.document_id = p_document and (w->>'task_id')::uuid = p_task)
+     and not exists (
+    select 1
+      from bp_task t join bp_instance i on i.id = t.bp_instance_id
+      join fin_document_approval b on b.bp_instance_id = i.id and b.document_id = p_document
+      cross join lateral jsonb_array_elements(b.routed) was
+     where t.id = p_task and (was->>'task_id')::uuid = t.id
+       and not exists (select 1 from fin_resolve_approvers(p_document, p_on, array_remove(array[i.initiator_person_id], null)) now_
+                        where now_.line_id = (was->>'line_id')::uuid and now_.dimension_type = was->>'dimension_type'
+                          and now_.value_id is not distinct from (was->>'value_id')::uuid
+                          and now_.approver_person_id = t.assignee_person_id))
+$$;
+
+-- FIN-032: approved tasks that do not count: decided by or for a person the document is for, or decided by someone who
+-- was no longer the approver of every line value they were asked about, on the day they decided.
+create function fin_void_approvals(p_document uuid, p_instance uuid) returns table (task_id uuid, why text)
+language sql stable security definer as $$
+  select t.id, case when t.decided_by = any (fin_document_people(p_document))
+                      or t.on_behalf_of_person_id = any (fin_document_people(p_document)) then 'decided by or for a person it is for'
+                    else 'the approver no longer held the role on ' || (t.decided_at at time zone 'UTC')::date end
+    from bp_task t
+   where t.bp_instance_id = p_instance and t.status = 'approved'
+     and (t.decided_by = any (fin_document_people(p_document))
+          or t.on_behalf_of_person_id = any (fin_document_people(p_document))
+          or not fin_task_still_routed(p_document, t.id, (t.decided_at at time zone 'UTC')::date))
+$$;
+
 create function fin_sync_document_approval_core(p_document uuid) returns text
 language plpgsql volatile security definer as $$
-declare b fin_document_approval; i bp_instance; s text; act text; dstate text;
+declare b fin_document_approval; i bp_instance; s text; act text; dstate text; void jsonb; stale jsonb;
 begin
   select * into b from fin_document_approval where document_id = p_document;
   select state into dstate from document where id = p_document for update;
@@ -1757,24 +1817,36 @@ begin
     return dstate;
   end if;
   select * into i from bp_instance where id = b.bp_instance_id for update;
+  select jsonb_agg(jsonb_build_object('task_id', v.task_id, 'why', v.why)) into void from fin_void_approvals(p_document, i.id) v;
+  -- An open task whose assignee no longer approves its lines (a handover mid-flight) is never decided. (FIN-032)
+  select jsonb_agg(jsonb_build_object('task_id', t.id, 'why', 'the approver no longer holds the role'))
+    into stale from bp_task t
+   where t.bp_instance_id = i.id and t.status = 'open' and t.step_type = 'approval'
+     and not fin_task_still_routed(p_document, t.id, (now() at time zone 'UTC')::date);
   if i.status = 'approved' then
-    if exists (select 1 from bp_task t where t.bp_instance_id = i.id and t.status = 'approved'
-                and (t.decided_by = any (fin_document_people(p_document))
-                     or t.on_behalf_of_person_id = any (fin_document_people(p_document)))) then
-      raise exception 'document %: approved by a person it is for, so the approval does not count', p_document
-        using errcode = 'check_violation';
-    end if;
     if fin_document_hash(p_document) <> b.routed_hash then
       raise exception 'document %: it changed after it was submitted, so the approval does not cover it', p_document
         using errcode = 'check_violation';
     end if;
     s := 'approved'; act := 'approve';
+    -- An approval that does not count does not leave the document stuck: the process is cancelled and the document
+    -- goes back to draft, to be submitted and routed afresh. (FIN-032)
+    if void is not null then
+      update bp_task set status = 'cancelled' where id in (select (v->>'task_id')::uuid from jsonb_array_elements(void) v);
+      update bp_instance set status = 'cancelled' where id = i.id;
+      s := 'draft'; act := 'void_approval';
+    end if;
   elsif i.status = 'denied' then
     s := 'draft'; act := 'deny';
-  elsif i.status = 'in_progress' and exists (select 1 from bp_task where bp_instance_id = i.id and status = 'sent_back') then
-    update bp_task set status = 'cancelled' where bp_instance_id = i.id and status = 'open';
+  elsif i.status = 'in_progress' and (exists (select 1 from bp_task where bp_instance_id = i.id and status = 'sent_back')
+                                      or void is not null or stale is not null) then
+    act := case when exists (select 1 from bp_task where bp_instance_id = i.id and status = 'sent_back') then 'send_back'
+                when void is not null then 'void_approval' else 'reroute' end;
+    update bp_task set status = 'cancelled'
+     where bp_instance_id = i.id
+       and (status = 'open' or id in (select (v->>'task_id')::uuid from jsonb_array_elements(coalesce(void, '[]')) v));
     update bp_instance set status = 'cancelled' where id = i.id;
-    s := 'draft'; act := 'send_back';
+    s := 'draft';
   else
     return dstate;
   end if;
@@ -1786,7 +1858,8 @@ begin
                                                                                'decided_by', t.decided_by,
                                                                                'on_behalf_of', t.on_behalf_of_person_id)
                                                             order by t.decided_at)
-                                             from bp_task t where t.bp_instance_id = i.id and t.decided_at is not null)));
+                                             from bp_task t where t.bp_instance_id = i.id and t.decided_at is not null),
+                             'void', void, 'stale', stale));
   return s;
 end $$;
 
@@ -1828,16 +1901,31 @@ begin
   if doc is null then   -- the same refusal inbox_decide gives a task you may not see
     raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
   end if;
+  -- Someone who may not act on the task learns nothing more about it. (FIN-032)
+  if not coalesce((inbox_access(p_task, core_person_id())).allowed, false) then
+    raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
+  end if;
   -- Nobody the document is for decides it, directly or for someone else.
   if core_person_id() = any (fin_document_people(doc))
      or (inbox_access(p_task, core_person_id())).on_behalf_of = any (fin_document_people(doc)) then
     raise exception 'inbox_decide: no open task % for you', p_task using errcode = 'no_data_found';
   end if;
+  -- The role moved on since submission: the assignee no longer approves every line they were asked about. No decision
+  -- is taken; the process is cancelled and the document goes back to draft to be routed to today's holders. (FIN-032)
+  if not fin_task_still_routed(doc, p_task, (now() at time zone 'UTC')::date) then
+    r := jsonb_build_object('document_state', fin_sync_document_approval_core(doc));
+    return r || jsonb_build_object('task_id', p_task, 'decided', false, 'reason', 'the approver no longer holds the role; rerouted',
+                              'process_status', (select i.status from bp_task t join bp_instance i on i.id = t.bp_instance_id
+                                                  where t.id = p_task));
+  end if;
   r := inbox_decide(p_task, p_decision, p_comment);
-  return r || jsonb_build_object('document_state', fin_sync_document_approval_core(doc));
+  r := r || jsonb_build_object('document_state', fin_sync_document_approval_core(doc));
+  return r || jsonb_build_object('process_status', (select i.status from bp_task t join bp_instance i on i.id = t.bp_instance_id
+                                                     where t.id = p_task));
 end $$;
 
-revoke execute on function fin_company_controllers(uuid, date, uuid[]) from public;
+revoke execute on function fin_company_controllers(uuid, date, uuid[]), fin_void_approvals(uuid, uuid),
+  fin_task_still_routed(uuid, uuid, date) from public;
 revoke execute on function fin_document_hash(uuid), fin_document_frozen(), fin_value_holder(text, uuid, date),
   fin_dimension_role_holder(text, uuid, date), fin_company_controller(uuid, date, uuid[]),
   fin_route_value(text, uuid, uuid, date, uuid[]), fin_document_people(uuid), fin_resolve_approvers(uuid, date, uuid[]),
@@ -1849,7 +1937,8 @@ grant execute on function fin_document_approvers(uuid, date), fin_approval_vacan
 do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
 begin
-  foreach f in array array['fin_company_controllers(uuid, date, uuid[])', 'fin_document_hash(uuid)', 'fin_document_frozen()', 'fin_value_holder(text, uuid, date)',
+  foreach f in array array['fin_company_controllers(uuid, date, uuid[])', 'fin_void_approvals(uuid, uuid)',
+                           'fin_task_still_routed(uuid, uuid, date)', 'fin_document_hash(uuid)', 'fin_document_frozen()', 'fin_value_holder(text, uuid, date)',
                            'fin_dimension_role_holder(text, uuid, date)', 'fin_company_controller(uuid, date, uuid[])',
                            'fin_route_value(text, uuid, uuid, date, uuid[])', 'fin_document_people(uuid)',
                            'fin_resolve_approvers(uuid, date, uuid[])', 'fin_require_finance_role(uuid, text)',
@@ -1857,6 +1946,8 @@ begin
                            'fin_sync_document_approval_core(uuid)', 'fin_sync_document_approval(uuid)',
                            'fin_decide(uuid, text, text)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
+    -- Dates (current_date, decided_at::date) are UTC days whatever the caller's TimeZone. (FIN-032)
+    execute format('alter function %s set timezone = %L', f, 'UTC');
   end loop;
 end $$;
 

@@ -1428,3 +1428,4 @@ core,bp_decision_hook,step_key,internal,"PSA-004 decision hooks: which module fu
 core,bp_decision_hook,handler,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
 core,bp_decision_hook,purpose,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
 core,bp_decision_hook,created_at,internal,"PSA-004 decision hooks: which module function runs when a step is decided; no personal data.",blueprint/core/migrations/0039_bp_decision_hooks.sql
+finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
