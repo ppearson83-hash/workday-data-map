@@ -2,46 +2,52 @@
 
 Which recipient receives which personal field, across every integration built here (INT-014). Rebuilt by `python -m ie build`; the detail is in each `out/DISCLOSURE.md`.
 
-| What it is | blueprint_employment (Free-to-run blueprint schema) | census (Group risk insurer salary census (illustrative)) | papdis (PAPDIS (UK workplace pension providers)) | scim (SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)) |
-|---|---|---|---|---|
-| Account active (SCIM active) |  |  |  | active (public) |
-| Additional voluntary contribution amount |  |  | AdditionalVoluntaryContributionsAmount (compensation) |  |
-| Annual base salary |  | AnnualSalary (employment) |  |  |
-| Auto-enrolment event code |  |  | EventCode (compensation) |  |
-| Auto-enrolment event date |  |  | EventDate (compensation) |  |
-| Auto-enrolment worker assessment category |  |  | AssessmentCode (compensation) |  |
-| Date of birth |  | DateOfBirth (special_category) | BirthDate (special_category) |  |
-| Department or supervisory organization |  |  |  | enterprise:department (public) |
-| Employee ID or payroll number | worker_number (employment) | EmployeeId (employment) | EmployeeId (employment) | externalId (employment) |
-| Employee contribution amount |  |  | EmployeeContributionsAmount (compensation) |  |
-| Employer contribution amount |  |  | EmployerContributionsAmount (compensation) |  |
-| Employment status (active or terminated) | status (public) |  |  |  |
-| Gender (legal or sex) |  | Gender (special_category) |  |  |
-| Gross qualifying earnings |  |  | TotalGrossQualifyingEarningsAmount (compensation) |  |
-| Hire date (most recent) | hire_date (employment) |  | EmploymentStartDate (employment) |  |
-| Home address line 1 |  |  | Address1 (contact) |  |
-| Home address line 2, or town when there is no line 2 |  |  | Address2 (contact) |  |
-| Job title or business title |  |  |  | title (employment) |
-| Legal first name |  | Forename (public) | Forename1 (public) |  |
-| Legal last name (surname) |  | Surname (public) | Surname (public) |  |
-| Manager employee ID |  |  |  | enterprise:manager.value (employment) |
-| Opt-out date |  |  | AEOptOutDate (compensation) |  |
-| Original hire date | original_hire_date (employment) |  |  |  |
-| Pension scheme exit date |  |  | ExitDate (employment) |  |
-| Pension scheme exit reason |  |  | ExitReasonCode (employment) |  |
-| Pensionable earnings or pensionable pay |  |  | PensionableEarningsAmount (compensation) |  |
-| Person id | person_id (public) |  |  |  |
-| Postcode or ZIP |  |  | Postcode (contact) |  |
-| Postponement or deferral date |  |  | DeferralDate (compensation) |  |
-| Preferred first name |  |  |  | name.givenName (public) |
-| Preferred full name or display name |  |  |  | displayName (public) |
-| Preferred last name |  |  |  | name.familyName (public) |
-| Reporting gender, or gender when none is recorded |  |  | Gender (special_category) |  |
-| Termination or leaving date | termination_date (employment) |  |  |  |
-| Title or salutation |  |  | Title (public) |  |
-| User name or login |  |  |  | userName (internal) |
-| Work email address |  |  |  | emails.work.value (contact) |
-| Workday internal ID (WID) | id (public) |  |  |  |
-| Worker type (employee or contingent) | worker_type (employment) |  |  |  |
+| What it is | blueprint_employment (Free-to-run blueprint schema) | blueprint_external_ref (Free-to-run blueprint schema) | blueprint_person (Free-to-run blueprint schema) | census (Group risk insurer salary census (illustrative)) | papdis (PAPDIS (UK workplace pension providers)) | scim (SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)) |
+|---|---|---|---|---|---|---|
+| Account active (SCIM active) |  |  |  |  |  | active (public) |
+| Additional voluntary contribution amount |  |  |  |  | AdditionalVoluntaryContributionsAmount (compensation) |  |
+| Annual base salary |  |  |  | AnnualSalary (employment) |  |  |
+| Auto-enrolment event code |  |  |  |  | EventCode (compensation) |  |
+| Auto-enrolment event date |  |  |  |  | EventDate (compensation) |  |
+| Auto-enrolment worker assessment category |  |  |  |  | AssessmentCode (compensation) |  |
+| Date of birth |  |  |  | DateOfBirth (special_category) | BirthDate (special_category) |  |
+| Department or supervisory organization |  |  |  |  |  | enterprise:department (public) |
+| Employee ID or payroll number | worker_number (employment) | external_id (public) |  | EmployeeId (employment) | EmployeeId (employment) | externalId (employment) |
+| Employee contribution amount |  |  |  |  | EmployeeContributionsAmount (compensation) |  |
+| Employer contribution amount |  |  |  |  | EmployerContributionsAmount (compensation) |  |
+| Employment status (active or terminated) | status (public) |  |  |  |  |  |
+| Gender (legal or sex) |  |  |  | Gender (special_category) |  |  |
+| Gross qualifying earnings |  |  |  |  | TotalGrossQualifyingEarningsAmount (compensation) |  |
+| Hire date (most recent) | hire_date (employment) |  |  |  | EmploymentStartDate (employment) |  |
+| Home address line 1 |  |  |  |  | Address1 (contact) |  |
+| Home address line 2, or town when there is no line 2 |  |  |  |  | Address2 (contact) |  |
+| Internal id |  | internal_id (public) |  |  |  |  |
+| Job title or business title |  |  |  |  |  | title (employment) |
+| Legal first name |  |  |  | Forename (public) | Forename1 (public) |  |
+| Legal last name (surname) |  |  |  | Surname (public) | Surname (public) |  |
+| Legal name family |  |  | legal_name__family (public) |  |  |  |
+| Legal name given |  |  | legal_name__given (public) |  |  |  |
+| Manager employee ID |  |  |  |  |  | enterprise:manager.value (employment) |
+| Opt-out date |  |  |  |  | AEOptOutDate (compensation) |  |
+| Original hire date | original_hire_date (employment) |  |  |  |  |  |
+| Pension scheme exit date |  |  |  |  | ExitDate (employment) |  |
+| Pension scheme exit reason |  |  |  |  | ExitReasonCode (employment) |  |
+| Pensionable earnings or pensionable pay |  |  |  |  | PensionableEarningsAmount (compensation) |  |
+| Person id | person_id (public) |  |  |  |  |  |
+| Postcode or ZIP |  |  |  |  | Postcode (contact) |  |
+| Postponement or deferral date |  |  |  |  | DeferralDate (compensation) |  |
+| Preferred family name |  |  | preferred_family_name (public) |  |  |  |
+| Preferred first name |  |  |  |  |  | name.givenName (public) |
+| Preferred full name or display name |  |  | preferred_name (public) |  |  | displayName (public) |
+| Preferred given name |  |  | preferred_given_name (public) |  |  |  |
+| Preferred last name |  |  |  |  |  | name.familyName (public) |
+| Public id |  |  | public_id (employment) |  |  |  |
+| Reporting gender, or gender when none is recorded |  |  |  |  | Gender (special_category) |  |
+| Termination or leaving date | termination_date (employment) |  |  |  |  |  |
+| Title or salutation |  |  |  |  | Title (public) |  |
+| User name or login |  |  | work_email (contact) |  |  | userName (internal) |
+| Work email address |  |  |  |  |  | emails.work.value (contact) |
+| Workday internal ID (WID) | id (public) |  | id (public) |  |  |  |
+| Worker type (employee or contingent) | worker_type (employment) |  |  |  |  |  |
 
 Each cell names the supplier field and its sensitivity class; empty means not sent.

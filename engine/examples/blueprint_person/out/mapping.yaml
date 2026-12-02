@@ -1,0 +1,267 @@
+map:
+  map_version: map-5158ae5021
+  built_at: '2026-12-01'
+  data_files_sha256:
+    columns.parquet: 9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d
+    tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
+    apis.parquet: 003bb05645390ed07c502d906fd1ef5af41427e74b143c46333afa1ee600ba13
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
+  data_files_not_matching_manifest: []
+spec_id: blueprint-core-person
+fields:
+- record: detail
+  field_id: id
+  name: id
+  seq: 1
+  type: string
+  required: M
+  alias: id
+  review: []
+  concept: worker.workday_id
+  note: 'Derived key: the worker''s WID written as a uuid, so a rerun gives the same id and core.employment.person_id (same WID) points at it.
+    core.external_ref keeps the WID itself.'
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: workday_id
+    raas_field: Workday ID
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: public_id
+  name: public_id
+  seq: 2
+  type: string
+  required: M
+  alias: public_id
+  review: []
+  concept: null
+  note: 'The person''s public number: the Workday Employee ID, so people recognise it.'
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: employee_id
+    raas_field: Employee ID
+    reference: false
+    domain: 'Worker Data: Current Staffing Information'
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  class: employment
+  security_domain: 'Worker Data: Worker ID'
+- record: detail
+  field_id: preferred_name
+  name: preferred_name
+  seq: 3
+  type: string
+  required: M
+  alias: preferred_name
+  review: []
+  concept: person.preferred_full_name
+  note: The name the person goes by, as one string.
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: preferred_full_name
+    raas_field: Preferred Full Name
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: legal_name__given
+  name: legal_name__given
+  seq: 4
+  type: string
+  required: O
+  alias: legal_name__given
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_first_name
+    raas_field: Legal Name - First Name
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  send_reason: The legal name is needed for payroll, contracts and statutory filings in the new system
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: legal_name__family
+  name: legal_name__family
+  seq: 5
+  type: string
+  required: O
+  alias: legal_name__family
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: legal_name_last_name
+    raas_field: Legal Name - Last Name
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  send_reason: The legal name is needed for payroll, contracts and statutory filings in the new system
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: work_email
+  name: work_email
+  seq: 6
+  type: string
+  required: O
+  alias: work_email
+  review: []
+  concept: identity.user_name
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: email_primary_work
+    raas_field: Email - Primary Work
+    reference: false
+    domain: 'Person Data: Work Email'
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  - op: lower
+  send_reason: Work email is how people sign in to the new system and how the Business Central load matches users
+  class: contact
+  security_domain: 'Person Data: Work Email'
+- record: detail
+  field_id: auth_user_id
+  name: auth_user_id
+  seq: 7
+  type: string
+  required: O
+  alias: auth_user_id
+  review:
+  - 'no source: send blank or decide a source'
+  concept: null
+  note: 'The identity provider''s user id: set when the person first signs in to the new system, nothing in Workday feeds it.'
+  match: none
+  source:
+    kind: unmapped
+    confidence: none
+  transform: []
+  class: internal
+- record: detail
+  field_id: created_at
+  name: created_at
+  seq: 8
+  type: datetime
+  required: M
+  alias: created_at
+  review: []
+  concept: null
+  note: When the migration run loads the row; one value per run, so a rerun of the same extract gives the same bytes.
+  match: decision
+  source:
+    kind: parameter
+    name: loaded_at
+    confidence: high
+  transform:
+  - op: date
+    to: YYYY-MM-DD
+  class: internal
+- record: detail
+  field_id: preferred_given_name
+  name: preferred_given_name
+  seq: 9
+  type: string
+  required: O
+  alias: preferred_given_name
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: preferred_name_first_name
+    raas_field: Preferred Name - First Name
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  send_reason: The new system shows people by the name they go by, split into given and family for sorting and search
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: preferred_family_name
+  name: preferred_family_name
+  seq: 10
+  type: string
+  required: O
+  alias: preferred_family_name
+  review: []
+  concept: null
+  match: decision
+  source:
+    kind: workday
+    table: worker
+    column: preferred_name_last_name
+    raas_field: Preferred Name - Last Name
+    reference: false
+    domain: Public Reporting Items
+    data_type: VARCHAR
+    path: Worker
+    confidence: high
+  transform:
+  - op: trim
+  send_reason: The new system shows people by the name they go by, split into given and family for sorting and search
+  class: public
+  security_domain: Public Reporting Items
+- record: detail
+  field_id: event_id
+  name: event_id
+  seq: 11
+  type: integer
+  required: O
+  alias: event_id
+  review:
+  - 'no source: send blank or decide a source'
+  concept: null
+  note: 'The event that made these values (HR-024): written by the new system''s own event log, blank on a migration load.'
+  match: none
+  source:
+    kind: unmapped
+    confidence: none
+  transform: []
+  class: internal
+minimised: []
