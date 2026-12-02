@@ -653,7 +653,7 @@
    ],
    "depends_on": [],
    "evidence": "finance-kb/README.md key finding 1 (no journal, ledger or balance tables; journals API-only); finance-kb/ai_native_design.md 'Posting as a pure function' and the outbox table in blueprint/finance/schema.sql; open question 2 in this file",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-020",

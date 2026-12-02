@@ -42,7 +42,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | in_progress |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | picked |
-| FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | proposed |
+| FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | in_progress |
 | INT-003 | Validate JSON and XML output against the spec | Integration build engine | 4 | S | cio, ciso, employee | done |
 | INT-012 | Pin the engine to a map version and run its examples in CI | Integration build engine | 4 | S | cio, caio, ciso | done |
 | MAP-011 | Feed the explorer, the MCP bundle and the validator from one pinned knowledge base snapshot | Data map and explorer | 4 | S | cio, caio | done |
@@ -2433,7 +2433,7 @@ Personas: cfo, ciso, cio. From wishes: CFO-17, CFO-15. Depends on: nothing. Evid
 
 ### FIN-019 Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package
 
-P0 · value 4 · effort S · research · status proposed
+P0 · value 4 · effort S · research · status in_progress
 
 **Problem.** Iteration 1 assumed the new ledger is the system of record, but the Finance KB shows the catalog gives no ledger structure at all, and a CEO will not bet statutory accounts on a new ledger to get project margin and one approvals inbox. If the posting engine is built around an owned ledger only, a Finance-first offer over an existing ledger needs a rewrite.
 

@@ -82,5 +82,17 @@
   "title": "Engine: blueprint as a second build target (INT-018) and tenant-checked value maps (INT-006)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/75"
+ },
+ {
+  "number": 77,
+  "title": "SEC-013: harden the public explorer",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/77"
+ },
+ {
+  "number": 78,
+  "title": "Benchmark library with a source on every threshold (ASM-007)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/78"
  }
 ]
