@@ -55,6 +55,8 @@ export async function resolveEntries(tx, input, worker, options) {
 
 export default {
   id: 'psa/log_time',
+  // SEC-006: the billable value this write records, checked against ceilings.csv and the agent's daily ceiling.
+  amount: (plan) => (plan.reads.entries ?? []).reduce((t, e) => t + Number(e.billable_value ?? 0), 0),
   policy_id: 'psa/enter_time',            // a step of Enter Time: security/autonomy/commands.csv row psa/enter_time
   title: 'Log time',
   bp_type: 'enter_time',

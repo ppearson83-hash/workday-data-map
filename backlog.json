@@ -101,7 +101,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 319,
+  "items": 323,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5203,7 +5203,7 @@
    "depends_on": [
     "SEC-034"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -5926,7 +5926,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "fabric",
    "recommended": false
   },
@@ -6620,7 +6620,7 @@
     "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -7400,6 +7400,34 @@
    "recommended": false
   },
   {
+   "id": "AI-035",
+   "title": "Five-section site structure (Map, Check, Build, Move, Platform) under the Tenant Atlas brand",
+   "type": "build",
+   "problem": "The site has grown module by module, so a visitor cannot tell what the product is or where a page belongs.",
+   "outcome": "Every page sits in one of five sections (Map, Check, Build, Move, Platform) with a shared header and footer and one brand, Tenant Atlas, described in docs/BRAND.md.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "docs/BRAND.md defines the sections, the name and the mark.",
+    "Every module in architecture/modules.json has a section, checked by tests/test_architecture.py.",
+    "Explorer views are grouped by section in design/src/charts.mjs."
+   ],
+   "depends_on": [
+    "AI-030"
+   ],
+   "status": "in_progress",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "SEC-007",
    "title": "Make the event log and audit log tamper-evident and exported out of reach",
    "type": "build",
@@ -7684,7 +7712,7 @@
     "SEC-028"
    ],
    "evidence": "psa-kb/security/security.md s3 'Draft by default' (trigger-enforced), 'Tool-level permissions', 'Kill switch and budgets'; hr-kb/docs/ai-native-design.md s7.2",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -9439,6 +9467,89 @@
    ],
    "depends_on": [
     "PSA-004"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-036",
+   "title": "Python-rendered reports use the shared site header and footer",
+   "type": "build",
+   "problem": "The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.",
+   "outcome": "usage/page.py, activity/page.py and assessment/report_html.py take siteHeader and siteFooter from the design system.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The three reports show the shared header and footer.",
+    "No report hand-copies the header markup.",
+    "Regenerated samples are committed."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-037",
+   "title": "Project status page uses the shared site header and the Tenant Atlas mark",
+   "type": "build",
+   "problem": "The project status page is the page the owner opens most and still has its own header.",
+   "outcome": "backlog/status/index.html uses siteHeader and the Tenant Atlas mark, kept in step by backlog/status/sync_design.mjs.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The status page shows the shared header and mark.",
+    "Light and dark themes both work.",
+    "The page still publishes as one file plus status.json."
+   ],
+   "depends_on": [
+    "AI-035"
+   ],
+   "status": "proposed",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-038",
+   "title": "Each module page names its section in its eyebrow",
+   "type": "build",
+   "problem": "Module pages do not say which of the five sections they belong to.",
+   "outcome": "Every module page names its section in the eyebrow line, as docs/BRAND.md section 2 describes.",
+   "personas": [
+    "ceo",
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Every published module page has a section eyebrow.",
+    "A test fails for a page without one."
+   ],
+   "depends_on": [
+    "AI-035"
    ],
    "status": "proposed",
    "area": "ai-platform",
