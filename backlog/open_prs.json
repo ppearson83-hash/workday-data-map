@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
  },
  {
-  "number": 178,
-  "title": "SEC-009: segregation of duties, conflict matrix and rules as data",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/178"
- },
- {
   "number": 189,
   "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
   "state": "Draft",
