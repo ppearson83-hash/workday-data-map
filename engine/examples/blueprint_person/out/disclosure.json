@@ -1,0 +1,110 @@
+{
+  "spec_id": "blueprint-core-person",
+  "recipient": "Free-to-run blueprint schema",
+  "purpose": "Extract Workday data into the blueprint table person for a customer leaving Workday. The extract is written as a staging run that the target adapters read.",
+  "purpose_plain": "Extract Workday data into the blueprint table person for a customer leaving Workday. The extract is written as a staging run that the target adapters read.",
+  "frequency": "once per migration run",
+  "delivery": "https_api",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "detail",
+      "field_id": "id",
+      "name": "id",
+      "label": "Workday internal ID (WID)",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "public_id",
+      "name": "public_id",
+      "label": "Public id",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "preferred_name",
+      "name": "preferred_name",
+      "label": "Preferred full name or display name",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "legal_name__given",
+      "name": "legal_name__given",
+      "label": "Legal name given",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The legal name is needed for payroll, contracts and statutory filings in the new system"
+    },
+    {
+      "record": "detail",
+      "field_id": "legal_name__family",
+      "name": "legal_name__family",
+      "label": "Legal name family",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The legal name is needed for payroll, contracts and statutory filings in the new system"
+    },
+    {
+      "record": "detail",
+      "field_id": "work_email",
+      "name": "work_email",
+      "label": "User name or login",
+      "class": "contact",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Work email is how people sign in to the new system and how the Business Central load matches users"
+    },
+    {
+      "record": "detail",
+      "field_id": "preferred_given_name",
+      "name": "preferred_given_name",
+      "label": "Preferred given name",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The new system shows people by the name they go by, split into given and family for sorting and search"
+    },
+    {
+      "record": "detail",
+      "field_id": "preferred_family_name",
+      "name": "preferred_family_name",
+      "label": "Preferred family name",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The new system shows people by the name they go by, split into given and family for sorting and search"
+    }
+  ],
+  "blank_fields": [
+    {
+      "record": "detail",
+      "field_id": "auth_user_id",
+      "name": "auth_user_id",
+      "label": "Auth user id",
+      "required": "O",
+      "why": "no source yet"
+    },
+    {
+      "record": "detail",
+      "field_id": "event_id",
+      "name": "event_id",
+      "label": "Event id",
+      "required": "O",
+      "why": "no source yet"
+    }
+  ],
+  "map_version": "map-5158ae5021"
+}

@@ -1,0 +1,55 @@
+# INT-034: Workday into the blueprint table core.person, for a customer leaving Workday (the Business Central
+# employee load reads it with core.employment and core.external_ref). spec.yaml is generated from the table
+# (python3 -m ie target core person); these are the analyst's choices for each column.
+# One person per Workday worker record, keyed by the worker's WID, the same key core.employment.person_id uses.
+fields:
+  id:
+    source: {kind: workday, table: worker, column: workday_id}
+    target_class: derived
+    note: "Derived key: the worker's WID written as a uuid, so a rerun gives the same id and core.employment.person_id (same WID) points at it. core.external_ref keeps the WID itself."
+  public_id:
+    source: {kind: workday, table: worker, column: employee_id}
+    note: "The person's public number: the Workday Employee ID, so people recognise it."
+  preferred_name:
+    source: {kind: workday, table: worker, column: preferred_full_name}
+    transform: [{op: trim}]
+    note: "The name the person goes by, as one string."
+  legal_name__given:
+    source: {kind: workday, table: worker, column: legal_name_first_name}
+    transform: [{op: trim}]
+    send_reason: "The legal name is needed for payroll, contracts and statutory filings in the new system"
+  legal_name__family:
+    source: {kind: workday, table: worker, column: legal_name_last_name}
+    transform: [{op: trim}]
+    send_reason: "The legal name is needed for payroll, contracts and statutory filings in the new system"
+  work_email:
+    source: {kind: workday, table: worker, column: email_primary_work}
+    transform: [{op: trim}, {op: lower}]
+    send_reason: "Work email is how people sign in to the new system and how the Business Central load matches users"
+  created_at:
+    source: {kind: parameter, name: loaded_at}
+    target_class: constant
+    note: "When the migration run loads the row; one value per run, so a rerun of the same extract gives the same bytes."
+  auth_user_id:
+    security: {class: internal}
+    note: "The identity provider's user id: set when the person first signs in to the new system, nothing in Workday feeds it."
+  event_id:
+    security: {class: internal}
+    note: "The event that made these values (HR-024): written by the new system's own event log, blank on a migration load."
+  preferred_given_name:
+    send_reason: "The new system shows people by the name they go by, split into given and family for sorting and search"
+    source: {kind: workday, table: worker, column: preferred_name_first_name}
+    transform: [{op: trim}]
+  preferred_family_name:
+    send_reason: "The new system shows people by the name they go by, split into given and family for sorting and search"
+    source: {kind: workday, table: worker, column: preferred_name_last_name}
+    transform: [{op: trim}]
+security:
+  group: {type: unconstrained, reason: "The whole company leaves Workday, so every worker record is in the migration scope"}
+  transport: {credential_owner: "Migration lead (holds the run's Workday API client)", key_owner: "Migration lead"}
+  owners: {integration_owner: "Migration lead", data_owner: "HR data owner (client)"}
+  exceptions: []
+  no_exceptions_reason: "Runs once per migration, started by a person through OAuth; no stored ISU password to exempt"
+test_parameters:
+  as_of: "2026-12-01"
+  loaded_at: "2026-12-01T00:00:00Z"

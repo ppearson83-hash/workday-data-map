@@ -43,7 +43,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Changing the KB-file contract would mean bumping CONTRACT_VERSION, which rewrites every snapshot manifest. Rules about published datasets go in their own contract section and leave the version alone.
 
 ## Tenant samples (kb/samples/)
-- Demo-tenant example rows live in `kb/samples/` (private, never published under SEC-003); the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
+- Demo-tenant example rows live in the private store (`tenant-captures/kb-samples-2026-12-02/`), not the repository (SEC-044); copy them to `kb/samples/` (gitignored) for local use; the explorer shows an Examples tab only when `kb/samples/index.json` is reachable, i.e. under `npm run local`.
 - WQL via the live MCP: HR and setup sources (allWorkers, allPositions, companies, costCenters, ledgerAccounts...) query fine; Finance/PSA document sources (projects, customerInvoices, supplierInvoices, purchaseOrderLines, suppliers1, businessAssets...) return a generic "WQL error" even for `SELECT workdayID`, likely missing prompts or security on the signed-in account. Use tenant_soap_get Get_ operations for those instead.
 - The catalog's `locations` source errors; `locationsUsedAsBusinessSite` works.
 - SOAP Get_ for Finance/PSA objects mostly returns "The task submitted is not authorized" for the signed-in account. Only Resource_Management.Get_Expense_Reports returned rows (3, in `kb/samples/expense_report.json`). Grant domain Get access to the integration group (see the SOAP lesson in project memory) before expecting more.

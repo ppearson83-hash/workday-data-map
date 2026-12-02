@@ -27,7 +27,7 @@
    "name": "usage_metrics_hist_a",
    "source": "workdayUsageMetricsHistorical",
    "fields": "*",
-   "filter": "toMetricDate = \"2026-11-30\", metricSelection = (\"a43e8ddfd4264a0f8a5d8bde0a7c2cec\", \"f9d760be24ea443b92117d86d7621a8a\", \"0b948b4c098345d8914c9f2ec958882b\", \"df06e96e7d66400bb56923039844cac8\", \"bc5be01d809b43acbb4e582d40aecdaf\", \"be9e1186dac746749cf75647ae03f433\", \"8dc3fedfb49b4456b7c99cf4168d4062\", \"9feb6787b93e4633a74751145d6dbbed\", \"673fa7717b62485fb520d0936d4910b7\", \"04a52c24278742ad90533a4a73e2f5ee\")",
+   "filter": "toMetricDate = \"2026-11-30\", metricSelection = (\"{{tenant:usage_metric_1}}\", \"{{tenant:usage_metric_2}}\", \"{{tenant:usage_metric_3}}\", \"{{tenant:usage_metric_4}}\", \"{{tenant:usage_metric_5}}\", \"{{tenant:usage_metric_6}}\", \"{{tenant:usage_metric_7}}\", \"{{tenant:usage_metric_8}}\", \"{{tenant:usage_metric_9}}\", \"{{tenant:usage_metric_10}}\")",
    "skip_fields": [
     "externalFieldResultAsOfHST",
     "externalFieldResultAsOfJST",
@@ -38,7 +38,7 @@
    "name": "usage_metrics_hist_b",
    "source": "workdayUsageMetricsHistorical",
    "fields": "*",
-   "filter": "toMetricDate = \"2026-11-30\", metricSelection = \"a43e8ddfd4264a0f8a5d8bde0a7c2cec\"",
+   "filter": "toMetricDate = \"2026-11-30\", metricSelection = \"{{tenant:usage_metric_1}}\"",
    "skip_fields": [
     "externalFieldResultAsOfHST",
     "externalFieldResultAsOfJST",

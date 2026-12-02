@@ -505,6 +505,44 @@ export default [
     "amber_max": 2,
     "evidence_field": "workdayID",
     "notes": "Same rule as HC-I-008. Unverified assumption: an agent's activity records a sign-on on its agent system user; if agents authenticate without one, use the agent session sources of P-AIA-08 instead."
+   },
+   {
+    "id": "HC-I-010",
+    "title": "OAuth refresh tokens on customer API clients that never expire or are over a year old",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, oAuth20RefreshToken, createdMoment, non_ExpiringRefreshToken FROM oAuth20RefreshTokenDataSource"
+     }
+    },
+    "fail_when": {
+     "all": [
+      {
+       "field": "oAuth20RefreshToken",
+       "op": "text_not_contains",
+       "value": "Internal Client"
+      },
+      {
+       "any": [
+        {
+         "field": "non_ExpiringRefreshToken",
+         "op": "eq",
+         "value": true
+        },
+        {
+         "field": "createdMoment",
+         "op": "older_than_days",
+         "value": 365
+        }
+       ]
+      }
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "P-AIA-06 (agents and activity thread, source verified live 2026-12-02). The token's descriptor reads 'Refresh Token belonging to <account> for <API client>'; tokens whose descriptor contains 'Internal Client' anywhere are left out, as Workday's own clients end in that and hold most tokens on the demo tenant (a customer client or account named with that text would be left out too); a token with no descriptor is not counted. Count, not rate: the population is every token. Fails when the token never expires or was created over 365 days ago (RFC 9700 rotation). The catalogue's other parts are not read here: a token tied to a disabled account (no account reference outside the descriptor), clients unused for 90 days and all-scope clients. Not in the demo capture store yet (the agents thread's read is a transcript, not a recorded call), so it is skipped offline until the next capture records it."
    }
   ]
  },

@@ -1,0 +1,49 @@
+{
+  "map_version": "map-5158ae5021",
+  "rows": 6,
+  "runtime_vs_xslt": "identical",
+  "catalog_check": [],
+  "blueprint_coverage": {
+    "bound": 1,
+    "gap": 0,
+    "unbound": 1,
+    "workday_sourced_fields": 2
+  },
+  "validation": {
+    "format": "csv",
+    "status": "pass",
+    "records": 6,
+    "issues": []
+  },
+  "staging": {
+    "manifest": "staging/manifest.json",
+    "file": "staging/core/external_ref.parquet",
+    "rows": 6,
+    "sha256": "dbcc2a160d29d8e3c71087aa6d5ccd645ca2e7ca2e2f46db9d2746b47d749c42",
+    "rows_left_out": [],
+    "columns": {
+      "sourced": 1,
+      "derived": 1,
+      "constant": 2,
+      "no_workday_source": 0
+    }
+  },
+  "signoff": {
+    "status": "unsigned",
+    "mapping_sha256": "570bf68979a4b2f6379ce751ed825c80d078138441aa0a3860953886609ba362",
+    "required_roles": [
+      "hr_owner"
+    ],
+    "signed": [],
+    "problems": [
+      "no sign-off: signoff.yaml is missing. Run `python -m ie signoff <folder>` and have the owners sign it"
+    ],
+    "test_run": "synthetic data: exempt from sign-off"
+  },
+  "minimisation": {
+    "status": "pass",
+    "blanked_by_default": [],
+    "sent_without_reason": []
+  },
+  "decisions": []
+}

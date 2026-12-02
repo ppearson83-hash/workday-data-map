@@ -1,0 +1,32 @@
+integration: INT_BLUEPRINT_CORE_PERSON_Outbound
+spec: blueprint-core-person
+pattern: raas_external_pull
+add_ons: []
+source:
+  raas_report: INT_BLUEPRINT_CORE_PERSON_Outbound
+  format: json
+launch_parameters:
+- loaded_at
+output:
+  format:
+    type: csv
+    delimiter: ','
+    quote: '"'
+    header_row: false
+    encoding: utf-8
+    line_ending: lf
+  file_name_pattern: core/person.parquet
+transport:
+  method: https_api
+  frequency: once per migration run
+  file_name_pattern: core/person.parquet
+security:
+  issg: ISSG_INT_BLUEPRINT_CORE_PERSON_Outbound
+  group: unconstrained
+  domains:
+  - Public Reporting Items
+  - 'Worker Data: Worker ID'
+  - 'Person Data: Work Email'
+  summary: security/summary.json
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)
