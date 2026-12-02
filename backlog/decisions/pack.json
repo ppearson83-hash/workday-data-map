@@ -704,11 +704,9 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "AI-025",
         "SEC-026"
       ],
       "blocks": [
-        "AI-025",
         "AI-026",
         "ASM-003",
         "ASM-004",
@@ -741,7 +739,7 @@
         "TH-022",
         "TH-023"
       ],
-      "blocks_count": 32
+      "blocks_count": 31
     },
     {
       "key": "security#3",

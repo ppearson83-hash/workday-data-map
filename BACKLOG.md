@@ -813,7 +813,7 @@ Personas: caio, ceo. From wishes: CAIO-22, CEO-27. Depends on: AI-001, AI-017, A
 
 ### AI-025 Keep a durable, named record of every live tenant write in the event_log shape, with a receipt the person can read
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Each live tenant write leaves one console.log line in Vercel runtime logs on the free plan and nowhere else, with a session hash that groups calls within one sign-in hour but names no person, no client, no reason and no request detail. SEC-001 says every write records via_agent, set by the tool layer; the first tool layer to write anything does not. The server already knows the person (workers/me) and the OAuth client. The audit record is the one part of a write that cannot be rebuilt afterwards, and the person whose name the write was made in has no way to see it. A durable store ends 'nothing is stored server-side' for this endpoint and holds tenant facts, so it stays off the public site. Security has parallel wishes on who may read the record and how it is protected; this item is the record and the receipt tool.
 

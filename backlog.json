@@ -4691,7 +4691,7 @@
     "SEC-025"
    ],
    "evidence": "mcp/live.js audited() (one console.log JSON line per write); mcp/LIVE.md ('a session hash that groups calls within one sign-in hour but does not name a person', 'Nothing is stored server-side'); backlog/decisions/SEC-001-agent-identity.md open point 1 (via_agent); blueprint/core/migrations/0005_events_and_processes.sql (event_log)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
