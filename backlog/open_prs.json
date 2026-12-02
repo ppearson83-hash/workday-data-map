@@ -72,12 +72,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/70"
  },
  {
-  "number": 71,
-  "title": "AI-029: owner decision pack, ranked by what each decision blocks",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/71"
- },
- {
   "number": 72,
   "title": "Keep real people out of sample files before a model reads them (SEC-022)",
   "state": "Draft",
@@ -88,5 +82,11 @@
   "title": "Write contract and conformance kit for act tools (AI-002)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/73"
+ },
+ {
+  "number": 74,
+  "title": "Finance: close the control holes in the published schema (FIN-018)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  }
 ]

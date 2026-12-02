@@ -57,3 +57,4 @@ The decision pack (AI-029) found one loop of 52 open items and five loops of two
 - SEC-013: MAP-010
 - SEC-016: HR-009
 - At the next refresh, have each PM confirm these and add a loop check to build_backlog.py (done below if present).
+- Data map: kb/snapshot/finance/data_model/postgres_schema.sql no longer matches blueprint/finance/schema.sql (drifted after HR-001 and again with FIN-018). Add a re-sync item, or a CI check that the snapshot and the blueprint schema agree, at the next refresh.
