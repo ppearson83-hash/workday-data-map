@@ -1,0 +1,101 @@
+// MAP-013: the explorer's shared core. Views live in explorer/view-*.js and register through registerView();
+// explorer/views.js lists them (one line each). The core owns the DuckDB connection, the query helper, the table
+// renderer, the provenance badges and URL hash routing (#<view>/<arg>), so a new view never edits this file.
+
+export const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
+export const AREA_BLURB = {
+  HR:'People, positions, jobs, organizations, pay, time off, recruiting, talent.',
+  Finance:'Ledger, companies, cost centers, suppliers, customers, banking, assets.',
+  PSA:'Projects, tasks, resource plans, project time and billing.',
+  Student:'Higher-education student records (not in scope for the blueprint).',
+  Platform:'Security, business process framework, integrations, reporting.',
+  Shared:'Lookups and reference values used across areas.'
+};
+export const $ = s => document.querySelector(s);
+export const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export const status = t => $('#status').textContent = t;
+
+let conn;
+export const setConn = c => { conn = c; };
+export const getConn = () => conn;
+export async function q(sql, params) {
+  let res;
+  if (params) { const st = await conn.prepare(sql); res = await st.query(...params); await st.close(); }
+  else res = await conn.query(sql);
+  return res.toArray().map(r => {
+    const o = r.toJSON();
+    for (const k in o) {
+      const v = o[k];
+      if (typeof v === 'bigint') o[k] = Number(v);
+      else if (v && typeof v === 'object' && typeof v.toArray === 'function') o[k] = Array.from(v.toArray());
+    }
+    return o;
+  });
+}
+
+export function dataTable(rows, fmt = {}) {
+  if (!rows.length) return '<p class="desc" style="padding:10px">No rows.</p>';
+  const cols = Object.keys(rows[0]);
+  return `<table class="data"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr>${cols.map(c => `<td>${fmt[c] ? fmt[c](r[c], r) : esc(Array.isArray(r[c]) ? r[c].join(', ') : r[c])}</td>`).join('')}</tr>`).join('')
+  }</tbody></table>`;
+}
+export const tableLink = t => `<a class="tl" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
+
+// MAP-004: where a row came from and how sure the map is (kb/kb-contract.md section 5).
+export const prov = (source, confidence) => source ? `<span class="prov c-${esc(confidence)}" data-source="${esc(source)}" title="source: ${esc(source)} · confidence: ${esc(confidence)}">${esc(source)} · ${esc(confidence)}</span>` : '';
+export const GRADE_TEXT = { A: 'every link documented', B: 'operation link documented, another link inferred', C: 'operation link inferred', D: 'no operation link' };
+// rows with source + confidence -> one 'source' column holding the badge (render it with RAW_SOURCE)
+export const withProv = rows => rows.map(({ source, confidence, ...r }) => ({ ...r, source: prov(source, confidence) }));
+export const RAW_SOURCE = { source: v => v };
+export const gradeBadge = g => g ? `<span class="grade g-${esc(g)}" title="Evidence grade ${esc(g)}: ${esc(GRADE_TEXT[g] || '')}">${esc(g)}</span>` : '';
+
+/* ---------- view registry and routing ---------- */
+const VIEWS = new Map();
+
+/**
+ * Register a view. The only call a view makes into the core.
+ *   id     the URL hash and the section id (#<id>, <section id="v-<id>">)
+ *   label  nav button text; the button and section are created when index.html has none
+ *   init   async () => {}: runs once after the data has loaded
+ *   route  (arg, hash) => {}: runs when the hash is #<id> or #<id>/<arg>, after init has run
+ */
+export function registerView(view) {
+  if (!view?.id || VIEWS.has(view.id)) throw new Error(`view ${view?.id} is missing an id or registered twice`);
+  VIEWS.set(view.id, view);
+  if (view.label && !document.querySelector(`#nav button[data-v="${view.id}"]`)) {
+    const b = document.createElement('button');
+    b.dataset.v = view.id; b.textContent = view.label;
+    $('#nav').insertBefore(b, $('#nav [data-theme-toggle]'));
+  }
+  if (!document.getElementById('v-' + view.id)) {
+    const s = document.createElement('section');
+    s.className = 'view'; s.id = 'v-' + view.id;
+    document.querySelector('main').append(s);
+  }
+}
+export const views = () => [...VIEWS.keys()];
+
+let ready = false;
+export async function initViews() {
+  await Promise.all([...VIEWS.values()].map(v => v.init?.()));
+  ready = true;
+}
+
+export function show(v) {
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-'+v));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+// Views that other modules own (procmap.js 'flows', architecture/arch.js 'arch') still get shown here and route themselves.
+export function route() {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  const [v, arg] = hash.split('/');
+  const view = v || 'overview';
+  show(view);
+  const r = VIEWS.get(view)?.route;
+  if (r && ready) r(arg, hash);
+}
+export function startRouting() {
+  $('#nav').addEventListener('click', e => { if (e.target.dataset.v) location.hash = e.target.dataset.v; });
+  window.addEventListener('hashchange', route);
+}
