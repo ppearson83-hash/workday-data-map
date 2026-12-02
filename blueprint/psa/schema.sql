@@ -1558,6 +1558,58 @@ BEGIN
   RETURN out;
 END $$;
 
+
+-- AI-010: every column has a comment for the describe tool.
+COMMENT ON COLUMN time_approval.time_entry_id IS 'The time entry this decision is for (one row per entry).';
+COMMENT ON COLUMN time_approval.bp_instance_id IS 'The psa_time_approval process the entry was routed in.';
+COMMENT ON COLUMN time_approval.bp_task_id IS 'The step that decided it: the approver''s inbox task, or the system step rule R-TIME-001 completed.';
+COMMENT ON COLUMN time_approval.outcome IS 'waiting, rule_approved, person_approved or rejected.';
+COMMENT ON COLUMN time_approval.checks IS 'The time rules that fired for the entry, each with its key, version and reason in plain words.';
+COMMENT ON COLUMN time_approval.corrected IS 'A corrected draft the worker can resubmit when the entry goes back (hours, date or project fixed to pass the rules).';
+COMMENT ON COLUMN time_approval.advice IS 'Plain-words advice to the worker on how to fix a returned entry.';
+COMMENT ON COLUMN time_approval.billable_value IS 'Hours times the bill rate used for the amount limit; null when no rate is known (TIME-NO-RATE).';
+COMMENT ON COLUMN time_approval.rule_id IS 'The autonomy rule that completed the entry (R-TIME-001) when the outcome is rule_approved.';
+COMMENT ON COLUMN time_approval.rule_version IS 'The version of that rule at the time of completion.';
+COMMENT ON COLUMN time_approval.rule_reason IS 'Why the rule could complete the entry, in plain words.';
+COMMENT ON COLUMN time_approval.amount_limit IS 'The amount limit of the policy in force when the entry was routed.';
+COMMENT ON COLUMN time_approval.exception_person_id IS 'The person who owns exceptions for this entry: the project manager, else the worker''s manager.';
+COMMENT ON COLUMN time_approval.decided_by IS 'The person who decided the entry (never the worker); null for a rule completion.';
+COMMENT ON COLUMN time_approval.on_behalf_of_person_id IS 'The person the decider acted for, when deciding as a delegate.';
+COMMENT ON COLUMN time_approval.decided_at IS 'When the entry was approved or rejected.';
+COMMENT ON COLUMN time_approval.reject_reason IS 'The reason given when the entry went back to the worker.';
+COMMENT ON COLUMN time_approval.sampled IS 'True when a rule-completed entry was picked for the after-the-fact review sample.';
+COMMENT ON COLUMN time_approval.sample_task_id IS 'The psa_time_rule_review task that reviews the sampled completion.';
+COMMENT ON COLUMN time_approval.created_at IS 'When the row was written.';
+COMMENT ON COLUMN time_approval.updated_at IS 'When the row last changed.';
+COMMENT ON COLUMN time_approval_policy.command_id IS 'The autonomy command this policy row is for (psa/review_project_time).';
+COMMENT ON COLUMN time_approval_policy.tier IS 'draft_only, rule_completed or human_only, as security/autonomy/commands.csv says.';
+COMMENT ON COLUMN time_approval_policy.rule_id IS 'The rule that may complete the step (R-TIME-001).';
+COMMENT ON COLUMN time_approval_policy.rule_version IS 'The rule version in force.';
+COMMENT ON COLUMN time_approval_policy.threshold IS 'The rule''s threshold in plain words, from rules.csv.';
+COMMENT ON COLUMN time_approval_policy.amount_limit IS 'The most billable value one entry may have for the rule to complete it.';
+COMMENT ON COLUMN time_approval_policy.accountable_role IS 'The role accountable for the rule (Project Manager).';
+COMMENT ON COLUMN time_approval_policy.exception_route IS 'Where out-of-policy entries go, in plain words.';
+COMMENT ON COLUMN time_approval_policy.review_sample_rate IS 'Share of rule completions picked for review (0 to 1).';
+COMMENT ON COLUMN time_approval_policy.switched_off IS 'The PSA kill switch for the rule; the core SEC-006 switch also counts (time_policy_in_force).';
+COMMENT ON COLUMN time_approval_policy.created_at IS 'When the row was written.';
+COMMENT ON COLUMN time_approval_policy.updated_at IS 'When the row last changed.';
+COMMENT ON COLUMN time_period.id IS 'Surrogate key.';
+COMMENT ON COLUMN time_period.period_start IS 'First day of the period.';
+COMMENT ON COLUMN time_period.period_end IS 'Last day of the period.';
+COMMENT ON COLUMN time_period.status IS 'open or closed; time dated in a closed period fails TIME-CLOSED-PERIOD.';
+COMMENT ON COLUMN time_period.closed_at IS 'When the period was closed.';
+COMMENT ON COLUMN time_period.created_at IS 'When the row was written.';
+COMMENT ON COLUMN time_period.updated_at IS 'When the row last changed.';
+COMMENT ON COLUMN time_rule.rule_key IS 'The rule''s key, such as TIME-WEEKEND.';
+COMMENT ON COLUMN time_rule.version IS 'The rule version; checks record the version that fired.';
+COMMENT ON COLUMN time_rule.name IS 'Short name of the rule.';
+COMMENT ON COLUMN time_rule.params IS 'The rule''s parameters as JSON, such as the weekend days or hours per day.';
+COMMENT ON COLUMN time_rule.reason_template IS 'The reason shown to the worker, with {placeholders} filled from the entry.';
+COMMENT ON COLUMN time_rule.advice_template IS 'The advice shown to the worker, with {placeholders} filled from the entry.';
+COMMENT ON COLUMN time_rule.active IS 'False switches the rule off; a fired inactive rule blocks rule completion (TIME-RULE-OFF).';
+COMMENT ON COLUMN time_rule.created_at IS 'When the row was written.';
+COMMENT ON COLUMN time_rule.updated_at IS 'When the row last changed.';
+
 -- SEC-029: the route's own events name a registered built-in account (no login, no grants, never expires).
 INSERT INTO service_account (name, purpose, built_in) VALUES
   ('psa_time_route', 'PSA-004: time entries completed by rule R-TIME-001 in psa.time_route; the rule and version are in the event payload', true)

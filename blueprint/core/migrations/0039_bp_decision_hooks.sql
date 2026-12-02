@@ -20,6 +20,12 @@ create table bp_decision_hook (
   primary key (bp_type, step_key));
 comment on table bp_decision_hook is 'PSA-004: per process type and step, the module function called with the task id when a person decides that step. Owner only.';
 
+comment on column bp_decision_hook.bp_type is 'The process type the hook is for, such as psa_time_approval.';
+comment on column bp_decision_hook.step_key is 'The step of that process whose decision calls the hook.';
+comment on column bp_decision_hook.handler is 'The function called with the task id: one uuid argument, returns void, SECURITY DEFINER.';
+comment on column bp_decision_hook.purpose is 'What the hook does, in plain words.';
+comment on column bp_decision_hook.created_at is 'When the hook was registered.';
+
 alter table bp_decision_hook enable row level security;
 alter table bp_decision_hook force row level security;
 create policy bp_decision_hook_read on bp_decision_hook for select to core_app using (true);
