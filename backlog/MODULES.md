@@ -201,8 +201,8 @@ Owns: `health/`, `backlog/health/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
-| 2 | TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | P0 | picked | yes |
+| 1 | TH-001 Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | P0 | in_progress | yes |
+| 2 | TH-018 Take every capture the demo tenant can still give before 8 December, and prove the score runs from recorded captures | P0 | in_progress | yes |
 | 3 | TH-002 Import Workday's native exception audits as findings with one generic rule type | P0 | proposed | waits on ASM-016, TH-001 |
 | 4 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | proposed | waits on TH-001, TH-002, TH-018 |
 | 5 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-002, ASM-001, ASM-004, TH-002 |

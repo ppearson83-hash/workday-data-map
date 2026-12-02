@@ -94,5 +94,11 @@
   "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/50"
+ },
+ {
+  "number": 51,
+  "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
  }
 ]
