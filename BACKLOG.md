@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-229 items from 230 persona wishes (8 personas, 9 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+234 items from 230 persona wishes (8 personas, 10 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4142,4 +4142,87 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] Bank account and government id values in committed test output are masked or plainly synthetic
 
 Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-004, INT-017. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+
+## Agents and activity
+
+Show who and what acts in a customer's Workday: the Workday agents they switched on, the tools that act as named people through OAuth, and any one person's actions over time, from data Workday already keeps. Per-person views stay private.
+
+### ACT-001 Agent and delegated-access slice: inventory, OAuth evidence and a per-person timeline
+
+P1 · value 5 · effort M · build · status in_progress
+
+**Problem.** Nobody can say which Workday agents a customer switched on, which tools act as named people through OAuth, or what one person did over time without clicking through several Workday reports.
+
+**Outcome.** activity/ builds one private page from a tenant capture: Workday agents and their skills, API clients holding refresh tokens per person, sign-ons split into in-person and by-API-client, and a timeline per person by day and event type.
+
+**Acceptance criteria**
+
+- [ ] Every source is a verified WQL query in activity/sources.json
+- [ ] Findings carry found, why and todo
+- [ ] Real captures cannot be written inside the repo
+- [ ] Tests run on a synthetic fixture only
+
+Personas: ciso, cio, caio, auditor. From wishes: . Depends on: nothing. Evidence: Verified live 2026-12-02; private capture /mnt/project-files/tenant-captures/2026-12-02/activity/
+
+### ACT-002 Unblock agent sessions, AI audit logs, user activity and the audit trail for the capture account
+
+P1 · value 4 · effort S · config · status todo
+
+**Problem.** agentMonitoring, AIAuditLogs, userActivity and processedTransactionsForRangeSystemAccountTaskAndBusinessObject return WQL errors for the capture account, so agent usage by person and task-level history are missing.
+
+**Outcome.** The domains that secure these sources are identified and granted to the capture account's group (same pattern as the SOAP domains on 2026-12-02), or the tenant setting (User Activity Logging) is confirmed off; each source is then marked verified or blocked with the reason.
+
+**Acceptance criteria**
+
+- [ ] Each of the four sources has a named domain or setting
+- [ ] Sources that run are marked verified in activity/sources.json
+- [ ] The tenant change is recorded with who approved it
+
+Personas: ciso, auditor. From wishes: . Depends on: ACT-001. Evidence: activity/README.md
+
+### ACT-003 Read the daily change ledger so timelines cover more than the sign-on window
+
+P1 · value 4 · effort S · build · status todo
+
+**Problem.** Workday keeps sign-on history for a limited window and one capture is a point in time, so a timeline for last quarter is impossible from a single capture.
+
+**Outcome.** activity/build.py reads the daily ledger in the private store (sign-ons, refresh tokens, agents, BP events, keyed by account) and merges days without duplicates.
+
+**Acceptance criteria**
+
+- [ ] Two overlapping days of sign-ons produce no duplicate events
+- [ ] A token revoked between days shows as revoked on the timeline
+
+Personas: auditor, ciso. From wishes: . Depends on: ACT-001. Evidence: Daily ledger thread 'Track tenant changes over time'
+
+### ACT-004 Agent and delegation checks in tenant health
+
+P2 · value 4 · effort M · build · status todo
+
+**Problem.** The health score does not look at non-expiring delegated tokens, unowned API clients or registered-but-inactive agents.
+
+**Outcome.** Health checks for non-expiring refresh tokens on customer API clients, API clients without an owner, people who are both an interactive user and a delegated agent target with admin rights, and paid agents left inactive.
+
+**Acceptance criteria**
+
+- [ ] Each check names its WQL source from activity/sources.json
+- [ ] Checks follow the health catalogue governance (TH-016)
+
+Personas: ciso, cio. From wishes: . Depends on: ACT-001. Evidence: activity/build.py findings ACT-F1..F4
+
+### ACT-005 Serve the activity page from the private local viewer
+
+P2 · value 3 · effort S · build · status todo
+
+**Problem.** The page is a file in the private store; people want it next to the other private views.
+
+**Outcome.** npm run local serves /private/activity built from the latest private capture, never from the public site.
+
+**Acceptance criteria**
+
+- [ ] Not reachable on the public Worker
+- [ ] The publish allow-list rejects activity output
+
+Personas: cio. From wishes: . Depends on: ACT-001. Evidence: local/serve.mjs
 
