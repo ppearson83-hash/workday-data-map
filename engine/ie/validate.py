@@ -1,5 +1,6 @@
 """Check a produced supplier file against the spec itself (not against our mapping)."""
 import csv, io, json, re
+from decimal import Decimal, InvalidOperation
 from lxml import etree
 from . import runtime
 from .transforms import date_parts
@@ -37,26 +38,61 @@ def report(fmt, records, issues):
 
 
 def spec_fields(spec):
-    return sorted(spec['records'][0]['fields'], key=lambda f: f.get('seq') or 0)
+    """The repeating (detail) record's fields in file order."""
+    return sorted(runtime.layout(spec)[1]['fields'], key=lambda f: f.get('seq') or 0)
 
 
 def validate_csv(spec, text):
-    fmt, rec = spec['format'], spec['records'][0]
-    fields = sorted(rec['fields'], key=lambda f: f.get('seq') or 0)
+    fmt = spec['format']
+    heads, det, tails = runtime.layout(spec)
+    fields = spec_fields(spec)
     rows = list(csv.reader(io.StringIO(text, newline=''), delimiter=fmt.get('delimiter', ','), quotechar=fmt.get('quote', '"')))
     issues = []
     if fmt.get('header_row'):
         hdr, rows = rows[0], rows[1:]
         if hdr != [f['name'] for f in fields]:
             issues.append({'row': 0, 'field': '*', 'error': 'header row does not match spec field names/order'})
-    for i, r in enumerate(rows, 1):
-        if len(r) != len(fields):
-            issues.append({'row': i, 'field': '*', 'error': f'{len(r)} columns, spec has {len(fields)}'})
+    nh, nt = len(heads), len(tails)
+    if len(rows) < nh + nt:
+        return report('csv', 0, issues + [{'row': 0, 'field': '*', 'error': f'{len(rows)} lines, spec needs {nh} header and {nt} trailer records'}])
+    # each line paired with the record type it must be: headers first, trailers last, details between
+    typed = list(zip(heads, rows[:nh])) + [(det, r) for r in rows[nh:len(rows) - nt]] + list(zip(tails, rows[len(rows) - nt:]))
+    details = rows[nh:len(rows) - nt]
+    for i, (rec, r) in enumerate(typed, 1):
+        fs = sorted(rec['fields'], key=lambda f: f.get('seq') or 0)
+        if len(r) != len(fs):
+            issues.append({'row': i, 'field': '*', 'error': f'{len(r)} columns, record {rec["id"]} has {len(fs)}'})
             continue
-        for f, v in zip(fields, r):
+        for f, v in zip(fs, r):
             for e in check_value(f, v):
                 issues.append({'row': i, 'field': f['name'], 'error': e})
-    return report('csv', len(rows), issues)
+            if f.get('aggregate') and v != '':
+                issues += check_aggregate(f, v, fields, details, i)
+    return report('csv', len(details), issues)
+
+
+def check_aggregate(f, v, det_fields, details, row):
+    """A header/trailer count or control total must equal what the detail lines in the same file add up to (INT-004)."""
+    agg = f['aggregate']
+    if agg['fn'] == 'count':
+        want = Decimal(len(details))
+        what = 'number of detail records'
+    else:
+        col = next((k for k, df in enumerate(det_fields) if df['id'] == agg['of']), None)
+        if col is None:
+            return [{'row': row, 'field': f['name'], 'error': f"sums unknown detail field {agg['of']!r}"}]
+        want = Decimal(0)
+        for d in details:
+            try:
+                want += Decimal(d[col]) if col < len(d) and d[col] != '' else 0
+            except InvalidOperation:
+                pass
+        what = f"sum of {det_fields[col]['name']} over the detail records"
+    try:
+        got = Decimal(v)
+    except InvalidOperation:
+        return [{'row': row, 'field': f['name'], 'error': f'{v!r} is not a number'}]
+    return [] if got == want else [{'row': row, 'field': f['name'], 'error': f'{v} does not equal the {what} ({want})'}]
 
 
 # ---------------------------------------------------------------- JSON
@@ -148,7 +184,7 @@ def validate_json(spec, text):
 
 # ---------------------------------------------------------------- XML
 def xml_record(spec):
-    rec = spec['records'][0]
+    rec = runtime.layout(spec)[1]
     return rec.get('xml_element') or rec['id']
 
 

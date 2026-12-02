@@ -1,11 +1,5 @@
 [
  {
-  "number": 22,
-  "title": "Workday to Business Central pipeline: core library, CLI and tests",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/22"
- },
- {
   "number": 29,
   "title": "Show demo-tenant example rows in the local explorer only",
   "state": "Ready for review",
@@ -24,24 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/32"
  },
  {
-  "number": 33,
-  "title": "SEC-027: deny by default on the shared core",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/33"
- },
- {
-  "number": 34,
-  "title": "Engine: validate JSON and XML output, pin to map version, run examples in CI (INT-003, INT-012)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/34"
- },
- {
-  "number": 36,
-  "title": "Point docs and e2e at the Cloudflare Worker",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/36"
- },
- {
   "number": 38,
   "title": "Finance: running-cost model by headcount band (FIN-004)",
   "state": "Ready for review",
@@ -52,18 +28,6 @@
   "title": "Leave request flow: employee requests, manager approves, both in the event log (HR-021)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/39"
- },
- {
-  "number": 40,
-  "title": "Golden-question eval for the map MCP, run in CI (AI-003)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/40"
- },
- {
-  "number": 41,
-  "title": "Make CI the gate to the public site (SEC-018)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/41"
  },
  {
   "number": 43,
@@ -80,7 +44,55 @@
  {
   "number": 45,
   "title": "Shared design system: tokens, charts, insight pattern (AI-030)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/45"
+ },
+ {
+  "number": 48,
+  "title": "Tenant health: why it matters, risk, who is affected, next step and source on all 87 checks",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/48"
+ },
+ {
+  "number": 50,
+  "title": "Process map: L1 to L5 drill-down with BPMN swimlanes, personas and insights",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/50"
+ },
+ {
+  "number": 51,
+  "title": "PSA-001: PSA core slice on the shared core with a seeded demo practice",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/51"
+ },
+ {
+  "number": 53,
+  "title": "Live-tool behaviour pack: read path, go-ahead before writes, planted instructions (AI-027)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/53"
+ },
+ {
+  "number": 54,
+  "title": "Regenerate PSA load check after core migration 0008",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/54"
+ },
+ {
+  "number": 55,
+  "title": "Engine: header and trailer records with computed counts and control totals (INT-004)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/55"
+ },
+ {
+  "number": 56,
+  "title": "Sensitivity register for every target column, enforced by CI (SEC-004)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/56"
+ },
+ {
+  "number": 57,
+  "title": "Migration: load 2024 to 2027 and follow-ups",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/57"
  }
 ]
