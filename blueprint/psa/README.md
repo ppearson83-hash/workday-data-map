@@ -74,3 +74,19 @@ Migration [0007](migrations/0007_customer_party.sql) gives every `psa.customer` 
 ## PSA keys point at core party (PSA-021)
 
 Migration [0008](migrations/0008_customer_account.sql) rewrites every key that named a `psa.customer` (contract customer and bill-to, opportunity, project, invoice) to that customer's party id and points it at core `party`, then drops `psa.customer`, its writer and `v_customer_party`. The column names stay `customer_id`. The PSA-only fields (category, billing email and address, notes, attributes) are in `customer_account`, keyed by `party_id`, and `v_customer` shows each customer party with them. A project now joins a Finance invoice directly on `project.customer_id = document.party_id`. New customers are written to `party` (Finance owns it) with the customer role, plus a `customer_account` row. `tests/test_customer_party.py` also loads the seed as it was before 0008 and checks the migration leaves no orphaned rows.
+
+## Who reads projects, and cost (SEC-030)
+
+Migration 0010 adds the read rules. A project is read by its manager (project.manager_person_id), a holder of the
+core project_manager role whose scope reaches the project's org, and a resource manager; a worker on the project reads
+the project, its phases and tasks, and their own assignment, allocation and transactions. Writes stay with the PSA
+commands. One person's cost (worker_profile.cost_rate, resource_request.cost_rate, project_transaction.cost_amount) is
+not selectable through core_app. The people who run a project read `v_project_cost`: hours and people by role, and
+cost at standard (hours times the role's band), per role and in total. They never see actual cost: they can see who
+booked how many hours, so any exact actual figure could be compared over time or across projects to work out one
+person's rate. `v_worker_cost` gives one person's cost rate to that person and to roles with the compensation grant.
+A resource manager (staffing_role, unscoped) reads every project until SEC-005 role grants replace it.
+Role bands (project_role) are open to everyone signed in, so a band must be a role-level figure: where a person's
+cost rate equals their grade's band (as in the demo seed), the band and their grade give their rate away. A worker on
+a project reads it only while that employment is active.
+Tests: tests/test_psa_access.py.
