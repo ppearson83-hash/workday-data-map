@@ -120,7 +120,11 @@ def world():
           where wc.supervisory_org_id in (select id from t)""").split())
         assert team <= mgr_scope
         everyone = set(db.val('select string_agg(id::text, \' \') from person').split())
-        outside = sorted(everyone - mgr_scope)
+        # Role holders and targets are people holding exactly one position today. The HR-023 cases in the seed add
+        # people who hold none (a leaver, a pre-hire) or two (concurrent employments), and a role hangs on a position.
+        placed = set(db.val('''select string_agg(person_id::text, ' ') from (select person_id from worker_current
+          where position_id is not null and status = 'active' group by person_id having count(*) = 1) x''').split())
+        outside = sorted((everyone - mgr_scope) & placed)
         t_in = sorted(team - {mgr})[0]
         t_out = outside[0]
         # Other role holders come from outside the manager's subtree, so their scopes are independent of it.

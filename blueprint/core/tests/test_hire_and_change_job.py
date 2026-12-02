@@ -175,7 +175,7 @@ def test_a_hire_above_the_grade_needs_an_hr_partner_and_is_one_event(w):
     assert w.val(f"select count(*) from assignment where employment_id = '{e_id}' and event_id = {ev}") == '1'
     assert w.val(f"select count(*) from org_assignment where employment_id = '{e_id}' and event_id = {ev}") == '2'
     assert w.val(f"select count(*) from compensation where employment_id = '{e_id}' and event_id = {ev} and amount = 60000") == '1'
-    assert w.val(f"select p.public_id || ' ' || e.status from employment e join person p on p.id = e.person_id where e.id = '{e_id}'") == 'P-000210 active'
+    assert w.val(f"select p.public_id || ' ' || e.status from employment e join person p on p.id = e.person_id where e.id = '{e_id}'") == 'P-000235 active'  # the core seed holds P-000001..P-000234 (209 plus the HR-023 cases)
     assert w.val(f"select manager_employment_id from assignment where employment_id = '{e_id}'") == emp(18)
     assert w.val(f"select status from position where id = '{uid('position', 9001)}'") == 'filled'
     # The position is now filled: another hire into it is blocked.
