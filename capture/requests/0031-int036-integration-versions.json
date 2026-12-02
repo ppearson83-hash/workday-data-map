@@ -1,0 +1,27 @@
+{
+ "note": "INT-036: where Workday exposes the version an EIB or integration runs on (web service API version, template or OMS version). Describes the integration sources and reads the EIB event and inbound-operation sources with all fields. GET only. No tenant id is in this file.",
+ "items": [
+  {
+   "name": "int036_describe",
+   "describe": [
+    "integrationEnterpriseEvents",
+    "allWebServiceOperations",
+    "supportedWebServiceOperationsForInboundEIB",
+    "scheduledFutureEIBsWithExceptions",
+    "allIntegrationEvents"
+   ]
+  },
+  {
+   "name": "int036_eib_events",
+   "source": "integrationEnterpriseEvents",
+   "fields": "*",
+   "skip_fields": ["externalFieldResultAsOfHST", "externalFieldResultAsOfJST", "externalFieldResultAsOfPST"]
+  },
+  {
+   "name": "int036_inbound_eib_operations",
+   "source": "supportedWebServiceOperationsForInboundEIB",
+   "fields": "*",
+   "skip_fields": ["externalFieldResultAsOfHST", "externalFieldResultAsOfJST", "externalFieldResultAsOfPST"]
+  }
+ ]
+}
