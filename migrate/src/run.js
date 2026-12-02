@@ -7,6 +7,8 @@ import { planEntity, applyPlan } from './plan.js';
 import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.js';
 import { reconcilePeriod, reconcileCounts } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
+import { setup } from './setup.js';
+import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
 
 export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
@@ -16,6 +18,8 @@ export function loadConfig(path = new URL('../config/pipeline.json', import.meta
     if (!e.source?.kind || !e.target?.resource || !e.target?.key || !Array.isArray(e.fields)) throw new Error(`entity ${e.id} needs source.kind, target.resource, target.key and fields`);
     for (const d of e.depends_on || []) if (!ids.has(d)) throw new Error(`entity ${e.id} depends on ${d}, which must come earlier in the load order`);
   }
+  // INT-024: the account and dimension mapping lives in its own file, shared in shape with the Finance export.
+  cfg.ledger_map = loadLedgerMap(new URL(cfg.ledger_map_file || './ledger_map.json', path));
   return cfg;
 }
 
@@ -112,8 +116,8 @@ export async function periodLines(wd, cfg, period, extra = {}) {
   const { records, rejects } = transformAll({ id: 'journal_line', target: { key: '_line' }, fields: h.fields }, rows, { crosswalks: cfg.crosswalks || {} });
   const lines = records.map(r => {
     const p = r.payload, dimensions = {};
-    for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[k.slice(4)] = code(v, 20);
-    return { account: p.account, postingDate: p.postingDate, documentNumber: p.documentNumber, externalDocumentNumber: p.journalKey, description: p.description, amount: p.amount, dimensions };
+    for (const [k, v] of Object.entries(p)) if (k.startsWith('dim:') && v) dimensions[mapDimension(cfg.ledger_map, k.slice(4))] = code(v, 20);
+    return { account: mapAccount(cfg.ledger_map, p.account), postingDate: p.postingDate, documentNumber: p.documentNumber, externalDocumentNumber: p.journalKey, description: p.description, amount: p.amount, dimensions };
   });
   // Sources with no usable journal number: number the period's journals 1..n in (date, source key) order.
   // The same extract always gives the same numbers, and the source key is kept as the external document number.
@@ -147,7 +151,7 @@ export async function history({ bc, wd }, cfg, { from, to, apply = false, detail
     }
     report.periods.push(row);
     // Progress on stderr, one line per period, so a long run can be followed while the report is still being built.
-    console.error(`${period} ${r.status} lines=${r.source_lines} debit=${r.debit}`);
+    console.error(`${period} ${r.status} lines=${r.source_lines}`);
     if (!['posted', 'already_posted', 'would_post', 'empty'].includes(r.status)) { report.status = 'stopped'; report.stopped_at = period; return report; }
   }
   report.status = 'ok';
@@ -159,7 +163,7 @@ async function control(bc, wd, cfg, period) {
   if (!c) throw new Error('no control source is configured (history.control); the trial balance check cannot run');
   const rows = await extract(wd, c.source, params(cfg, { period, period_start: periodStart(period), period_end: periodEnd(period) }));
   const { records } = transformAll({ id: 'control', target: { key: 'account' }, fields: c.fields }, rows, { crosswalks: cfg.crosswalks || {} });
-  return reconcilePeriod(bc, period, records.map(r => r.payload), { docPrefix: cfg.history.doc_prefix });
+  return reconcilePeriod(bc, period, records.map(r => ({ ...r.payload, account: mapAccount(cfg.ledger_map, r.payload.account) })), { docPrefix: cfg.history.doc_prefix });
 }
 
 export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = {}) {
@@ -171,5 +175,36 @@ export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = 
   }
   out.status = out.periods.every(p => p.status === 'pass') ? 'pass' : 'fail';
   return out;
+}
+
+// The repeatable run: every step is safe to repeat, and the run stops at the first step that is not clean.
+// History is loaded a whole month at a time, so only months that have ended are touched.
+export function syncWindow(cfg, now = new Date()) {
+  // A month is loaded once and never amended, so it must have settled: late journals keep arriving for a few days.
+  const settled = new Date(now.getTime() - (cfg.sync?.settle_days ?? 10) * 86400000);
+  const end = new Date(Date.UTC(settled.getUTCFullYear(), settled.getUTCMonth() - 1, 1));
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - (Math.max(1, cfg.sync?.months_back ?? 3) - 1), 1));
+  const ym = d => d.toISOString().slice(0, 7);
+  return { from: ym(start) < cfg.history.from ? cfg.history.from : ym(start), to: ym(end) };
+}
+export async function sync(c, cfg, { apply = false, now = new Date(), steps: custom } = {}) {
+  const s = cfg.sync || {};
+  const { from, to } = syncWindow(cfg, now);
+  const clean = ['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'];
+  const steps = custom || [
+    ['setup', async () => { const r = await setup(c, cfg, { apply }); return { status: r.status, still_missing: r.still_missing }; }],
+    ['masters', async () => { const r = await masters(c, cfg, { entities: s.entities, apply }); return { status: r.status, entities: r.steps.map(x => ({ entity: x.entity, counts: x.counts, rejects: x.rejects })) }; }],
+    ['history', async () => { if (to < from) return { status: 'empty' }; const r = await history(c, cfg, { from, to, apply }); return { status: r.status, from, to, periods: r.periods.map(x => ({ period: x.period, status: x.status, trial_balance: x.trial_balance?.status })) }; }],
+    ['open_items', async () => { const { openItems } = await import('./openitems.js'); const r = await openItems(c, cfg, { apply }); return { status: r.status, lines: r.lines, already_posted: r.already_posted, posted: r.posted || 0 }; }],
+  ];
+  const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
+  for (const [name, fn] of steps) {
+    let r; try { r = await fn(); } catch (e) { r = { status: 'failed', http_status: e.status || null, code: e.bcCode || e.code || null }; } // never the message: it can quote records
+    report.steps.push({ step: name, ...r });
+    const fine = clean.includes(r.status);
+    if (!fine) { report.status = 'stopped'; report.stopped_at = name; return report; }
+  }
+  report.status = 'ok';
+  return report;
 }
 export { getPath };

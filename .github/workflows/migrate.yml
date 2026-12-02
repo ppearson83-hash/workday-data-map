@@ -5,9 +5,9 @@ name: migrate
 # names or ids are committed.
 on:
   push:
-    paths: ['migrate/**', '.github/workflows/migrate.yml']
+    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json']
   pull_request:
-    paths: ['migrate/**', '.github/workflows/migrate.yml']
+    paths: ['migrate/**', '.github/workflows/migrate.yml', 'blueprint/finance/ledger_target/business_central.json']
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
 # get a group unique to their run, so they never cancel each other or a deploy.

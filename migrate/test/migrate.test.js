@@ -283,6 +283,7 @@ test('open items: sides, credit notes and rejects, with no values in the reject 
   assert.equal(named.lines.length, 1);
   assert.deepEqual([...named.newParties], [[named.lines[0].accountNumber, 'Secret Name']]);
   assert.match(named.lines[0].accountNumber, /^W-NOBODY$/);
+  assert.deepEqual(planOpenItems(kind, [row('WD-202603-00001', 'w1', '5', '5')], new Map([['w1', 'S-1']]), '2000', 'WD').rejects, { document_looks_like_history: 1 });
 });
 
 test('open items: dry run writes nothing, apply posts once, a rerun posts nothing, a clashing document stops', async () => {
@@ -319,4 +320,50 @@ test('open items: dry run writes nothing, apply posts once, a rerun posts nothin
   assert.equal((await openItems({ bc, wd: {} }, cfg, {})).duplicate_documents_across_kinds, 1);
   cfg.open_items.kinds[0].control_account_name = 'Nope';
   assert.equal((await openItems({ bc, wd: {} }, cfg, {})).kinds[0].status, 'no_single_control_account');
+});
+
+test('sync: stops at the first step that is not clean, reports failures without their text, and only loads months that have ended', async () => {
+  const { sync } = await import('../src/run.js');
+  const ran = [];
+  const step = (name, status, fail) => [name, async () => { ran.push(name); if (fail) throw new Error('Vendor "Secret Name" rejected: details'); return { status }; }];
+  const cfg = { history: { from: '2021-10', to: '2021-10' } };
+  const ok = await sync({}, cfg, { steps: [step('a', 'ok'), step('b', 'already_posted')] });
+  assert.equal(ok.status, 'ok');
+  const stopped = await sync({}, cfg, { steps: [step('a', 'ok'), step('b', 'has_rejects'), step('c', 'ok')] });
+  assert.deepEqual([stopped.status, stopped.stopped_at, ran.includes('c')], ['stopped', 'b', false]);
+  const failed = await sync({}, cfg, { steps: [step('a', 'ok', true)] });
+  assert.equal(failed.steps[0].status, 'failed');
+  assert.ok(!JSON.stringify(failed).includes('Secret'));
+  const { syncWindow } = await import('../src/run.js');
+  const w = (now, sync, from = '2021-10') => syncWindow({ sync, history: { from } }, new Date(now));
+  assert.deepEqual(w('2026-12-02T05:00:00Z', { months_back: 3, settle_days: 0 }), { from: '2026-09', to: '2026-11' });
+  assert.deepEqual(w('2026-12-02T05:00:00Z', { months_back: 3, settle_days: 10 }), { from: '2026-08', to: '2026-10' });
+  assert.deepEqual(w('2026-02-15T00:00:00Z', { months_back: 3, settle_days: 10 }), { from: '2025-11', to: '2026-01' });
+  assert.deepEqual(w('2027-01-01T00:00:00Z', { months_back: 0, settle_days: 0 }, '2026-11'), { from: '2026-12', to: '2026-12' });
+  assert.equal(failed.steps[0].http_status, null);
+});
+
+test('ledger map: one shape shared with the Finance export, applied to accounts and dimensions, and refused when it would merge accounts', async () => {
+  const { validateLedgerMap, mapAccount, mapDimension, loadLedgerMap } = await import('../src/ledgermap.js');
+  const { loadConfig } = await import('../src/run.js');
+  const { readFileSync } = await import('node:fs');
+  // Both files validate with the same rules: migrate's own map and the Finance app's Business Central example.
+  const finance = JSON.parse(readFileSync(new URL('../../blueprint/finance/ledger_target/business_central.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validateLedgerMap(finance), []);
+  const cfg = loadConfig();
+  assert.deepEqual(validateLedgerMap(cfg.ledger_map), []);
+  // Every dimension the pipeline loads or posts is named by type and has a Business Central code in the map.
+  const types = [...cfg.setup.dimensions.map(d => d.type), ...cfg.history.fields.filter(f => f.dst.startsWith('dim:')).map(f => f.dst.slice(4))];
+  assert.ok(types.length >= 2 && types.every(t => /^[A-Z0-9_]+$/.test(mapDimension(cfg.ledger_map, t))));
+  assert.equal(mapAccount(cfg.ledger_map, '2000'), '2000');
+  assert.equal(mapAccount(finance, '2000'), '22100');
+  assert.throws(() => mapAccount(finance, '9999'), /no Business Central account/);
+  assert.throws(() => mapDimension(finance, 'region'), /region/);
+  const merge = { account_map: { _default: 'same_code', 1200: '13100' }, dimension_map: {} };
+  assert.throws(() => mapAccount(merge, '13100'), /same code as a mapped target/);
+  assert.equal(mapAccount(undefined, '2000'), '2000');
+  assert.match(validateLedgerMap({ account_map: { 1: '100', 2: '100' }, dimension_map: { a: 'bad code!' } }).join('|'), /both map to 100.*not a Business Central code/);
+  assert.throws(() => loadLedgerMap(new URL('../config/pipeline.json', import.meta.url)), /not valid/);
+  assert.equal(mapAccount({ account_map: { 2000: '2100' }, dimension_map: {} }, 2000), '2100');
+  assert.match(validateLedgerMap({ account_map: { _x: '100', abc: '200' }, dimension_map: {} }).join('|'), /underscore.*not an account code the pipeline produces/);
 });

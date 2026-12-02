@@ -845,6 +845,131 @@
     "SEC-022"
    ],
    "status": "done"
+  },
+  {
+   "id": "INT-029",
+   "title": "Build the source to staging to target adapter framework, API only, with one shared staging contract",
+   "type": "build",
+   "problem": "The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.",
+   "outcome": "Every migration runs as source adapter, then staging, then target adapter. Staging follows one written contract that the Fabric build also reads, so a new target only needs a target adapter. All reads and writes go through APIs.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The staging contract is one documented schema with a validator, and both the migration framework and the Fabric loader pass it in CI.",
+    "The existing Workday to Business Central run produces the same target records through the framework as before, shown by a test on fixtures.",
+    "A second target can be added by writing only a target adapter, shown by a stub adapter in tests.",
+    "No step reads or writes anything except through an API, and dry run is the default."
+   ],
+   "depends_on": [
+    "INT-022"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "INT-030",
+   "title": "Migrate people into Business Central as employees",
+   "type": "build",
+   "problem": "The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.",
+   "outcome": "Workers are staged and loaded into Business Central as employees for the chosen company, with a read-back check and a report of fields that have no target.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A dry run lists every employee that would be created or changed, with no write.",
+    "After a real run each loaded employee is read back and compared with staging, and differences are reported.",
+    "Fields with no Business Central target are listed in a cannot-map report rather than dropped silently.",
+    "Personal data stays out of the repo and logs; fixtures use fictional people."
+   ],
+   "depends_on": [
+    "INT-029",
+    "SEC-004"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "INT-031",
+   "title": "Map Workday approval processes to Business Central workflows, with a cannot-map report",
+   "type": "build",
+   "problem": "Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.",
+   "outcome": "Each Workday business process in scope is mapped to a Business Central workflow template where one fits, and a report names every step, condition or approver that cannot be mapped and why.",
+   "personas": [
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For each in-scope process the output is either a workflow definition or an entry in the cannot-map report, never neither.",
+    "Approvers come from the verified tenant definition, not from documentation alone, and each mapping records its source.",
+    "Creating workflows in the target is a separate step that needs a named go-ahead; the default run only writes the plan."
+   ],
+   "depends_on": [
+    "INT-029",
+    "MAP-007"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "INT-032",
+   "title": "Run the migration one company at a time",
+   "type": "build",
+   "problem": "A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.",
+   "outcome": "Each run names one company and one target company, with its own settings file, ledger map and manifest, so companies can be migrated, checked and signed off separately.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A run refuses to start without exactly one source company and one target company.",
+    "Two companies' runs write separate manifests and never mix records, shown by a test.",
+    "Each company can point at its own ledger map of the shared shape."
+   ],
+   "depends_on": [
+    "INT-029",
+    "INT-024"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "INT-033",
+   "title": "Keep a migration playbook of rules and lessons for other targets",
+   "type": "build",
+   "problem": "What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.",
+   "outcome": "A maintained playbook in the repo states the rules every migration follows and the lessons from this one, written so a new target adapter author can follow it. It uses roles, never names or accounts.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The playbook covers order of load, dry run and read-back rules, sign-off, secrets handling and the cannot-map pattern.",
+    "Each lesson says what happened and what to do instead.",
+    "A test or CI check fails if a rule the code enforces is missing from the playbook's rule list."
+   ],
+   "depends_on": [
+    "INT-029"
+   ],
+   "status": "proposed"
   }
  ]
 }

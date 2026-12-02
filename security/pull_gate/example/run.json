@@ -1,0 +1,10 @@
+{
+ "run_id": "2026-12-example-people",
+ "packs": ["Org design", "Pay equity"],
+ "organisation": "Example Ltd",
+ "contact": "the HR privacy contact named on the intranet",
+ "tenant": {"host": "example-services1.myworkday.com", "name": "example_preview"},
+ "runner": {"role": "Reward consultant", "organisation": "Example Ltd People Analytics", "integration_user": "ISU_Assessment_Read"},
+ "store": {"held_at": "Example Ltd's private snapshot store (assessment/snapshots/store.py, outside any repository)", "delete_by": "2027-03-31"},
+ "notice": {"issued_on": null, "issuer": null, "notice_sha256": null}
+}
