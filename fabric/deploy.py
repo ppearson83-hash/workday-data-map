@@ -29,6 +29,7 @@ import os
 import re
 import base64
 import sys
+import traceback
 import time
 from pathlib import Path
 
@@ -102,6 +103,11 @@ def redact_logging():
             rec.msg, rec.args = redact(rec.getMessage()), ()
         except Exception:
             rec.msg, rec.args = '<log message withheld>', ()
+        if rec.exc_info:  # tracebacks can hold request URLs too
+            rec.exc_text = redact(''.join(traceback.format_exception(*rec.exc_info)).rstrip())
+            rec.exc_info = None
+        if rec.stack_info:
+            rec.stack_info = redact(rec.stack_info)
         return rec
     logging.setLogRecordFactory(factory)
     logging._fabric_redacting = True
@@ -335,5 +341,15 @@ def main(argv=None):
     print(f'done: run {run_id} is in the workspace')
 
 
+def run(argv=None):
+    """Entry point: any uncaught error exits with a GUID-redacted message, never a raw traceback."""
+    try:
+        main(argv)
+    except SystemExit:
+        raise
+    except BaseException as e:  # noqa: BLE001
+        sys.exit(f'deploy failed: {type(e).__name__}: {redact(str(e))}')
+
+
 if __name__ == '__main__':
-    main()
+    run()
