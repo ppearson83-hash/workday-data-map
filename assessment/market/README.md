@@ -11,7 +11,7 @@ python3 assessment/market/market.py survey.csv profiles.csv ranges.csv OUT [--ma
   - **Competitive:** within the tolerance.
   - **Below market** or **above market:** outside it.
   - **Not compared:** no range for the grade, a currency mismatch, or a missing median.
-- **Tolerance.** It comes from benchmark library entry `BM-MKT-01` (10%, practice). The output cites the entry and the library version.
+- **Tolerance.** It comes from benchmark library entry `BM-RW-06` (10%, practice). The output cites the entry and the library version.
 - **Licensing.** Survey data is licensed to the customer. Keep real surveys and their outputs in the private snapshot store (`assessment/snapshots/`), never in this repository.
 
 `sample/` holds a synthetic survey, profiles, mapping and ranges, and `sample/out/market.md` is the report built from them.

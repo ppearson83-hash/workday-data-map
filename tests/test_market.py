@@ -25,7 +25,7 @@ def test_ranges_compare_to_market(tmp_path):
     by = {c["job_profile"]: c for c in res["comparison"]}
     assert by["Sr Financial Analyst"]["status"] == "below_market" and by["Sr Financial Analyst"]["midpoint_to_p50"] == 0.85
     assert by["Financial Analyst"]["status"] == "competitive"
-    assert res["basis"]["id"] == "BM-MKT-01" and res["basis"]["tolerance"] == 0.1 and res["library_version"]
+    assert res["basis"]["id"] == "BM-RW-06" and res["basis"]["tolerance"] == 0.1 and res["library_version"]
 
 
 def test_currency_mismatch_and_bad_mapping(tmp_path):
@@ -38,3 +38,22 @@ def test_currency_mismatch_and_bad_mapping(tmp_path):
     assert by["Financial Analyst"]["status"] == "not_compared" and "USD" in by["Financial Analyst"]["note"]
     reasons = {p["job_profile"]: p["reason"] for p in res["unmatched_profiles"]}
     assert "unknown survey code NOPE" in reasons["People Partner"]
+
+
+def test_review_edge_cases(tmp_path):
+    (tmp_path / "s.csv").write_text("survey_job_code,survey_job_title,p25,p50,p75,currency\n"
+                                    "A1,Analyst,\"€50,000\",\"€60 000\",70000,EUR\nA1,Analyst Two,1,2,3,EUR\n"
+                                    "B1,Analyst,1,2,3,EUR\nC1,Planner,1,2,3,\n")
+    (tmp_path / "p.csv").write_text("job_profile,grade\nAnalyst,G1\nPlanner,G1\nOdd,G2\n")
+    (tmp_path / "r.csv").write_text("grade,range_min,range_mid,range_max,currency\nG1,,,70000,EUR\nG2,1,,3,EUR\n")
+    (tmp_path / "m.csv").write_text("job_profile,survey_job_code\nPlanner,\n")
+    res = market.run(tmp_path / "s.csv", tmp_path / "p.csv", tmp_path / "r.csv", tmp_path / "o", tmp_path / "m.csv")
+    by = {m["job_profile"]: m for m in res["matched"]}
+    assert by["Analyst"]["p50"] == 60000 and by["Analyst"]["p25"] == 50000  # currency symbols and spaces parse
+    reasons = " ".join(s["reason"] for s in res["unmatched_survey_rows"])
+    assert "duplicate survey code A1" in reasons and "duplicate survey title" in reasons
+    comp = {c["job_profile"]: c for c in res["comparison"]}
+    assert comp["Analyst"]["status"] == "not_compared"   # only a max: no midpoint guessed
+    assert comp["Planner"]["status"] == "not_compared" and "currency missing" in comp["Planner"]["note"]
+    import library
+    assert library.orphans(library.load()) == []

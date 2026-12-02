@@ -582,13 +582,13 @@
    }
   },
   {
-   "id": "BM-MKT-01",
+   "id": "BM-RW-06",
    "checks": [
-    "MKT-01"
+    "ASM-RW-06"
    ],
    "type": "practice",
    "citation": "Market pricing practice (WorldatWork salary structure guidance): a range midpoint is usually set at the market median (P50) for the matched job; within about 10% either side is treated as competitive.",
-   "note": "range midpoint vs survey P50 for the matched job",
+   "note": "range midpoint vs survey P50 for the matched job; used by assessment/market/market.py (not a pack check)",
    "thresholds": {
     "tolerance": 0.1
    },

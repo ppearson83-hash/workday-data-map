@@ -19,7 +19,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "benchmarks"))
 import library  # noqa: E402
 
-ENTRY = "BM-MKT-01"
+ENTRY = "BM-RW-06"
 
 
 def read(path):
@@ -35,8 +35,10 @@ def norm(t):
 
 
 def num(v):
+    """60000, "60,000", "€60 000", "$1,000.50" -> float; blank or unparseable -> None."""
+    t = re.sub(r"[\s,\u00a0\u202f]|[^\d.\-]", "", str(v or ""))
     try:
-        return float(str(v).replace(",", ""))
+        return float(t) if t else None
     except ValueError:
         return None
 
@@ -44,11 +46,21 @@ def num(v):
 def match(survey, profiles, mapping=None):
     """Return (matched, unmatched_survey, unmatched_profiles). A profile maps to one survey job; a survey job may
     serve several profiles."""
-    by_code = {s["survey_job_code"]: s for s in survey}
-    by_title = {}
-    for s in survey:
-        by_title.setdefault(norm(s.get("survey_job_title", "")), s)
-    explicit = {m["job_profile"]: m["survey_job_code"] for m in (mapping or [])}
+    by_code, by_title, dupes = {}, {}, []
+    for i, s in enumerate(survey):
+        s["_row"] = i + 2  # line in the file, header is line 1
+        code, title = s.get("survey_job_code", ""), norm(s.get("survey_job_title", ""))
+        if code and code in by_code:
+            dupes.append(dict(s, reason=f"duplicate survey code {code} (first on line {by_code[code]['_row']}); ignored"))
+            continue
+        if title and title in by_title:
+            dupes.append(dict(s, reason=f"duplicate survey title (first on line {by_title[title]['_row']}); ignored"))
+            continue
+        if code:
+            by_code[code] = s
+        if title:
+            by_title[title] = s
+    explicit = {m["job_profile"]: m["survey_job_code"] for m in (mapping or []) if m.get("survey_job_code")}
     matched, bad_codes = [], []
     for p in profiles:
         code = explicit.get(p["job_profile"])
@@ -62,13 +74,16 @@ def match(survey, profiles, mapping=None):
             s = by_title.get(norm(p["job_profile"]))
             how = "title"
         if s:
-            matched.append({"job_profile": p["job_profile"], "grade": p.get("grade", ""), "survey_job_code": s["survey_job_code"],
+            matched.append({"job_profile": p["job_profile"], "grade": p.get("grade", ""), "_row": s["_row"],
+                            "survey_job_code": s["survey_job_code"],
                             "survey_job_title": s.get("survey_job_title", ""), "matched_by": how,
                             "p25": num(s.get("p25")), "p50": num(s.get("p50")), "p75": num(s.get("p75")),
                             "currency": s.get("currency", "")})
-    used = {m["survey_job_code"] for m in matched}
+    used = {m.pop("_row") for m in matched}
     done = {m["job_profile"] for m in matched}
-    return (matched, [s for s in survey if s["survey_job_code"] not in used],
+    skipped = {d["_row"] for d in dupes}
+    return (matched, [dict(s, reason="no job profile maps to it") for s in survey
+                      if s["_row"] not in used and s["_row"] not in skipped] + dupes,
             [{"job_profile": p["job_profile"], "reason": next((f"mapped to unknown survey code {b['survey_job_code']}"
                                                               for b in bad_codes if b["job_profile"] == p["job_profile"]),
                                                              "no survey job with this title and no mapping")}
@@ -84,8 +99,13 @@ def compare(matched, ranges, tolerance):
         if not r:
             out.append(dict(row, status="no_range", note="no pay range for this grade"))
             continue
-        mid = num(r.get("range_mid")) or ((num(r.get("range_min")) or 0) + (num(r.get("range_max")) or 0)) / 2 or None
-        if r.get("currency") and m["currency"] and r["currency"] != m["currency"]:
+        lo, hi, mid = num(r.get("range_min")), num(r.get("range_max")), num(r.get("range_mid"))
+        if not mid and lo and hi:
+            mid = (lo + hi) / 2
+        if not r.get("currency") or not m["currency"]:
+            out.append(dict(row, status="not_compared", note="currency missing on the range or the survey row"))
+            continue
+        if r["currency"] != m["currency"]:
             out.append(dict(row, status="not_compared", note=f"range in {r['currency']}, survey in {m['currency']}"))
             continue
         if not mid or not m["p50"]:
@@ -94,7 +114,7 @@ def compare(matched, ranges, tolerance):
         ratio = mid / m["p50"]
         status = "below_market" if ratio < 1 - tolerance else "above_market" if ratio > 1 + tolerance else "competitive"
         out.append(dict(row, status=status, midpoint_to_p50=round(ratio, 3),
-                        range_min_vs_p25=(num(r.get("range_min")) or 0) <= (m["p25"] or 0) if m["p25"] else None))
+                        range_min_at_or_below_p25=(lo <= m["p25"]) if lo and m["p25"] else None))
     return out
 
 
@@ -114,18 +134,23 @@ def run(survey_path, profiles_path, ranges_path, out_dir, mapping_path=None):
     return res
 
 
+def pl(n):
+    return f"{n} job profile{'s have a range midpoint' if n != 1 else ' has a range midpoint'}"
+
+
 def render_md(res):
     c, tol = res["counts"], res["basis"]["tolerance"]
+    # counts are per job profile: several profiles can share one grade's range
     o = ["# Pay ranges against market", "",
          f"{len(res['matched'])} job profiles matched to the survey. Unmatched: {len(res['unmatched_profiles'])} "
          f"profile(s) and {len(res['unmatched_survey_rows'])} survey row(s), listed at the end.", "", "## Key insights", ""]
     ins = [
-         f"- **{c['below_market']} ranges sit more than {tol:.0%} below the market median.** People in these jobs are "
+         f"- **{pl(c['below_market'])} more than {tol:.0%} below the market median.** People in these jobs are "
          "paid within a range the market does not offer; expect hiring and retention to suffer first here. Move the midpoint "
          "or confirm the job match.",
-         f"- **{c['above_market']} ranges sit more than {tol:.0%} above it.** You are paying a premium; make sure it buys "
+         f"- **{pl(c['above_market'])} more than {tol:.0%} above it.** You are paying a premium; make sure it buys "
          "something (scarce skills, location) or plan to narrow it at the next review.",
-         f"- **{c['competitive']} are competitive**, within {tol:.0%} of the median."]
+         f"- **{c['competitive']} job profile{'s' if c['competitive'] != 1 else ''} competitive**, with a range midpoint within {tol:.0%} of the median."]
     o += [x for x, n in zip(ins, (c["below_market"], c["above_market"], c["competitive"])) if n] or ["- No profile could be compared."]
     if c["no_range"] or c["not_compared"]:
         o.append(f"- **{c['no_range'] + c['not_compared']} matched profiles could not be compared** (no range for the "
@@ -134,7 +159,8 @@ def render_md(res):
     o += [f"| {r['job_profile']} | {r['grade']} | {r['survey_job_code']} | {r.get('midpoint_to_p50', '')} | "
           f"{r['status'].replace('_', ' ')}{(': ' + r['note']) if r.get('note') else ''} |" for r in res["comparison"]]
     o += ["", "## Unmatched", "", "Profiles:"] + [f"- {p['job_profile']}: {p['reason']}" for p in res["unmatched_profiles"]]
-    o += ["", "Survey rows:"] + [f"- {s['survey_job_code']} {s.get('survey_job_title', '')}" for s in res["unmatched_survey_rows"]]
+    o += ["", "Survey rows:"] + [f"- line {s['_row']}: {s['survey_job_code']} {s.get('survey_job_title', '')}: {s['reason']}"
+                                 for s in res["unmatched_survey_rows"]]
     o += ["", f"*Basis ({res['basis']['type']}, library {res['library_version']} entry {res['basis']['id']}):* {res['basis']['citation']}"]
     return "\n".join(o) + "\n"
 

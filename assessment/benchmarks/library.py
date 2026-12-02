@@ -134,6 +134,16 @@ def basis_line(r):
     return t + (" " + b["size_note"] if b.get("size_note") else "")
 
 
+NON_PACK = {"ASM-RW-06": "assessment/market/market.py"}  # checks that read the library outside the packs
+
+
+def orphans(lib, packs=None):
+    """Library entries whose checks exist in no pack and are not a declared non-pack user."""
+    packs = packs or [json.loads(p.read_text()) for p in sorted(PACKS.glob("*.json"))]
+    known = {c["id"] for p in packs for c in p["checks"]} | set(NON_PACK)
+    return [f"{e['id']}: check {c} is in no pack" for e in lib["entries"] for c in e.get("checks", []) if c not in known]
+
+
 def report(lib, packs=None, catalogue=HERE / "catalogue_basis.csv"):
     packs = packs or [json.loads(p.read_text()) for p in sorted(PACKS.glob("*.json"))]
     built = collections.Counter(lib["by_id"][c["basis_ref"]]["type"] for p in packs for c in p["checks"]
@@ -154,6 +164,6 @@ if __name__ == "__main__":
                   f"catalogue {rep['catalogue_checks'][t]:>3} of {rep['catalogue_total']}")
         sys.exit(0)
     paths = [pathlib.Path(p) for p in sys.argv[2:]] or sorted(PACKS.glob("*.json"))
-    errs = [x for p in paths for x in validate(json.loads(p.read_text()), lib)]
+    errs = [x for p in paths for x in validate(json.loads(p.read_text()), lib)] + orphans(lib)
     print("\n".join(errs) or f"every threshold in {len(paths)} packs is cited in library {lib['version']}")
     sys.exit(1 if errs else 0)
