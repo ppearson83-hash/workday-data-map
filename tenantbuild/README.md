@@ -59,6 +59,9 @@ One template, `organization`, loads the location hierarchy, cost centres and sup
   manager, and never moved under a new superior: those are reorganisations people make in Workday. Each step loads one
   type (`fixed` on the catalogue step). The live MCP server refuses this operation (`tenant_build_only`): only this
   fixed builder sends it, never free-form XML.
+- Workday needs a staffing model (job or position management) to create a supervisory organisation and never lets
+  it change. The `Staffing model` column (default Job management) is sent only when a supervisory organisation is
+  created; an existing one whose model differs is refused.
 - Companies (`Put_Company_Organization`) stay planned.
 
 ## Steps a person does: EIB files and guided checklists (TB-008)
