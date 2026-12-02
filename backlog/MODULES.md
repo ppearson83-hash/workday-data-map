@@ -204,18 +204,17 @@ Owns: `assessment/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations | P1 | in_progress | yes |
-| 2 | ASM-008 Generate a fix plan for each finding from the map chain | P1 | in_progress | yes |
-| 3 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
+| 2 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | waits on SEC-020 |
+| 3 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | yes |
 | 4 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
 | 5 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 6 | ASM-022 Price each finding as a range and give a stay, fix or leave verdict | P1 | proposed | waits on ASM-008 |
-| 7 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
-| 8 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
-| 9 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-008, ASM-022 |
-| 10 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
-| 11 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
-| 12 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
-| 13 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
+| 6 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | proposed | waits on FIN-002 |
+| 7 | ASM-021 Make span and data-quality findings fair: project span, team annotations and attribution to whoever can act | P2 | proposed | waits on PSA-015 |
+| 8 | ASM-010 Score maturity and operating model, and generate a board pack | P2 | proposed | waits on ASM-022 |
+| 9 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004, FIN-002 |
+| 10 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
+| 11 | ASM-014 Add a short guided interview for what the data cannot show | P3 | proposed | waits on ASM-010 |
+| 12 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003, ASM-021 |
 
 ## Integration engine
 

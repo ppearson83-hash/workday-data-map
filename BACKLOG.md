@@ -3120,7 +3120,7 @@ Personas: manager, chro, employee. From wishes: MGR-17. Depends on: ASM-002. Evi
 
 ### ASM-008 Generate a fix plan for each finding from the map chain
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Consultants sell the fix, not the finding.
 

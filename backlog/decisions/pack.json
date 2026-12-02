@@ -966,32 +966,6 @@
       "blocks_count": 4
     },
     {
-      "key": "assessment#2",
-      "area": "assessment",
-      "short": "Assessment: own product or front door",
-      "question": "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
-      "default": "Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Splitting it out later is packaging, not code.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "ASM-008",
-        "ASM-010",
-        "ASM-022"
-      ],
-      "blocks": [
-        "ASM-008",
-        "ASM-010",
-        "ASM-014",
-        "ASM-022"
-      ],
-      "blocks_count": 4
-    },
-    {
       "key": "psa#2",
       "area": "psa",
       "short": "Real PSA data for migration tests",
@@ -1015,6 +989,30 @@
         "PSA-016"
       ],
       "blocks_count": 4
+    },
+    {
+      "key": "assessment#2",
+      "area": "assessment",
+      "short": "Assessment: own product or front door",
+      "question": "Is the assessment a separate product from the free HR, Finance and PSA system, or its front door?",
+      "default": "Front door: the assessment is how an organisation finds out what the free system would fix, and every finding links to the module that fixes it.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Splitting it out later is packaging, not code.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "ASM-010",
+        "ASM-022"
+      ],
+      "blocks": [
+        "ASM-010",
+        "ASM-014",
+        "ASM-022"
+      ],
+      "blocks_count": 3
     },
     {
       "key": "integration#2",

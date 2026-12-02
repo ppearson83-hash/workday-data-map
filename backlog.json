@@ -4824,7 +4824,7 @@
     "MAP-007"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G7; check_catalogue.csv",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
