@@ -358,3 +358,16 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - `GET wql/v1/dataSources/{id}/dataSourceFilters` lists a WQL source's required filters. An empty list plus "WQL error" means the account lacks the domain, not a missing filter (agentMonitoring, AIAuditLogs, userActivity, the processed-transactions audit trail).
 - The live MCP's tenant_wql_fields rejects limit > 100; userActivity's field list timed out once and worked on retry.
 - A module that renders per-person pages needs a guard in code, not only a note: activity/build.py refuses to write a non-synthetic capture's output inside the repo.
+
+## Sessions and scope on the live endpoint (SEC-026)
+- A scope that is advertised but sealed into every token is not a control. Enforce it in three places (what tools/list shows, what a direct call does, what a refresh returns) and test each.
+- Clients ask for the scope in the 401 challenge, so the challenge is where the default lives: it names tenant.read only, and the 403 insufficient_scope answer is what names tenant.write.
+- Consent that a client can pre-fill is not consent. The link that grants write carries a sealed token tied to a cookie set in the person's browser and to that exact request.
+- Stateless sealed tokens cannot be cancelled one at a time. One small registry row per sign-in, read on every request, is enough; a Durable Object is strongly consistent, so "ended" holds from the next request, where KV would need a stated delay of about a minute.
+- Give a session a fixed end at sign-in. A refresh token that renews its own lifetime never expires while someone keeps using it, the thief included.
+- Derive the sealing key from its own secret. When it shared the Workday client secret, signing everyone out and rotating a Workday credential were the same act, and neither could be done alone.
+- A missing key must stop the service with a message that names it, never fall back to the old derivation.
+- Two deployments that share a sealing secret share tokens. Tie the derived key to the issuing host and seal "this server checks revocation" into the token, so a session ended on one host is not still good on a copy that cannot check.
+- A per-request check against a metered store is a denial-of-service lever. Put a shared rate limit in front of it and only check where it matters (tool calls and refreshes, not ping or tools/list).
+- An index for "newest first" has to be keyed by time. Listing the first N rows by random id is not a list of anything.
+- A hand-made token in a test now needs a session id and a registry row; one helper (handToken) keeps that in one place.
