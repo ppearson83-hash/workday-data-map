@@ -41,13 +41,17 @@
       "sha256": "1af8a6c585cd0c69f60f5dafafdd282b2f054f0fd2bbaee7d2a46d5ceefe497e",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
+    "api_fields/": {
+      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
+      "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
+    },
     "backlog/health/checks.json": {
       "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
   "pipeline": {
-    "code_sha256": "d710f42ecc7ed53d64225e1f811850d3cd15059a5038d9d0d756ec3e7d3dbf3e",
+    "code_sha256": "ef9a1b8328e40e962f585ab286a33c15692e4975e399295966c126c2e8fde446",
     "files": [
       "pipeline/run.sh",
       "pipeline/build.py",
@@ -59,6 +63,7 @@
       "pipeline/health_govern.py",
       "pipeline/coverage.py",
       "pipeline/checks.py",
+      "pipeline/api_fields.py",
       "kb/library/assessment/checks.csv",
       "kb/library/assessment/setup_objects.csv",
       "kb/libraries.py",
@@ -73,6 +78,14 @@
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
   },
   "outputs": {
+    "api_fields.parquet": {
+      "rows": 28085,
+      "sha256": "ecad49bcbf127dddc372d31568fbfcb71e0d2c3c39ec212bc75da22cf619e565"
+    },
+    "api_fields.arrow": {
+      "rows": 28085,
+      "sha256": "4494052b0280941cb4c6ff7036f5ceba42d6c44df6a85fd2444f4c664ce0d07a"
+    },
     "apis.parquet": {
       "rows": 3362,
       "sha256": "f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1"

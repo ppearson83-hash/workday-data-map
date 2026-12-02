@@ -74,6 +74,12 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'setup'});
     window.HAS_SETUP = true;
   } catch { window.HAS_SETUP = false; }
+  // MAP-019 API field layer: optional too
+  try {
+    const r = await fetch('data/api_fields.arrow'); if (!r.ok) throw new Error('api_fields');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'fld'});
+    window.HAS_FIELDS = true;
+  } catch { window.HAS_FIELDS = false; }
   await Promise.all([renderOverview(), initTables(), initSecurity(), initProcesses(), initHealth(), initSql(), renderBlueprint(), initCoverage()]);
   route();
 }
@@ -324,7 +330,9 @@ async function openProcess(bp) {
   if (!p) { $('#pdetail').innerHTML = `<p>Unknown process ${esc(bp)}</p>`; return; }
   const steps = await q(`select step_name, step_type, "group" from proc_step where bp_id = ? order by step_order`, [bp]);
   const tabs = await q(`select pt.table_name, t.business_object, string_agg(distinct pt.access, ', ') as access_type, t.area, any_value(pt.source) source, any_value(pt.confidence) confidence from proc_tbl pt left join tbl t using(table_name) where bp_id = ? group by pt.table_name, t.business_object, t.area order by max(t.inbound) desc nulls last`, [bp]);
-  const apis = await q(`select op_id, source, confidence from proc_api where bp_id = ? order by op_id`, [bp]);
+  const apis = await q(window.HAS_FIELDS
+    ? `select pa.op_id, any_value(pa.source) source, any_value(pa.confidence) confidence, count(f.field_path)::int n_fields from proc_api pa left join fld f on f.op_id = pa.op_id where pa.bp_id = ? group by pa.op_id order by pa.op_id`
+    : `select op_id, source, confidence, 0 n_fields from proc_api where bp_id = ? order by op_id`, [bp]);
   // MAP-023: no group published -> say why (same reasons as the map MCP's not_known rows), never a blank cell.
   const WHY = { no_documentation_source: 'no Workday documentation source names one', tenant_only_not_published: 'only a tenant\'s own configuration has one, and that is not published' };
   const notDoc = reason => reason ? `<span class="desc not-known" data-reason="${esc(reason)}">Not documented: ${esc(WHY[reason] || reason)} <span class="mono">(${esc(reason)})</span></span>` : '<span class="desc">Not mapped</span>';
@@ -337,7 +345,17 @@ async function openProcess(bp) {
     <p>${esc(p.purpose)}</p>
     <div class="kv"><div>Steps</div><div>${stepHtml}</div><div>Initiated by</div><div>${groups(p.initiators, p.initiators_reason)}</div><div>Approved by</div><div>${groups(p.approvers, p.approvers_reason)}</div></div>
     <h3>Tables touched (${tabs.length})</h3><div class="tablewrap">${dataTable(withProv(tabs), {...RAW_SOURCE, table_name: tableLink})}</div>
-    <h3>API operations (${apis.length})</h3><div>${apis.map(a => `<span class="pill k mono">${esc(a.op_id)}${prov(a.source, a.confidence)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>`;
+    <h3>API operations (${apis.length})</h3><div>${apis.map(a => a.n_fields
+      ? `<button class="pill k mono opf" data-op="${esc(a.op_id)}" title="Show its request and response fields">${esc(a.op_id)} · ${a.n_fields} fields${prov(a.source, a.confidence)}</button>`
+      : `<span class="pill k mono">${esc(a.op_id)}${prov(a.source, a.confidence)}</span>`).join('') || '<span class="desc">Not mapped</span>'}</div>
+    <div id="opfields"></div>`;
+  $('#pdetail').querySelectorAll('.opf').forEach(b => b.addEventListener('click', () => showOpFields(b.dataset.op)));
+}
+// MAP-019: the fields an operation sends and returns, from Workday's published schema (not a tenant's configuration).
+async function showOpFields(op) {
+  const rows = await q(`select direction, field_path, kind, xsd_type, required, version from fld where op_id = ? and kind in ('value', 'reference') and depth <= 5 order by direction desc, field_path limit 400`, [op]);
+  const [{n}] = await q(`select count(*)::int n from fld where op_id = ?`, [op]);
+  $('#opfields').innerHTML = `<h3 class="mono">${esc(op)}</h3><p class="desc">${n} fields in Workday's published ${esc(rows[0]?.version || '')} schema; values and references up to five levels deep shown, responses first. They describe the published interface, not what a given tenant has configured. Query <span class="mono">fld</span> in the SQL tab for all of them.</p><div class="tablewrap">${dataTable(rows, {field_path: v => `<span class="mono">${esc(v)}</span>`, required: v => v ? 'yes' : ''})}</div>`;
 }
 
 /* ---------- health checks ---------- */
@@ -472,6 +490,7 @@ const EXAMPLES = {
   'Find fields by keyword (e.g. salary)': `select table_name, column_name, field, data_type, description\nfrom col where lower(field) like '%salary%' limit 100;`,
   'Process to API to security chain': `select p.area, p.name process, pa.op_id api, p.initiators, p.approvers\nfrom proc p left join proc_api pa using(bp_id)\norder by p.area, p.name limit 500;`,
   'Trace one process: tables, operations, domains (chain)': `select kb, table_id, bp_access, op_id, domain_ids, evidence_grade, src_table_to_bp, src_bp_to_op\nfrom chain where bp_id = 'expense_report_event'\norder by evidence_grade, table_id nulls last, op_id;`,
+  'Response fields of Get_Journals (debit, credit, account, period)': `select field_path, xsd_type, required\nfrom fld where op_id = 'Financial_Management.Get_Journals' and direction = 'response' and kind in ('value', 'reference')\n  and regexp_matches(field_name, 'Debit|Credit|Ledger_Account_Reference|Period')\norder by field_path;`,
   'Chain rows by knowledge base and evidence grade': `select kb, origin, evidence_grade, count(*) n\nfrom chain group by all order by all;`,
   'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
   'Health checks by pillar and severity': `select pillar, severity, count(*) checks, string_agg(id, ', ' order by id) ids\nfrom hc group by all order by pillar, severity desc;`,
@@ -500,7 +519,7 @@ const NL_EXAMPLES = [
   'Which security groups approve expense reports?',
   'Health checks with severity 5',
 ];
-const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : [])];
+const SQL_VIEWS = () => ['tbl','col','rel','dom','api','proc','proc_tbl','proc_api','proc_step','sgroup','hc','chain', ...(window.HAS_COV ? ['cov','cov_area','chk'] : []), ...(window.HAS_SETUP ? ['setup'] : []), ...(window.HAS_FIELDS ? ['fld'] : [])];
 async function initAsk() {
   let on = false;
   try { const r = await fetch('api/nl2sql', {headers: {Accept: 'application/json'}}); on = r.ok && (await r.json()).enabled === true; } catch { on = false; }

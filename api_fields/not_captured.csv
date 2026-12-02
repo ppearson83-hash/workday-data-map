@@ -1,0 +1,9 @@
+area,name,list_source,reason
+hr,Cancel_Business_Process_Event,kb/snapshot/hr/data/web_services_key_ops.json,REST endpoint: Workday publishes no OpenAPI document that this map could read
+finance,Put_Company_Hierarchy,blueprint/finance/apis.md,No SOAP operation of this name in the operation catalog
+finance,Put_Currency_Conversion_Rates,blueprint/finance/apis.md,Not an operation: the catalog has Financial_Management.Put_Currency_Conversion_Rate (singular), which the essential list does not name
+finance,Put_Customer,blueprint/finance/apis.md,"No such operation; customers load with Revenue_Management.Submit_Customer, which is captured"
+finance,Put_Supplier,blueprint/finance/apis.md,"No such operation; suppliers load with Resource_Management.Submit_Supplier, which is captured"
+finance,Put_Ledger_Account,blueprint/finance/apis.md,"No such operation; ledger accounts load inside Put_Account_Set, which is captured"
+finance,"REST endpoints (worktag, accountsPayable, procurement, expense, customerAccounts, budgets, projects, finTaxPublic)",blueprint/finance/apis.md,REST: Workday publishes no OpenAPI document that this map could read
+psa,"Billable transactions, invoice proposals, deferred billable cost, project actuals, staffing events, utilization",kb/snapshot/psa/apis/apis.md,"No bulk read operation: needs a custom report (RaaS), Prism or the Data Lake"

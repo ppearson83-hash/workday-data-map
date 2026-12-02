@@ -28,6 +28,8 @@ PY="${PYTHON:-python3}"
 "$PY" pipeline/coverage.py data
 # MAP-018: the keyed assessment check catalogue (kb/library/assessment) for the explorer
 "$PY" pipeline/checks.py data
+# MAP-019: request and response fields of the essential migration operations (Finance KB + api_fields/)
+"$PY" pipeline/api_fields.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # Schema the explorer's plain-English SQL box sends to the model (AI-032): names, types, allowed values, no rows
