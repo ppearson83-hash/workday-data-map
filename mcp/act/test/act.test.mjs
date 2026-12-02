@@ -185,6 +185,42 @@ test('a rule-completed submit applies the change, records the rule as a system s
   } finally { await db.close(); }
 });
 
+test('AI-034: a rule-completed time entry is recorded as submitted, never as approved', async () => {
+  const db = await openReferenceDb();
+  try {
+    const me = { person_id: await uid(db, 'person', 42), via_agent: 'test-agent' };
+    const s = createActServer({ db, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
+    const d = await s.dryRun(me, { command: enterTime.id, input: enterTime.conformance.valid });
+    assert.equal(d.routing.outcome, 'completed');
+    const r = await s.submit(me, { command: enterTime.id, input: enterTime.conformance.valid, dry_run_token: d.dry_run_token, idempotency_key: 'ai034-key-001' });
+    assert.ok(!r.error, JSON.stringify(r.error));
+    // The action taken: one time entry written as submitted, nothing approved.
+    const rows = (await db.query(`select status from time_entry where project_id = (select id from project where code = $1)
+      and work_date = $2 and hours = $3`, [enterTime.conformance.valid.project_code, enterTime.conformance.valid.work_date, enterTime.conformance.valid.hours])).rows;
+    assert.deepEqual(rows.map((x) => x.status), ['submitted']);
+    // Every record of the rule's yes says the same thing, and none of them claims approval.
+    const task = (await db.query(`select step_type, status, decision, comment, decided_by from bp_task where bp_instance_id = $1 and step_key = 'rule'`, [r.bp_instance_id])).rows[0];
+    assert.equal(task.status, 'done');
+    assert.equal(task.decision, 'recorded as submitted by rule R-TIME-001 v1');
+    assert.equal(task.decided_by, null);
+    const note = (await db.query(`select payload from outbox where topic = 'notify' and event_id = $1`, [r.event_id])).rows[0];
+    assert.match(r.completed_by.statement, /^Recorded as submitted by rule R-TIME-001, not by a person\./);
+    for (const text of [task.decision, task.comment, r.completed_by.statement, note.payload.text]) {
+      assert.doesNotMatch(text, /\bapproved by\b/i, text);
+      assert.match(text, /submitted/i, text);
+    }
+    assert.match(task.comment, /Approval is a separate step/);
+    assert.match(note.payload.text, /Approval is a separate step/);
+  } finally { await db.close(); }
+});
+
+test('AI-034: a command can only word a rule completion as approved or done', async () => {
+  const { ruleCompletion } = await import('../engine.mjs');
+  assert.deepEqual(ruleCompletion({ id: 'x' }), { verb: 'Approved', task_status: 'approved', after: '' });
+  assert.throws(() => ruleCompletion({ id: 'x', rule_completion: { verb: 'Recorded', task_status: 'denied' } }), /approved or done/);
+  assert.throws(() => ruleCompletion({ id: 'x', rule_completion: { verb: '' } }), /needs a verb/);
+});
+
 test('nobody approves their own request, and pending time off counts against the balance and dates', async () => {
   const db = await openReferenceDb();
   try {

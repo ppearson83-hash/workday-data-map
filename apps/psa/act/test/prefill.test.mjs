@@ -93,6 +93,10 @@ test('calendar events are drafts marked calendar, count toward the forecast, and
   assert.equal(sum(rows), w.planned);
   const rm = await go(server, me, 'psa/prefill_week', { week_of: WEEK, remove: 'calendar' });
   assert.match(rm.d.summary, /Remove 2 calendar draft entries/);
+  // AI-034: the rule's yes on a removal says what happened, not that time was recorded or approved.
+  assert.match(rm.s.completed_by.statement, /^Drafts removed by rule R-TIME-001, not by a person\./);
+  const rt = (await db.query(`select status, decision from bp_task where bp_instance_id = $1 and step_key = 'rule'`, [rm.s.bp_instance_id])).rows[0];
+  assert.deepEqual({ ...rt }, { status: 'done', decision: 'drafts removed by rule R-TIME-001 v1' });
   rows = await weekRows(db, w.worker_number);
   assert.equal(rows.filter((r) => r.source === 'calendar').length, 0);
   assert.equal(sum(rows), w.planned - 3.5, 'removing calendar drafts touched other entries');
