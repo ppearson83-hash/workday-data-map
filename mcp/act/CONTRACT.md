@@ -286,3 +286,15 @@ The tool layer opens a traced run through the model gateway ([trace.mjs](trace.m
 on the event, so cost per accepted draft can be read from the trace and the event log. When the model budget is used
 up the gateway refuses model calls with `MODEL_BUDGET_EXCEEDED`; every command here still works when the person calls
 it directly.
+
+## The HTTP surface and the event stream (AI-005)
+
+The registry generates one OpenAPI 3.1 document ([registry/generated/openapi.json](registry/generated/openapi.json)).
+Each command has `POST /commands/{module}/{name}/dry-run` and `/submit`, with the idempotency key in an
+`Idempotency-Key` header. The registry also generates one event catalogue
+([registry/generated/events.json](registry/generated/events.json)), with every event type, its schema version and
+an example. [events.mjs](events.mjs) reads `event_log` from a cursor as CloudEvents (`GET /events?after=<cursor>`).
+The choices, and how they settle the differences between the HR and PSA designs, are in
+[docs/decisions/AI-005-api-and-events.md](../../docs/decisions/AI-005-api-and-events.md).
+A new system-emitted event type needs a line in [registry/events/system.json](registry/events/system.json). The
+events test fails on any event the reference stack writes that the catalogue does not list.

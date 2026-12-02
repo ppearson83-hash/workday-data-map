@@ -9,10 +9,10 @@ on:
   push:
     branches: [main]
     paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', '.github/workflows/act.yml']
+            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', '.github/workflows/act.yml']
   pull_request:
     paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', '.github/workflows/act.yml']
+            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', '.github/workflows/act.yml']
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,12 @@ jobs:
       - name: Agent run traces and model budgets (AI-011)
         if: always()
         run: node --test mcp/act/test/trace.test.mjs
+      - name: OpenAPI 3.1 lint, event catalogue and cursor replay (AI-005)
+        if: always()
+        run: |
+          npm ci --prefix tools/openapi-lint --ignore-scripts
+          npm --prefix tools/openapi-lint run lint
+          node --test mcp/act/test/events.test.mjs
       - name: Catalogue comments and classes; the describe tool (AI-010)
         if: always()
         run: |
