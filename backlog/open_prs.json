@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
  },
  {
-  "number": 146,
-  "title": "ASM-021: project span, team annotations and who can fix each gap",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/146"
- },
- {
   "number": 147,
   "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
   "state": "Draft",
@@ -61,7 +55,7 @@
  },
  {
   "number": 149,
-  "title": "Ask the explorer's SQL tab in plain English (AI-NL2SQL)",
+  "title": "Ask the explorer's SQL tab in plain English (AI-032)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/149"
  }
