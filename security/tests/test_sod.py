@@ -350,3 +350,35 @@ def test_other_weakening_routes_are_refused(db):
                 "delete from sod_duty where code = 'approve_time'"):
         r = session(54, sql)
         assert r.returncode != 0 and 'reviewed migration' in r.stderr, (sql, r.stderr)
+
+
+@db_test
+def test_an_owner_cannot_approve_or_extend_into_their_own_exception(db):
+    q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+      f"('fee-bot', {uid('person', 82)}, 'create_rate_card', daterange(current_date, current_date + 5))")
+    # Approving after already owning a grant.
+    refused(f"insert into sod_override (rule_code, agent, reason, approved_by_person_id, valid_during) values "
+            f"('rate_card_and_invoice', 'fee-bot', 'Pilot', {uid('person', 82)}, daterange(current_date + 10, current_date + 15))",
+            'someone other than')
+    # Extending a grant into an override its owner approved (for a later window).
+    q(f"insert into sod_override (rule_code, agent, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', 'fee-bot-2', 'Pilot', {uid('person', 83)}, daterange(current_date + 10, current_date + 15))")
+    q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+      f"('fee-bot-2', {uid('person', 83)}, 'create_rate_card', daterange(current_date, current_date + 5))")
+    refused(f"update sod_agent_duty set valid_during = daterange(current_date, current_date + 12) where agent = 'fee-bot-2'",
+            'cannot own its grant')
+
+
+@db_test
+def test_a_concurrent_override_and_grant_by_the_same_person_cannot_both_pass(db):
+    import time
+    a = subprocess.Popen(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c',
+                          f"begin; insert into sod_override (rule_code, agent, reason, approved_by_person_id, valid_during) values "
+                          f"('rate_card_and_invoice', 'race-bot', 'Pilot', {uid('person', 84)}, daterange(current_date, current_date + 5)); "
+                          f"select pg_sleep(2); commit;"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.7)
+    b = psql(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+             f"('race-bot', {uid('person', 84)}, 'create_rate_card', daterange(current_date, current_date + 5))")
+    a.wait(30)
+    assert a.returncode == 0, a.stderr.read()
+    assert b.returncode != 0 and 'cannot own its grant' in b.stderr, b.stderr

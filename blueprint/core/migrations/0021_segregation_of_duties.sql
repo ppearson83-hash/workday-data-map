@@ -247,6 +247,9 @@ create trigger sod_duty_no_weakening before update or delete on sod_duty
 -- cannot be deleted or shortened while the roles it covers would still be in conflict.
 create function sod_override_stamp() returns trigger language plpgsql security definer as $$
 begin
+  if new.agent is not null then
+    perform pg_advisory_xact_lock(hashtext('sod:agent:' || new.agent));   -- the same lock as the grant check
+  end if;
   if tg_op = 'UPDATE' then
     -- An override keeps its approver, beneficiary and rule; an edit may only shorten it or reword the reason.
     new.approved_by_person_id := old.approved_by_person_id;
