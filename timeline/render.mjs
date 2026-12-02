@@ -1,0 +1,129 @@
+// Tenant timeline page (TH-024). Reads <store>/daily/timeline.json (built by `python3 timeline/tl.py diff <store>`)
+// and writes <store>/daily/timeline.html: a private, local-only page. It never goes to public/ (SEC-003).
+//   node timeline/render.mjs <store>
+// timelineBody(t) is also used to render the synthetic mockup in the design page.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { css, uiJs, statTile, lineChart, columnChart, dataTable, insight, badge } from '../design/dist/design.mjs';
+
+export const DOMAINS = {
+  security: { label: 'Security and access', color: 's1', status: 'serious',
+    why: 'A change to a domain policy or group changes who can see or do what, often for many people at once.',
+    todo: 'Check each change has an approved request, and rerun who_can_see for the domains it touches.' },
+  agents: { label: 'Agents and API clients', color: 's2', status: 'warning',
+    why: 'A new or changed agent or token can act in the tenant without a person in the loop.',
+    todo: 'Confirm the agent is approved, has an owner, and uses a constrained proxy policy.' },
+  integration: { label: 'Integrations', color: 's3', status: 'warning',
+    why: 'Disabled or changed integrations stop data reaching payroll, finance or downstream systems.',
+    todo: 'Check the integration owner knows, and compare the next run of events with the day before.' },
+  business_process: { label: 'Business processes', color: 's4', status: 'info',
+    why: 'Steps, approvers and conditions decide controls. A change can remove an approval without anyone noticing.',
+    todo: 'Open the process map for this process and compare the old and new steps.' },
+  finance_setup: { label: 'Finance setup', color: 's5', status: 'info',
+    why: 'Companies, cost centers and ledger accounts drive posting and the migration value maps.',
+    todo: 'Refresh the integration engine value maps and the Dynamics reconciliation for the changed values.' },
+  people: { label: 'People data (hashed)', color: 's6', status: 'info',
+    why: 'Joiners, leavers and moves are expected. Only the volume and the kept fields are visible; personal values are hashed.',
+    todo: 'Use the counts for trend and reconciliation. Read the person in Workday if you need detail.' },
+  health: { label: 'Delivered audits', color: 's7', status: 'warning',
+    why: 'Exceptions that grow day by day are a health score input and usually a process that has stopped being followed.',
+    todo: 'Look at the newest exceptions first and fix the cause, not the row.' },
+  activity: { label: 'Sign-ons and activity', color: 's8', status: 'info',
+    why: 'Who signed in, how, and from which client is the base for the per-user and per-agent audit timeline.',
+    todo: 'Use the agent usage page to read it by account or API client.' },
+};
+const dom = (d) => DOMAINS[d] || { label: d, color: 's8', status: 'info', why: 'Unclassified source.', todo: 'Give the source a domain in timeline/requests/daily.json.' };
+const day = (id) => `${id.slice(6, 8)} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+id.slice(4, 6) - 1]}`;
+const CONFIG = ['security', 'agents', 'integration', 'business_process', 'finance_setup', 'health'];
+
+function sum(counts, domains, ops = ['added', 'removed', 'changed']) {
+  let n = 0;
+  for (const d of domains) for (const s of Object.values(counts[d] || {})) for (const o of ops) n += s[o] || 0;
+  return n;
+}
+
+export function timelineBody(t, { sample = false } = {}) {
+  const pairs = t.pairs || [];
+  const last = pairs[pairs.length - 1];
+  const snap = t.snapshots[t.snapshots.length - 1];
+  const okSources = snap ? Object.values(snap.sources).filter((s) => s.status === 'ok').length : 0;
+  const nSources = snap ? Object.keys(snap.sources).length : 0;
+  const labels = pairs.map((p) => day(p.to));
+  const cfg = pairs.map((p) => sum(p.counts, CONFIG));
+  const sec = pairs.map((p) => sum(p.counts, ['security', 'agents']));
+  const ppl = pairs.map((p) => sum(p.counts, ['people']));
+  const events = pairs.map((p) => sum(p.counts, ['activity', 'integration'], ['event']));
+  const schema = pairs.reduce((n, p) => n + sum(p.counts, Object.keys(p.counts), ['schema']), 0);
+  const notCompared = last ? sum(last.counts, Object.keys(last.counts), ['not_compared']) : 0;
+
+  const tiles = [
+    statTile({ label: 'Config changes, last run', value: last ? cfg.at(-1) : 0, delta: cfg.length > 1 ? cfg.at(-1) - cfg.at(-2) : undefined, deltaGood: false, trend: cfg }),
+    statTile({ label: 'Security and agent changes', value: sec.reduce((a, b) => a + b, 0), period: `${pairs.length} runs`, trend: sec, color: 's1' }),
+    statTile({ label: 'Sign-ons and events captured', value: events.reduce((a, b) => a + b, 0), trend: events, color: 's8' }),
+    statTile({ label: 'Sources captured', value: `${okSources}/${nSources}`, note: schema ? `${schema} schema change${schema > 1 ? 's' : ''} seen` : 'No schema drift', color: 's3' }),
+  ].join('');
+
+  // Insights: one per domain that changed in the last run, ranked security first.
+  const order = Object.keys(DOMAINS);
+  const ins = last ? Object.keys(last.counts).filter((d) => sum(last.counts, [d]) > 0)
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((d) => {
+      const ch = last.changes.filter((c) => c.domain === d && c.op !== 'schema');
+      const n = sum(last.counts, [d]);
+      const ex = ch.slice(0, 3).map((c) => `${c.op} ${c.label}${c.fields ? ` (${c.fields.join(', ')})` : ''}`).join('; ');
+      return insight({ status: dom(d).status, title: `${dom(d).label}: ${n} change${n > 1 ? 's' : ''} since ${day(last.from)}`,
+        found: ex || `${n} records changed.`, why: dom(d).why, todo: dom(d).todo, tags: [d], evidence: `ledger/${last.to}.jsonl` });
+    }) : [];
+  if (notCompared) {
+    ins.push(insight({ status: 'warning', title: `${notCompared} source${notCompared > 1 ? 's' : ''} not compared`, found: 'A source failed or was missing in one of the last two snapshots.',
+      why: 'No change shown is not the same as no change. The gap is recorded so trends are not misread.', todo: 'Check the run status for that source and add it to the next request if it timed out.' }));
+  }
+
+  // Drift grid: domain x run, number of changed records.
+  const gridRows = Object.keys(DOMAINS).filter((d) => pairs.some((p) => p.counts[d])).map((d) => [
+    dom(d).label, ...pairs.map((p) => sum(p.counts, [d], d === 'activity' ? ['event'] : ['added', 'removed', 'changed', 'event'])),
+  ]);
+
+  const changeRows = (last ? last.changes : []).slice(0, 40).map((c) => [day(c.to || last.to), dom(c.domain).label, c.source, c.op,
+    c.label, c.fields ? c.fields.join(', ') : c.added_fields ? `+ ${c.added_fields.join(', ')}` : '']);
+
+  return `
+<section class="ds-section" aria-labelledby="h-now">
+  <div class="ds-section__head"><h2 id="h-now">Since the last snapshot</h2><p>${last ? `${day(last.from)} to ${day(last.to)}` : 'One snapshot so far. Changes appear after the second run.'}${sample ? ' · sample data' : ''}</p></div>
+  <div class="ds-grid ds-grid--stats">${tiles}</div>
+  <div class="ds-stack">${ins.join('') || '<p class="ds-empty">Nothing changed.</p>'}</div>
+</section>
+<section class="ds-section" aria-labelledby="h-trend">
+  <div class="ds-section__head"><h2 id="h-trend">Change over time</h2><p>One point per snapshot. Daily now; the same ledger takes hourly runs.</p></div>
+  <div class="ds-grid ds-grid--2">
+    <div class="ds-card">${lineChart({ title: 'Changes per run', sub: 'Records added, removed or changed', labels, takeaway: 'Configuration changes in bursts; people data moves every day.',
+      series: [{ name: 'Configuration', values: cfg, color: 's4' }, { name: 'Security and agents', values: sec, color: 's1' }, { name: 'People (hashed)', values: ppl, color: 's6' }] })}</div>
+    <div class="ds-card">${columnChart({ title: 'Sign-ons and integration events', sub: 'Append-only events captured per run', takeaway: 'Feeds the per-user and per-agent audit timeline.',
+      rows: pairs.map((p, i) => ({ label: labels[i], value: events[i] })), color: 's2' })}</div>
+  </div>
+</section>
+<section class="ds-section" aria-labelledby="h-drift">
+  <div class="ds-section__head"><h2 id="h-drift">Config drift by area</h2><p>Records changed per area per run. A cell that is never zero is churn worth asking about.</p></div>
+  ${dataTable({ caption: 'Changes per area per run', columns: [{ label: 'Area' }, ...labels.map((l) => ({ label: l, num: true }))], rows: gridRows })}
+</section>
+<section class="ds-section" aria-labelledby="h-diff">
+  <div class="ds-section__head"><h2 id="h-diff">What changed in the last run</h2><p>From the change ledger. Every row records the two snapshots it compares.</p></div>
+  ${dataTable({ caption: 'Changes in the last run', columns: [{ label: 'Run' }, { label: 'Area' }, { label: 'Source' }, { label: 'Change' }, { label: 'Record' }, { label: 'Fields' }], rows: changeRows })}
+</section>`;
+}
+
+export function page(t, { title = 'Tenant timeline', sample = false } = {}) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title><style>${css}</style></head><body class="ds"><main class="ds-page">
+<section class="ds-hero"><span class="ds-eyebrow">Private · local only</span><h1 class="ds-title">${title}</h1>
+<p class="ds-lede">What changed in the tenant, run by run, from read-only daily snapshots.</p>
+<p class="ds-meta">${t.snapshots.length} snapshots · built ${t.built_at} ${badge('info', 'Never published')}</p></section>
+${timelineBody(t, { sample })}
+<footer class="ds-footer">timeline/tl.py · TH-024</footer></main><script>${uiJs}</script></body></html>`;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const store = process.argv[2];
+  if (!store) { console.error('usage: node timeline/render.mjs <store>'); process.exit(2); }
+  const t = JSON.parse(readFileSync(`${store}/daily/timeline.json`, 'utf8'));
+  writeFileSync(`${store}/daily/timeline.html`, page(t));
+  console.log(`${store}/daily/timeline.html`);
+}

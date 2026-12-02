@@ -5,7 +5,7 @@
     "decisions": 27,
     "needs_owner": 7,
     "taken": 20,
-    "items_blocked_by_open": 61
+    "items_blocked_by_open": 68
   },
   "decisions": [
     {
@@ -122,6 +122,36 @@
       "blocks_count": 13
     },
     {
+      "key": "tenant-health#2",
+      "area": "tenant-health",
+      "short": "Extend the demo tenant past 8 December",
+      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
+      "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
+      "take_by": "2026-12-05",
+      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
+      "status": "owner",
+      "taken_on": null,
+      "taken_by": null,
+      "owner_reason": "Needs your Workday account, and may cost money.",
+      "record": null,
+      "direct": [
+        "TH-003",
+        "TH-018"
+      ],
+      "blocks": [
+        "TH-003",
+        "TH-018",
+        "TH-024",
+        "TH-026",
+        "TH-027",
+        "TH-028",
+        "TH-029",
+        "TH-030",
+        "TH-031"
+      ],
+      "blocks_count": 9
+    },
+    {
       "key": "security#1",
       "area": "security",
       "short": "Paid tier and privacy regime for real data",
@@ -174,29 +204,6 @@
         "SEC-016"
       ],
       "blocks_count": 4
-    },
-    {
-      "key": "tenant-health#2",
-      "area": "tenant-health",
-      "short": "Extend the demo tenant past 8 December",
-      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-      "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
-      "take_by": "2026-12-05",
-      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Needs your Workday account, and may cost money.",
-      "record": null,
-      "direct": [
-        "TH-003",
-        "TH-018"
-      ],
-      "blocks": [
-        "TH-003",
-        "TH-018"
-      ],
-      "blocks_count": 2
     },
     {
       "key": "finance#3",
@@ -979,9 +986,16 @@
         "SEC-016",
         "TH-003",
         "TH-010",
-        "TH-018"
+        "TH-018",
+        "TH-024",
+        "TH-026",
+        "TH-027",
+        "TH-028",
+        "TH-029",
+        "TH-030",
+        "TH-031"
       ],
-      "blocks_count": 22
+      "blocks_count": 29
     },
     {
       "key": "integration#3",
