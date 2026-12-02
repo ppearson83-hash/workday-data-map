@@ -44,3 +44,10 @@ The settled base that posting code builds on, in `schema.sql` (foundation sectio
 - **Dimensions.** A dimension value that is a core object points at it: cost center to `org_unit`, worker to `employment`, customer and supplier to `party`. A project points at PSA's project (no foreign key, because Finance loads without PSA). Approval routing will read dated role holders on the org_unit (FIN-021), so `dimension_value` has no manager column.
 - **Keep-your-ledger.** `ledger_target_setting` picks the target per company, and `ledger_account.external_code` and `dimension_type.external_code` are the account and dimension maps (FIN-019).
 - **Out of scope for version 1.** Tax codes are still the free-text `document_line.tax_code`, which FIN-020 replaces with a dated tax code table. Adjustment periods are not included.
+
+## Period status and locks (FIN-008)
+
+- `fiscal_period.status` is the general-ledger lock. `fiscal_period_ledger_status` adds a separate lock per sub-ledger (ap, ar, assets, payroll). A journal takes its sub-ledger from `fin_journal_ledger(journal_source)`, so closing AP refuses supplier-invoice journals while manual journals in the same period still post.
+- A refused post names the period and company, for example `fiscal period 2026-11 of company DEMO-US is closed for AP`.
+- People change status only through `fin_close_period(period, ledger, reason)` and `fin_reopen_period(period, ledger, reason)`. They need the `finance_controller` role, must be a signed-in person (not an agent), and a reopen from closed needs a reason. When `period_control_setting.reopen_needs_second_person` is on, the person who closed the period cannot reopen it.
+- Every change writes an `event_log` row (`fiscal_period.reopened` or `fiscal_period.status_changed`, with the reason as rationale) and an append-only `fiscal_period_status_change` row. `v_fiscal_period_status_history` lists them with company, period, actor and time.
