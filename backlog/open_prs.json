@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/217"
  },
  {
-  "number": 219,
-  "title": "Change personal details only through events (HR-024)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/219"
- },
- {
   "number": 220,
   "title": "PSA-004: approve time by rule, route exceptions with the reason",
   "state": "Draft",
@@ -68,7 +62,7 @@
  {
   "number": 257,
   "title": "Coverage tab: module-level scorecard, tables on drill-down",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/257"
  }
 ]
