@@ -25,11 +25,11 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-035 Move the raw Workday exports out of the public repo and keep only derived data public | P0 | in_progress | yes |
-| 2 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
-| 3 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
-| 4 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
-| 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
-| 6 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | proposed | yes |
+| 2 | SEC-006 Enforce the autonomy policy in the database: agent actors cannot decide, with blast-radius limits and a kill switch | P2 | in_progress | yes |
+| 3 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
+| 4 | SEC-037 Make the credential scan's 'fake' marker match by prefix only | P1 | proposed | yes |
+| 5 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
+| 6 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on SEC-035 |
 | 7 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on AI-011, FIN-016 |
 | 8 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
 | 9 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
