@@ -1,14 +1,24 @@
 bp_id,bp_name,kbs,source
 account_certification_event,Account Certification Event,finance,finance-kb/business_processes/business_processes.csv
 accounting_adjustment_event,Accounting Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_batch_initiation_event,Accounting Center Batch Initiation Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_cancel_batch_event,Accounting Center Cancel Batch Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_detailed_accounting_event,Accounting Center Detailed Accounting Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_detailed_journal_approval_event,Accounting Center Detailed Journal Approval Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_detailed_journal_batch_initiation_event,Accounting Center Detailed Journal Batch Initiation Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_enrichment_event,Accounting Center Enrichment Event,finance,finance-kb/business_processes/business_processes.csv
+accounting_center_summarization_event,Accounting Center Summarization Event,finance,finance-kb/business_processes/business_processes.csv
 accounting_journal_event,Accounting Journal Event,finance,finance-kb/business_processes/business_processes.csv
 accounting_journal_intercompany_event,Accounting Journal Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
 accounting_journal_unpost_intercompany_event,Accounting Journal Unpost Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
 accounting_journal_unpost_reverse_event,Accounting Journal Unpost-Reverse Event,finance,finance-kb/business_processes/business_processes.csv
 ad_hoc_bank_transaction_event,Ad Hoc Bank Transaction Event,finance,finance-kb/business_processes/business_processes.csv
 ad_hoc_bank_transaction_intercompany_event,Ad Hoc Bank Transaction Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+ad_hoc_bank_transaction_template_event,Ad Hoc Bank Transaction Template Event,finance,finance-kb/business_processes/business_processes.csv
 ad_hoc_payment_event,Ad Hoc Payment Event,finance,finance-kb/business_processes/business_processes.csv
-ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,psa,psa-kb/business_processes/business_processes.csv
+ad_hoc_payment_intercompany_event,Ad Hoc Payment Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+ad_hoc_payment_template_event,Ad Hoc Payment Template Event,finance,finance-kb/business_processes/business_processes.csv
+ad_hoc_project_transaction_event,Ad Hoc Project Transaction Event,finance | psa,psa-kb/business_processes/business_processes.csv
 add_academic_appointment,Add Academic Appointment,hr,hr-kb/data/web_services_hr.csv
 add_additional_job,Add Additional Job,hr,hr-kb/data/business_processes_hr.csv
 add_flex_team_member,Add Flex Team Member,hr,hr-kb/data/web_services_hr.csv
@@ -21,18 +31,24 @@ allocation_plan_event,Allocation Plan Event,finance,finance-kb/business_processe
 allocation_plan_reprocess_event,Allocation Plan Reprocess Event,finance,finance-kb/business_processes/business_processes.csv
 allocation_run,Allocation Run,finance,finance-kb/business_processes/business_processes.csv
 allocation_run_intercompany_event,Allocation Run Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+alternate_supplier_contract_event,Alternate Supplier Contract Event,finance,finance-kb/business_processes/business_processes.csv
 assess_talent,Assess Talent,hr,hr-kb/data/web_services_hr.csv
+asset_adjust_in_service_date_event,Asset Adjust In Service Date Event,finance,finance-kb/business_processes/business_processes.csv
 asset_adjustment_event,Asset Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
 asset_assign_accounting_event,Asset Assign Accounting Event,finance,finance-kb/business_processes/business_processes.csv
 asset_cost_adjustment_event,Asset Cost Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
 asset_cost_adjustment_impairment,Asset Cost Adjustment / Impairment,finance,finance-kb/business_processes/business_processes.csv
 asset_disposal_event,Asset Disposal Event,finance,finance-kb/business_processes/business_processes.csv
 asset_impairment_event,Asset Impairment Event,finance,finance-kb/business_processes/business_processes.csv
+asset_intercompany_transfer_in_event,Asset Intercompany Transfer In Event,finance,finance-kb/business_processes/business_processes.csv
+asset_intercompany_transfer_out_event,Asset Intercompany Transfer Out Event,finance,finance-kb/business_processes/business_processes.csv
 asset_issue_event,Asset Issue Event,finance,finance-kb/business_processes/business_processes.csv
 asset_reclassification_event,Asset Reclassification Event,finance,finance-kb/business_processes/business_processes.csv
 asset_registration_event,Asset Registration Event,finance,finance-kb/business_processes/business_processes.csv
+asset_reinstatement_event,Asset Reinstatement Event,finance,finance-kb/business_processes/business_processes.csv
 asset_removal_event,Asset Removal Event,finance,finance-kb/business_processes/business_processes.csv
 asset_removal_retire,Asset Removal / Retire,finance,finance-kb/business_processes/business_processes.csv
+asset_share_event,Asset Share Event,finance,finance-kb/business_processes/business_processes.csv
 asset_transfer_event,Asset Transfer Event,finance,finance-kb/business_processes/business_processes.csv
 asset_useful_life_update_event,Asset Useful Life Update Event,finance,finance-kb/business_processes/business_processes.csv
 assign_eligible_period_activities_for_employee,Assign Eligible Period Activities for Employee,hr,hr-kb/data/web_services_hr.csv
@@ -45,6 +61,7 @@ assign_worker_to_request,Find Available Workers / Assign Worker (fill request),p
 average_daily_balance_event,Average Daily Balance Event,finance,finance-kb/business_processes/business_processes.csv
 award_amendment_event,Award Amendment Event,finance,finance-kb/business_processes/business_processes.csv
 award_billing,Award Billing (Grant Billing),finance,finance-kb/business_processes/business_processes.csv
+award_billing_schedule_event,Award Billing Schedule Event,finance,finance-kb/business_processes/business_processes.csv
 award_closeout_event,Award Closeout Event,finance,finance-kb/business_processes/business_processes.csv
 award_costing_indirect_cost_run,Award Costing / Indirect Cost Run,finance,finance-kb/business_processes/business_processes.csv
 award_event,Award Event,finance,finance-kb/business_processes/business_processes.csv
@@ -53,19 +70,30 @@ backorder_event,Backorder Event,finance,finance-kb/business_processes/business_p
 bad_debt_write_off_event,Bad Debt Write off Event,finance,finance-kb/business_processes/business_processes.csv
 bad_debt_writeoff_event,Bad Debt Writeoff Event,finance,finance-kb/business_processes/business_processes.csv
 bank_account_event,Bank Account Event,finance,finance-kb/business_processes/business_processes.csv
+bank_account_signatories_event,Bank Account Signatories Event,finance,finance-kb/business_processes/business_processes.csv
 bank_account_transfer_event,Bank Account Transfer Event,finance,finance-kb/business_processes/business_processes.csv
 bank_account_transfer_for_settlement_event,Bank Account Transfer for Settlement Event,finance,finance-kb/business_processes/business_processes.csv
+bank_account_transfer_for_settlement_intercompany_event,Bank Account Transfer for Settlement Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+bank_account_transfer_for_settlement_template_event,Bank Account Transfer for Settlement Template Event,finance,finance-kb/business_processes/business_processes.csv
 bank_account_transfer_intercompany_event,Bank Account Transfer Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+bank_account_transfer_template_event,Bank Account Transfer Template Event,finance,finance-kb/business_processes/business_processes.csv
 bank_reconciliation,Bank Reconciliation,finance,finance-kb/business_processes/business_processes.csv
+bank_statement_event,Bank Statement Event,finance,finance-kb/business_processes/business_processes.csv
 bank_statement_load,Bank Statement Load,finance,finance-kb/business_processes/business_processes.csv
 benefit_change,Benefit Change (Benefit Event),hr,hr-kb/data/business_processes_hr.csv
 billing_schedule_amendment_event,Billing Schedule Amendment Event,finance,finance-kb/business_processes/business_processes.csv
 billing_schedule_event,Billing Schedule Event,finance | psa,psa-kb/business_processes/business_processes.csv
 budget_amendment_event,Budget Amendment Event,finance | psa,psa-kb/business_processes/business_processes.csv
 budgetary_roll_forward_close_event,Budgetary Roll Forward Close Event,finance,finance-kb/business_processes/business_processes.csv
+carve_in_carve_out_or_foreign_currency_adjustment_journal_event,Carve In Carve Out or Foreign Currency Adjustment Journal Event,finance,finance-kb/business_processes/business_processes.csv
+cash_balance_check_event,Cash Balance Check Event,finance,finance-kb/business_processes/business_processes.csv
 cash_basis_accounting_event,Cash Basis Accounting Event,finance,finance-kb/business_processes/business_processes.csv
+cash_forecast_event_2_0,Cash Forecast Event 2.0,finance,finance-kb/business_processes/business_processes.csv
+cash_forecast_intercompany_event_2_0,Cash Forecast Intercompany Event 2.0,finance,finance-kb/business_processes/business_processes.csv
+cash_forecast_report_event,Cash Forecast Report Event,finance,finance-kb/business_processes/business_processes.csv
 cash_sale_event,Cash Sale Event,finance,finance-kb/business_processes/business_processes.csv
 cash_sale_intercompany_event,Cash Sale Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+catalog_load,Catalog Load,finance,finance-kb/business_processes/business_processes.csv
 change_additional_names,Change Additional Names,hr,hr-kb/data/web_services_hr.csv
 change_background_check_status,Change Background Check Status,hr,hr-kb/data/web_services_hr.csv
 change_beneficiary,Change Beneficiary,hr,hr-kb/data/web_services_hr.csv
@@ -103,8 +131,10 @@ compensation_review,Compensation Review,hr,hr-kb/data/business_processes_hr.csv
 complete_flex_team,Complete Flex Team,hr,hr-kb/data/web_services_hr.csv
 consolidated_invoice_email_event,Consolidated Invoice Email Event,finance,finance-kb/business_processes/business_processes.csv
 consolidation,Consolidation (Translate & Consolidate),finance,finance-kb/business_processes/business_processes.csv
+consolidation_data_journal_creation_event,Consolidation Data Journal Creation Event,finance,finance-kb/business_processes/business_processes.csv
 contract_contingent_worker,Contract Contingent Worker,hr,hr-kb/data/business_processes_hr.csv
-contract_rate_sheet_event,Contract Rate Sheet Event,psa,psa-kb/business_processes/business_processes.csv
+contract_rate_sheet_event,Contract Rate Sheet Event,finance | psa,psa-kb/business_processes/business_processes.csv
+convert_opportunity_project_to_project,Convert Opportunity Project to Project,finance,finance-kb/business_processes/business_processes.csv
 correct_time_off,Correct Time Off,hr | psa,hr-kb/data/business_processes_hr.csv
 course_offering,Course Offering,hr,hr-kb/data/web_services_hr.csv
 create_change_order_from_contingent_worker_contract,Create Change Order from Contingent Worker Contract,finance,finance-kb/business_processes/business_processes.csv
@@ -113,15 +143,18 @@ create_job_requisition,Create Job Requisition,hr,hr-kb/data/business_processes_h
 create_named_professorship,Create Named Professorship,hr,hr-kb/data/web_services_hr.csv
 create_position,Create Position,hr,hr-kb/data/business_processes_hr.csv
 create_project,Create Project,finance | psa,psa-kb/business_processes/business_processes.csv
-create_project_hierarchy,Create Project Hierarchy,psa,psa-kb/business_processes/business_processes.csv
+create_project_hierarchy,Create Project Hierarchy,finance | psa,psa-kb/business_processes/business_processes.csv
 create_purchase_order_from_contingent_worker_contract,Create Purchase Order from Contingent Worker Contract,finance,finance-kb/business_processes/business_processes.csv
 create_revenue_installments_for_billable_transactions,Create Revenue Installments for Billable Transactions,psa,psa-kb/business_processes/business_processes.csv
 create_supplier_contract_schedule_installments_for_receipt,Create Supplier Contract Schedule Installments for Receipt,finance,finance-kb/business_processes/business_processes.csv
 credit_card_transaction_load,Credit Card Transaction Load,finance,finance-kb/business_processes/business_processes.csv
 cta_run_event,CTA Run Event,finance,finance-kb/business_processes/business_processes.csv
+customer_banking_change_event,Customer Banking Change Event,finance,finance-kb/business_processes/business_processes.csv
+customer_contract_alternate_event,Customer Contract Alternate Event,finance,finance-kb/business_processes/business_processes.csv
 customer_contract_amendment_event,Customer Contract Amendment Event,finance | psa,psa-kb/business_processes/business_processes.csv
-customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,psa,psa-kb/business_processes/business_processes.csv
+customer_contract_asset_liability_reclass_journal_event,Customer Contract Asset and Liability Reclassification Journal Event,finance | psa,psa-kb/business_processes/business_processes.csv
 customer_contract_event,Customer Contract Event,finance | psa,psa-kb/business_processes/business_processes.csv
+customer_credit_change_event,Customer Credit Change Event,finance,finance-kb/business_processes/business_processes.csv
 customer_deposit_event,Customer Deposit Event,finance,finance-kb/business_processes/business_processes.csv
 customer_dispute_collection_case,Customer Dispute / Collection Case,finance,finance-kb/business_processes/business_processes.csv
 customer_event,Customer Event,finance | psa,psa-kb/bp_aliases.csv
@@ -129,14 +162,16 @@ customer_invoice_email_event,Customer Invoice Email Event,finance,finance-kb/bus
 customer_invoice_event,Customer Invoice Event,finance | psa,psa-kb/business_processes/business_processes.csv
 customer_invoice_intercompany_event,Customer Invoice Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
 customer_invoice_maintenance_event,Customer Invoice Maintenance Event,finance,finance-kb/business_processes/business_processes.csv
-customer_invoice_proposal_event,Customer Invoice Proposal Event,psa,psa-kb/business_processes/business_processes.csv
+customer_invoice_proposal_event,Customer Invoice Proposal Event,finance | psa,psa-kb/business_processes/business_processes.csv
 customer_overpayment_event,Customer Overpayment Event,finance,finance-kb/business_processes/business_processes.csv
 customer_payment_application_event,Customer Payment Application Event,finance,finance-kb/business_processes/business_processes.csv
+customer_payment_change_event,Customer Payment Change Event,finance,finance-kb/business_processes/business_processes.csv
 customer_payment_event,Customer Payment Event,finance | psa,psa-kb/business_processes/business_processes.csv
 customer_refund_document_event,Customer Refund Document Event,finance,finance-kb/business_processes/business_processes.csv
 customer_refund_event,Customer Refund Event,finance,finance-kb/business_processes/business_processes.csv
 customer_request_event,Customer Request Event,finance,finance-kb/business_processes/business_processes.csv
 customer_statement_event,Customer Statement Event,finance,finance-kb/business_processes/business_processes.csv
+customer_summary_change_event,Customer Summary Change Event,finance,finance-kb/business_processes/business_processes.csv
 deferred_cost_installment_event,Deferred Cost Installment Event,psa,psa-kb/business_processes/business_processes.csv
 depreciate_assets,Depreciate Assets (Depreciation Run),finance,finance-kb/business_processes/business_processes.csv
 direct_intercompany_netting_transaction_group_event,Direct Intercompany Netting Transaction Group Event,finance,finance-kb/business_processes/business_processes.csv
@@ -147,7 +182,7 @@ edit_government_ids,Edit Government IDs,hr,hr-kb/data/business_processes_hr.csv
 edit_notice_periods,Edit Notice Periods,hr,hr-kb/data/web_services_hr.csv
 edit_position,Edit Position,hr,hr-kb/data/web_services_hr.csv
 edit_position_restrictions,Edit Position Restrictions,hr,hr-kb/data/business_processes_hr.csv
-edit_project,Edit Project,psa,psa-kb/business_processes/business_processes.csv
+edit_project,Edit Project,finance | psa,psa-kb/business_processes/business_processes.csv
 edit_service_dates,Edit Service Dates,hr,hr-kb/data/web_services_hr.csv
 edit_worker_additional_data,Edit Worker Additional Data,hr,hr-kb/data/business_processes_hr.csv
 employment_agreement,Employment Agreement,hr,hr-kb/data/web_services_hr.csv
@@ -161,8 +196,10 @@ enroll_in_content,Enroll in Content,hr,hr-kb/data/web_services_hr.csv
 enroll_in_retirement_savings_plans,Enroll in Retirement Savings Plans,hr,hr-kb/data/web_services_hr.csv
 enter_time,Enter Time,psa,psa-kb/business_processes/business_processes.csv
 equity_pickup_event,Equity Pickup Event,finance,finance-kb/business_processes/business_processes.csv
+escheatment_item_event,Escheatment Item Event,finance,finance-kb/business_processes/business_processes.csv
 expense_report_event,Expense Report Event,finance | psa,psa-kb/business_processes/business_processes.csv
 expense_report_intercompany_event,Expense Report Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+express_settlement_run_event,Express Settlement Run Event,finance,finance-kb/business_processes/business_processes.csv
 form_1099_adjustment,1099 Adjustment,finance,finance-kb/business_processes/business_processes.csv
 form_1099_electronic_filing_run_event,1099 Electronic Filing Run Event,finance,finance-kb/business_processes/business_processes.csv
 freeze_position,Freeze Position,hr,hr-kb/data/web_services_hr.csv
@@ -176,9 +213,29 @@ grant_event,Grant Event,finance,finance-kb/business_processes/business_processes
 hire,Hire,hr,hr-kb/data/business_processes_hr.csv
 inactivate_organization,Inactivate Organization,hr,hr-kb/data/web_services_hr.csv
 intercompany_contract_event,Intercompany Contract Event,psa,psa-kb/bp_aliases.csv
+intercompany_customer_contract_event,Intercompany Customer Contract Event,finance,finance-kb/business_processes/business_processes.csv
 interest_and_late_fee_event,Interest and Late Fee Event,finance,finance-kb/business_processes/business_processes.csv
 internal_service_delivery_event,Internal Service Delivery Event,finance,finance-kb/business_processes/business_processes.csv
 internal_service_delivery_intercompany_event,Internal Service Delivery Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
+intraday_bank_statement_event,Intraday Bank Statement Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_adjustment_event,Inventory Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_change_base_uom_request,Inventory Change Base UOM Request,finance,finance-kb/business_processes/business_processes.csv
+inventory_cost_adjustment_event,Inventory Cost Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_count_event,Inventory Count Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_label_event,Inventory Label Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_move_event,Inventory Move Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_par_count_event,Inventory Par Count Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_par_removal,Inventory Par Removal,finance,finance-kb/business_processes/business_processes.csv
+inventory_pick_list_event,Inventory Pick List Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_put_away_adjustment_event,Inventory Put-Away Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_put_away_event,Inventory Put-Away Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_quick_issue_event,Inventory Quick Issue Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_receipt_put_away_event,Inventory Receipt Put-Away Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_return_event,Inventory Return Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_return_to_supplier_event,Inventory Return to Supplier Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_shipment_event,Inventory Shipment Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_stock_request_event,Inventory Stock Request Event,finance,finance-kb/business_processes/business_processes.csv
+inventory_stock_request_work_area_event,Inventory Stock Request Work Area Event,finance,finance-kb/business_processes/business_processes.csv
 job_application,Job Application,hr,hr-kb/data/business_processes_hr.csv
 learning_enrollment,Learning Enrollment,hr,hr-kb/data/web_services_hr.csv
 ledger_account_event,Ledger Account Event,finance,finance-kb/business_processes/business_processes.csv
@@ -221,21 +278,28 @@ offer,Offer,hr,hr-kb/data/business_processes_hr.csv
 onboarding,Onboarding,hr,hr-kb/data/business_processes_hr.csv
 open_enrollment_event,Open Enrollment Event,hr,hr-kb/data/business_processes_hr.csv
 opportunity_event,Opportunity Event,finance | psa,psa-kb/bp_aliases.csv
+order_from_supplier_connection_event,Order-From Supplier Connection Event,finance,finance-kb/business_processes/business_processes.csv
+outsourced_payment_release_event,Outsourced Payment Release Event,finance,finance-kb/business_processes/business_processes.csv
 payment_election_enrollment_event,Payment Election Enrollment Event,finance,finance-kb/business_processes/business_processes.csv
 payment_printing_event,Payment Printing Event,finance,finance-kb/business_processes/business_processes.csv
 payment_release_event,Payment Release Event,finance,finance-kb/business_processes/business_processes.csv
+payment_return_event,Payment Return Event,finance,finance-kb/business_processes/business_processes.csv
+payment_return_statement_event,Payment Return Statement Event,finance,finance-kb/business_processes/business_processes.csv
 payment_stop_void,Payment Stop / Void,finance,finance-kb/business_processes/business_processes.csv
 payroll_input,Payroll Input,hr,hr-kb/data/business_processes_hr.csv
-percent_complete_project_event,Percent Complete Project Event,psa,psa-kb/business_processes/business_processes.csv
+percent_complete_project_event,Percent Complete Project Event,finance | psa,psa-kb/business_processes/business_processes.csv
 performance_review,Performance Review (Employee Review),hr,hr-kb/data/business_processes_hr.csv
 period_close_event,Period Close Event,finance,finance-kb/business_processes/business_processes.csv
+period_close_notification_event,Period Close Notification Event,finance,finance-kb/business_processes/business_processes.csv
 personnel_action_request,Personnel Action Request,hr,hr-kb/data/web_services_hr.csv
 place_worker_on_leave,Place Worker on Leave,hr,hr-kb/data/business_processes_hr.csv
 plan_event,Plan Event (Project Budget),finance | psa,psa-kb/business_processes/business_processes.csv
+planning_event,Planning Event,finance,finance-kb/business_processes/business_processes.csv
 position_budget_event,Position Budget Event,finance,finance-kb/business_processes/business_processes.csv
 position_budget_group,Position Budget Group,finance,finance-kb/business_processes/business_processes.csv
 position_swap,Position Swap,hr,hr-kb/data/web_services_hr.csv
 post_job,Post Job,hr,hr-kb/data/web_services_hr.csv
+prenote_run_event,Prenote Run Event,finance,finance-kb/business_processes/business_processes.csv
 prepaid_spend_amortization_event,Prepaid Spend Amortization Event,finance,finance-kb/business_processes/business_processes.csv
 prepaid_spend_amortization_schedule_event,Prepaid Spend Amortization Schedule Event,finance,finance-kb/business_processes/business_processes.csv
 print_checks_task,Print Checks Task,finance,finance-kb/business_processes/business_processes.csv
@@ -244,11 +308,12 @@ procurement_card_transaction_verification_intercompany_event,Procurement Card Tr
 procurement_document_mass_action_event,Procurement Document Mass Action Event,finance,finance-kb/business_processes/business_processes.csv
 procurement_roll_forward,Procurement Roll Forward,finance,finance-kb/business_processes/business_processes.csv
 project_budget_event,Project Budget Event,finance,finance-kb/business_processes/business_processes.csv
-project_resource_plan_line,Project Resource Plan Line,psa,psa-kb/business_processes/business_processes.csv
+project_resource_plan_line,Project Resource Plan Line,finance | psa,psa-kb/business_processes/business_processes.csv
 project_resource_request,Project Resource Request,psa,psa-kb/business_processes/business_processes.csv
-project_transaction_adjustment_event,Project Transaction Adjustment Event,psa,psa-kb/business_processes/business_processes.csv
+project_transaction_adjustment_event,Project Transaction Adjustment Event,finance | psa,psa-kb/business_processes/business_processes.csv
 propose_compensation_change,Propose Compensation Change,hr,hr-kb/data/business_processes_hr.csv
 propose_compensation_hire,Propose Compensation Hire,hr,hr-kb/data/business_processes_hr.csv
+prospective_supplier_request_event,Prospective Supplier Request Event,finance,finance-kb/business_processes/business_processes.csv
 public_profile_preferences,Public Profile Preferences,hr,hr-kb/data/web_services_hr.csv
 purchase_item_event,Purchase Item Event,finance,finance-kb/business_processes/business_processes.csv
 purchase_order_acknowledgement_event,Purchase Order Acknowledgement Event,finance,finance-kb/business_processes/business_processes.csv
@@ -257,6 +322,7 @@ purchase_order_event,Purchase Order Event,finance,finance-kb/business_processes/
 purchase_order_intercompany_event,Purchase Order Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
 purchase_order_issue_event,Purchase Order Issue Event,finance,finance-kb/business_processes/business_processes.csv
 purchase_order_xml_issue,Purchase Order XML Issue,finance,finance-kb/business_processes/business_processes.csv
+quick_issue,Quick Issue,finance,finance-kb/business_processes/business_processes.csv
 quote_event,Quote Event,psa,psa-kb/business_processes/business_processes.csv
 rate_work,Rate Work,psa,psa-kb/business_processes/business_processes.csv
 reactivate_organization,Reactivate Organization,hr,hr-kb/data/web_services_hr.csv
@@ -276,6 +342,8 @@ recurring_journal_template_event,Recurring Journal Template Event,finance,financ
 recurring_supplier_invoice,Recurring Supplier Invoice,finance,finance-kb/business_processes/business_processes.csv
 refer_a_candidate,Refer a Candidate,hr,hr-kb/data/web_services_hr.csv
 reference_letter_request,Reference Letter Request,hr,hr-kb/data/web_services_hr.csv
+remit_to_supplier_connection_event,Remit-To Supplier Connection Event,finance,finance-kb/business_processes/business_processes.csv
+remittance_release_event,Remittance Release Event,finance,finance-kb/business_processes/business_processes.csv
 remove_retiree_status,Remove Retiree Status,hr,hr-kb/data/web_services_hr.csv
 reopen_procurement_documents_event,Reopen Procurement Documents Event,finance,finance-kb/business_processes/business_processes.csv
 reorganization,Reorganization / Assign Superior,hr,hr-kb/data/business_processes_hr.csv
@@ -304,11 +372,14 @@ resource_forecast_generation,Resource Forecast / Capacity (generate forecast lin
 return_from_leave,Return from Leave,hr,hr-kb/data/business_processes_hr.csv
 return_to_supplier,Return to Supplier,finance,finance-kb/business_processes/business_processes.csv
 revaluation_run_event,Revaluation Run Event,finance,finance-kb/business_processes/business_processes.csv
-revenue_recognition_installment_event,Revenue Recognition Installment Event,psa,psa-kb/business_processes/business_processes.csv
+revenue_recognition_installment_event,Revenue Recognition Installment Event,finance | psa,psa-kb/business_processes/business_processes.csv
 revenue_recognition_schedule_event,Revenue Recognition Schedule Event,finance | psa,psa-kb/business_processes/business_processes.csv
+review_bank_statement_line,Review Bank Statement Line,finance,finance-kb/business_processes/business_processes.csv
 review_billable_transactions,Review Billable Transactions / Create Billing Lines,psa,psa-kb/business_processes/business_processes.csv
 review_credit_card_transaction_event,Review Credit Card Transaction Event (DO NOT USE),finance,finance-kb/business_processes/business_processes.csv
+review_payment_acknowledgement,Review Payment Acknowledgement,finance,finance-kb/business_processes/business_processes.csv
 review_project_time,Review Project Time,psa,psa-kb/business_processes/business_processes.csv
+settlement_run_cancel_event,Settlement Run Cancel Event,finance,finance-kb/business_processes/business_processes.csv
 settlement_run_event,Settlement Run Event,finance,finance-kb/business_processes/business_processes.csv
 severance_worksheet,Severance Worksheet,hr,hr-kb/data/web_services_hr.csv
 source_from_storage_event,Source from Storage Event,finance,finance-kb/business_processes/business_processes.csv
@@ -316,20 +387,29 @@ spend_authorization_event,Spend Authorization Event,finance,finance-kb/business_
 spend_authorization_mass_close_event,Spend Authorization Mass Close Event,finance,finance-kb/business_processes/business_processes.csv
 start_international_assignment,Start International Assignment,hr,hr-kb/data/web_services_hr.csv
 start_performance_review,Start Performance Review,hr,hr-kb/data/web_services_hr.csv
+stop_item_event,Stop Item Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_accounts_match_event,Supplier Accounts Match Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_accounts_match_exception_override_event,Supplier Accounts Match Exception Override Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_alternate_name_change_event,Supplier Alternate Name Change Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_change_event,Supplier Change Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_classification_change_event,Supplier Classification Change Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_contact_info_change_event,Supplier Contact Info Change Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_contract_amendment_event,Supplier Contract Amendment Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_contract_event,Supplier Contract Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_contract_invoice_schedule_event,Supplier Contract Invoice Schedule Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_contract_purchase_order_schedule_event,Supplier Contract Purchase Order Schedule Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_event,Supplier Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_invoice_adjustment_event,Supplier Invoice Adjustment Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_invoice_event,Supplier Invoice Event (billable supplier costs),finance | psa,psa-kb/business_processes/business_processes.csv
 supplier_invoice_hold_allow_payment,Supplier Invoice Hold/Allow Payment,finance,finance-kb/business_processes/business_processes.csv
 supplier_invoice_intercompany_event,Supplier Invoice Intercompany Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_invoice_request_event,Supplier Invoice Request Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_lease_contract_cancellation_event,Supplier Lease Contract Cancellation Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_refund_event,Supplier Refund Event,finance,finance-kb/business_processes/business_processes.csv
 supplier_request_event,Supplier Request Event,finance,finance-kb/business_processes/business_processes.csv
+supplier_settlement_bank_account_change_event,Supplier Settlement Bank Account Change Event,finance,finance-kb/business_processes/business_processes.csv
 switch_primary_job,Switch Primary Job,hr,hr-kb/data/web_services_hr.csv
+tax_declaration_event,Tax Declaration Event,finance,finance-kb/business_processes/business_processes.csv
 tax_declaration_netting_transaction_event,Tax Declaration Netting Transaction Event,finance,finance-kb/business_processes/business_processes.csv
 termination,Termination,hr,hr-kb/data/business_processes_hr.csv
 time_request_event,Time Request Event,psa,psa-kb/bp_aliases.csv
@@ -338,4 +418,6 @@ unpost_job,Unpost Job,hr,hr-kb/data/web_services_hr.csv
 update_academic_appointment,Update Academic Appointment,hr,hr-kb/data/web_services_hr.csv
 update_supplier_items_event,Update Supplier Items Event,finance,finance-kb/business_processes/business_processes.csv
 user_based_security_group_event_for_group,User-Based Security Group Event for Group,hr,hr-kb/data/web_services_hr.csv
+verify_capital_project_expense,Verify Capital Project Expense,finance,finance-kb/business_processes/business_processes.csv
+verify_project_labor_cost_summarization,Verify Project Labor Cost Summarization,finance,finance-kb/business_processes/business_processes.csv
 waive_learning_assignment,Waive Learning Assignment,hr,hr-kb/data/web_services_hr.csv
