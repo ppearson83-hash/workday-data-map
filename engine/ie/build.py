@@ -5,7 +5,7 @@ import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
 from . import security as security_mod
-from . import blueprint, catalog, minimise, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import blueprint, catalog, disclosure, minimise, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -190,9 +190,11 @@ def run(folder, n_rows=6, register=None):
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
 
     # ---- documents
+    disc = disclosure.record(spec, mapping, decisions, concepts)      # INT-014
+    disclosure.write(out, disc)
     env = Environment(loader=FileSystemLoader(os.path.join(ENGINE, 'templates')), trim_blocks=True, lstrip_blocks=True)
     env.filters['ops'] = lambda ops: '; '.join(o['op'] + ('(' + ', '.join(f"{k}={v}" for k, v in o.items() if k not in ('op', 'values')) + ')' if len(o) > 1 and o['op'] != 'map' else '') + (f"({len(o['values'])} values)" if o['op'] == 'map' else '') for o in ops) or 'none'
-    ctx = dict(spec=spec, mapping=mapping, summ=summ, pat=pat, sec=sec, rdef=rdef, test=test, name=name,
+    ctx = dict(disclosure_md=disclosure.disclosure_md(disc), spec=spec, mapping=mapping, summ=summ, pat=pat, sec=sec, rdef=rdef, test=test, name=name,
                decisions=decisions, pin=pin, register=sorted({d['id']: d for d in links.values()}.values(), key=lambda d: d['id']),
                register_fields={d['id']: [r['name'] for r in mapping['fields'] if r.get('decision') == d['id']] for d in links.values()}, has_xslt=bool(xsl), ext=ext,
                fields={(r['id'], f['id']): f for r in spec['records'] for f in r['fields']})

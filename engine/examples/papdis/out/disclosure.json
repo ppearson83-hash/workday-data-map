@@ -1,0 +1,426 @@
+{
+  "spec_id": "papdis-1.1",
+  "recipient": "PAPDIS (UK workplace pension providers)",
+  "purpose": "Each pay period, send per-worker pension data from Workday payroll to a UK workplace pension provider (or middleware) in the PAPDIS CSV format: worker identity and address, employment dates, automatic enrolment assessment and events, opt-outs and exits, pensionable or qualifying earnings, and the employer, employee and AVC contributions deducted, so the provider can enrol members and reconcile contributions.",
+  "purpose_plain": "Your workplace pension provider needs these details each pay period to enrol you in the pension scheme, to know what you and the employer paid in, and to write to you about your pension.",
+  "frequency": "per pay period (one file per recipient per pay period; aggregate multiple pay runs in a tax period)",
+  "delivery": "sftp",
+  "retention": null,
+  "personal_fields": [
+    {
+      "record": "detail",
+      "field_id": "title",
+      "name": "Title",
+      "label": "Title or salutation",
+      "class": "public",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Provider letters to members are addressed with the member's title"
+    },
+    {
+      "record": "detail",
+      "field_id": "forename1",
+      "name": "Forename1",
+      "label": "Legal first name",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "surname",
+      "name": "Surname",
+      "label": "Legal last name (surname)",
+      "class": "public",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "employee_id",
+      "name": "EmployeeId",
+      "label": "Employee ID or payroll number",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "birth_date",
+      "name": "BirthDate",
+      "label": "Date of birth",
+      "class": "special_category",
+      "special_category": true,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "gender",
+      "name": "Gender",
+      "label": "Gender (legal or sex)",
+      "class": "special_category",
+      "special_category": true,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "address1",
+      "name": "Address1",
+      "label": "Home address line 1",
+      "class": "contact",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "address2",
+      "name": "Address2",
+      "label": "Home address line 2",
+      "class": "contact",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "postcode",
+      "name": "Postcode",
+      "label": "Postcode or ZIP",
+      "class": "contact",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Statutory member letters go by post; an address without a postcode is not deliverable"
+    },
+    {
+      "record": "detail",
+      "field_id": "employment_start_date",
+      "name": "EmploymentStartDate",
+      "label": "Hire date (most recent)",
+      "class": "employment",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "exit_date",
+      "name": "ExitDate",
+      "label": "Exit date",
+      "class": "employment",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The provider stops contributions and closes the membership on the leaving date"
+    },
+    {
+      "record": "detail",
+      "field_id": "exit_reason_code",
+      "name": "ExitReasonCode",
+      "label": "Exit reason code",
+      "class": "employment",
+      "special_category": false,
+      "required": "C",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "assessment_code",
+      "name": "AssessmentCode",
+      "label": "Auto-enrolment worker assessment category",
+      "class": "compensation",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code"
+    },
+    {
+      "record": "detail",
+      "field_id": "event_code",
+      "name": "EventCode",
+      "label": "Event code",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "event_date",
+      "name": "EventDate",
+      "label": "Event date",
+      "class": "compensation",
+      "special_category": false,
+      "required": "C",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "deferral_date",
+      "name": "DeferralDate",
+      "label": "Postponement or deferral date",
+      "class": "compensation",
+      "special_category": false,
+      "required": "C",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "ae_opt_out_date",
+      "name": "AEOptOutDate",
+      "label": "Opt-out date",
+      "class": "compensation",
+      "special_category": false,
+      "required": "C",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "employer_contributions_amount",
+      "name": "EmployerContributionsAmount",
+      "label": "Employer contribution amount",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "employee_contributions_amount",
+      "name": "EmployeeContributionsAmount",
+      "label": "Employee contribution amount",
+      "class": "compensation",
+      "special_category": false,
+      "required": "M",
+      "send_reason": null
+    },
+    {
+      "record": "detail",
+      "field_id": "additional_voluntary_contributions_amount",
+      "name": "AdditionalVoluntaryContributionsAmount",
+      "label": "Additional voluntary contributions amount",
+      "class": "compensation",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Members who pay AVCs must have them invested; the amount is the only way the provider learns of them"
+    },
+    {
+      "record": "detail",
+      "field_id": "pensionable_earnings_amount",
+      "name": "PensionableEarningsAmount",
+      "label": "Pensionable earnings or pensionable pay",
+      "class": "compensation",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "The provider checks contributions against pensionable pay for the scheme basis"
+    },
+    {
+      "record": "detail",
+      "field_id": "total_gross_qualifying_earnings_amount",
+      "name": "TotalGrossQualifyingEarningsAmount",
+      "label": "Total gross qualifying earnings amount",
+      "class": "compensation",
+      "special_category": false,
+      "required": "O",
+      "send_reason": "Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it"
+    }
+  ],
+  "blank_fields": [
+    {
+      "record": "detail",
+      "field_id": "pension_provider_id",
+      "name": "PensionProviderId",
+      "label": "Pension provider id",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "sub_group",
+      "name": "SubGroup",
+      "label": "Sub group",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "forename2",
+      "name": "Forename2",
+      "label": "Legal middle name(s)",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "detail",
+      "field_id": "national_insurance_number",
+      "name": "NationalInsuranceNumber",
+      "label": "UK National Insurance number (NINO)",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "detail",
+      "field_id": "address3",
+      "name": "Address3",
+      "label": "Home address line 3",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "detail",
+      "field_id": "address4",
+      "name": "Address4",
+      "label": "Home address line 4",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "detail",
+      "field_id": "country",
+      "name": "Country",
+      "label": "Country",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "detail",
+      "field_id": "email_address",
+      "name": "EmailAddress",
+      "label": "Work email address",
+      "required": "O",
+      "why": "optional, no reason to send"
+    },
+    {
+      "record": "detail",
+      "field_id": "ae_opt_out_reference",
+      "name": "AEOptOutReference",
+      "label": "AE opt out reference",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "enrolment_communications_issued_date",
+      "name": "EnrolmentCommunicationsIssuedDate",
+      "label": "Enrolment communications issued date",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "additional_voluntary_contributions_percent",
+      "name": "AdditionalVoluntaryContributionsPercent",
+      "label": "Additional voluntary contributions percent",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "employer_contributions_percent",
+      "name": "EmployerContributionsPercent",
+      "label": "Employer contribution %",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "employee_contributions_percent",
+      "name": "EmployeeContributionsPercent",
+      "label": "Employee contribution %",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "salary_sacrifice_indicator",
+      "name": "SalarySacrificeIndicator",
+      "label": "Salary sacrifice indicator",
+      "required": "C",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "worker_exclusion_code",
+      "name": "WorkerExclusionCode",
+      "label": "Worker exclusion code",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "statutory_letter_code",
+      "name": "StatutoryLetterCode",
+      "label": "Statutory letter code",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "is_individual_already_member_of_qps",
+      "name": "IsIndividualAlreadyMemberOfQPS",
+      "label": "Is individual already member of QPS",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "reenrolment_indicator",
+      "name": "ReenrolmentIndicator",
+      "label": "Reenrolment indicator",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "secondary_email_address",
+      "name": "SecondaryEmailAddress",
+      "label": "Secondary email address",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "staging_date",
+      "name": "StagingDate",
+      "label": "Staging date",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "cyclical_reenrolment_date",
+      "name": "CyclicalReenrolmentDate",
+      "label": "Cyclical reenrolment date",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "pay_reference_start_date",
+      "name": "PayReferenceStartDate",
+      "label": "Pay reference start date",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "pay_reference_end_date",
+      "name": "PayReferenceEndDate",
+      "label": "Pay reference end date",
+      "required": "O",
+      "why": "agreed blank"
+    },
+    {
+      "record": "detail",
+      "field_id": "opt_out_window_end_date",
+      "name": "OptOutWindowEndDate",
+      "label": "Opt out window end date",
+      "required": "O",
+      "why": "agreed blank"
+    }
+  ],
+  "map_version": "map-bca21afb98"
+}
