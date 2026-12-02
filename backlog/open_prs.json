@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
  },
  {
-  "number": 205,
-  "title": "MAP-009: migration field coverage report",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
- },
- {
   "number": 213,
   "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
   "state": "Draft",
