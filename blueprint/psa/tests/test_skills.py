@@ -1,7 +1,8 @@
 """PSA-010: the worker-owned skills profile, against a fresh database with the core, PSA migrations and the demo seed.
 
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/psa/tests -q
-Skipped when PGHOST is not set.
+Skipped when no Postgres server answers (psql with the usual PG* settings); check_ownership.py --load treats a skip
+as a failure, so CI cannot pass without running them.
 """
 import csv
 import os
@@ -9,7 +10,17 @@ import subprocess
 
 import pytest
 
-pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
+
+
+def _server_answers():
+    try:
+        return subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', 'select 1'], capture_output=True,
+                              timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+pytestmark = pytest.mark.skipif(not _server_answers(), reason='needs a Postgres server (psql could not connect)')
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 DB = 'psa_skills_test'
 FORBIDDEN = {'compensation', 'bank', 'gov_id', 'special_category'}
@@ -47,8 +58,11 @@ def db():
 
 def test_worker_edits_own_skills_and_each_change_is_an_event():
     me, my_job = uid('person', 1), uid('employment', 1)
+    r = q(f"select set_skill({me}, {my_job}, 'Workday Prism', 2::smallint)", check=False)
+    assert r.returncode and 'unknown skill' in r.stderr                      # workers can't grow the skill list
+    q(f"select set_skill({uid('person', 55)}, {uid('employment', 60)}, 'Workday Prism', 1::smallint)")  # a resource manager can
     before = int(val(f"select count(*) from event_log where subject_id = {my_job} and event_type like 'skill.%'"))
-    q(f"select set_skill({me}, {my_job}, 'Workday Prism', 2::smallint)")
+    q(f"select set_skill({me}, {my_job}, 'workday prism ', 2::smallint)")    # matches the list ignoring case
     q(f"select set_skill({me}, {my_job}, 'Workday Prism', 3::smallint)")
     assert val(f"select proficiency || ' ' || source from worker_skill w join skill s on s.id = w.skill_id "
                f"where w.employment_id = {my_job} and s.name = 'Workday Prism'") == '3 self'
@@ -71,8 +85,14 @@ def test_another_worker_cannot_edit_but_a_resource_manager_can():
 def test_closing_a_project_suggests_skills_that_stay_pending_until_the_worker_accepts():
     project = uid('project', 2)
     held_before = val("select count(*) from worker_skill")
+    r = q(f"select close_project({uid('person', 1)}, {project})", check=False)
+    assert r.returncode and 'may not close' in r.stderr                      # only its manager or a resource manager
     made = int(val(f"select close_project({uid('person', 56)}, {project})"))
     assert made > 0
+    events = val(f"select count(*) from event_log where subject_id = {project} and event_type = 'project.closed'")
+    again = q(f"select close_project({uid('person', 56)}, {project})", check=False)
+    assert again.returncode and 'already closed' in again.stderr
+    assert val(f"select count(*) from event_log where subject_id = {project} and event_type = 'project.closed'") == events
     assert val(f"select count(*) from skill_suggestion where project_id = {project} and status <> 'pending'") == '0'
     assert val("select count(*) from worker_skill") == held_before          # nothing applied yet
     sid, worker = val(f"select s.id || '|' || e.person_id from skill_suggestion s join employment e on e.id = s.employment_id "
@@ -122,3 +142,28 @@ def test_application_role_cannot_call_the_actor_functions_yet():
     assert val("select bool_or(has_function_privilege('core_app', p.oid, 'execute')) from pg_proc p "
                "where p.pronamespace = 'psa'::regnamespace and p.proname in "
                "('set_skill','remove_skill','close_project','decide_skill_suggestion','my_rankings','rank_resource_request')") == 'f'
+
+
+def test_accepting_an_old_suggestion_never_lowers_a_level():
+    project = uid('project', 3)
+    q(f"select close_project({uid('person', 57)}, {project})")
+    sid, worker, job, skill, level = val(
+        f"select s.id || '|' || e.person_id || '|' || s.employment_id || '|' || k.name || '|' || s.proficiency "
+        f"from skill_suggestion s join employment e on e.id = s.employment_id join skill k on k.id = s.skill_id "
+        f"where s.project_id = {project} and s.status = 'pending' order by s.id limit 1").split('|')
+    q(f"select set_skill('{worker}', '{job}', '{skill}', 5::smallint)")      # the worker has moved on since
+    q(f"select decide_skill_suggestion('{worker}', '{sid}', true)")
+    assert val(f"select proficiency || ' ' || source from worker_skill w join skill k on k.id = w.skill_id "
+               f"where w.employment_id = '{job}' and k.name = '{skill}'") == '5 self'
+    assert int(level) < 5
+
+
+def test_ranking_checks_required_skills_and_can_rerun_in_one_transaction():
+    req = val("select id from resource_request order by id limit 1")
+    assert q(f"begin; select rank_resource_request('{req}'); select rank_resource_request('{req}'); commit;").returncode == 0
+    bad = q(f"update resource_request set required_skills = '[{{\"skill\": \"Testing\", \"min\": 0}}]' where id = '{req}'; "
+            f"select rank_resource_request('{req}')", check=False)
+    assert bad.returncode and 'min level of 1 to 5' in bad.stderr
+    missing = q(f"update resource_request set required_skills = '[{{\"skill\": \"Testing\"}}]' where id = '{req}'; "
+                f"select rank_resource_request('{req}')", check=False)
+    assert missing.returncode and 'min level of 1 to 5' in missing.stderr

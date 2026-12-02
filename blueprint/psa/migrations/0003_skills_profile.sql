@@ -6,10 +6,10 @@
 -- request is kept with its skill and availability factors, so the worker can see why.
 -- The functions take the acting person explicitly until SEC-005 maps the signed-in user to a person (SEC-001);
 -- they are SECURITY DEFINER so they work under deny-by-default row-level security, and they check the actor.
--- Their search_path is fixed FROM CURRENT at creation (psa, then wherever the core lives), so a caller cannot
--- shadow a table with a temporary one.
+-- Their search_path is fixed FROM CURRENT at creation (psa, then wherever the core lives, then pg_temp named last),
+-- so a caller cannot shadow a table with a temporary one: without pg_temp in the list Postgres searches it first.
 
-DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path'), false); END $$;
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
 
 -- Skill levels: 1 aware, 2 practised with help, 3 independent, 4 leads others, 5 recognised expert.
 ALTER TABLE worker_skill ADD COLUMN last_confirmed_at timestamptz NOT NULL DEFAULT now();
@@ -34,7 +34,7 @@ COMMENT ON TABLE staffing_role IS 'People who may edit any worker''s skills (res
 CREATE TABLE project_skill (
   project_id  uuid NOT NULL REFERENCES project(id) ON DELETE CASCADE,
   skill_id    uuid NOT NULL REFERENCES skill(id),
-  proficiency smallint CHECK (proficiency BETWEEN 1 AND 5),   -- the level the work called for
+  proficiency smallint NOT NULL CHECK (proficiency BETWEEN 1 AND 5),   -- the level the work called for
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (project_id, skill_id)
@@ -45,7 +45,7 @@ CREATE TABLE skill_suggestion (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   employment_id uuid NOT NULL REFERENCES employment(id) ON DELETE CASCADE,
   skill_id      uuid NOT NULL REFERENCES skill(id),
-  proficiency   smallint CHECK (proficiency BETWEEN 1 AND 5),
+  proficiency   smallint NOT NULL CHECK (proficiency BETWEEN 1 AND 5),
   project_id    uuid REFERENCES project(id),
   reason        text NOT NULL,                         -- shown to the worker: why this is suggested
   status        text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','rejected')),
@@ -92,17 +92,27 @@ CREATE FUNCTION may_edit_skills(actor uuid, target_employment uuid) RETURNS bool
       OR EXISTS (SELECT 1 FROM staffing_role r WHERE r.person_id = actor AND r.role = 'resource_manager')
 $$;
 
--- Add or change a skill. A worker's own edit is source 'self'; a resource manager's is 'manager'.
+-- Add or change a skill. A worker's own edit is source 'self'; a resource manager's is 'manager'. Names match the
+-- shared skill list ignoring case; only a resource manager may add a new skill to that list, so a typo by a worker
+-- cannot create a skill that staffing requests never match.
 CREATE FUNCTION set_skill(actor uuid, target_employment uuid, skill_name text, level smallint) RETURNS void
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE sid uuid; prev jsonb; own boolean;
+DECLARE sid uuid; sname text; prev jsonb; own boolean;
 BEGIN
   IF NOT may_edit_skills(actor, target_employment) THEN
     RAISE EXCEPTION 'person % may not edit the skills of employment %', actor, target_employment USING ERRCODE = '42501';
   END IF;
+  IF level IS NULL OR level NOT BETWEEN 1 AND 5 THEN
+    RAISE EXCEPTION 'skill level must be 1 to 5, not %', level USING ERRCODE = '22023';
+  END IF;
   own := EXISTS (SELECT 1 FROM employment WHERE id = target_employment AND person_id = actor);
-  INSERT INTO skill (name) VALUES (skill_name) ON CONFLICT (name) DO NOTHING;
-  SELECT id INTO sid FROM skill WHERE name = skill_name;
+  SELECT id, name INTO sid, sname FROM skill WHERE lower(name) = lower(btrim(skill_name)) ORDER BY name LIMIT 1;
+  IF sid IS NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM staffing_role r WHERE r.person_id = actor AND r.role = 'resource_manager') THEN
+      RAISE EXCEPTION 'unknown skill %: ask a resource manager to add it to the skill list', skill_name USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO skill (name) VALUES (btrim(skill_name)) RETURNING id, name INTO sid, sname;
+  END IF;
   SELECT to_jsonb(w) INTO prev FROM worker_skill w WHERE employment_id = target_employment AND skill_id = sid;
   INSERT INTO worker_skill (employment_id, skill_id, proficiency, source, last_confirmed_at, changed_by_person_id)
   VALUES (target_employment, sid, level, CASE WHEN own THEN 'self' ELSE 'manager' END, now(), actor)
@@ -111,31 +121,40 @@ BEGIN
         changed_by_person_id = actor, updated_at = now();
   INSERT INTO event_log (event_type, subject_type, subject_id, payload, previous, actor_person_id)
   VALUES (CASE WHEN prev IS NULL THEN 'skill.added' ELSE 'skill.changed' END, 'employment', target_employment,
-          jsonb_build_object('skill', skill_name, 'proficiency', level), prev, actor);
+          jsonb_build_object('skill', sname, 'proficiency', level), prev, actor);
 END $$;
 
 CREATE FUNCTION remove_skill(actor uuid, target_employment uuid, skill_name text) RETURNS void
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE prev jsonb;
+DECLARE prev jsonb; sname text;
 BEGIN
   IF NOT may_edit_skills(actor, target_employment) THEN
     RAISE EXCEPTION 'person % may not edit the skills of employment %', actor, target_employment USING ERRCODE = '42501';
   END IF;
+  SELECT name INTO sname FROM skill WHERE lower(name) = lower(btrim(skill_name)) ORDER BY name LIMIT 1;
   DELETE FROM worker_skill w USING skill s
-   WHERE w.skill_id = s.id AND s.name = skill_name AND w.employment_id = target_employment
+   WHERE w.skill_id = s.id AND s.name = sname AND w.employment_id = target_employment
   RETURNING to_jsonb(w) INTO prev;
   IF prev IS NOT NULL THEN
     INSERT INTO event_log (event_type, subject_type, subject_id, payload, previous, actor_person_id)
-    VALUES ('skill.removed', 'employment', target_employment, jsonb_build_object('skill', skill_name), prev, actor);
+    VALUES ('skill.removed', 'employment', target_employment, jsonb_build_object('skill', sname), prev, actor);
   END IF;
 END $$;
 
 -- Close a project and suggest its skills to everyone assigned to it who does not already hold them at that level.
+-- Only the project's manager or a resource manager may close it, and only an open project can be closed.
 CREATE FUNCTION close_project(actor uuid, target_project uuid) RETURNS integer
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE n integer;
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM project WHERE id = target_project AND manager_person_id = actor)
+     AND NOT EXISTS (SELECT 1 FROM staffing_role r WHERE r.person_id = actor AND r.role = 'resource_manager') THEN
+    RAISE EXCEPTION 'person % may not close project %', actor, target_project USING ERRCODE = '42501';
+  END IF;
   UPDATE project SET status = 'closed', updated_at = now() WHERE id = target_project AND status <> 'closed';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'project % does not exist or is already closed', target_project USING ERRCODE = '22023';
+  END IF;
   INSERT INTO event_log (event_type, subject_type, subject_id, payload, actor_person_id)
   VALUES ('project.closed', 'project', target_project, '{}', actor);
   INSERT INTO skill_suggestion (employment_id, skill_id, proficiency, project_id, reason)
@@ -152,10 +171,11 @@ BEGIN
   RETURN n;
 END $$;
 
--- Only the worker decides on their own suggestions.
+-- Only the worker decides on their own suggestions. Accepting never lowers a level the worker already holds: if they
+-- have since reached the suggested level or above, the skill is just confirmed at its current level.
 CREATE FUNCTION decide_skill_suggestion(actor uuid, suggestion uuid, accept boolean) RETURNS void
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE sg skill_suggestion; sname text;
+DECLARE sg skill_suggestion; sname text; cur smallint;
 BEGIN
   SELECT * INTO sg FROM skill_suggestion WHERE id = suggestion AND status = 'pending' FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'no pending suggestion %', suggestion; END IF;
@@ -166,8 +186,11 @@ BEGIN
          decided_at = now(), updated_at = now() WHERE id = suggestion;
   IF accept THEN
     SELECT name INTO sname FROM skill WHERE id = sg.skill_id;
-    PERFORM set_skill(actor, sg.employment_id, sname, sg.proficiency);
-    UPDATE worker_skill SET source = 'project_suggestion' WHERE employment_id = sg.employment_id AND skill_id = sg.skill_id;
+    SELECT proficiency INTO cur FROM worker_skill WHERE employment_id = sg.employment_id AND skill_id = sg.skill_id;
+    PERFORM set_skill(actor, sg.employment_id, sname, greatest(cur, sg.proficiency));
+    IF cur IS NULL OR cur < sg.proficiency THEN
+      UPDATE worker_skill SET source = 'project_suggestion' WHERE employment_id = sg.employment_id AND skill_id = sg.skill_id;
+    END IF;
   ELSE
     INSERT INTO event_log (event_type, subject_type, subject_id, payload, actor_person_id)
     VALUES ('skill.suggestion_rejected', 'employment', sg.employment_id,
@@ -195,10 +218,17 @@ $$;
 -- free after allocations already booked. score = 0.7 x skill + 0.3 x availability. Keeps the top 10 with factors.
 CREATE FUNCTION rank_resource_request(request uuid, ranked_by text DEFAULT 'rules_v1') RETURNS integer
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE rr resource_request; n integer; weeks numeric; at timestamptz := now();
+DECLARE rr resource_request; n integer; weeks numeric; at timestamptz := clock_timestamp();
 BEGIN
   SELECT * INTO rr FROM resource_request WHERE id = request;
   IF NOT FOUND THEN RAISE EXCEPTION 'no resource request %', request; END IF;
+  IF jsonb_typeof(coalesce(rr.required_skills, '[]')) <> 'array' OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(coalesce(rr.required_skills, '[]')) x
+       WHERE coalesce(btrim(x->>'skill'), '') = '' OR jsonb_typeof(x->'min') IS DISTINCT FROM 'number'
+          OR CASE WHEN jsonb_typeof(x->'min') = 'number' THEN (x->>'min')::numeric NOT BETWEEN 1 AND 5 ELSE true END) THEN
+    RAISE EXCEPTION 'resource request % has a required skill without a name or a min level of 1 to 5', request
+      USING ERRCODE = '22023';
+  END IF;
   weeks := greatest(1, (rr.end_date - rr.start_date + 1) / 7.0);
   WITH req AS (
     SELECT x->>'skill' AS skill, (x->>'min')::numeric AS min_level
@@ -210,7 +240,7 @@ BEGIN
     SELECT c.employment_id, req.skill, req.min_level, ws.proficiency,
            least(1, coalesce(ws.proficiency, 0) / req.min_level) AS met
     FROM cand c CROSS JOIN req
-    LEFT JOIN skill s ON s.name = req.skill
+    LEFT JOIN skill s ON lower(s.name) = lower(btrim(req.skill))
     LEFT JOIN worker_skill ws ON ws.employment_id = c.employment_id AND ws.skill_id = s.id
   ), skills AS (
     SELECT employment_id, avg(met) AS skill_factor,
