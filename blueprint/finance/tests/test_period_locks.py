@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[3]
 FIN = ROOT / 'blueprint' / 'finance'
 CORE = ROOT / 'blueprint' / 'core'
 CO = '5eed0000-0000-4000-8000-000000000001'
-PEOPLE = {name: (str(uuid.uuid4()), str(uuid.uuid4())) for name in ('alice', 'bob', 'carol')}  # person id, auth uid
+UK = '5eed0000-0000-4000-8000-0000000000a2'
+CC100 = '5eed0000-0000-4000-8000-0000000000c0'   # a DEMO-US cost center
+PEOPLE = {name: (str(uuid.uuid4()), str(uuid.uuid4())) for name in ('alice', 'bob', 'carol', 'dave')}  # person id, auth uid
 
 
 class DB:
@@ -52,8 +54,9 @@ def db():
             subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-f', str(f)], check=True, capture_output=True)
         d = DB(name)
         for i, (who, (pid, uid)) in enumerate(PEOPLE.items()):
-            role = '' if who == 'carol' else f"""
-              insert into role_assignment (position_id, role_code, scope) values ('{pid}', 'finance_controller', 'all');"""
+            scope = {'carol': None, 'dave': f"'org', '{CC100}'"}.get(who, "'all', null")
+            role = '' if scope is None else f"""
+              insert into role_assignment (position_id, role_code, scope, org_unit_id) values ('{pid}', 'finance_controller', {scope});"""
             d.run(f"""
               insert into person (id, public_id, preferred_name, legal_name, auth_user_id)
                 values ('{pid}', 'P-FIN-{i}', '{who}', '{{"given":"{who}"}}', '{uid}');
@@ -64,6 +67,11 @@ def db():
               insert into assignment (employment_id, position_id, valid_during, event_id)
                 select '{pid}', '{pid}', daterange(current_date - 1, null), id from e;
               {role}""")
+        d.run(f"""
+          insert into company (id, code, name, base_currency, country) values ('{UK}', 'DEMO-UK', 'Demo Services Ltd', 'USD', 'GB');
+          insert into fiscal_year (id, company_id, code, starts_on, ends_on) values ('{UK}', '{UK}', 'FY2026', '2026-01-01', '2026-12-31');
+          insert into fiscal_period (company_id, fiscal_year_id, year, period, starts_on, ends_on, status)
+            values ('{UK}', '{UK}', 2026, 12, '2026-12-01', '2026-12-31', 'open');""")
         yield d
     finally:
         subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)'])
@@ -123,6 +131,20 @@ def test_agents_people_without_the_role_and_direct_writes_are_refused(db):
     r = db.as_person('alice', f"update fiscal_period set status = 'closed' where id = '{dec}'", check=False)
     assert r.returncode != 0
     assert db.val(f"select status from fiscal_period where id = '{dec}'") == 'open'
+
+
+def test_a_controller_scoped_to_one_company_cannot_touch_another(db):
+    us = db.period(12)
+    uk = db.val(f"select id from fiscal_period where company_id = '{UK}' and period = 12")
+    r = db.as_person('dave', f"select fin_close_period('{uk}', 'ar')", check=False)
+    assert r.returncode != 0 and 'finance_controller role for company DEMO-UK' in r.stderr
+    db.as_person('dave', f"select fin_close_period('{us}', 'ar')")
+    db.as_person('alice', f"select fin_close_period('{uk}', 'ar')")              # scope all reaches both
+    r = db.as_person('dave', f"select fin_reopen_period('{us}', 'ar', '{'x' * 501}')", check=False)
+    assert r.returncode != 0 and 'keep it to 500' in r.stderr
+    db.as_person('dave', f"select fin_reopen_period('{us}', 'ar', '  Customer credit note was late  ')")
+    assert db.val(f"select reason from fiscal_period_status_change where fiscal_period_id = '{us}' and ledger = 'ar' order by id desc limit 1") \
+        == 'Customer credit note was late'
 
 
 def test_status_history_shows_every_change_with_actor_and_time(db):

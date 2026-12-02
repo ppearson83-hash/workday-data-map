@@ -411,6 +411,21 @@ create trigger fiscal_period_ledger_status_no_delete before delete or truncate o
 insert into role_definition (code, area, description)
   values ('finance_controller', 'finance', 'Closes and reopens fiscal periods (FIN-008)') on conflict do nothing;
 
+-- Whether the signed-in person holds finance_controller for a company: scope all, or an org or org subtree that
+-- reaches an org unit owned by that company (org_unit.company_id).
+create function fin_controls_company(p_company uuid) returns boolean language sql stable security definer as $$
+  select exists (
+    select 1 from core_my_roles() r
+     where r.role_code = 'finance_controller'
+       and (r.scope = 'all'
+            or (r.scope = 'org' and exists (select 1 from org_unit o where o.id = r.org_unit_id and o.company_id = p_company))
+            or (r.scope = 'org_subtree' and exists (
+                  select 1 from org_unit o
+                   where o.company_id = p_company
+                     and (o.id = r.org_unit_id
+                          or exists (select 1 from org_closure c where c.ancestor_id = r.org_unit_id and c.descendant_id = o.id))))))
+$$;
+
 -- The one way an application changes period status. Security definer: the caller needs no rights on the tables.
 -- It refuses without a signed-in person (SEC-028), refuses an agent, needs the finance_controller role, and a reopen
 -- (closed to open or closing) needs a reason and, when the company asks for it, a different person from the closer.
@@ -426,9 +441,6 @@ begin
   if core_via_agent() is not null then
     raise exception 'period status: an agent cannot close or reopen a period; a person must' using errcode = 'insufficient_privilege';
   end if;
-  if not core_has_role('finance_controller') then
-    raise exception 'period status: needs the finance_controller role' using errcode = 'insufficient_privilege';
-  end if;
   if p_ledger not in ('gl', 'ap', 'ar', 'assets', 'payroll') or p_status not in ('open', 'closing', 'closed') then
     raise exception 'period status: unknown ledger % or status %', p_ledger, p_status using errcode = 'check_violation';
   end if;
@@ -437,6 +449,13 @@ begin
     raise exception 'period status: no fiscal period %', p_period using errcode = 'no_data_found';
   end if;
   select code into co from company where id = p.company_id;
+  if not fin_controls_company(p.company_id) then
+    raise exception 'period status: needs the finance_controller role for company %', co using errcode = 'insufficient_privilege';
+  end if;
+  p_reason := nullif(btrim(p_reason), '');
+  if length(p_reason) > 500 then
+    raise exception 'period status: the reason is % characters; keep it to 500', length(p_reason) using errcode = 'check_violation';
+  end if;
   if p_ledger = 'gl' then cur := p.status;
   else select coalesce((select status from fiscal_period_ledger_status where fiscal_period_id = p.id and ledger = p_ledger), 'open') into cur;
   end if;
@@ -444,7 +463,7 @@ begin
     raise exception 'period status: %-% of company % (%) is already %', p.year, p.period, co, p_ledger, cur using errcode = 'check_violation';
   end if;
   if cur = 'closed' then                                   -- a reopen
-    if coalesce(btrim(p_reason), '') = '' then
+    if p_reason is null then
       raise exception 'period status: reopening %-% of company % needs a reason', p.year, p.period, co using errcode = 'check_violation';
     end if;
     select coalesce((select reopen_needs_second_person from period_control_setting where company_id = p.company_id), false) into second;
@@ -458,7 +477,7 @@ begin
   ev := core_append_event(case when cur = 'closed' then 'fiscal_period.reopened' else 'fiscal_period.status_changed' end,
                           'fiscal_period', p.id, current_date,
                           jsonb_build_object('company', co, 'year', p.year, 'period', p.period, 'ledger', p_ledger, 'status', p_status),
-                          jsonb_build_object('status', cur), null, nullif(btrim(p_reason), ''));
+                          jsonb_build_object('status', cur), null, p_reason);
   perform set_config('fin.period_reason', coalesce(p_reason, ''), true);
   perform set_config('fin.period_event', ev::text, true);
   if p_ledger = 'gl' then
@@ -477,12 +496,15 @@ create function fin_reopen_period(p_period uuid, p_ledger text default 'gl', p_r
 returns bigint language sql as $$ select fin_set_period_status(p_period, p_ledger, 'open', p_reason) $$;
 comment on function fin_set_period_status(uuid, text, text, text) is 'Change a period''s status for the general ledger or a sub-ledger, as the signed-in finance controller; logged and evented. FIN-008.';
 revoke execute on function fin_set_period_status(uuid, text, text, text), fin_close_period(uuid, text, text),
-  fin_reopen_period(uuid, text, text), fin_period_status_log() from public;
+  fin_reopen_period(uuid, text, text), fin_period_status_log(), fin_controls_company(uuid) from public;
 grant execute on function fin_set_period_status(uuid, text, text, text), fin_close_period(uuid, text, text),
   fin_reopen_period(uuid, text, text) to core_app;
-do $$ begin
-  execute format('alter function fin_set_period_status(uuid, text, text, text) set search_path = %s, pg_temp',
-                 (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n));
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n);
+begin
+  execute format('alter function fin_set_period_status(uuid, text, text, text) set search_path = %s, pg_temp', path);
+  execute format('alter function fin_period_status_log() set search_path = %s, pg_temp', path);
+  execute format('alter function fin_controls_company(uuid) set search_path = %s, pg_temp', path);
 end $$;
 
 create view v_fiscal_period_status_history as
