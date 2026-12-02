@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/83"
  },
  {
-  "number": 87,
-  "title": "AI-031: faster CI (path filters, cancel superseded runs, light backlog check)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/87"
- },
- {
   "number": 88,
   "title": "Engine: PII gate at ingest (INT-028) and value maps checked (INT-006)",
   "state": "Draft",
@@ -58,5 +52,11 @@
   "title": "TH-016: govern the health catalogue (map validation, share limits, id and version lock, sourced thresholds)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/92"
+ },
+ {
+  "number": 93,
+  "title": "SEC-025: append-only write ledger for live tenant writes",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
  }
 ]
