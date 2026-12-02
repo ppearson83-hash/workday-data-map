@@ -25,6 +25,15 @@ psql -d leave_demo -f apps/leave/queries/request_events.sql                   # 
 psql -d leave_demo -v request_id=<id> -f apps/leave/queries/request_events.sql
 ```
 
+## Hire and Change Job (HR-002)
+
+`POST /events` takes JSON `{"type": "hire" | "change_job", "input": {...}}` from a signed-in person. With `?dry_run=true` (the default) it returns the plain-language diff, the effective date, pay against the grade, the approval route and any warnings, and writes nothing. With `?dry_run=false` it submits the change for approval; send an `Idempotency-Key` header so a retry returns the first submission. When the last approval lands in the inbox, one `worker.hired` or `job.changed` event is written with the employment, assignment, org_assignment and compensation rows that carry its id. Everything is decided by `hr_event()` in `blueprint/core/migrations/0026_hire_and_change_job.sql`.
+
+```
+curl -b leave_session=... -H 'content-type: application/json' 'http://127.0.0.1:4100/events?dry_run=true' \
+  -d '{"type": "change_job", "input": {"employment_id": "<id>", "effective_date": "2027-01-01", "fte": 0.8}}'
+```
+
 ## How it is built
 
 - **Everything goes through the database.** `server.mjs` logs in as `leave_web`, which holds only `core_app`, sets `app.person_id` for each transaction and calls functions: `leave_submit`, `leave_decide`, `leave_me`, `leave_my_requests`, `leave_my_approvals`, `leave_demo_sign_in`. `core_app` has no privilege on the leave tables, so a direct `INSERT` into `leave_ledger` is refused.
