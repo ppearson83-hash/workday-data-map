@@ -7,7 +7,7 @@ name: blueprint-schemas
 on:
   workflow_call:
   pull_request:
-    paths: ['blueprint/**', '.github/workflows/blueprint-schemas.yml']
+    paths: ['blueprint/**', 'mcp/ledger.js', 'mcp/live.js', 'mcp/test/ledger_scenario.mjs', '.github/workflows/blueprint-schemas.yml']
   workflow_dispatch:
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)

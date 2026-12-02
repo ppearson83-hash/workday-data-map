@@ -320,6 +320,11 @@ test('allow-list file: every entry has one SEC-002 tier other than human_only, a
     assert.ok(op && op.read_only !== true, `${e.op} must be a write operation in the catalogue`);
   }
   for (const e of ALLOW.rest) assert.ok(['POST', 'PUT', 'PATCH', 'DELETE'].includes(e.method) && /^[A-Za-z0-9_{}/]+$/.test(e.path));
+  for (const e of ALLOW.rest) { // AI-025: the write record names the contract op_id (kb/kb-contract.md)
+    assert.match(e.op_id || '', /^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*\.[A-Za-z][A-Za-z0-9_-]*$/, `${e.path}: op_id in contract form`);
+    const bare = e.op_id.split('.')[1].toLowerCase();
+    assert.ok(m.idx.opByCatalog.get(bare) || m.idx.opByCatalog.get(e.op_id.replace('.', '_').toLowerCase()), `${e.op_id} must be in the API catalogue`);
+  }
 });
 
 test('sweep: every write operation in the catalogue and every unlisted REST method is refused unless allow-listed, naming the operation and reason', () => {
@@ -615,4 +620,56 @@ test('ledger core: append-only, hash-chained, tamper shows in verify(), pseudony
   assert.deepEqual(forged.verify(), { ok: false, broken_at: 1 });
   assert.notEqual(pseudonym('k', 'w1'), pseudonym('k2', 'w1'));
   assert.equal(pseudonym('k', 'w1'), pseudonym('k', 'w1'));
+});
+
+test('AI-025 scenario: accepted, rejected by Workday and refused writes each leave a named record with op_id, reason and outcome', async () => {
+  const { runScenario } = await import('./ledger_scenario.mjs');
+  const s = await runScenario();
+  assert.equal(s.results.accepted.isError, false); assert.equal(s.results.rejected.isError, true); assert.equal(s.results.refused.isError, true);
+  const final = s.records.filter(r => ['tenant_write.sent', 'tenant_write.failed', 'tenant_write.refused'].includes(r.event_type));
+  assert.deepEqual(final.map(r => [r.event_type, r.reason]), [
+    ['tenant_write.sent', 'book Christmas Eve off'], ['tenant_write.failed', 'book New Year\'s Eve off'], ['tenant_write.refused', 'book the 2nd of January off']]);
+  for (const r of final) {
+    assert.match(r.actor_person_id, /^wdp_[0-9a-f]{24}$/);
+    assert.equal(r.via_agent, 'Claude (client scenarioclient01)');
+    assert.equal(r.op_id, 'Absence_Management.Enter_Time_Off');
+    assert.equal(r.target, 'Absence_Management/Enter_Time_Off');
+    assert.ok(r.outcome && r.recorded_at);
+  }
+  assert.equal(final[0].workday_event_ref, 'evt0001scenario'); assert.equal(final[1].workday_event_ref, null);
+  assert.equal(final[1].outcome, 'failed: Workday returned 500');
+  // no token, body, name or value from the request
+  const flat = JSON.stringify([s.records, s.receipts, s.eventLog]);
+  for (const bad of ['WD-ACCESS-SCENARIO', 'Sam Example', '2026-12-24', '2026-12-31', 'Balance too low', '<wd:']) assert.ok(!flat.includes(bad), `holds ${bad}`);
+  // receipts: readable, own records only, by event reference
+  assert.equal(s.receipts.scope, 'your records');
+  assert.match(s.receipts.records[0].receipt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC: You, through Claude \(client scenarioclient01\): Absence_Management\.Enter_Time_Off was refused by this server/);
+  assert.ok(s.receipts.records.some(r => /was accepted by Workday, Workday event evt0001scenario\. Reason: book Christmas Eve off\.$/.test(r.receipt)));
+  assert.deepEqual(s.byRef.records.map(r => r.event_type), ['tenant_write.sent']);
+  assert.deepEqual(s.verify, { ok: true, broken_at: null });
+  assert.equal(s.eventLog.rows.length, 7);
+  assert.ok(s.eventLog.rows.every(r => r.subject_type === 'tenant_write' && r.actor_service === null && /^[0-9a-f-]{36}$/.test(r.actor_person_id)));
+});
+
+test('AI-025: another person never sees your receipts, and a reason with personal data is refused before any Workday call', async () => {
+  LEDGER = memoryLedgerNamespace();
+  const { access_token: tk } = await connect();
+  const pv = env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, reason: 'day off' }));
+  env(await call(tk, 'tenant_soap_call', { ...TIME_OFF, reason: 'day off', mode: 'submit', confirm_token: pv.confirm_token, idempotency_key: 'rcpt-0001' }));
+  // a second account (different Workday id) on the same server
+  const other = seal(CFG, 'access', { c: 'otherclient00001', wa: 'WD-OTHER', we: Date.now() + 3600e3, ag: 'Other agent' }, 3600);
+  _setFetch(async (url, opts) => new URL(url).pathname.endsWith('/workers/me') && opts?.headers?.Authorization === 'Bearer WD-OTHER'
+    ? { ok: true, status: 200, text: async () => JSON.stringify({ id: 'w2', descriptor: 'Other Person' }), headers: { get: () => 'application/json' } }
+    : mockWorkday(url, opts));
+  const theirs = env(await call(other, 'tenant_write_records', {}));
+  assert.equal(theirs.returned, 0);
+  assert.equal(env(await call(tk, 'tenant_write_records', {})).returned, 3);
+  _setFetch(async (url, opts) => mockWorkday(url, opts));
+  calls.length = 0;
+  for (const reason of ['for jane@example.com', 'employee 1234567', 'pay into GB33BUKB20201555555555', 'NI QQ 12 34 56 C', '<script>']) {
+    const r = await call(tk, 'tenant_soap_call', { ...TIME_OFF, reason });
+    assert.equal(r.isError, true, reason); assert.match(r.content[0].text, /reason must not hold/);
+  }
+  assert.equal(sent().length, 0);
+  assert.ok(!JSON.stringify(ledgerRecs()).includes('jane@'));
 });
