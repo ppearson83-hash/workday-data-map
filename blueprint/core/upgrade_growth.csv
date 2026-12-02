@@ -9,3 +9,4 @@ migration,table,reason
 0026_hire_and_change_job.sql,sensitivity_register,HR-002 registers compensation (moved into the core)
 0027_correct_and_rescind.sql,bp_action_policy,HR-004 adds correct and rescind rights for HR partners and HR admins
 0027_correct_and_rescind.sql,sensitivity_register,HR-004 registers event_detail
+0031_autonomy_hardening.sql,sensitivity_register,SEC-042: register rows for autonomy_agent_usage.person_id and autonomy_switch.set_by

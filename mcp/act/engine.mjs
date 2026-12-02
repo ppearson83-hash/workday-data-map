@@ -233,7 +233,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
                 count(*) filter (where actor_person_id = $2 and payload->>'command' = $3 and payload->>'code' = $4
                                    and payload->>'reason' = $5)::int as same
            from event_log where event_type = 'autonomy.refused' and via_agent = $1
-            and recorded_at > now() - interval '1 minute' and recorded_at <= now()
+            and recorded_at > clock_timestamp() - interval '1 minute' and recorded_at <= clock_timestamp()
             and load_batch_id is null and actor_service is null`,
         [session.via_agent, session.person_id, String(req.command), e.code, e.message])).rows[0];
       if (seen.same > 0 || seen.n >= REFUSALS_PER_MINUTE) return;
