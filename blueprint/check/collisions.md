@@ -43,7 +43,7 @@ The core person is a human (HR-001). Finance party is any counterparty with role
 
 An approval or to-do step that a person or agent decides on. PSA-001 removed PSA approval_task: PSA approvals are core bp_task rows (HR-003 builds the inbox).
 
-- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at
+- core `bp_task`: id, bp_instance_id, step_key, step_type, assignee_role, assignee_person_id, status, ai_recommendation, decided_by, via_agent, decision, comment, due_at, decided_at, created_at, on_behalf_of_person_id, normal_assignee_person_id, fallback_reason
 - hr: no table
 - finance: no table
 - psa: no table
@@ -82,7 +82,7 @@ HR person_bank_account is a person's pay account, the same idea as Finance party
 
 - core: no table
 - hr `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during
-- finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default
+- finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to, created_by, created_at, approved_by, approved_at
 - psa: no table
 
 ### Cost center

@@ -1,0 +1,1645 @@
+{
+ "kb": "integration",
+ "contract_version": "1.1",
+ "summary": {
+  "files": 3,
+  "errors": 0,
+  "warnings": 0,
+  "key_columns": 3,
+  "key_rows_failing": 0
+ },
+ "library": {
+  "summary": {
+   "concepts": 127,
+   "resolved": 117,
+   "partly_resolved": 0,
+   "unresolved": 0,
+   "no_workday_source": 10,
+   "rows_with_op_id": 97,
+   "ops_not_in_catalog": [
+    "Get_Payment_Elections"
+   ]
+  },
+  "concepts": [
+   {
+    "concept_id": "address.city",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.country",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.county",
+    "group": "address",
+    "sources": 4,
+    "sources_resolved": 4,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.full",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.line1",
+    "group": "address",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.line2",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.line3",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.line4",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "address.postcode",
+    "group": "address",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.account_name",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.account_number",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.account_type",
+    "group": "bank",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.bank_name",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.bic",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.branch_name",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.iban",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.roll_number",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "bank.sort_code",
+    "group": "bank",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [
+     "Get_Payment_Elections"
+    ],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.beneficiary",
+    "group": "benefits",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "beneficiary table is a stub; not linked from worker in catalog."
+   },
+   {
+    "concept_id": "benefits.benefit_group",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.coverage_end_date",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.coverage_level",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.coverage_start_date",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.dependent",
+    "group": "benefits",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.dependent_date_of_birth",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.dependent_full_time_student",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.dependent_national_id",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.hsa_election",
+    "group": "benefits",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "benefits.plan",
+    "group": "benefits",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.annual_salary",
+    "group": "compensation",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.base_pay_amount",
+    "group": "compensation",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.currency",
+    "group": "compensation",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.grade",
+    "group": "compensation",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.hourly_rate",
+    "group": "compensation",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.pay_rate_frequency",
+    "group": "compensation",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "compensation.salary_effective_date",
+    "group": "compensation",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "contact.email_home",
+    "group": "contact",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "contact.email_work",
+    "group": "contact",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "contact.phone_home",
+    "group": "contact",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "contact.phone_mobile",
+    "group": "contact",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "contact.phone_work",
+    "group": "contact",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "identity.account_locked",
+    "group": "identity",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "identity.active",
+    "group": "identity",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "identity.external_id",
+    "group": "identity",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "identity.user_name",
+    "group": "identity",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.company",
+    "group": "job",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.cost_center",
+    "group": "job",
+    "sources": 4,
+    "sources_resolved": 4,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.department",
+    "group": "job",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.exempt_status",
+    "group": "job",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.job_family",
+    "group": "job",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.job_profile",
+    "group": "job",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.job_title",
+    "group": "job",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.location",
+    "group": "job",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.management_level",
+    "group": "job",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.manager_id",
+    "group": "job",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.manager_name",
+    "group": "job",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.pay_group",
+    "group": "job",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.position_id",
+    "group": "job",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "job.work_country",
+    "group": "job",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.gross_pay",
+    "group": "payroll",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output."
+   },
+   {
+    "concept_id": "payroll.net_pay",
+    "group": "payroll",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.pay_date",
+    "group": "payroll",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.pay_frequency",
+    "group": "payroll",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.pay_period_end",
+    "group": "payroll",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.pay_period_start",
+    "group": "payroll",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.pay_through_date",
+    "group": "payroll",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "payroll.tax_code",
+    "group": "payroll",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "Not in core catalog; held in UK payroll tax data (Workday Payroll GBR) or the external payroll."
+   },
+   {
+    "concept_id": "pension.assessment_category",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+   },
+   {
+    "concept_id": "pension.employee_contribution_amount",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.employee_contribution_percent",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.employer_contribution_amount",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.employer_contribution_percent",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.employer_reference",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.enrolment_date",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+   },
+   {
+    "concept_id": "pension.enrolment_type",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+   },
+   {
+    "concept_id": "pension.opt_out_date",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+   },
+   {
+    "concept_id": "pension.pensionable_earnings",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "pension.postponement_date",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+   },
+   {
+    "concept_id": "pension.qualifying_earnings",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider. Payroll RESULTS (periods, earnings, deductions, gross/net) are NOT in the core catalog (payroll_result is a stub with only display_id). Source from Workday Payroll pay results (Get_Payroll_Results / pay result RaaS on 'Payroll Result' / 'Payroll Result Line') or from the third-party payroll provider's output."
+   },
+   {
+    "concept_id": "pension.salary_sacrifice_flag",
+    "group": "pension",
+    "sources": 0,
+    "sources_resolved": 0,
+    "status": "no_workday_source",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": "UK pension auto-enrolment data (assessment, enrolment, opt-out, contributions) is not modelled in this catalog. In Workday it lives in Workday Payroll GBR pension/AE data or retirement savings benefit elections; otherwise it comes from the payroll provider."
+   },
+   {
+    "concept_id": "pension.scheme",
+    "group": "pension",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.canada_sin",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.date_of_birth",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.ethnicity",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.gender",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.legal_first_name",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.legal_full_name",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.legal_last_name",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.legal_middle_name",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.marital_status",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.name_suffix",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.national_id",
+    "group": "person",
+    "sources": 4,
+    "sources_resolved": 4,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.national_insurance_number",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.nationality",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.passport_number",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.preferred_first_name",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.preferred_full_name",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.preferred_last_name",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.title",
+    "group": "person",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.us_ssn",
+    "group": "person",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "person.uses_tobacco",
+    "group": "person",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.absence_end_date",
+    "group": "time",
+    "sources": 4,
+    "sources_resolved": 4,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.absence_start_date",
+    "group": "time",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.hours_worked",
+    "group": "time",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.leave_type",
+    "group": "time",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.on_leave",
+    "group": "time",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.time_off_balance",
+    "group": "time",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "time.time_off_units",
+    "group": "time",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.benefits_service_date",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.continuous_service_date",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.contract_end_date",
+    "group": "worker",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.default_weekly_hours",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.employee_id",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.fte",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.hire_date",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.is_active",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.last_day_of_work",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.original_hire_date",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.part_time_flag",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.probation_end_date",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.retirement_date",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.scheduled_weekly_hours",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.status",
+    "group": "worker",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.termination_date",
+    "group": "worker",
+    "sources": 2,
+    "sources_resolved": 2,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.termination_reason",
+    "group": "worker",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.workday_id",
+    "group": "worker",
+    "sources": 1,
+    "sources_resolved": 1,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   },
+   {
+    "concept_id": "worker.worker_type",
+    "group": "worker",
+    "sources": 3,
+    "sources_resolved": 3,
+    "status": "resolved",
+    "op_ids": [
+     "Human_Resources.Get_Workers"
+    ],
+    "ops_not_in_catalog": [],
+    "note": ""
+   }
+  ]
+ },
+ "issues": [
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "benefits.beneficiary: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "payroll.gross_pay: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "payroll.tax_code: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.assessment_category: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.enrolment_date: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.enrolment_type: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.opt_out_date: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.postponement_date: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.qualifying_earnings: no_workday_source"
+  },
+  {
+   "severity": "info",
+   "file": "concepts.csv",
+   "code": "concept_unresolved",
+   "message": "pension.salary_sacrifice_flag: no_workday_source"
+  }
+ ],
+ "files": [
+  {
+   "path": "README.md",
+   "format": "md",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 15,
+   "actual_lines": 15,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  },
+  {
+   "path": "concepts.csv",
+   "format": "csv",
+   "declared_rows": 226,
+   "actual_rows": 226,
+   "declared_lines": 227,
+   "actual_lines": 227,
+   "sha256_ok": true,
+   "primary_key": [
+    "concept_id",
+    "rank"
+   ],
+   "pk_duplicates": 0,
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
+    {
+     "column": "column_ref",
+     "kind": "column_ref",
+     "multi": false,
+     "separator": null,
+     "rows": 226,
+     "rows_empty": 10,
+     "values": 216,
+     "distinct": 197,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "op_id",
+     "kind": "op_id",
+     "multi": false,
+     "separator": null,
+     "rows": 226,
+     "rows_empty": 129,
+     "values": 97,
+     "distinct": 1,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    },
+    {
+     "column": "table_id",
+     "kind": "table_id",
+     "multi": false,
+     "separator": null,
+     "rows": 226,
+     "rows_empty": 10,
+     "values": 216,
+     "distinct": 25,
+     "format_fail_rows": 0,
+     "unresolved_rows": 0,
+     "unresolved_soft_rows": 0,
+     "fail_rows": 0,
+     "alias_fixable_rows": 0,
+     "format_fail_examples": [],
+     "unresolved_examples": [],
+     "format_fail_distinct": 0,
+     "unresolved_distinct": 0,
+     "alias_suggestions": {}
+    }
+   ]
+  },
+  {
+   "path": "source.json",
+   "format": "json",
+   "declared_rows": null,
+   "actual_rows": null,
+   "declared_lines": 7,
+   "actual_lines": 7,
+   "sha256_ok": true,
+   "primary_key": null,
+   "pk_duplicates": null,
+   "provenance": null,
+   "keys": []
+  }
+ ]
+}

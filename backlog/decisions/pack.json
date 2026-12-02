@@ -5,7 +5,7 @@
     "decisions": 27,
     "needs_owner": 7,
     "taken": 20,
-    "items_blocked_by_open": 68
+    "items_blocked_by_open": 60
   },
   "decisions": [
     {
@@ -122,36 +122,6 @@
       "blocks_count": 13
     },
     {
-      "key": "tenant-health#2",
-      "area": "tenant-health",
-      "short": "Extend the demo tenant past 8 December",
-      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
-      "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
-      "take_by": "2026-12-05",
-      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
-      "status": "owner",
-      "taken_on": null,
-      "taken_by": null,
-      "owner_reason": "Needs your Workday account, and may cost money.",
-      "record": null,
-      "direct": [
-        "TH-003",
-        "TH-018"
-      ],
-      "blocks": [
-        "TH-003",
-        "TH-018",
-        "TH-024",
-        "TH-026",
-        "TH-027",
-        "TH-028",
-        "TH-029",
-        "TH-030",
-        "TH-031"
-      ],
-      "blocks_count": 9
-    },
-    {
       "key": "security#1",
       "area": "security",
       "short": "Paid tier and privacy regime for real data",
@@ -245,6 +215,27 @@
       ],
       "blocks": [
         "SEC-019"
+      ],
+      "blocks_count": 1
+    },
+    {
+      "key": "tenant-health#2",
+      "area": "tenant-health",
+      "short": "Extend the demo tenant past 8 December",
+      "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
+      "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
+      "take_by": "2026-12-05",
+      "reverse": "High after 8 December: an expired tenant cannot be captured again.",
+      "status": "owner",
+      "taken_on": null,
+      "taken_by": null,
+      "owner_reason": "Needs your Workday account, and may cost money.",
+      "record": null,
+      "direct": [
+        "TH-003"
+      ],
+      "blocks": [
+        "TH-003"
       ],
       "blocks_count": 1
     },
@@ -609,73 +600,6 @@
       "blocks_count": 62
     },
     {
-      "key": "integration#1",
-      "area": "integration",
-      "short": "Integration engine: product or migration tool",
-      "question": "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
-      "default": "Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. The engine stays general; only priorities change.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "INT-009",
-        "INT-019"
-      ],
-      "blocks": [
-        "AI-009",
-        "AI-022",
-        "AI-026",
-        "ASM-015",
-        "ASM-021",
-        "FIN-009",
-        "FIN-010",
-        "FIN-012",
-        "FIN-013",
-        "FIN-014",
-        "FIN-016",
-        "FIN-022",
-        "HR-006",
-        "HR-008",
-        "HR-009",
-        "HR-010",
-        "HR-012",
-        "HR-013",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "INT-009",
-        "INT-011",
-        "INT-017",
-        "INT-019",
-        "INT-023",
-        "INT-024",
-        "INT-026",
-        "MAP-016",
-        "PSA-015",
-        "PSA-016",
-        "SEC-007",
-        "SEC-008",
-        "SEC-011",
-        "SEC-014",
-        "SEC-015",
-        "SEC-016",
-        "TH-008",
-        "TH-009",
-        "TH-011",
-        "TH-013",
-        "TH-015",
-        "TH-017",
-        "TH-019",
-        "TH-021",
-        "TH-023"
-      ],
-      "blocks_count": 46
-    },
-    {
       "key": "psa#3",
       "area": "psa",
       "short": "Who reviews rule-completed time",
@@ -738,6 +662,61 @@
         "TH-023"
       ],
       "blocks_count": 43
+    },
+    {
+      "key": "integration#1",
+      "area": "integration",
+      "short": "Integration engine: product or migration tool",
+      "question": "Should the engine target Workday integrations as a product in its own right, or only serve migration onto the free system?",
+      "default": "Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. The engine stays general; only priorities change.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "INT-019"
+      ],
+      "blocks": [
+        "AI-009",
+        "AI-022",
+        "AI-026",
+        "ASM-015",
+        "ASM-021",
+        "FIN-016",
+        "HR-006",
+        "HR-008",
+        "HR-009",
+        "HR-010",
+        "HR-013",
+        "HR-015",
+        "HR-018",
+        "INT-019",
+        "INT-023",
+        "INT-024",
+        "INT-026",
+        "MAP-016",
+        "PSA-015",
+        "PSA-016",
+        "SEC-007",
+        "SEC-008",
+        "SEC-011",
+        "SEC-014",
+        "SEC-015",
+        "SEC-016",
+        "TH-008",
+        "TH-009",
+        "TH-011",
+        "TH-013",
+        "TH-015",
+        "TH-017",
+        "TH-019",
+        "TH-021",
+        "TH-023"
+      ],
+      "blocks_count": 35
     },
     {
       "key": "ai-platform#2",
@@ -961,8 +940,7 @@
       "owner_reason": null,
       "record": null,
       "direct": [
-        "ASM-006",
-        "TH-018"
+        "ASM-006"
       ],
       "blocks": [
         "ASM-006",
@@ -984,18 +962,9 @@
         "INT-011",
         "INT-017",
         "SEC-016",
-        "TH-003",
-        "TH-010",
-        "TH-018",
-        "TH-024",
-        "TH-026",
-        "TH-027",
-        "TH-028",
-        "TH-029",
-        "TH-030",
-        "TH-031"
+        "TH-010"
       ],
-      "blocks_count": 29
+      "blocks_count": 20
     },
     {
       "key": "integration#3",

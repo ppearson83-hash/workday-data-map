@@ -1,0 +1,223 @@
+{
+  "integration": "INT_SALARY_CENSUS_HDT_Outbound",
+  "spec": "salary-census-hdt",
+  "direction": "outbound",
+  "recipient": "Group risk insurer salary census (illustrative)",
+  "issg_name": "ISSG_INT_SALARY_CENSUS_HDT_Outbound",
+  "group": {
+    "type": "constrained",
+    "scope": "Organisations whose workers are covered by this group life policy"
+  },
+  "domains": [
+    {
+      "domain": "Public Reporting Items",
+      "permission": "Get",
+      "fields": [
+        "Surname",
+        "Forename"
+      ],
+      "class": "public",
+      "class_from": "crosswalk",
+      "exposes_columns": 618,
+      "columns_per_mapped_field": 309.0,
+      "warning": "Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Worker Data: Worker ID",
+      "permission": "Get",
+      "fields": [
+        "EmployeeId"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 1,
+      "columns_per_mapped_field": 1.0
+    },
+    {
+      "domain": "Worker Data: All Positions",
+      "permission": "Get",
+      "fields": [
+        "AnnualSalary"
+      ],
+      "class": "employment",
+      "class_from": "crosswalk",
+      "exposes_columns": 479,
+      "columns_per_mapped_field": 479.0,
+      "warning": "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+    },
+    {
+      "domain": "Person Data: Date of Birth",
+      "permission": "Get",
+      "fields": [
+        "DateOfBirth"
+      ],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 3,
+      "columns_per_mapped_field": 3.0
+    },
+    {
+      "domain": "Person Data: Gender",
+      "permission": "Get",
+      "fields": [
+        "Gender"
+      ],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 4,
+      "columns_per_mapped_field": 4.0
+    }
+  ],
+  "permission": "Get only",
+  "classes_sent": {
+    "public": [
+      "Forename",
+      "RecordType",
+      "Surname"
+    ],
+    "internal": [
+      "FileDate",
+      "PolicyNumber",
+      "RecordCount"
+    ],
+    "employment": [
+      "AnnualSalary",
+      "EmployeeId",
+      "TotalAnnualSalary"
+    ],
+    "special_category": [
+      "DateOfBirth",
+      "Gender"
+    ]
+  },
+  "highest_class": "special_category",
+  "fields": [
+    {
+      "record": "header",
+      "field_id": "record_type",
+      "name": "RecordType",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "header",
+      "field_id": "policy_number",
+      "name": "PolicyNumber",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "header",
+      "field_id": "file_date",
+      "name": "FileDate",
+      "source": "parameter",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "member",
+      "field_id": "record_type",
+      "name": "RecordType",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "member",
+      "field_id": "employee_id",
+      "name": "EmployeeId",
+      "source": "workday",
+      "domain": "Worker Data: Worker ID",
+      "class": "employment"
+    },
+    {
+      "record": "member",
+      "field_id": "surname",
+      "name": "Surname",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "member",
+      "field_id": "forename",
+      "name": "Forename",
+      "source": "workday",
+      "domain": "Public Reporting Items",
+      "class": "public"
+    },
+    {
+      "record": "member",
+      "field_id": "date_of_birth",
+      "name": "DateOfBirth",
+      "source": "workday",
+      "domain": "Person Data: Date of Birth",
+      "class": "special_category"
+    },
+    {
+      "record": "member",
+      "field_id": "gender",
+      "name": "Gender",
+      "source": "workday",
+      "domain": "Person Data: Gender",
+      "class": "special_category"
+    },
+    {
+      "record": "member",
+      "field_id": "annual_salary",
+      "name": "AnnualSalary",
+      "source": "workday",
+      "domain": "Worker Data: All Positions",
+      "class": "employment"
+    },
+    {
+      "record": "trailer",
+      "field_id": "record_type",
+      "name": "RecordType",
+      "source": "constant",
+      "domain": null,
+      "class": "public"
+    },
+    {
+      "record": "trailer",
+      "field_id": "record_count",
+      "name": "RecordCount",
+      "source": "aggregate",
+      "domain": null,
+      "class": "internal"
+    },
+    {
+      "record": "trailer",
+      "field_id": "total_salary",
+      "name": "TotalAnnualSalary",
+      "source": "aggregate",
+      "domain": null,
+      "class": "employment"
+    }
+  ],
+  "transport": {
+    "method": "sftp",
+    "encryption": "pgp",
+    "key_owner": "Benefits systems lead (holds the insurer's public key)"
+  },
+  "exceptions": [
+    {
+      "setting": "ISU password expiry off",
+      "reason": "Scheduled runs fail on an expired ISU password; the ISU cannot sign in to the UI",
+      "rotation": "Rotate the ISU password every 90 days and when anyone who knew it leaves",
+      "owner": "HRIS integration lead"
+    }
+  ],
+  "owners": {
+    "integration_owner": "HRIS integration lead",
+    "data_owner": "Head of Reward"
+  },
+  "exposure_ratio_limit": 10,
+  "warnings": [
+    "Public Reporting Items exposes 618 catalog columns for 2 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them",
+    "Worker Data: All Positions exposes 479 catalog columns for 1 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them"
+  ],
+  "crosswalk_source": "security/sensitivity/domain_classes.csv (inferred from the knowledge bases, not verified live)"
+}

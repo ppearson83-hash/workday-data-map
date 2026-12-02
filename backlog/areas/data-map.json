@@ -161,7 +161,7 @@
     "MAP-004"
    ],
    "evidence": "pipeline/apis.py match(); LESSONS.md '57% of operations map'; psa-kb/apis/op_table_map.csv; hr-kb/data/bp_op_links.csv (status, match_score)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-006",
@@ -234,7 +234,7 @@
     "MAP-017"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/bp_object_map.csv, security/bp_security.csv; hr-kb/data/business_processes_hr.json, bp_steps_hr.csv (40 BPs, 166 steps), crosswalk.csv, kb_graph_edges.csv; data/processes.parquet (243), process_tables.parquet (564), process_apis.parquet (246); finance-kb/finance_chain.csv (2,156 rows); mcp/build_bundle.py (own chain from pipeline/source/kb/{hr,psa})",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-008",
@@ -587,7 +587,7 @@
     "INT-001"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv (62 rows; columns data_needed, read_source, map_support); /mnt/project-files/integration-engine/ENGINE_README.md (127 concepts 'all verified against the map'); kb/kb-contract.md ('HR, PSA, Finance, and any later one')",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-019",

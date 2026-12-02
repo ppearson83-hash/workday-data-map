@@ -1,0 +1,39 @@
+# INT-009 inbound example: an external absence tracker sends approved time off to Workday once a day.
+# Illustrative layout written for the engine (not a named supplier's standard), with the common shape of such files:
+# one CSV row per worker per day, plus a sidecar control file with the record count and total hours.
+spec_id: absence-tracker-time-off-inbound
+supplier:
+  name: "External absence tracker (illustrative)"
+  standard: "Illustrative daily time-off export"
+  version: "1"
+  source_notes: >
+    One row per worker per day off. Hours are decimal hours for that day. Absence codes are the tracker's own; they
+    are mapped to the tenant's Time Off Types in decisions.yaml. Each file arrives with <file>.ctl holding the row
+    count and the total hours, which the load must match before anyone submits it.
+direction: inbound
+business_purpose: >
+  Record time off that workers book in an external absence tracker as time off in Workday, so balances, payroll and
+  absence reporting all read one record.
+domain: time
+format: {type: csv, delimiter: ",", quote: '"', header_row: true, encoding: utf-8, line_ending: crlf}
+transport: {method: sftp, frequency: daily, file_name_pattern: "timeoff_{YYYYMMDD}.csv"}
+mode: full
+context: {single_target_operation: true, target_operation: Absence_Management.Enter_Time_Off}
+control:
+  sidecar: "{file}.ctl"
+  count_key: records
+  total_key: total_hours
+  total_of: hours
+population:
+  description: "Workers with time off approved in the tracker since the last file"
+records:
+  - id: entry
+    name: "Time off day"
+    occurs: per_worker_per_period
+    fields:
+      - {id: employee_id, name: EmployeeID, seq: 1, type: string, max_length: 20, required: M, description: "Workday employee ID", concept: worker.employee_id}
+      - {id: absence_date, name: AbsenceDate, seq: 2, type: date, format: YYYY-MM-DD, required: M, description: "Day of time off", concept: time.absence_start_date}
+      - {id: hours, name: Hours, seq: 3, type: decimal, required: M, description: "Hours off that day", concept: time.time_off_units}
+      - {id: absence_code, name: AbsenceCode, seq: 4, type: enum, required: M, description: "Tracker absence code",
+         allowed: [{code: HOL, meaning: Holiday}, {code: SICK, meaning: Sickness}, {code: MED, meaning: Medical appointment}, {code: STUDY, meaning: Study leave}]}
+      - {id: note, name: Note, seq: 5, type: string, max_length: 200, required: O, description: "Free text from the worker"}

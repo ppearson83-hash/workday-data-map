@@ -2,7 +2,7 @@
 
 The tables that HR, Finance and PSA all build on, defined once. `blueprint/core/migrations/` is the canonical definition: the three area schemas load on top of it and must not redefine any of its tables, views or functions. The collision check (`blueprint/check`) treats the core as a fourth area, so a module that redefines a core table fails CI.
 
-Version 1 is migrations `0001` to `0009`. Later migrations add to it: `0010_leave_request.sql` is the first leave slice (HR-021, see `apps/leave/README.md`): `leave_plan`, `leave_request`, `leave_ledger` and the functions `leave_submit` and `leave_decide`, the only way to write them. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
+Version 1 is migrations `0001` to `0009`. Later migrations add to it: `0011_manager_resolution.sql` resolves the manager approver (HR-026, below); `0010_leave_request.sql` is the first leave slice (HR-021, see `apps/leave/README.md`): `leave_plan`, `leave_request`, `leave_ledger` and the functions `leave_submit` and `leave_decide`, the only way to write them. It runs on plain Postgres 15 or later (tested on 16; the views use `security_invoker` so row-level security applies through them) with the `btree_gist` and `pgcrypto` extensions, and needs nothing that only Supabase has.
 
 ## Tables, views and functions
 
@@ -62,6 +62,12 @@ select * from assignment_as_of(:employment_id, date '2024-06-01');
 -- ...as we believed it on 2024-02-01, before a later correction
 select * from assignment_as_of(:employment_id, date '2024-06-01', timestamptz '2024-02-01');
 ```
+
+## Who is the manager (HR-026)
+
+One source: the person holding, today, the manager position (`org_unit.manager_position_id`) of the worker's supervisory org. When the worker holds that position themselves, it is the manager of the parent org. `assignment.manager_employment_id` is a projection of that answer for reporting; the view `manager_source_disagreement` lists every current employment where the two differ without a reason in `manager_source_exception`, and a test keeps it empty on the seed.
+
+Every task routed to role `manager` gets its named assignee from `resolve_approver(role, subject_employment_id, initiator_person_id)` (migration `0011`) when it is created. Walking up the supervisory tree through `org_closure`, it skips a seat that is vacant (`vacant`), held by a terminated employment (`manager_terminated`), held by the subject (`manager_is_subject`) or by the initiator (`manager_is_initiator`); past the top it goes to the HR owner in `approval_setting` (`top_of_tree`, or `no_assignment` for a worker with no current assignment), who must still be employed; with no active HR owner it is an error, never a task for nobody. These functions, and the leave functions from 0010, run with `search_path` pinned to the core schema and `pg_temp` last, so a caller's temporary table cannot stand in for a core table. `bp_task` records `fallback_reason` and `normal_assignee_person_id`, and has `on_behalf_of_person_id` for HR-003 delegation. A trigger refuses an open approval task that has a role and no `assignee_person_id`.
 
 ## Organisation
 
