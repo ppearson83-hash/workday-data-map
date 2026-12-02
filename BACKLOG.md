@@ -1645,11 +1645,11 @@ P2 · value 4 · effort L · build · status proposed
 
 Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC-001, SEC-005, SEC-009, HR-002, HR-006. Evidence: hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)
 
-### SEC-033 Build the gated pull plan from the health packs as well as the assessment checks
+### SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources
 
 P2 · value 3 · effort S · build · status picked
 
-**Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull.
+**Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.
 
 **Outcome.** One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.
 
@@ -1659,8 +1659,9 @@ P2 · value 3 · effort S · build · status picked
 - [ ] The plan still uses the domain set cover and allows Get and View operations only
 - [ ] Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names
 - [ ] A test fails if a health pack adds a field the plan does not cover
+- [ ] Operation sources get their security domain from the KB's operations security_domain_hint column, and any operation with no known domain is listed under a clear 'domain unknown' heading rather than dropped
 
-Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv
+Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)
 
 
 ## HR system
