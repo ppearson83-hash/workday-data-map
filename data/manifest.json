@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "03223bf809050d8ffd79dfc18e11027cee7f908f8ea4d2e8a8794d0d31e2d26f",
+    "code_sha256": "ecfdede927f17eb8987e13a3e994d6387b038be11b2cc78834fa0b9708c61b31",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -131,11 +131,11 @@
     },
     "columns.parquet": {
       "rows": 19331,
-      "sha256": "4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057"
+      "sha256": "9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d"
     },
     "columns.arrow": {
       "rows": 19331,
-      "sha256": "01dd577c7203d28e585cebbcecfe31ac0a491b116fb9f18afc63c02511169fdd"
+      "sha256": "c41485adfaab51c961a9f0fbf0c957a291fed19555e309690f56ee7730623fa2"
     },
     "coverage.parquet": {
       "rows": 1250,
