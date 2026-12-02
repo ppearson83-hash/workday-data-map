@@ -82,7 +82,7 @@ HR person_bank_account is a person's pay account, the same idea as Finance party
 
 - core: no table
 - hr `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during
-- finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default
+- finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to, created_by, created_at, approved_by, approved_at
 - psa: no table
 
 ### Cost center

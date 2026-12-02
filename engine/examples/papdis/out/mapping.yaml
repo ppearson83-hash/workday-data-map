@@ -5,6 +5,7 @@ map:
     columns.parquet: 4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057
     tables.parquet: a04de8ccfbed3c339c8410179a7115e2418c689ba8b97961daf7e1c980136edc
     apis.parquet: f48015af70c4d9ae0ec89c92b152c0967b6c185e9f720960a5716fa566660de1
+    domains.parquet: fe36a269bc785a6561aca27dad49cc7fdaffb27b0f0ac2cde39ba830e9c6f9b4
   data_files_not_matching_manifest: []
 spec_id: papdis-1.1
 fields:
@@ -24,6 +25,7 @@ fields:
     value: PAP11
     confidence: high
   transform: []
+  class: public
 - record: detail
   field_id: pension_provider_id
   name: PensionProviderId
@@ -39,6 +41,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: employer_id
   name: EmployerId
@@ -57,6 +60,7 @@ fields:
   transform:
   - op: truncate
     len: 40
+  class: internal
 - record: detail
   field_id: group
   name: Group
@@ -75,6 +79,7 @@ fields:
   transform:
   - op: truncate
     len: 40
+  class: internal
 - record: detail
   field_id: sub_group
   name: SubGroup
@@ -89,6 +94,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: pay_period_start_date
   name: PayPeriodStartDate
@@ -107,6 +113,7 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: internal
 - record: detail
   field_id: pay_period_end_date
   name: PayPeriodEndDate
@@ -124,6 +131,7 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: internal
 - record: detail
   field_id: contribution_deduction_date
   name: ContributionDeductionDate
@@ -141,6 +149,7 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: internal
 - record: detail
   field_id: frequency_code
   name: FrequencyCode
@@ -157,6 +166,7 @@ fields:
     name: frequency_code
     confidence: high
   transform: []
+  class: internal
 - record: detail
   field_id: tax_period
   name: TaxPeriod
@@ -173,6 +183,7 @@ fields:
     name: tax_period
     confidence: high
   transform: []
+  class: internal
 - record: detail
   field_id: title
   name: Title
@@ -199,6 +210,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: public
+  security_domain: Public Reporting Items
 - record: detail
   field_id: forename1
   name: Forename1
@@ -225,6 +238,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: public
+  security_domain: Public Reporting Items
 - record: detail
   field_id: forename2
   name: Forename2
@@ -251,6 +266,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: public
+  security_domain: Public Reporting Items
 - record: detail
   field_id: surname
   name: Surname
@@ -277,6 +294,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: public
+  security_domain: Public Reporting Items
 - record: detail
   field_id: employee_id
   name: EmployeeId
@@ -303,6 +322,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
 - record: detail
   field_id: birth_date
   name: BirthDate
@@ -328,6 +349,8 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: special_category
+  security_domain: 'Person Data: Date of Birth'
 - record: detail
   field_id: gender
   name: Gender
@@ -360,6 +383,8 @@ fields:
       F: F
     else: ''
   decision: DEC-001
+  class: special_category
+  security_domain: 'Person Data: Reporting Gender'
 - record: detail
   field_id: national_insurance_number
   name: NationalInsuranceNumber
@@ -389,6 +414,8 @@ fields:
   - op: trim
   - op: truncate
     len: 9
+  class: gov_id
+  security_domain: 'Person Data: Government IDs'
 - record: detail
   field_id: address1
   name: Address1
@@ -415,6 +442,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: contact
+  security_domain: 'Person Data: Home Address'
 - record: detail
   field_id: address2
   name: Address2
@@ -441,6 +470,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: contact
+  security_domain: 'Person Data: Home Address'
 - record: detail
   field_id: address3
   name: Address3
@@ -467,6 +498,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: contact
+  security_domain: 'Person Data: Home Address'
 - record: detail
   field_id: address4
   name: Address4
@@ -493,6 +526,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: contact
+  security_domain: 'Person Data: Home Address'
 - record: detail
   field_id: postcode
   name: Postcode
@@ -519,6 +554,8 @@ fields:
   - op: trim
   - op: truncate
     len: 10
+  class: contact
+  security_domain: 'Person Data: Home Address'
 - record: detail
   field_id: country
   name: Country
@@ -545,6 +582,8 @@ fields:
   - op: trim
   - op: truncate
     len: 35
+  class: contact
+  security_domain: 'Person Data: Home Address'
 - record: detail
   field_id: email_address
   name: EmailAddress
@@ -571,6 +610,8 @@ fields:
   - op: trim
   - op: truncate
     len: 75
+  class: contact
+  security_domain: 'Person Data: Work Email'
 - record: detail
   field_id: employment_start_date
   name: EmploymentStartDate
@@ -596,6 +637,8 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
 - record: detail
   field_id: exit_date
   name: ExitDate
@@ -620,6 +663,8 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: employment
+  security_domain: 'Worker Data: Current Staffing Information'
 - record: detail
   field_id: exit_reason_code
   name: ExitReasonCode
@@ -640,6 +685,8 @@ fields:
     raas_field: CF_PAPDIS_Exit_Reason
   transform:
   - op: trim
+  class: employment
+  security_domain: 'Worker Data: Terminations'
 - record: detail
   field_id: assessment_code
   name: AssessmentCode
@@ -674,6 +721,8 @@ fields:
       : ''
     else: ''
   decision: DEC-002
+  class: compensation
+  security_domain: 'Custom Object: UK Pension Enrolment'
 - record: detail
   field_id: event_code
   name: EventCode
@@ -696,6 +745,8 @@ fields:
   - op: default
     value: '0'
   decision: DEC-003
+  class: compensation
+  security_domain: 'Custom Object: UK Pension Enrolment'
 - record: detail
   field_id: event_date
   name: EventDate
@@ -715,6 +766,8 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: compensation
+  security_domain: 'Custom Object: UK Pension Enrolment'
 - record: detail
   field_id: deferral_date
   name: DeferralDate
@@ -734,6 +787,8 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: compensation
+  security_domain: 'Custom Object: UK Pension Enrolment'
 - record: detail
   field_id: ae_opt_out_date
   name: AEOptOutDate
@@ -753,6 +808,8 @@ fields:
   transform:
   - op: date
     to: YYYY-MM-DD
+  class: compensation
+  security_domain: 'Custom Object: UK Pension Enrolment'
 - record: detail
   field_id: ae_opt_out_reference
   name: AEOptOutReference
@@ -767,6 +824,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: enrolment_communications_issued_date
   name: EnrolmentCommunicationsIssuedDate
@@ -781,6 +839,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: employer_contributions_amount
   name: EmployerContributionsAmount
@@ -807,6 +866,8 @@ fields:
     decimals: 2
   - op: default
     value: '0.00'
+  class: compensation
+  security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
   field_id: employee_contributions_amount
   name: EmployeeContributionsAmount
@@ -833,6 +894,8 @@ fields:
     decimals: 2
   - op: default
     value: '0.00'
+  class: compensation
+  security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
   field_id: additional_voluntary_contributions_amount
   name: AdditionalVoluntaryContributionsAmount
@@ -857,6 +920,8 @@ fields:
   transform:
   - op: number
     decimals: 2
+  class: compensation
+  security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
   field_id: additional_voluntary_contributions_percent
   name: AdditionalVoluntaryContributionsPercent
@@ -871,6 +936,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: pensionable_earnings_amount
   name: PensionableEarningsAmount
@@ -895,6 +961,8 @@ fields:
   transform:
   - op: number
     decimals: 2
+  class: compensation
+  security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
   field_id: employer_contributions_percent
   name: EmployerContributionsPercent
@@ -910,6 +978,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: employee_contributions_percent
   name: EmployeeContributionsPercent
@@ -924,6 +993,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: salary_sacrifice_indicator
   name: SalarySacrificeIndicator
@@ -939,6 +1009,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: total_gross_qualifying_earnings_amount
   name: TotalGrossQualifyingEarningsAmount
@@ -963,6 +1034,8 @@ fields:
   transform:
   - op: number
     decimals: 2
+  class: compensation
+  security_domain: 'Reports: Pay Calculation Results for Worker (Results)'
 - record: detail
   field_id: worker_exclusion_code
   name: WorkerExclusionCode
@@ -977,6 +1050,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: statutory_letter_code
   name: StatutoryLetterCode
@@ -991,6 +1065,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: is_individual_already_member_of_qps
   name: IsIndividualAlreadyMemberOfQPS
@@ -1005,6 +1080,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: reenrolment_indicator
   name: ReenrolmentIndicator
@@ -1019,6 +1095,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: secondary_email_address
   name: SecondaryEmailAddress
@@ -1033,6 +1110,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: staging_date
   name: StagingDate
@@ -1047,6 +1125,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: cyclical_reenrolment_date
   name: CyclicalReenrolmentDate
@@ -1061,6 +1140,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: message_function_code
   name: MessageFunctionCode
@@ -1077,6 +1157,7 @@ fields:
     value: '0'
     confidence: high
   transform: []
+  class: public
 - record: detail
   field_id: pay_reference_start_date
   name: PayReferenceStartDate
@@ -1091,6 +1172,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: pay_reference_end_date
   name: PayReferenceEndDate
@@ -1105,6 +1187,7 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null
 - record: detail
   field_id: opt_out_window_end_date
   name: OptOutWindowEndDate
@@ -1119,3 +1202,4 @@ fields:
     kind: blank
     confidence: high
   transform: []
+  class: null

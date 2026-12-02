@@ -13,6 +13,14 @@ python3 -m pytest tests/test_assessment.py     # seeded synthetic tenant, privac
 
 Stdlib only (SQLite in memory). Keep real extracts and results out of this repo and off the public site.
 
+## Fix plans (ASM-008)
+
+```sh
+python3 assessment/fixplan/plan.py results.json > plans.md                 # or --format html / json
+```
+
+For every red or amber people-side finding, a plan names what to change and how. Each step is one row of the map chain (`data/chain.parquet`), so it gives the table it changes, the business process and API operation that carry the change, the security domains on that table, and the groups the map says may start it (never the manager by default). A step resting on an inferred link says which link. Templates are in `assessment/fixplan/fixes.json`. The builder refuses a template that points at a termination, a job change, an individual pay change or another per-person process or operation, or at a process the map does not have; pay findings go through the compensation review cycle, and self-service steps are limited to the worker. Org design plans stop at the organisation and carry the consultation duty where headcount reduction is implied. Plans copy only the finding's id, status and metric, never worker data. `sample/plans.md` and `sample/plans.html` are the plans for the synthetic tenant; each step's SQL runs in the explorer's SQL tab.
+
 ## Extract schema
 
 One row per worker, tab separated: `id manager org mlevel profile family is_manager grade grade_profile compa_ratio penetration base_pay fte gender hire_date location rating`. `base_pay_usd` is accepted as `base_pay`. The engine derives `span`, `layer`, `top`, `female` and `pay_fte`. On a Workday tenant the fields come from the WQL data source `allWorkers` (see the Workday field aliases in LESSONS.md).

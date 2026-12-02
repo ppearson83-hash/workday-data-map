@@ -63,14 +63,17 @@ Shared across every interface with the same code set (`knowledge/decision_regist
 - **active** (M): value map proposed from supplier meanings; confirm against tenant reference values
 
 ## 7. Data protection
-The file carries personal data to a third party. Fields and the Workday security domains that guard them:
-- **Manage: Flex Teams**: userName
-- **Person Data: Work Email**: emails.work.value
-- **Public Reporting Items**: name.givenName, name.familyName, displayName, active, enterprise:costCenter, enterprise:department
-- **Worker Data: All Positions**: title, enterprise:manager.value
-- **Worker Data: Current Staffing Information**: externalId, enterprise:employeeNumber
+The file carries personal data to a third party (SCIM 2.0 identity target (any SaaS app with a SCIM /Users endpoint)). What it sends, by sensitivity class (SEC-004):
+- **public**: active, displayName, enterprise:costCenter, enterprise:department, name.familyName, name.givenName
+- **internal**: userName
+- **employment**: enterprise:employeeNumber, enterprise:manager.value, externalId, title
+- **contact**: emails.work.value
 
-Agree lawful basis, retention and the supplier's data processing terms before go-live. Transport must be encrypted (https_api).
+Workday domains that guard them (Get only): Public Reporting Items, Worker Data: Worker ID, Worker Data: All Positions, Manage: Flex Teams, Person Data: Work Email.
+Transport: https_api.
+The machine-readable summary is `out/security/summary.json`.
+
+Agree lawful basis, retention and the supplier's data processing terms before go-live.
 
 ## 8. Error handling (functional)
 - Workers missing a mandatory value are reported on the integration event with the field name; the file is still sent for everyone else unless the supplier rejects partial files.
