@@ -88,7 +88,8 @@ def earlier_pack_shows(k, date):
                              capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         return False
-    return any(k in line and date in line for line in log.splitlines() if line.startswith("+"))
+    # PACK.md prints the key and the default date on one line ("Taken by default on DATE (key)")
+    return any(f"Taken by default on {date} ({k})" in line for line in log.splitlines() if line.startswith("+"))
 
 
 def build():
@@ -139,7 +140,7 @@ def render(rows, taken):
     for n, r in enumerate(rows, 1):
         L += [f"**{n}. {NAMES.get(r['area'], r['area'])}: {short(r['text'])}** `{r['key']}`",
               f"- Default: {r['default']}",
-              f"- Taken by default on {r['default_on']}. Cost to reverse: {r['reverse_cost']}",
+              f"- Taken by default on {r['default_on']} ({r['key']}). Cost to reverse: {r['reverse_cost']}",
               f"- Blocks {len(r['all'])} open items. Directly: {', '.join(r['direct']) or 'none open'}. "
               f"Through depends_on: {len(r['all']) - len(r['direct'])} more (every id in PACK.json)",
               ""]
