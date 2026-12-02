@@ -58,6 +58,19 @@ test('processes tab lists HR, Finance and PSA processes and opens one', async ({
   await expect(page.locator('#pdetail')).toContainText('Tables touched');
 });
 
+test('MAP-004: processes show source, confidence and an evidence grade, and sort by grade', async ({ page }) => {
+  await openExplorer(page, 'processes/create_project');
+  await expect(page.locator('#pdetail h2')).toBeVisible();
+  await expect(page.locator('#pdetail .meta .grade')).toHaveText(/^[A-D]$/);
+  await expect(page.locator('#pdetail .meta .prov')).toHaveAttribute('data-source', /^(catalog|workday_docs|public_api_directory|tenant|inferred)$/);
+  await expect(page.locator('#pdetail .pill.k .prov').first()).toBeVisible();   // each API operation carries a badge
+  await page.locator('#psort').selectOption('grade');
+  const grades = await page.locator('#plist .row').evaluateAll(rows => rows.map(r => r.dataset.grade));
+  expect(grades.length).toBeGreaterThan(100);
+  expect(grades).toEqual([...grades].sort());
+  expect(new Set(grades).size).toBeGreaterThanOrEqual(3);
+});
+
 test('MAP-023: a Finance process with no documented approver says why instead of a blank cell', async ({ page }) => {
   await openExplorer(page, 'processes/requisition_event');
   await expect(page.locator('#pdetail h2')).toHaveText('Requisition Event');

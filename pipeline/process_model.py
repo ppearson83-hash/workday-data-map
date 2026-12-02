@@ -195,7 +195,7 @@ def build_steps(r, l1):
             elif kind == 'to-do': lane = persona(g) if g else inits[0]
             else: lane = persona(g) if g else inits[0]
             out.append(dict(name=p, kind=kind, lane=lane))
-        if 'inferred' in clean(r.source): prov = 'inferred'
+        if 'inferred' in clean(r.source_note) or r.source == 'inferred': prov = 'inferred'   # MAP-004: source is the contract value, source_note the KB's text
     else:
         prov = 'pattern'
         out = [dict(name=f'Initiate {r.name}', kind='initiation', lane=inits[0]),
@@ -260,7 +260,7 @@ for r in P.sort_values(['area', 'subarea', 'name']).itertuples():
     ops = sorted(set(papi.get(r.bp_id, [])))
     bp = dict(id=r.bp_id, name=r.name, area=r.area, l1=l1, l2=l2_id(l1, l2n), purpose=clean(r.purpose),
               initiators=[persona(g) for g in split(r.initiators)], approvers=[persona(g) for g in split(r.approvers)],
-              provenance=prov, confidence=clean(r.confidence), source=re.sub(r'\s*\(tenant[^)]*\)', '', clean(r.source)), steps=steps,
+              provenance=prov, confidence=clean(r.confidence), source=re.sub(r'\s*\(tenant[^)]*\)', '', clean(r.source_note)), steps=steps,
               tables=[dict(t=t, a=a) for t, a in tabs], apis=ops)
     for s in steps: s['l5'] = l5(bp, s, tabs, ops)
     bps[r.bp_id] = bp
