@@ -1,0 +1,55 @@
+{
+ "contract_version": "1.0",
+ "idempotency_key": "supplier_invoice:9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d:v1",
+ "export_id": "FLNEWY2ACFPFPS",
+ "supersedes": null,
+ "header": {
+  "company_code": "DEMO-US",
+  "accounting_date": "2026-11-18",
+  "period": "2026-11",
+  "journal_source": "supplier_invoice",
+  "source_document": {
+   "kind": "supplier_invoice",
+   "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+   "number": "SUP-77812"
+  },
+  "base_currency": "USD",
+  "memo": "Approved supplier invoice SUP-77812, software subscription",
+  "reverses_export_id": null,
+  "posted_by_type": "system"
+ },
+ "lines": [
+  {
+   "line_no": 1,
+   "account": "6400",
+   "debit": "2000.00",
+   "credit": "0.00",
+   "description": "Software subscription, annual",
+   "dimensions": {
+    "cost_center": "CC200"
+   }
+  },
+  {
+   "line_no": 2,
+   "account": "6400",
+   "debit": "400.00",
+   "credit": "0.00",
+   "description": "Software subscription, add-on seats",
+   "dimensions": {
+    "cost_center": "CC100"
+   }
+  },
+  {
+   "line_no": 3,
+   "account": "2000",
+   "debit": "0.00",
+   "credit": "2400.00",
+   "description": "Payable SUP-77812",
+   "dimensions": {},
+   "party": {
+    "kind": "supplier",
+    "code": "S-0107"
+   }
+  }
+ ]
+}
