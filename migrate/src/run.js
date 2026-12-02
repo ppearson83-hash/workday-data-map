@@ -105,7 +105,10 @@ export function throughStaging(e, rows, { runId, asOf, build = fileURLToPath(new
     try { execFileSync(build, [work, runId, `workday:${e.id}`, ...STAGED_TABLES[e.id]], { stdio: ['ignore', 'ignore', 'pipe'] }); }
     catch (err) { throw Object.assign(new Error(`staging build failed: ${String(err.stderr || err.message).slice(0, 2000)}`), { code: 'staging_build_failed' }); }
     const run = JSON.parse(readFileSync(`${work}/rows.json`, 'utf8'));
-    return { rows: READERS[e.id](run.tables), source_rows: rows.length, info: { run_id: run.run_id, contract_version: 1, tables: run.manifest, stage_rejects: staged.rejects, cannot_map: staged.cannot_map } };
+    // What comes back from the run must be exactly what was staged: no row lost or added on the way through.
+    const back = READERS[e.id](run.tables), accepted = Math.max(...Object.values(staged.tables).map(t => t.length));
+    if (back.length !== accepted) throw Object.assign(new Error('staged rows read back do not match the rows staged'), { code: 'staging_readback_mismatch' });
+    return { rows: back, source_rows: rows.length, info: { run_id: run.run_id, contract_version: 1, tables: run.manifest, stage_rejects: staged.rejects, cannot_map: staged.cannot_map } };
   } finally { rmSync(work, { recursive: true, force: true }); }
 }
 

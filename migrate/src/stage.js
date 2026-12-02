@@ -56,9 +56,50 @@ export const STAGERS = {
     const cannot_map = titles ? [{ entity: 'employee', source_field: 'businessTitle', rows: titles, reason: 'the blueprint has no column for a worker\'s business title' }] : [];
     return { tables, rejects, cannot_map };
   },
+  // Finance masters. Each entity is staged on its own run.
+  currency(rows) {
+    const tables = { currency: [] }, rejects = {}, seen = new Set();
+    const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
+    for (const r of rows) {
+      const code = text(getPath(r, 'id')).toUpperCase();
+      if (!code) { reject('no_currency_code'); continue; }
+      // The blueprint holds ISO 4217 codes only; anything else is refused, never cut to three letters.
+      if (!/^[A-Z]{3}$/.test(code)) { reject('not_an_iso_currency_code'); continue; }
+      if (seen.has(code)) { reject('duplicate_currency_code'); continue; }
+      const name = text(getPath(r, 'descriptor'));
+      if (!name) { reject('no_currency_name'); continue; }
+      seen.add(code);
+      tables.currency.push({ code, name });
+    }
+    return { tables, rejects, cannot_map: [] };
+  },
+  customer: rows => party(rows, { role: 'customer', object: 'customer', id: 'id', name: 'customer.descriptor' }),
+  vendor: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'supplierID', name: 'supplierName' }),
+  vendor_ledger: rows => party(rows, { role: 'supplier', object: 'supplier', id: 'id', name: 'supplier.descriptor' }),
 };
 
-const ORDER = ['person', 'employment', 'external_ref'];
+// A customer or supplier becomes one party row with that role, plus its Workday key in external_ref.
+// The dates a party is usable from are pinned, so the same source rows always stage to the same bytes.
+function party(rows, { role, object, id, name }) {
+  const tables = { party: [], external_ref: [] }, rejects = {}, seen = new Map();
+  const reject = code => { rejects[code] = (rejects[code] || 0) + 1; };
+  for (const r of rows) {
+    const number = text(getPath(r, id));
+    if (!number) { reject('no_party_id'); continue; }
+    const label = text(getPath(r, name));
+    // As on the direct route: the same party twice with the same name is one party; two names is a conflict.
+    if (seen.has(number)) { if (seen.get(number) !== label) reject('duplicate_party_id'); continue; }
+    if (!label) { reject('no_party_name'); continue; }
+    seen.set(number, label);
+    // One supplier is one party whichever supplier source it was seen in.
+    const pid = stableId(`party:${role}`, number);
+    tables.party.push({ id: pid, party_number: number, name: label, roles: `{${role}}`, valid_during: '[1970-01-01,)', created_at: '1970-01-01T00:00:00Z' });
+    tables.external_ref.push({ system: 'workday', object, external_id: number, internal_id: pid });
+  }
+  return { tables, rejects, cannot_map: [] };
+}
+
+const ORDER = ['currency', 'person', 'employment', 'party', 'external_ref'];
 export function stageSql(tables) {
   const out = ['begin;'];
   for (const t of ORDER) for (const row of tables[t] || []) {
@@ -79,5 +120,13 @@ export const READERS = {
       return { worker_number: e.worker_number, status: e.status, hire_date: e.hire_date || '', termination_date: e.termination_date || '', given: name.given || '', family: name.family || '', work_email: p.work_email || '' };
     });
   },
+  currency: run => (run['core.currency'] || []).map(c => ({ code: c.code, name: c.name })),
+  customer: run => parties(run, 'customer'),
+  vendor: run => parties(run, 'supplier'),
+  vendor_ledger: run => parties(run, 'supplier'),
 };
-export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'] };
+// The staging writer hands an array column back as JSON text; a list is accepted too.
+const roleList = v => { if (Array.isArray(v)) return v; try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const parties = (run, role) => (run['core.party'] || []).filter(p => roleList(p.roles).includes(role)).map(p => ({ party_number: p.party_number, name: p.name }));
+const PARTY_TABLES = ['core.party', 'core.external_ref'];
+export const STAGED_TABLES = { employee: ['core.person', 'core.employment', 'core.external_ref'], currency: ['core.currency'], customer: PARTY_TABLES, vendor: PARTY_TABLES, vendor_ledger: PARTY_TABLES };
