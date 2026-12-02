@@ -194,3 +194,8 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Header and trailer records (INT-004)
 - Compute trailer totals from the detail values as written to the file (after each field's transform), not from the raw source, or a rounding or formatting transform makes the trailer disagree with its own detail lines.
 - XSLT 1.0 has no reduce over computed values without exsl:node-set; a tail-recursive named template that applies the detail field's ops per row keeps it portable to Workday's processor. Always force a `number` op on aggregates so XSLT's double string form and Python's Decimal string form print the same.
+
+## Decision register (INT-013)
+- Key decisions about unrepresentable values by code set (concept plus allowed codes), not by interface: the second interface with M/F gender picked up the first one's decision for free.
+- Treat a value map's `else` and default() on a coded field as recodes that need a recorded decision. A blank sent as the supplier's own "not known" code is still a decision, just an easy one; write it down anyway.
+- Count affected people from the raw value before the map (is it outside the map's keys?), not from the output, because an exception and a genuine blank look the same in the file.

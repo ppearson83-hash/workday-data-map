@@ -53,6 +53,7 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 | `surname` | Legal Name - Last Name | `worker.legal_name_last_name` |  | Public Reporting Items |
 | `forename` | Legal Name - First Name | `worker.legal_name_first_name` |  | Public Reporting Items |
 | `date_of_birth` | Date of Birth | `worker.date_of_birth` |  | Person Data: Date of Birth |
+| `gender` | Gender | `worker.gender` | yes | Person Data: Gender |
 | `annual_salary` | Total Base Pay Annualized - Amount | `position.total_base_pay_annualized_amount` |  | Worker Data: All Positions |
 
 RaaS endpoint: `https://{host}/ccx/service/customreport2/{tenant}/{ISU}/INT_SALARY_CENSUS_HDT_Outbound?format=json`. Reference fields are read from `@wd:Descriptor` (XML) or the descriptor string (JSON).
@@ -72,7 +73,8 @@ Each field is `source -> ops`. Ops come from a fixed vocabulary (trim, upper, lo
 | 3 | Surname | `wd:surname` | trim; truncate(len=35) | hint | high |
 | 4 | Forename | `wd:forename` | trim; truncate(len=35) | hint | high |
 | 5 | DateOfBirth | `wd:date_of_birth` | date(to=YYYYMMDD) | hint | high |
-| 6 | AnnualSalary | `wd:annual_salary` | number(decimals=2) | hint | high |
+| 6 | Gender | `wd:gender` | trim; map(4 values); truncate(len=1) | hint | high |
+| 7 | AnnualSalary | `wd:annual_salary` | number(decimals=2) | hint | high |
 | 1 | RecordType | `'T'` | none | spec | high |
 | 2 | RecordCount | `count(Report_Entry)` | number(decimals=0) | spec | high |
 | 3 | TotalAnnualSalary | `sum_annual_salary(Report_Entry)` | number(decimals=2) | spec | high |
@@ -86,6 +88,7 @@ ISSG `ISSG_INT_SALARY_CENSUS_HDT_Outbound` needs **Get** on these domains (one d
 | Domain | Fields |
 |---|---|
 | Person Data: Date of Birth | DateOfBirth |
+| Person Data: Gender | Gender |
 | Public Reporting Items | Surname, Forename |
 | Worker Data: All Positions | AnnualSalary |
 | Worker Data: Current Staffing Information | EmployeeId |
@@ -101,8 +104,10 @@ None native. Approximate with report prompts on 'Last Updated' / effective-date 
 - Transport failure: integration event fails, retried by the schedule; notification to the integration owner.
 
 ## 9. Test results (automated, synthetic data)
-- Rows: 6; CSV output validated against the spec: **pass**, 0 violations
+- Rows: 6; CSV output validated against the spec: **fail**, 1 violations
 - Runtime vs in-Workday XSLT output: **identical**
+- DEC-001 (exception) on Gender: 1 of 6 people affected
+- row 5 · Gender: mandatory field is blank
 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.csv`, `out/test/output_xslt.csv`, `out/test/test_report.json`.
 

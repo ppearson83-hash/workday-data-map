@@ -209,6 +209,7 @@ fields:
       '1': 'true'
       '0': 'false'
     else: ''
+  decision: DEC-004
 - record: user
   field_id: employee_number
   name: enterprise:employeeNumber

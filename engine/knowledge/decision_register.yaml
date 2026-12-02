@@ -1,0 +1,74 @@
+# Decision register (INT-013): what to do with a Workday value that a supplier's code set cannot carry.
+#
+# One entry per code set, keyed by the business concept and the supplier's allowed codes, so every interface that
+# uses the same code set (PAPDIS, a group-risk census, another pension provider...) reuses the same decision instead
+# of re-deciding it in its own decisions.yaml.
+#
+# The engine never recodes silently:
+# - a value map's `else` or a default() on a coded field is only built when an entry here covers it;
+# - the build stops while an entry has no owner or no outcome;
+# - each run reports how many people each decision affected (counts only, never names).
+#
+# handling:
+#   exception  unmapped values are sent blank and listed for the owner to correct in Workday (nothing is invented)
+#   unknown    unmapped values are sent as the supplier's own "not known" code (`send`), which is true, not a recode
+#   default    blank values are sent as `send`; only for a code whose meaning is the absence of an event
+# Owners are roles, not people. Fill supplier_answer with the supplier's written reply (or "not requested").
+decisions:
+  - id: DEC-001
+    title: Gender values the supplier's M/F code set cannot carry
+    code_set: {concept: person.gender, codes: [F, M]}
+    handling: exception
+    send: ""
+    owner: HR data owner (client)
+    reason: >-
+      The supplier accepts only M or F. Workday can hold other gender values. Guessing M or F for a person
+      would put false personal data in a pension or insurance record.
+    legal_basis: >-
+      UK GDPR Article 5(1)(d) accuracy. PAPDIS 1.1 field 17 allows M or F only (current legal gender).
+      Workday's Reporting Gender exists for binary-only statutory reporting.
+    supplier_answer: not requested
+    outcome: >-
+      Any value other than male or female is sent blank and listed as an exception for HR to set Reporting
+      Gender; the supplier rejects that row until it is fixed. Interfaces should source Reporting Gender,
+      falling back to Gender, where they can (PAPDIS does, through a calculated field).
+    date: "2026-12-01"
+  - id: DEC-002
+    title: Pension assessment category not known
+    code_set: {concept: pension.assessment_category, codes: ["", "0", "1", "2", "3"]}
+    handling: unknown
+    send: ""
+    owner: Pensions administrator (client)
+    reason: >-
+      PAPDIS has its own "not provided / unknown" value (blank), so an unrecognised category is sent as
+      unknown rather than as a guessed category.
+    legal_basis: PAPDIS 1.1 field 29 (optional; blank means not provided).
+    supplier_answer: not requested
+    outcome: Unrecognised assessment categories are sent blank (not provided).
+    date: "2026-12-01"
+  - id: DEC-003
+    title: No enrolment event in the pay period
+    code_set: {concept: pension.enrolment_event_code, codes: ["0", "1", "2", "3", "4", "5", "6", "7"]}
+    handling: default
+    send: "0"
+    owner: Pensions administrator (client)
+    reason: >-
+      EventCode is mandatory and its code 0 means "not an enrolment event". A worker with no enrolment event
+      in the period has no value in the custom object, so 0 is the true value, not a guess.
+    legal_basis: PAPDIS 1.1 field 30 ("otherwise 0").
+    supplier_answer: not requested
+    outcome: Blank enrolment event is sent as 0. A non-blank value outside 1-7 is never recoded and fails the spec check.
+    date: "2026-12-01"
+  - id: DEC-004
+    title: Account status that is neither active nor inactive
+    code_set: {concept: identity.active, codes: ["false", "true"]}
+    handling: exception
+    send: ""
+    owner: Identity and access owner (client)
+    reason: >-
+      Guessing true would give access to someone who may have left; guessing false would lock out someone who
+      may be working. Neither is safe without a person looking.
+    legal_basis: RFC 7643 section 4.1.1 (active is a boolean); access control policy.
+    supplier_answer: not requested
+    outcome: The user is sent with active blank, the target rejects it, and the run lists it for the identity owner.
+    date: "2026-12-01"

@@ -174,6 +174,9 @@ None native. Approximate with report prompts on 'Last Updated' / effective-date 
 ## 9. Test results (automated, synthetic data)
 - Rows: 6; CSV output validated against the spec: **fail**, 1 violations
 - Runtime vs in-Workday XSLT output: **identical**
+- DEC-001 (exception) on Gender: 1 of 6 people affected
+- DEC-002 (unknown) on AssessmentCode: 1 of 6 people affected
+- DEC-003 (default) on EventCode: 0 of 6 people affected
 - row 4 · Gender: mandatory field is blank
 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.csv`, `out/test/output_xslt.csv`, `out/test/test_report.json`.

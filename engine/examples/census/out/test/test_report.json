@@ -5,8 +5,22 @@
   "catalog_check": [],
   "validation": {
     "format": "csv",
-    "status": "pass",
+    "status": "fail",
     "records": 6,
-    "issues": []
-  }
+    "issues": [
+      {
+        "row": 5,
+        "field": "Gender",
+        "error": "mandatory field is blank"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "decision": "DEC-001",
+      "field": "Gender",
+      "handling": "exception",
+      "people_affected": 1
+    }
+  ]
 }

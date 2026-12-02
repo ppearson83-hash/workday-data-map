@@ -107,6 +107,15 @@ Workers paid in the pay period who are in scope of automatic enrolment or in the
 | *anything else* | "" |
 
 
+### Values the supplier cannot carry (decision register)
+Shared across every interface with the same code set (`knowledge/decision_register.yaml`). The build stops if any of these loses its owner or outcome.
+
+| Decision | Fields | Handling | Owner | Reason | Outcome | Date |
+|---|---|---|---|---|---|---|
+| DEC-001 Gender values the supplier's M/F code set cannot carry | Gender | exception | HR data owner (client) | The supplier accepts only M or F. Workday can hold other gender values. Guessing M or F for a person would put false personal data in a pension or insurance record. | Any value other than male or female is sent blank and listed as an exception for HR to set Reporting Gender; the supplier rejects that row until it is fixed. Interfaces should source Reporting Gender, falling back to Gender, where they can (PAPDIS does, through a calculated field). | 2026-12-01 |
+| DEC-002 Pension assessment category not known | AssessmentCode | unknown | Pensions administrator (client) | PAPDIS has its own "not provided / unknown" value (blank), so an unrecognised category is sent as unknown rather than as a guessed category. | Unrecognised assessment categories are sent blank (not provided). | 2026-12-01 |
+| DEC-003 No enrolment event in the pay period | EventCode | default (send "0") | Pensions administrator (client) | EventCode is mandatory and its code 0 means "not an enrolment event". A worker with no enrolment event in the period has no value in the custom object, so 0 is the true value, not a guess. | Blank enrolment event is sent as 0. A non-blank value outside 1-7 is never recoded and fails the spec check. | 2026-12-01 |
+
 ## 6. Decisions and open questions
 - **ExitReasonCode** (C): source is a calculated field / custom object not in the core catalog; build and confirm in tenant
 - **AssessmentCode** (O): source is a calculated field / custom object not in the core catalog; build and confirm in tenant; value map proposed from supplier meanings; confirm against tenant reference values
@@ -127,8 +136,7 @@ Decisions already taken (from `decisions.yaml`):
 - `frequency_code`: Pay group frequency is per run, not per worker
 - `tax_period`: UK tax period of the payment date (01-12 / 01-56)
 - `address2`: PAPDIS makes Address2 mandatory; many UK addresses have one line. Found by the engine's spec validator on synthetic data.
-- `gender`: Decided 2026-12-01 (Phill: take the recommended option). PAPDIS accepts only M/F. Workday's Reporting Gender exists for binary-only statutory reporting, so use it, falling back to Gender. Any other value is sent blank and listed as an exception for HR to set Reporting Gender; the provider rejects that row until fixed.
-
+- `gender`: Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome).
 - `exit_date`: {'kind': 'workday', 'table': 'worker', 'column': 'termination_date', 'calculated_field': 'CF_PAPDIS_Exit_Date: Termination Date if it falls on or before Pay Period End Date, else blank'}
 - `exit_reason_code`: Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1
 - `assessment_code`: {'kind': 'workday', 'calculated_field': 'UK Pension Enrolment > Assessment Category (custom object)', 'confidence': 'medium'}

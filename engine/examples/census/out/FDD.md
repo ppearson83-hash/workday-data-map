@@ -22,7 +22,7 @@ Active employees covered by the group risk policy
 - All active employees in the covered benefit plan
 
 ## 4. Field mapping
-12 supplier fields. Sources: 2 aggregate, 3 constant, 2 parameter, 5 workday. **0 need a functional decision or confirmation** (marked ⚠).
+13 supplier fields. Sources: 2 aggregate, 3 constant, 2 parameter, 6 workday. **1 need a functional decision or confirmation** (marked ⚠).
 
 | # | Supplier field | Req | Meaning | Workday source | Rule |
 |---|---|---|---|---|---|
@@ -34,16 +34,31 @@ Active employees covered by the group risk policy
 | 3 | Surname | M | Legal surname | Legal Name - Last Name | trim; truncate(len=35) |
 | 4 | Forename | M | Legal first name | Legal Name - First Name | trim; truncate(len=35) |
 | 5 | DateOfBirth | M | Date of birth | Date of Birth | date(to=YYYYMMDD) |
-| 6 | AnnualSalary | M | Basic annual salary in the policy currency, two decimals | Total Base Pay Annualized - Amount | number(decimals=2) |
+| 6 | Gender | M | Gender used for pricing (M or F) | Gender | trim; map(4 values); truncate(len=1) ⚠ |
+| 7 | AnnualSalary | M | Basic annual salary in the policy currency, two decimals | Total Base Pay Annualized - Amount | number(decimals=2) |
 | 1 | RecordType | M | Always T | Constant "T" | none |
 | 2 | RecordCount | M | Number of D records in the file | Count of detail records | number(decimals=0) |
 | 3 | TotalAnnualSalary | M | Sum of AnnualSalary over the D records | Sum of annual_salary over detail records | number(decimals=2) |
 
 ## 5. Value mappings
-No coded values.
+**Gender** (Gender)
+
+| Workday value | Supplier code |
+|---|---|
+| Male | M |
+| Female | F |
+| *anything else* | "" |
+
+
+### Values the supplier cannot carry (decision register)
+Shared across every interface with the same code set (`knowledge/decision_register.yaml`). The build stops if any of these loses its owner or outcome.
+
+| Decision | Fields | Handling | Owner | Reason | Outcome | Date |
+|---|---|---|---|---|---|---|
+| DEC-001 Gender values the supplier's M/F code set cannot carry | Gender | exception | HR data owner (client) | The supplier accepts only M or F. Workday can hold other gender values. Guessing M or F for a person would put false personal data in a pension or insurance record. | Any value other than male or female is sent blank and listed as an exception for HR to set Reporting Gender; the supplier rejects that row until it is fixed. Interfaces should source Reporting Gender, falling back to Gender, where they can (PAPDIS does, through a calculated field). | 2026-12-01 |
 
 ## 6. Decisions and open questions
-- None outstanding.
+- **Gender** (M): value map proposed from supplier meanings; confirm against tenant reference values
 
 Decisions already taken (from `decisions.yaml`):
 - `policy_number`: Issued by the insurer; held on the integration as a launch parameter
@@ -52,6 +67,7 @@ Decisions already taken (from `decisions.yaml`):
 ## 7. Data protection
 The file carries personal data to a third party. Fields and the Workday security domains that guard them:
 - **Person Data: Date of Birth**: DateOfBirth
+- **Person Data: Gender**: Gender
 - **Public Reporting Items**: Surname, Forename
 - **Worker Data: All Positions**: AnnualSalary
 - **Worker Data: Current Staffing Information**: EmployeeId
@@ -64,7 +80,7 @@ Agree lawful basis, retention and the supplier's data processing terms before go
 - The supplier's acknowledgement / rejection report is owned by the payroll/benefits team and checked each run.
 
 ## 9. Assumptions
-Written for the engine as the smallest realistic multi-record file. Group life and income protection insurers take an annual salary census like this to price cover; payroll and bank files use the same header/trailer rules. Assumptions: the trailer count is detail records only (header and trailer not counted); the control total is the sum of AnnualSalary exactly as written in the detail lines; no title row.
+Written for the engine as the smallest realistic multi-record file. Group life and income protection insurers take an annual salary census like this to price cover; payroll and bank files use the same header/trailer rules. Assumptions: the trailer count is detail records only (header and trailer not counted); the control total is the sum of AnnualSalary exactly as written in the detail lines; no title row. Gender is M/F only, the same code set as PAPDIS, so it reuses decision DEC-001 from the register with no decisions.yaml entry.
 
 
 ## 10. Test scenarios
@@ -75,7 +91,7 @@ Written for the engine as the smallest realistic multi-record file. Group life a
 5. A coded value with no mapping (falls back to default and is reported).
 6. Over-long values truncated to the supplier maximum.
 
-Automated run on synthetic data: 6 rows, 0 spec violations, runtime and in-Workday transform outputs identical.
+Automated run on synthetic data: 6 rows, 1 spec violations, runtime and in-Workday transform outputs identical.
 
 ## 11. Sign-off
 | Role | Name | Date |

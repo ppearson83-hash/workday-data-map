@@ -178,9 +178,45 @@ fields:
   - op: date
     to: YYYYMMDD
 - record: member
+  field_id: gender
+  name: Gender
+  seq: 6
+  type: enum
+  required: M
+  alias: gender
+  review:
+  - value map proposed from supplier meanings; confirm against tenant reference values
+  concept: person.gender
+  match: hint
+  source:
+    kind: workday
+    table: worker
+    column: gender
+    raas_field: Gender
+    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Gender_Reference
+    reference: true
+    ref_tables:
+    - gender
+    data_type: BIGINT
+    domain: 'Person Data: Gender'
+    confidence: high
+    path: Worker
+  transform:
+  - op: trim
+  - op: map
+    values:
+      Male: M
+      M: M
+      Female: F
+      F: F
+    else: ''
+  - op: truncate
+    len: 1
+  decision: DEC-001
+- record: member
   field_id: annual_salary
   name: AnnualSalary
-  seq: 6
+  seq: 7
   type: decimal
   required: M
   alias: annual_salary

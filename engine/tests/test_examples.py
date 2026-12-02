@@ -6,14 +6,15 @@ from decimal import Decimal
 import yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from lxml import etree
-from ie import build, catalog, mapver, runtime, testdata, validate, xslt
+from ie import build, catalog, decisions, mapver, runtime, testdata, validate, xslt
 
 EX = os.path.join(os.path.dirname(__file__), '..', 'examples')
 EXAMPLES = ('papdis', 'scim', 'census')
 # Known, documented spec violations per example. Both come from the synthetic 'Not Known Value' row: a Workday value
 # with no supplier code is sent blank and reported as an exception for HR to correct (PAPDIS Gender, SCIM active).
 EXPECTED = {'papdis': {('Gender', 'mandatory field is blank')},
-            'scim': {('active', 'mandatory field is blank')}}
+            'scim': {('active', 'mandatory field is blank')},
+            'census': {('Gender', 'mandatory field is blank')}}
 _built = {}
 
 
@@ -51,13 +52,13 @@ def test_scim():
 def test_census():
     r, t = check('census')
     assert r['pattern'] == 'eib_outbound' and t['runtime_vs_xslt'] == 'identical'
-    assert t['validation'] == {'format': 'csv', 'status': 'pass', 'records': 6, 'issues': []}
+    assert t['validation']['format'] == 'csv' and t['validation']['records'] == 6
     lines = open(os.path.join(r['out'], 'test', 'output_runtime.csv'), newline='').read().split('\r\n')[:-1]
     assert lines[0].startswith('H,') and lines[-1].startswith('T,') and all(l.startswith('D,') for l in lines[1:-1])
     details = [l.split(',') for l in lines[1:-1]]
     _, count, total = lines[-1].split(',')
     assert int(count) == len(details) == 6
-    assert total == f"{sum(Decimal(d[5]) for d in details):.2f}"
+    assert total == f"{sum(Decimal(d[6]) for d in details):.2f}"
 
 
 # ---------------------------------------------------------------- INT-004: header and trailer records
@@ -110,7 +111,7 @@ def test_blank_and_unformatted_detail_amounts_total_the_same_in_both_targets():
     text = both(entries)
     assert trailer(text)[2] == f"{sum(Decimal(e['annual_salary']) for e in entries[1:]):.2f}"
     rep = validate.validate(spec, text)
-    assert {(i['field'], i['error']) for i in rep['issues']} == {('AnnualSalary', 'mandatory field is blank')}
+    assert {(i['field'], i['error']) for i in rep['issues']} - {('Gender', 'mandatory field is blank')} == {('AnnualSalary', 'mandatory field is blank')}
 
 
 def test_validator_catches_a_trailer_that_does_not_match_the_details():
@@ -128,7 +129,7 @@ def test_fixed_width_header_and_trailer_agree_in_both_targets():
     spec = copy.deepcopy(spec)
     spec['format'] = {'type': 'fixed', 'line_ending': 'crlf'}
     widths = {'record_type': 1, 'policy_number': 12, 'file_date': 8, 'employee_id': 10, 'surname': 20, 'forename': 15,
-              'date_of_birth': 8, 'annual_salary': 12, 'record_count': 8, 'total_salary': 15}
+              'date_of_birth': 8, 'gender': 1, 'annual_salary': 12, 'record_count': 8, 'total_salary': 15}
     for rec in spec['records']:
         for f in rec['fields']:
             f['position'] = {'length': widths[f['id']]}
@@ -143,9 +144,9 @@ def test_fixed_width_header_and_trailer_agree_in_both_targets():
                    **{f'p_{k}': etree.XSLT.strparam(str(v)) for k, v in params.items()})).decode()
     assert xo == rt
     lines = rt.split('\r\n')[:-1]
-    assert [len(l) for l in lines] == [21] + [66] * 5 + [24]
+    assert [len(l) for l in lines] == [21] + [67] * 5 + [24]
     assert lines[-1][1:9] == '00000005'
-    assert Decimal(lines[-1][9:]) == sum(Decimal(l[54:66]) for l in lines[1:-1])
+    assert Decimal(lines[-1][9:]) == sum(Decimal(l[55:67]) for l in lines[1:-1])
 
 
 def test_spec_needs_one_detail_record():
@@ -157,6 +158,87 @@ def test_spec_needs_one_detail_record():
         raise AssertionError('expected a failure')
     except ValueError as e:
         assert 'exactly one repeating' in str(e)
+
+
+# ---------------------------------------------------------------- INT-013: decision register
+def register_with(tmp_path, change):
+    reg = yaml.safe_load(open(decisions.REGISTER))
+    change(reg['decisions'])
+    p = tmp_path / 'register.yaml'
+    p.write_text(yaml.safe_dump(reg))
+    return str(p)
+
+
+def build_error(folder, register):
+    try:
+        build.run(os.path.join(EX, folder), register=register)
+    except build.DecisionMissing as e:
+        return str(e)
+    raise AssertionError('expected the build to stop')
+
+
+def test_papdis_stops_until_gender_decision_has_owner_and_outcome(tmp_path):
+    def blank(ds):
+        d = next(d for d in ds if d['id'] == 'DEC-001')
+        d['owner'], d['outcome'] = '', ''
+    msg = build_error('papdis', register_with(tmp_path, blank))
+    assert 'papdis' in msg and 'field Gender' in msg and 'DEC-001' in msg and 'owner or outcome' in msg
+    # with the recorded decision (the committed register) the same build passes
+    assert built('papdis')[1]['decisions'][0]['decision'] == 'DEC-001'
+
+
+def test_unmapped_values_without_a_decision_stop_the_build(tmp_path):
+    msg = build_error('papdis', register_with(tmp_path, lambda ds: ds.remove(next(d for d in ds if d['id'] == 'DEC-001'))))
+    assert 'field Gender' in msg and 'no entry for code set person.gender' in msg
+
+
+def test_default_on_a_coded_field_needs_a_register_entry_that_allows_it(tmp_path):
+    def no_default(ds):
+        next(d for d in ds if d['id'] == 'DEC-003')['handling'] = 'exception'
+    msg = build_error('papdis', register_with(tmp_path, no_default))
+    assert 'field EventCode' in msg and "default() to '0'" in msg and 'DEC-003' in msg
+
+
+def test_value_map_that_lets_an_unmapped_value_through_fails_the_test_stage():
+    spec, mapping, _ = census()
+    mapping = copy.deepcopy(mapping)
+    row = next(r for r in mapping['fields'] if r['field_id'] == 'gender')
+    for o in row['transform']:
+        o.pop('else', None)                              # pass-through: no recode, so no decision applies
+    entries, _ = testdata.generate(mapping, 6, spec=spec)
+    rep = validate.validate(spec, runtime.render(spec, mapping, entries, {'policy_number': 'P', 'census_date': '2026-12-01'}))
+    # 'Not Known Value' passes through (cut to 1 character by the field length) and the spec check rejects it
+    assert ('Gender', "value 'N' not in allowed codes") in {(i['field'], i['error']) for i in rep['issues']}
+
+
+def test_second_example_reuses_the_gender_decision_without_its_own_entry():
+    dec = yaml.safe_load(open(os.path.join(EX, 'census', 'decisions.yaml')))
+    assert 'gender' not in dec['fields']
+    _, t = built('census')
+    assert [d['decision'] for d in t['decisions'] if d['field'] == 'Gender'] == ['DEC-001']
+    m = yaml.safe_load(open(os.path.join(EX, 'census', 'out', 'mapping.yaml')))
+    assert next(r for r in m['fields'] if r['field_id'] == 'gender')['decision'] == 'DEC-001'
+
+
+def test_run_record_counts_people_per_decision_without_names():
+    for name in EXAMPLES:
+        r, t = built(name)
+        for d in t['decisions']:
+            assert set(d) == {'decision', 'field', 'handling', 'people_affected'} and isinstance(d['people_affected'], int)
+        entries = json.load(open(os.path.join(r['out'], 'test', 'raas_sample.json')))['Report_Entry']
+        people = {str(v) for e in entries for k, v in e.items() if 'name' in k or 'id' in k}
+        assert not any(p and p in json.dumps(t['decisions']) for p in people)
+    assert {d['decision']: d['people_affected'] for d in built('papdis')[1]['decisions']}['DEC-001'] == 1
+
+
+def test_fdd_lists_each_decision_with_owner_reason_and_date():
+    reg = {d['id']: d for d in decisions.load()}
+    for name in EXAMPLES:
+        fdd = open(os.path.join(built(name)[0]['out'], 'FDD.md')).read()
+        for d in built(name)[1]['decisions']:
+            row = next(l for l in fdd.splitlines() if l.startswith(f"| {d['decision']} "))
+            e = reg[d['decision']]
+            assert e['owner'] in row and e['date'] in row and e['reason'].split('.')[0] in row
 
 
 # ---------------------------------------------------------------- INT-012: map version pin
