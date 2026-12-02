@@ -41,7 +41,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 ### Extend the demo tenant past 8 December (tenant-health#2)
 - **Blocks 2** (2 directly: TH-003, TH-018)
 - **Default**: Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).
-- **Taken by default on 2026-12-07** unless you say otherwise. Kept for you: Needs your Workday account, and may cost money.
+- **Taken by default on 2026-12-05** unless you say otherwise. Kept for you: Needs your Workday account, and may cost money.
 - **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
 
 ### Legal sign-off to publish Workday-derived material (security#2)

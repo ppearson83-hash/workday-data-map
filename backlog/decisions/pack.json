@@ -2,6 +2,7 @@
   "standing_approval": "Owner on 2026-12-02 00:34 UTC: \"Make all the decisions you can\" and \"I don't want to be asked\". Kept for the owner: anything that spends money, touches pay, invoices or payments (SEC-002), needs legal sign-off, or needs the owner's own account.",
   "counts": {
     "questions": 27,
+    "decisions": 27,
     "needs_owner": 7,
     "taken": 20,
     "items_blocked_by_open": 106
@@ -533,7 +534,7 @@
       "short": "Extend the demo tenant past 8 December",
       "question": "Will you extend the demo tenant beyond 8 December 2026, or accept that after that date the score, the migration and the live demo run from recorded captures only (TH-018)?",
       "default": "Do not extend. After 8 December the score, the migration and the live demo run from recorded captures (TH-018).",
-      "take_by": "2026-12-07",
+      "take_by": "2026-12-05",
       "reverse": "High after 8 December: an expired tenant cannot be captured again.",
       "status": "owner",
       "taken_on": null,

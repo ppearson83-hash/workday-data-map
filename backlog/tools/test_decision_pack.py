@@ -18,8 +18,32 @@ def test_pack_is_up_to_date():
 def test_one_decision_per_owner_question():
     total = sum(len(json.loads(f.read_text()).get("open_questions_for_owner", [])) for f in (ROOT / "backlog/areas").glob("*.json"))
     pack = dp.build()
-    assert pack["counts"]["questions"] == total == len(pack["decisions"])
-    assert pack["counts"]["needs_owner"] + pack["counts"]["taken"] == total
+    assert pack["counts"]["questions"] == total
+    # Every open question has a decision, and every decision still open for the owner is an open question.
+    assert sum(1 for d in pack["decisions"] if any(d["question"] == q for f in (ROOT / "backlog/areas").glob("*.json") for q in json.loads(f.read_text()).get("open_questions_for_owner", []))) == total
+    assert pack["counts"]["needs_owner"] <= total
+
+
+def test_reordering_and_removing_taken_questions_keeps_the_pack(monkeypatch, tmp_path):
+    areas = tmp_path / "areas"
+    areas.mkdir()
+    reg = json.loads(dp.REGISTER.read_text())["decisions"]
+    for f in (ROOT / "backlog/areas").glob("*.json"):
+        a = json.loads(f.read_text())
+        qs = a.get("open_questions_for_owner", [])
+        keep = [q for q in qs if not any(e["status"] == "taken" and q.startswith(e["starts"]) for k, e in reg.items() if k.startswith(f.stem + "#"))]
+        a["open_questions_for_owner"] = list(reversed(keep))
+        (areas / f.name).write_text(json.dumps(a))
+    monkeypatch.setattr(dp, "AREAS", areas)
+    pack = dp.build()
+    assert pack["counts"]["questions"] == pack["counts"]["needs_owner"]
+    assert pack["counts"]["needs_owner"] + pack["counts"]["taken"] == len(reg)
+
+
+def test_fails_when_an_open_decision_loses_its_question(monkeypatch, tmp_path):
+    _with_register(monkeypatch, tmp_path, lambda d: d["hr#2"].update(starts="Something else entirely"))
+    with pytest.raises(dp.PackError, match="hr#2, which is open but no longer a question"):
+        dp.build()
 
 
 def test_every_blocked_id_resolves_in_backlog_json():
@@ -75,7 +99,7 @@ def test_fails_on_a_missing_default_date_or_cost(monkeypatch, tmp_path, field):
 
 def test_fails_when_a_question_has_no_entry(monkeypatch, tmp_path):
     _with_register(monkeypatch, tmp_path, lambda d: d.pop("finance#1"))
-    with pytest.raises(dp.PackError, match="finance#1 has no entry"):
+    with pytest.raises(dp.PackError, match="0 register entries match"):
         dp.build()
 
 

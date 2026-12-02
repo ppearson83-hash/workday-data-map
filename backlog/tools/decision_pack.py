@@ -146,18 +146,30 @@ def build():
     prev = previous_pack()
     errors = []
 
-    keys = {q["key"] for q in questions}
-    for extra in sorted(set(entries) - keys):
-        errors.append(f"register.json has {extra}, which is no longer an open question in backlog/areas")
+    # Match each open question to its register entry by area and opening words, not by position, so the backlog
+    # thread can reorder or remove questions. A reworded opening fails loudly instead of pairing with the wrong default.
+    matched, pairs = set(), []
+    for q in questions:
+        hits = [k for k, e in entries.items() if k.split("#")[0] == q["area"] and e.get("starts") and q["question"].startswith(e["starts"])]
+        if len(hits) != 1:
+            errors.append(f"{q['area']}: {len(hits)} register entries match the question {q['question'][:70]!r}; it needs exactly one")
+            continue
+        matched.add(hits[0])
+        pairs.append((hits[0], q["question"], q["area"]))
+    # A question taken and then moved out of the area files stays in the pack as taken, from the text kept in the register.
+    for k in sorted(set(entries) - matched):
+        e = entries[k]
+        if e.get("status") == "taken" and e.get("question"):
+            pairs.append((k, e["question"], k.split("#")[0]))
+        else:
+            errors.append(f"register.json has {k}, which is open but no longer a question in backlog/areas")
 
     decisions = []
-    for q in questions:
-        e = entries.get(q["key"])
-        if not e:
-            errors.append(f"{q['key']} has no entry in register.json: {q['question'][:70]}")
-            continue
-        if not q["question"].startswith(e.get("starts", "\0")):
-            errors.append(f"{q['key']}: register entry starts {e.get('starts')!r}, but the question now reads {q['question'][:60]!r}")
+    for key, question, area in pairs:
+        e = entries[key]
+        q = {"key": key, "question": question, "area": area}
+        if e.get("question") and e["question"] != question:
+            errors.append(f"{key}: the question text kept in register.json differs from backlog/areas; update it")
         for field in ("default", "take_by", "reverse", "short"):
             if not str(e.get(field, "")).strip():
                 errors.append(f"{q['key']}: missing {field}")
@@ -204,7 +216,7 @@ def build():
     taken = sorted([d for d in decisions if d["status"] == "taken"], key=rank)
     return {
         "standing_approval": reg.get("standing_approval", ""),
-        "counts": {"questions": len(questions), "needs_owner": len(owner), "taken": len(taken),
+        "counts": {"questions": len(questions), "decisions": len(decisions), "needs_owner": len(owner), "taken": len(taken),
                    "items_blocked_by_open": len(set().union(*[set(d["blocks"]) for d in owner])) if owner else 0},
         "decisions": owner + taken,
         "earlier": earlier_records(),
