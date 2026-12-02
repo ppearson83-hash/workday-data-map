@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-336 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+339 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -461,6 +461,24 @@ P1 · value 4 · effort M · build · status in_progress
 
 Personas: ceo, ciso, cio. From wishes: . Depends on: MAP-032. Evidence: 
 
+### MAP-034 Capture our own field lists for the public load and export operations
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.
+
+**Outcome.** api_fields/capture.py covers the public load and export operations listed in field_gaps_public_ops.csv, from Workday's published schemas only, with HR, Finance and PSA first.
+
+**Acceptance criteria**
+
+- [ ] Field lists hold names, types and cardinality only, in our own structure; no schema file or description text is copied into the repository
+- [ ] Only published schemas are read, fetched at run time; nothing comes from the private catalogue
+- [ ] HR, Finance and PSA operations are covered first, and coverage per area is reported
+- [ ] The rights register has a row for the new files and check_rights passes
+- [ ] The engine and tenant build can validate against the new lists
+
+Personas: cio, cfo, chro. From wishes: . Depends on: SEC-044. Evidence: Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02
+
 ### MAP-013 Refactor the explorer so new views plug in without touching the core
 
 P1 · value 3 · effort S · build · status done
@@ -477,6 +495,23 @@ P1 · value 3 · effort S · build · status done
 - [ ] No new runtime dependency is added (package manifest diff shows none).
 
 Personas: cio. From wishes: CIO-05, CHRO-11. Depends on: nothing. Evidence: app.js (238 lines, single module), index.html sections v-overview, v-tables, v-security, v-blueprint, v-sql
+
+### MAP-035 Show per operation whether Workday's implementation tooling loads with it
+
+P2 · value 4 · effort S · build · status proposed
+
+**Problem.** People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.
+
+**Outcome.** Each operation in the map carries two names-only flags: used by the implementation tooling, and loader-only object (not public). The explorer can filter on them.
+
+**Acceptance criteria**
+
+- [ ] Only names and yes or no flags are published; no content from the private catalogue is copied
+- [ ] The source stays in the private store and is recorded by name and hash only
+- [ ] The explorer's operations view filters on both flags, with a plain note on what loader-only means for a migration
+- [ ] The rights register has a row for the new column and check_rights passes
+
+Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02
 
 ### MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy
 
@@ -5348,6 +5383,23 @@ P1 · value 4 · effort M · build · status done
 - [ ] The guided security step lists each group and domain policy change and reads them back to confirm
 
 Personas: cio, chro, cfo. From wishes: . Depends on: TB-003. Evidence: security/autonomy-policy.md; mcp/write_allowlist.js HUMAN_ONLY
+
+### TB-013 Order tenant build packages from the tenant's own build sequence report
+
+P2 · value 4 · effort M · build · status proposed
+
+**Problem.** Tenant build packages run in an order we worked out by hand. Workday publishes the dependency order in the tenant's Tenant Build Sequence Implementation Type Detail report, so our order can be wrong or incomplete.
+
+**Outcome.** The package order is derived from that report, read by API, and the build refuses to run a package before the ones it depends on.
+
+**Acceptance criteria**
+
+- [ ] The report is read by API through the pull gate; its content is tenant-derived, so it stays in the private store and only our own ordering rules are committed
+- [ ] Every package names what it depends on and the runner checks the order before any write
+- [ ] Differences between our current order and the report are listed for review
+- [ ] Dry run stays the default and no new tenant configuration is created by this row
+
+Personas: cio, cfo, chro. From wishes: . Depends on: TB-007. Evidence: Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02
 
 ### TB-011 Customer data loads: private input files, larger batches and a menu page
 

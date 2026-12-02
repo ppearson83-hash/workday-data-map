@@ -49,13 +49,15 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 4 | MAP-012 Add a security crosswalk view: Workday domain to target role, sensitivity class and policy | P2 | in_progress | yes |
 | 5 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
 | 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 7 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
-| 8 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
-| 9 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
-| 10 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
-| 11 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
-| 12 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
-| 13 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
+| 7 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | waits on SEC-044 |
+| 8 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | proposed | yes |
+| 9 | MAP-035 Show per operation whether Workday's implementation tooling loads with it | P2 | proposed | yes |
+| 10 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 11 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | proposed | yes |
+| 12 | MAP-030 Work the Finance migration coverage worklist | P2 | proposed | yes |
+| 13 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
+| 14 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | waits on MAP-008 |
+| 15 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
 ## MCP and AI platform
 
@@ -250,7 +252,8 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | 3 | TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy | P1 | in_progress | waits on TB-004 |
 | 4 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
 | 5 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
-| 6 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
+| 6 | TB-013 Order tenant build packages from the tenant's own build sequence report | P2 | proposed | waits on TB-007 |
+| 7 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
 
 ## Module usage and API forecast
 
