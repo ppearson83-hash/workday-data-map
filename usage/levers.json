@@ -1,0 +1,76 @@
+{
+  "version": "2026.12.2",
+  "released": "2026-12-02",
+  "notes": "USE-002. Rules that turn usage evidence into proposals. Every proposal carries found, why and todo, the rule's basis and its inputs. basis is one of computed (arithmetic on the capture), contract (from the customer's own order form or price list, passed in with --prices), third_party (published by someone other than Workday; check the order form) or heuristic (an assumption we chose). Money and credits are shown as a low-high range. A heuristic or third_party figure is shown but left out of the roll-up total, and the roll-up says how much was left out. No proposal is expressed as people or posts to remove.",
+  "thresholds": {
+    "idle_months": 12,
+    "falling_recent_months": 3,
+    "falling_ratio": 0.25,
+    "manual_min_events_per_year": 500,
+    "manual_max_auto_share": 0.05,
+    "failing_integration_error_share": 0.10,
+    "failing_integration_min_runs": 20
+  },
+  "time_value": {
+    "basis": "heuristic",
+    "minutes_per_event": {"low": 2, "high": 8},
+    "cost_per_hour": {"low": 30, "high": 60},
+    "currency": "USD",
+    "note": "Minutes of someone's time each manual event takes, and a loaded hourly cost. Assumptions, not measurements: replace them with the customer's own when known. Time freed is capacity, not a cash saving, unless the customer chooses to bank it."
+  },
+  "automation_hints": {
+    "Enter Time": "Time Tracking: time entry from schedules or project plans, time clocks, and Workday's time entry assistance where licensed",
+    "Request Time Off": "Absence: self-service balances and auto-approval rules for short requests",
+    "Expense Report Event": "Expenses: corporate card feeds and receipt capture so reports pre-fill",
+    "Supplier Invoice Event": "Supplier invoice automation (scanned or e-invoices matched to POs)",
+    "Customer Payment Application Event": "Automatic cash application rules",
+    "Ad Hoc Bank Transaction Event": "Bank statement rules and reconciliation rules (Workday can suggest them with AI)",
+    "Accounting Journal Event": "Recurring and allocation journals, or journal import from the source system",
+    "Change Organization Assignments for Worker": "Mass operation or EIB for reorganisations",
+    "Personal Information Change": "Employee self-service with no approval step for low-risk fields"
+  },
+  "api_entitlement": {
+    "basis": "third_party",
+    "source": "https://www.usagepricing.com/blueprint/workday (checked 2026-11-23); not Workday's own rate card",
+    "unit": "API calls per year",
+    "bands": [
+      {"min_employees": 100000, "calls": 6500000},
+      {"min_employees": 30000, "calls": 6000000},
+      {"min_employees": 10000, "calls": 4500000},
+      {"min_employees": 3500, "calls": 3500000},
+      {"min_employees": 0, "calls": 2500000}
+    ],
+    "overage_credits_per_10000_calls": 60,
+    "overage_note": "Overage is paid in Flex Credits at 60 credits per 10,000 calls (same third-party source and netnetweb.com, 2026-07-16). Uplifts apply per extra service SKU (for example Extend +50%), which this tool does not know about. Always check the customer's order form."
+  },
+  "levers": [
+    {"id": "USE-L01", "rule": "idle_area", "title": "Switched on but no process activity",
+     "why": "A functional area that is switched on usually means a subscription line, plus security policies and configuration someone has to maintain, with nothing to show for it.",
+     "todo": "Check the order form for the matching SKU. Either plan adoption (owner, date, first process) or drop it at renewal. If it is a free platform area, switching it off still removes security surface.",
+     "value": "contract"},
+    {"id": "USE-L02", "rule": "falling_area", "title": "Use has fallen away",
+     "why": "A sharp fall after steady use often means people moved to a spreadsheet or another tool, so the customer pays twice.",
+     "todo": "Ask the area owner what replaced it. Fix the reason (training, a broken step, a missing integration) or plan to retire it.",
+     "value": "not_priced"},
+    {"id": "USE-L03", "rule": "manual_volume", "title": "High-volume process still done by hand",
+     "why": "Hundreds of events a year started by people, with almost none started automatically, is where automation or an agent already in the subscription pays back first.",
+     "todo": "Look at the named feature first, since it may already be paid for. Measure a week of real handling time before committing.",
+     "value": "time_value"},
+    {"id": "USE-L04", "rule": "adoption_backlog", "title": "Released features waiting in the backlog",
+     "why": "Features in the customer's own adoption backlog or roadmap come with releases they already pay for; adopting them costs effort, not licence.",
+     "todo": "Rank the backlog items by the processes above with the most manual volume, and schedule the top three.",
+     "value": "not_priced"},
+    {"id": "USE-L05", "rule": "agents_not_on", "title": "Workday agents available but not switched on",
+     "why": "Delivered agents can take routine work off people. They consume Flex Credits per action, so value has to beat that cost.",
+     "todo": "Pilot one agent against one of the manual processes above and compare its credit use with the handling time saved.",
+     "value": "not_priced"},
+    {"id": "USE-L06", "rule": "api_over_entitlement", "title": "API calls forecast above the yearly allowance",
+     "why": "API calls above the platform allowance are charged in Flex Credits.",
+     "todo": "Find the top API names and clients, cut polling and full-file reloads (switch to change-only or event-driven), or budget the credits.",
+     "value": "credits"},
+    {"id": "USE-L07", "rule": "failing_integrations", "title": "Integrations that fail often",
+     "why": "Failed runs are rerun, which costs support time and extra API calls that count toward the allowance.",
+     "todo": "Fix the top failing integrations first; each fix lowers both support effort and metered calls.",
+     "value": "not_priced"}
+  ]
+}
