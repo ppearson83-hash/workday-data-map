@@ -42,7 +42,7 @@ Each example gets an `out/` folder: `FDD.md`, `TDD.md`, `mapping.yaml`, `build/`
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column
 the spec relies on (concept hint or decision) no longer exists in `data/`.
 
-**CI.** The `engine` job in `.github/workflows/pipeline.yml` rebuilds both examples, runs `tests/`, and fails if the
+**CI.** The `engine-test` job in `.github/workflows/engine.yml` (also the deploy gate on main) rebuilds both examples, runs `tests/`, and fails if the
 committed `out/` folders are stale, so a catalog refresh can't silently change a delivered integration.
 
 **Validation report.** `ie.validate.validate(spec, text)` checks CSV, JSON and XML output against the spec

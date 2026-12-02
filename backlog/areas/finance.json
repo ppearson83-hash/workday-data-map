@@ -4,7 +4,7 @@
  "open_questions_for_owner": [
   "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
   "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
-  "For the cost-of-running model (FIN-004): may we publish real Workday subscription and partner fee figures as the comparison, and should the cost of the people who operate the system be included? Without both, the model can only show hosting and model-call cost."
+  "Which events end free hosting, and do you accept the paid plan each one forces (FIN-025)? Proposed triggers: the first person outside the project signs in to the live tenant server, the first paid assessment, the first real personal data. The free plan forbids commercial use and its daily limit already held back merges."
  ],
  "items": [
   {
@@ -106,7 +106,7 @@
    "id": "FIN-004",
    "title": "Publish the cost model: running cost by headcount band and cost per rung of the product ladder",
    "type": "research",
-   "problem": "The product is called free but nothing says what it costs to run, and since iteration 1 two more things are sold before any replacement (an assessment run, a built integration) that have no unit cost at all. The CEO cannot buy the first rung, and the CIO cannot operate an integration, without a number.",
+   "problem": "The product is called free but nothing says what it costs to run, and since iteration 1 two more things are sold before any replacement (an assessment run, a built integration) that have no unit cost at all. The CEO cannot buy the first rung, and the CIO cannot operate an integration, without a number. 'Hosting stays on the free plan' was also recorded with no end condition, so the model must price the day after free: the monthly cost of the paid plan each FIN-025 trigger forces (CEO-29). Whether real Workday subscription and partner fee figures and the cost of operating staff may be published is the owner's call; until then those lines stay empty.",
    "outcome": "One cost model (a data file plus a short page) giving monthly and annual running cost for four headcount bands, and a unit cost for each rung of the adoption ladder: one assessment run, one integration built and its monthly run cost, one module run alongside the existing system, full migration. Inputs are sourced or marked assumed; AI-012 turns the same file into the calculator and the assessment area owns the ladder page that quotes it.",
    "personas": [
     "ceo",
@@ -123,7 +123,8 @@
     "CIO-13",
     "CHRO-15",
     "CEO-16",
-    "CIO-22"
+    "CIO-22",
+    "CEO-29"
    ],
    "value": 5,
    "effort": "S",
@@ -132,18 +133,18 @@
     "The model shows a monthly and annual total for each of the four headcount bands, and each total equals the sum of its lines when the reviewer re-adds them.",
     "It gives a unit cost for each ladder rung (one assessment run of the 62-check catalogue, one integration built, one integration run per month, one module alongside, migration), each as a formula over stated drivers (model calls, compute minutes, storage, reviewer hours).",
     "Every price input has a source link and the date it was read, every usage driver is marked 'measured' or 'assumed', and no band assumes a tier the design notes say is unsuitable for production (no backups, pauses when idle, non-commercial only, a 10 second function limit for a payroll-period file).",
-    "The model names the plan limit each band hits first and the headcount at which it is hit.",
+    "The model names the plan limit each band hits first and the headcount at which it is hit, and has one line per hosting trigger in FIN-025 giving the named paid plan and its monthly cost with a source link and the date read; the free plan's daily deployment limit is listed as a limit already hit.",
     "The Workday comparison and the operating-staff line are either filled from figures the owner supplied or shown as empty with a note, never invented."
    ],
    "depends_on": [],
-   "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later",
-   "status": "proposed"
+   "evidence": "finance-kb/ai_native_design.md 'Minimal free stack' (Supabase free tier or self-hosted, small worker, Vercel explorer); vercel.json function limit; consultant-in-a-box/check_catalogue.csv (62 checks); integration-engine/ENGINE_README.md (effort per pattern in knowledge/patterns.yaml); AI-012 covers the calculator, AI-011 will supply measured model cost later; backlog/waiting.json (merges held back by the free plan's daily deployment limit until 2 December 2026); mcp/LIVE.md (a signed-in read and write tenant server on the same deployment)",
+   "status": "in_progress"
   },
   {
    "id": "FIN-005",
    "title": "Define the finance foundation schema: accounts, fiscal calendar and dimensions",
    "type": "build",
-   "problem": "There is now a published Finance schema (blueprint/finance/schema.sql, about 30 tables) but it is a research draft: it redefines company, bank_account and outbox that HR and PSA also define, has no tax structure, holds one undated manager per dimension value, and has known control holes. The foundation tables need to be settled against the shared core before any posting code is written.",
+   "problem": "There is now a published Finance schema (blueprint/finance/schema.sql, about 30 tables) but it is a research draft: it redefines company, bank_account and outbox that HR and PSA also define, has no tax structure, holds one undated manager per dimension value, and has known control holes. The foundation tables need to be settled against the shared core before any posting code is written. The shared core (HR-001) is now on main and its design note lists what Finance does next: map cost center dimension values to org_unit, write approval_policy as bp_definition rows, and decide whether worker payees use the HR bank account table or party_bank_account. The three blueprint schemas are loaded into one Postgres in CI by HR-020, which reports every collision (CIO-17).",
    "outcome": "A reviewed Postgres schema for company, ledger_account (with type and hierarchy), fiscal_year and fiscal_period, currency and rate, and the posting dimensions (cost center, project, customer, supplier, worker) that import the shared core objects, with a Workday crosswalk for each table.",
    "personas": [
     "cfo",
@@ -173,7 +174,7 @@
     "FIN-019",
     "HR-001",
     "SEC-004",
-    "ai-platform: load the three blueprint schemas into one Postgres in CI (CIO-17)"
+    "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
    "status": "proposed"
@@ -252,7 +253,7 @@
    "id": "FIN-008",
    "title": "Build fiscal period status and hard period locks",
    "type": "build",
-   "problem": "Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it.",
+   "problem": "Nothing stops a posting landing in a period that has been reported. This is the first slice of period close and the posting engine needs it. A period lock compares the recorded time of a posting with the time the period closed, so it relies on FIN-023: without it an insert can claim to have happened before the lock.",
    "outcome": "Period status (open, closing, closed) per company and per sub-ledger, enforced by the post command, with reopen as a logged command that needs a reason and a human approver.",
    "personas": [
     "cfo"
@@ -274,7 +275,8 @@
    "depends_on": [
     "FIN-005",
     "FIN-018",
-    "SEC-007"
+    "SEC-007",
+    "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
    "status": "proposed"
@@ -387,7 +389,7 @@
    "id": "FIN-012",
    "title": "Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation",
    "type": "build",
-   "problem": "Payments and bank statements move money, and iteration 1 planned a hand-written file layer for them. The integration engine now exists, so the bank files should be engine specifications with a finance control record, and Finance should own only the payment run, the control totals it must tie to, and the reconciliation.",
+   "problem": "Payments and bank statements move money, and iteration 1 planned a hand-written file layer for them. The integration engine now exists, so the bank files should be engine specifications with a finance control record, and Finance should own only the payment run, the control totals it must tie to, and the reconciliation. The money-file control record (totals tied to source, duplicate period refused) is INT-017 and the named owner sign-off on the mapping is INT-015 (CFO-21).",
    "outcome": "A payment run that produces an ISO 20022 pain.001 file with control totals from approved payables, a camt.053 statement import, and a reconciliation screen that proposes matches between statement lines and ledger cash entries for a person to confirm.",
    "personas": [
     "cio",
@@ -421,7 +423,8 @@
     "SEC-009",
     "SEC-010",
     "HR-011",
-    "integration: money-file control record and finance sign-off (CFO-21)"
+    "INT-017",
+    "INT-015"
    ],
    "evidence": "Catalog tables bank_statement_line (232 columns), bank_account (64), settlement_run (67), supplier_payment (59), payment_return (25); operations cash_management_import_bank_statement, cash_management_get_bank_statements; API segments Cash Management (105), Settlement Services (39)",
    "status": "proposed"
@@ -536,7 +539,7 @@
    "id": "FIN-016",
    "title": "Guarantee reproducible closed balances and a ledger reconciliation before cutover",
    "type": "safeguard",
-   "problem": "The CFO will not accept books that cannot be reproduced as they stood at close, or a cutover from Workday without proof that balances carried over. Tamper-evidence of the log itself is owned by security; this item covers the accounting proof.",
+   "problem": "The CFO will not accept books that cannot be reproduced as they stood at close, or a cutover from Workday without proof that balances carried over. Tamper-evidence of the log itself is owned by security; this item covers the accounting proof. The read-only auditor role is part of SEC-007. As-of balances read the recorded time of each event, so they are only as good as FIN-023, which stops the application role choosing that time.",
    "outcome": "A stored snapshot hash of each closed period's trial balance with a check that re-derives it from the journal, an opening balance load from Workday journals and beginning balances, a reconciliation report against Workday trial balance and open AP and AR items, and a read-only auditor report pack.",
    "personas": [
     "cfo",
@@ -564,9 +567,9 @@
     "FIN-008",
     "FIN-017",
     "SEC-007",
-    "security: read-only auditor role",
     "MAP-016",
-    "HR-008"
+    "HR-008",
+    "FIN-023"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
    "status": "proposed"
@@ -759,6 +762,95 @@
     "PSA-006"
    ],
    "evidence": "blueprint/finance/lifecycle.md (Requisition Event runs Check Budget; Expense Report Event has manager / cost center approval with Check Budget; Spend Authorization Event); blueprint/finance/design.md principle 4; blueprint/finance/schema.sql budget and budget_line (no commitment table)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-023",
+   "title": "Stop the application role back-dating the shared event log, and keep migration loads in a separate, logged role",
+   "type": "safeguard",
+   "problem": "The shared core is on main, and the ordinary application role core_app can still choose the recorded time of its own entries: event_log.recorded_at and recorded_during are defaults, not enforced values, so an insert can claim to have happened before a period was locked. Period locks (FIN-008) and as-of balances (FIN-016) both read recorded time and inherit the hole. The inbox carries this as a follow-up for AI-002, which has no acceptance criterion for it; fixing it in the database covers every writer, not only those that go through the write contract. The core is shared infrastructure, so the migration needs a review from HR, PSA and Finance. No finance events exist yet, so nothing live is exposed today.",
+   "outcome": "One new core migration (0008 or later, never an edit to an applied one) after which the database sets recorded_at and the start of recorded_during for core_app, a separate load role that alone may supply back-dated values and whose every row carries a load batch id and the person who ran it, and tests in the core test run that prove both. blueprint/core/design.md no longer says core_app can set recorded time.",
+   "personas": [
+    "cfo",
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CFO-24"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A test connected as core_app inserts an event_log row with recorded_at set to yesterday, and either the insert raises an error or the stored value equals the transaction time; the same test covers recorded_during on assignment and org_assignment, and it fails when run against migrations 0001 to 0007 alone.",
+    "core_app cannot close or change recorded_during to any time other than now when it records a correction, shown by a test that tries to end a version in the past.",
+    "A separate load role exists that is not granted to core_app or to authenticated; a row it inserts with a back-dated recorded time is rejected unless it carries a load batch id, and a load batch record names the person who ran it, the source and the start time.",
+    "A query lists every event_log row whose recorded time was supplied by a load, with its batch and person; on a database seeded by seed.sh and written to only by core_app it returns zero rows.",
+    "The change is a new numbered migration, migrate.sh still passes its checksum check, blueprint/check still reports no collision across core, HR, PSA and Finance, and the 'Effective dating' section of blueprint/core/design.md states the new rule."
+   ],
+   "depends_on": [
+    "HR-001"
+   ],
+   "evidence": "blueprint/core/design.md 'Effective dating' (core_app 'can still set recorded_during and event_log.recorded_at on insert (migration loads need back-dated values)'); blueprint/core/migrations/0005_events_and_processes.sql line 51 (recorded_at timestamptz not null default now()) and lines 113 and 124 (recorded_during default); 0007_app_role.sql (insert on event_log granted to core_app); backlog/INBOX.md entry from thread 'Publish the shared HR core schema'",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-024",
+   "title": "Add documentation-sourced approving and viewing security groups to the Finance knowledge base",
+   "type": "explore",
+   "problem": "The published Finance KB snapshot has no approver for any business process: approving_groups is empty in all 176 rows of security/bp_security.csv, there is no view column at all, and 84 rows are tenant-only with no name or initiating group. The approvers found during the build were tenant reads and were rightly kept out of the public snapshot. So who_can_see for a Finance process can return initiate groups only, AI-017's first acceptance criterion (initiate, approve and view) cannot be met, and the segregation-of-duties lens has nothing to compare for Finance.",
+   "outcome": "bp_security.csv in the Finance KB carries approving groups and viewing groups for the Finance business processes, each taken from Workday documentation with a source reference, with tenant-read values kept in a separate, unpublished column. Processes for which documentation names no approver are listed as a gap, not filled by guesswork. The snapshot is rebuilt and the map MCP returns all three kinds of group for Finance.",
+   "personas": [
+    "cfo",
+    "ciso",
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "In kb/snapshot/finance/security/bp_security.csv, every row whose source includes workday_docs (92 today) has either a non-empty approving_groups value with a documentation reference or the literal marker 'none documented'; a count of each is stated in the Finance KB README.",
+    "A viewing-groups column exists and is filled the same way, and every group name in the approving and viewing columns appears in security/security_groups.csv.",
+    "No value in the published approving or viewing columns comes from a tenant read: the test from AI-017 that fails the build on an uncleared tenant column still passes, and the source column of each changed row says which facts are from documentation.",
+    "kb/validate.py still reports 0 contract errors for Finance, and a who_can_see call for 'Accounting Journal Event' against a bundle built from the new snapshot returns at least one initiate, one approve and one view group.",
+    "The 84 tenant-only rows are either given a name and groups from documentation or listed in the README 'Known gaps' with the reason."
+   ],
+   "depends_on": [
+    "MAP-011",
+    "SEC-003"
+   ],
+   "evidence": "kb/snapshot/finance/security/bp_security.csv (176 rows: 84 source 'tenant', 56 'workday_docs', 36 'workday_docs; tenant'; approving_groups empty in all; columns are bp_id, bp_name, subdomain, initiating_groups, bp_policy_domain, approving_groups, source, in_docs, in_tenant); security/security_groups.csv (51 delivered group names from documentation); backlog/INBOX.md entry from thread 'Serve Finance from the map MCP'; backlog/ITERATION_3.md (AI-017 open gap)",
+   "status": "proposed"
+  },
+  {
+   "id": "FIN-025",
+   "title": "Write down the events that end free hosting, each with the paid plan it forces",
+   "type": "safeguard",
+   "problem": "'Hosting stays on the free Vercel plan' is recorded as a decision with no end condition. That plan's terms forbid commercial use and its daily deployment limit has already held back our own merges, and the same deployment now serves a signed-in read and write tenant server, which turns a public catalogue site into a service. 'Free to run' should be a claim about the customer's bill, not a constraint on ours. Today only the owner signs in and the tenant is a demo tenant, so this is a rule to write before the first outsider, not an incident.",
+   "outcome": "A short decision record in backlog/decisions/ listing the trigger events (at least: the first person outside the project signs in to the live tenant server, the first paid assessment or other commercial use, the first real personal data), and for each the named paid plan it forces, who decides, and what must be true before the event is allowed. The priced lines live in the FIN-004 cost model. The iteration notes quote the decision with its end conditions.",
+   "personas": [
+    "ceo",
+    "cio",
+    "ciso",
+    "cfo"
+   ],
+   "source_wishes": [
+    "CEO-29"
+   ],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A file in backlog/decisions/ lists at least the three triggers above; each row names the event in terms a reviewer can observe (for example 'a sign-in to /live/mcp by an account other than the owner's'), the plan and provider it forces, and the person who decides.",
+    "Each trigger quotes the clause of the hosting provider's terms or the plan limit that makes it a trigger, with a link and the date read.",
+    "Each forced plan has a monthly cost line in the FIN-004 cost model, or the record says the price is pending FIN-004 and names the line.",
+    "The record states which triggers have already fired as of its date, with the evidence checked (for example who has signed in to the live server), and it is signed off by the owner.",
+    "The next iteration note and mcp/LIVE.md state the hosting decision together with its end conditions, not as an open-ended rule."
+   ],
+   "depends_on": [],
+   "evidence": "backlog/ITERATION_3.md 'Decisions made' ('Hosting stays on the free Vercel plan; only main deploys'); backlog/waiting.json (later merges rate limited by the free plan's daily deployment limit until about 22:45 UTC on 2 December 2026); mcp/LIVE.md (signed-in read and write tenant server at /live/mcp on the same deployment); AI-022 (prove the server runs off Vercel), INT-020 (where generated integrations run, and price it) and SEC-014 (production gate for real personal data) cover neighbouring ground but none sets the hosting end conditions",
    "status": "proposed"
   }
  ]

@@ -1,0 +1,14 @@
+# SEC-018: files that decide what the public site serves, how it is built and how it is deployed.
+# GitHub Free does not enforce code-owner review on a private repo (see .github/CI_GATE.md); this file
+# still requests the owner's review on every pull request that touches these paths.
+/vercel.json          @ppearson83-hash
+/wrangler.jsonc       @ppearson83-hash
+/worker/              @ppearson83-hash
+/api/                 @ppearson83-hash
+/mcp/                 @ppearson83-hash
+/pipeline/            @ppearson83-hash
+/.github/             @ppearson83-hash
+/requirements.lock    @ppearson83-hash
+/engine/requirements.lock @ppearson83-hash
+/package.json         @ppearson83-hash
+/package-lock.json    @ppearson83-hash
