@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/125"
  },
  {
-  "number": 144,
-  "title": "PSA-020: point PSA customers at the shared core party",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/144"
- },
- {
   "number": 147,
   "title": "Tenant Build: package menu, simplified templates, API load with preview and read-back (TB-001..TB-005)",
   "state": "Draft",
@@ -76,5 +70,11 @@
   "title": "FIN-006: posting engine first slice, manual journals to trial balance",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/155"
+ },
+ {
+  "number": 156,
+  "title": "TH-033: health checks by area, area agents, coverage 43% to 71%",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/156"
  }
 ]
