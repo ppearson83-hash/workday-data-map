@@ -868,7 +868,7 @@ Personas: caio, cio, ceo, chro. From wishes: CAIO-20. Depends on: AI-017, MAP-01
 
 ### AI-040 Set the model budget to zero so only free models can run
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.
 
@@ -1131,7 +1131,7 @@ Personas: ceo, manager, employee, chro, caio. From wishes: CEO-06, EMP-14, MGR-1
 
 ### AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004)
 
-P2 · value 4 · effort S · build · status picked
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** FIN-004 (Finance, P0) now owns the total cost of running by headcount band, so a second calculator here would give the board two numbers. What FIN-004 cannot source on its own is the model-call line: calls per process, tokens per call and price per tier. Assumed figures do not wait for AI-011; only the measured figures do.
 
@@ -1148,7 +1148,7 @@ Personas: ceo, cio, caio. From wishes: CEO-01, CEO-16. Depends on: FIN-004, AI-0
 
 ### AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** The two KBs specify two API styles (resource REST with ETags and CloudEvents in PSA; POST /events with a type field and GET /changes in HR). Integrators would have to learn both.
 
@@ -1165,7 +1165,7 @@ Personas: cio, caio. From wishes: CIO-09. Depends on: AI-004, HR-001, PSA-001. E
 
 ### AI-010 Expose the target system's own catalog as a describe tool
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status in_progress
 
 **Problem.** Agents ground their SQL and explanations in prompt text that goes stale as the schema, routing rules and commands change.
 
