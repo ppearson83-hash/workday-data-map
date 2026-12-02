@@ -14,7 +14,11 @@ export const METHODS = Object.freeze({
 export const KINDS = Object.freeze(['demo', 'sandbox', 'implementation', 'test', 'production']);
 export const STATUSES = Object.freeze(['needs_credentials', 'needs_authorise', 'untested', 'ready', 'failing']);
 const COLS = ['id', 'label', 'env_kind', 'ui_host', 'services_host', 'tenant', 'method', 'settings', 'status', 'last_test_at',
-  'last_test_note', 'is_default', 'created_at', 'updated_at', 'updated_by'];
+  'last_test_note', 'person_check', 'is_default', 'created_at', 'updated_at', 'updated_by'];
+// person_check (refresh-token connections only): what the last test found about whose token it is. 'person' (workers/me
+// answered: a worker's token) is sticky until the secrets change; 'not_worker' (403/404); 'inconclusive' (network,
+// 5xx, 429). Written only by tests (recordTest, markPerson) and cleared only by a save that changes the secrets, so
+// a save and a test racing cannot drop or forge it. See connections/eligibility.mjs.
 const HISTORY_KEEP = 200;
 
 export class ConnectionsCore {
@@ -24,7 +28,8 @@ export class ConnectionsCore {
     sql(`CREATE TABLE IF NOT EXISTS connections (id TEXT PRIMARY KEY, label TEXT NOT NULL, env_kind TEXT NOT NULL,
       ui_host TEXT NOT NULL, services_host TEXT NOT NULL, tenant TEXT NOT NULL, method TEXT NOT NULL, creds TEXT,
       settings TEXT, status TEXT NOT NULL, last_test_at TEXT, last_test_note TEXT, is_default INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT)`);
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT, person_check TEXT)`);
+    if (!sql('PRAGMA table_info(connections)').some((c) => c.name === 'person_check')) sql('ALTER TABLE connections ADD COLUMN person_check TEXT');
     // One-time use of an Authorise sign-in state (hash only), kept until the state would have expired anyway.
     sql('CREATE TABLE IF NOT EXISTS used_states (h TEXT PRIMARY KEY, exp INTEGER NOT NULL)');
     sql(`CREATE TABLE IF NOT EXISTS history (seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, conn TEXT NOT NULL,
@@ -40,13 +45,16 @@ export class ConnectionsCore {
   /** One connection WITH its sealed blob (the Worker opens it; nothing else should ask for it). */
   get(id) { const r = this.sql('SELECT * FROM connections WHERE id = ?', id)[0]; return r ? { ...clean(r), creds: r.creds ?? null } : null; }
   /** Insert or update the plain fields. `creds` undefined keeps the stored blob; null clears it. */
+  /** `row.expect` (optional): store only if the row still holds that sealed blob (compare-and-swap); else returns null. */
   upsert(row, by) {
     const t = this.now(), old = this.get(row.id);
+    if (old && row.expect !== undefined && old.creds !== row.expect) return null;
     const creds = row.creds === undefined ? old?.creds ?? null : row.creds;
     if (old) {
       this.sql(`UPDATE connections SET label = ?, env_kind = ?, ui_host = ?, services_host = ?, tenant = ?, method = ?, creds = ?,
         settings = ?, status = ?, updated_at = ?, updated_by = ? WHERE id = ?`, row.label, row.env_kind, row.ui_host, row.services_host,
         row.tenant, row.method, creds, row.settings ?? null, row.status, t, by ?? null, row.id);
+      if (row.reset_checks) this.sql('UPDATE connections SET person_check = NULL WHERE id = ?', row.id);
     } else {
       const first = this.sql('SELECT COUNT(*) AS n FROM connections')[0].n === 0;
       this.sql(`INSERT INTO connections (id, label, env_kind, ui_host, services_host, tenant, method, creds, settings, status, is_default,
@@ -68,9 +76,24 @@ export class ConnectionsCore {
     this.log(id, action, by);
     return true;
   }
-  recordTest(id, status, note, by) {
+  /** A test found the token is a person's: mark it, whatever else happens (only ever adds the mark). */
+  markPerson(id, by) {
     if (!this.get(id)) return false;
-    this.sql('UPDATE connections SET status = ?, last_test_at = ?, last_test_note = ? WHERE id = ?', status, this.now(), String(note || '').slice(0, 300), id);
+    this.sql("UPDATE connections SET person_check = 'person' WHERE id = ?", id);
+    this.log(id, 'person_detected', by);
+    return true;
+  }
+  /**
+   * Store a test result. `expect` (optional): only if the row still holds the blob the test used (a save in between
+   * means the result is about other secrets, so it is dropped). `person` ('not_worker' | 'inconclusive' | null = not
+   * checked) never replaces a 'person' mark.
+   */
+  recordTest(id, status, note, by, person = null, expect = undefined) {
+    const r = this.get(id);
+    if (!r || (expect !== undefined && r.creds !== expect)) return false;
+    this.sql(`UPDATE connections SET status = ?, last_test_at = ?, last_test_note = ?,
+      person_check = CASE WHEN person_check = 'person' THEN 'person' WHEN ? IS NULL THEN person_check ELSE ? END WHERE id = ?`,
+      status, this.now(), String(note || '').slice(0, 300), person, person, id);
     this.log(id, status === 'ready' ? 'test_passed' : 'test_failed', by);
     return true;
   }
