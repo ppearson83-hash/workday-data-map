@@ -40,5 +40,17 @@
   "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
+ },
+ {
+  "number": 191,
+  "title": "INT-010: fill concept library gaps (pay result lines, UK auto-enrolment, benefit elections)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/191"
+ },
+ {
+  "number": 192,
+  "title": "Build the approvals inbox with dated delegation (HR-003)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/192"
  }
 ]
