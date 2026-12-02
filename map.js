@@ -6,7 +6,9 @@
 
 const AREAS = ['HR', 'Finance', 'PSA', 'Platform', 'Shared', 'Student'];
 const AREA_VAR = { HR: '--hr', Finance: '--fin', PSA: '--psa', Student: '--stu', Platform: '--plat', Shared: '--shared' };
-const KEY_COLOR = { PK: '#d4a017', FK: '#3b82f6', 'FK[]': '#8b5cf6' };
+// Room colours by key type, from the design system's series slots.
+const KEY_SLOT = { PK: 'series-4', FK: 'series-1', 'FK[]': 'series-7' };
+const keyColor = (k) => (KEY_SLOT[k] ? theme[KEY_SLOT[k]] : null);
 const OVERLAYS = {
   area: { label: 'Area', legend: () => AREAS.map((a) => [col(a), a]) },
   api: { label: 'API coverage', legend: () => [[ramp(0), 'no API reads or writes it'], [ramp(0.35), '1 to 3 operations'], [ramp(0.7), '4 to 15'], [ramp(1), 'more than 15']] },
@@ -17,21 +19,40 @@ const OVERLAYS = {
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let theme = {};
-const col = (a) => theme[a] || '#888';
+// Every colour comes from the shared design system (design/dist): the page's tokens for the street plan, and the
+// dark-mode tokens from design/dist/tokens.json for the universe, which is always drawn at night.
+const TOKENS = ['bg', 'surface', 'surface-2', 'ink', 'ink-2', 'ink-3', 'ink-on-fill', 'line', 'line-strong', 'accent', 'good', 'warning', 'critical', 'neutral', 'neutral-soft',
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => 'series-' + i), ...[1, 2, 3, 4, 5, 6, 7].map((i) => 'seq-' + i)];
+let theme = {}, night = null;
+const col = (a) => theme[a] || theme.neutral;
 function readTheme() {
   const cs = getComputedStyle(document.documentElement);
-  for (const a of AREAS) theme[a] = cs.getPropertyValue(AREA_VAR[a]).trim() || '#888';
-  for (const k of ['bg', 'panel', 'ink', 'muted', 'line', 'accent', 'ok', 'warn', 'bad']) theme[k] = cs.getPropertyValue('--' + k).trim();
-  theme.ok ||= '#2f8f6b'; theme.warn ||= '#b07d10'; theme.bad ||= '#c0392b';
-  theme.dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
+  const v = (k) => cs.getPropertyValue('--' + k).trim();
+  theme = {};
+  for (const k of TOKENS) theme[k] = v(k);
+  for (const a of AREAS) theme[a] = v(AREA_VAR[a].slice(2));
+  Object.assign(theme, { panel: theme.surface, muted: theme['ink-2'], ok: theme.good, warn: theme.warning, bad: theme.critical });
+  theme.dark = cs.colorScheme === 'dark' || (matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light');
 }
-// Sequential ramp for the coverage overlays: pale neutral at 0, saturated teal-blue at 1.
+async function readNight() {
+  try {
+    const t = await (await fetch(new URL('design/dist/tokens.json', location.href))).json();
+    night = t.modes.dark;
+  } catch { night = null; }
+}
+// Night palette for the universe view: dark-mode tokens, or the page's own when tokens.json is unavailable.
+const N = (k) => (night && night[k]) || theme[k];
+// A token colour with transparency (tokens are hex).
+function alpha(c, a) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(c).trim());
+  if (!m) return c;
+  const n = parseInt(m[1], 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+// Sequential ramp for the coverage overlays: the neutral tint at 0, then the design system's sequential blues.
 function ramp(t) {
-  if (t <= 0) return theme.dark ? '#3a3936' : '#d9d7d0';
-  const a = [120, 190, 220], b = [20, 80, 190];
-  const m = (i) => Math.round(a[i] + (b[i] - a[i]) * t).toString(16).padStart(2, '0');
-  return `#${m(0)}${m(1)}${m(2)}`;
+  if (t <= 0) return theme['neutral-soft'];
+  return theme['seq-' + Math.min(7, 2 + Math.round(t * 4))];
 }
 
 /* ---------- state ---------- */
@@ -57,8 +78,9 @@ export function openMap(q, arg) {
 
 async function init(q) {
   S.q = q;
-  readTheme();
+  readTheme(); await readNight();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTheme(); legend(); S.dirty = true; });
+  new MutationObserver(() => { readTheme(); legend(); S.dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   buildDom();
   const [tables, edges, apiCount, procCount, procs, ptab, groups] = await Promise.all([
     q(`select table_name, business_object, area, subarea, n_columns::int n_columns, n_domains::int n_domains, inbound::int inbound, outbound::int outbound from tbl`),
@@ -309,7 +331,7 @@ function legend() {
     $('#minsight').innerHTML = `<b>What this shows</b> ${esc(found)}<br><b>Why it matters</b> ${esc(why)}${next ? `<br><b>Next</b> ${esc(next)}` : ''}`;
   }
   $('#mlegend').innerHTML = `<b>${o.label}</b>` + o.legend().map(([c, l]) => `<div><i style="background:${c}"></i>${esc(l)}</div>`).join('') +
-    `<div class="lk"><i style="background:${KEY_COLOR.PK}"></i>key <i style="background:${KEY_COLOR.FK}"></i>link <i style="background:${KEY_COLOR['FK[]']}"></i>multi-link</div>`;
+    `<div class="lk"><i style="background:${keyColor('PK')}"></i>key <i style="background:${keyColor('FK')}"></i>link <i style="background:${keyColor('FK[]')}"></i>multi-link</div>`;
 }
 
 /* ---------- camera ---------- */
@@ -603,7 +625,7 @@ function plate(ctx, text, x, y, size, weight, color, align = 'left', maxW = 400)
   ctx.font = `${weight} ${size}px Inter, system-ui, sans-serif`;
   const w = Math.min(maxW, ctx.measureText(text).width) + size * 0.8, h = size * 1.45;
   const x0 = align === 'center' ? x - w / 2 : x - size * 0.4;
-  ctx.fillStyle = S.layout === 'galaxy' ? '#0d1020cc' : theme.panel + 'e6';
+  ctx.fillStyle = S.layout === 'galaxy' ? alpha(N('surface'), 0.85) : alpha(theme.panel, 0.9);
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - size * 1.05, w, h, h / 2) : ctx.rect(x0, y - size * 1.05, w, h); ctx.fill();
   label(ctx, text, x, y, maxW, size, weight, color, align);
 }
@@ -616,10 +638,10 @@ function curve(ctx, a, b, bend = 0.18) {
 function draw() {
   const ctx = S.ctx, k = S.cam.k, galaxy = S.layout === 'galaxy';
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-  ctx.fillStyle = galaxy ? (theme.dark ? '#07080d' : '#0d1020') : theme.bg; ctx.fillRect(0, 0, S.W, S.H);
+  ctx.fillStyle = galaxy ? N('bg') : theme.bg; ctx.fillRect(0, 0, S.W, S.H);
   if (galaxy) stars(ctx);
   const dim = S.focus?.set || (S.sel ? neighbourhood(S.sel) : null);
-  const ink = galaxy ? '#e8e8f0' : theme.ink, muted = galaxy ? '#9aa0b8' : theme.muted;
+  const ink = galaxy ? N('ink') : theme.ink, muted = galaxy ? N('ink-2') : theme.muted;
 
   // districts (areas)
   for (const d of S.districts) {
@@ -628,10 +650,10 @@ function draw() {
     if (galaxy) {
       const [x, y] = toScreen(d.c.x, d.c.y), R = d.rad * k;
       const g = ctx.createRadialGradient(x, y, 0, x, y, R);
-      g.addColorStop(0, c + '55'); g.addColorStop(0.6, c + '18'); g.addColorStop(1, c + '00');
+      g.addColorStop(0, alpha(c, 0.33)); g.addColorStop(0.6, alpha(c, 0.09)); g.addColorStop(1, alpha(c, 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
     } else {
-      shape(ctx, d, 14); ctx.fillStyle = c + '14'; ctx.fill(); ctx.strokeStyle = c + '66'; ctx.lineWidth = 1.5; ctx.stroke();
+      shape(ctx, d, 14); ctx.fillStyle = alpha(c, 0.08); ctx.fill(); ctx.strokeStyle = alpha(c, 0.4); ctx.lineWidth = 1.5; ctx.stroke();
     }
   }
   // highways between neighbourhoods (zoomed out)
@@ -641,7 +663,7 @@ function draw() {
     for (const h of S.highways) {
       if (h.n < max * 0.02) continue;
       ctx.beginPath(); curve(ctx, center(h.a), center(h.b));
-      ctx.strokeStyle = galaxy ? `rgba(180,200,255,${0.25 * hwAlpha})` : theme.dark ? `rgba(200,200,190,${0.22 * hwAlpha})` : `rgba(60,60,55,${0.18 * hwAlpha})`;
+      ctx.strokeStyle = alpha(galaxy ? N('ink-2') : theme['ink-3'], (galaxy ? 0.3 : 0.22) * hwAlpha);
       ctx.lineWidth = Math.max(0.6, Math.sqrt(h.n / max) * 9 * Math.min(1, k * 2.5)); ctx.stroke();
     }
   }
@@ -649,8 +671,8 @@ function draw() {
   for (const s of S.subs) {
     if (!visible(s.r)) continue;
     const sw = s.r.w * k;
-    if (galaxy) { if (sw > 30) { shape(ctx, s); ctx.strokeStyle = col(s.area) + '40'; ctx.lineWidth = 1; ctx.stroke(); } }
-    else { shape(ctx, s, 6); ctx.fillStyle = theme.dark ? '#ffffff08' : '#ffffffaa'; ctx.fill(); ctx.strokeStyle = theme.line; ctx.lineWidth = 1; ctx.stroke(); }
+    if (galaxy) { if (sw > 30) { shape(ctx, s); ctx.strokeStyle = alpha(col(s.area), 0.25); ctx.lineWidth = 1; ctx.stroke(); } }
+    else { shape(ctx, s, 6); ctx.fillStyle = alpha(theme.surface, theme.dark ? 0.35 : 0.65); ctx.fill(); ctx.strokeStyle = theme.line; ctx.lineWidth = 1; ctx.stroke(); }
   }
   // buildings (tables)
   for (const s of S.subs) {
@@ -664,11 +686,11 @@ function draw() {
         const [x, y] = toScreen(t.c.x, t.c.y), R = t.rad * k, c = fillFor(t);
         if (R < 1.2) { ctx.fillStyle = c; ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); ctx.globalAlpha = 1; continue; }
         const g = ctx.createRadialGradient(x - R * 0.35, y - R * 0.35, R * 0.1, x, y, R);
-        g.addColorStop(0, '#ffffffcc'); g.addColorStop(0.25, c); g.addColorStop(1, c + '99');
+        g.addColorStop(0, alpha(N('ink'), 0.8)); g.addColorStop(0.25, c); g.addColorStop(1, alpha(c, 0.6));
         ctx.fillStyle = g; ctx.fill();
       } else {
-        ctx.fillStyle = fillFor(t) + (S.overlay === 'area' ? 'cc' : ''); ctx.fill();
-        if (w > 6) { ctx.strokeStyle = theme.dark ? '#00000055' : '#ffffffaa'; ctx.lineWidth = 0.8; ctx.stroke(); }
+        ctx.fillStyle = S.overlay === 'area' ? alpha(fillFor(t), 0.85) : fillFor(t); ctx.fill();
+        if (w > 6) { ctx.strokeStyle = alpha(theme.bg, 0.6); ctx.lineWidth = 0.8; ctx.stroke(); }
       }
       ctx.globalAlpha = 1;
     }
@@ -685,9 +707,9 @@ function draw() {
         const [x, y] = toScreen(t.r.x, t.r.y), fs = Math.min(15, Math.max(9, w / 12));
         const faded = dim && !dim.has(t.name);
         ctx.globalAlpha = faded ? 0.3 : 1;
-        const tc = galaxy ? '#ffffff' : S.overlay === 'area' ? '#ffffff' : '#1c1c1a';
+        const tc = galaxy ? N('ink') : S.overlay === 'area' || S.overlay === 'gaps' ? theme['ink-on-fill'] : theme.ink;
         label(ctx, t.business_object || t.name, galaxy ? x + w / 2 : x + 4, galaxy ? y + h / 2 + fs / 3 : y + fs + 2, w - 8, fs, 600, tc, galaxy ? 'center' : 'left');
-        if (h > 40 && !galaxy) label(ctx, `${t.n_columns} cols`, x + 4, y + fs * 2 + 5, w - 8, fs * 0.8, 400, tc + 'bb');
+        if (h > 40 && !galaxy) label(ctx, `${t.n_columns} cols`, x + 4, y + fs * 2 + 5, w - 8, fs * 0.8, 400, alpha(tc, 0.75));
         ctx.globalAlpha = 1;
       }
     }
@@ -737,7 +759,7 @@ function roads(ctx) {
     for (const e of list) {
       const o = S.byName.get(dir > 0 ? e.to_table : e.from_table); if (!o) continue;
       ctx.beginPath(); curve(ctx, c, center(o), dir > 0 ? 0.15 : -0.15);
-      ctx.strokeStyle = dir > 0 ? (theme.dark ? '#7ea2ffcc' : '#2f5fd0bb') : (theme.dark ? '#e39a55aa' : '#b5651d99');
+      ctx.strokeStyle = alpha(dir > 0 ? theme['series-1'] : theme['series-2'], dir > 0 ? 0.8 : 0.65);
       ctx.lineWidth = Math.min(4, 1 + Math.log2(e.n + 1)); ctx.setLineDash(dir > 0 ? [] : [5, 4]); ctx.stroke();
     }
   }
@@ -750,12 +772,12 @@ function transit(ctx) {
   const pts = f.route.map((t) => toScreen(center(t).x, center(t).y));
   const c = col(f.p.area);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  for (const [w, s] of [[9, theme.dark ? '#000000aa' : '#ffffffdd'], [5, c]]) {
+  for (const [w, s] of [[9, alpha(S.layout === 'galaxy' ? N('bg') : theme.bg, 0.85)], [5, c]]) {
     ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.strokeStyle = s; ctx.lineWidth = w; ctx.stroke();
   }
   pts.forEach(([x, y], i) => {
-    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
-    if (S.cam.k > 0.25 || pts.length < 12) label(ctx, f.route[i].business_object || f.route[i].name, x + 10, y - 8, 160, 11, 600, S.layout === 'galaxy' ? '#fff' : theme.ink);
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = S.layout === 'galaxy' ? N('surface') : theme.surface; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = c; ctx.stroke();
+    if (S.cam.k > 0.25 || pts.length < 12) label(ctx, f.route[i].business_object || f.route[i].name, x + 10, y - 8, 160, 11, 600, S.layout === 'galaxy' ? N('ink') : theme.ink);
   });
 }
 
@@ -766,10 +788,10 @@ function rooms(ctx, t, galaxy) {
   const faded = S.focus?.set && !S.focus.set.has(t.name);
   ctx.globalAlpha = faded ? 0.35 : 1;
   if (!galaxy) { ctx.fillStyle = theme.panel; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, 3) : ctx.rect(x, y, w, h); ctx.fill(); ctx.strokeStyle = col(t.area); ctx.lineWidth = 2; ctx.stroke(); }
-  else { ctx.fillStyle = '#0d1020dd'; ctx.fillRect(x, y, w, h); }
+  else { ctx.fillStyle = alpha(N('surface'), 0.9); ctx.fillRect(x, y, w, h); }
   const head = Math.min(34, Math.max(18, h * 0.12));
-  label(ctx, t.business_object || t.name, x + 6, y + head * 0.6, w - 12, Math.min(16, head * 0.55), 700, galaxy ? '#fff' : theme.ink);
-  label(ctx, `${t.name} · ${cs.length} columns`, x + 6, y + head * 0.95, w - 12, Math.min(11, head * 0.33), 400, galaxy ? '#9aa0b8' : theme.muted);
+  label(ctx, t.business_object || t.name, x + 6, y + head * 0.6, w - 12, Math.min(16, head * 0.55), 700, galaxy ? N('ink') : theme.ink);
+  label(ctx, `${t.name} · ${cs.length} columns`, x + 6, y + head * 0.95, w - 12, Math.min(11, head * 0.33), 400, galaxy ? N('ink-2') : theme.muted);
   const gx = x + 4, gy = y + head + 4, gw = w - 8, gh = h - head - 8;
   if (!cs.length || gh < 10) { ctx.globalAlpha = 1; return; }
   // choose a grid whose cells are about 4:1 (room for a name)
@@ -782,14 +804,14 @@ function rooms(ctx, t, galaxy) {
   cs.forEach((c, i) => {
     const cx = gx + (i % cols) * cw, cy = gy + Math.floor(i / cols) * ch;
     if (cx > S.W || cy > S.H || cx + cw < 0 || cy + ch < 0) return;
-    const kc = KEY_COLOR[c.key];
+    const kc = keyColor(c.key);
     const pinned = S.pin === c || S.hoverCol === c;
-    ctx.fillStyle = pinned ? theme.accent + '44' : kc ? kc + (galaxy ? '55' : '22') : galaxy ? '#ffffff10' : theme.dark ? '#ffffff08' : '#00000008';
+    ctx.fillStyle = pinned ? alpha(theme.accent, 0.27) : kc ? alpha(kc, galaxy ? 0.33 : 0.14) : alpha(galaxy ? N('ink') : theme.ink, galaxy ? 0.06 : 0.035);
     ctx.fillRect(cx + 0.5, cy + 0.5, cw - 1, ch - 1);
     if (kc) { ctx.fillStyle = kc; ctx.fillRect(cx + 0.5, cy + 0.5, Math.max(2, Math.min(4, cw * 0.04)), ch - 1); }
     if (fs >= 6.5) {
-      label(ctx, c.field || c.column_name, cx + 6, cy + ch / 2 + fs / 3, cw - 10, fs, c.key ? 600 : 400, galaxy ? '#e8e8f0' : theme.ink);
-      if (ch > fs * 2.6 && c.data_type) label(ctx, c.column_name + ' · ' + c.data_type, cx + 6, cy + ch / 2 + fs * 1.45, cw - 10, fs * 0.75, 400, galaxy ? '#9aa0b8' : theme.muted);
+      label(ctx, c.field || c.column_name, cx + 6, cy + ch / 2 + fs / 3, cw - 10, fs, c.key ? 600 : 400, galaxy ? N('ink') : theme.ink);
+      if (ch > fs * 2.6 && c.data_type) label(ctx, c.column_name + ' · ' + c.data_type, cx + 6, cy + ch / 2 + fs * 1.45, cw - 10, fs * 0.75, 400, galaxy ? N('ink-2') : theme.muted);
     }
   });
   // the hovered or pinned room's link to its target table
@@ -798,7 +820,7 @@ function rooms(ctx, t, galaxy) {
     const i = cs.indexOf(c), from = { x: t._grid.x + ((i % cols) + 0.5) * t._grid.cw, y: t._grid.y + (Math.floor(i / cols) + 0.5) * t._grid.ch };
     for (const rt of c.ref_tables) {
       const o = S.byName.get(rt); if (!o) continue;
-      ctx.beginPath(); curve(ctx, from, center(o), 0.2); ctx.strokeStyle = KEY_COLOR.FK; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); curve(ctx, from, center(o), 0.2); ctx.strokeStyle = keyColor('FK'); ctx.lineWidth = 2.5; ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;
@@ -815,7 +837,7 @@ function stars(ctx) {
   const ox = S.cam.x * S.cam.k * 0.03, oy = S.cam.y * S.cam.k * 0.03;
   for (const [a, b, c] of starCache.pts) {
     const x = ((a * S.W - ox) % S.W + S.W) % S.W, y = ((b * S.H - oy) % S.H + S.H) % S.H;
-    ctx.fillStyle = `rgba(255,255,255,${0.15 + c * 0.5})`; ctx.fillRect(x, y, c * 1.6, c * 1.6);
+    ctx.fillStyle = alpha(N('ink'), 0.15 + c * 0.5); ctx.fillRect(x, y, c * 1.6, c * 1.6);
   }
 }
 

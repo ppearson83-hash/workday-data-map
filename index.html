@@ -6,19 +6,21 @@
 <title>Workday Data Map</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design/dist/design.css">
+<script src="design/dist/ui.js" defer></script>
 <style>
 :root{
-  --bg:#f7f7f5;--panel:#ffffff;--ink:#1c1c1a;--muted:#6b6b66;--line:#e4e3de;--accent:#2f5fd0;--accent-soft:#e8eefc;
-  --hr:#2f8f6b;--fin:#2f5fd0;--psa:#b5651d;--stu:#8a5cc2;--plat:#7a7a74;--shared:#a39e8f;
-  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Inter',system-ui,sans-serif;
-  --ok:#2f8f6b;--warn:#b07d10;--bad:#c0392b;
+  /* Shared design system (design/dist/design.css) supplies every colour, light and dark. These are the explorer's
+     older names, mapped onto its tokens so no colour is set by hand. */
+  --panel:var(--surface);--muted:var(--ink-2);
+  --hr:var(--domain-hr);--fin:var(--domain-finance);--psa:var(--domain-psa);--plat:var(--domain-platform);
+  --stu:var(--series-5);--shared:var(--neutral);
+  --mono:var(--font-mono);--sans:var(--font-sans);
+  --ok:var(--good);--warn:var(--warning);--bad:var(--critical);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#141413;--panel:#1d1d1b;--ink:#ecebe6;--muted:#9c9b94;--line:#2e2e2b;--accent:#7ea2ff;--accent-soft:#1f2a44;
-  --hr:#4fc395;--fin:#7ea2ff;--psa:#e39a55;--stu:#b892ea;--plat:#a3a39c;--shared:#8b877b;
-  --ok:#4fc395;--warn:#e0b040;--bad:#f07a6a;}}
+#ovcharts{margin:var(--space-4) 0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans)}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-md)/var(--lh-body) var(--sans)}
 header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5;flex-wrap:wrap}
 header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em}
 header .sub{color:var(--muted);font-size:12px}
@@ -46,7 +48,7 @@ main{padding:20px;max-width:1400px;margin:0 auto}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
 input[type=search]{flex:1;min-width:160px}
 textarea{width:100%;font-family:var(--mono);font-size:13px;min-height:120px}
-button.primary{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
+button.primary{background:var(--accent);color:var(--ink-on-accent);border:0;border-radius:7px;padding:8px 14px;font-weight:600;cursor:pointer}
 .mono{font-family:var(--mono);font-size:12.5px}
 table.data{width:100%;border-collapse:collapse;font-size:13px}
 table.data th{text-align:left;color:var(--muted);font-weight:500;border-bottom:1px solid var(--line);padding:6px 8px;position:sticky;top:0;background:var(--panel)}
@@ -77,7 +79,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 .seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0;border-left:0}
 .seg button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .msearch{position:relative;flex:1;min-width:200px}.msearch input{width:100%}
-.mres{display:none;position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:60vh;overflow:auto;box-shadow:0 8px 24px #0002}
+.mres{display:none;position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:60vh;overflow:auto;box-shadow:var(--shadow-2, 0 8px 24px rgb(0 0 0 / .12))}
 .mr{padding:6px 10px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mr.on,.mr:hover{background:var(--accent-soft)}
 .mr small{color:var(--muted)}.mk{display:inline-block;min-width:92px;font-size:11px;color:var(--muted)}
 .mchk{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
@@ -88,8 +90,8 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 .mlevel{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 .mlegend{position:absolute;bottom:44px;left:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--muted);line-height:1.7}
 .mlegend b{color:var(--ink)}.mlegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.mlegend .lk i{margin-left:6px}
-.mtip{display:none;position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;max-width:360px;box-shadow:0 6px 18px #0002;z-index:10}
-.mpanel{display:none;position:absolute;top:10px;right:10px;bottom:10px;width:320px;max-width:calc(100% - 20px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;box-shadow:0 8px 24px #0002}
+.mtip{display:none;position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12px;max-width:360px;box-shadow:var(--shadow-2, 0 6px 18px rgb(0 0 0 / .12));z-index:10}
+.mpanel{display:none;position:absolute;top:10px;right:10px;bottom:10px;width:320px;max-width:calc(100% - 20px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;box-shadow:var(--shadow-2, 0 8px 24px rgb(0 0 0 / .12))}
 .mpanel h3{margin:2px 0;font-size:16px}.mpanel h4{margin:12px 0 4px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .mpanel .mx{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
 .mstats{display:flex;flex-wrap:wrap;gap:6px 12px;margin:8px 0}.mstats b{font-size:15px}
@@ -131,7 +133,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
 @media (max-width:560px){#hctiles,.hblocks{grid-template-columns:minmax(0,1fr)}#v-health .controls select{flex:1 1 140px;min-width:0}}
 </style>
 </head>
-<body>
+<body class="ds">
 <header>
   <div>
     <h1>Workday Data Map</h1>
@@ -146,11 +148,14 @@ svg text{fill:var(--ink);font:11px var(--sans)}
     <button data-v="health">Health checks</button>
     <button data-v="blueprint">Blueprint</button>
     <button data-v="sql">SQL</button>
+    <button class="ds-theme-toggle" data-theme-toggle title="Switch light and dark">Theme</button>
   </nav>
 </header>
 <main>
   <section class="view on" id="v-overview">
     <div class="note">Built from the Workday Data Cloud "Core Workday Catalog" (1,250 tables, about 19k columns). Each table is grouped into an area (HR, Finance, PSA, Student, Platform, Shared) by matching its security domains and name; the grouping is a heuristic and can be refined. Click a sub-area to browse its tables.</div>
+    <div class="ds-grid ds-grid--2" id="ovinsights"></div>
+    <div class="ds-grid ds-grid--2" id="ovcharts"></div>
     <div class="grid" id="areas"></div>
     <h3 style="margin-top:24px">Most connected tables</h3>
     <p class="desc">Tables other tables point at most often. These are the backbone of any replacement system.</p>
