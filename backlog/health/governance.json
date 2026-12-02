@@ -1,0 +1,41 @@
+{
+ "version": "1",
+ "format": "Entries follow assessment/benchmarks/library.json (ASM-007): type, citation, thresholds, population.",
+ "entries": [
+  {
+   "id": "HG-SEV-TOP",
+   "type": "heuristic",
+   "citation": "Backlog item TH-016 (wish HC-C-023): severity 5 is reserved for material control failures or legal and money exposure, and one open severity-5 red caps the score (SCORE.md), so the top grade must stay rare to mean anything",
+   "note": "Largest share of the catalogue that may be severity 5.",
+   "thresholds": {
+    "severity": 5,
+    "max_share": 0.15
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2026,
+    "note": "A rule set by the catalogue owner, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "HG-PILLAR-MIN",
+   "type": "heuristic",
+   "citation": "Backlog item TH-016 (wish HC-C-023): the score weights three pillars (config 40%, data 35%, integration 25%), so each needs enough checks that one result cannot swing its pillar",
+   "note": "Smallest share of the catalogue each pillar (data, config, integration) must hold.",
+   "thresholds": {
+    "min_share": 0.2
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2026,
+    "note": "A rule set by the catalogue owner, not drawn from a measured population."
+   }
+  }
+ ]
+}
