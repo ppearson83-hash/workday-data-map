@@ -84,7 +84,7 @@ The design is in `multi_company.md`: one company per journal, intercompany as li
 
 - `fin_post_intercompany({idempotency_key, header, companies: [{company_code, lines}, {company_code, lines}]}, dry_run)` posts one journal per company in one transaction, with a shared `intercompany_group_id`. The two companies' lines must leave equal and opposite differences. The function adds the balancing due-from line (debit) or due-to line (credit) from `intercompany_profile` for the company pair, and names the partner on it. Any partner a caller puts on a line is dropped.
 - If either company's period is closed, or either side fails, nothing is written for either company.
-- One idempotency key covers both sides. A retry returns the same group. A key that either company already used for anything else is refused, so a group can never hold one side only.
+- One idempotency key covers both sides. A retry returns the same group. A key that either company already used for anything else is refused, so a group can never hold one side only. A replay with the same key returns the original group even if the payload differs, as `fin_post_journal` does.
 - Role checks run first, and an unknown company gets the same refusal as one out of reach, so refusals don't reveal which companies exist. The consolidated view is human-only (SEC-002): agent sessions are refused.
 - Partners can only be named through this path: `fin_post_journal` refuses lines with `intercompany_company`.
 - Both companies must share a base currency for now. Cross-currency intercompany is refused, because its due-to and due-from need a revaluation rule (later item).

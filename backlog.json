@@ -95,7 +95,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 281,
+  "items": 284,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1288,6 +1288,35 @@
    "recommended": false
   },
   {
+   "id": "TH-033",
+   "title": "Grow the health check catalogue by area and run an area agent on every snapshot",
+   "type": "build",
+   "problem": "The health catalogue grew check by check, so some areas of a tenant had many checks and others none, and the demo capture exercised under half of them.",
+   "outcome": "12 canonical areas, researched proposals per area, catalogue 0.3 with 140 checks, an area agent per snapshot, and demo-capture coverage up from 43% to 71%.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "M",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "Every check belongs to one of 12 canonical areas",
+    "Catalogue version 0.3 holds 140 checks and every check carries why it matters and what to do",
+    "An area agent runs for each area on every snapshot",
+    "Demo-capture coverage of the catalogue is at least 71%"
+   ],
+   "depends_on": [
+    "TH-003",
+    "TH-016"
+   ],
+   "evidence": "Health checks by area thread, pull request 156, 2026-12-02",
+   "status": "done",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "INT-001",
    "title": "Build the spec-to-integration engine core",
    "type": "build",
@@ -1634,7 +1663,7 @@
     "SEC-021"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G10; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -1997,6 +2026,36 @@
    ],
    "evidence": "integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)",
    "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-032",
+   "title": "Pin the Tenant build write guard to main so a branch push cannot change it",
+   "type": "build",
+   "problem": "The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.",
+   "outcome": "The demo tenant list and the kill switch live in workflow variables or a protected environment, and the job fails when the guard files differ from main. A branch can no longer widen what Tenant build is allowed to write.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [
+    "CISO-02"
+   ],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The demo tenant list and the kill switch are read from workflow variables or a protected environment, not from files on the pushed branch",
+    "The tenant-build job fails before any tenant call when the guard files or the rule's ops.json fields differ from main",
+    "A test shows a branch that edits the guard or the demo list is refused",
+    "Done before any non-demo tenant is configured for Tenant build"
+   ],
+   "depends_on": [
+    "TB-006"
+   ],
+   "evidence": "Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -2714,7 +2773,7 @@
     "INT-013"
    ],
    "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -3299,7 +3358,7 @@
     "ASM-005"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv PE-01, PE-02 (regression on gender, rating, total_base_pay_annualized_amount), PE-05 (outliers to remediate), DQ-02 (workers missing gender); gaps.csv G10; assessment ASM-003, ASM-002 (tunable thresholds), ASM-012 (continuous reruns)",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3536,7 +3595,7 @@
     "TH-002"
    ],
    "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-health",
    "recommended": false
   },
@@ -3874,7 +3933,7 @@
     "SEC-020"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv; live tenant tools in draft PR #8 (/live/mcp: seven read-only tenant tools behind Workday sign-in). Demo tenant expires 2026-12-08. backlog/INBOX.md 2026-12-01 (wdcli tenant token).",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -4328,7 +4387,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
-   "status": "picked",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },
@@ -4545,7 +4604,7 @@
     "INT-014"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -5354,7 +5413,7 @@
     "CI fails if the committed fabric/workspace or fabric/out differ from a fresh build"
    ],
    "depends_on": [],
-   "status": "in_progress",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -5763,7 +5822,7 @@
     "INT-029",
     "SEC-004"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -8709,7 +8768,7 @@
     "INT-014"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8764,6 +8823,36 @@
    "evidence": "blueprint/psa migration 0007 (PSA-020)",
    "status": "done",
    "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "SEC-033",
+   "title": "Build the gated pull plan from the health packs too, and grant domains for operation sources",
+   "type": "build",
+   "problem": "The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.",
+   "outcome": "One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The pull plan includes every field that the health pack queries read, alongside the assessment check fields",
+    "The plan still uses the domain set cover and allows Get and View operations only",
+    "Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names",
+    "A test fails if a health pack adds a field the plan does not cover",
+    "Operation sources get their security domain from the KB's operations security_domain_hint column, and any operation with no known domain is listed under a clear 'domain unknown' heading rather than dropped"
+   ],
+   "depends_on": [
+    "SEC-020",
+    "TH-004"
+   ],
+   "evidence": "Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)",
+   "status": "picked",
+   "area": "security",
    "recommended": false
   },
   {
@@ -9000,7 +9089,7 @@
     "ASM-006"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -9492,7 +9581,7 @@
     "FIN-002"
    ],
    "evidence": "Catalog stubs intercompany_transaction, elimination_rule, intercompany_profile, currency_rate_type (3 columns each); intercompany_contract_1 (81 columns), intercompany_payment (59)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },

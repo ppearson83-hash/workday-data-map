@@ -58,12 +58,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
 
-### Real data for assessment proofs (assessment#1)
-- **Blocks 12** (2 directly: ASM-004, TH-003)
-- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
-
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)
 - **Default**: It stays a demo: no real personal data is loaded until a paid tier with backups and a tested restore is funded, and the design targets UK GDPR in a UK or EU region. You picked this on a decision card on 2026-12-02.
@@ -81,12 +75,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
-
-### Finance v1: one entity or many (finance#1)
-- **Blocks 3** (2 directly: FIN-015, FIN-020)
-- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Who runs a generated integration (integration#2)
 - **Blocks 2** (2 directly: INT-005, INT-020)
@@ -106,6 +94,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
 - **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
 
+### Real data for assessment proofs (assessment#1)
+- **Blocks 1** (1 directly: TH-003)
+- **Default**: Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Adding a consented customer later only adds a data source.
+
 ### Showing Finance capture findings outside (assessment#3)
 - **Blocks 1** (1 directly: ASM-017)
 - **Default**: Internal proof only until the rights-to-publish sign-off (security#2) exists.
@@ -117,6 +111,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Publish 'not documented'. Tenant-read approvers are added later only as a labelled example beside it, and only once SEC-019 and the rights-to-publish sign-off (security#2) exist. Same line as ai-platform#1.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Additive later.
+
+### Finance v1: one entity or many (finance#1)
+- **Blocks 1** (1 directly: FIN-020)
+- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### Legal sign-off to publish Workday-derived material (security#2)
 - **Blocks 1** (1 directly: SEC-019)

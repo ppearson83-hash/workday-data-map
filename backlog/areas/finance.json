@@ -524,7 +524,7 @@
     "FIN-002"
    ],
    "evidence": "Catalog stubs intercompany_transaction, elimination_rule, intercompany_profile, currency_rate_type (3 columns each); intercompany_contract_1 (81 columns), intercompany_payment (59)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-016",

@@ -1135,3 +1135,12 @@ finance,intercompany_profile,company_id,internal,Business data with no personal 
 finance,intercompany_profile,partner_company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,intercompany_profile,due_from_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,intercompany_profile,due_to_account_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+core,employment_status,leave_start,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,leave_return,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,employment_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,status,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,termination_date,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,valid_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,recorded_during,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql
+core,employment_status,event_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0014_employment_status_history.sql

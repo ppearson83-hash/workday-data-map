@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-281 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+284 items from 230 persona wishes (8 personas, 13 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -44,6 +44,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
+| TH-033 | Grow the health check catalogue by area and run an area agent on every snapshot | Tenant health | 5 | M | cio, ciso | done |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | done |
@@ -1213,6 +1214,23 @@ P1 · value 5 · effort S · safeguard · status done
 
 Personas: ciso, cio, chro. From wishes: CISO-21. Depends on: SEC-003, INT-001. Evidence: integration-engine/ENGINE_README.md (ingest takes 'supplier spec (PDF / xls / OpenAPI / sample file)'; an AI agent or adapter writes spec.yaml); PAPDIS_TDD.md (out/test/raas_sample.xml and output_runtime.csv as test files); PAPDIS example of 55 fields including NI number and pay; integration INT-006 ('no tenant worker data is stored' covers value maps only)
 
+### SEC-032 Pin the Tenant build write guard to main so a branch push cannot change it
+
+P1 · value 5 · effort S · build · status in_progress
+
+**Problem.** The tenant-build workflow runs the pushed branch's own tenantbuild code and ops.json with the Workday secrets and no protected environment. Any branch push therefore controls both the write guard and the list of demo tenants. Only the demo tenant is configured today, so the gap is latent, but it sits under every Tenant build write gate.
+
+**Outcome.** The demo tenant list and the kill switch live in workflow variables or a protected environment, and the job fails when the guard files differ from main. A branch can no longer widen what Tenant build is allowed to write.
+
+**Acceptance criteria**
+
+- [ ] The demo tenant list and the kill switch are read from workflow variables or a protected environment, not from files on the pushed branch
+- [ ] The tenant-build job fails before any tenant call when the guard files or the rule's ops.json fields differ from main
+- [ ] A test shows a branch that edits the guard or the demo list is refused
+- [ ] Done before any non-demo tenant is configured for Tenant build
+
+Personas: ciso, cio. From wishes: CISO-02. Depends on: TB-006. Evidence: Security review of autonomy rule R-SETUP-002, finding H1, 2026-12-02 (review file kept in the private project files)
+
 ### SEC-004 Publish one sensitivity-class register for every column, enforced by CI
 
 P1 · value 5 · effort M · build · status done
@@ -1288,7 +1306,7 @@ Personas: ciso, employee, cio. From wishes: CISO-19, EMP-20. Depends on: SEC-001
 
 ### SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** Pay equity checks need gender, rating and pay per person, so iteration 1's rule of keeping special-category data away from the tooling (CISO-10) cannot apply. ASM-003 covers small-cell suppression, but not identifiers at extraction, deletion of the row-level extract, or subtraction of two reports: tunable thresholds (ASM-002) and continuous reruns (ASM-012) together let someone expose one person.
 
@@ -1626,6 +1644,24 @@ P2 · value 4 · effort L · build · status proposed
 - [ ] Delegation of approvals for an absence is time-boxed, recorded on each decision and passes the SoD checks in SEC-009
 
 Personas: cio, ciso, chro. From wishes: CIO-10, CISO-15, MGR-11. Depends on: SEC-001, SEC-005, SEC-009, HR-002, HR-006. Evidence: hr-kb/docs/ai-native-design.md (Supabase Auth with Microsoft Entra ID / Google OAuth, person.auth_user_id, Hire step type 'integration' for account)
+
+### SEC-033 Build the gated pull plan from the health packs too, and grant domains for operation sources
+
+P2 · value 3 · effort S · build · status picked
+
+**Problem.** The pull plan behind the gate reads only the assessment check library. A gated pull therefore leaves out the fields the health pack queries use, and those health checks stay skipped when scored from a connector pull. Separately, the plan grants domains only from catalog columns, so a source read through an operation (for example Get_Journals, Get_Payments, Get_Settlement_Runs or Get_Reconciling_Items in the Finance pack) carries no domain, and a security group built from the plan would lack them.
+
+**Outcome.** One pull plan covers the assessment checks and every health pack, still limited to read-only operations and the smallest set of security domains, so a single gated pull can feed both scores.
+
+**Acceptance criteria**
+
+- [ ] The pull plan includes every field that the health pack queries read, alongside the assessment check fields
+- [ ] The plan still uses the domain set cover and allows Get and View operations only
+- [ ] Scoring a connector pull made from the new plan leaves no health check skipped for a missing field that a pack query names
+- [ ] A test fails if a health pack adds a field the plan does not cover
+- [ ] Operation sources get their security domain from the KB's operations security_domain_hint column, and any operation with no known domain is listed under a clear 'domain unknown' heading rather than dropped
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Reported by the health checks thread while building TH-004 (pull request 187), 2026-12-02; security/pull_gate/pull_plan.py reads only kb/library/assessment/checks.csv; operation-domain gap reported by the assessment thread with ASM-017 (pull request 185)
 
 
 ## HR system
@@ -2966,7 +3002,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-006, FIN-008, FIN-015. Eviden
 
 ### FIN-015 Research multi-company: intercompany, eliminations, consolidation and currency
 
-P3 · value 3 · effort S · research · status in_progress
+P3 · value 3 · effort S · research · status done
 
 **Problem.** The CEO expects consolidation across companies, but the catalog objects for it are stubs, so the design would be almost entirely inferred. Building it before the single-company ledger works would be guesswork.
 
@@ -3042,7 +3078,7 @@ Personas: chro, cfo, ceo, employee. From wishes: CHRO-17, CHRO-16. Depends on: n
 
 ### ASM-003 Enforce privacy controls for pay equity and special-category checks
 
-P1 · value 5 · effort S · safeguard · status proposed
+P1 · value 5 · effort S · safeguard · status in_progress
 
 **Problem.** Pay equity checks use gender and ethnicity; individual results must never be exposed.
 
@@ -3152,7 +3188,7 @@ Personas: chro, ceo, cfo, manager, caio. From wishes: CHRO-19, CEO-21, CEO-16, C
 
 ### ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client)
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** The map is metadata only; checks need tenant data. Local pipeline runs also need a short-lived tenant token rather than a stored secret; the Workday Developer CLI (wdcli tenant token, v1.9.43) can issue one.
 
@@ -3190,7 +3226,7 @@ Personas: cfo, chro, ceo. From wishes: CEO-21. Depends on: ASM-002. Evidence: /m
 
 ### ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base
 
-P1 · value 4 · effort S · research · status picked
+P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.
 
@@ -3436,6 +3472,23 @@ P0 · value 5 · effort M · build · status done
 
 Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-C-027, HC-C-028, HC-C-029, HC-C-030, HC-D-013, HC-I-019, HC-I-020. Depends on: ASM-016, TH-001. Evidence: /mnt/project-files/assessment/tenant-native-audits.md (Security Exception Audit proof run, list of delivered audits)
 
+### TH-033 Grow the health check catalogue by area and run an area agent on every snapshot
+
+P0 · value 5 · effort M · build · status done
+
+**Problem.** The health catalogue grew check by check, so some areas of a tenant had many checks and others none, and the demo capture exercised under half of them.
+
+**Outcome.** 12 canonical areas, researched proposals per area, catalogue 0.3 with 140 checks, an area agent per snapshot, and demo-capture coverage up from 43% to 71%.
+
+**Acceptance criteria**
+
+- [ ] Every check belongs to one of 12 canonical areas
+- [ ] Catalogue version 0.3 holds 140 checks and every check carries why it matters and what to do
+- [ ] An area agent runs for each area on every snapshot
+- [ ] Demo-capture coverage of the catalogue is at least 71%
+
+Personas: cio, ciso. From wishes: . Depends on: TH-003, TH-016. Evidence: Health checks by area thread, pull request 156, 2026-12-02
+
 ### TH-032 Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December
 
 P0 · value 3 · effort S · build · status done
@@ -3524,7 +3577,7 @@ Personas: cio, security_admin. From wishes: . Depends on: TH-024. Evidence: time
 
 ### TH-004 Run checks.json through the ASM-002 check engine
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The 87 health checks are a catalogue; the ASM-002 engine runs assessment rules but does not read checks.json, emit the five statuses or the evidence fields the score and ledger need.
 
@@ -4033,7 +4086,7 @@ Personas: cio, caio, ciso. From wishes: CISO-21. Depends on: INT-001, SEC-022. E
 
 ### INT-015 Refuse to run an interface without a named owner sign-off on its current mapping
 
-P1 · value 5 · effort M · safeguard · status in_progress
+P1 · value 5 · effort M · safeguard · status done
 
 **Problem.** A passing test is the only gate before people or money data goes to a supplier; nobody accountable has accepted the fields sent, the agreed blanks or the open decisions.
 
@@ -4157,7 +4210,7 @@ Personas: ceo, cfo, cio. From wishes: CEO-26. Depends on: nothing. Evidence: bac
 
 ### INT-025 Publish the people-data scope of the Business Central migration and enforce the exclusions
 
-P1 · value 4 · effort S · safeguard · status proposed
+P1 · value 4 · effort S · safeguard · status in_progress
 
 **Problem.** A finance-led migration moves worker data to a new recipient, and nothing states which worker fields go, which are excluded, or which system is the HR system of record on the day finance leaves Workday. The pull request's Workday sources are still placeholders, so the scope is cheapest to fix now.
 
@@ -4294,7 +4347,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-022. Evidence:
 
 ### INT-030 Migrate people into Business Central as employees
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.
 
@@ -4428,7 +4481,7 @@ Personas: cio, cfo, ceo. From wishes: CIO-26. Depends on: INT-021, INT-019, ASM-
 
 ### INT-008 Export the generated design documents to Claude Docs or Word
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Generated functional and technical designs are Markdown files, which customers do not sign off.
 
@@ -4459,7 +4512,7 @@ Personas: cio, cfo. From wishes: . Depends on: INT-029. Evidence:
 
 ### INT-010 Fill concept library gaps: pay result lines, UK auto-enrolment status, benefit election detail
 
-P2 · value 3 · effort M · explore · status proposed
+P2 · value 3 · effort M · explore · status in_progress
 
 **Problem.** These concepts are not in the core catalog, so payroll and benefits specs cannot be resolved fully.
 
@@ -4900,7 +4953,7 @@ Personas: cio, ciso. From wishes: . Depends on: FAB-001. Evidence:
 
 ### FAB-001 Generate the Fabric lakehouse, load notebook and Workforce semantic model from the data model
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Customers who report in Microsoft want our data model in Fabric, and hand-built Power BI models drift from the schema and its security. It reads the shared staging contract (INT-029, staging/), which lands in the same pull request.
 
