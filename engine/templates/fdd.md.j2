@@ -122,8 +122,13 @@ Agree lawful basis, retention and the supplier's data processing terms before go
 Automated run on synthetic data: {{ test.validation.records }} rows, {{ test.validation.issues | length }} spec violations, runtime and in-Workday transform outputs {{ test.runtime_vs_xslt }}.
 
 ## 11. Sign-off
-| Role | Name | Date |
-|---|---|---|
-| Business owner | | |
-| Functional lead | | |
-| Supplier | | |
+Status: **{{ test.signoff.status }}** for mapping `{{ test.signoff.mapping_sha256[:12] }}` (INT-015). The runtime refuses a live run until {{ test.signoff.required_roles | join(' and ') }} sign `signoff.yaml` for this exact mapping; any change to the mapping voids it. {% if 'finance_owner' in test.signoff.required_roles %}The file carries amounts, so HR and Finance must be two different people.{% endif %}
+
+
+| Role | Signed on |
+|---|---|
+{% for r in test.signoff.required_roles %}
+| {{ r }} | {{ (test.signoff.signed | selectattr('role', 'equalto', r) | map(attribute='at') | first) or '' }} |
+{% endfor %}
+| Supplier (format acceptance) | |
+

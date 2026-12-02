@@ -27,4 +27,5 @@ security:
   - 'Worker Data: Worker ID'
   - 'Person Data: Work Email'
   summary: security/summary.json
-runtime: python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)
+runtime: python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml
+  (INT-015)
