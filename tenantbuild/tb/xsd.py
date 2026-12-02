@@ -1,7 +1,7 @@
 """Workday schema helpers (TB-002). Stdlib only.
 
-subset(): cut the types one operation needs out of a service WSDL, so the repo can keep a small public XSD per
-operation (tenantbuild/schemas/) instead of a 4 MB WSDL.
+subset(): cut the types one operation needs out of a service WSDL. tb/schemas.py runs it at run time on the WSDL
+Workday publishes; no slice is kept in the repository (TB-012).
 Validator: checks a built request against that XSD: element names, order, required elements, and no unknown
 elements. It covers the parts of XML Schema Workday's WSDL uses (sequence, choice, element ref/type, complexContent
 extension, simpleContent); attributes and value facets are not checked.

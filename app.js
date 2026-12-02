@@ -7,10 +7,36 @@ import './explorer/views.js';
 
 startRouting();
 
+// The .wasm download from the CDN can stall now and then (seen in production smoke runs: the page stayed on
+// "Loading DuckDB…"). Give up on a download that receives nothing for STALL_MS, and try once more. A slow but moving
+// download is never cut off.
+const STALL_MS = 15_000;
+async function fetchBytes(url, tries = 2) {
+  for (let i = 1; ; i++) {
+    const ctl = new AbortController();
+    let timer;
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS); };
+    try {
+      arm();
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) throw new Error(`${url} answered ${r.status}`);
+      const reader = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) { arm(); const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; }
+      const out = new Uint8Array(n); let o = 0;
+      for (const x of parts) { out.set(x, o); o += x.length; }
+      return out.buffer;
+    } catch (e) {
+      if (i >= tries) throw new Error(`could not download DuckDB (${ctl.signal.aborted ? 'no data for ' + STALL_MS / 1000 + ' s' : e.message}); reload to try again`);
+      status(`Loading DuckDB… (retrying the download)`);
+    } finally { clearTimeout(timer); }
+  }
+}
+
 async function init() {
   const t0 = performance.now();
   const man = await (await fetch('vendor/duckdb/manifest.json')).json();
-  const wasm = await (await fetch(man.wasm.url)).arrayBuffer();
+  const wasm = await fetchBytes(man.wasm.url);
   const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', wasm))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (got !== man.wasm.sha256) throw new Error(`DuckDB wasm failed its integrity check (sha256 ${got}, expected ${man.wasm.sha256})`);
   const wasmUrl = URL.createObjectURL(new Blob([wasm], {type: 'application/wasm'}));
@@ -30,7 +56,7 @@ async function init() {
     await conn.insertArrowFromIPCStream(buf, {name: t});
   }
   window.HAS_API = true;
-  // Demo-tenant example rows live in kb/samples/ (private repo only). The public site never serves kb/,
+  // Demo-tenant example rows live in kb/samples/ only on a local copy (gitignored, SEC-044). The public site never serves kb/,
   // so this fetch 404s there and the Examples tab stays hidden; `npm run local` serves it.
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
@@ -61,6 +87,30 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'fld'});
     window.HAS_FIELDS = true;
   } catch { window.HAS_FIELDS = false; }
+  // MAP-009 migration field coverage: optional too
+  try {
+    const r = await fetch('data/migration_coverage.arrow'); if (!r.ok) throw new Error('migration_coverage');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'mig'});
+    window.HAS_MIG = true;
+  } catch { window.HAS_MIG = false; }
+  // MAP-008: Workday table -> blueprint table crosswalk for the Processes tab; optional like the setup layer
+  try {
+    const r = await fetch('data/target_map.arrow'); if (!r.ok) throw new Error('target_map');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'target_map'});
+    window.HAS_TARGETS = true;
+  } catch { window.HAS_TARGETS = false; }
+  // MAP-005 worklist: operations with no table link (table op_unmapped): optional too
+  try {
+    const r = await fetch('data/op_unmapped.arrow'); if (!r.ok) throw new Error('op_unmapped');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'op_unmapped'});
+    window.HAS_UNMAPPED = true;
+  } catch { window.HAS_UNMAPPED = false; }
+  // MAP-012 security crosswalk: optional too
+  try {
+    const r = await fetch('data/security_crosswalk.arrow'); if (!r.ok) throw new Error('security_crosswalk');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'xwalk'});
+    window.HAS_XWALK = true;
+  } catch { window.HAS_XWALK = false; }
   await initViews();
   route();
 }

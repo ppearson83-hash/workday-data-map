@@ -1,0 +1,56 @@
+{
+  "table": "core.external_ref",
+  "columns": [
+    {
+      "column": "system",
+      "class": "constant",
+      "concept": null,
+      "workday": null,
+      "value": "workday",
+      "transform": [],
+      "note": "The system the key comes from"
+    },
+    {
+      "column": "object",
+      "class": "constant",
+      "concept": null,
+      "workday": null,
+      "value": "worker",
+      "transform": [],
+      "note": "The Workday object the key identifies"
+    },
+    {
+      "column": "external_id",
+      "class": "sourced",
+      "concept": "worker.employee_id",
+      "workday": "worker.workday_id",
+      "value": null,
+      "transform": [
+        "lower",
+        "trim"
+      ],
+      "note": "The worker's WID as the report prints it, lowercased (Workday prints 32 hex digits)."
+    },
+    {
+      "column": "internal_id",
+      "class": "derived",
+      "concept": null,
+      "workday": "worker.workday_id",
+      "value": null,
+      "transform": [
+        "trim"
+      ],
+      "note": "Derived key: the same WID written as a uuid, which is core.person.id from the person extract."
+    }
+  ],
+  "target_schema_mapping": {
+    "file": "kb/snapshot/hr/data/target_schema_mapping.csv",
+    "mapping_rows": [],
+    "engine_reads": [
+      "worker"
+    ],
+    "differences": [
+      "the engine reads worker for external_ref; kb/snapshot/hr/data/target_schema_mapping.csv has no row from worker into external_ref"
+    ]
+  }
+}

@@ -2,6 +2,10 @@
 // journal against blueprint/finance/schema.sql; an Accountant decides and posts it. Nothing reaches journal or
 // journal_line until then.
 import { ActError } from '../engine.mjs';
+import { REGISTRY } from '../registry/generated/commands.mjs';
+
+// AI-004: the input schema, validator and examples come from the registry entry (registry/commands/*.json).
+const R = REGISTRY['finance/accounting_journal_event'];
 
 const cents = (x) => Math.round(Number(x || 0) * 100);
 
@@ -11,14 +15,10 @@ export default {
   bp_type: 'accounting_journal_event',
   event_prefix: 'journal',
   writes: ['journal', 'journal_line'],
-  input_schema: {
-    type: 'object', required: ['company_code', 'accounting_date', 'lines'],
-    properties: {
-      company_code: { type: 'string' }, accounting_date: { type: 'date' }, memo: { type: 'string' },
-      lines: { type: 'array', minItems: 2, items: { type: 'object', required: ['account_code'], properties: {
-        account_code: { type: 'string' }, debit: { type: 'number', minimum: 0 }, credit: { type: 'number', minimum: 0 }, memo: { type: 'string' } } } },
-    },
-  },
+  // SEC-006: the amount checked against ceilings.csv and the agent's daily ceiling.
+  amount: (plan) => Number(plan.reads.total ?? 0),   // NaN is refused by the engine, never read as 0
+  input_schema: R.input_schema,
+  validate: R.validate,
 
   async plan(tx, input) {
     const co = (await tx.query(`select id, code, name, base_currency from company where code = $1`, [input.company_code])).rows[0];
@@ -59,10 +59,8 @@ export default {
 
   conformance: {
     session: { person: 42, via_agent: 'act-reference-agent' },
-    valid: { company_code: 'DEMO-UK', accounting_date: '2026-11-30', memo: 'Accrue November travel',
-      lines: [{ account_code: '6100', debit: 120 }, { account_code: '2100', credit: 120 }] },
-    variant: { company_code: 'DEMO-UK', accounting_date: '2026-11-30', memo: 'Accrue November taxis',
-      lines: [{ account_code: '6100', debit: 80 }, { account_code: '2100', credit: 80 }] },
+    valid: R.examples.valid,
+    variant: R.examples.variant,
     // The account is renamed between the preview and the submit, so the preview no longer shows what would post.
     async perturb(db) { await db.query(`update ledger_account set name = 'Travel and subsistence' where code = '6100'`); },
   },

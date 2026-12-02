@@ -13,6 +13,9 @@ const day = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d)
 
 export default {
   id: 'psa/submit_timesheet',
+  // SEC-006: submitting records no new value (one timesheet_submission row); each entry's value was checked against
+  // the ceilings when log_time or prefill_week wrote it, so it is not counted a second time here.
+  amount: () => 0,
   policy_id: 'psa/enter_time',            // the Enter Time process: security/autonomy/commands.csv row psa/enter_time
   title: 'Submit timesheet',
   bp_type: 'enter_time',

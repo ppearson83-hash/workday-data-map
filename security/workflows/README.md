@@ -10,6 +10,7 @@ credentials. This page sets out how the credentials are kept away from branch co
 |---|---|---|---|
 | `tenant-build-request.yml` → `tenant-build.yml` | push of `tenantbuild/requests/*.json` on a branch | stage 1: the branch's, no secrets; stage 2: main's (`workflow_run`, `ref: main`) | Workday, in stage 2 |
 | `capture-request.yml` → `capture.yml` | push of `capture/requests/*.json` on a branch | the same two stages | Workday (read), in stage 2 |
+| `assessment-pull-request.yml` → `assessment-pull.yml` | push of `assessment/pull_requests/*.json` on a branch | the same two stages | Workday (read, through the pull gate), in stage 2 |
 | `migrate.yml` (job `request`) → `migrate-run.yml` | push of `migrate/requests/*.json` on a branch | the same two stages | Workday and Business Central, in stage 2 |
 | `migrate-sync.yml` | run by hand | main's | Workday and Business Central |
 | `tenant-daily.yml` | schedule, or by hand | main's | Workday (read) |
@@ -24,7 +25,8 @@ accepts:
 - exactly two plain files;
 - a name matching the request pattern;
 - one JSON object, under 64 KB (256 KB for capture), with the fields its runner expects (Tenant Build: a known
-  command and a fingerprint; capture: named items; migrate: a command and an args object);
+  command and a fingerprint; capture: named items; migrate: a command and an args object; assessment pull, 4 KB:
+  only the name of a run file template that main holds, and an optional reason);
 - a request name not already on main (it has run).
 
 Main's runner then applies every rule. `security/tests/test_write_workflows.py` fails if:
@@ -33,6 +35,14 @@ Main's runner then applies every rule. `security/tests/test_write_workflows.py` 
 - a stage 2 workflow gains a push, dispatch, schedule or call trigger, or checks out the event's head;
 - any job holds one of those secrets outside `tenant-write`, or in a workflow a push or pull request starts;
 - another workflow starts holding them.
+- the assessment pull pair drifts from its reviewed shape: stage 1 must equal `capture-request.yml` but for its name and
+  request folder, and stage 2 must give the credentials to the one step that runs `assessment/connector/demo_pull.py`,
+  run nothing else, and upload only the sealed file for 7 days.
+
+The assessment pull (ASM-023) reads the demo tenant through `security/pull_gate` and nothing else. The request cannot
+name packs, a tenant or a query: those come from main's template (`assessment/connector/demo/`). The tenant host and
+name are filled in from the secrets inside the one step and never written to `$GITHUB_ENV`, a repository file or the
+job log. Its result is fetched with `assessment/connector/fetch_pull.sh <assessment-pull run id>`.
 
 A capture or migrate result now belongs to the stage 2 run: `capture/fetch_artifact.sh` and
 `migrate/tools/fetch_run.sh` take the `capture` or `migrate-run` run id. Those runs are listed under main (a
@@ -57,7 +67,30 @@ In **Settings, Environments, tenant-write** (GitHub creates it on the first stag
 1. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main` (ref type Branch).
 2. Add the secrets `MIGRATE_SETTINGS`, `WORKDAY_MIGRATE_CLIENT_SECRET`, `WORKDAY_REFRESH_TOKEN` and
    `BC_CLIENT_SECRET` there.
-3. Delete the four repository-level copies (Settings, Secrets and variables, Actions). All five workflows above
+3. Delete the four repository-level copies (Settings, Secrets and variables, Actions). All six workflows above
    read them through the environment, so nothing else needs them.
 4. Optionally, add a required reviewer, or protect main with a ruleset that needs a reviewed pull request (see
    above).
+
+## Other secrets (SEC-040)
+
+Any job in a workflow that a push or a pull request starts, and that names a secret, must run only on main (its `if:`
+names `refs/heads/main`) and in a GitHub environment that the owner limits to main. `security/tests/test_secret_scope.py`
+fails otherwise. The model key (ANTHROPIC_API_KEY) lives in the `model-evals` environment: `evals.yml` runs the model
+only in `model-run` (by hand, from main) and `live-behaviour-model` (after a merge to main); pull requests get the
+scripted packs. Owner step: create `model-evals` limited to main, move ANTHROPIC_API_KEY into it, and delete the
+repository-level copy, which any branch push workflow can read.
+
+## Starting stage 1 by hand
+
+A push from a cloud session sometimes starts no workflow (seen 2026-12-02). For the tenant-build, capture and
+assessment-pull pairs, stage 1 can also be dispatched by hand on the branch (`workflow_dispatch`, input `request`):
+
+```
+gh api -X POST repos/<owner>/<repo>/actions/workflows/tenant-build-request.yml/dispatches -f ref=<branch> -f 'inputs[request]=tenantbuild/requests/0001-name.json'
+```
+
+The input reaches `.github/scripts/pick_request.py` only as an env var. It must be exactly one `<folder>/NNNN-name.json`
+path that the branch adds relative to main; a dispatch on main hands over nothing. Stage 2 accepts a `push` or
+`workflow_dispatch` stage 1 and nothing else, still runs main's code, and still checks the request with `handoff.py`.
+Stage 1 names its artifact with its run attempt, and stage 2 downloads that attempt's, so a rerun hands over its own file.

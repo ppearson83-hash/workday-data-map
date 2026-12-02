@@ -20,5 +20,6 @@ Every agent as its own principal with its own permissions, intersected with the 
 
 1. **Audit.** With the person's own session, an agent's action looks the same as the person's. Proposed: every write records `via_agent` (agent name or null) alongside the person, set by the tool layer, so the audit trail can tell them apart without a separate identity.
 2. **Unattended jobs.** Scheduled work (nightly sync, payroll export) has no signed-in person. It needs either a named service account with narrow grants, or to be out of scope for now.
+   **Closed by SEC-029 (core migration 0028):** each job runs as a registered service account (`service_account`) with one named owner, a list of tables and commands, row and amount ceilings, an expiry date and a secret rotation date. `event_log.actor_service` references the register, and an unknown or expired account is refused. A job's login belongs to `core_service`, which cannot log in by itself and is never given special category or security tables. `core_service_gate` refuses human_only commands and anything over a ceiling, and a service session never decides a step. `core_service_account_review` lists every account for the owner review. See blueprint/core/design.md, "Unattended jobs".
 
 Both are carried in SEC-001's remaining acceptance criteria.

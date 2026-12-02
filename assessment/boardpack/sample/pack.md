@@ -42,6 +42,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: fewer than 5 (Pay equity; threshold basis: regulation)
 - Why it matters: Under EU Directive 2023/970, a gap of 5% or more in any category of equal-value work that you cannot justify triggers a mandatory joint pay assessment with worker representatives.
 - What to do: For each flagged category, document the objective factors or budget remediation within 6 months.
+- Who can fix: The reward lead, reporting to the executive sponsor for pay equity. The map does not yet name the Workday groups for this fix; confirm them in the tenant.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: fixing £40,000 to £75,000 a year (regulation basis: In each worker category at or over the 5% trigger, the cost of raising the lower-paid gender's pay in proportion until its median reaches 96% (low, just under the trigger) or 100% (high) of the other gender's median pay per FTE. When ASM-PE-03 is priced, the same unexplained gap counts there.) Left out of the headline: the finding's benchmark does not fit this organisation's size (organisations of 150+ workers, all sectors, EU (joint pay assessment follows the Art. 9 report; 100-149 from 2031), 2023).
 
@@ -50,6 +51,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: fewer than 5 (Job architecture; threshold basis: heuristic)
 - Why it matters: Workday routes approvals and security by the manager role. When the flag and the reporting line disagree, approvals go to the wrong person or nobody, and people see data they should not.
 - What to do: Fix the supervisory org assignment or the manager role; check business process routing for the same orgs.
+- Who can fix: HR operations, who keep the manager flag in step with the reporting line. The map does not yet name the Workday groups for this fix; confirm them in the tenant.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. A wrong manager flag misroutes approvals and security; the cost is not in the extract.
 - **Partly supported:** the check catalogue has no row DQ-05, so the map's support for it is unknown.
@@ -59,6 +61,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: fewer than 5 (Org design; threshold basis: benchmark)
 - Why it matters: A manager of one is a layer without a team: it slows approvals, blurs accountability, and often exists only to justify a grade. Each one is a quick, visible fix.
 - What to do: Merge the one-person team into the layer above, or give the manager a real team; nobody needs to leave.
+- Who can fix: The HR business partner with the line leader, through an organisation design review. In Workday, the groups that may start Reorganization / Assign Superior: HR Partner, HR Administrator, Organization Administrator (inferred from the map; confirm the groups in the tenant).
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Fewer than 5 people in that group of managers, so a sum would come close to one person's pay.
 - Line span and project span side by side: managers of one on line span: fewer than 5; of these, also leading a project team: fewer than 5; managers of one on combined span (line plus project): fewer than 5.
@@ -69,6 +72,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: 3.0% (Data quality; threshold basis: heuristic)
 - Why it matters: Every missing field makes a check blind for that person. Pay-equity reporting needs gender and category for everyone, so gaps here mean you cannot publish with confidence.
 - What to do: Assign grade profiles to every position; ask workers to self-declare gender where law allows; complete reviews.
+- Who can fix: HR operations, who own the worker record; each missing field lists the groups that may set it, below.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Missing fields cost in reports that cannot be run; the cost is not in the extract.
 - no gender (fewer than 5): the groups that may start the process that sets it (Change Personal Information) are Employee As Self, HR Partner, HR Administrator (inferred from the map, confirm in the tenant). The worker declares it; HR does not supply it.
@@ -79,6 +83,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: 6 (Job architecture; threshold basis: heuristic)
 - Why it matters: Manager titles on individual-contributor levels confuse employees and the market, inflate pay expectations, and make pay-equity groupings wrong.
 - What to do: Rename the profile (e.g. 'Account Executive') or move it to a management level if it manages people.
+- Who can fix: The job architecture or reward lead, who owns the job catalogue. The map does not yet name the Workday groups for this fix; confirm them in the tenant.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Misleading titles cost in mis-routed approvals and market pricing, which the extract does not measure.
 
@@ -87,6 +92,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: 10 (Reward; threshold basis: benchmark)
 - Why it matters: Pay outside the range breaks the pay policy you publish, and under EU pay transparency rules each case needs an objective reason you can show.
 - What to do: Below min: move to minimum. Above max: red-circle with lump-sum increases only, or regrade.
+- Who can fix: The reward lead, through the pay review. The map does not yet name the Workday groups for this fix; confirm them in the tenant.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: staying £55,000 to £68,800 a year (computed basis: Cost to lift pay below the range minimum to the minimum, plus the yearly pay above the range maximum. The range is solved from each worker's compa-ratio and range penetration, so no range table is needed. On-costs widen the high end.)
 
@@ -95,6 +101,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: fewer than 5 (Reward; threshold basis: practice)
 - Why it matters: New hires paid above loyal incumbents is pay compression. Incumbents find out, then leave or ask for a rise; fixing it later costs more than budgeting for it now.
 - What to do: Review incumbents in the same profile at the next pay review; budget the gap as remediation.
+- Who can fix: The reward lead with talent acquisition, who set offer pay. The map does not yet name the Workday groups for this fix; confirm them in the tenant.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Every group with a new-hire premium has fewer than 5 recent hires, so their median would come close to one person's pay.
 
@@ -103,6 +110,7 @@ Rule: Each assessable check scores 2 when green, 1 when amber and 0 when red. Th
 - Measured: 7.5% (Reward; threshold basis: benchmark)
 - Why it matters: People far below midpoint are a flight risk; people far above are paying a premium that is hard to justify. Both are where pay review budget goes wrong.
 - What to do: Raise those below 0.80 over one or two cycles; freeze or red-circle those above 1.20 and check their grade.
+- Who can fix: The reward lead, through the pay review. The map does not yet name the Workday groups for this fix; confirm them in the tenant.
 - Verdict: Fix in Workday by configuration or data correction
 - Yearly cost: not priced. Nobody is below a compa-ratio of 0.80; pay above a compa-ratio of 1.20 is priced on ASM-RW-02 where it is also above the range maximum.
 

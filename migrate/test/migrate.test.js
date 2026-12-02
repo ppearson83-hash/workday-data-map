@@ -524,3 +524,424 @@ test('staging path: currencies, customers and suppliers go through the blueprint
   const stopped = await masters({ bc: bcC, wd: {} }, { ...cfg, entities: [inline('customer', custs)] }, { via: 'staging', stage, apply: true });
   assert.deepEqual([stopped.status, stopped.stopped_at, c.db.customers.length, stopped.steps[0].rejects.staging_no_party_name], ['stopped', 'customer', 0, 1]);
 });
+
+test('staging path: a period of journals goes through the blueprint ledger and comes back as the same ledger lines', async () => {
+  const { periodLines, history, loadConfig } = await import('../src/run.js');
+  const { stageJournals, readJournals, stageSql, stableId } = await import('../src/stage.js');
+  const cfg = loadConfig(); cfg.params = { company: 'c1', posted_status: 's1' };
+  const row = (id, j, date, acct, dr, cr, memo) => ({ workdayID: id, journal: { id: j, descriptor: 'J' }, accountingDate: date, cf_RPTLRVJournalLineLedgerAccountID: acct, lineMemo: memo,
+    ledgerBudgetDebitAmount: { value: String(dr), currency: 'USD' }, ledgerBudgetCreditAmount: String(cr), cf_RPTLRVJournalLineCostCenterRefID: acct === '6000' ? '34000' : undefined });
+  const rows = [row('l3', 'jb', '2021-10-05', '6000', 10.1, 0, 'pay'), row('l4', 'jb', '2021-10-05', '2000', 0, 10.1), row('l5', 'jb', '2021-10-05', '2000', 0, 0), row('l1', 'ja', '2021-10-09', '6000', 5, 0), row('l2', 'ja', '2021-10-09', '2000', 0, 5)];
+  const wd = { wql: async () => rows };
+  const chart = [{ number: '6000', displayName: 'Salaries', type: 'Expense' }, { number: '2000', displayName: "Payables 'AP'", type: 'Liability' }, { number: '9000', displayName: 'Odd', type: 'Statistical' }];
+  // The hand-over without the database: the staged tables in the shape the staging run returns them.
+  const stage = (payloads, opt) => { const s = stageJournals(payloads, opt); return { lines: Object.keys(s.rejects).length ? [] : readJournals({ 'finance.journal': s.tables.journal, 'finance.journal_line': s.tables.journal_line.map(l => ({ ...l, debit: `${l.debit}00`, credit: `${l.credit}00` })), 'finance.ledger_account': s.tables.ledger_account, 'core.external_ref': s.tables.external_ref }), info: { stage_rejects: s.rejects, cannot_map: s.cannot_map, left_out: s.left_out, tables: {} } }; };
+  const staging = { stage, chart, currency: 'USD', yearStartMonth: 1, runId: 't' };
+  const direct = await periodLines(wd, cfg, '2021-10');
+  const staged = await periodLines(wd, cfg, '2021-10', {}, staging);
+  assert.equal(staged.rejects.length, 0);
+  // Same accounts, dates, document numbers, dimensions and amounts; the memo has no blueprint column and is reported.
+  const shape = ls => shapeLines(ls, { grain: 'journal', period: '2021-10' }).map(l => [l.documentNumber, l.externalDocumentNumber, l.postingDate, l.account, l.amountCents, l.dimensions]);
+  assert.deepEqual(shape(staged.lines), shape(direct.lines));
+  assert.equal(shape(staged.lines).length, 4);
+  assert.deepEqual(staged.staged.cannot_map.map(c => [c.source_field, c.rows]), [['lineMemo', 1]]);
+  assert.deepEqual(staged.staged.left_out, { zero_amount_lines: 1 });
+  // What is staged: stable ids, one debit or credit per line, the source key kept, nothing dated by the clock.
+  const payloads = rows.map(r => ({ _line: r.workdayID, account: r.cf_RPTLRVJournalLineLedgerAccountID, postingDate: r.accountingDate, journalKey: r.journal.id, amount: Number(r.ledgerBudgetDebitAmount.value) - Number(r.ledgerBudgetCreditAmount), 'dim:cost_center': r.cf_RPTLRVJournalLineCostCenterRefID }));
+  const s = stageJournals(payloads, { chart, period: '2021-10', currency: 'usd' });
+  assert.deepEqual(stageJournals(structuredClone(payloads).reverse(), { chart, period: '2021-10', currency: 'usd' }).tables.journal, s.tables.journal);
+  assert.deepEqual(s.tables.journal.map(j => [j.id, j.accounting_date, j.posted_at]), [[stableId('journal', 'ja'), '2021-10-09', '1970-01-01T00:00:00Z'], [stableId('journal', 'jb'), '2021-10-05', '1970-01-01T00:00:00Z']]);
+  assert.deepEqual(s.tables.journal_line.find(l => l.id === stableId('journal_line', 'l3')), { id: stableId('journal_line', 'l3'), journal_id: stableId('journal', 'jb'), ledger_account_id: stableId('ledger_account', '6000'), debit: '10.10', credit: '0.00', currency: 'USD', base_amount: '10.10', dimensions: '{"cost_center":"34000"}' });
+  assert.deepEqual(s.tables.fiscal_period.map(p => [p.year, p.period, p.starts_on, p.ends_on]), [[2021, 10, '2021-10-01', '2021-10-31']]);
+  assert.deepEqual(s.tables.ledger_account.map(a => [a.code, a.account_type]), [['6000', 'expense'], ['2000', 'liability']]);
+  const sql = stageSql(s.tables);
+  assert.ok(sql.indexOf('insert into "ledger_account"') < sql.indexOf('insert into "journal"') && sql.indexOf('insert into "journal"') < sql.indexOf('insert into "journal_line"'));
+  assert.match(sql, /'Payables ''AP'''/);
+  // What the ledger would refuse is refused before the build, one count per journal.
+  const j = (key, ls) => ls.map(([id, account, postingDate, amount]) => ({ _line: id, account, postingDate, journalKey: key, amount }));
+  const bad = [...j('unbal', [['a1', '6000', '2021-10-01', 5], ['a2', '2000', '2021-10-01', -4]]), ...j('nochart', [['b1', '7777', '2021-10-01', 5], ['b2', '2000', '2021-10-01', -5]]),
+    ...j('type', [['c1', '9000', '2021-10-01', 5], ['c2', '2000', '2021-10-01', -5]]), ...j('late', [['d1', '6000', '2021-11-01', 5], ['d2', '2000', '2021-11-01', -5]]),
+    ...j('twodates', [['e1', '6000', '2021-10-01', 5], ['e2', '2000', '2021-10-02', -5]]), ...j('baddate', [['f1', '6000', '2021-10-01x', 5], ['f2', '2000', '2021-10-01x', -5]]),
+    ...j('dupline', [['g1', '6000', '2021-10-01', 5], ['g1', '2000', '2021-10-01', -5]]), ...j('fine', [['h1', '6000', '2021-10-01', 5], ['h2', '2000', '2021-10-01', -5]])];
+  const refused = stageJournals(bad, { chart, period: '2021-10', currency: 'USD' });
+  assert.deepEqual(refused.rejects, { bad_date: 1, duplicate_line_id: 1, date_outside_period: 1, account_not_in_chart: 1, journal_with_two_dates: 1, unknown_account_type: 1, journal_not_balanced: 1 });
+  assert.equal(refused.tables.journal.length, 1);
+  assert.deepEqual(stageJournals(payloads, { chart, period: '2021-10', currency: '' }).rejects, { no_base_currency: 1 });
+  // A refused journal stops the period on the staged route, with only a code in the report.
+  const stopped = await periodLines({ wql: async () => [row('x1', 'jx', '2021-10-05', '6000', 3, 0), row('x2', 'jx', '2021-10-05', '2000', 0, 2)] }, cfg, '2021-10', {}, staging);
+  assert.deepEqual([stopped.lines.length, stopped.rejects.map(r => r.code)], [0, ['staging_journal_not_balanced']]);
+  await assert.rejects(history({ bc: { useCompany: async () => {} }, wd }, cfg, { via: 'stagin' }), e => e.code === 'unknown_route');
+});
+
+test('staging path: history numbers documents as the direct route does and never posts a period with a refused journal', async () => {
+  const { periodLines, history, loadConfig } = await import('../src/run.js');
+  const { stageJournals, readJournals } = await import('../src/stage.js');
+  const cfg = loadConfig(); cfg.params = { company: 'c1', posted_status: 's1' }; cfg.history.control = undefined;
+  const row = (id, j, date, acct, dr, cr) => ({ workdayID: id, journal: { id: j, descriptor: 'J' }, accountingDate: date, cf_RPTLRVJournalLineLedgerAccountID: acct,
+    ledgerBudgetDebitAmount: String(dr), ledgerBudgetCreditAmount: String(cr), cf_RPTLRVJournalLineCostCenterRefID: acct === '6000' ? 'a\tb' : undefined });
+  const longKey = 'journal-key-that-is-longer-than-twenty-characters';
+  // The first journal has only zero lines: it is left out of staging but still takes the first document number.
+  const good = [row('z1', 'j0', '2021-10-01', '6000', 0, 0), row('z2', 'j0', '2021-10-01', '2000', 0, 0), row('l1', longKey, '2021-10-05', '6000', 10.1, 0), row('l2', longKey, '2021-10-05', '2000', 0, 10.1), row('l3', 'jc', '2021-10-09', '6000', 5, 0), row('l4', 'jc', '2021-10-09', '2000', 0, 5)];
+  const chartRows = [{ identifier: '6000', accountName: 'Salaries', ledgerAccountType: { descriptor: 'Expense' } }, { identifier: '2000', accountName: 'Payables', ledgerAccountType: { descriptor: 'Liability' } }];
+  let rows = good, built = 0;
+  const wd = { wql: async q => (/FROM ledgerAccounts/.test(q) ? chartRows : rows) };
+  const stage = (payloads, opt) => { built++; const s = stageJournals(payloads, opt); return { lines: Object.keys(s.rejects).length ? [] : readJournals({ 'finance.journal': s.tables.journal, 'finance.journal_line': s.tables.journal_line, 'finance.ledger_account': s.tables.ledger_account, 'core.external_ref': s.tables.external_ref }), info: { stage_rejects: s.rejects, cannot_map: s.cannot_map, left_out: s.left_out, tables: {} } }; };
+  const chart = chartRows.map(a => ({ number: a.identifier, displayName: a.accountName, type: a.ledgerAccountType.descriptor }));
+  const shape = ls => shapeLines(ls, { grain: 'journal', period: '2021-10' }).map(l => [l.documentNumber, l.externalDocumentNumber, l.postingDate, l.account, l.amountCents, l.dimensions]);
+  const direct = await periodLines(wd, cfg, '2021-10');
+  const staged = await periodLines(wd, cfg, '2021-10', {}, { stage, chart, currency: 'USD', runId: 't' });
+  assert.deepEqual(shape(staged.lines), shape(direct.lines));
+  assert.deepEqual([...new Set(staged.lines.map(l => l.documentNumber))], ['WD-202110-00002', 'WD-202110-00003']);
+  // Without per-period numbering the staged document number is still the direct route's code for the key.
+  const plain = { ...cfg, history: { ...cfg.history, doc_sequence: false } };
+  assert.deepEqual(shape((await periodLines(wd, plain, '2021-10', {}, { stage, chart, currency: 'USD', runId: 't' })).lines), shape((await periodLines(wd, plain, '2021-10')).lines));
+  // The whole command: a dry run plans the period, a real run posts it once, both through the stage step.
+  const fake = fakeBc(); const bc = client(fake); bc.useCompany = async () => {};
+  fake.db.accounts = [{ number: '6000' }, { number: '2000' }]; fake.db.dimensions = [{ id: 'dim-1', code: 'COSTCENTER' }];
+  built = 0;
+  const dry = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage });
+  assert.deepEqual([dry.via, dry.status, dry.periods[0].status, dry.periods[0].staging.left_out.zero_amount_lines, built, fake.writes().length], ['staging', 'ok', 'would_post', 2, 1, 0]);
+  const done = await history({ bc, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([done.status, done.periods[0].status, fake.db.generalLedgerEntries.length], ['ok', 'posted', 4]);
+  // A journal the ledger would refuse stops the period: nothing more is written.
+  const other = fakeBc(); const bc2 = client(other); bc2.useCompany = async () => {}; other.db.accounts = fake.db.accounts; other.db.dimensions = fake.db.dimensions;
+  rows = [...good, row('x1', 'jx', '2021-10-20', '6000', 3, 0), row('x2', 'jx', '2021-10-20', '2000', 0, 2)];
+  const stopped = await history({ bc: bc2, wd }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([stopped.status, stopped.stopped_at, stopped.periods[0].rejects, other.writes().length], ['stopped', '2021-10', { staging_journal_not_balanced: 1 }, 0]);
+  // A chart row that cannot be read stops before any period.
+  const noChart = await history({ bc: bc2, wd: { wql: async q => (/FROM ledgerAccounts/.test(q) ? [{ accountName: 'No id' }] : rows) } }, cfg, { from: '2021-10', to: '2021-10', via: 'staging', stage, apply: true });
+  assert.deepEqual([noChart.status, noChart.stopped_at, other.writes().length], ['stopped', 'chart_of_accounts', 0]);
+});
+
+test('staging path: open items go through the blueprint document table and post the same lines', async () => {
+  const { openItems } = await import('../src/openitems.js');
+  const { stageOpenItems, readOpenItems, stageSql, stableId } = await import('../src/stage.js');
+  const inv = (n, wid, open, signed) => ({ n, p: { id: wid, descriptor: "O'Payee" }, d: '2026-03-31', open: { value: open }, s: signed });
+  const kind = (id, type, sign, resource, account, rows) => ({ id, account_type: type, sign, bc_resource: resource, control_account_name: account,
+    group_table: { id: 93, name: 'Vendor Posting Group', account_field: 'Payables Account' }, party_table: { id: 23, name: 'Vendor', group_field: 'Vendor Posting Group' },
+    parties: { source: { kind: 'inline', rows: [{ wid: 'w1', no: 'P-1' }] }, id: 'wid', number: 'no' }, source: { kind: 'inline', rows },
+    fields: { party: 'p.id', party_name: 'p.descriptor', document: 'n', date: 'd', amount: 'open', signed_amount: 's' } });
+  const make = () => ({ history: { base_currency: 'USD' }, setup: { accounts: { source: { kind: 'inline', rows: [{ identifier: '2000', accountName: 'Accounts Payable' }, { identifier: '1200', accountName: 'Receivable' }] } } },
+    open_items: { package_code: 'WDOPEN', posting_group: 'WD', journal_code: 'WDOPEN', kinds: [
+      kind('payables', 'Vendor', -1, 'vendors', 'Accounts Payable', [inv('SINV-1', 'w1', '100', '100'), inv('SINV-2', 'w9', '50.5', '-50.5')]),
+      kind('receivables', 'Customer', 1, 'customers', 'Receivable', [inv('CINV-1', 'w1', '70', '70')])] } });
+  const fakeTarget = () => { const db = { vendors: [{ number: 'P-1' }], customers: [{ number: 'P-1' }], gl: [], lines: [], posted: [], writes: 0 };
+    return { db, bc: { sleep: async () => {}, useCompany: async () => {}, co: () => 'x', request: async () => { db.writes++; return {}; }, remove: async () => { db.writes++; },
+      list: async (r, o = {}) => r === 'vendors' ? db.vendors : r === 'customers' ? db.customers : r === 'generalLedgerEntries' ? db.gl.filter(e => o.filter.includes(`'${e.documentNumber}'`))
+        : r === 'configurationPackages' ? [{ importStatus: 'Completed', applyStatus: 'Completed', numberOfErrors: 0, numberOfTables: 4 }] : db.lines,
+      findByKey: async () => ({ id: 'j1' }), create: async (r, body) => { db.writes++; if (db[r]) db[r].push(body); return { id: 'p1', ...body }; },
+      batch: async ops => { for (const op of ops) { db.writes++; if (op.method === 'POST') db.lines.push(op.body); } return ops.map(() => ({})); },
+      action: async (_r, _id, name) => { db.writes++; if (name !== 'post') return; db.posted.push(...db.lines);
+        for (const l of db.lines) for (const amt of [l.amount, -l.amount]) db.gl.push({ documentNumber: l.documentNumber, accountNumber: l.balancingAccountNumber, debitAmount: amt > 0 ? amt : 0, creditAmount: amt < 0 ? -amt : 0 });
+        db.lines = []; } } }; };
+  // The hand-over without the database: staged tables in the shape the staging run returns them.
+  let staged = 0;
+  const stage = (k, lines, opt) => { staged++; const s = stageOpenItems(k, lines, opt); return { lines: Object.keys(s.rejects).length ? [] : readOpenItems({ 'finance.document': s.tables.document.map(d => ({ ...d, total: `${d.total}00` })), 'core.party': s.tables.party }, k, opt.control), info: { stage_rejects: s.rejects, cannot_map: s.cannot_map, tables: {} } }; };
+  const a = fakeTarget(), b = fakeTarget();
+  const direct = await openItems({ bc: a.bc, wd: {} }, make(), { apply: true });
+  const dry = await openItems({ bc: b.bc, wd: {} }, make(), { via: 'staging', stage });
+  assert.deepEqual([dry.via, dry.status, b.db.writes, staged], ['staging', 'would_post', 0, 2]);
+  assert.ok(!JSON.stringify(dry).includes('Payee'));
+  const viaStaging = await openItems({ bc: b.bc, wd: {} }, make(), { via: 'staging', stage, apply: true });
+  assert.deepEqual([viaStaging.status, viaStaging.posted], [direct.status, direct.posted]);
+  // Both routes post the same documents to the same parties for the same amounts (a credit note keeps its sign).
+  const posted = db => db.posted.map(l => [l.documentNumber, l.accountType, l.accountNumber, l.amount, l.balancingAccountNumber, l.postingDate]).sort();
+  assert.deepEqual(posted(b.db), posted(a.db));
+  assert.deepEqual(posted(b.db).map(l => l[3]), [70, -100, 50.5]);
+  // What is staged: one document per open item with the open amount, its party by number, stable ids.
+  const k = make().open_items.kinds[0];
+  const s = stageOpenItems(k, [{ accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -10000 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -1 },
+    { accountNumber: 'P-1', postingDate: '31/03/2026', documentNumber: 'SINV-3', amountCents: -1 }, { accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-4', amountCents: 0 }], { currency: 'usd' });
+  assert.deepEqual(s.rejects, { duplicate_document: 1, bad_date: 1, zero_open_amount: 1 });
+  assert.deepEqual(s.tables.document, [{ id: stableId('document:supplier_invoice', 'SINV-1'), doc_type: 'supplier_invoice', company_id: stableId('company', 'source'), party_id: stableId('party:supplier', 'P-1'), number: 'SINV-1', doc_date: '2026-03-31', currency: 'USD', total: '-100.00', state: 'posted', created_by_type: 'integration', created_at: '1970-01-01T00:00:00Z' }]);
+  assert.deepEqual(s.tables.party.map(p => [p.party_number, p.name, p.roles]), [['P-1', 'P-1', '{supplier}']]);
+  assert.ok(stageSql(s.tables).indexOf('insert into "party"') < stageSql(s.tables).indexOf('insert into "document"'));
+  assert.deepEqual(stageOpenItems({ account_type: 'Bank' }, [], { currency: 'USD' }).rejects, { unknown_open_item_kind: 1 });
+  // A refused item stops before anything is written; a mistyped route stops too.
+  const c = fakeTarget();
+  const refuse = (kd, lines, opt) => ({ lines: [], info: { stage_rejects: { bad_date: 1 }, cannot_map: [], tables: {} } });
+  const stopped = await openItems({ bc: c.bc, wd: {} }, make(), { via: 'staging', stage: refuse, apply: true });
+  assert.deepEqual([stopped.status, stopped.kinds[0].status, stopped.kinds[0].rejects, c.db.writes], ['stopped', 'rejected', { staging_bad_date: 1 }, 0]);
+  await assert.rejects(openItems({ bc: c.bc, wd: {} }, make(), { via: 'stage' }), e => e.code === 'unknown_route');
+});
+
+test('staging path: open items read back from the run must be exactly the items staged', async () => {
+  const { openItemsThroughStaging } = await import('../src/run.js');
+  const { stageOpenItems } = await import('../src/stage.js');
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(`${tmpdir()}/mg-test-`);
+  try {
+    // A stand-in for the database build: it hands back whatever rows file the test prepared.
+    const build = `${dir}/build.sh`; writeFileSync(build, '#!/bin/sh\ncp "$FAKE_ROWS" "$1/rows.json"\n'); chmodSync(build, 0o755);
+    const kinds = { v: { id: 'payables', account_type: 'Vendor' }, c: { id: 'receivables', account_type: 'Customer' } };
+    const lines = [{ accountNumber: 'P-1', postingDate: '2026-03-31', documentNumber: 'SINV-1', amountCents: -10000 }, { accountNumber: 'P-2', postingDate: '2026-02-28', documentNumber: 'SINV-2', amountCents: 5050 }];
+    const rows = (kind, change = t => t) => { const s = stageOpenItems(kind, lines, { currency: 'USD' }); const tables = change({ 'finance.document': structuredClone(s.tables.document), 'core.party': structuredClone(s.tables.party) });
+      writeFileSync(`${dir}/rows.json`, JSON.stringify({ run_id: 't', tables, manifest: { 'finance.document': { rows: tables['finance.document'].length, sha256: 'x' } } })); process.env.FAKE_ROWS = `${dir}/rows.json`; };
+    const go = kind => openItemsThroughStaging(kind, lines, { currency: 'USD', control: '2000', runId: 't', build });
+    rows(kinds.v);
+    assert.deepEqual(go(kinds.v).lines.map(l => [l.documentNumber, l.accountType, l.accountNumber, l.postingDate, l.amountCents, l.control]), [['SINV-1', 'Vendor', 'P-1', '2026-03-31', -10000, '2000'], ['SINV-2', 'Vendor', 'P-2', '2026-02-28', 5050, '2000']]);
+    rows(kinds.c);
+    assert.deepEqual(go(kinds.c).lines.map(l => l.accountType), ['Customer', 'Customer']);
+    const refuses = change => { rows(kinds.v, change); assert.throws(() => go(kinds.v), e => e.code === 'staging_readback_mismatch'); };
+    // Amounts swapped between two documents keep the count and the total, and are still refused.
+    refuses(t => { const [a, b] = t['finance.document']; [a.total, b.total] = [b.total, a.total]; return t; });
+    refuses(t => { const [a, b] = t['finance.document']; [a.party_id, b.party_id] = [b.party_id, a.party_id]; return t; });
+    refuses(t => { t['finance.document'][0].doc_date = '2026-03-30'; return t; });
+    refuses(t => { t['finance.document'].pop(); return t; });
+    refuses(t => { t['finance.document'][0].doc_type = 'customer_invoice'; return t; });
+    refuses(t => { t['core.party'].pop(); return t; });
+    // Refused items are never built: the stand-in build is not even asked.
+    process.env.FAKE_ROWS = `${dir}/missing.json`;
+    assert.deepEqual(openItemsThroughStaging(kinds.v, [{ ...lines[0], postingDate: '2026-02-30' }], { currency: 'USD', control: '2000', runId: 't', build }).info.stage_rejects, { bad_date: 1 });
+  } finally { delete process.env.FAKE_ROWS; rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a second target needs only an adapter of five calls: the same staged rows load into it with the same stops', async () => {
+  const { masters, loadConfig } = await import('../src/run.js');
+  const { STAGERS, READERS } = await import('../src/stage.js');
+  const { TARGET_CALLS, checkAdapter, businessCentral } = await import('../src/adapter.js');
+  assert.deepEqual(TARGET_CALLS, ['capabilities', 'inspect', 'plan', 'apply', 'reconcile']);
+  assert.throws(() => checkAdapter({ capabilities() {}, plan() {} }), e => e.code === 'adapter_incomplete' && /inspect, apply, reconcile/.test(e.message));
+  // A made-up target that keeps records in memory. It maps staged (blueprint) columns itself and knows nothing of Workday.
+  const store = { employee: new Map(), customer: new Map() }; const calls = [];
+  const key = { employee: r => r.worker_number, customer: r => r.party_number };
+  const shape = { employee: r => ({ no: r.worker_number, name: `${r.given} ${r.family}`.trim(), state: r.status }), customer: r => ({ no: r.party_number, name: r.name }) };
+  const other = {
+    capabilities: () => ({ target: 'memory', entities: { employee: {}, customer: {} }, cannot: [] }),
+    inspect: async () => Object.fromEntries(Object.entries(store).map(([k, m]) => [k, { count: m.size }])),
+    plan: async (e, rows) => { calls.push(`plan:${e.id}`); const rejects = rows.filter(r => !key[e.id](r)).map(() => ({ code: 'required' }));
+      const actions = rows.filter(r => key[e.id](r)).map(r => { const k = key[e.id](r), now = JSON.stringify(shape[e.id](r)), cur = store[e.id].get(k); return { action: !cur ? 'create' : cur === now ? 'skip' : 'update', key: k, body: now }; });
+      const counts = { source: rows.length, create: 0, update: 0, skip: 0, reject: rejects.length, in_target: store[e.id].size }; for (const a of actions) counts[a.action]++;
+      return { entity: e.id, counts, actions, rejects, hash: String(actions.length) }; },
+    apply: async (e, plan) => { calls.push(`apply:${e.id}`); const done = { create: 0, update: 0, failed: [] }; for (const a of plan.actions) if (a.action !== 'skip') { store[e.id].set(a.key, a.body); done[a.action]++; } return done; },
+    reconcile: async (e, keys) => { calls.push(`reconcile:${e.id}`); const missing = keys.filter(k => !store[e.id].has(k)); return { status: missing.length ? 'fail' : 'pass', source: keys.length, in_target: store[e.id].size, missing: missing.length }; },
+  };
+  const stage = (e, rows, opt) => { const s = STAGERS[e.id](rows); return { rows: READERS[e.id]({ 'core.person': s.tables.person, 'core.employment': s.tables.employment, 'core.party': (s.tables.party || []).map(p => ({ ...p, roles: JSON.stringify(p.roles.slice(1, -1).split(',')) })) }), source_rows: rows.length, info: { run_id: opt.runId, tables: {}, stage_rejects: s.rejects, cannot_map: s.cannot_map } }; };
+  const { scopeHash, signedOff } = await import('../src/peoplescope.js');
+  const base = loadConfig();
+  // The sign-off names its recipient: this one is signed for the made-up target, with its own scope id.
+  const forMemory = { ...base.people_scope, recipient: 'A made-up target used in tests', target: 'memory' };
+  forMemory.sign_off = { by: 'Test owner', date: '2026-01-01', record: 'test', scope: scopeHash(forMemory) };
+  assert.equal(signedOff(forMemory), true);
+  const cfg = { ...base, people_scope: forMemory };
+  const inline = (id, rows) => ({ ...cfg.entities.find(x => x.id === id), source: { kind: 'inline', rows } });
+  const people = [{ employeeID: '21001', legalName_FirstName: 'Ada', legalName_LastName: 'Lin', activeStatus: true }, { employeeID: '21002', legalName_LastName: 'Ng', activeStatus: false }];
+  const ents = [inline('customer', [{ id: 'C-1', customer: { descriptor: 'Dunn' } }]), inline('employee', people)];
+  // No Business Central client at all: the source side and staging do not need one.
+  const dry = await masters({ bc: null, wd: {} }, { ...cfg, entities: ents }, { via: 'staging', stage, target: other });
+  assert.deepEqual([dry.status, dry.steps.map(s => [s.entity, s.counts.create]), store.employee.size, calls], ['ok', [['customer', 1], ['employee', 2]], 0, ['plan:customer', 'plan:employee']]);
+  const done = await masters({ bc: null, wd: {} }, { ...cfg, entities: ents }, { via: 'staging', stage, target: other, apply: true });
+  assert.deepEqual([done.status, done.steps.map(s => [s.applied.create, s.reconcile.status]), JSON.parse(store.employee.get('21002'))], ['ok', [[1, 'pass'], [2, 'pass']], { no: '21002', name: 'Ng', state: 'terminated' }]);
+  const again = await masters({ bc: null, wd: {} }, { ...cfg, entities: ents }, { via: 'staging', stage, target: other, apply: true });
+  assert.deepEqual(again.steps.map(s => [s.counts.create, s.counts.update, s.counts.skip]), [[0, 0, 1], [0, 0, 2]]);
+  // The stops belong to the framework, not the adapter: a row refused at staging never reaches the target's apply.
+  calls.length = 0;
+  const stopped = await masters({ bc: null, wd: {} }, { ...cfg, entities: [inline('employee', [...people, { employeeID: '21003', legalName_LastName: 'NoFlag' }])] }, { via: 'staging', stage, target: other, apply: true });
+  assert.deepEqual([stopped.status, stopped.steps[0].rejects, calls, store.employee.size], ['stopped', { staging_no_active_flag: 1 }, ['plan:employee'], 2]);
+  // So does the people gate: without a signed-off scope no worker reaches any target.
+  const unsigned = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: { ...cfg.people_scope, sign_off: undefined }, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other, apply: true });
+  assert.deepEqual([unsigned.reason, calls, store.employee.size], ['people_scope_not_signed_off', ['plan:employee'], 2]);
+  // The Business Central sign-off does not carry over: the committed scope names Business Central, not this target.
+  const elsewhere = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: base.people_scope, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other, apply: true });
+  assert.deepEqual([elsewhere.status, elsewhere.reason, calls, store.employee.size], ['stopped', 'people_scope_names_another_target', ['plan:employee'], 2]);
+  const peek = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: base.people_scope, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other });
+  assert.deepEqual([peek.reason, calls], ['people_scope_names_another_target', ['plan:employee']]);
+  // Nor does a sign-off for another target open Business Central: the default target stops the same way, before any read.
+  const quiet = fakeBc(); const qbc = client(quiet); let opened = 0; qbc.useCompany = async () => { opened++; };
+  const wrong = await masters({ bc: qbc, wd: {} }, { ...cfg, entities: [inline('employee', people)] }, { via: 'staging', stage, apply: true });
+  assert.deepEqual([wrong.reason, opened, quiet.writes().length], ['people_scope_names_another_target', 1, 0]);
+  // Another target never takes the direct route: it would see source-shaped rows and skip the staging rules.
+  for (const via of [undefined, 'direct']) await assert.rejects(masters({ bc: null, wd: {} }, { ...cfg, entities: [inline('employee', people)] }, { via, target: other, apply: true }), e => e.code === 'target_needs_staging');
+  assert.deepEqual([calls, store.employee.size], [['plan:employee'], 2]);
+  // Business Central is the same five calls, and says what it takes without holding any record.
+  const fake = fakeBc(); const bc = client(fake); bc.useCompany = async () => {};
+  const cap = businessCentral(bc, cfg).capabilities();
+  assert.deepEqual([cap.target, cap.entities.employee.resource, cap.entities.employee.from_staging, cap.entities.employee.staged_fields.includes('jobTitle')], ['business_central', 'employees', true, false]);
+  assert.deepEqual(Object.keys(await businessCentral(bc, cfg).inspect()).sort(), ['currencies', 'customers', 'employees', 'vendors']);
+});
+
+test('verify compares every loaded record field by field and finds a person by name hash, printing no value', async () => {
+  const { masters, loadConfig } = await import('../src/run.js');
+  const { verify, nameHash } = await import('../src/verify.js');
+  const { publicCopy, run } = await import('../cli.mjs');
+  const fake = fakeBc(); const bc = client(fake, { write: true }); const cfg = loadConfig();
+  const long = 'Maximiliana-Alexandrina-Josephine-Marie';   // longer than the 30 characters the target keeps
+  const people = [{ employeeID: '31001', legalName_FirstName: 'Ada', legalName_LastName: 'Lin', businessTitle: 'Planner', hireDate: '2020-03-02', activeStatus: true },
+    { employeeID: '31002', legalName_FirstName: 'Bo', legalName_LastName: 'Ng', activeStatus: false, terminationDate1: '2021-05-31' },
+    { employeeID: '31003', legalName_FirstName: long, legalName_LastName: 'Okoro', activeStatus: true },
+    { employeeID: '31004', legalName_FirstName: 'Bo', legalName_LastName: 'Ng', activeStatus: true }];
+  const emp = cfg.entities.find(x => x.id === 'employee');
+  const one = { ...cfg, entities: [{ ...emp, source: { kind: 'inline', rows: people } }] };
+  assert.equal(nameHash('  ADA   Lin '), nameHash('Ada Lin'));
+  assert.notEqual(nameHash('Ada Lin', 'k1'), nameHash('Ada Lin'));
+  // Before the load every record is missing and the person is in the source only.
+  const before = await verify({ bc, wd: {} }, one, { person: nameHash('Ada Lin') });
+  assert.deepEqual([before.status, before.steps[0].records.missing_in_target, before.steps[0].person], ['fail', 4, { keyed: false, in_source: 1, refused_in_source: 0, in_target: 0, every_compared_field_equal: false, same_name_only_in_target: 0, status: 'fail' }]);
+  assert.equal((await masters({ bc, wd: {} }, one, { apply: true })).status, 'ok');
+  const writes = fake.writes().length;
+  const ro = client(fake);   // a read-only client is all verify needs
+  const after = await verify({ bc: ro, wd: {} }, one, { person: nameHash('ada lin') });
+  assert.deepEqual([after.status, after.steps[0].records, after.steps[0].person],
+    ['pass', { source_rows: 4, source: 4, rejected: 0, in_target: 4, missing_in_target: 0, every_compared_field_equal: 4, with_a_difference: 0, only_in_target: 0 }, { keyed: false, in_source: 1, refused_in_source: 0, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' }]);
+  assert.deepEqual([after.steps[0].fields.surname, after.steps[0].fields.jobTitle], [{ same: 4, different: 0, not_compared: 0 }, { same: 1, different: 0, not_compared: 0 }]);
+  // A name the target had to shorten is still found by its full name; two people with one name are each checked.
+  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash(`${long} Okoro`) })).steps[0].person, { keyed: false, in_source: 1, refused_in_source: 0, in_target: 1, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
+  assert.deepEqual((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Bo Ng') })).steps[0].person, { keyed: false, in_source: 2, refused_in_source: 0, in_target: 2, every_compared_field_equal: true, same_name_only_in_target: 0, status: 'pass' });
+  // With a key, only the keyed hash finds anyone.
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin', 'k1'), nameKey: 'k1' })).steps[0].person.status, 'pass');
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin'), nameKey: 'k1' })).steps[0].person.in_source, 0);
+  // A change in the target shows as one field on one record. The person's own verdict fails, inside the step only.
+  fake.db.employees.find(r => r.number === '31001').jobTitle = 'Someone else';
+  const drift = await verify({ bc: ro, wd: {} }, one, { person: nameHash('Ada Lin') });
+  assert.deepEqual([drift.status, drift.steps[0].records.with_a_difference, drift.steps[0].fields.jobTitle.different, drift.steps[0].person.status], ['fail', 1, 1, 'fail']);
+  // A load through staging sends no job title, so that route does not compare it; a create-only field is left alone too.
+  const staged = await verify({ bc: ro, wd: {} }, one, { via: 'staging', person: nameHash('Ada Lin') });
+  assert.deepEqual([staged.status, staged.steps[0].fields.jobTitle, staged.steps[0].person.status], ['pass', { same: 0, different: 0, not_compared: 1 }, 'pass']);
+  const fixed = { ...cfg, entities: [{ ...emp, target: { ...emp.target, create_only: ['jobTitle'] }, source: { kind: 'inline', rows: people } }] };
+  assert.equal((await verify({ bc: ro, wd: {} }, fixed)).status, 'pass');
+  await assert.rejects(verify({ bc: ro, wd: {} }, one, { via: 'sideways' }), e => e.code === 'unknown_route');
+  // Someone who is not there does not change the overall status: a guessed hash cannot be confirmed from a public log.
+  fake.db.employees.find(r => r.number === '31001').jobTitle = 'Planner';
+  fake.db.employees.push({ id: 'x', number: '39999', givenName: 'Old', surname: 'Entry' });
+  const absent = await verify({ bc: ro, wd: {} }, one, { person: nameHash('No Body') });
+  assert.deepEqual([absent.steps[0].person, absent.steps[0].records.only_in_target, absent.status], [{ keyed: false, in_source: 0, refused_in_source: 0, in_target: 0, every_compared_field_equal: null, same_name_only_in_target: 0, status: 'fail' }, 1, 'pass']);
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { person: nameHash('Old Entry') })).steps[0].person.same_name_only_in_target, 1);
+  // A row the load would refuse (no family name is fine here: the second row reuses a number) is never compared with another person's record.
+  const clash = { ...cfg, entities: [{ ...emp, source: { kind: 'inline', rows: [...people, { employeeID: '31001', legalName_FirstName: 'Cy', legalName_LastName: 'Roe', activeStatus: true }] } }] };
+  const cy = (await verify({ bc: ro, wd: {} }, clash, { person: nameHash('Cy Roe') })).steps[0].person;
+  assert.deepEqual([cy.in_source + cy.refused_in_source, cy.in_target <= cy.in_source, cy.status === 'pass' && cy.in_source === 0], [1, true, false]);
+  // A name instead of a hash, the hash of nothing, an entity with no names, an unknown entity.
+  await assert.rejects(verify({ bc: ro, wd: {} }, one, { person: 'Ada Lin' }), e => e.code === 'person_not_a_hash' && !/Ada/.test(e.message));
+  await assert.rejects(verify({ bc: ro, wd: {} }, one, { person: nameHash('') }), e => e.code === 'person_not_a_hash');
+  const cust = { ...cfg, entities: [{ ...cfg.entities.find(x => x.id === 'customer'), source: { kind: 'inline', rows: [] } }] };
+  assert.equal((await verify({ bc: ro, wd: {} }, cust, { entities: ['customer'], person: nameHash('Ada Lin') })).reason, 'person_needs_an_entity_with_names');
+  assert.equal((await verify({ bc: ro, wd: {} }, one, { entities: ['nope'] })).reason, 'no_such_entity');
+  // It writes nothing, and neither the report nor its public copy holds a name, a title, a number or the hash.
+  assert.equal(fake.writes().length, writes);
+  const text = JSON.stringify(drift) + JSON.stringify(publicCopy(drift));
+  for (const v of ['Ada', 'Lin', 'Planner', 'Someone', '31001', nameHash('Ada Lin')]) assert.equal(text.includes(v), false, v);
+  assert.equal(JSON.stringify(publicCopy(drift)).includes('person'), false);
+  // name-hash is for a person's own machine and needs a name.
+  assert.deepEqual(await run('name-hash', { name: 'Ada Lin' }, {}), { status: 'ok', keyed: false, person: nameHash('Ada Lin') });
+  assert.equal((await run('name-hash', { name: 'Ada Lin' }, { MIGRATE_NAME_KEY: 'k1' })).person, nameHash('Ada Lin', 'k1'));
+  for (const [args, env] of [[{ name: 'Ada Lin' }, { GITHUB_ACTIONS: 'true' }], [{ name: 'Ada Lin' }, { MIGRATE_SEAL_DIR: '/tmp/x' }], [{ name: true }, {}], [{}, {}]]) await assert.rejects(run('name-hash', args, env), e => e.code === 'name_hash_is_local_only');
+});
+
+test('approval processes: each in-scope process ends as a workflow plan or a cannot-map entry, from tenant evidence only', async () => {
+  const { readProcesses, stageProcesses, readStaged, planApprovals, approvals, loadApprovalConfig, loadApprovalTarget } = await import('../src/approvals.js');
+  const { publicCopy, run } = await import('../cli.mjs');
+  const real = loadApprovalConfig(), bc = loadApprovalTarget();
+  // Made-up processes, groups and counts. Step and group vocabulary follows the source system's delivered words.
+  const acfg = { ...real, in_scope: [['Bill Event', 'supplier_invoice'], ['Order Event', 'purchase_order'], ['Sale Event', 'customer_invoice'], ['Ledger Event', 'journal'], ['Trip Event', 'expense_report'],
+    ['Payee Event', 'supplier'], ['Buyer Event', 'customer'], ['Gone Event', 'payment'], ['Asleep Event', 'customer_credit']].map(([process, subject]) => ({ process, subject })) };
+  const d = (process, name, steps, more = {}) => ({ businessProcessType: { descriptor: process }, defaultDefinition: true, inactive: false, ruleBasedDefinition: false, initiatingSecurityGroups: [{ descriptor: 'Clerk' }], businessProcessSteps: steps.map(([k, t]) => ({ descriptor: `${name} step ${k} - ${t}` })), ...more });
+  const D = '(Default Definition)';
+  const definitions = [
+    d('Bill Event', `Bill Event ${D}`, [['f', 'Approval'], ['a', 'Initiation'], ['d', 'Approval'], ['e', 'Approval'], ['g', 'Action'], ['h', 'Service [Post It]'], ['i', 'Consolidated Approval']]),
+    d('Order Event', `Order Event ${D}`, [['a', 'Initiation'], ['b', 'Approval Chain'], ['c', 'Approval']]),
+    d('Sale Event', `Sale Event ${D}`, [['a', 'Initiation'], ['b.a', 'Approval'], ['b.b', 'Approval'], ['c', 'To Do']]),
+    d('Ledger Event', `Ledger Event ${D}`, [['a', 'Initiation'], ['b', 'Approval']]),
+    d('Ledger Event', 'Ledger Event for North', [['a', 'Initiation'], ['b', 'Approval']], { defaultDefinition: false }),
+    d('Trip Event', `Trip Event ${D}`, [['a', 'Initiation'], ['b', 'Approval']]),
+    d('Payee Event', `Payee Event ${D}`, [['a', 'Initiation'], ['b', 'Action'], ['', 'Action  Something Picked Later']]),
+    d('Asleep Event', `Asleep Event ${D}`, [['a', 'Initiation'], ['b', 'Approval']], { inactive: true }),
+    d('Buyer Event', `Buyer Event ${D}`, [['a', 'Initiation'], ['b', 'Approval'], ['c', 'Wibble']]),
+  ];
+  const h = (name, order1, type, groups, n = 1) => Array.from({ length: n }, () => ({ businessProcessDefinition: { descriptor: name }, order1, stepType: { descriptor: type }, workflowStepSecurityGroup: groups.map(g => ({ descriptor: g })) }));
+  const history = [...h(`Bill Event ${D}`, 'd', 'Approval', ['Cost Lead'], 7), ...h(`Bill Event ${D}`, 'd', 'Approval', ['Deputy'], 2), ...h(`Bill Event ${D}`, 'f', 'Approval', ['Finance Head'], 3),
+    ...h(`Bill Event ${D}`, 'g', 'Approval', ['Old Group'], 4), ...h(`Bill Event ${D}`, 'a', 'Initiation', ['Clerk'], 9), ...h(`Order Event ${D}`, 'b', 'Approval Chain', ['Manager'], 2), ...h(`Order Event ${D}`, 'c', 'Approval', ['Manager'], 1),
+    ...h(`Sale Event ${D}`, 'b', 'Approval', ['Finance Head'], 5), ...h('Ledger Event for North', 'b', 'Approval', ['Ledger Lead'], 2), ...h(`Trip Event ${D}`, 'b', 'Approval', ['Manager'], 6),
+    ...h(`Buyer Event ${D}`, 'b', 'Approval', ['Sales Lead', 'Credit Lead'], 1)];
+  const read = readProcesses(definitions, history, acfg);
+  const bill = read.processes[0];
+  assert.deepEqual([read.rejects, read.history_steps_not_in_definition, bill.steps.map(s => s.key), bill.steps.find(s => s.key === 'd').roles, bill.steps.find(s => s.key === 'd').other_routes, bill.steps.find(s => s.key === 'e').roles],
+    [[], 1, ['a', 'd', 'e', 'f', 'g', 'h', 'i'], ['Cost Lead'], [{ roles: ['Deputy'], observed: 2 }], []]);
+  assert.deepEqual(read.processes[6].steps.map(s => [s.key, s.source_type]), [['a', 'initiation'], ['b', 'action'], ['unlettered_1', 'action']]);
+  assert.equal(readProcesses([{ businessProcessType: { descriptor: 'X' }, businessProcessSteps: [{ descriptor: 'no letter here' }] }, { businessProcessSteps: [] }], [], acfg).rejects.length, 2);
+  // Staged as blueprint rows: one per definition, a variant under its own key, initiators reported as having no column.
+  const staged = stageProcesses(read.processes, acfg);
+  assert.deepEqual([staged.tables.bp_definition.map(r => [r.bp_type, r.version, r.active]).slice(3, 5), staged.rejects, staged.cannot_map[0].definitions], [[['workday_ledger_event', 1, true], ['workday_ledger_event--ledger_event_for_north', 1, false]], {}, 9]);
+  assert.deepEqual(JSON.parse(staged.tables.bp_definition[0].steps).slice(0, 2).map(s => [s.key, s.type, s.role, s.condition, s.evidence]), [['d', 'approval', 'Cost Lead', null, 'tenant_history'], ['e', 'approval', null, null, 'tenant_definition']]);
+  assert.deepEqual(stageProcesses([...read.processes, read.processes[0]], acfg).rejects, { duplicate_definition: 1 });
+  // The plan is made from what staging holds. A database returns jsonb as text with its keys in another order.
+  const shuffle = v => JSON.stringify(JSON.parse(v), (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().reverse().map(k => [k, x[k]])) : x));
+  const asRun = s => ({ run_id: 'r1', manifest: { 'core.bp_definition': { rows: s.tables.bp_definition.length + 1 } }, tables: { 'core.bp_definition': [{ bp_type: 'seed_of_the_blueprint', version: 1, active: true, input_schema: '{}', steps: '[]' }, ...s.tables.bp_definition.map(r => ({ ...r, active: String(r.active), steps: shuffle(r.steps), input_schema: shuffle(r.input_schema) }))] } });
+  const wd = { wql: async q => (/FROM businessProcessDefinitions/.test(q) ? definitions : history) };
+  const cfg = { approvals: acfg, params: {} };
+  const report = await approvals({ wd }, cfg, { stage: s => asRun(s), today: new Date('2026-01-10T12:00:00Z') });
+  assert.deepEqual([report.status, report.mode, report.route, report.target, report.source, report.counts], ['ok', 'plan_only', 'staging', 'business_central',
+    { definitions: 9, history_rows: history.length, processes: 9, unreadable: 0, history_steps_not_in_definition: 1, history_from: '2000-01-01', refused_in_scope: 0 }, { in_scope: 9, workflows: 4, workflow_steps: 6, cannot_map_processes: 5, cannot_map_steps: 7, gaps: 12, variants: 1 }]);
+  const wf = Object.fromEntries(report.workflows.map(w => [w.process, w]));
+  assert.deepEqual(wf['Bill Event'].steps.map(s => [s.sequence, s.source_step, s.approver_type, s.group, s.evidence.source, s.evidence.observed]), [[1, 'd', 'Workflow User Group', 'Cost Lead', 'tenant_history', 7], [2, 'f', 'Workflow User Group', 'Finance Head', 'tenant_history', 3]]);
+  assert.deepEqual([wf['Bill Event'].record, wf['Bill Event'].create.api, wf['Bill Event'].sources], ['purchase invoice', false, ['tenant_definition', 'tenant_history']]);
+  assert.deepEqual(wf['Order Event'].steps.map(s => [s.source_step, s.approver_kind, s.approver_type, s.approver_limit_type]), [['b', 'line_manager_chain', 'Approver', 'Approver Chain'], ['c', 'line_manager', 'Approver', 'Direct Approver']]);
+  assert.deepEqual(wf['Sale Event'].steps.map(s => [s.source_step, s.group, s.evidence.shared_letter]), [['b.a, b.b', 'Finance Head', true]]);
+  assert.deepEqual(wf['Buyer Event'].steps.map(s => s.group), ['Credit Lead or Sales Lead']);
+  const why = (process, level) => report.cannot_map.filter(c => c.process === process && c.level === level).map(c => [c.reason, c.step].filter(Boolean).join(':')).sort();
+  assert.deepEqual(why('Bill Event', 'step'), ['approver_not_observed:e', 'step_type_has_no_equivalent:g', 'step_type_has_no_equivalent:h', 'step_type_has_no_equivalent:i']);
+  assert.deepEqual(why('Bill Event', 'gap'), ['role_is_resolved_per_organisation_in_source:d', 'role_is_resolved_per_organisation_in_source:f', 'step_also_routed_to_another_group:d', 'step_conditions_not_readable']);
+  assert.deepEqual(why('Sale Event', 'gap'), ['alternative_steps_become_one_approval:b.b', 'role_is_resolved_per_organisation_in_source:b.a', 'step_conditions_not_readable']);
+  assert.deepEqual([why('Ledger Event', 'process'), why('Ledger Event', 'variant'), report.cannot_map.find(c => c.level === 'variant').approvers_observed], [['no_approver_could_be_mapped'], ['definition_for_one_organisation_or_purpose'], ['Ledger Lead']]);
+  assert.deepEqual([why('Trip Event', 'process'), why('Payee Event', 'process'), why('Gone Event', 'process'), why('Asleep Event', 'process')], [['no_target_workflow_for_this_record'], ['no_approval_step_in_source'], ['not_in_source'], ['inactive_in_source']]);
+  // A step type the config does not know is never guessed: it is reported as having no equivalent.
+  assert.deepEqual(why('Buyer Event', 'step'), ['step_type_has_no_equivalent:c']);
+  // Never neither: every in-scope process is a workflow or a process-level cannot-map entry, and never both.
+  const made = new Set(report.workflows.map(w => w.process)), refused = new Set(report.cannot_map.filter(c => c.level === 'process').map(c => c.process));
+  for (const w of acfg.in_scope) assert.equal(made.has(w.process) !== refused.has(w.process), true, w.process);
+  // The direct route gives the same plan without a staging run, and says which route ran.
+  const direct = await approvals({ wd }, cfg, { via: 'direct', today: new Date('2026-01-10T12:00:00Z') });
+  assert.deepEqual([direct.route, direct.staging, direct.counts, direct.workflows], ['direct', undefined, report.counts, report.workflows]);
+  // The source is asked for history up to tomorrow, and only for configuration columns.
+  const asked = []; await approvals({ wd: { wql: async q => { asked.push(q); return []; } } }, cfg, { via: 'direct', today: new Date('2026-01-10T12:00:00Z') });
+  assert.deepEqual([asked.length, /eventRecordStartMoment = "2000-01-01T00:00:00Z", eventRecordEndMoment = "2026-01-11T00:00:00Z"/.test(asked[1]), /worker|person|subject|comment|completedBy|initiator\b/i.test(asked.join(' '))], [2, true, false]);
+  // Stops: a definition lost or changed on the way through staging, a step that cannot be read, creating workflows, a bad route.
+  await assert.rejects(approvals({ wd }, cfg, { stage: s => { const r = asRun(s); r.tables['core.bp_definition'].pop(); return r; } }), e => e.code === 'staging_readback_mismatch');
+  await assert.rejects(approvals({ wd }, cfg, { stage: s => { const r = asRun(s); r.tables['core.bp_definition'][1].steps = '[]'; return r; } }), e => e.code === 'staging_readback_mismatch');
+  // An unreadable step stops the run when its process is in scope, and is only counted when it is not.
+  const withBad = name => ({ wql: async q => (/Definitions/.test(q) ? [...definitions, { businessProcessType: { descriptor: name }, businessProcessSteps: [{ descriptor: 'unreadable' }] }] : history) });
+  const broken = await approvals({ wd: withBad('Gone Event') }, cfg, { via: 'direct' }), elsewhere = await approvals({ wd: withBad('Something Else') }, cfg, { via: 'direct' });
+  assert.deepEqual([broken.status, broken.reason, broken.source.unreadable, elsewhere.status, elsewhere.source.unreadable, elsewhere.source.refused_in_scope], ['stopped', 'source_definitions_refused', 1, 'ok', 1, 0]);
+  // Nothing read is not a finding: a source user without access must not produce a report that says nothing exists.
+  const empty = await approvals({ wd: { wql: async () => [] } }, cfg, { via: 'direct' }), noHistory = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? definitions : []) } }, cfg, { via: 'direct' });
+  assert.deepEqual([empty.status, empty.reason, noHistory.status, noHistory.reason], ['stopped', 'no_definitions_read', 'stopped', 'no_step_history_read']);
+  // A process with only a second definition says so; a chain routed to a role group loses its chain and says so;
+  // a step label that happens to contain " step 2 - " is not split there; a name with no Latin letters still gets a key.
+  const few = [d('Ledger Event', 'Ledger Event for North', [['a', 'Initiation'], ['b', 'Approval Chain']], { defaultDefinition: false }), d('Bill Event', `Bill Event ${D}`, [['a', 'Initiation'], ['b', 'Approval Chain'], ['c', 'Action  Review step 2 - final'], ['e.e2', 'To Do'], ['d1', 'Action']]), d('请假', `请假 ${D}`, [['a', 'Initiation']])];
+  const fewRead = readProcesses(few, [...h(`Bill Event ${D}`, 'b', 'Approval Chain', ['Cost Lead'], 2)], acfg), fewStaged = stageProcesses(fewRead.processes, acfg);
+  assert.deepEqual([fewRead.rejects, fewRead.processes[1].steps.map(s => [s.key, s.source_type]), /^workday_[0-9a-f]{12}$/.test(fewStaged.tables.bp_definition[2].bp_type), fewStaged.rejects], [[], [['a', 'initiation'], ['b', 'approval_chain'], ['c', 'action'], ['d1', 'action'], ['e.e2', 'todo']], true, {}]);
+  const fewPlan = planApprovals(readStaged(fewStaged.tables), acfg, bc);
+  assert.deepEqual([fewPlan.cannot_map.find(c => c.process === 'Ledger Event' && c.level === 'process').reason, fewPlan.cannot_map.filter(c => c.process === 'Bill Event' && c.level === 'gap').map(c => c.reason).sort()],
+    ['only_non_default_definitions_in_source', ['approval_chain_becomes_one_approval', 'role_is_resolved_per_organisation_in_source', 'step_conditions_not_readable']]);
+  // Each planned step records where its approver came from, and a manager step says the target's user setup decides who that is.
+  assert.deepEqual([why('Order Event', 'gap'), report.cannot_map.find(c => c.reason === 'no_approver_could_be_mapped').source, report.workflows.every(w => w.steps.every(s => s.evidence.source === 'tenant_history' && s.evidence.observed > 0))],
+    [['manager_comes_from_target_user_setup:b', 'manager_comes_from_target_user_setup:c', 'step_conditions_not_readable'], 'tenant_history', true]);
+  await assert.rejects(approvals({ wd }, cfg, { target: true }), e => e.code === 'unknown_target');
+  await assert.rejects(approvals({ wd }, cfg, { via: 'direct', target: ['a'] }), e => e.code === 'unknown_target');
+  // Rows that came back without what the plan depends on stop the run: no process type, or history with no group on any step.
+  const blankType = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? [...definitions, { businessProcessSteps: [] }] : history) } }, cfg, { via: 'direct' });
+  const blankGroups = await approvals({ wd: { wql: async q => (/Definitions/.test(q) ? definitions : history.map(r => ({ ...r, workflowStepSecurityGroup: [] }))) } }, cfg, { via: 'direct' });
+  assert.deepEqual([blankType.status, blankType.reason, blankGroups.status, blankGroups.reason], ['stopped', 'definitions_without_a_process_type', 'stopped', 'no_usable_step_history']);
+  // A step label that reads like a second step marker is refused, never read as another definition.
+  const twoNames = readProcesses([{ businessProcessType: { descriptor: 'Bill Event' }, businessProcessSteps: [{ descriptor: 'Def step a - Initiation' }, { descriptor: 'Def step b - Approval by step c - Someone' }] }], [], acfg);
+  assert.deepEqual([twoNames.rejects, twoNames.processes[0].steps.map(s => s.key)], [[{ code: 'steps_disagree_on_definition_name', process: 'Bill Event' }], ['a']]);
+  // The manager's own manager is one level further up than the target's direct approver, and the plan says so.
+  const up = planApprovals(readStaged(stageProcesses(readProcesses([d('Order Event', `Order Event ${D}`, [['a', 'Initiation'], ['b', 'Approval']])], h(`Order Event ${D}`, 'b', 'Approval', ["Manager's Manager"]), acfg).processes, acfg).tables), acfg, bc);
+  assert.equal(up.cannot_map.some(c => c.reason === 'second_level_manager_becomes_direct_approver' && c.step === 'b'), true);
+  await assert.rejects(approvals({ wd }, cfg, { apply: true, stage: s => asRun(s) }), e => e.code === 'approvals_plan_only');
+  await assert.rejects(approvals({ wd }, cfg, { via: 'sideways' }), e => e.code === 'unknown_route');
+  await assert.rejects(approvals({ wd }, cfg, { target: '../x' }), e => e.code === 'unknown_target');
+  await assert.rejects(run('approvals', { apply: true }, {}), e => e.code === 'approvals_plan_only');
+  // A target the plan knows nothing special about: only what its file says it can hold is planned.
+  const other = { target: 'memory', subjects: { journal: { record: 'journal', event: 'asked' } }, step_types: ['approval'], approvers: { line_manager: { approver_type: 'boss' } }, create_route: { api: true, how: 'api' } };
+  const alt = planApprovals(readStaged(staged.tables), { ...acfg, in_scope: [{ process: 'Order Event', subject: 'journal' }, { process: 'Bill Event', subject: 'journal' }] }, other);
+  assert.deepEqual([alt.workflows.map(w => [w.process, w.steps.map(s => s.source_step), w.create.api]), alt.cannot_map.filter(c => c.level === 'process').map(c => [c.process, c.reason]), alt.cannot_map.filter(c => c.reason === 'approver_kind_has_no_equivalent').length],
+    [[['Order Event', ['c'], true]], [['Bill Event', 'no_approver_could_be_mapped']], 2]);
+  // The shipped config: every in-scope subject is either one the target file knows or reported; names are the source system's delivered words.
+  assert.equal(real.in_scope.length, new Set(real.in_scope.map(w => w.process)).size);
+  assert.deepEqual(Object.keys(bc.approvers).sort(), ['line_manager', 'line_manager_chain', 'role_group']);
+  // The public copy of the report names no process, group or step.
+  const pub = JSON.stringify(publicCopy(report));
+  for (const v of ['Bill', 'Cost Lead', 'Finance Head', 'Ledger', 'purchase invoice', 'Workflow User Group']) assert.equal(pub.includes(v), false, v);
+  assert.deepEqual(JSON.parse(pub).counts.workflows, 4);
+});

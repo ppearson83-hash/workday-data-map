@@ -8,6 +8,8 @@ The back-dating tests run twice: against the core as it is, and against the core
 import glob, os, shutil, subprocess, tempfile, uuid
 import pytest
 
+from test_core import seed_base_only
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 CORE = os.path.join(ROOT, 'blueprint', 'core')
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
@@ -62,7 +64,11 @@ def make_db(upto=None):
                 shutil.copy(f, os.path.join(tmp, 'migrations'))
         core = tmp
     run(os.path.join(core, 'migrate.sh'), '-d', name)
-    run(os.path.join(CORE, 'seed.sh'), '-d', name)
+    if upto:
+        # An older schema gets the 209 base people only: the HR-023 cases in the seed need migrations 0014 and 0020.
+        seed_base_only(name)
+    else:
+        run(os.path.join(CORE, 'seed.sh'), '-d', name)
     if tmp:
         shutil.rmtree(tmp)
     db = Db(name, suffix)
@@ -177,13 +183,13 @@ def test_only_a_loader_can_open_a_batch(db):
 
 def test_a_loader_without_an_open_batch_writes_nothing(db):
     r = db.as_login(db.loader, """insert into event_log (event_type, subject_type, actor_service, recorded_at)
-      values ('hire.loaded', 'person', 'migration', '2019-03-01');""")
+      values ('hire.loaded', 'person', 'load', '2019-03-01');""")
     assert r.returncode != 0 and 'needs an open load batch' in r.stderr
 
 
 LOAD = """select set_config('t.batch', core_open_load_batch('Data migration lead', 'legacy_hr.csv')::text, false);
 with e as (insert into event_log (event_type, subject_type, actor_service, recorded_at)
-  values ('hire.loaded', 'person', 'migration', '2019-03-01') returning id) select set_config('t.ev', id::text, false) from e;
+  values ('hire.loaded', 'person', 'load', '2019-03-01') returning id) select set_config('t.ev', id::text, false) from e;
 insert into assignment (employment_id, valid_during, recorded_during, event_id)
   values ('{emp}', daterange('1990-01-01', '1990-02-01'), tstzrange('2019-03-01', null), current_setting('t.ev')::bigint);
 """
@@ -215,7 +221,7 @@ def test_a_loader_sees_only_its_open_batch(db):
         assert db.last(r) == 'none'
         r = db.as_login(db.loader2, f"""select set_config('core.load_batch', '{batch}', false);
           insert into event_log (event_type, subject_type, actor_service, recorded_at)
-          values ('hire.loaded', 'person', 'migration', '2019-03-01');""")
+          values ('hire.loaded', 'person', 'load', '2019-03-01');""")
         assert r.returncode != 0 and 'needs an open load batch' in r.stderr
     finally:
         db.sql(f'delete from load_batch where id = {batch}')

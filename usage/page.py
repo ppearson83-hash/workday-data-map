@@ -16,7 +16,8 @@ e = html.escape
 STATE = {"in_use": ("good", "In use"), "falling": ("warning", "Falling"), "idle": ("serious", "On, no activity"),
          "no_processes": ("neutral", "On, nothing to count"), "off": ("neutral", "Switched off")}
 BASIS = {"computed": "Computed from the capture", "contract": "From the order form", "third_party": "Third-party figure, check the order form",
-         "heuristic": "Assumption, replace with the customer's own", "not_priced": "Not priced"}
+         "heuristic": "Assumption, replace with the customer's own", "not_priced": "Not priced",
+         "illustrative": "Illustrative order form, not the customer's"}
 
 EXTRA_CSS = """
 .use-heat{border-collapse:separate;border-spacing:2px;font-size:var(--fs-xs);min-width:100%}
@@ -77,7 +78,8 @@ def value_line(v: dict | None) -> str:
     if "low" in v:
         rng = f"{fmt(v['low'])}" + (f" to {fmt(v['high'])}" if v["high"] != v["low"] else "")
         inc = "counts in the total" if v.get("in_total") else "left out of the total"
-        return f'<p class="use-val"><b>Value:</b> {e(rng)} {e(v.get("unit", ""))}. {e(basis)}; {inc}. <span class="ds-meta">{e(v.get("formula", ""))}</span></p>'
+        tag = badge("warning", "Illustrative prices") + " " if v.get("basis") == "illustrative" else ""
+        return f'<p class="use-val">{tag}<b>Value:</b> {e(rng)} {e(v.get("unit", ""))}. {e(basis)}; {inc}. <span class="ds-meta">{e(v.get("formula", ""))}</span></p>'
     return f'<p class="use-val"><b>Value:</b> {e(basis)}. {e(v.get("reason", ""))}</p>'
 
 
@@ -113,7 +115,25 @@ def heat_table(hm: dict) -> str:
             f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
-def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]], height: int = 180) -> str:
+def layers_table(hm: dict) -> str:
+    layers = hm.get("layers") or []
+    if not layers:
+        return '<p class="use-small">No sign-on, report run or Workday Usage Metrics layers in this capture.</p>'
+    months = hm["months"]
+    head = "".join(f'<th scope="col">{e(m)}</th>' for m in months)
+    body = []
+    for l in layers:
+        cells = "".join(f'<td class="{q(v)}" tabindex="0" title="{e(l["layer"])} {e(m)}: {v:,} {e(l["unit"])}">{v if v else ""}</td>'
+                        for m, v in zip(months, l["series"]))
+        body.append(f'<tr><th scope="row" title="{e(l["unit"])}">{e(l["layer"])}</th>{cells}<td class="use-tot">{l["total_12m"]:,}</td></tr>')
+    sources = "".join(f'<li><b>{e(l["layer"])}</b> ({e(l["unit"])}): {e(l["source"])}. {e(l["retention"])}</li>' for l in layers)
+    return (f'<h3>Other layers</h3><div class="ds-table-wrap"><table class="use-heat"><caption class="ds-sr">Other usage layers per month</caption>'
+            f'<thead><tr><th scope="col">Layer</th>{head}<th scope="col">Last 12 months</th></tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+            f'<ul class="use-small">{sources}</ul>')
+
+
+def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]], height: int = 180, label_every: int = 3,
+                    aria: str = "Events per month by who started them") -> str:
     n = len(months)
     w = 960
     step = (w - 10) / max(n, 1)
@@ -126,9 +146,9 @@ def stacked_columns(months: list[str], series: list[tuple[str, str, list[int]]],
             if h > 0:
                 bars.append(f'<rect x="{5 + i * step:.1f}" y="{y - h:.1f}" width="{step * 0.72:.1f}" height="{h:.1f}" fill="var({var})"><title>{e(m)} {e(name)}: {vals[i]:,}</title></rect>')
             y -= h
-        if i % 3 == 0:
+        if i % label_every == 0:
             labels.append(f'<text x="{5 + i * step:.1f}" y="{height - 4}">{e(m)}</text>')
-    return f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="Events per month by who started them">{"".join(bars)}{"".join(labels)}</svg>'
+    return f'<svg class="use-svg" viewBox="0 0 {w} {height}" role="img" aria-label="{e(aria)}">{"".join(bars)}{"".join(labels)}</svg>'
 
 
 def forecast_chart(hist: dict, fc: dict, label: str, height: int = 200) -> str:
@@ -209,6 +229,104 @@ def credits_section(c: dict) -> str:
             + f'<p class="use-small">Rate card: <a href="{e(rc["source"])}">{e(rc["source"])}</a>. Rates for skills Workday marks as not generally available may change.</p></section>')
 
 
+def worth_section(w: dict) -> str:
+    if not w["rows"] and not w["skipped"]:
+        return ""
+    cur, ccur = e(w["currency"]), e(w.get("credit_currency") or w["currency"])
+    vb = {"worth it": "good", "not worth it": "serious", "depends": "warning", "needs price": "neutral", "currencies differ": "neutral"}
+    def per_hour(r):
+        b, wst = r["credits_per_hour_saved"]["best"], r["credits_per_hour_saved"]["worst"]
+        return f'{b} to {wst} credits per hour saved' if b is not None and wst is not None else "n/a"
+    rows = [{"a": f'{e(r["agent"])} <span class="use-small">({e(r["status"])})</span>',
+             "p": e(", ".join(f'{x["process"]} ({x["people_started"]:,})' for x in r["processes"])),
+             "m": e(r["meter_label"]), "c": f'{r["credits"]["low"]:,} to {r["credits"]["high"]:,}',
+             "h": f'{r["hours"]["low"]:,} to {r["hours"]["high"]:,}',
+             "v": f'{cur} {fmt(r["time_value"]["low"])} to {fmt(r["time_value"]["high"])}',
+             "k": (f'{ccur} {fmt(r["credit_cost"]["low"])} to {fmt(r["credit_cost"]["high"])}' if r.get("credit_cost") else per_hour(r)),
+             "d": badge(vb.get(r["verdict"], "neutral"), r["verdict"].capitalize())} for r in w["rows"]]
+    skipped = "; ".join(f'{x["agent"]}: {x["reason"]}' for x in w["skipped"])
+    return (f'<section class="ds-section" aria-labelledby="h-worth"><div class="ds-section__head"><h2 id="h-worth">5. Is this agent worth it</h2>'
+            f'<p>For each agent, the credits it would use on the people-started work it could take, against the time that work costs now. '
+            f'{e(w["assumptions"])} Every figure here is an assumption to test with a pilot.</p></div>'
+            + (f'<p>{badge("warning", "Illustrative rates")} Credits use the example rate card, not Workday\'s.</p>' if w["illustrative"] else "")
+            + table([("a", "Agent", False), ("p", "Processes (people-started, 12 months)", False), ("m", "Meter", False),
+                     ("c", "Credits a year", True), ("h", "Hours saved", True), ("v", "Time value", True),
+                     ("k", "Credit cost" if w["price_per_credit"] else "Cost", True), ("d", "Verdict", False)], rows, "Agents: credits against time saved")
+            + (f'<p class="use-small">Not assessed: {e(skipped)}.</p>' if skipped else "")
+            + '<p class="use-small">Time freed is capacity, not a cash saving, unless the customer banks it. A verdict needs a price per credit from the order form.</p></section>')
+
+
+def diet_section(d: dict) -> str:
+    if not d:
+        return ""
+    head = (f'<section class="ds-section" aria-labelledby="h-diet"><div class="ds-section__head"><h2 id="h-diet">6. API diet</h2>'
+            '<p>Which APIs and integrations use next year\'s calls, and what fixing them would save. Calls are shared out by integration runs, '
+            'a failed run is assumed to be rerun once, and a daily or more frequent schedule is a candidate for change-only or event-driven loads. '
+            'Savings are heuristic ranges; confirm them with the API Activity Report\'s top clients.</p></div>')
+    if not d.get("year_calls"):
+        return head + f'<p>{e(" ".join(d["notes"]))}</p></section>'
+    rng = lambda v: fmt(v["low"]) if v["low"] == v["high"] else f'{fmt(v["low"])} to {fmt(v["high"])}'
+    fixes = [{"i": e(f["integration"]), "f": e(f["fix"]), "w": e(f["why"]), "c": rng(f["calls_saved"]),
+              "k": rng(f["credits_saved"]) if f.get("credits_saved") else "n/a",
+              "m": (e(d["currency"]) + " " + rng(f["money_saved"])) if f.get("money_saved") else ""} for f in d["fixes"]]
+    ints = [{"i": e(r["integration"]), "r": f'{r["runs_12m"]:,}', "s": "{:.0%}".format(r["share"]), "c": rng(r["calls"]),
+             "g": fmt(r["gross_credits"]) if r["gross_credits"] is not None else "n/a", "x": "{:.0%}".format(r["error_share"])} for r in d["rows"]]
+    apis = [{"a": e(a["api"] or ""), "t": e(a["transport"] or ""), "s": "{:.0%}".format(a["share_of_top10"]), "h": e(a["hint"])} for a in d["apis"]]
+    return (head
+            + (f'<p>{badge("warning", "Illustrative rates")} Credits use the example rate card, not Workday\'s.</p>' if d["illustrative"] else "")
+            + (('<h3>Fixes</h3>' + table([("i", "Integration", False), ("f", "Fix", False), ("w", "Why", False), ("c", "Calls saved a year", True),
+                                           ("k", "Credits saved", True), ("m", "Money saved", True)], fixes, "API fixes and their savings")
+                + '<p class="use-small">Fixes on the same integration overlap, so do not add them up.</p>') if fixes else "<p>No integration fixes found.</p>")
+            + '<h3>Where the calls go</h3>'
+            + table([("i", "Integration", False), ("r", "Runs, 12 months", True), ("s", "Share", True), ("c", "Calls next year", True),
+                     ("g", "Gross credits", True), ("x", "Failed runs", True)], ints, "Integrations by share of API calls")
+            + (('<h3>Top APIs (Workday\'s top 10 list)</h3>' + table([("a", "API", False), ("t", "Transport", False), ("s", "Share of top 10", True),
+                                                                      ("h", "What to try", False)], apis, "Top APIs")) if apis else "")
+            + (f'<p class="use-small">{e(" ".join(d["notes"]))}</p>' if d["notes"] else "") + '</section>')
+
+
+def meter_section(c: dict) -> str:
+    if not c or not c["meters"]:
+        return ""
+    vars_ = [f"--series-{i}" for i in range(1, 9)]
+    series = [(m["label"], vars_[i % len(vars_)], [round(v) for v in m["credits"]]) for i, m in enumerate(c["meters"])]
+    legend = "".join(f'<span class="use-key"><i style="background:var({v})"></i>{e(n)}</span>' for n, v, _ in series)
+    alerts = "".join(f'<li>{badge("serious", "Spike")} {e(a["label"])}. Source: {e(a["source"])}, {a["rows"]:,} rows on that day.</li>' for a in c["alerts"][-10:])
+    mom = [{"l": e(x["label"]), "a": f'{e(x["from"])}: {x["before"]:,}', "b": f'{e(x["to"])}: {x["after"]:,}',
+            "c": "{:+.0%}".format(x["change"]) if x["change"] is not None else "new"} for x in c["month_on_month"]]
+    return (f'<section class="ds-section" aria-labelledby="h-meter"><div class="ds-section__head"><h2 id="h-meter">7. Daily credit meter</h2>'
+            f'<p>Credits used per day over the last {len(c["days"])} days, from the daily snapshots, with an alert when a meter jumps. '
+            f'{e(c["gross_note"])}</p></div>'
+            + (f'<p>{badge("warning", "Illustrative rates")} Credits use the example rate card, not Workday\'s.</p>' if c["illustrative"] else "")
+            + f'<div class="ds-chart"><div class="ds-chart__head"><h3 class="ds-chart__title">Credits per day</h3><p class="ds-chart__sub">{legend}</p></div>'
+            + stacked_columns(c["days"], series, label_every=14, aria="Credits per day by meter") + '</div>'
+            + (f'<h3>Spikes</h3><ul>{alerts}</ul>' if alerts else '<p>No spikes in this window.</p>')
+            + (table([("l", "Meter", False), ("a", "Month before", True), ("b", "Last month", True), ("c", "Change", True)], mom, "Month on month") if mom else "")
+            + (f'<p class="use-small">{e(" ".join(c["notes"]))}</p>' if c["notes"] else "") + '</section>')
+
+
+VERDICT = {"idle": ("warning", "No area in use"), "falling": ("warning", "Falling"), "in_use": ("good", "In use"),
+           "unknown": ("neutral", "No process data"), "not_in_tenant": ("neutral", "Not switched on")}
+
+
+def orderform_section(of: dict | None) -> str:
+    if not of:
+        return ""
+    rws = [{"s": e(l["sku"]), "p": f'{fmt(l["annual_price"])}', "v": badge(*VERDICT[l["verdict"]]),
+            "a": e(", ".join(f'{a["area"]} ({a["state"].replace("_", " ")})' for a in l["areas"]) or "none in the tenant"),
+            "t": "Yes" if l["in_total"] else "No"} for l in of["lines"]]
+    cur = e(of["currency"])
+    unm = ", ".join(f'{e(u["sku"])} ({fmt(u["annual_price"])})' for u in of["unmapped"])
+    return (f'<section class="ds-section" aria-labelledby="h-order"><div class="ds-section__head"><h2 id="h-order">8. Order form lines</h2>'
+            f'<p>Each subscription line mapped to the functional areas it switches on (usage/sku_areas.json, version {e(of["map_version"] or "")}). '
+            f'A line counts as a saving only when none of its areas is in use, because part of a line cannot be dropped. '
+            f'Idle lines: {fmt(of["idle"])} {cur} a year. Falling lines: {fmt(of["falling"])} {cur} a year.</p></div>'
+            + (f'<p>{badge("warning", "Illustrative prices")} This order form is made up, not the customer\'s.</p>' if of["illustrative"] else "")
+            + table([("s", "Order-form line", False), ("p", f"Yearly price {of['currency']}".strip(), True), ("v", "Usage", False), ("a", "Areas", False), ("t", "Counts in total", False)], rws, "Order form lines")
+            + (f'<p>Not mapped to any functional area, so not priced: {unm}. Add an "areas" list to these lines or a row to usage/sku_areas.json.</p>' if unm else "")
+            + f'<p class="use-small">{e(of["map_basis"] or "")}</p></section>')
+
+
 def table(cols, rws, caption) -> str:
     head = "".join(f'<th scope="col"{" class=ds-num" if num else ""}>{e(lab)}</th>' for _, lab, num in cols)
     body = "".join("<tr>" + "".join(f'<td{" class=ds-num" if num else ""}>{r.get(k, "")}</td>' for k, _, num in cols) + "</tr>" for r in rws)
@@ -257,13 +375,14 @@ def render(m: dict) -> str:
 {stat('Work started by people', f"{share['person']:.0%}", f"automatic {share['automatic']:.0%}, agents {share['agent']:.0%}, last 12 months")}
 {stat('Integrations that ran', len(api['integrations']), 'in the capture window')}
 {stat('Integration runs next 12 months', fmt(pf['total']), f"80% range {fmt(pf['total_low'])} to {fmt(pf['total_high'])}, {pf['confidence']} confidence")}</div>
-<p class="use-small">Value roll-up (order-form prices only): {fmt(roll['in_total'][0])} to {fmt(roll['in_total'][1])} a year. Shown but left out: {fmt(roll['left_out'][0])} to {fmt(roll['left_out'][1])} of time value based on assumptions. {e(roll['note'])}</p>
+<p class="use-small">{badge('warning', 'Illustrative prices') + ' ' if roll.get('illustrative') else ''}Value roll-up (order-form prices only): {fmt(roll['in_total'][0])} to {fmt(roll['in_total'][1])} a year. Shown but left out: {fmt(roll['left_out'][0])} to {fmt(roll['left_out'][1])} of time value based on assumptions. {e(roll['note'])}</p>
 <div class="ds-stack">{''.join(insight(p) for p in m['proposals']) or '<p class="ds-empty">No proposals from this capture.</p>'}</div></section>
 <section class="ds-section" aria-labelledby="h-heat"><div class="ds-section__head"><h2 id="h-heat">1. Module heat map</h2>
 <p>Each row is a Workday functional area; each cell counts business process events started that month for the process types in that area (a type in two areas counts in both). Hatched rows are switched off. Hover or focus a cell for the number.</p></div>
 <div class="use-chips" role="group" aria-label="Filter by state">{chips}</div>
 <div class="use-key" aria-hidden="true">Events: <i class="q0" style="background:var(--surface-sunken)"></i>0 <i style="background:var(--seq-1)"></i>1-9 <i style="background:var(--seq-2)"></i>10-49 <i style="background:var(--seq-3)"></i>50-199 <i style="background:var(--seq-5)"></i>200-999 <i style="background:var(--seq-7)"></i>1,000+</div>
 {heat_table(hm)}
+{layers_table(hm)}
 <details><summary>Features Workday itself measures ({feats['defined']} Workday Usage Metrics{', values present' if feats['has_values'] else ', no values in this capture'})</summary>
 <p class="use-small">Workday's own adoption flags ("Uses ...") per area. Their monthly values come from the Workday Usage Metrics source, which Workday fills in production tenants.</p><ul>{feat_list}</ul></details></section>
 <section class="ds-section" aria-labelledby="h-ai"><div class="ds-section__head"><h2 id="h-ai">2. Base use and AI use</h2>
@@ -286,5 +405,58 @@ def render(m: dict) -> str:
 <h3>API sign-ons by account</h3><p class="use-small">OAuth 2.0 sign-ons and Web Services sign-ons: API clients and integration system users. Workday keeps sign-on history for a limited window, so the daily snapshot keeps it.</p>
 {table([('a', 'Account', False), ('t', 'Sign-ons', True), ('m', 'Last months', False)], so_rows, 'API sign-ons')}</section>
 {credits_section(m['credits']) if m.get('credits') else ''}
+{worth_section(m['agent_worth']) if m.get('agent_worth') else ''}
+{diet_section(m.get('api_diet'))}
+{meter_section(m.get('credit_meter'))}
+{orderform_section(m.get('order_form'))}
 <footer class="ds-footer">Built by usage/build.py (levers {e(m['levers_version'])}). Sources and queries: usage/sources.json. Rules and assumptions: usage/levers.json.</footer>
 </main><script>{HEAT_JS}</script><script>{UI_JS}</script></body></html>"""
+
+
+def render_renewal(m: dict) -> str:
+    """USE-012: the one-page renewal pack."""
+    r = m["renewal"]
+    mods, pool = r["modules"], r["pool"]
+    cur = e(mods["currency"])
+    banner = ("Synthetic sample data: every name and number here is made up." if m.get("synthetic")
+              else "PRIVATE: tenant data and order-form figures. Do not publish or commit this page (SEC-003).")
+
+    def mod_rows(lst):
+        return [{"n": e(x["name"]), "p": fmt(x["price"]) if x["price"] is not None else "Not priced", "a": e(", ".join(x["areas"]))} for x in lst]
+    cols = [("n", "Order-form line" if mods["priced"] else "Functional area", False), ("p", f"Yearly price {mods['currency']}".strip(), True), ("a", "Areas", False)]
+    rec = pool.get("recommended")
+    tiles = (stat("Idle modules", len(mods["idle"]), f"{fmt(mods['idle_total'])} {mods['currency']} a year".strip() if mods["priced"] else "not priced")
+             + stat("Falling modules", len(mods["falling"]), f"{fmt(mods['falling_total'])} {mods['currency']} a year".strip() if mods["priced"] else "not priced")
+             + stat("Recommended credit pool", fmt(rec) if rec is not None else "No forecast",
+                    f"80% range {fmt(pool['range'][0])} to {fmt(pool['range'][1])}" if rec is not None else "")
+             + stat("Current pool", fmt(pool["current"]) if pool.get("current") else "Not given",
+                    pool.get("current_verdict", "pass pool_credits in the contract file")))
+    money = pool.get("money")
+    pool_txt = ("" if rec is None else
+                f'<p><b>Recommendation: {fmt(rec)} Flex Credits</b>, {e(pool["case_label"])}, in blocks of {fmt(pool["block"])}. '
+                f'Point forecast {fmt(pool["point"])}; 80% range {fmt(pool["range"][0])} to {fmt(pool["range"][1])}.'
+                + (f' The current pool of {fmt(pool["current"])} is {e(pool["current_verdict"])} ({pool["gap"]:+,} credits against the {e(pool["case"])} case).' if pool.get("current") else "")
+                + (f' At the contract price that is {(e(money["currency"]) + " ") if money["currency"] else ""}{fmt(money["recommended"])} a year (range {fmt(money["range"][0])} to {fmt(money["range"][1])}).' if money else "")
+                + f'</p><p class="use-small">{e(pool["note"])}' + (f' {e(pool["reason"])}' if pool.get("reason") else "") + "</p>")
+    badges = ((badge("warning", "Illustrative prices") + " " if mods["illustrative"] else "")
+              + (badge("warning", "Illustrative rates") + " " if pool.get("illustrative") else ""))
+    agents = ", ".join(r["agents_not_worth_it"])
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renewal pack</title><style>{CSS}{EXTRA_CSS}</style></head>
+<body class="ds"><main class="ds-page">
+<section class="ds-hero"><p class="ds-eyebrow">Renewal pack</p><h1 class="ds-title">What to drop, and how many Flex Credits to buy</h1>
+<p class="ds-lede">{e(r["headline"])} Captured {e(str(m.get('captured_at') or ''))}.</p>
+<div class="ds-callout ds-callout--{'good' if m.get('synthetic') else 'critical'}">{e(banner)}</div>{('<p>' + badges + '</p>') if badges else ''}</section>
+<section class="ds-section" aria-labelledby="h-r-sum"><h2 id="h-r-sum" class="ds-sr">Summary</h2><div class="ds-grid ds-grid--stats">{tiles}</div></section>
+<section class="ds-section" aria-labelledby="h-r-idle"><div class="ds-section__head"><h2 id="h-r-idle">1. Modules with no activity</h2>
+<p>{'Order-form lines where none of the areas had a business process event in 12 months. Dropping one saves its whole price.' if mods['priced'] else e(mods.get('reason', ''))}</p></div>
+{table(cols, mod_rows(mods['idle']), 'Idle modules') if mods['idle'] else '<p>None.</p>'}</section>
+<section class="ds-section" aria-labelledby="h-r-fall"><div class="ds-section__head"><h2 id="h-r-fall">2. Modules falling away</h2>
+<p>Use fell to under a quarter of the usual monthly volume in the last 3 months and nothing in the line is still in steady use. Ask what replaced it before dropping it.</p></div>
+{table(cols, mod_rows(mods['falling']), 'Falling modules') if mods['falling'] else '<p>None.</p>'}
+{('<p class="use-small">Order-form lines not mapped to areas, so not judged: ' + e(', '.join(mods['unmapped'])) + '.</p>') if mods['unmapped'] else ''}</section>
+<section class="ds-section" aria-labelledby="h-r-pool"><div class="ds-section__head"><h2 id="h-r-pool">3. Flex Credit pool</h2>
+<p>From the 12-month credit forecast: API calls above the allowance and agent use at their meters.</p></div>{pool_txt or '<p>No credit forecast in this build.</p>'}
+{('<p>Agents whose credit cost beats the time they save at current settings: ' + e(agents) + '. Leave them out of the pool or change how they are used.</p>') if agents else ''}</section>
+<footer class="ds-footer">Built by usage/build.py from model.json (levers {e(m['levers_version'])}). Full detail: usage.html.</footer>
+</main></body></html>"""

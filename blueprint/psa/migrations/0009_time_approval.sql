@@ -162,13 +162,22 @@ BEGIN
   RETURN out;
 END $$;
 
--- The policy row in force: draft_only (a person approves) when the row is missing.
+-- The policy row in force: draft_only (a person approves) when the row is missing. SEC-006: the one kill switch in
+-- core autonomy_switch (all, rule R-TIME-001, or any command that uses it) also counts as switched off, so turning it
+-- off with core_set_autonomy_switch stops PSA rule completions from the next statement on.
 CREATE FUNCTION time_policy_in_force() RETURNS time_approval_policy
-  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $$
-  SELECT coalesce((SELECT p FROM time_approval_policy p WHERE command_id = 'psa/review_project_time'),
-                  ROW('psa/review_project_time', 'draft_only', 'R-TIME-001', 1, '', 0, 'Project Manager', '', 0, true,
-                      now(), now())::time_approval_policy)
-$$;
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE
+  p time_approval_policy;
+BEGIN
+  SELECT * INTO p FROM time_approval_policy WHERE command_id = 'psa/review_project_time';
+  IF NOT FOUND THEN
+    p := ROW('psa/review_project_time', 'draft_only', 'R-TIME-001', 1, '', 0, 'Project Manager', '', 0, true,
+             now(), now())::time_approval_policy;
+  END IF;
+  p.switched_off := p.switched_off OR core_autonomy_off(p.command_id, p.rule_id, NULL, true) IS NOT NULL;
+  RETURN p;
+END $$;
 
 -- Who approves an entry: the project manager, or the worker's own manager when the project has none or the worker is
 -- the project manager (HR-026 resolve_approver, with its HR owner fallback). Never the worker: null when nobody else.

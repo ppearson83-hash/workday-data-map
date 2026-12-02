@@ -570,7 +570,7 @@
     "MAP-009"
    ],
    "evidence": "ENGINE_README.md stages 2 to 5; hr-kb/data/target_schema_mapping.csv (52 rows); blueprint/*/schema.sql",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-020",
@@ -920,7 +920,7 @@
     "INT-029",
     "MAP-007"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-032",
@@ -970,6 +970,82 @@
     "INT-029"
    ],
    "status": "proposed"
+  },
+  {
+   "id": "INT-034",
+   "title": "Extract core.person (with external_ref) through the engine for the Business Central employee load",
+   "type": "build",
+   "problem": "INT-019 makes the engine the migration extractor for core.employment only. The Business Central employee load also needs core.person with its external_ref, which is still read another way. Agreed between the Integration and Dynamics threads.",
+   "outcome": "A core.person spec generated from the DDL, with its report definition and a staging contract v1 run that matches staging/writer.py byte for byte, so the employee load reads both tables from the engine.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The core.person spec is generated from the DDL, not hand-written.",
+    "The staging output is byte-identical to staging/writer.py and loads into Postgres.",
+    "external_ref is carried through so the Business Central load can match people.",
+    "Sensitive columns follow the sensitivity register."
+   ],
+   "depends_on": [
+    "INT-019"
+   ],
+   "status": "in_progress"
+  },
+  {
+   "id": "INT-035",
+   "title": "Validate inbound time-off messages without the copied Workday schema file",
+   "type": "build",
+   "problem": "engine/knowledge/wsdl/Absence_Management_v45.0_Enter_Time_Off.xsd is a copied slice of a Workday schema. The owner decided copies stay private.",
+   "outcome": "Inbound validation uses our own field list (api_fields) or a copy fetched at run time, and the engine CI job passes without the file in the repo.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The copied schema file is removed from the repository",
+    "Inbound validation uses api_fields or a fetched copy, and the engine CI job passes without the file",
+    "Security reviews the change and closes the matching rights register row",
+    "The removed files are added to the SEC-036 history purge list"
+   ],
+   "depends_on": [
+    "SEC-044"
+   ],
+   "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
+   "status": "done"
+  },
+  {
+   "id": "INT-036",
+   "title": "Integration types page: connector types, what each maps to, and a private tenant inventory",
+   "type": "build",
+   "problem": "There is no single view of the kinds of Workday integration (EIBs, connectors, Studio and the rest), what each one maps to in the data map, or which version each runs on in a tenant.",
+   "outcome": "A public page lists our own catalogue of integration types with how to recognise each, what it maps to and the engine pattern for it. A private build reads a tenant capture and writes an inventory of that tenant's integrations with type, direction, operations, linked tables and processes, run-as account, schedule and versions.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The public page holds integration types only, in our own words; no tenant data (SEC-003)",
+    "The tenant inventory is written to the private store and never committed or published",
+    "Each integration is linked to the operations, tables and business processes it reaches, and old or unreadable versions are flagged with why it matters",
+    "The page is in the publish list, the rights register, the architecture view and the e2e views list"
+   ],
+   "depends_on": [],
+   "evidence": "Asked for by the owner, 2026-12-02; pull request 291",
+   "status": "done"
   }
  ]
 }

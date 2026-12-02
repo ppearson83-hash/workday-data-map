@@ -271,10 +271,49 @@ test('map tab draws the whole map, searches, and zooms from districts down to co
   expect(ok).toBe(true);
 });
 
-test('MAP-003: coverage tab shows per-area counts that drill down to tables', async ({ page }) => {
+test('MAP-040: the underground holds the ways in, most open first, linked up to the buildings', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('#nav button[data-v="map"]').click();
+  const state = () => page.evaluate(async () => (await import('./map.js')).mapState());
+  await expect.poll(async () => (await state()).underground).toBeGreaterThan(50);
+  expect((await state()).levels).toEqual(['Public REST APIs', 'Public SOAP web services', 'Reports and delivered connectors', 'Custom builds', 'Implementer-only services']);
+  expect(await page.evaluate(async () => (await import('./map.js')).undergroundInBands())).toBe(true);
+  // a station lights up the buildings it reaches and says who can use it
+  await page.evaluate(() => { location.hash = 'map/soap:human_resources'; });
+  await expect(page.locator('#mpanel')).toContainText('level 2 of 5');
+  await expect(page.locator('#mpanel')).toContainText('Get or Put access');
+  expect((await state()).station).toBe('soap:human_resources');
+  // the implementer-only level shows counts, never component names, on the public site
+  await page.evaluate(() => { location.hash = 'map/implementer:hcm_implementation_service'; });
+  await expect(page.locator('#mpanel')).toContainText('component names stay private');
+  // a building lists the routes under it
+  await page.evaluate(() => { location.hash = 'map/worker'; });
+  await expect(page.locator('#mpanel')).toContainText('Underground routes');
+  await page.locator('#mpanel a[data-s="soap:human_resources"]').click();
+  await expect.poll(async () => (await state()).station).toBe('soap:human_resources');
+  // search reaches stations and operations
+  await page.locator('#mq').fill('find_project');
+  await expect(page.locator('#mres .mr .mk', { hasText: 'Operation' }).first()).toBeVisible();
+  // from the universe view, a station link goes back to the street plan; switching to the universe drops it
+  await page.locator('#mlayout button[data-l="galaxy"]').click();
+  expect((await state()).station).toBe(null);
+  await page.evaluate(() => { location.hash = 'map/rest:projects'; });
+  await expect.poll(async () => (await state()).layout).toBe('city');
+  expect((await state()).station).toBe('rest:projects');
+  // the toggle hides it
+  await page.locator('#munder').uncheck();
+  await expect.poll(async () => (await state()).station).toBe(null);
+});
+
+test('MAP-003: coverage tab is module level by default and drills down to tables', async ({ page }) => {
   await openExplorer(page, 'coverage');
   await expect(page.locator('#covbanner')).toContainText('n_columns <= 3');
-  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#covareas .card h3', { hasText: area })).toBeVisible();
+  for (const area of ['HR', 'Finance', 'PSA']) await expect(page.locator('#covmods tr.mod', { hasText: area }).first()).toBeVisible();
+  await expect(page.locator('#covdrill')).toBeHidden();
+  await expect(page.locator('#covlist table')).toHaveCount(0);
+  await page.locator('#covmods tr.mod[data-a="Finance"] .mname button').click();
+  await expect(page).toHaveURL(/#coverage\/Finance$/);
+  await expect(page.locator('#covmods')).toBeHidden();
   const fin = page.locator('#covareas .card', { has: page.locator('h3', { hasText: 'Finance' }) });
   await expect(fin).toContainText('KB conformance');
   await expect(fin.locator('a[href*="kb/snapshot/finance"]')).toBeVisible();
@@ -291,14 +330,39 @@ test('MAP-003: coverage tab shows per-area counts that drill down to tables', as
   await fin.locator('button.n[data-k="stub"]').click();
   await expect(page.locator('#covq')).toHaveValue('');
   await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`);
+  await expect(page).toHaveURL(/#coverage\/Finance:stub$/);
+  await page.locator('#covarea').selectOption('');
+  await expect(page).toHaveURL(/#coverage\/all:stub$/);
+  await page.locator('#covkind').selectOption('');
+  await expect(page).toHaveURL(/#coverage\/all$/);
+  await expect(page.locator('#covcount')).toHaveText(/^1,2\d\d tables$/);
+  await page.goto('/#coverage/Finance:stub');
+  await page.reload();  // a module deep link restores the drill-down
+  await expect(page.locator('#covcount')).toHaveText(`${n.toLocaleString()} tables`, { timeout: 60_000 });
+  await page.locator('#covback').click();
+  await expect(page.locator('#covmods')).toBeVisible();
+  await expect(page.locator('#covdrill')).toBeHidden();
 });
 
 test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openExplorer(page, 'coverage');
-  await expect(page.locator('#covareas .card').first()).toBeVisible();
+  await expect(page.locator('#covmods tr.mod').first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('MAP-005: coverage tab lists unmapped operations by segment, counts sum to the total', async ({ page }) => {
+  await openExplorer(page, 'coverage');
+  await expect(page.locator('#opworksegs tfoot')).toBeVisible();
+  const total = Number((await page.locator('#opworkcount').textContent()).match(/[\d,]+/)[0].replace(/,/g, ''));
+  expect(total).toBeGreaterThan(0);
+  const counts = await page.locator('#opworksegs tbody tr td:nth-child(3)').allTextContents();
+  expect(counts.reduce((a, c) => a + Number(c), 0)).toBe(total);
+  await expect(page.locator('#opworksegs tfoot')).toContainText(String(total));
+  await page.locator('#opworksegs button[data-seg="Moments"]').click();
+  await expect(page.locator('#opworkops')).toContainText('moments_get_journey_categories');
+  await expect(page.locator('#opworkops')).toContainText('Weak name match to confirm');
 });
 
 test('MAP-018: SQL example joins an assessment check to its tables and security domains', async ({ page }) => {
@@ -320,6 +384,7 @@ test('ASM-008: a fix plan step can be followed in the explorer', async ({ page }
 
 test('ASM-006: coverage tab shows assessment checks before and after the setup layer', async ({ page }) => {
   await openExplorer(page, 'coverage');
+  await page.locator('#covmore > summary').click();
   const panel = page.locator('#covsetup');
   await expect(panel).toContainText(/Assessment checks supported: 36 → 60 of 72 with the setup layer/);
   await expect(panel).toContainText('Why it matters');

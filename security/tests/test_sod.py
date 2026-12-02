@@ -8,6 +8,7 @@ The database tests are skipped when no Postgres server answers.
 """
 import csv
 import io
+import json
 import os
 import subprocess
 import sys
@@ -310,8 +311,11 @@ def test_an_override_cannot_be_removed_while_the_roles_it_covers_remain(db):
     refused(f"update sod_override set valid_during = daterange(current_date - 5, current_date + 1) where id = {uid('sod_override', 1)}",
             'removing or shortening')
     refused(f"delete from sod_override where id = {uid('sod_override', 2)}", 'end the grant first')
-    # Once the roles end, the override can go.
+    # Once the roles end, the override can go. (SEC-038: ending only one is not enough, because the other is still held
+    # within the cooling-off window of it.)
     q(f"update role_assignment set valid_during = daterange(current_date - 5, current_date) where id = {uid('sod_role', 2)}")
+    refused(f"delete from sod_override where id = {uid('sod_override', 1)}", 'removing or shortening')
+    q(f"update role_assignment set valid_during = daterange(current_date - 5, current_date) where id = {uid('sod_role', 1)}")
     q(f"delete from sod_override where id = {uid('sod_override', 1)}")
 
 
@@ -382,3 +386,258 @@ def test_a_concurrent_override_and_grant_by_the_same_person_cannot_both_pass(db)
     a.wait(30)
     assert a.returncode == 0, a.stderr.read()
     assert b.returncode != 0 and 'cannot own its grant' in b.stderr, b.stderr
+
+
+# --- SEC-038: toxic roles on different days, and changing the roles of your own position ----------------------------
+
+@db_test
+def test_toxic_roles_held_on_different_days_count_as_both(db):
+    # Admin, then a finance role the next day, then admin again: never both on one day, still refused.
+    q(role(90, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    refused(role(90, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'), 'within 30 days')
+    q(role(91, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'))
+    refused(role(91, 'billing_admin', 'daterange(current_date + 20, null)'), 'rate_card_and_invoice')
+    # Further apart than the window is a real move, and passes.
+    q(role(92, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    q(role(92, 'invoice_approver', 'daterange(current_date + 41, null)'))
+    # An override that covers the whole stretch allows it.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 93)}, 'Handover', {uid('person', 2)}, daterange(current_date, current_date + 20))")
+    q(role(93, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    q(role(93, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'))
+    # Cover during leave still needs the override only for the days of overlap (the earlier test's case).
+    assert q("select sod_conflict_days('{[2026-01-01,)}', '{[2026-01-01,2026-01-11)}', '{[2026-01-01,2026-01-11)}', 30)") == '{}'
+
+
+
+@db_test
+def test_nobody_changes_the_roles_of_a_position_they_hold(db):
+    q(role(94, 'security_admin'))
+    q(role(95, 'security_admin'))
+    # Person 94 schedules a finance role on their own position: refused, now or for later dates, and so is removing
+    # or editing a role there.
+    for sql in (role(94, 'invoice_approver', 'daterange(current_date + 40, null)'),
+                f"update role_assignment set valid_during = daterange(current_date, current_date + 5) "
+                f"where position_id = {uid('position', 94)}",
+                f"delete from role_assignment where position_id = {uid('position', 94)}"):
+        r = session(94, sql)
+        assert r.returncode != 0 and 'cannot change its role assignments' in r.stderr, (sql, r.stderr)
+    # Another security admin may change someone else's position.
+    r = session(95, role(96, 'invoice_approver'))
+    assert r.returncode == 0, r.stderr
+
+
+@db_test
+def test_explain_access_gives_the_reason_for_a_refused_role(db):
+    q(role(99, 'security_admin'))
+    q(role(100, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    ask = lambda n, pos, code, during: json.loads(session(n, f"select explain_access({uid('position', pos)}, '{code}', {during})").stdout.strip().split('\n')[-1])
+    later = 'daterange(current_date + 10, current_date + 20)'
+    e = ask(99, 100, 'invoice_approver', later)
+    assert e['allowed'] is False and e['reason'] == 'toxic pair' and e['rule'] == 'rate_card_and_invoice' \
+        and e['cooling_off_days'] == 30, e
+    e = ask(99, 99, 'invoice_approver', later)
+    assert e['allowed'] is False and e['reason'] == 'own position', e
+    e = ask(99, 100, 'manager', later)
+    assert e['allowed'] is True, e
+    # Someone who is not a security admin learns nothing about the holder.
+    e = ask(101, 100, 'invoice_approver', later)
+    assert e == {'position': q(f"select {uid('position', 100)}"), 'role': 'invoice_approver', 'allowed': False,
+                 'reason': 'not security_admin'}, e
+
+
+@db_test
+def test_a_cooling_off_window_can_be_raised_but_not_lowered_from_the_app(db):
+    q(role(102, 'security_admin'))
+    r = session(102, "update sod_rule set cooling_off_days = 60 where code = 'bank_and_payroll'")
+    assert r.returncode == 0, r.stderr
+    r = session(102, "update sod_rule set cooling_off_days = 0 where code = 'bank_and_payroll'")
+    assert r.returncode != 0 and 'reviewed migration' in r.stderr, r.stderr
+
+
+# --- SEC-038 review fixes (PR #285) -------------------------------------------------------------------------------
+
+@db_test
+def test_one_day_of_override_does_not_waive_the_window(db):
+    # M1: a one-day override on the day the two roles meet leaves the rest of each side uncovered.
+    q(role(110, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 110)}, 'Handover day', {uid('person', 2)}, daterange(current_date + 9, current_date + 10))")
+    refused(role(110, 'invoice_approver', 'daterange(current_date + 9, current_date + 40)'), 'rate_card_and_invoice')
+
+
+@db_test
+def test_agent_grants_get_the_cooling_off_window_and_owners_do_not_grant_their_own_agent(db):
+    # M2
+    q(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+      f"('seq-bot', {uid('person', 111)}, 'create_rate_card', daterange(current_date, current_date + 10))")
+    refused(f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+            f"('seq-bot', {uid('person', 111)}, 'approve_invoice', daterange(current_date + 10, current_date + 20))", 'within 30 days')
+    # L5: a security admin granting duties to an agent they own.
+    q(role(112, 'security_admin'))
+    r = session(112, f"insert into sod_agent_duty (agent, owner_person_id, duty_code) values ('own-bot', {uid('person', 112)}, 'run_payroll')")
+    assert r.returncode != 0 and 'cannot grant it duties' in r.stderr, r.stderr
+
+
+@db_test
+def test_a_continuous_role_split_over_rows_and_covered_cover_do_not_block_later_changes(db):
+    # M4: hr_admin throughout (in two rows), payroll for ten days under an override; a later change for the same
+    # person is not refused.
+    q(role(113, 'hr_admin', 'daterange(current_date, current_date + 20)'))
+    q(role(113, 'hr_admin', 'daterange(current_date + 20, null)'))
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('bank_and_payroll', {uid('person', 113)}, 'Cover', {uid('person', 2)}, daterange(current_date, current_date + 10))")
+    q(role(113, 'payroll_admin', 'daterange(current_date, current_date + 10)'))
+    q(role(113, 'manager', 'daterange(current_date + 15, null)'))
+
+
+@db_test
+def test_role_history_is_kept_from_the_app(db):
+    # L1: another admin cannot erase or backdate role history.
+    q(role(114, 'security_admin'))
+    q(f"insert into role_assignment (id, position_id, role_code, scope, valid_during) values "
+      f"({uid('sec038', 1)}, {uid('position', 115)}, 'billing_admin', 'all', daterange(current_date - 5, current_date + 5))")
+    for sql in (f"delete from role_assignment where id = {uid('sec038', 1)}",
+                f"update role_assignment set valid_during = daterange(current_date - 5, current_date - 1) where id = {uid('sec038', 1)}",
+                f"update role_assignment set valid_during = daterange(current_date - 2, current_date + 5) where id = {uid('sec038', 1)}",
+                role(115, 'invoice_approver', 'daterange(current_date - 3, null)')):
+        r = session(114, sql)
+        assert r.returncode != 0 and 'SEC-038' in r.stderr, (sql, r.stderr)
+    # Ending it from today is fine.
+    r = session(114, f"update role_assignment set valid_during = daterange(current_date - 5, current_date) where id = {uid('sec038', 1)}")
+    assert r.returncode == 0, r.stderr
+
+
+@db_test
+def test_explain_access_needs_a_date_range(db):
+    refused(f"select explain_access({uid('position', 1)}, 'manager', null)", 'non-empty date range')
+
+
+# --- SEC-038 review round 2 (PR #285) -----------------------------------------------------------------------------
+
+@db_test
+def test_an_override_over_one_duty_alone_does_not_waive_the_window(db):
+    # M5: a one-day override on a one-day role, then the other role from the next day.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 120)}, 'One day', {uid('person', 2)}, daterange(current_date, current_date + 1))")
+    q(role(120, 'billing_admin', 'daterange(current_date, current_date + 1)'))
+    refused(role(120, 'invoice_approver', 'daterange(current_date + 1, null)'), 'rate_card_and_invoice')
+    # Admin, finance, admin again with the override on the finance days only.
+    q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+      f"('rate_card_and_invoice', {uid('person', 121)}, 'Finance days', {uid('person', 2)}, daterange(current_date + 10, current_date + 20))")
+    q(role(121, 'billing_admin', 'daterange(current_date, current_date + 10)'))
+    refused(role(121, 'invoice_approver', 'daterange(current_date + 10, current_date + 20)'), 'rate_card_and_invoice')
+
+
+@db_test
+def test_a_role_given_and_removed_the_same_day_leaves_a_trace(db):
+    # L6: a row starting today can still be corrected the same day, but every change is in sod_audit.
+    q(role(122, 'security_admin'))
+    r = session(122, f"insert into role_assignment (id, position_id, role_code, scope) values "
+                     f"({uid('sec038', 2)}, {uid('position', 123)}, 'billing_admin', 'all')")
+    assert r.returncode == 0, r.stderr
+    r = session(122, f"delete from role_assignment where id = {uid('sec038', 2)}")
+    assert r.returncode == 0, r.stderr
+    assert q(f"select string_agg(op, ',' order by id) from sod_audit where table_name = 'role_assignment' "
+             f"and coalesce(new_row, old_row) ->> 'id' = {uid('sec038', 2)}::text and actor_person_id = {uid('person', 122)}") == 'INSERT,DELETE'
+    # A future row cannot be pulled back to before today.
+    q(f"insert into role_assignment (id, position_id, role_code, scope, valid_during) values "
+      f"({uid('sec038', 3)}, {uid('position', 123)}, 'manager', 'all', daterange(current_date + 5, null))")
+    r = session(122, f"update role_assignment set valid_during = daterange(current_date - 5, null) where id = {uid('sec038', 3)}")
+    assert r.returncode != 0 and 'before today' in r.stderr, r.stderr
+
+
+@db_test
+def test_removing_a_past_override_rechecks_its_window(db):
+    # L7: the override covered a finished billing period that the current invoice role is within 30 days of.
+    oid = q(f"insert into sod_override (rule_code, person_id, reason, approved_by_person_id, valid_during) values "
+            f"('rate_card_and_invoice', {uid('person', 124)}, 'Handover', {uid('person', 2)}, daterange(current_date - 10, current_date + 5)) returning id").split('\n')[0]
+    q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+      f"({uid('position', 124)}, 'billing_admin', 'all', daterange(current_date - 10, current_date))")
+    q(role(124, 'invoice_approver', 'daterange(current_date, current_date + 5)'))
+    refused(f"delete from sod_override where id = '{oid}'", 'removing or shortening')
+
+
+# --- Review round 3 (PR #285) ---------------------------------------------------------------------------------------
+
+def _d(a, b=None):
+    return f"daterange(current_date + {a}, {'current_date + ' + str(b) if b is not None else 'null'})"
+
+
+def _override(rule, a, b, person=None, agent=None):
+    who = f"person_id, " if person else "agent, "
+    val = f"{uid('person', person)}" if person else f"'{agent}'"
+    return q(f"insert into sod_override (rule_code, {who}reason, approved_by_person_id, valid_during) values "
+             f"('{rule}', {val}, 'cover', {uid('person', 2)}, {_d(a, b)}) returning id").split('\n')[0]
+
+
+def _grant(agent, owner, duty, a, b=None):
+    return (f"insert into sod_agent_duty (agent, owner_person_id, duty_code, valid_during) values "
+            f"('{agent}', {uid('person', owner)}, '{duty}', {_d(a, b)})")
+
+
+@db_test
+def test_removing_or_moving_away_a_role_row_is_checked(db):
+    # N2: cover is allowed while billing runs on; deleting or moving its future part leaves invoice within the window.
+    q(role(131, 'security_admin'))
+    for n, change in ((130, "delete from role_assignment where id = {id}"),
+                      (133, f"update role_assignment set valid_during = {_d(500)} where id = {{id}}")):
+        q(role(n, 'billing_admin', _d(0, 10)))
+        rid = q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+                f"({uid('position', n)}, 'billing_admin', 'all', {_d(10)}) returning id").split('\n')[0]
+        _override('rate_card_and_invoice', 10, 20, person=n)
+        q(role(n, 'invoice_approver', _d(10, 20)))
+        r = session(131, change.format(id=f"'{rid}'"))
+        assert r.returncode != 0 and 'within 30 days' in r.stderr, r.stderr or r.stdout
+
+
+@db_test
+def test_agent_grants_count_override_days_only_where_both_duties_are_held(db):
+    # N1: an override on the invoice days alone does not waive the window around the earlier rate card days.
+    q(_grant('m5-bot', 143, 'create_rate_card', 0, 10))
+    _override('rate_card_and_invoice', 10, 20, agent='m5-bot')
+    refused(_grant('m5-bot', 143, 'approve_invoice', 10, 20), 'within 30 days')
+    _override('rate_card_and_invoice', 0, 10, agent='ord-bot')
+    q(_grant('ord-bot', 140, 'approve_invoice', 10))
+    refused(_grant('ord-bot', 140, 'create_rate_card', 0, 10), 'within 30 days')
+
+
+@db_test
+def test_removing_an_agent_override_rechecks_its_window(db):
+    # L7 for agents: the override covered past days, but the long rate card grant is still inside the window.
+    q(_grant('rel-bot3', 142, 'create_rate_card', -60))
+    oid = _override('rate_card_and_invoice', -10, -5, agent='rel-bot3')
+    q(_grant('rel-bot3', 142, 'approve_invoice', -10, -5))
+    refused(f"delete from sod_override where id = '{oid}'", 'end the grant first')
+
+
+@db_test
+def test_a_finished_role_row_cannot_be_reopened_across_the_past(db):
+    # L8
+    q(role(131, 'security_admin'))
+    rid = q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+            f"({uid('position', 137)}, 'manager', 'all', {_d(-40, -5)}) returning id").split('\n')[0]
+    r = session(131, f"update role_assignment set valid_during = {_d(-40, 5)} where id = '{rid}'")
+    assert r.returncode != 0 and 'keeps its past' in r.stderr, r.stderr or r.stdout
+
+
+@db_test
+def test_explain_access_refuses_backdated_dates_like_the_insert(db):
+    # I2
+    q(role(131, 'security_admin'))
+    r = session(131, f"select explain_access({uid('position', 138)}, 'manager', {_d(-10)})")
+    assert r.returncode == 0 and '"starts before today"' in r.stdout, r.stderr or r.stdout
+
+
+@db_test
+def test_a_person_with_an_older_conflict_can_still_lose_an_unrelated_role(db):
+    # Review round 4 (L9): a removal is refused only for the conflict days it adds.
+    q(role(131, 'security_admin'))
+    q(role(145, 'billing_admin'))
+    q("alter table role_assignment disable trigger role_assignment_sod")
+    q(role(145, 'invoice_approver'))  # an older conflict, as when a pair is added after the roles were given
+    rid = q(f"insert into role_assignment (position_id, role_code, scope, valid_during) values "
+            f"({uid('position', 145)}, 'manager', 'all', {_d(5)}) returning id").split('\n')[0]
+    q("alter table role_assignment enable trigger role_assignment_sod")
+    r = session(131, f"delete from role_assignment where id = '{rid}'")
+    assert r.returncode == 0, r.stderr

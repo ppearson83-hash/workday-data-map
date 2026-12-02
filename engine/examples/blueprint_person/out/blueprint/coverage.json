@@ -1,0 +1,114 @@
+{
+  "summary": {
+    "bound": 2,
+    "gap": 0,
+    "unbound": 6,
+    "workday_sourced_fields": 8
+  },
+  "fields": [
+    {
+      "record": "detail",
+      "field": "id",
+      "alias": "id",
+      "concept": "worker.workday_id",
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "concept has no blueprint binding yet"
+    },
+    {
+      "record": "detail",
+      "field": "public_id",
+      "alias": "public_id",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    },
+    {
+      "record": "detail",
+      "field": "preferred_name",
+      "alias": "preferred_name",
+      "concept": "person.preferred_full_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.preferred_name",
+      "columns": [
+        "person.preferred_name"
+      ],
+      "confidence": "high"
+    },
+    {
+      "record": "detail",
+      "field": "legal_name__given",
+      "alias": "legal_name__given",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    },
+    {
+      "record": "detail",
+      "field": "legal_name__family",
+      "alias": "legal_name__family",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    },
+    {
+      "record": "detail",
+      "field": "work_email",
+      "alias": "work_email",
+      "concept": "identity.user_name",
+      "workday_source": "workday",
+      "blueprint": "bound",
+      "expr": "p.work_email",
+      "columns": [
+        "person.work_email"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "record": "detail",
+      "field": "auth_user_id",
+      "alias": "auth_user_id",
+      "concept": null,
+      "workday_source": "unmapped",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "created_at",
+      "alias": "created_at",
+      "concept": null,
+      "workday_source": "parameter",
+      "blueprint": "same as workday build"
+    },
+    {
+      "record": "detail",
+      "field": "preferred_given_name",
+      "alias": "preferred_given_name",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    },
+    {
+      "record": "detail",
+      "field": "preferred_family_name",
+      "alias": "preferred_family_name",
+      "concept": null,
+      "workday_source": "workday",
+      "blueprint": "unbound",
+      "reason": "field has no concept"
+    },
+    {
+      "record": "detail",
+      "field": "event_id",
+      "alias": "event_id",
+      "concept": null,
+      "workday_source": "unmapped",
+      "blueprint": "same as workday build"
+    }
+  ]
+}

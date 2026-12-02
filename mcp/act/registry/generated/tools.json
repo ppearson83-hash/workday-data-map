@@ -1,0 +1,321 @@
+{
+  "generated_by": "mcp/act/registry/build.mjs",
+  "tools": [
+    {
+      "name": "finance_accounting_journal_event",
+      "title": "Draft a manual journal",
+      "description": "Draft a balanced manual journal for an accountant to post. Prepares a journal with at least two lines in an open fiscal period. Nothing reaches the ledger until an accountant approves and posts it. Approval: An agent may prepare the journal and submit it once the person says go ahead; an accountant decides and posts it. A submit only files the request: a named person decides it, and nothing changes until they approve. Call with mode \"dry_run\" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dry_run",
+              "submit"
+            ],
+            "description": "dry_run previews the change; submit makes it."
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "company_code": {
+                "type": "string",
+                "description": "Code of the company, such as DEMO-UK.",
+                "maxLength": 40
+              },
+              "accounting_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "The date the journal is accounted on (YYYY-MM-DD); it must fall in a fiscal period."
+              },
+              "memo": {
+                "type": "string",
+                "description": "What the journal is for.",
+                "maxLength": 500
+              },
+              "lines": {
+                "type": "array",
+                "description": "The journal lines; debits must equal credits. At most 100 (the SEC-006 row ceiling in security/autonomy/ceilings.csv is the database backstop).",
+                "minItems": 2,
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "account_code": {
+                      "type": "string",
+                      "description": "Ledger account code, such as 6100.",
+                      "maxLength": 40
+                    },
+                    "debit": {
+                      "type": "number",
+                      "description": "Debit amount in the company currency.",
+                      "minimum": 0
+                    },
+                    "credit": {
+                      "type": "number",
+                      "description": "Credit amount in the company currency.",
+                      "minimum": 0
+                    },
+                    "memo": {
+                      "type": "string",
+                      "description": "Line description.",
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "account_code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "company_code",
+              "accounting_date",
+              "lines"
+            ],
+            "additionalProperties": false
+          },
+          "dry_run_token": {
+            "type": "string",
+            "description": "From the dry run; required to submit."
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "A new key per intended change; required to submit."
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why, for the human reviewer."
+          }
+        },
+        "required": [
+          "mode",
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "command": "finance/accounting_journal_event",
+        "module": "finance",
+        "tier": "human_only"
+      }
+    },
+    {
+      "name": "hr_hire",
+      "title": "Hire",
+      "description": "Hire a new worker into a supervisory organisation with a job profile. Creates the person, their employment and their first assignment. Nothing is written until the hiring manager approves: the preview shows the worker number and person id the hire would take and the manager who will decide. Approval: An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. A submit only files the request: a named person decides it, and nothing changes until they approve. Call with mode \"dry_run\" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dry_run",
+              "submit"
+            ],
+            "description": "dry_run previews the change; submit makes it."
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "given_name": {
+                "type": "string",
+                "description": "The worker's legal given name.",
+                "maxLength": 100
+              },
+              "family_name": {
+                "type": "string",
+                "description": "The worker's legal family name.",
+                "maxLength": 100
+              },
+              "preferred_name": {
+                "type": "string",
+                "description": "The name the worker goes by. Defaults to the given and family names.",
+                "maxLength": 200
+              },
+              "work_email": {
+                "type": "string",
+                "description": "Work email address; must not belong to an existing person.",
+                "format": "email",
+                "maxLength": 254
+              },
+              "job_profile_code": {
+                "type": "string",
+                "description": "Code of the job profile, such as ENG.",
+                "maxLength": 40
+              },
+              "supervisory_org_code": {
+                "type": "string",
+                "description": "Code of the supervisory organisation the worker joins, such as SUP-018.",
+                "maxLength": 40
+              },
+              "hire_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "First day of employment (YYYY-MM-DD)."
+              },
+              "worker_type": {
+                "type": "string",
+                "description": "Employee or contingent worker.",
+                "enum": [
+                  "employee",
+                  "contingent"
+                ]
+              },
+              "fte": {
+                "type": "number",
+                "description": "Full-time equivalent from 0.1 to 1. Defaults to 1.",
+                "minimum": 0.1,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "given_name",
+              "family_name",
+              "work_email",
+              "job_profile_code",
+              "supervisory_org_code",
+              "hire_date",
+              "worker_type"
+            ],
+            "additionalProperties": false
+          },
+          "dry_run_token": {
+            "type": "string",
+            "description": "From the dry run; required to submit."
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "A new key per intended change; required to submit."
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why, for the human reviewer."
+          }
+        },
+        "required": [
+          "mode",
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "command": "hr/hire",
+        "module": "hr",
+        "tier": "human_only"
+      }
+    },
+    {
+      "name": "psa_enter_time",
+      "title": "Enter time",
+      "description": "Log hours worked on a project for one day. Records a time entry for the signed-in worker. Rule R-TIME-001 completes an entry inside the worker's schedule on a project they are assigned to; anything else goes to the project manager with the rule's reasons. Approval: An agent may submit after the person says go ahead; the rule or the project manager completes it. A submit is completed by rule R-TIME-001 when it is in policy; anything else goes to a person to decide. Call with mode \"dry_run\" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dry_run",
+              "submit"
+            ],
+            "description": "dry_run previews the change; submit makes it."
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "project_code": {
+                "type": "string",
+                "description": "Code of the project, such as PRJ-001.",
+                "maxLength": 40
+              },
+              "work_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "The day worked (YYYY-MM-DD)."
+              },
+              "hours": {
+                "type": "number",
+                "description": "Hours worked that day, from 0.25 to 24.",
+                "minimum": 0.25,
+                "maximum": 24
+              },
+              "is_billable": {
+                "type": "boolean",
+                "description": "Whether the time is billable to the client. Defaults to true."
+              },
+              "comment": {
+                "type": "string",
+                "description": "What the time was spent on.",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "project_code",
+              "work_date",
+              "hours"
+            ],
+            "additionalProperties": false
+          },
+          "dry_run_token": {
+            "type": "string",
+            "description": "From the dry run; required to submit."
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "A new key per intended change; required to submit."
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why, for the human reviewer."
+          }
+        },
+        "required": [
+          "mode",
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "command": "psa/enter_time",
+        "module": "psa",
+        "tier": "rule_completed",
+        "rule": "R-TIME-001"
+      }
+    }
+  ]
+}

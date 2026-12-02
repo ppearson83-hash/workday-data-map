@@ -45,7 +45,7 @@ python -m usage.build <private>/capture.json --out <private dir> [--prices price
 python -m usage.synthetic && python -m usage.build usage/fixtures/synthetic_capture.json --out /tmp/usage   # made-up sample
 ```
 
-Writes `model.json` and `usage.html` (design system, insight first). Real output is refused inside the repo (SEC-003).
+Writes `model.json`, `usage.html` and `renewal.html` (design system, insight first). Real output is refused inside the repo (SEC-003).
 Tests: `python -m pytest -q tests/test_usage.py` (synthetic data only).
 
 ## Flex Credits (USE-009)
@@ -65,3 +65,72 @@ python -m usage.build <capture.json> --out <private dir> --contract <private con
 `credits.plan()` charges forecast API calls only after the yearly allowance is used up, prices each agent at its meter (flat from the last
 3 months of sessions or agent-started processes, +-50%, a heuristic until Workday's consumption figures are captured), and draws the
 cumulative burn-down against the pool with the run-out month and alerts at 50%, 80% and 100%. Agents with no meter on the card are listed.
+
+## Is this agent worth it (USE-010)
+
+`worth.assess()` (section 5 of the page) takes each agent with a meter on the loaded rate card, finds the processes it could work on
+(by a word in its name, `agent_worth.agent_processes` in [levers.json](levers.json)), and compares the yearly credits for 20-60% of
+those processes' people-started events with the time that work costs now (`time_value`). With a price per credit in the contract it
+gives a verdict per event (take-up cancels out): worth it, not worth it, or depends. Without one it shows credits per hour saved. All of it is heuristic: replace the
+take-up and minutes with a pilot's numbers.
+
+## API diet (USE-011)
+
+`apidiet.assess()` (section 6) shares next year's forecast calls out over integrations by their runs in the last 12 months (Workday's
+top 10 API list is shown alongside) and prices each fix as the drop in charged credits, with the allowance taken off first.
+Fixes (`api_diet` in [levers.json](levers.json), heuristic): integrations whose runs fail often (each failure assumed rerun once) and
+integrations that run at least daily (change-only or event-driven loads save 50-90% of their calls). Fixes on the same integration
+overlap, so they are not added up.
+
+## Daily snapshots (USE-006)
+
+Workday ages out sign-ons and agent sessions (30 days to 6 months) and keeps the API Activity Report for 12 months. The tenant timeline
+takes a snapshot every day (timeline/README.md), so the usage capture keeps growing past Workday's retention:
+
+```
+python -m usage.collect <bulk run dirs> --snapshots <store>/daily/snapshots --out <private capture.json>
+```
+
+Snapshots overlap by design (26-hour windows). Folders merge oldest capture first. Event sources are unioned on their key (workdayID, or time + account +
+authentication + originator for sign-ons, counting same-second repeats), later values win field by field so an event's status moves on, and fields only a fuller bulk read has are kept. Rolling sources
+(the API Activity Report, WQL usage, agent sessions by day) keep the latest snapshot per period. The daily `bp_events` snapshot has no
+business process type, so its new events count in the person / automatic / agent split but not in the module heat map until a bulk read adds the type.
+
+## Daily credit meter (USE-013)
+
+`meter.daily()` (section 7) turns the daily snapshots into credits per day for the last 90 days: agent sessions at each agent's meter, and
+integration runs (or integration process events, whichever the API forecast was calibrated on) times calls per unit at the API meter,
+gross before the allowance. A day is a spike when it is at least twice the median of the 28 days before it (counting only days since the
+meter started) and at least 10 credits above it (`credit_meter` in [levers.json](levers.json)). `build.py` also writes the spikes to
+`credit_alerts.jsonl` in the private output folder, one row per alert in the tenant timeline ledger's shape (op `alert`, domain `usage`),
+naming the meter, the source and the date filter for the rows behind it. Month-on-month change per meter is on the page.
+
+## Heat map layers (USE-008)
+
+Below the module heat map, extra rows on the same months, each naming its source and how long Workday keeps it:
+people signing in (distinct accounts from sign-ons, API sign-ons left out), report runs and distinct reports run (indexedReportRunHistory,
+about 6 months in Workday, so capture it monthly), and per area the number of Workday Usage Metrics in use when the tenant has values.
+Read report runs with one query of the needed fields (capture/requests/0012-usage-report-runs.json): an all-fields read splits this
+source into column chunks with no workdayID to join them on.
+
+## Order form prices (USE-007)
+
+`--prices` takes the customer's order form (private, so the output must go to the private store):
+
+```json
+{"currency": "USD", "lines": [{"sku": "Workday Expenses", "annual_price": 15000}, {"sku": "Custom pack", "annual_price": 5000, "areas": ["Expenses"]}]}
+```
+
+[sku_areas.json](sku_areas.json) (versioned) maps each line to the functional areas it switches on; a line's own `areas` list wins. A line
+counts in the total only when none of its areas is in use, because part of a line cannot be dropped: all idle (or with no process types)
+prices the idle-modules proposal, any falling and none in use prices the falling-areas proposal. Lines with no mapping are listed in
+section 8 and not priced. The older shape, functional area to yearly price, still works. A line that is not an object, has no price or a negative price, or whose `areas` is not a list of names stops the build with an error. Country payroll lines map to their country area only; the shared Core Payroll area is its own `Workday Payroll` line, so one unused country is not hidden by another that runs. [orderform.example.json](orderform.example.json)
+is made up (`"illustrative": true`); figures from it carry basis `illustrative` and an Illustrative prices badge.
+
+## Renewal pack (USE-012)
+
+`build.py` also writes `renewal.html`: one page for the renewal conversation. It lists order-form lines with no activity and lines that
+are falling (USE-007; by functional area and unpriced when no order form is given), and recommends a Flex Credit pool from the 12-month
+credit forecast (USE-009). The recommendation always names its case and range: by default it is sized for the high end of the 80% range,
+rounded up to blocks of 1,000 credits (`renewal` in [levers.json](levers.json)), and compared with the current pool and the contract price
+when those are given. Agents whose credits cost more than the time they save are named.

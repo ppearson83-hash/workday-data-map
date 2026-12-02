@@ -716,7 +716,7 @@
     "SEC-009"
    ],
    "evidence": "finance-kb/README.md key finding 3; finance-kb/tenant/tenant_bp_policies.csv and tenant_bp_steps.csv (approving groups by BP); finance_chain.csv bp_approvers for accounting_journal_event (Cost Center Manager, Fund Manager, Project Manager, Region Costing Manager); blueprint/finance/schema.sql dimension_value.manager_party_id and approval_policy(rule jsonb)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-022",
@@ -920,6 +920,82 @@
    ],
    "evidence": "blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02",
    "status": "done"
+  },
+  {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "status": "done",
+   "id": "FIN-029",
+   "title": "Derive cash position per bank account from statement lines (closes KG-07)",
+   "problem": "FQ-22 failed: the Workday catalog has no bank balance table, so the cash position per bank account could not be answered.",
+   "outcome": "fin_bank_balance(as_of) and v_bank_account_balance give statement balance, book balance, difference and unmatched lines per bank account, derived rather than migrated.",
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "FQ-22 passes, citing blueprint:fin_bank_balance",
+    "KG-07 is closed in known_gaps.csv",
+    "A test shows the statement balance reconciles to the cash account, and a payment the books do not have yet shows as the difference"
+   ],
+   "depends_on": [
+    "FIN-001",
+    "FIN-018"
+   ],
+   "evidence": "blueprint/finance/schema.sql, blueprint/finance/tests/test_cash_and_approvals.py; proposed by the Finance KB thread 2026-12-02"
+  },
+  {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "status": "done",
+   "id": "FIN-030",
+   "title": "Record consolidation eliminations as a design decision (closes KG-06)",
+   "problem": "FQ-09 failed: elimination_rule and intercompany_transaction are catalog stubs, so how eliminations work could not be answered from the KB.",
+   "outcome": "design.md records that fin_consolidated_balance (FIN-028) eliminates matched intercompany lines, so no elimination setup is migrated, and the KB question cites it.",
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "FQ-09 passes, citing blueprint:fin_consolidated_balance",
+    "KG-06 is closed with the design decision written out"
+   ],
+   "depends_on": [
+    "FIN-028"
+   ],
+   "evidence": "blueprint/finance/design.md; proposed by the Finance KB thread 2026-12-02"
+  },
+  {
+   "type": "build",
+   "personas": [
+    "cfo",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "status": "done",
+   "id": "FIN-031",
+   "title": "Give a default approver to every Finance process Workday documents none for (closes KG-05)",
+   "problem": "FQ-23 failed: Workday documentation names no approver for payment_stop_void and 210 other Finance processes.",
+   "outcome": "blueprint/finance/approval_defaults.csv gives each of them a default approving role from the blueprint, labelled as a blueprint default rather than Workday, until an area writes its own policy.",
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "FQ-23 passes, citing default_approver:payment_stop_void",
+    "Every process with no documented approver matches exactly one first rule, and its role exists in role_definition",
+    "No row claims a Workday source"
+   ],
+   "depends_on": [
+    "FIN-021",
+    "FIN-024"
+   ],
+   "evidence": "blueprint/finance/approval_defaults.csv; proposed by the Finance KB thread 2026-12-02"
   }
  ]
 }

@@ -1,0 +1,63 @@
+# Operating model (OPM-001)
+
+A layer on top of the process map. It answers "which teams run this, where do they overlap, and what is the operating
+model around them" for HR, Finance and PSA. Shown on the site as **Build, Operating model** (`#opmodel`). The
+Architecture tab is unchanged; this is a separate view of the business, not of the software.
+
+## What it holds
+
+| Part | How it is made |
+|---|---|
+| **Teams** | `teams.json` groups the delivered Workday security groups by role into 24 teams (AP, AR and collections, accounting and close, controllership, compensation and benefits, talent acquisition, HR business partners, HR operations, payroll, project delivery and so on). Roles only, never people or tenant group names. |
+| **Service tiers** | Six tiers: self service, managers and project leaders, business partners, centres of excellence, shared services, systems and security. Each team sits in one, and each tier says how an agent fits. |
+| **Team by process area grid** | Every process-to-group link in the map (`data/processes.parquet`, `data/sod_matrix.parquet`, `data/process_steps.parquet`) becomes a team-to-process link: starts, approves, consulted (review and to-do steps) or informed (notification steps). Process areas come from the catalogue's subarea, or from the process name (`areas.name_rules`), marked inferred. |
+| **Overlaps** | Team pairs that act on the same processes, and how many of those are hand-offs (one starts, the other approves). |
+| **RACI per process area** | Responsible: teams with at least 20% of the area's starts. Accountable: the same for approvals. Consulted: review and to-do steps plus smaller approvers. Informed: notifications. |
+| **Segregation of duties** | The blueprint's toxic pairs (core migration 0021, `security/sod`) mapped to the teams whose groups carry each duty, and every process one group can both start and approve (SEC-009 matrix), money events first. |
+| **Agent slots** | For each team, the processes it starts split by the autonomy policy tier (`security/autonomy/commands.csv`): an agent drafts and a person submits, an agent completes under a rule, or people only. |
+
+## How sure it is
+
+Every link says whether it comes from Workday documentation (`docs`) or was inferred by a knowledge base
+(`inferred`). None is checked against a tenant yet, and earlier work found that documented approval chains were often
+wrong against the demo tenant. Treat the page as the starting design. The next step is a private overlay from the
+tenant's own step history (WQL `businessProcessSteps`, see the approval mapping notes), kept off the public site.
+
+## Changing it
+
+1. Edit `teams.json` (a new group from the map must join a team, or `tests/test_opmodel.py` fails).
+2. Run `python3 opmodel/build.py` and commit `operating_model.json`. Do the same after any change to data/: `tests/test_opmodel.py` fails while the file is stale. (It is not in `pipeline/run.sh`, so adding it did not change the pipeline hash in data/manifest.json.)
+3. `python3 -m pytest tests/test_opmodel.py tests/test_architecture.py`.
+
+## Private tenant overlay (OPM-002)
+
+`opmodel/overlay.py` checks the documented model against what a tenant actually routed. It reads business process
+step history (WQL `businessProcessSteps`: process definition, step type, and the security group each step was routed
+to), maps each routed group to a team, and compares per process: teams **confirmed**, **documented only** (never
+routed), **tenant only** (routed but not documented), or **not recorded** (the steps carried no group). It also gives
+a tenant RACI per area, processes with a documented approver where no approval step ever ran, and processes one group
+both started and approved.
+
+```
+python3 opmodel/overlay.py <private out dir> <input> [<input> ...]
+```
+
+- **Private only.** The output folder goes through `assessment/snapshots/store.py`'s guard, which refuses the
+  repository, any git work tree and any `public/` folder. Nothing it writes is published (SEC-003).
+- **Inputs.** A gated pull's store (`extract/wql_any-*.jsonl`, read by the assessment connector through
+  `security/pull_gate`), or the demo tenant's GET-only capture (`bp_step_routing_order.*.jsonl.gz`). Older records
+  matter: a pull's 90-day window may miss rarely run processes.
+- **Tenant group names** that `teams.json` does not hold go in `aliases.json` in the same private folder
+  (`{"<tenant group>": "<team id>"}`), since those names are tenant data. The report lists every unclaimed group.
+- **Gated pulls and the routed group (SEC-043).** Security approved reading the roles a step waits on
+  (`awaitingRoles`, plan field `event_record.awaiting_roles` in `security/pull_gate/source_fields.json`) at role
+  level only, with a line in the staff notice. The event shaper turns each role into a fixed code (manager,
+  hr_partner, finance_partner, employee, other) and never writes the label.
+- **Teams from a customer pull (OPM-004).** The overlay reads the pull's raw extract in the private store and turns
+  each awaiting role into a team: by the group names in `teams.json` (most roles are named like the groups, such as
+  HR Partner or Accounts Payable Specialist), then `aliases.json` (team ids only). A role neither claims may match a
+  whole shaper role word via `role_codes` (words that name no one team, such as manager or finance, are left out);
+  that is reported apart as "role word only" and never confirms or contradicts the documented model. It writes team
+  ids and counts only: no role name, no ' for <organization>' suffix, and roles no team claims are counted, not
+  named. A gated extract and the capture are refused in one run. To claim them, read the names from the raw extract and add them to
+  `aliases.json`. A completed step may carry no awaiting role, so expect more "not recorded" than from the capture.

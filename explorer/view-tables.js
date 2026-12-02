@@ -48,16 +48,27 @@ async function openTable(t) {
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
   renderTab(t);
 }
+// MAP-032: the public data carries our own column summaries. The local viewer (npm run local with
+// PIPELINE_SOURCE_DIR set) also serves Workday's text from the private store, shown under each summary.
+let catalogTextP;
+function catalogText() {
+  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return Promise.resolve(null);
+  return catalogTextP ??= fetch('private/catalog-text.json').then(r => r.ok ? r.json() : null).catch(() => null);
+}
 async function renderTab(t) {
   document.querySelectorAll('#ttabs button').forEach(b => b.classList.toggle('on', b.dataset.k === tabState));
   const el = $('#tbody');
   if (tabState === 'columns') {
     const rows = await q(`select column_name, field, data_type, key, ref_tables, description from col where table_name = ? order by key='PK' desc, ordinal`, [t]);
+    const orig = await catalogText();
+    if (orig) rows.forEach(r => { r.description = [r.description, orig[`${t}.${r.column_name}`]]; });
     el.innerHTML = `<div class="tablewrap">${dataTable(rows, {
       column_name: v => `<span class="mono">${esc(v)}</span>`,
       key: v => v ? `<span class="pill k">${esc(v)}</span>` : '',
       ref_tables: v => (v||[]).map(tableLink).join('<br>'),
-      description: v => `<span class="desc">${esc(v)}</span>`})}</div>`;
+      description: v => Array.isArray(v)
+        ? `<span class="desc">${esc(v[0])}</span>${v[1] ? `<br><span class="desc" title="Workday's catalog text, from the private store (local only)">Workday: ${esc(v[1])}</span>` : ''}`
+        : `<span class="desc">${esc(v)}</span>`})}</div>`;
   } else if (tabState === 'out' || tabState === 'in') {
     const rows = tabState === 'out'
       ? await q(`select to_table as table_name, string_agg(from_column, ', ') via, bool_or(many) many, any_value(to_area) area from rel where from_table = ? group by 1 order by 1`, [t])

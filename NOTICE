@@ -1,0 +1,30 @@
+Workday Data Map
+Copyright 2026 ppearson83-hash (the owner of github.com/ppearson83-hash/workday-data-map).
+
+The code and documents written in this project are licensed under the Apache License, Version 2.0 (LICENSE). Where
+they state facts about Workday's product, they do so in our own words.
+
+That licence does not cover material copied or derived from Workday material, as listed in
+security/rights/register.csv:
+- the Core Workday Catalog export and the Workday MCP tool catalogue (the raw exports are kept in a private store, SEC-035, and pipeline/source/SOURCES.json records them; the tables derived from them remain in data/ and mcp/data/, below);
+- data built from them and from the knowledge bases (data/ and mcp/data/), including catalog column descriptions
+  copied verbatim;
+- the knowledge base snapshots (kb/snapshot/) where they restate Workday's public web service schemas, documentation
+  or course material;
+- our own field lists for Workday web services (api_fields/, tenantbuild/schemas.json): field names, types and
+  cardinality taken from Workday's published schemas, which are linked rather than copied (owner decision 2026-12-02);
+- our own files that record facts taken from those sources (the F-WORKDAY-DERIVED row, such as kb/library/ and
+  kb/reports/), until the legal review confirms they are facts in our own words.
+Those parts remain under Workday's own terms. Workday is a trademark of Workday, Inc.
+
+Not cleared for commercial use: until a named person with legal authority records a sign-off in
+security/rights/signoff.json, the parts listed above are not cleared for commercial use. The project is not being
+sold, so no sign-off is sought for now (owner, 2026-12-02). The Apache License grants
+the rights it states for the project's own work.
+
+Third-party open source keeps its own licence: vendor/duckdb/ is DuckDB-Wasm (MIT licence).
+Operation names were cross-checked against github.com/AnmolPanchal/Workday.WebServices (MIT licence, copyright 2018
+Matteo Fabbri); only links to it are kept.
+
+Reads of the Workday demo tenant (samples, tenant ids and names) are kept in a private store and are not in this
+repository (owner decision 2026-12-02); the sample data the project publishes is invented.

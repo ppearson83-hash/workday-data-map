@@ -1,50 +1,68 @@
 [
  {
-  "number": 114,
-  "title": "MAP-005: scored, sourced API-to-table map with an unmapped worklist",
+  "number": 220,
+  "title": "PSA-004: approve time by rule, route exceptions with the reason",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
+ },
+ {
+  "number": 230,
+  "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
+ },
+ {
+  "number": 261,
+  "title": "Manager task cards generated from the map (MAP-022)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/114"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
  },
  {
-  "number": 189,
-  "title": "USE-009: Flex Credit forecast and burn-down from Workday's rate card",
+  "number": 276,
+  "title": "FIN-032: void approvals that do not count, re-route a moved role, documents start as drafts",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/189"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
  },
  {
-  "number": 196,
-  "title": "AI-028: agent runs, idempotent events, rule completions and recommendation outcomes (core 0023)",
+  "number": 284,
+  "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/196"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  },
  {
-  "number": 202,
-  "title": "MAP-019: API field layer for the essential migration operations",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/202"
- },
- {
-  "number": 203,
-  "title": "TH-020: one tenant access layer; health checks read through it",
+  "number": 290,
+  "title": "TH-034: tenant ids leave the health packs, filled from private settings at run time",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/290"
  },
  {
-  "number": 205,
-  "title": "MAP-009: migration field coverage report",
+  "number": 303,
+  "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/205"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/303"
  },
  {
-  "number": 213,
-  "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
+  "number": 305,
+  "title": "MAP-031: HR migration coverage column by column",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 214,
-  "title": "SEC-019: rights-to-publish register and Apache 2.0 licence",
+  "number": 311,
+  "title": "AI-011: trace every agent run and enforce model budgets (core 0032)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/214"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/311"
+ },
+ {
+  "number": 312,
+  "title": "HR-005: daily time-off accrual as a SEC-029 service account (core 0033)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/312"
+ },
+ {
+  "number": 314,
+  "title": "INT-034: core.person and core.external_ref through the engine",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/314"
  }
 ]

@@ -103,7 +103,8 @@ def grade(hops):
 # ---------- published datasets (data/*.parquet) ----------------------------------------------
 # Every relationship-like dataset the explorer publishes, with the extra columns it must carry.
 PUBLISHED = {
-    'apis': (),                                   # operation -> tables (name matching)
+    'apis': (),                                   # operation -> tables (best link per operation, MAP-005)
+    'op_table_map': ('kb',),                      # operation -> table, one row per link and origin (MAP-005)
     'process_tables': ('kb',),                    # table -> business process
     'process_apis': ('kb',),                      # business process -> operation
     'processes': ('kb', 'evidence_grade'),        # one row per process, graded from its best links
@@ -113,6 +114,8 @@ PUBLISHED = {
     'domains': (),                                # table/column -> security domain (catalog)
     'chain': ('kb', 'evidence_grade'),            # table -> process -> operation -> domains (MAP-007)
     'api_fields': (),                             # operation -> request/response fields (MAP-019)
+    'security_crosswalk': (),                     # security domain -> sensitivity class -> target roles (MAP-012)
+    'migration_coverage': (),                     # target column -> feed type, operation field or catalog column (MAP-009)
 }
 
 

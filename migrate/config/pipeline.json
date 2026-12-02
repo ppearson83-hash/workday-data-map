@@ -629,6 +629,7 @@
     "doc_prefix": "WD",
     "batch_prefix": "WD",
     "doc_sequence": true,
+    "base_currency": "USD",
     "source": {
       "kind": "wql",
       "verified": true,

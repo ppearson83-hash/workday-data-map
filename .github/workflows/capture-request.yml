@@ -10,6 +10,14 @@ on:
   push:
     branches-ignore: [main]
     paths: ['capture/requests/*.json']
+  # A push from a cloud session sometimes starts no workflow: a person or session with write access can start this
+  # stage by hand on the branch, naming the request (checked by .github/scripts/pick_request.py, never interpolated).
+  workflow_dispatch:
+    inputs:
+      request:
+        description: 'Request file this branch adds, e.g. capture/requests/0001-name.json'
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -25,8 +33,13 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
           BRANCH: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          REQUEST: ${{ inputs.request }}
         run: |
           git fetch -q origin main
+          if [ "$EVENT" = workflow_dispatch ]; then
+            file=$(python3 .github/scripts/pick_request.py capture/requests/)
+          else
           # Start from the commit before this push; after a force push (or for a new branch) it may be missing, so
           # fall back to the merge-base with main (a force push then re-runs its own branch's unmerged request rather than skip it).
           if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then base=$BEFORE; else base=$(git merge-base origin/main HEAD); fi
@@ -39,6 +52,7 @@ jobs:
             if git cat-file -e "origin/main:$f" 2>/dev/null; then echo "Skip $f: already on main, so it has run"; continue; fi
             file=$f
           done
+          fi
           if [ -n "$file" ] && ! printf '%s' "$file" | grep -Eq '^capture/requests/[0-9]{4}-[a-z0-9-]+\.json$'; then
             echo "refused: bad request file name"; exit 1; fi
           echo "file=$file" >> "$GITHUB_OUTPUT"; echo "Request: ${file:-none}"
@@ -46,7 +60,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.req.outputs.file != ''
         with:
-          name: capture-request
+          name: capture-request-${{ github.run_attempt }}   # a rerun hands over its own attempt's file
           path: handoff/
           if-no-files-found: error
           retention-days: 1

@@ -3,6 +3,10 @@
 // reasons. Approving the time is a separate step (PSA-004: psa.time_route, policy row psa/review_project_time), so this
 // command never writes approved time.
 import { ActError } from '../engine.mjs';
+import { REGISTRY } from '../registry/generated/commands.mjs';
+
+// AI-004: the input schema, validator and examples come from the registry entry (registry/commands/*.json).
+const R = REGISTRY['psa/enter_time'];
 
 export default {
   id: 'psa/enter_time',
@@ -10,13 +14,10 @@ export default {
   bp_type: 'enter_time',
   event_prefix: 'time_entry',
   writes: ['time_entry'],
-  input_schema: {
-    type: 'object', required: ['project_code', 'work_date', 'hours'],
-    properties: {
-      project_code: { type: 'string' }, work_date: { type: 'date' },
-      hours: { type: 'number', minimum: 0.25, maximum: 24 }, is_billable: { type: 'boolean' }, comment: { type: 'string' },
-    },
-  },
+  // SEC-006: the amount checked against ceilings.csv and the agent's daily ceiling.
+  amount: (plan) => Number(plan.reads.billable_value ?? 0),   // NaN is refused by the engine, never read as 0
+  input_schema: R.input_schema,
+  validate: R.validate,
 
   async plan(tx, input, actor) {
     // PSA-001: a worker is the person's active core employment, with PSA facts in worker_profile.
@@ -69,9 +70,9 @@ export default {
 
   conformance: {
     session: { person: 42, via_agent: 'act-reference-agent' },
-    valid: { project_code: 'PRJ-001', work_date: '2026-11-30', hours: 7, comment: 'Data migration workshop' },
-    variant: { project_code: 'PRJ-001', work_date: '2026-11-24', hours: 6 },
-    out_of_policy: { project_code: 'PRJ-001', work_date: '2026-11-25', hours: 10 },
+    valid: R.examples.valid,
+    variant: R.examples.variant,
+    out_of_policy: R.examples.out_of_policy,
     // The worker logs an hour on the same day from another device between the preview and the submit.
     async perturb(db, ids) {
       await db.query(`insert into time_entry (employment_id, project_id, work_date, hours, status)

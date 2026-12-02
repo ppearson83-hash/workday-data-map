@@ -43,6 +43,51 @@
     "overage_credits_per_10000_calls": 60,
     "overage_note": "Overage is paid in Flex Credits at 60 credits per 10,000 calls (same third-party source and netnetweb.com, 2026-07-16). Uplifts apply per extra service SKU (for example Extend +50%), which this tool does not know about. Always check the customer's order form."
   },
+  "agent_worth": {
+    "basis": "heuristic",
+    "note": "USE-010. Which processes each agent could take on (matched by a word in the agent's name), and how much of the people-started work it might take. One process event = one unit of the agent's meter. Assumptions, not measurements: replace them with a pilot's numbers.",
+    "take_up": {"low": 0.2, "high": 0.6},
+    "agent_processes": {
+      "Expense": ["Expense Report Event"],
+      "Recruiting": ["Job Application", "Job Requisition Event"],
+      "Self-Service": ["Request Time Off", "Personal Information Change", "Change Contact Information"],
+      "Self Service": ["Request Time Off", "Personal Information Change", "Change Contact Information"],
+      "Time": ["Enter Time"],
+      "Payroll": ["Pay Calculation Results Event", "Payroll Input Event"],
+      "Supplier": ["Supplier Invoice Event"],
+      "Contract": ["Customer Contract Event", "Supplier Contract Event"],
+      "Planning": ["Plan Event"],
+      "Talent Mobility": ["Job Application"]
+    }
+  },
+  "api_diet": {
+    "basis": "heuristic",
+    "note": "USE-011. Integration calls are assumed to follow integration runs (calls per run = yearly calls / yearly runs) unless Workday's top API list says otherwise. A failed run is assumed to be rerun once. A schedule of at least daily is a candidate for change-only or event-driven loads. Assumptions, not measurements: confirm with the API Activity Report's top clients.",
+    "frequent_runs_per_year": 365,
+    "frequent_saving": {"low": 0.5, "high": 0.9},
+    "api_hints": {
+      "Get_Workers": "Ask for changes only (Transaction_Log_Criteria or an Updated_From date) instead of all workers each run",
+      "wql": "Filter and page WQL queries, and cache results that do not change within the day",
+      "Get_": "Use change-only criteria or an effective-date window instead of full pulls",
+      "Put_": "Batch updates and skip records that have not changed"
+    }
+  },
+  "renewal": {
+    "basis": "heuristic",
+    "note": "USE-012. The pool is sized for the high end of the forecast range (the API forecast's 80% range plus +-50% on agent use), a cautious upper case, rounded up to whole blocks. Use the point case if overage is cheap and unused credits are lost.",
+    "case": "high",
+    "block_credits": 1000,
+    "case_labels": {"high": "sized for the high case of the 80% range", "point": "sized for the point forecast", "low": "sized for the low case"}
+  },
+  "credit_meter": {
+    "basis": "heuristic",
+    "note": "USE-013. Daily credits from the daily snapshots: agent sessions at each agent's meter, and integration runs times the calls per run the API forecast was calibrated with, at the API meter (gross, before the allowance). A day is a spike when it is at least spike_ratio times the median of the baseline_days before it and at least min_jump_credits above it.",
+    "days": 90,
+    "baseline_days": 28,
+    "min_baseline_days": 7,
+    "spike_ratio": 2.0,
+    "min_jump_credits": 10
+  },
   "levers": [
     {"id": "USE-L01", "rule": "idle_area", "title": "Switched on but no process activity",
      "why": "A functional area that is switched on usually means a subscription line, plus security policies and configuration someone has to maintain, with nothing to show for it.",
