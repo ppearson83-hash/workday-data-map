@@ -61,7 +61,7 @@ def test_timeline_merges_sources_newest_first(m):
     ev = m["timelines"]["adoe / Alex Doe"]
     assert [e["at"] for e in ev] == sorted((e["at"] for e in ev), reverse=True)
     kinds = {e["kind"] for e in ev}
-    assert kinds == {"signon", "delegated", "grant", "process", "agent_process", "failed"}
+    assert kinds == {"signon", "delegated", "grant", "process", "agent_process", "failed", "change", "activity"}
     agent = next(e for e in ev if e["kind"] == "agent_process")
     assert "Self-Service Agent" in agent["detail"]
     behalf = next(e for e in ev if e["title"] == "Started Expense Report")
@@ -126,5 +126,74 @@ def test_sources_catalogue_is_query_only():
     ids = [s["id"] for s in src["sources"]]
     assert len(ids) == len(set(ids))
     for s in src["sources"]:
-        assert s["status"] in {"verified", "blocked", "untested"} and s["query"].startswith("SELECT")
+        assert s["status"] in {"verified", "blocked", "needs_parameter", "untested"} and s["query"].startswith("SELECT")
         assert s["question"] in {"first_party_agents", "delegated_access", "audit_timeline"}
+
+
+def test_user_activity_writes_listed_reads_folded(m):
+    ev = m["timelines"]["adoe / Alex Doe"]
+    assert [e["title"] for e in ev if e["source"] == "user_activity"] == ["Changed data: Request Time Off", "Session: 2 requests"]
+    session = next(e for e in ev if e["kind"] == "activity")
+    assert session["detail"] == "Tasks opened: My Time Off"  # plumbing calls are counted, not listed
+    plumbing_only = next(e for e in m["timelines"]["bsmith / Bo Smith"] if e["kind"] == "activity")
+    assert plumbing_only["detail"] == "Only page and API plumbing calls"
+
+
+def test_audit_trail_consent_and_no_internal_tasks(m):
+    ev = [e for e in m["timelines"]["adoe / Alex Doe"] if e["source"] == "audit_trail"]
+    assert [e["title"] for e in ev] == ["Request Time Off", "Consented to an API client acting as them"]
+    assert ev[0]["detail"] == "Updated Time Off Entry"
+
+
+def _store(tmp_path, days):
+    import gzip
+    for i, (stamp, files) in enumerate(days):
+        d = tmp_path / "daily" / "snapshots" / f"{stamp}_run{i}"
+        d.mkdir(parents=True)
+        (d / "manifest.json").write_text(json.dumps({"synthetic": True}))  # no captured_at: the time comes from the folder name
+        for name, rows in files.items():
+            with gzip.open(d / f"{name}.jsonl.gz", "wt") as f:
+                f.write("".join(json.dumps(r) + "\n" for r in rows))
+    return tmp_path
+
+
+def test_ledger_merges_days_without_duplicates_and_sees_revoked_tokens(cap, tmp_path):
+    from activity.ledger import capture_from_store
+    so = cap["allSystemAccountSignons"]["rows"]
+    so = [dict(r, workdayID=f"so{i}") for i, r in enumerate(so)]
+    tok = cap["oAuth20RefreshTokenDataSource"]["rows"]
+    store = _store(tmp_path, [
+        ("20300114T0517", {"sign_ons": so[:5], "oauth_refresh_tokens": tok, "agent_definitions": cap["allAgentDefinitions"]["rows"]}),
+        ("20300115T0517", {"sign_ons": so[3:], "oauth_refresh_tokens": [t for t in tok if "Nightly" not in t["oAuth20RefreshToken"]["descriptor"]]}),
+    ])
+    c = capture_from_store(store)
+    assert len(c["allSystemAccountSignons"]["rows"]) == len(so)  # the overlap (rows 3 and 4) is counted once
+    assert len(c["allAgentDefinitions"]["rows"]) == 3  # newest snapshot that has the source
+    assert [build.parse_token(r)["api_client"] for r in c["revokedTokens"]["rows"]] == ["Example Nightly Script"]
+    m = build.model(c)
+    removed = [e for e in m["timelines"]["cfin / Casey Finch"] if e["title"].endswith("access removed")]
+    assert removed and removed[0]["at"] == "2030-01-15T05:17:00Z"
+    assert "user_activity" in c["blocked"]
+
+
+def test_store_is_synthetic_only_if_every_snapshot_is(cap, tmp_path):
+    from activity.ledger import capture_from_store
+    store = _store(tmp_path, [("20300114T0517", {"sign_ons": []}), ("20300115T0517", {"sign_ons": []})])
+    m = next((store / "daily" / "snapshots").glob("20300115*")) / "manifest.json"
+    m.write_text(json.dumps({"captured_at": "2030-01-15T05:17:00Z"}))
+    assert capture_from_store(store)["synthetic"] is False
+
+
+def test_removed_access_shown_without_signons_and_odd_classes(cap):
+    import copy
+    c = copy.deepcopy(cap)
+    c["revokedTokens"] = {"rows": [{"oAuth20RefreshToken": {"descriptor": "Refresh Token belonging to zq / Zed Quill for Example Old Tool"}, "createdMoment": "2030-01-01T00:00:00Z",
+                                    "revoked_seen_at": "2030-01-15T05:17:00Z"}]}
+    c["auditTrail"]["rows"] += [{"entryMoment1": "2030-01-14T11:00:00Z", "systemAccount": {"descriptor": "adoe / Alex Doe"}, "securedTaskExecuted": {"descriptor": "Edit Worker"},
+                                 "classesUpdated": {"descriptor": "Worker", "id": "x"}}]
+    c["userActivity"]["rows"] += [{"requestTime": "2030-01-14T12:00:00Z", "systemAccount": "adoe", "activityCategory": "READ", "task": "View Headcount", "sessionID": "s9"}]
+    m = build.model(c)
+    assert [e["title"] for e in m["timelines"]["zq / Zed Quill"]] == ["Example Old Tool access removed"]
+    ev = m["timelines"]["adoe / Alex Doe"]
+    assert next(e for e in ev if e["title"] == "Edit Worker")["detail"] == "Updated Worker"
+    assert next(e for e in ev if e["kind"] == "activity" and e["at"].startswith("2030-01-14T12"))["detail"] == "Tasks opened: View Headcount"
