@@ -228,3 +228,4 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Job profile names are personal data when one person holds the profile. Name them in shared output only when 5 or more workers hold them.
 - A module called report.py in a subfolder clashes with assessment/report.py on sys.path. Give each module a distinct name.
 - Keep tenant data out of public/ in three ways: a marker in every manifest, a file-name rule, and a byte-hash match against the private store. A renamed copy still gets caught.
+- gitleaks' generic-api-key rule flags sha256 file fingerprints stored under keys containing "api" (apis.parquet, apis/apis.md). .gitleaks.toml allows only a bare 64-hex value in those generated files; extend it the same narrow way rather than ignoring a whole rule.
