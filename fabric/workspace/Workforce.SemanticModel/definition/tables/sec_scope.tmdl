@@ -1,0 +1,40 @@
+/// sec_scope (gold). 1701 rows in the run this was built from.
+table sec_scope
+	lineageTag: b9e3725f-c861-57de-82fb-9659367fa1e3
+	isHidden
+
+	/// Sign-in name of the viewer. Class: internal. Source: core.person.work_email.
+	column viewer_email
+		dataType: string
+		isHidden
+		lineageTag: 45af9174-81f1-543c-9216-01f30e86a512
+		summarizeBy: none
+		sourceColumn: viewer_email
+
+		annotation SensitivityClass = internal
+
+	/// Role the row is granted under. Class: internal. Source: core.role_definition.code.
+	column role_code
+		dataType: string
+		isHidden
+		lineageTag: ec5cad0a-5221-548b-b32a-056d86d4a936
+		summarizeBy: none
+		sourceColumn: role_code
+
+		annotation SensitivityClass = internal
+
+	/// Employment the viewer may see. Class: employment. Source: core.employment.id.
+	column employment_id
+		dataType: string
+		isHidden
+		lineageTag: c8fe41f7-a64f-5471-abe8-e66fc7b178d0
+		summarizeBy: none
+		sourceColumn: employment_id
+
+		annotation SensitivityClass = employment
+
+	partition sec_scope = entity
+		mode: directLake
+		source
+			entityName: sec_scope
+			expressionSource: 'DirectLake - WorkdayLakehouse'
