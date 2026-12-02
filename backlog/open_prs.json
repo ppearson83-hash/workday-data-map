@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/74"
  },
  {
-  "number": 80,
-  "title": "TH-018: capture the demo tenant and replay the health score offline",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
- },
- {
   "number": 93,
   "title": "SEC-025: append-only write ledger for live tenant writes",
   "state": "Draft",
@@ -36,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/102"
  },
  {
-  "number": 103,
-  "title": "Tenant timeline: daily snapshot, sealed upload, change ledger (TH-024, TH-025)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/103"
- },
- {
   "number": 108,
   "title": "Resolve the manager approver to a named person, with a stated fallback (HR-026)",
   "state": "Draft",
@@ -58,5 +46,11 @@
   "title": "Engine: inbound loads with schema checks and control totals (INT-009)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/111"
+ },
+ {
+  "number": 112,
+  "title": "MAP-018: check catalogue and concept library under the KB contract",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/112"
  }
 ]
