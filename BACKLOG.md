@@ -26,7 +26,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | AI-030 | Publish one shared design system: palette, typography, components and chart style, light and dark | AI/agent platform and MCP | 5 | M | ceo, employee, manager | in_progress |
 | ASM-001 | Build a synthetic test tenant extract seeded with known findings | Setup and operating model assessment | 5 | M | cio, caio, chro | done |
 | ASM-016 | Run the security and control checks on the Finance tenant capture and publish the first evidenced findings | Setup and operating model assessment | 5 | M | cfo, ciso, manager, ceo | done |
-| ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | in_progress |
+| ASM-018 | Pay transparency readiness check for reporting year 2026, with a frozen dataset | Setup and operating model assessment | 5 | M | chro, cfo, ceo, employee | done |
 | HR-001 | Publish the shared core schema: person, organisation, employment, event log and as-of queries | HR system | 5 | M | caio, ceo, chro, cio, cfo | done |
 | HR-003 | Build the unified approvals inbox with dated delegation | HR system | 5 | M | caio, ceo, chro, employee, manager, cfo | proposed |
 | HR-021 | Ship the first usable slice: an employee requests leave, the manager approves it, the event log shows both | HR system | 5 | M | ceo, employee, manager, chro | in_progress |
@@ -2867,7 +2867,7 @@ Personas: cfo, ciso, manager, ceo. From wishes: CFO-19, MGR-20. Depends on: noth
 
 ### ASM-018 Pay transparency readiness check for reporting year 2026, with a frozen dataset
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The first EU pay transparency report is due by June 2027 on calendar year 2026. It is December 2026: data missing on 31 December cannot be collected afterwards, and the regulation pack was ranked P2.
 
@@ -2903,7 +2903,7 @@ Personas: ciso, chro, employee. From wishes: CISO-20, EMP-19. Depends on: ASM-00
 
 ### ASM-005 Create a private snapshot store off the public site
 
-P1 · value 5 · effort M · safeguard · status proposed
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Tenant records must never land on the public Vercel URL.
 
