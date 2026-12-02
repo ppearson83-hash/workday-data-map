@@ -24,8 +24,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | in_progress | yes |
-| 2 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | picked | yes |
+| 1 | SEC-009 Segregation of duties: a conflict lens on the map now, then rules as data with a standing conflict report | P1 | in_progress | yes |
+| 2 | SEC-021 Run pay equity as a sealed job: pseudonymous rows in, suppressed aggregates out, row-level extract purged, differencing blocked | P1 | in_progress | yes |
 | 3 | SEC-019 Keep a rights-to-publish register for every published dataset, knowledge base file and blueprint document, with a legal sign-off | P1 | proposed | yes |
 | 4 | SEC-029 Keep a service account register for unattended jobs: named owner, narrow grant, ceilings, expiry, and never a decision | P1 | proposed | yes |
 | 5 | SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths | P1 | proposed | waits on HR-002 |
@@ -137,20 +137,19 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-021 Move PSA foreign keys from the transitional customer table onto core party, then drop the table | P2 | in_progress | yes |
-| 2 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
-| 3 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on SEC-009, HR-003 |
-| 4 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003 |
-| 5 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003 |
-| 6 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-003 |
-| 7 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
-| 8 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
-| 9 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006, HR-003 |
-| 10 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-007 |
-| 11 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
-| 12 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011 |
-| 13 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007 |
-| 14 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
+| 1 | PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled | P1 | proposed | waits on PSA-004 |
+| 2 | PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason | P1 | proposed | waits on SEC-009, HR-003 |
+| 3 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-003, PSA-007, HR-003 |
+| 4 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | waits on PSA-003 |
+| 5 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | waits on PSA-003 |
+| 6 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | waits on HR-005, HR-003 |
+| 7 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-009, MAP-016 |
+| 8 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | waits on PSA-004, SEC-006, HR-003 |
+| 9 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009, FIN-007 |
+| 10 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
+| 11 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on PSA-003, PSA-004, FIN-011 |
+| 12 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | waits on PSA-007 |
+| 13 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, PSA-003, PSA-007, MAP-016, HR-008, INT-019 |
 
 ## Tenant health
 
@@ -262,11 +261,10 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | 1 | TB-004 Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | P0 | in_progress | yes |
 | 2 | TB-005 Keep a hash-chained ledger of every Tenant Build write and verification | P1 | in_progress | yes |
 | 3 | TB-008 Turn human_only steps into EIB files and guided checklists | P1 | proposed | yes |
-| 4 | TB-006 Jobs package: job family groups, job families and job profiles through Put_Job_Family_Group, Put_Job_Family and Put_Job_Profile | P1 | proposed | waits on TB-004 |
-| 5 | TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy | P1 | proposed | waits on TB-004 |
-| 6 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
-| 7 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
-| 8 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
+| 4 | TB-007 Foundation package: supervisory organisations, companies, cost centres and the location hierarchy | P1 | proposed | waits on TB-004 |
+| 5 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
+| 6 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | waits on TB-004 |
+| 7 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | waits on TB-004 |
 
 ## Module usage and API forecast
 

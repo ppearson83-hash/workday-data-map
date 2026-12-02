@@ -5,7 +5,7 @@ import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
 from . import security as security_mod
-from . import blueprint, catalog, disclosure, minimise, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import blueprint, catalog, disclosure, minimise, signoff as signoff_mod, specmodel, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -136,7 +136,8 @@ def run(folder, n_rows=6, register=None):
         raise SpecNotReady(f"{os.path.basename(os.path.normpath(folder))}: {e}")
     sec['apis'] = security(mapping)['apis']
     annotate_security(mapping, sec)
-    over = minimise.sensitive(mapping, load(os.path.join(folder, 'signoff.yaml'), {}))
+    signed = signoff_mod.load(folder)
+    over = minimise.sensitive(mapping, signed or {})
     if over:
         raise DecisionMissing(f"{os.path.basename(os.path.normpath(folder))}: build stopped, sensitive optional fields need sign-off:\n- " + '\n- '.join(over))
     rdef = report_definition(spec, mapping, name)
@@ -151,7 +152,7 @@ def run(folder, n_rows=6, register=None):
         'output': {'format': spec['format'], 'file_name_pattern': spec.get('transport', {}).get('file_name_pattern')},
         'transport': spec.get('transport'), 'security': {'issg': sec['issg_name'], 'group': sec['group'].get('type'),
                                                          'domains': [d['domain'] for d in sec['domains']], 'summary': 'security/summary.json'},
-        'runtime': 'python3 -m ie.run_integration <integration.yaml> <raas.json>  (or the XSLT inside Workday)',
+        'runtime': 'python3 -m ie.run_integration <integration folder> <raas.json>  (or the XSLT inside Workday); refuses to run without a valid signoff.yaml (INT-015)',
     }, sort_keys=False, allow_unicode=True, width=140))
     # ---- second target (INT-018): the same mapping sourced from the blueprint schema
     bp_cov = blueprint.coverage(mapping)
@@ -185,6 +186,7 @@ def run(folder, n_rows=6, register=None):
                     test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
                     break
     test['validation'] = validate.validate(spec, rt, minimise.must_be_blank(mapping))
+    test['signoff'] = signoff_mod.status(mapping, signed, spec)        # INT-015: the test run itself is exempt and says so
     test['minimisation'] = minimise.report(mapping.get('minimised', []), test['validation'])
     test['decisions'] = register_mod.affected(mapping, links, entries)
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))

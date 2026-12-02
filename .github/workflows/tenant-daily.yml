@@ -21,20 +21,28 @@ jobs:
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Mask tenant settings
+        id: mask
+        # Public logs guard: every host, tenant name and id in the settings is masked for the rest of the job.
+        # It runs right after checkout and even when an earlier step failed, so no later step sees unmasked settings.
+        if: ${{ !cancelled() }}
+        env:
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}
+        run: python3 .github/scripts/mask_settings.py
       - name: Window
         run: python3 timeline/tl.py prepare timeline/requests/daily.json request.json
       - name: Capture
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '40'
         run: python3 capture/bulk.py request.json raw > /dev/null
       - name: Capture per account
         # user activity and audit trail are read one account at a time, for the accounts in this run's sign-ons
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.mask.outcome == 'success' }}
         env:
-          MIGRATE_SETTINGS: ${{ vars.MIGRATE_SETTINGS }}
+          MIGRATE_SETTINGS: ${{ secrets.MIGRATE_SETTINGS }}  # a secret: never a repository variable, whose value the job log prints
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           CAPTURE_BUDGET_MIN: '10'
