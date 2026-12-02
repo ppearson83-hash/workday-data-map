@@ -1,7 +1,8 @@
 # FIN-025: the events that end free hosting
 
-**Written 2026-12-02 by the Platform module. Sign-off: pending the owner.** Until the owner signs, this is the
-recommended rule, and threads follow it under the owner's standing approval to take recommended options.
+**Written 2026-12-02 by the Platform module. Signed off 2026-12-02 under the owner's standing approval**
+("Make all the decisions you can", "Keep auto pushing I don't want to be asked", 2026-12-02 00:34 UTC). The owner
+can revisit it on the project status page; until then threads follow it as written.
 
 ## The decision, with its end conditions
 
