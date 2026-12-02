@@ -1,11 +1,5 @@
 [
  {
-  "number": 100,
-  "title": "Record six owner decisions from cards; keepNames note for design builders",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/100"
- },
- {
   "number": 109,
   "title": "Migration: one-command sync and a daily scheduled run",
   "state": "Draft",
@@ -70,5 +64,11 @@
   "title": "SEC-026: live tenant sign-in read-only by default, sealed sessions, per-session revocation",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/128"
+ },
+ {
+  "number": 130,
+  "title": "TH-001: credit-report Tenant health page (factors, what-if, next best fix, streaks)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/130"
  }
 ]
