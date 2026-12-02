@@ -152,7 +152,7 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-014 | Budgets and position-based headcount budget | reduced | Actuals come from the external trial balance. |
 | FIN-015 | Multi-company research | not needed | Intercompany, eliminations and consolidation stay in the package. |
 | FIN-016 | Reproducible closed balances and ledger reconciliation before cutover | reduced | Becomes a per-period reconciliation of export totals against external entries. Reproducibility cannot be guaranteed (section 7). |
-| FIN-017 | Request and response fields map layer | needed | Mode-independent. |
+| FIN-017 | Request and response fields map layer | needed | Mode-independent. Done: `kb/snapshot/finance/apis/op_fields.csv` and `op_field_map.csv`. |
 | FIN-018 | Control holes in the published schema | reduced | The ledger triggers govern the built-in target only. In external mode, `check()` and the document controls apply. |
 | FIN-019 | Keep-your-ledger mode | needed | This note. Next comes the worker. |
 | FIN-020 | Indirect tax | reduced | Tax is calculated on our documents. Returns are filed from the package. |
@@ -163,6 +163,7 @@ INT-024 asks for one account and dimension mapping file shared by the migration 
 | FIN-025 | Events that end free hosting | needed | Done. |
 | FIN-026 | Link Finance operations to their business processes | needed | Mode-independent: KB research. |
 | FIN-027 | Payroll operations for Finance in the KB | needed | Mode-independent: KB research. |
+| FIN-028 | Intercompany journals and eliminated consolidation | not needed | The external ledger owns intercompany and consolidation. |
 
 **The first shippable slice in keep-your-ledger mode is an approved supplier invoice posted to Business Central.** It needs:
 
