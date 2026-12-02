@@ -4,7 +4,7 @@ Nothing is deployed anywhere: the build is a set of artefacts a consultant confi
 import json, os, re, yaml
 from lxml import etree
 from jinja2 import Environment, FileSystemLoader
-from . import catalog, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
+from . import catalog, decisions as register_mod, mapver, pattern, resolve, runtime, testdata, transforms, validate, xslt
 
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
@@ -68,7 +68,11 @@ def catalog_check(spec, concepts, decisions):
     return out
 
 
-def run(folder, n_rows=6):
+class DecisionMissing(ValueError):
+    """A coded field would recode values the supplier cannot carry without a recorded register decision (INT-013)."""
+
+
+def run(folder, n_rows=6, register=None):
     spec = load(os.path.join(folder, 'spec.yaml'))
     decisions = load(os.path.join(folder, 'decisions.yaml'), {})
     concepts = load(os.path.join(ENGINE, 'knowledge', 'concepts.yaml'), {})
@@ -82,6 +86,14 @@ def run(folder, n_rows=6):
     pin = mapver.pin()
     mapping = {'map': pin, **mapping}
     missing = catalog_check(spec, concepts, decisions)
+    reg = register_mod.load(register)
+    links, problems = register_mod.link(spec, mapping, reg)
+    if problems:
+        raise DecisionMissing(f"{os.path.basename(os.path.normpath(folder))}: build stopped, decision register incomplete:\n- "
+                              + '\n- '.join(problems))
+    for r in mapping['fields']:
+        if (r['record'], r['field_id']) in links:
+            r['decision'] = links[(r['record'], r['field_id'])]['id']
     summ = resolve.summary(mapping)
     pat = pattern.choose(spec, kb)
     name = report_name(spec)
@@ -125,13 +137,15 @@ def run(folder, n_rows=6):
                     test['first_diff'] = {'line': i, 'runtime': a_, 'xslt': b_}
                     break
     test['validation'] = validate.validate(spec, rt)
+    test['decisions'] = register_mod.affected(mapping, links, entries)
     w('test/test_report.json', json.dumps(test, indent=2, ensure_ascii=False))
 
     # ---- documents
     env = Environment(loader=FileSystemLoader(os.path.join(ENGINE, 'templates')), trim_blocks=True, lstrip_blocks=True)
     env.filters['ops'] = lambda ops: '; '.join(o['op'] + ('(' + ', '.join(f"{k}={v}" for k, v in o.items() if k not in ('op', 'values')) + ')' if len(o) > 1 and o['op'] != 'map' else '') + (f"({len(o['values'])} values)" if o['op'] == 'map' else '') for o in ops) or 'none'
     ctx = dict(spec=spec, mapping=mapping, summ=summ, pat=pat, sec=sec, rdef=rdef, test=test, name=name,
-               decisions=decisions, pin=pin, has_xslt=bool(xsl), ext=ext,
+               decisions=decisions, pin=pin, register=sorted({d['id']: d for d in links.values()}.values(), key=lambda d: d['id']),
+               register_fields={d['id']: [r['name'] for r in mapping['fields'] if r.get('decision') == d['id']] for d in links.values()}, has_xslt=bool(xsl), ext=ext,
                fields={(r['id'], f['id']): f for r in spec['records'] for f in r['fields']})
     w('FDD.md', env.get_template('fdd.md.j2').render(**ctx))
     w('TDD.md', env.get_template('tdd.md.j2').render(**ctx))

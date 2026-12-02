@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system reference</title>
+<meta name="description" content="Reference page for the shared design system: tokens, charts and the insight pattern. All numbers on this page are made up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./design.css">
+<script src="./ui.js" defer></script>
+<style>
+  /* Page-only bits for the reference swatches. Real pages need nothing beyond design.css. */
+  .swatches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); }
+  .sw { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); font-size: var(--fs-xs); }
+  .sw i { display: block; height: 44px; }
+  .sw span { display: block; padding: 6px 8px; font-family: var(--font-mono); color: var(--ink-2); }
+  .type-scale { display: flex; flex-direction: column; gap: 10px; }
+  .type-scale div { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  .type-scale code { min-width: 96px; }
+  .hero-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: stretch; }
+  @media (max-width: 760px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body class="ds">
+<header class="ds-topbar">
+  <div class="ds-topbar__inner">
+    <a class="ds-brand" href="./example.html"><span class="ds-brand__mark" aria-hidden="true"></span>Workday Data Map</a>
+    <nav class="ds-nav" aria-label="Sections">
+      <a href="#health" aria-current="page">Health example</a>
+      <a href="#charts">Charts</a>
+      <a href="#foundations">Foundations</a>
+    </nav>
+    <button class="ds-theme-toggle" type="button" data-theme-toggle>Theme: system</button>
+  </div>
+</header>
+
+<main class="ds-page">
+  <section class="ds-hero">
+    <span class="ds-eyebrow">Design system · reference page</span>
+    <h1 class="ds-title">Insight first, then the data</h1>
+    <p class="ds-lede">Every page leads with what we found, why it matters and what to do. Charts back the story up. The numbers below are made up to show the components.</p>
+    <p class="ds-meta">Sample data · not from any tenant</p>
+  </section>
+
+  <!-- 1. A tenant-health style page built only from the shared components -->
+  <section class="ds-section" id="health" aria-labelledby="h-health">
+    <div class="ds-section__head"><h2 id="h-health">Tenant health at a glance</h2><p>Example of a module page.</p></div>
+    <div class="hero-grid">
+      <div class="ds-card" id="score"></div>
+      <div class="ds-stack">
+        <div class="ds-grid ds-grid--stats" id="stats"></div>
+        <div class="ds-card" id="checks-split"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ds-section" aria-labelledby="h-top">
+    <div class="ds-section__head"><h2 id="h-top">Fix these first</h2><p>Ranked by risk. Each one says why it matters.</p></div>
+    <div class="ds-stack" id="insights"></div>
+  </section>
+
+  <section class="ds-section" aria-labelledby="h-all">
+    <div class="ds-section__head">
+      <h2 id="h-all">All checks</h2>
+      <div class="ds-segmented" role="group" aria-label="Filter checks">
+        <button type="button" value="all" aria-pressed="true">All</button>
+        <button type="button" value="critical" aria-pressed="false">Critical</button>
+        <button type="button" value="warning" aria-pressed="false">Warning</button>
+        <button type="button" value="good" aria-pressed="false">Passed</button>
+      </div>
+    </div>
+    <div class="ds-checklist" id="checklist"></div>
+  </section>
+
+  <!-- 2. Chart gallery -->
+  <section class="ds-section" id="charts" aria-labelledby="h-charts">
+    <div class="ds-section__head"><h2 id="h-charts">Charts</h2><p>One chart style everywhere. Hover any mark.</p></div>
+    <div class="ds-grid ds-grid--2">
+      <div class="ds-card" id="c-line"></div>
+      <div class="ds-card" id="c-bars"></div>
+      <div class="ds-card" id="c-cols"></div>
+      <div class="ds-card" id="c-meters"></div>
+    </div>
+  </section>
+
+  <section class="ds-section" aria-labelledby="h-table">
+    <div class="ds-section__head"><h2 id="h-table">Tables</h2></div>
+    <div id="table"></div>
+  </section>
+
+  <!-- 3. Foundations -->
+  <section class="ds-section" id="foundations" aria-labelledby="h-found">
+    <div class="ds-section__head"><h2 id="h-found">Foundations</h2><p>Use tokens by name. Never paste a hex value into a page.</p></div>
+    <div class="ds-card"><h3>Chart series, in order</h3><p class="ds-card__sub">Slots are assigned in this fixed order and follow the entity, not its rank. Validated for colour-vision deficiency in light and dark.</p><div class="swatches" id="sw-series"></div></div>
+    <div class="ds-card"><h3>Status</h3><p class="ds-card__sub">Reserved for state. Always shown with an icon and a label.</p>
+      <div class="ds-row" id="badges"></div><div class="swatches" id="sw-status"></div></div>
+    <div class="ds-card"><h3>Domains and score bands</h3><div class="ds-row" id="tags"></div><div class="swatches" id="sw-bands"></div></div>
+    <div class="ds-card"><h3>Type scale</h3>
+      <div class="type-scale">
+        <div><code>--fs-4xl</code><span class="ds-title">Payroll is at risk</span></div>
+        <div><code>--fs-xl</code><h2>Section heading</h2></div>
+        <div><code>--fs-lg</code><h3>Card heading</h3></div>
+        <div><code>--fs-base</code><p>Body text sits at 15px with a 1.55 line height and a 68 character measure.</p></div>
+        <div><code>--fs-sm</code><p class="ds-card__sub">Secondary text, captions and chart subtitles.</p></div>
+        <div><code>--font-mono</code><code>Get_Workers · v44.2</code></div>
+      </div>
+    </div>
+    <div class="ds-card"><h3>Buttons and callouts</h3>
+      <div class="ds-row"><button class="ds-btn ds-btn--primary" type="button">Run checks</button><button class="ds-btn" type="button">Export</button><button class="ds-btn ds-btn--ghost" type="button">Cancel</button></div>
+      <div class="ds-callout"><span><strong>Read-only.</strong> These checks read the tenant as the signed-in person and change nothing.</span></div>
+      <div class="ds-callout ds-callout--warning"><span><strong>Coverage is 64%.</strong> Some checks could not run because the signed-in person cannot see those domains.</span></div>
+    </div>
+  </section>
+
+  <footer class="ds-footer">Shared design system, <code>design/</code>. Usage: <code>design/README.md</code>.</footer>
+</main>
+
+<script type="module">
+import * as ds from './charts.mjs';
+const $ = (id) => document.getElementById(id);
+
+$('score').innerHTML = `<h3 class="ds-card__title">Health score</h3>${ds.scoreGauge({ score: 684 })}
+<p class="ds-card__sub">Capped at 669 until the 2 critical findings are fixed. Fixing them is worth about 70 points.</p>`;
+
+$('stats').innerHTML = [
+  ds.statTile({ label: 'Checks run', value: 87, delta: 6, trend: [61, 64, 70, 72, 80, 81, 87], note: 'Coverage 92% of the catalogue' }),
+  ds.statTile({ label: 'Critical findings', value: 2, delta: -1, deltaGood: false, trend: [5, 4, 4, 3, 3, 3, 2], color: 'critical', note: 'Down from 3 last run' }),
+  ds.statTile({ label: 'Est. hours to fix', value: 14, unit: 'h', delta: 0, note: 'Mostly security config' }),
+].join('');
+
+$('checks-split').innerHTML = ds.segmentedBar({
+  title: 'Check results', sub: '87 checks across 6 pillars',
+  parts: [{ label: 'Passed', value: 61, color: 'good' }, { label: 'Warning', value: 17, color: 'warning' }, { label: 'Serious', value: 7, color: 'serious' }, { label: 'Critical', value: 2, color: 'critical' }],
+});
+
+const findings = [
+  { id: 'TH-SEC-004', status: 'critical', tags: ['hr'], title: '3 integration users can also sign in to the UI',
+    found: '3 of 41 integration system users have a password and no "web services only" flag.',
+    why: 'A leaked integration password becomes a full interactive login with that user\'s security groups, including payroll data.',
+    todo: ['Set "Require web services only" on the 3 users.', 'Rotate their passwords after the change.'],
+    owner: 'Security admin', effort: '30 min', evidence: { label: 'See the 3 users' } },
+  { id: 'TH-FIN-012', status: 'serious', tags: ['finance'], title: 'Supplier invoices skip approval under $5,000',
+    found: '1,240 invoices last quarter (38%) went through with no approval step.',
+    why: 'Small invoices are the usual route for duplicate or fraudulent payments, and auditors test this control first.',
+    todo: 'Add a manager approval for invoices without a matching purchase order, whatever the amount.',
+    owner: 'Finance process owner', effort: '2 h' },
+];
+$('insights').innerHTML = findings.map(ds.insight).join('');
+
+const checks = [
+  ...findings,
+  { id: 'TH-HR-021', status: 'warning', tags: ['hr'], title: '112 workers have no manager',
+    found: '112 active workers sit in organisations with no manager assigned.',
+    why: 'Their time off, expenses and changes route to nobody and stall, and managers miss their reviews.',
+    todo: 'Assign managers to the 9 organisations listed in the evidence.', owner: 'HR admin', effort: '1 h' },
+  { id: 'TH-PLT-003', status: 'good', tags: ['platform'], title: 'All API clients have token expiry set',
+    found: 'All 14 API clients expire refresh tokens within 90 days.',
+    why: 'Long-lived tokens are the most common way integrations get abused after someone leaves.',
+    todo: 'Nothing to do. Keep the 90 day rule for new clients.' },
+];
+const renderChecks = (f) => { $('checklist').innerHTML = checks.filter((c) => f === 'all' || c.status === f || (f === 'critical' && c.status === 'serious')).map(ds.checkRow).join('') || '<p class="ds-empty">Nothing in this filter.</p>'; };
+renderChecks('all');
+document.querySelector('.ds-segmented').addEventListener('ds-change', (e) => renderChecks(e.detail.value));
+
+$('c-line').innerHTML = ds.lineChart({
+  title: 'Open findings by pillar', sub: 'Last 8 weekly runs',
+  takeaway: 'Security findings halved after the role clean-up in week 5. Finance is flat.',
+  labels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'],
+  series: [
+    { name: 'Security', values: [22, 21, 23, 20, 14, 12, 11, 10] },
+    { name: 'Finance', values: [9, 10, 9, 9, 10, 9, 9, 9] },
+    { name: 'HR data', values: [15, 14, 12, 12, 11, 9, 8, 8] },
+  ],
+});
+$('c-bars').innerHTML = ds.barList({
+  title: 'Security groups with the most domain access', sub: 'Count of domains with modify access',
+  takeaway: 'Two groups hold more than half of all modify access.',
+  rows: [{ label: 'HR Partner', value: 212 }, { label: 'Finance Administrator', value: 188 }, { label: 'Payroll Partner', value: 96 }, { label: 'Benefits Partner', value: 61 }, { label: 'Manager', value: 34 }],
+});
+$('c-cols').innerHTML = ds.columnChart({
+  title: 'Business process failures by month', sub: 'Events ending in error',
+  takeaway: 'September spiked when the new hire template changed.',
+  rows: [{ label: 'Jun', value: 14 }, { label: 'Jul', value: 18 }, { label: 'Aug', value: 16 }, { label: 'Sep', value: 47 }, { label: 'Oct', value: 21 }, { label: 'Nov', value: 12 }],
+  highlight: 3,
+});
+$('c-meters').innerHTML = `<div class="ds-chart"><div class="ds-chart__head"><span class="ds-chart__title">Coverage by pillar</span><span class="ds-chart__sub">Share of checks that could run</span></div>
+${[['Security', 96, 'good'], ['Finance', 88, 'good'], ['HR data', 72, 'warning'], ['Integrations', 41, 'critical']].map(([l, v, c]) => `<div class="ds-stack ds-stack--tight"><div class="ds-row ds-row--between"><span>${l}</span><b>${v}%</b></div>${ds.meter({ value: v, color: c, label: l })}</div>`).join('')}
+<p class="ds-chart__takeaway">Integrations is low because the signed-in person cannot see integration events. Ask for the Integration Event domain.</p></div>`;
+
+$('table').innerHTML = ds.dataTable({
+  columns: [{ key: 'id', label: 'Check' }, { key: 'title', label: 'Finding' }, { key: 'pillar', label: 'Pillar' }, { key: 'pts', label: 'Points at stake', num: true }],
+  rows: [
+    { id: 'TH-SEC-004', title: 'Integration users can sign in to the UI', pillar: 'Security', pts: 42 },
+    { id: 'TH-FIN-012', title: 'Invoices skip approval under $5,000', pillar: 'Finance', pts: 28 },
+    { id: 'TH-HR-021', title: 'Workers with no manager', pillar: 'HR data', pts: 12 },
+  ],
+});
+
+const sw = (vars) => vars.map((v) => `<div class="sw"><i data-var="${v}"></i><span>--${v}</span></div>`).join('');
+$('sw-series').innerHTML = sw(['series-1', 'series-2', 'series-3', 'series-4', 'series-5', 'series-6', 'series-7', 'series-8']);
+$('sw-status').innerHTML = sw(['good', 'warning', 'serious', 'critical', 'info', 'neutral']);
+$('sw-bands').innerHTML = sw(['band-poor', 'band-fair', 'band-good', 'band-very-good', 'band-exceptional']);
+$('badges').innerHTML = ds.STATUSES.map((s) => ds.badge(s)).join('');
+$('tags').innerHTML = ['finance', 'hr', 'psa', 'platform'].map((t) => `<span class="ds-tag ds-tag--${t}">${t === 'hr' || t === 'psa' ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1)}</span>`).join('');
+for (const el of document.querySelectorAll('[data-var]')) el.style.background = `var(--${el.dataset.var})`;
+</script>
+</body>
+</html>

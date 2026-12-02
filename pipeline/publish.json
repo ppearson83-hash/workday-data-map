@@ -13,6 +13,15 @@
       "blueprint.json",
       "manifest.json",
       "process_model.json"
+    ],
+    "design/dist": [
+      "design.css",
+      "tokens.css",
+      "tokens.json",
+      "charts.mjs",
+      "design.mjs",
+      "ui.js",
+      "example.html"
     ]
   },
   "functions": {
@@ -39,6 +48,9 @@
     },
     "/data/*.arrow": {
       "Content-Type": "application/vnd.apache.arrow.stream"
+    },
+    "/design/dist/*": {
+      "Cache-Control": "public, max-age=3600"
     }
   }
 }

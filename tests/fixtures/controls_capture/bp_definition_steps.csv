@@ -1,0 +1,7 @@
+bp_id,definition_name,organization,step_order,step_type,step_task_or_subprocess,group_name,is_optional,has_entry_condition,condition_text,due_days,source
+accounting_journal_event,Accounting Journal Event (Default Definition),default,a,initiation,,,,,,,synthetic
+accounting_journal_event,Accounting Journal Event (Default Definition),default,b,approval,,Controller,,Y,Amount over 10000,,synthetic
+supplier_invoice_event,Supplier Invoice Event (Default Definition),default,a,initiation,,,,,,,synthetic
+supplier_invoice_event,Supplier Invoice Event (Default Definition),default,b,approval,,AP Lead,,,,,synthetic
+customer_refund_event,Customer Refund Event (Default Definition),default,a,initiation,,,,,,,synthetic
+customer_refund_event,Customer Refund Event (Default Definition),default,b,action,,,,,,,synthetic
