@@ -1161,7 +1161,7 @@
     "SEC-032"
    ],
    "evidence": "Follow-up reported by the Security thread on closing SEC-032 (pull request 186), 2026-12-02; steps in security/workflows/README.md",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

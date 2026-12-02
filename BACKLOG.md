@@ -1396,7 +1396,7 @@ Personas: ciso, manager, chro, cfo. From wishes: CISO-02, CISO-03, MGR-14. Depen
 
 ### SEC-034 Run capture, migrate, migrate-sync and tenant-daily with credentials only from a main-limited environment
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** SEC-032 pinned the Tenant build workflow, but capture, migrate, migrate-sync and tenant-daily still hand repository-level secrets to code from whichever branch was pushed. A branch push can therefore run its own code with the Workday and Business Central credentials.
 

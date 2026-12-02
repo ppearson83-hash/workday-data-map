@@ -4,8 +4,8 @@
   "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
  {
-  "title": "Lock the tenant-write environment to main and move the four tenant secrets into it",
-  "note": "Tenant build takes its credentials from a GitHub environment called tenant-write, and capture, migrate, migrate-sync and tenant-daily are moving to it too (SEC-034). In Settings, Environments, tenant-write: limit deployment branches to main, then add MIGRATE_SETTINGS, WORKDAY_MIGRATE_CLIENT_SECRET, WORKDAY_REFRESH_TOKEN and BC_CLIENT_SECRET there (you paste the values; Claude never handles them). Do not delete the repository-level copies yet; this page will say when SEC-034 has merged and they can go. Optional but worth it: protect main with a ruleset that requires a reviewed pull request, because until then anyone who can push can still change main. Steps are in security/workflows/README.md.",
+  "title": "Lock the tenant-write environment to main, move the four tenant secrets into it, then delete the repository copies",
+  "note": "Every job that holds tenant credentials now runs main's code in a GitHub environment called tenant-write (SEC-032 and SEC-034 are merged). In Settings, Environments, tenant-write: limit deployment branches to main (ref type Branch), then add MIGRATE_SETTINGS, WORKDAY_MIGRATE_CLIENT_SECRET, WORKDAY_REFRESH_TOKEN and BC_CLIENT_SECRET there (you paste the values; Claude never handles them). Once they are in the environment, delete the four repository-level copies under Secrets and variables, Actions. Nothing breaks before you do this; it closes the gap where a branch push could read the credentials. Optional but worth it: protect main with a ruleset that requires a reviewed pull request. Steps are in security/workflows/README.md.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/environments"
  },
  {
