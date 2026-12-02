@@ -318,3 +318,14 @@ def test_agent_worth_escapes_names(cap):
             r["agent"]["descriptor"] += " <b>x</b>"
     html = page.render(model.build_model(c))
     assert "<b>x</b>" not in html and "&lt;b&gt;x" in html
+
+
+def test_agent_worth_verdict_per_event_and_currency(cap):
+    # example card: 3 credits per candidate graded; one event is worth 1.0 (2 min at 30/h) to 8.0 (8 min at 60/h)
+    def verdict(contract):
+        w = model.build_model(cap, contract=contract)["agent_worth"]
+        return next(r for r in w["rows"] if r["agent"] == "Sample Recruiting Agent")["verdict"]
+    assert verdict({"price_per_credit": 0.3}) == "worth it"        # 0.9 per event
+    assert verdict({"price_per_credit": 1}) == "depends"           # 3 per event
+    assert verdict({"price_per_credit": 5}) == "not worth it"      # 15 per event
+    assert verdict({"price_per_credit": 0.3, "currency": "EUR"}) == "currencies differ"

@@ -212,15 +212,17 @@ def credits_section(c: dict) -> str:
 def worth_section(w: dict) -> str:
     if not w["rows"] and not w["skipped"]:
         return ""
-    cur = e(w["currency"])
-    vb = {"worth it": "good", "not worth it": "serious", "depends": "warning", "needs price": "neutral"}
+    cur, ccur = e(w["currency"]), e(w.get("credit_currency") or w["currency"])
+    vb = {"worth it": "good", "not worth it": "serious", "depends": "warning", "needs price": "neutral", "currencies differ": "neutral"}
+    def per_hour(r):
+        b, wst = r["credits_per_hour_saved"]["best"], r["credits_per_hour_saved"]["worst"]
+        return f'{b} to {wst} credits per hour saved' if b is not None and wst is not None else "n/a"
     rows = [{"a": f'{e(r["agent"])} <span class="use-small">({e(r["status"])})</span>',
              "p": e(", ".join(f'{x["process"]} ({x["people_started"]:,})' for x in r["processes"])),
              "m": e(r["meter_label"]), "c": f'{r["credits"]["low"]:,} to {r["credits"]["high"]:,}',
              "h": f'{r["hours"]["low"]:,} to {r["hours"]["high"]:,}',
              "v": f'{cur} {fmt(r["time_value"]["low"])} to {fmt(r["time_value"]["high"])}',
-             "k": (f'{cur} {fmt(r["credit_cost"]["low"])} to {fmt(r["credit_cost"]["high"])}' if r.get("credit_cost")
-                   else f'{r["credits_per_hour_saved"]["best"]} to {r["credits_per_hour_saved"]["worst"]} credits per hour saved'),
+             "k": (f'{ccur} {fmt(r["credit_cost"]["low"])} to {fmt(r["credit_cost"]["high"])}' if r.get("credit_cost") else per_hour(r)),
              "d": badge(vb.get(r["verdict"], "neutral"), r["verdict"].capitalize())} for r in w["rows"]]
     skipped = "; ".join(f'{x["agent"]}: {x["reason"]}' for x in w["skipped"])
     return (f'<section class="ds-section" aria-labelledby="h-worth"><div class="ds-section__head"><h2 id="h-worth">5. Is this agent worth it</h2>'
