@@ -3898,7 +3898,7 @@
     "SEC-020"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G1; check_catalogue.csv; live tenant tools in draft PR #8 (/live/mcp: seven read-only tenant tools behind Workday sign-in). Demo tenant expires 2026-12-08. backlog/INBOX.md 2026-12-01 (wdcli tenant token).",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -4352,7 +4352,7 @@
     "FIN-002"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv FIN-01 to FIN-06; /mnt/project-files/finance-kb/apis/operations.csv; /mnt/project-files/finance-kb/finance_chain.csv",
-   "status": "picked",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },

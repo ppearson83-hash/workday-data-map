@@ -161,13 +161,13 @@ Owns: `health/`, `backlog/health/`.
 | 1 | TH-003 First proof run on the demo tenant: one scored snapshot from the captures we already hold | P1 | in_progress | yes |
 | 2 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | yes |
 | 3 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
-| 4 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | waits on ASM-004 |
-| 5 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
-| 6 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
-| 7 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
-| 8 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
-| 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-004, TH-017, TH-021 |
-| 10 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | proposed | waits on ASM-004 |
+| 4 | TH-004 Run checks.json through the ASM-002 check engine | P1 | proposed | yes |
+| 5 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | proposed | yes |
+| 6 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
+| 7 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
+| 8 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
+| 9 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
+| 10 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-004, TH-017, TH-021 |
 | 11 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
 | 12 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-004, ASM-003, TH-019, TH-021 |
 | 13 | TH-009 Ship the payroll pack | P2 | proposed | waits on TH-004, SEC-010, ASM-003, TH-021 |
@@ -187,13 +187,12 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client) | P1 | in_progress | yes |
-| 2 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | picked | yes |
-| 3 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
-| 4 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
-| 5 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | waits on ASM-004 |
-| 6 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
-| 7 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003 |
+| 1 | ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base | P1 | in_progress | yes |
+| 2 | ASM-003 Enforce privacy controls for pay equity and special-category checks | P1 | proposed | waits on SEC-021 |
+| 3 | ASM-009 Add regulation packs with effective dates (EU pay transparency by country, UK gender pay gap) | P1 | proposed | waits on ASM-003 |
+| 4 | ASM-011 Add the event and transaction layer for cycle time, close, utilisation and leakage checks | P2 | proposed | yes |
+| 5 | ASM-012 Run checks continuously and diff results at each Workday release | P2 | proposed | waits on ASM-003 |
+| 6 | ASM-015 Model what-if scenarios: spans, range redesign, remediation budget | P3 | proposed | waits on ASM-003 |
 
 ## Integration engine
 

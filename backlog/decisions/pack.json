@@ -497,39 +497,6 @@
       "blocks_count": 13
     },
     {
-      "key": "assessment#1",
-      "area": "assessment",
-      "short": "Real data for assessment proofs",
-      "question": "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
-      "default": "Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Adding a consented customer later only adds a data source.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "ASM-004",
-        "TH-003"
-      ],
-      "blocks": [
-        "ASM-004",
-        "ASM-011",
-        "TH-003",
-        "TH-004",
-        "TH-008",
-        "TH-009",
-        "TH-010",
-        "TH-015",
-        "TH-019",
-        "TH-020",
-        "TH-022",
-        "TH-023"
-      ],
-      "blocks_count": 12
-    },
-    {
       "key": "security#1",
       "area": "security",
       "short": "Paid tier and privacy regime for real data",
@@ -701,6 +668,27 @@
         "SEC-014"
       ],
       "blocks_count": 2
+    },
+    {
+      "key": "assessment#1",
+      "area": "assessment",
+      "short": "Real data for assessment proofs",
+      "question": "Will a customer or the demo tenant grant read-only consent so checks can be proven on real data, or do we prove everything on the synthetic extract first?",
+      "default": "Prove every check on the synthetic extract first, then on the demo tenant's read-only captures. No customer data until SEC-020 is built.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Adding a consented customer later only adds a data source.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "TH-003"
+      ],
+      "blocks": [
+        "TH-003"
+      ],
+      "blocks_count": 1
     },
     {
       "key": "assessment#3",

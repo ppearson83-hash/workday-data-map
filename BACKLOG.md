@@ -3151,7 +3151,7 @@ Personas: chro, ceo, cfo, manager, caio. From wishes: CHRO-19, CEO-21, CEO-16, C
 
 ### ASM-004 Build a read-only tenant connector (WQL and custom reports via a customer API client)
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** The map is metadata only; checks need tenant data. Local pipeline runs also need a short-lived tenant token rather than a stored secret; the Workday Developer CLI (wdcli tenant token, v1.9.43) can issue one.
 
@@ -3189,7 +3189,7 @@ Personas: cfo, chro, ceo. From wishes: CEO-21. Depends on: ASM-002. Evidence: /m
 
 ### ASM-017 Write the Finance controls pack: payables, receivables, cash and journals, with read paths from the Finance knowledge base
 
-P1 · value 4 · effort S · research · status picked
+P1 · value 4 · effort S · research · status in_progress
 
 **Problem.** The catalogue has 6 Finance checks out of 62, none on payables, receivables, bank or budgets, and three give their data as not in the catalog. It was written before the Finance knowledge base existed.
 
