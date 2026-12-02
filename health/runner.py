@@ -14,6 +14,10 @@ class JoinTruncated(Exception):
     """The join query has more rows than max_rows: matching against part of it would give wrong results."""
 
 
+class PopulationTruncated(Exception):
+    """A fail_when check read fewer rows than the population has (max_rows): the failing count would be a lower bound."""
+
+
 def _date(v):
     return datetime.date.fromisoformat(str(v)[:10])
 
@@ -147,6 +151,8 @@ def run_check(chk, call, as_of):
                 if "population" in chk else None
         else:
             pop, rows = _rows(call, chk["population"], chk.get("max_rows", MAX_ROWS))
+            if isinstance(pop, (int, float)) and not isinstance(pop, bool) and pop > len(rows):
+                raise PopulationTruncated(f"population has {pop} rows, fetched {len(rows)}")
             if "join" in chk:
                 bad = _join(rows, chk, call, as_of)
             else:

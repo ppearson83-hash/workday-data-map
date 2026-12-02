@@ -8,14 +8,23 @@ Store layout (private, never in the repo or on the public site; SEC-003):
   <store>/calls/<key>.json   {"key", "tool", "args", "captured_at", "query_hash", "total", "returned",
                               "next_cursor", "row_count", "rows": [untrusted_record, ...], "purpose": [...]}
 
+  <store>/bulk/<run>/        capture/bulk.py output: manifest.json and <name>.<n>.jsonl.gz parts
+
+A pack query that is a plain `SELECT fields FROM source [WHERE ...]` and has no recorded call is answered from a bulk
+read of the same source and filter when its parts hold every field asked for. A small WHERE (`is empty`, `=`, `<`...,
+joined by AND or by OR) is evaluated on a bulk read that had none (bulk_call, parse_where).
+
 Commands:
   put     <store> <tool> <args.json|-> <response.json> [--purpose P]   save one live tool response (the MCP envelope)
   plan    <store> [--as-of D]        calls the packs would make that are not recorded yet (JSON list on stdout)
   replay  <store> [--as-of D] [--no-network] [--out F]   run every pack from the store and score all catalogue checks
+  score   <store> [--as-of D] [--no-network] [--run-id R] [--out-dir D]   the scored snapshot (TH-003, snapshot.py):
+                                     packs, the delivered audits in <store>/native_audits, and a reason for every
+                                     check that did not run. Writes <run id>.json and .md to <store>/snapshots.
   verify  <store>                    read-only proof: every recorded call is a read tool (and Get_ for SOAP)
   index   <store> [--out F]          one line per recorded call: tool, key, total, rows, time, purpose
 """
-import argparse, datetime, glob, hashlib, json, os, socket, sys
+import argparse, datetime, glob, gzip, hashlib, json, os, re, socket, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -97,16 +106,233 @@ def records(store):
             yield json.load(f)
 
 
-def store_call(store, missing=None):
-    """A runner `call` that answers from the store. Misses go to `missing` (a dict) and raise NotRecorded."""
+class BulkUnusable(Exception):
+    """A bulk source fits the query but cannot be trusted (differs from its manifest, incomplete, parts do not line up,
+    or a WHERE test that cannot be evaluated on its values)."""
+
+
+_TOKEN = re.compile(r"""\s*("[^"]*"|'[^']*'|[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?|<=|>=|!=|\S)""")
+_FIELD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_NUM = re.compile(r"-?\d+(?:\.\d+)?")
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_OPS = ("=", "!=", "<", "<=", ">", ">=")
+
+
+def _tokens(text):
+    """Words, numbers, symbols and quoted strings. White space counts for nothing outside quotes and is kept inside."""
+    return tuple(_TOKEN.findall(text))
+
+
+def parse_select(query):
+    """(fields, source, where) of a plain `SELECT a, b FROM source [WHERE ...]`, source and where as token tuples.
+    None for anything else (aggregates, aliases, GROUP BY, ORDER BY), so only a column list is ever answered from bulk."""
+    t = _tokens(query) if isinstance(query, str) else ()
+    up = [x.upper() for x in t]
+    if not t or up[0] != "SELECT" or up.count("FROM") != 1 or "GROUP" in up or "ORDER" in up or "LIMIT" in up:
+        return None
+    f = up.index("FROM")
+    cols = t[1:f]
+    fields = list(cols[0::2])
+    if not fields or len(cols) % 2 == 0 or any(c != "," for c in cols[1::2]) or not all(_FIELD.fullmatch(x) for x in fields):
+        return None
+    rest, depth, cut = t[f + 1:], 0, None
+    for i, x in enumerate(rest):  # the WHERE of the query, not a word inside a data source filter's brackets
+        depth += (x == "(") - (x == ")")
+        if depth == 0 and x.upper() == "WHERE":
+            cut = i
+            break
+    source, where = (rest, ()) if cut is None else (rest[:cut], rest[cut + 1:])
+    return (fields, source, where) if source else None
+
+
+def parse_where(where):
+    """The small WHERE the bulk fallback can evaluate itself: tests joined by AND only or by OR only, each
+    `field is empty`, `field is not empty` or `field <op> literal` (= != < <= > >=; literal true, false, a number or a
+    quoted string). Returns (joiner, [(field, op, literal)]), or None when the text is anything more."""
+    tests, joiner, t = [], None, list(where)
+    while t:
+        if not _FIELD.fullmatch(t[0]):
+            return None
+        field, low = t.pop(0), [x.lower() for x in t[:3]]
+        if low[:2] == ["is", "empty"]:
+            tests.append((field, "empty", None)); del t[:2]
+        elif low[:3] == ["is", "not", "empty"]:
+            tests.append((field, "not_empty", None)); del t[:3]
+        elif len(t) >= 2 and t[0] in _OPS:
+            op, raw = t.pop(0), t.pop(0)
+            if raw == "-" and t:
+                raw += t.pop(0)
+            if raw.lower() in ("true", "false"):
+                lit = raw.lower() == "true"
+            elif _NUM.fullmatch(raw):
+                lit = float(raw)
+            elif len(raw) >= 2 and raw[0] in "\"'" and raw[-1] == raw[0]:
+                lit = raw[1:-1]
+            else:
+                return None
+            tests.append((field, op, lit))
+        else:
+            return None
+        if t:
+            j = t.pop(0).upper()
+            if j not in ("AND", "OR") or (joiner and j != joiner) or not t:
+                return None
+            joiner = j
+    return (joiner or "AND", tests) if tests else None
+
+
+def _test(row, field, op, lit):
+    """One WHERE test on a bulk row. Raises BulkUnusable where WQL's own reading of the value is not certain."""
+    v = row.get(field)
+    empty = v is None or v == "" or v == []
+    if op in ("empty", "not_empty"):
+        return empty == (op == "empty")
+    if empty:
+        return False  # a comparison with no value holds for no row
+    if isinstance(lit, bool):
+        if not isinstance(v, bool) or op not in ("=", "!="):
+            raise BulkUnusable(f"{field}: not a true/false value")
+        return (v == lit) == (op == "=")
+    if isinstance(lit, float):
+        if isinstance(v, bool) or not (isinstance(v, (int, float)) or (isinstance(v, str) and _NUM.fullmatch(v))):
+            raise BulkUnusable(f"{field}: not a number")
+        a, b = float(v), lit
+    else:
+        if not isinstance(v, str):
+            raise BulkUnusable(f"{field}: not a text value (an instance is filtered by its id, which is not supported)")
+        if op not in ("=", "!=") and not (_DATE.fullmatch(v) and _DATE.fullmatch(lit)):
+            raise BulkUnusable(f"{field}: only dates and numbers can be ordered")
+        a, b = v, lit
+    return {"=": a == b, "!=": a != b, "<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[op]
+
+
+def _newness(it):
+    return (str(it.get("captured_at") or ""), it["run"])
+
+
+def bulk_sources(store):
+    """Usable bulk items by name: status ok with at least one part. For a name read more than once, the read with the
+    newest captured_at wins (then the later run folder)."""
+    best = {}
+    for m in sorted(glob.glob(os.path.join(store, "bulk", "*", "manifest.json"))):
+        with open(m) as f:
+            items = json.load(f).get("items", [])
+        for it in items:
+            if it.get("status") == "ok" and it.get("parts"):
+                it = dict(it, run=os.path.basename(os.path.dirname(m)), dir=os.path.dirname(m))
+                if it["name"] not in best or _newness(it) >= _newness(best[it["name"]]):
+                    best[it["name"]] = it
+    return best
+
+
+def bulk_call(store):
+    """A `call` that answers a plain WQL column select from the bulk reads, or returns None when none fits.
+
+    A bulk item is a set of parts, each `SELECT workdayID, <some fields> FROM <source and filter> [WHERE ...]`. A
+    query fits an item when, white space outside quotes aside, either the text after FROM is the same, or the source
+    is the same, the item was read with no WHERE, and the query's WHERE is one parse_where can evaluate on the rows.
+    The item's parts must hold every field selected or tested. Fields from different parts are put together by
+    workdayID, which then has to be unique and the same set in each part. Of several items that fit, the newest read
+    answers. `limit` and `cursor` page the answer as the live tool does; `total` is always the whole count."""
+    state = {"sources": None, "rows": {}}
+
+    def part_rows(it, part):
+        path = os.path.join(it["dir"], part["file"])
+        if path not in state["rows"]:
+            with gzip.open(path, "rb") as f:
+                blob = f.read()
+            if hashlib.sha256(blob).hexdigest() != part.get("sha256"):
+                raise BulkUnusable(f"{part['file']} does not match its manifest hash")
+            rows = [json.loads(line) for line in blob.decode("utf-8").splitlines() if line]
+            if part.get("total") != len(rows):
+                raise BulkUnusable(f"{part['file']} is not the whole row set")
+            state["rows"][path] = rows
+        return state["rows"][path]
+
+    def fit(it, fields, source, where):
+        """(part of each field, WHERE to evaluate or None) when the item can answer the query, else None."""
+        exact, plain = {}, {}
+        for part in it["parts"]:
+            ps = parse_select(part.get("query"))
+            if ps and ps[1] == source:
+                for f in ps[0]:
+                    if ps[2] == where:
+                        exact.setdefault(f, part)
+                    if not ps[2]:
+                        plain.setdefault(f, part)
+        if exact and all(f in exact for f in fields):
+            return exact, None
+        cond = parse_where(where) if where else None
+        if cond and all(f in plain for f in [*fields, *(t[0] for t in cond[1])]):
+            return plain, cond
+        return None
+
+    def call(tool, args):
+        sel = parse_select(args.get("query")) if tool == "tenant_wql_query" else None
+        if sel is None:
+            return None
+        fields, source, where = sel
+        if state["sources"] is None:
+            state["sources"] = bulk_sources(store)
+        fits = [(_newness(it), name, it, got) for name, it in state["sources"].items()
+                for got in [fit(it, fields, source, where)] if got]
+        if not fits:
+            return None
+        _, name, it, (part_of, cond) = max(fits, key=lambda x: x[:2])
+        need = []
+        for f in [*fields, *(t[0] for t in (cond[1] if cond else []))]:
+            if f != "workdayID" and part_of[f] not in need:
+                need.append(part_of[f])
+        sets = [part_rows(it, p) for p in need or [part_of["workdayID"]]]
+        if len(sets) == 1:
+            merged = sets[0]
+        else:
+            by_id = []
+            for rows in sets:
+                d = {r.get("workdayID"): r for r in rows}
+                if None in d or len(d) != len(rows):
+                    raise BulkUnusable(f"{name}: no unique workdayID to put the parts together")
+                by_id.append(d)
+            if any(set(d) != set(by_id[0]) for d in by_id[1:]):
+                raise BulkUnusable(f"{name}: the parts hold different rows")
+            merged = [{k: v for d in by_id for k, v in d[r["workdayID"]].items()} for r in sets[0]]
+        if cond:
+            hit = any if cond[0] == "OR" else all
+            merged = [r for r in merged if hit([_test(r, *t) for t in cond[1]])]
+        rows = [{f: r[f] for f in fields if f in r} for r in merged]
+        cur, lim = args.get("cursor"), args.get("limit")
+        m = re.fullmatch(r"bulk:(\d+)", cur) if isinstance(cur, str) else None
+        if cur is not None and not m:
+            return None  # not a cursor this call gave out
+        start = int(m.group(1)) if m else 0
+        end = start + lim if isinstance(lim, int) and not isinstance(lim, bool) and lim > 0 else len(rows)
+        page = rows[start:end]
+        return {"total": len(rows), "rows": page, "next_cursor": f"bulk:{end}" if end < len(rows) else None,
+                "source": {"file": f"bulk/{it['run']}/{name}", "captured_at": it.get("captured_at"), "rows": len(page)}}
+    return call
+
+
+def store_call(store, missing=None, used=None, bulk=True):
+    """A runner `call` that answers from the store: the recorded call when there is one, else a bulk read of the same
+    source (bulk_call). Misses go to `missing` (a dict) and raise NotRecorded. `used` (a list) gets one
+    {"file", "captured_at", "rows"} per answer, so a result can say where it came from."""
+    from_bulk = bulk_call(store) if bulk else None
+
     def call(tool, args):
         k = key(tool, args)
         rec = load(store, k)
-        if rec is None:
+        if rec is not None:
+            if used is not None:
+                used.append({"file": f"calls/{k}.json", "captured_at": rec["captured_at"], "rows": rec["row_count"]})
+            return {"total": rec["total"], "rows": rec["rows"], "next_cursor": rec.get("next_cursor")}
+        ans = from_bulk(tool, args) if from_bulk else None
+        if ans is None:
             if missing is not None:
                 missing[k] = {"key": k, "tool": tool, "args": args}
             raise NotRecorded(f"{tool} {k}")
-        return {"total": rec["total"], "rows": rec["rows"], "next_cursor": rec.get("next_cursor")}
+        if used is not None:
+            used.append(ans["source"])
+        return {"total": ans["total"], "rows": ans["rows"], "next_cursor": ans["next_cursor"]}
     return call
 
 
@@ -127,7 +353,7 @@ def catalogue():
 
 def plan(store, as_of):
     missing = {}
-    call = store_call(store, missing)
+    call = store_call(store, missing, bulk=False)  # a bulk read answers a replay, but the live call is still to record
     for pk in packs():
         runner.run_pack(pk, call, as_of)
     return sorted(missing.values(), key=lambda m: m["key"])
@@ -193,11 +419,14 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("put"); p.add_argument("store"); p.add_argument("tool"); p.add_argument("args")
     p.add_argument("response"); p.add_argument("--purpose")
-    for name in ("plan", "replay"):
+    for name in ("plan", "replay", "score"):
         p = sub.add_parser(name); p.add_argument("store"); p.add_argument("--as-of", default=DEFAULT_AS_OF)
         if name == "replay":
             p.add_argument("--no-network", action="store_true"); p.add_argument("--out")
             p.add_argument("--reasons", help="JSON {check_id: why it has no capture}")
+        if name == "score":
+            p.add_argument("--no-network", action="store_true"); p.add_argument("--run-id")
+            p.add_argument("--out-dir", help="default <store>/snapshots; refused inside this repository")
     for name in ("verify", "index"):
         p = sub.add_parser(name); p.add_argument("store"); p.add_argument("--out")
     a = ap.parse_args(argv)
@@ -211,6 +440,13 @@ def main(argv=None):
         return 0
     if a.cmd == "plan":
         json.dump(plan(a.store, a.as_of), sys.stdout, indent=1)
+        return 0
+    if a.cmd == "score":
+        if a.no_network:
+            _no_network()
+        import snapshot
+        paths = snapshot.write(snapshot.build(a.store, a.as_of, a.run_id), a.out_dir or os.path.join(a.store, "snapshots"))
+        print(json.dumps(paths))  # file names only: the numbers stay in the private files
         return 0
     if a.cmd == "replay":
         if a.no_network:

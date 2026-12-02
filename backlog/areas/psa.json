@@ -449,7 +449,7 @@
     "PSA-002"
    ],
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "PSA-014",
@@ -616,7 +616,7 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-019",

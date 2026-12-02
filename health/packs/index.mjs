@@ -590,6 +590,148 @@ export default [
     "amber_max": 2,
     "evidence_field": "Integration_Event",
     "notes": "Stands in for the delivered Integration Exception Audit, which is a task-based report that cannot be copied. Uses a web-service copy of the delivered Integration Messages report (data source Integration Message in Date Range with Query; prompt Received_After; Received_Before is left empty because a date-only value means midnight at the start of that day, which would drop messages received on the run date), shared with all authorized users. Owner and report name are specific to the demo tenant."
+   },
+   {
+    "id": "HC-I-018",
+    "title": "Integration events run as an account that is not an integration system user (90-day window)",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, ranAsSystemUser FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-90d}}\""
+     }
+    },
+    "join": {
+     "query": {
+      "tool": "tenant_wql_query",
+      "args": {
+       "query": "SELECT workdayID FROM allWorkdayAccounts WHERE isIntegrationUser = true"
+      }
+     },
+     "on": [
+      "ranAsSystemUser",
+      "workdayID"
+     ],
+     "how": "anti",
+     "prefix": "acct_"
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "allIntegrationEvents.ranAsSystemUser is the launching account and its id is the account's workdayID in allWorkdayAccounts. Anti join against the integration system users: an event fails when its launching account is not one of them, which includes an account the list does not know and an event with no launching account. The catalogue's amber (1 to 3 ad hoc runs by a worker account with a ticket) needs the ticket and the run type, which are not read, so any such event is red. Implementer and worker accounts are not told apart. No WHERE beyond the window and no poller exclusion on the events, so the offline replay can answer the query from a bulk read of the source."
+   }
+  ]
+ },
+ {
+  "pack": "people_data",
+  "title": "People data and compliance",
+  "catalogue_version": "0.2",
+  "source_note": "Every check is two counts on allActiveEmployees: the failing rows by a WHERE, and the population. Only workdayID is selected, so no value of a worker (gender, pay position, pay group, country) leaves Workday; the WHERE names the fields. The WHEREs use only `is empty`, `=`, `<`, `>` joined by AND or by OR, which the offline replay can evaluate on a bulk read of the source (health/capture.py parse_where). Not yet run on a live tenant: record the calls with `capture.py plan` before trusting them there.",
+  "checks": [
+   {
+    "id": "HC-D-014",
+    "title": "Active US employees with no Form I-9 on file after the statutory window",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE workAddress_Country = \"United States of America\" AND hasFormI_9 = false AND hireDate < \"{{as_of-3d}}\""
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "allActiveEmployees: workAddress_Country (text, Workday's delivered country name), hasFormI_9 (boolean), hireDate. Every row counted was hired more than 3 days before the run date, so it is beyond the statutory window and the catalogue makes any such row red: amber_max is 0. The catalogue's amber (1 to 3 hires still inside their window) is not shown; such hires are simply not counted. US only: right-to-work documents of other countries are not checked. 3 calendar days stand in for 3 business days. A tenant that does not record Form I-9 in Workday at all fails for every US employee, which is what the check asks."
+   },
+   {
+    "id": "HC-D-018",
+    "title": "Active employees missing gender or compensation grade",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE gender is empty OR compensationGrade is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.01,
+    "amber_max": 0.03,
+    "evidence_field": "workdayID",
+    "notes": "Two of the catalogue's three attributes, tested for emptiness only: no gender value is read. Annualised base pay is left out so the check never touches a pay amount, even in a WHERE. Population is every active employee, not only UK and EU entities in scope of pay transparency reporting, and whether categories of equal value can be formed is not tested."
+   },
+   {
+    "id": "HC-D-020",
+    "title": "Active employees missing a required HR attribute",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE gender is empty OR costCenter is empty OR location is empty OR jobProfile is empty OR supervisoryOrganization is empty"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.005,
+    "amber_max": 0.02,
+    "evidence_field": "workdayID",
+    "notes": "Five of the catalogue's six attributes, tested for emptiness only: the manager is left out because the top of the organisation has none. One rate for any missing attribute, not one per attribute. The second half of the catalogue metric (workers or positions on inactive organisations or without a valid job profile) is not included."
+   },
+   {
+    "id": "HC-D-024",
+    "title": "Active employees paid outside their grade range",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE payRangePenetration < 0 OR payRangePenetration > 1"
+     }
+    },
+    "metric": "rate",
+    "green_max": 0.02,
+    "amber_max": 0.05,
+    "evidence_field": "workdayID",
+    "notes": "payRangePenetration is a ratio (0 = range minimum, 1 = range maximum); it is tested in the WHERE and never selected. Counted per active employee instead of per filled position. An employee with no range has no value and never fails but stays in the denominator. Approved red-circle reasons and the minimum-wage red rule are not applied."
+   },
+   {
+    "id": "HC-D-030",
+    "title": "Active employees with no pay group",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees"
+     }
+    },
+    "failing": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID FROM allActiveEmployees WHERE payGroup is empty"
+     }
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 0,
+    "evidence_field": "workdayID",
+    "notes": "Pay group only. The catalogue's amber is 1 to 5 new hires inside the current pay period and its red is any worker hired before the last pay date; the pay calendar is not read, so the two cannot be told apart and any employee without a pay group is red. Payment elections and external pay groups (PECI) are not included, and unpaid employees are not excluded."
    }
   ]
  }
