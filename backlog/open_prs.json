@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/80"
  },
  {
-  "number": 82,
-  "title": "PSA-010: worker-owned skills profile that staffing can read and explain",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/82"
- },
- {
   "number": 83,
   "title": "Show source and confidence on every published row (MAP-004)",
   "state": "Draft",
@@ -46,5 +40,11 @@
   "title": "SEC-025: append-only write ledger for live tenant writes",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/93"
+ },
+ {
+  "number": 94,
+  "title": "Migration: open supplier and customer invoices in Business Central",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/94"
  }
 ]
