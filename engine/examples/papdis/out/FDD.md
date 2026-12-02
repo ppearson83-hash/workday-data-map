@@ -240,7 +240,7 @@ The file carries personal data to a third party (PAPDIS (UK workplace pension pr
 - **compensation**: AEOptOutDate, AdditionalVoluntaryContributionsAmount, AssessmentCode, DeferralDate, EmployeeContributionsAmount, EmployerContributionsAmount, EventCode, EventDate, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount
 - **special_category**: BirthDate, Gender
 
-Workday domains that guard them (Get only): Reports: Pay Calculation Results for Worker (Results), Worker Data: Payroll (Company Specific) - GBR, Public Reporting Items, Worker Data: Current Staffing Information, Person Data: Home Address, Worker Data: Active and Terminated Workers, Person Data: Reporting Gender, Person Data: Date of Birth, Person Data: Gender.
+Workday domains that guard them (Get only): Reports: Pay Calculation Results for Worker (Results), Worker Data: Payroll (Company Specific) - GBR, Worker Data: Current Staffing Information, Person Data: Home Address, Public Reporting Items, Worker Data: Active and Terminated Workers, Person Data: Reporting Gender, Person Data: Date of Birth, Person Data: Gender.
 Transport: sftp with pgp payload encryption (key owner: Payroll systems lead (holds the provider's public key; rotates on the provider's notice)).
 The machine-readable summary is `out/security/summary.json`.
 

@@ -14,7 +14,7 @@ when a control is missing.
   - Output: out/security/summary.json, read by the disclosure sign-off (INT-014/015) and minimisation (INT-016).
 """
 import csv, os
-from . import catalog
+from . import catalog, resolve
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CROSSWALK = os.path.join(REPO, 'security', 'sensitivity', 'domain_classes.csv')
@@ -137,7 +137,9 @@ def design(spec, mapping, decisions, name):
         # A calculated field is limited by the security of every field it reads, so each extra column it reads needs
         # its own domain in the group, in addition to the one for its main column (review of #191).
         for extra in (r['source'].get('also_reads') or []) if kind == 'workday' else []:
-            cand = candidates({'table': extra['table'], 'column': extra['column']})
+            col = catalog.column(extra['table'], extra['column'])
+            cand = candidates({'table': extra['table'], 'column': extra['column'],
+                               'domain': resolve.path_domain(extra['table'], col['domains']) if col else None})
             label = f"{r['name']} (its calculated field also reads {extra['table']}.{extra['column']})"
             if not cand:
                 problems.append(f"{label}: no security domain in the catalog")
@@ -173,7 +175,14 @@ def design(spec, mapping, decisions, name):
                 continue
             x['class'] = oc
         if x['kind'] == 'workday' and x.get('domain') and not x.get('class'):
-            problems.append(f"{x['name']}: domain {x['domain']!r} is not in the sensitivity crosswalk; give it a class in decisions.yaml")
+            problems.append(f"{x['name']}: domain {x['domain']!r} is not in the sensitivity crosswalk; "
+                            + ("add it to security/sensitivity/domain_classes.csv" if x.get('helper') else "give it a class in decisions.yaml"))
+    # A field is as sensitive as anything its calculated field reads (it may send that value).
+    main = {x['key']: x for x in rows if not x.get('helper')}
+    for x in rows:
+        m = main.get((x['record'], x['field_id'])) if x.get('helper') else None
+        if m and x.get('class') in RANK and (not m.get('class') or RANK[x['class']] > RANK[m['class']]):
+            m['class'] = x['class']
     # Aggregates take the class of what they add up (after any raise on that field). A count is internal.
     recs = {rec['id']: rec for rec in spec['records']}
     for x in rows:

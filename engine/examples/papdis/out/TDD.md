@@ -147,18 +147,18 @@ ISSG `ISSG_INT_PAPDIS_1_1_Outbound` (constrained, scoped to Organisations of the
 |---|---|---|---|---|
 | Reports: Pay Calculation Results for Worker (Results) | compensation | EmployerContributionsAmount, EmployeeContributionsAmount, AdditionalVoluntaryContributionsAmount, PensionableEarningsAmount, TotalGrossQualifyingEarningsAmount | 84 | 16.8 ⚠ |
 | Worker Data: Payroll (Company Specific) - GBR | compensation (from the concept library) | AssessmentCode, EventCode, EventDate, DeferralDate, AEOptOutDate | not in catalog | n/a |
-| Public Reporting Items | public | Title, Forename1, Surname, Address2 (its calculated field also reads address.city) | 618 | 206.0 ⚠ |
 | Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate, ExitReasonCode (its calculated field also reads worker.termination_date) | 86 | 28.7 ⚠ |
-| Person Data: Home Address | contact | Address1, Address2, Postcode | 62 | 20.7 ⚠ |
+| Person Data: Home Address | contact | Address1, Address2, Postcode, Address2 (its calculated field also reads address.city) | 62 | 20.7 ⚠ |
+| Public Reporting Items | public | Title, Forename1, Surname | 618 | 206.0 ⚠ |
 | Worker Data: Active and Terminated Workers | employment | ExitReasonCode | 8 | 8.0 |
 | Person Data: Reporting Gender | special_category | Gender | 1 | 1.0 |
 | Person Data: Date of Birth | special_category | BirthDate | 3 | 3.0 |
 | Person Data: Gender | special_category | Gender (its calculated field also reads worker.gender) | 4 | n/a |
 
 - ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
-- ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Worker Data: Current Staffing Information exposes 86 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Person Data: Home Address exposes 62 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
+- ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 
 Classes sent: **public** (5), **internal** (7), **employment** (4), **contact** (3), **compensation** (10), **special_category** (2). Highest: **special_category**.
 

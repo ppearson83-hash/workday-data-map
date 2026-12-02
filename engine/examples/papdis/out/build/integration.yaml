@@ -33,9 +33,9 @@ security:
   domains:
   - 'Reports: Pay Calculation Results for Worker (Results)'
   - 'Worker Data: Payroll (Company Specific) - GBR'
-  - Public Reporting Items
   - 'Worker Data: Current Staffing Information'
   - 'Person Data: Home Address'
+  - Public Reporting Items
   - 'Worker Data: Active and Terminated Workers'
   - 'Person Data: Reporting Gender'
   - 'Person Data: Date of Birth'
