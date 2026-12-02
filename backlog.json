@@ -5307,36 +5307,6 @@
    "recommended": false
   },
   {
-   "id": "SEC-046",
-   "title": "Keep a history and event for every bank account change",
-   "type": "build",
-   "problem": "A person's bank account has no history table and writes no event, so a change to bank details leaves no audit trail. Changing bank details is a separation-of-duties duty and a common fraud route, so it must be traceable.",
-   "outcome": "Every create, change and removal of a bank account writes an event and a history row with who did it, when, and through which agent or service, and the separation-of-duties checks can read it.",
-   "personas": [
-    "ciso",
-    "cfo",
-    "chro"
-   ],
-   "source_wishes": [],
-   "value": 4,
-   "effort": "S",
-   "priority": "P1",
-   "acceptance_criteria": [
-    "Every insert, update and delete on the bank account table writes a history row and an event, enforced in the database",
-    "The history keeps who, when and via which agent or service; account numbers in history are covered by the same access rules as the live table",
-    "A test shows a change with no event is impossible",
-    "The separation-of-duties rule for bank changes reads the history",
-    "The new columns are in the sensitivity register"
-   ],
-   "depends_on": [
-    "SEC-030"
-   ],
-   "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
-   "status": "proposed",
-   "area": "security",
-   "recommended": false
-  },
-  {
    "id": "TB-005",
    "title": "Keep a hash-chained ledger of every Tenant Build write and verification",
    "type": "build",
@@ -8203,6 +8173,35 @@
     "SEC-009"
    ],
    "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-046",
+   "title": "Bank account changes: erasure path and a change notice for payroll",
+   "type": "build",
+   "problem": "Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.",
+   "outcome": "Bank history has an erasure path that removes the account number but keeps the fact of the change, and each bank change raises a notice payroll can act on before the next run.",
+   "personas": [
+    "ciso",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "An erasure removes the account number from history and keeps who, when and that a change happened",
+    "Erasure itself writes an event and needs a role separate from the one that changes bank details",
+    "Each bank change raises a notice for payroll, with a hold window before the new account is used",
+    "The new columns are in the sensitivity register"
+   ],
+   "depends_on": [
+    "SEC-030"
+   ],
+   "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
+   "status": "proposed",
    "area": "security",
    "recommended": false
   },
