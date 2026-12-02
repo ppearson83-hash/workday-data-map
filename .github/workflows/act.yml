@@ -9,10 +9,10 @@ on:
   push:
     branches: [main]
     paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', '.github/workflows/act.yml']
+            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', '.github/workflows/act.yml']
   pull_request:
     paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', '.github/workflows/act.yml']
+            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', '.github/workflows/act.yml']
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,12 @@ jobs:
       - name: Agent run traces and model budgets (AI-011)
         if: always()
         run: node --test mcp/act/test/trace.test.mjs
+      - name: Catalogue comments and classes; the describe tool (AI-010)
+        if: always()
+        run: |
+          python3 security/sensitivity/build_catalog_sql.py --check
+          node mcp/act/catalog_check.mjs
+          node --test mcp/act/test/describe.test.mjs
       - name: Cost per accepted draft by process for the demo company (AI-011, job summary)
         if: always()
         run: mkdir -p mcp/act/out && node mcp/act/trace_demo.mjs --out mcp/act/out/cost_per_accepted_draft.md && cat mcp/act/out/cost_per_accepted_draft.md >> "$GITHUB_STEP_SUMMARY"
