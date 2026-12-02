@@ -561,6 +561,26 @@
    }
   },
   {
+   "id": "BM-CTL-BP-04d",
+   "checks": [
+    "CTL-BP-04d"
+   ],
+   "type": "regulation",
+   "citation": "SOX: money events need an independent approval or a documented compensating control",
+   "note": "",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "US-listed companies, and others adopting SOX-style controls",
+    "year": 2002
+   }
+  },
+  {
    "id": "BM-CTL-PLT-06",
    "checks": [
     "CTL-PLT-06"

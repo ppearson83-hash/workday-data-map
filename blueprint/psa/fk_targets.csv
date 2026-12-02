@@ -93,6 +93,14 @@ timesheet,approved_by_person_id,core.person,core.person.id (unchanged),PSA-001
 timesheet,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 timesheet_submission,employment_id,core.employment,core.employment.id (unchanged),PSA-002
 timesheet_submission,timesheet_id,psa.timesheet,psa.timesheet.id (unchanged),PSA-002
+time_entry,resubmits_time_entry_id,psa.time_entry,psa.time_entry.id (unchanged),PSA-004
+time_approval,time_entry_id,psa.time_entry,psa.time_entry.id (unchanged),PSA-004
+time_approval,bp_instance_id,core.bp_instance,core.bp_instance.id (unchanged),PSA-004
+time_approval,bp_task_id,core.bp_task,core.bp_task.id (unchanged),PSA-004
+time_approval,sample_task_id,core.bp_task,core.bp_task.id (unchanged),PSA-004
+time_approval,exception_person_id,core.person,core.person.id (unchanged),PSA-004
+time_approval,decided_by,core.person,core.person.id (unchanged),PSA-004
+time_approval,on_behalf_of_person_id,core.person,core.person.id (unchanged),PSA-004
 worker_profile,cost_currency,core.currency,core.currency.id (unchanged),HR-001
 worker_profile,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 worker_skill,changed_by_person_id,core.person,core.person.id (unchanged),PSA-001
