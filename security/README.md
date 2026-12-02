@@ -8,6 +8,7 @@
 | [Sessions and scope (SEC-026)](../mcp/LIVE.md#sessions-and-scope-sec-026): read-only sign-in by default, write as a separate consented grant, a sealing key of its own, one session ended at a time | `mcp/live.js`, `mcp/sessions.js`, `worker/index.js`, `mcp/test/live.test.js` |
 | [Write ledger (SEC-025)](../mcp/LIVE.md#write-ledger-sec-025): an append-only record of every live tenant write, by pseudonymous person and agent | `mcp/ledger.js`, `worker/index.js`, `tests/test_write_ledger.py` |
 | [Gate every tenant pull (SEC-020)](pull_gate/RUNBOOK.md): a Get-only domain list per check pack, one pinned tenant, the staff notice issued first, a signed pull record, no standing credential | `pull_gate/` (pull_plan.py, pull_gate.py, pull_notice.py, pull_record.py, pull_scan.py), `tests/test_pull_gate.py` |
+| [Pay equity as a sealed job (SEC-021)](sealed_run/README.md): the written exception to SEC-010, pseudonymous rows under the customer's key, a purged short-lived row store, aggregates only, reruns that could be subtracted refused or merged | `sealed_run/sealed_run.py`, `tests/test_sealed_run.py` |
 | [Agent identity (SEC-001)](agent-identity.md): agents act as the signed-in person | `identity/truth_table.csv` |
 
 Checks: `python security/check_policy.py`, `python security/sensitivity/check_register.py`, `python security/pii/detect.py check FILE` (and `python -m pytest security`). CI runs it on every push.
