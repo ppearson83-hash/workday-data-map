@@ -54,9 +54,11 @@
    "raw": []
   },
   "HC-C-010": {
-   "status": "needs consent",
-   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
-   "raw": []
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet; raw data is in the WQL source(s) below, so no custom report is needed",
+   "raw": [
+    "all_custom_reports"
+   ]
   },
   "HC-C-011": {
    "status": "cannot be captured from the demo tenant",
@@ -131,9 +133,11 @@
    ]
   },
   "HC-C-024": {
-   "status": "needs consent",
-   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
-   "raw": []
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet; raw data is in the WQL source(s) below, so no custom report is needed",
+   "raw": [
+    "all_custom_reports"
+   ]
   },
   "HC-C-025": {
    "status": "cannot be captured from the demo tenant",
@@ -196,9 +200,12 @@
    "raw": []
   },
   "HC-D-007": {
-   "status": "needs consent",
-   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
-   "raw": []
+   "status": "cannot be captured from the demo tenant",
+   "why": "no pack query yet; raw data is in the WQL source(s) below, so no custom report is needed",
+   "raw": [
+    "intercompany_profiles",
+    "intercompany_transactions"
+   ]
   },
   "HC-D-008": {
    "status": "cannot be captured from the demo tenant",
@@ -216,8 +223,8 @@
    "raw": []
   },
   "HC-D-011": {
-   "status": "needs consent",
-   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "status": "cannot be captured from the demo tenant",
+   "why": "the tenant has no source for overridden validation warnings: no WQL data source and no delivered report or audit for it (searched the 2,027-source WQL catalogue and the tenant on 2026-12-02), so a custom report has nothing to read",
    "raw": []
   },
   "HC-D-012": {
@@ -245,8 +252,8 @@
    "raw": []
   },
   "HC-D-016": {
-   "status": "needs consent",
-   "why": "needs a custom web-service report created in the tenant, which is a configuration change the read-only capture may not make",
+   "status": "cannot be captured from the demo tenant",
+   "why": "the tenant has no data subject request object: no WQL data source and no task or report for it (searched 2026-12-02), so a custom report has nothing to read",
    "raw": []
   },
   "HC-D-017": {
