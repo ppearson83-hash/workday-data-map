@@ -180,7 +180,7 @@
     "TB-004"
    ],
    "evidence": "tenantbuild/schemas/Human_Resources.Add_Update_Organization.xsd",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "TB-008",
