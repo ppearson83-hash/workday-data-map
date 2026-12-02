@@ -348,22 +348,26 @@ fields:
   type: enum
   required: M
   alias: gender
-  review: []
-  concept: person.gender
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
+  concept: person.reporting_gender_or_gender
+  code_set_of: person.gender
+  note: Gender values PAPDIS cannot carry follow decision DEC-001 in knowledge/decision_register.yaml (owner, reason, outcome).
   match: hint
   source:
     kind: workday
     table: worker
-    column: gender
-    raas_field: Gender
-    ws_path: Get_Workers/Response_Data/Worker/Worker_Data/Personal_Data/Gender_Reference
-    reference: true
+    column: reporting_gender
+    raas_field: CF_Reporting_Gender_Or_Gender
+    ws_path: null
+    reference: false
     ref_tables:
     - gender
     data_type: BIGINT
-    domain: 'Person Data: Gender'
+    domain: 'Person Data: Reporting Gender'
     confidence: high
     path: Worker
+    calculated_field: 'CF_Reporting_Gender_Or_Gender: Reporting Gender if set, else Gender'
   transform:
   - op: trim
   - op: map
@@ -375,7 +379,7 @@ fields:
     else: ''
   decision: DEC-001
   class: special_category
-  security_domain: 'Person Data: Gender'
+  security_domain: 'Person Data: Reporting Gender'
 - record: detail
   field_id: national_insurance_number
   name: NationalInsuranceNumber
@@ -428,8 +432,11 @@ fields:
   type: string
   required: M
   alias: address2
-  review: []
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
   concept: address.line2_or_town
+  note: PAPDIS makes Address2 mandatory; many UK addresses have one line, so the spec hints concept address.line2_or_town. Found by the engine's
+    spec validator on synthetic data.
   match: hint
   source:
     kind: workday
@@ -581,7 +588,8 @@ fields:
   type: date
   required: O
   alias: exit_date
-  review: []
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
   concept: pension.scheme_exit_date
   match: hint
   source:
@@ -610,8 +618,11 @@ fields:
   type: enum
   required: C
   alias: exit_reason_code
-  review: []
+  review:
+  - source is a calculated field from the concept library; build and confirm in tenant
   concept: pension.exit_reason_code
+  note: 'The calculated field returns the provider''s codes: 1 when the worker left employment in the period, 3 when the termination reason is
+    death. Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1'
   match: hint
   source:
     kind: workday
@@ -691,6 +702,7 @@ fields:
   review:
   - 'outside the core catalog: read from Payroll_GBR/Get_Worker_Pensions_Auto_Enrolment_Details; build and confirm in tenant'
   concept: pension.enrolment_event_code
+  note: Default 0 (no enrolment event) keeps the mandatory field valid
   match: hint
   source:
     kind: workday

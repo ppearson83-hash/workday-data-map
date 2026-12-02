@@ -25,7 +25,7 @@ fields:
     transform: [{op: date, to: YYYY-MM-DD}]
   exit_reason_code:
     transform: [{op: trim}]
-    note: "Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
+    note: "The calculated field returns the provider's codes: 1 when the worker left employment in the period, 3 when the termination reason is death. Code 2 (ceased membership, still employed) is a manual pension event; out of scope for v1"
   # INT-010: UK auto-enrolment status, contributions and earnings resolve from the concept library (Payroll GBR
   # auto-enrolment details and pay results). Clients on a third-party payroll get them back through Payroll Interface.
   assessment_code:

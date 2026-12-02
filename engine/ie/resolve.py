@@ -86,10 +86,15 @@ READ_KEYS = ('object', 'report', 'operation', 'op_id', 'ws_path', 'service_versi
 def fill_selectors(text, selectors, review):
     """INT-010: a concept's calculated field names the tenant's own codes (pay components, pay accumulations) by role,
     as {role}. decisions.yaml `selectors:` gives the codes; a role with none set stays visible and is flagged."""
+    if selectors and not isinstance(selectors, dict):
+        raise ValueError('decisions.yaml selectors must be a mapping of role: [codes]')
+
     def sub(m):
         v = (selectors or {}).get(m.group(1))
         if v in (None, '', []):
-            review.append(f"set decisions.yaml selectors.{m.group(1)}: the tenant's codes this calculated field adds up")
+            msg = f"set decisions.yaml selectors.{m.group(1)}: the tenant's codes this calculated field adds up"
+            if msg not in review:
+                review.append(msg)
             return m.group(0)
         return ', '.join(map(str, v)) if isinstance(v, list) else str(v)
     return SELECTOR.sub(sub, text) if text else text
@@ -110,6 +115,7 @@ def workday_source(concept_id, concept, selectors=None, review=None):
             }
             if cf:
                 src['calculated_field'] = cf
+                review.append('source is a calculated field from the concept library; build and confirm in tenant')
             return src
     # INT-010: concepts outside the core catalog (pay result lines, UK auto-enrolment, benefit election detail) name
     # the operation or report that returns them, the public definition they were read from, and their domain and class.
@@ -150,6 +156,8 @@ def resolve(spec, concepts, decisions=None):
             if spec_src:
                 cid = None
             row['concept'] = cid or f.get('concept')
+            if cid and concepts[cid].get('code_set_of'):
+                row['code_set_of'] = concepts[cid]['code_set_of']
             src = None
             if spec_src:
                 src, match = spec_src, 'spec'
@@ -168,8 +176,6 @@ def resolve(spec, concepts, decisions=None):
                     else:
                         row['review'].append(f"decision source {src['table']}.{src['column']} not in catalog")
                 src.setdefault('confidence', 'high')
-                if d.get('note'):
-                    row['note'] = d['note']
             elif cid:
                 src = workday_source(cid, concepts[cid], selectors, row['review'])
                 if not src:
@@ -189,6 +195,8 @@ def resolve(spec, concepts, decisions=None):
                     row['review'].append('MANDATORY field with no source: decision needed')
                 else:
                     row['review'].append('no source: send blank or decide a source')
+            if d and d.get('note'):
+                row['note'] = d['note']
             row['match'] = match
             row['source'] = src
             if d and 'transform' in d:

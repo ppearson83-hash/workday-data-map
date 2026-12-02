@@ -54,6 +54,11 @@ bindings:
     expr: to_char(ps.date_of_birth, 'YYYY-MM-DD')
     columns: [person_statutory.date_of_birth]
     confidence: high
+  person.reporting_gender_or_gender:
+    expr: initcap(nullif(ps.legal_sex, 'not_known'))
+    columns: [person_statutory.legal_sex]
+    confidence: high
+    note: The blueprint holds legal sex only, which is the reporting value for statutory files.
   person.gender:
     expr: initcap(nullif(ps.legal_sex, 'not_known'))
     columns: [person_statutory.legal_sex]

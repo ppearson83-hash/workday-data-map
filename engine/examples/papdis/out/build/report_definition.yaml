@@ -56,12 +56,12 @@ columns:
   calculated_field: null
   domain: 'Person Data: Date of Birth'
 - xml_alias: gender
-  field: Gender
-  catalog: worker.gender
+  field: CF_Reporting_Gender_Or_Gender
+  catalog: worker.reporting_gender
   path: Worker
-  reference_field: true
-  calculated_field: null
-  domain: 'Person Data: Gender'
+  reference_field: false
+  calculated_field: 'CF_Reporting_Gender_Or_Gender: Reporting Gender if set, else Gender'
+  domain: 'Person Data: Reporting Gender'
 - xml_alias: address1
   field: Address Line 1
   catalog: address.address_line_1

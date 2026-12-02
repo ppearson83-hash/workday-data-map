@@ -123,7 +123,7 @@
           <xsl:value-of select="$v1"/>
         </xsl:with-param></xsl:call-template>
       <xsl:value-of select="','"/>
-      <!-- 17 Gender <- Gender -->
+      <!-- 17 Gender <- CF_Reporting_Gender_Or_Gender -->
       <xsl:call-template name="cell"><xsl:with-param name="v">
           <xsl:variable name="v0" select="string((wd:gender/@wd:Descriptor | wd:gender[not(@wd:Descriptor)])[1])"/>
           <xsl:variable name="v1" select="normalize-space($v0)"/>

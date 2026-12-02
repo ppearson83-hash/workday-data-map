@@ -54,7 +54,7 @@ Data source: **All Active and Terminated Workers**, primary business object **Wo
 | `surname` | Legal Name - Last Name | `worker.legal_name_last_name` |  | Public Reporting Items |
 | `employee_id` | Employee ID | `worker.employee_id` |  | Worker Data: Current Staffing Information |
 | `birth_date` | Date of Birth | `worker.date_of_birth` |  | Person Data: Date of Birth |
-| `gender` | Gender | `worker.gender` | yes | Person Data: Gender |
+| `gender` | CF_Reporting_Gender_Or_Gender | `worker.reporting_gender` |  | Person Data: Reporting Gender |
 | `address1` | Address Line 1 | `address.address_line_1` |  | Person Data: Home Address |
 | `address2` | CF_Address_Line2_Or_Town | `address.address_line_2` |  | Person Data: Home Address |
 | `postcode` | Postal Code | `address.postal_code` |  | Person Data: Home Address |
@@ -151,8 +151,8 @@ ISSG `ISSG_INT_PAPDIS_1_1_Outbound` (constrained, scoped to Organisations of the
 | Worker Data: Current Staffing Information | employment | EmployeeId, EmploymentStartDate, ExitDate | 86 | 28.7 ⚠ |
 | Person Data: Home Address | contact | Address1, Address2, Postcode | 62 | 20.7 ⚠ |
 | Worker Data: Active and Terminated Workers | employment | ExitReasonCode | 8 | 8.0 |
+| Person Data: Reporting Gender | special_category | Gender | 1 | 1.0 |
 | Person Data: Date of Birth | special_category | BirthDate | 3 | 3.0 |
-| Person Data: Gender | special_category | Gender | 4 | 4.0 |
 
 - ⚠ Reports: Pay Calculation Results for Worker (Results) exposes 84 catalog columns for 5 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
 - ⚠ Public Reporting Items exposes 618 catalog columns for 3 mapped field(s), more than 10 per field: check whether a narrower domain or a calculated field can serve them
@@ -188,7 +188,7 @@ None native. Approximate with report prompts on 'Last Updated' / effective-date 
 Files: `out/test/raas_sample.xml|json`, `out/test/output_runtime.csv`, `out/test/output_xslt.csv`, `out/test/test_report.json`.
 
 ## 10. Deployment checklist (manual; the engine never writes to a tenant)
-0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `b606f73c94ba`; needs hr_owner and finance_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
+0. **Do not deploy anything below before the mapping is signed off** (INT-015). Sign-off now: **unsigned** for mapping `1ab7240d3f6c`; needs hr_owner and finance_owner. The engine's runtime refuses to run without it, but it cannot stop a report, EIB or XSLT being deployed inside the tenant, so this step is on the person deploying.
 1. Create ISU and ISSG; add the domains in section 6; activate pending security policy changes.
 2. Build the custom report from `report_definition.yaml`; enable as web service; share with the ISU.
 3. Create the document transformation from `transform.xslt`.

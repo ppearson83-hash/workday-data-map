@@ -7,16 +7,15 @@ Which recipient receives which personal field, across every integration built he
 | Account active (SCIM active) |  |  | active (public) |
 | Additional voluntary contribution amount |  | AdditionalVoluntaryContributionsAmount (compensation) |  |
 | Annual base salary | AnnualSalary (employment) |  |  |
-| Auto-enrolment assessment category (worker type) |  | AssessmentCode (compensation) |  |
 | Auto-enrolment event code |  | EventCode (compensation) |  |
 | Auto-enrolment event date |  | EventDate (compensation) |  |
-| Auto-enrolment opt-out date |  | AEOptOutDate (compensation) |  |
+| Auto-enrolment worker assessment category |  | AssessmentCode (compensation) |  |
 | Date of birth | DateOfBirth (special_category) | BirthDate (special_category) |  |
 | Department or supervisory organization |  |  | enterprise:department (public) |
 | Employee ID or payroll number | EmployeeId (employment) | EmployeeId (employment) | externalId (employment) |
 | Employee contribution amount |  | EmployeeContributionsAmount (compensation) |  |
 | Employer contribution amount |  | EmployerContributionsAmount (compensation) |  |
-| Gender (legal or sex) | Gender (special_category) | Gender (special_category) |  |
+| Gender (legal or sex) | Gender (special_category) |  |  |
 | Gross qualifying earnings |  | TotalGrossQualifyingEarningsAmount (compensation) |  |
 | Hire date (most recent) |  | EmploymentStartDate (employment) |  |
 | Home address line 1 |  | Address1 (contact) |  |
@@ -25,14 +24,16 @@ Which recipient receives which personal field, across every integration built he
 | Legal first name | Forename (public) | Forename1 (public) |  |
 | Legal last name (surname) | Surname (public) | Surname (public) |  |
 | Manager employee ID |  |  | enterprise:manager.value (employment) |
+| Opt-out date |  | AEOptOutDate (compensation) |  |
 | Pension scheme exit date |  | ExitDate (employment) |  |
 | Pension scheme exit reason |  | ExitReasonCode (employment) |  |
-| Pensionable earnings |  | PensionableEarningsAmount (compensation) |  |
+| Pensionable earnings or pensionable pay |  | PensionableEarningsAmount (compensation) |  |
 | Postcode or ZIP |  | Postcode (contact) |  |
-| Postponement (deferral) end date |  | DeferralDate (compensation) |  |
+| Postponement or deferral date |  | DeferralDate (compensation) |  |
 | Preferred first name |  |  | name.givenName (public) |
 | Preferred full name or display name |  |  | displayName (public) |
 | Preferred last name |  |  | name.familyName (public) |
+| Reporting gender, or gender when none is recorded |  | Gender (special_category) |  |
 | Title or salutation |  | Title (public) |  |
 | User name or login |  |  | userName (internal) |
 | Work email address |  |  | emails.work.value (contact) |

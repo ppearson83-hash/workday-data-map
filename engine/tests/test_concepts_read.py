@@ -84,3 +84,22 @@ def test_a_decision_cannot_lower_a_concept_class():
         assert 'lowers the class from compensation' in str(e)
     else:
         raise AssertionError('a decision lowered the class a concept gave')
+
+
+def test_moving_concepts_keeps_old_names_resolving_where_they_did():
+    """concept_index keeps the first concept per name, so file order matters (review of #191)."""
+    idx = resolve.concept_index(CONCEPTS)
+    pins = {'employer contribution': 'pension.employer_contribution_amount',
+            'employee contribution': 'pension.employee_contribution_amount',
+            'opt out': 'pension.opt_out_date', 'assessment': 'pension.assessment_category',
+            'deferral end date': 'pension.postponement_date', 'contribution salary': 'pension.pensionable_earnings',
+            'qualifying earnings': 'pension.qualifying_earnings'}
+    assert {k: idx.get(resolve.norm(k)) for k in pins} == pins
+    for generic in ('exit date', 'event date', 'event code', 'deduction code', 'earning amount', 'enrollment status'):
+        assert resolve.norm(generic) not in idx, f'{generic!r} is too generic to match a pension or payroll concept'
+
+
+def test_papdis_gender_reads_reporting_gender_under_the_gender_decision():
+    r = next(r for r in papdis_mapping()['fields'] if r['field_id'] == 'gender')
+    assert r['source']['column'] == 'reporting_gender' and 'else Gender' in r['source']['calculated_field']
+    assert r['code_set_of'] == 'person.gender' and 'DEC-001' in r['note']

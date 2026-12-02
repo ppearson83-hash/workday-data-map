@@ -18,22 +18,22 @@
 | Surname | Legal last name (surname) | public | no | M |  |
 | EmployeeId | Employee ID or payroll number | employment | no | M |  |
 | BirthDate | Date of birth | special_category | yes | M |  |
-| Gender | Gender (legal or sex) | special_category | yes | M |  |
+| Gender | Reporting gender, or gender when none is recorded | special_category | yes | M |  |
 | Address1 | Home address line 1 | contact | no | M |  |
 | Address2 | Home address line 2, or town when there is no line 2 | contact | no | M |  |
 | Postcode | Postcode or ZIP | contact | no | O | Statutory member letters go by post; an address without a postcode is not deliverable |
 | EmploymentStartDate | Hire date (most recent) | employment | no | M |  |
 | ExitDate | Pension scheme exit date | employment | no | O | The provider stops contributions and closes the membership on the leaving date |
 | ExitReasonCode | Pension scheme exit reason | employment | no | C |  |
-| AssessmentCode | Auto-enrolment assessment category (worker type) | compensation | no | O | The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code |
+| AssessmentCode | Auto-enrolment worker assessment category | compensation | no | O | The provider applies the auto-enrolment duties (eligible, non-eligible, entitled) from this code |
 | EventCode | Auto-enrolment event code | compensation | no | M |  |
 | EventDate | Auto-enrolment event date | compensation | no | C |  |
-| DeferralDate | Postponement (deferral) end date | compensation | no | C |  |
-| AEOptOutDate | Auto-enrolment opt-out date | compensation | no | C |  |
+| DeferralDate | Postponement or deferral date | compensation | no | C |  |
+| AEOptOutDate | Opt-out date | compensation | no | C |  |
 | EmployerContributionsAmount | Employer contribution amount | compensation | no | M |  |
 | EmployeeContributionsAmount | Employee contribution amount | compensation | no | M |  |
 | AdditionalVoluntaryContributionsAmount | Additional voluntary contribution amount | compensation | no | O | Members who pay AVCs must have them invested; the amount is the only way the provider learns of them |
-| PensionableEarningsAmount | Pensionable earnings | compensation | no | O | The provider checks contributions against pensionable pay for the scheme basis |
+| PensionableEarningsAmount | Pensionable earnings or pensionable pay | compensation | no | O | The provider checks contributions against pensionable pay for the scheme basis |
 | TotalGrossQualifyingEarningsAmount | Gross qualifying earnings | compensation | no | O | Auto-enrolment contributions are assessed on qualifying earnings; the provider checks the minimum against it |
 
 ## Fields left blank (24)

@@ -94,6 +94,17 @@
       "columns_per_mapped_field": 8.0
     },
     {
+      "domain": "Person Data: Reporting Gender",
+      "permission": "Get",
+      "fields": [
+        "Gender"
+      ],
+      "class": "special_category",
+      "class_from": "crosswalk",
+      "exposes_columns": 1,
+      "columns_per_mapped_field": 1.0
+    },
+    {
       "domain": "Person Data: Date of Birth",
       "permission": "Get",
       "fields": [
@@ -103,17 +114,6 @@
       "class_from": "crosswalk",
       "exposes_columns": 3,
       "columns_per_mapped_field": 3.0
-    },
-    {
-      "domain": "Person Data: Gender",
-      "permission": "Get",
-      "fields": [
-        "Gender"
-      ],
-      "class": "special_category",
-      "class_from": "crosswalk",
-      "exposes_columns": 4,
-      "columns_per_mapped_field": 4.0
     }
   ],
   "permission": "Get only",
@@ -273,7 +273,7 @@
       "field_id": "gender",
       "name": "Gender",
       "source": "workday",
-      "domain": "Person Data: Gender",
+      "domain": "Person Data: Reporting Gender",
       "class": "special_category"
     },
     {

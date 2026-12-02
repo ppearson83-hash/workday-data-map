@@ -223,7 +223,7 @@ records:
           - {code: "M", meaning: "Male"}
           - {code: "F", meaning: "Female"}
         description: "Employee's current legal gender."
-        concept: person.gender
+        concept: person.reporting_gender_or_gender
       - id: national_insurance_number
         name: "NationalInsuranceNumber"
         seq: 18

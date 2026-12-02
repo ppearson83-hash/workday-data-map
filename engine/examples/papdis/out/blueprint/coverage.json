@@ -159,7 +159,7 @@
       "record": "detail",
       "field": "Gender",
       "alias": "gender",
-      "concept": "person.gender",
+      "concept": "person.reporting_gender_or_gender",
       "workday_source": "workday",
       "blueprint": "bound",
       "expr": "initcap(nullif(ps.legal_sex, 'not_known'))",

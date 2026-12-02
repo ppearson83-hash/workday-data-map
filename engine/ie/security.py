@@ -131,11 +131,8 @@ def design(spec, mapping, decisions, name):
             elif kind == 'parameter':
                 row['class'] = 'internal'
         # A concept outside the core catalog carries its own class (INT-010); a decision may still raise it.
-        oc, cc = override.get('class'), (r['source'].get('class') if kind == 'workday' else None)
-        if oc and cc in RANK and RANK.get(oc, 99) < RANK[cc]:
-            problems.append(f"{r['name']}: decisions.yaml lowers the class from {cc} (concept {r.get('concept')}) to {oc}; a decision may only raise it")
-        row['override_class'] = oc or cc
-        row['class_src'] = 'decisions.yaml' if oc else 'concept library'
+        row['override_class'] = override.get('class')
+        row['concept_class'] = r['source'].get('class') if kind == 'workday' else None
         rows.append(row)
     chosen, assign, cost = cover([x for x in rows if x['candidates']], xwalk)
     for x in rows:
@@ -145,10 +142,14 @@ def design(spec, mapping, decisions, name):
     src_of_class = {}
     for x in rows:
         oc = x.pop('override_class')
-        src_of_class[x['key']] = x.pop('class_src', 'decisions.yaml')
-        if oc is not None and src_of_class[x['key']] == 'concept library' and x.get('class'):
-            continue                                   # the crosswalk knows this domain; the concept's class is a fallback
+        cc = x.pop('concept_class', None)
+        # A concept outside the core catalog carries a class (INT-010). The higher of it and the crosswalk's applies,
+        # and a decision is then checked against that: it may raise the class, never lower it.
+        if cc in RANK and (not x.get('class') or RANK[cc] > RANK[x['class']]):
+            x['class'] = cc
+            src_of_class[x['key']] = 'concept library'
         if oc is not None:
+            src_of_class[x['key']] = 'decisions.yaml'
             if x['kind'] == 'aggregate':
                 x['class'] = oc if oc in RANK else None   # checked against what it sums below
                 if oc not in RANK:
