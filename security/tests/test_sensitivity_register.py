@@ -1,0 +1,47 @@
+"""SEC-004 sensitivity register checks (run by pytest in CI)."""
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('check_register', ROOT / 'security' / 'sensitivity' / 'check_register.py')
+cr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cr)
+
+
+def test_every_column_has_exactly_one_class():
+    assert cr.check_columns() == []
+
+
+def test_domain_crosswalk_is_complete_and_medical_domains_are_special_category():
+    assert cr.check_domains() == []
+    rows = cr.read(cr.HERE / 'domain_classes.csv')
+    assert sum(r['kb'] == 'hr' for r in rows) == 438
+    assert sum(r['kb'] == 'psa' for r in rows) == 90
+    assert all(r['source'] == 'inferred' for r in rows), 'classes are inferred, never read from a tenant'
+
+
+def test_a_new_column_without_a_class_fails_with_its_name(tmp_path):
+    mig = tmp_path / '0099_test.sql'
+    mig.write_text('alter table person add column shoe_size int;\ncreate table pet (id uuid primary key, person_id uuid, name text);\n')
+    errs = cr.check_columns(extra=[mig])
+    for col in ('core.person.shoe_size', 'core.pet.id', 'core.pet.person_id', 'core.pet.name'):
+        assert any(e.startswith(col + ': column has no sensitivity class') for e in errs), col
+
+
+def test_double_tags_and_stale_rows_fail(tmp_path):
+    reg = (cr.HERE / 'register.csv').read_text().splitlines()
+    dup = tmp_path / 'r.csv'
+    dup.write_text('\n'.join(reg + [reg[1].replace(',public,', ',internal,'), 'core,gone,col,internal,x,y']) + '\n')
+    errs = cr.check_columns(register=dup)
+    assert any('tagged 2 times' in e for e in errs)
+    assert any('core.gone.col: in register.csv but not in the schema' in e for e in errs)
+
+
+def test_key_classes_hold():
+    reg = {(r['area'], r['table'], r['column']): r['sensitivity_class'] for r in cr.read(cr.HERE / 'register.csv')}
+    assert reg[('core', 'person_sensitive', 'ethnicity')] == 'special_category'
+    assert reg[('hr', 'person_bank_account', 'iban')] == 'bank'
+    assert reg[('finance', 'party_bank_account', 'account_number')] == 'bank'
+    assert reg[('hr', 'compensation', 'amount')] == 'compensation'
+    assert reg[('core', 'person_identity', 'id_value')] == 'gov_id'
+    assert reg[('core', 'person_contact', 'home_address')] == 'contact'

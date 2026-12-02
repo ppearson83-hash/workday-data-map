@@ -1,0 +1,1537 @@
+kb,domain,sensitivity_class,source,basis
+hr,Access Healthcare Information,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Affordable Care Act (ACA) Administration - USA,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Benefits Development,compensation,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Access Healthcare Information,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Self-Service: Benefit Elections,compensation,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Dependent Identifiable Data,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Beneficiaries and Dependents,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Benefit Elections,compensation,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Benefit Eligibility,compensation,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Dependent Citizenship Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Dependent Identifiable Data,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Retirement Savings,compensation,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Wellness,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Compensation Change: Guidelines,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Manage: Final Grades,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Non-Worker Data: Compensation Grade,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Process: Compensation Management Events,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Process: Compensation Management Plan Employee Management,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Process: Compensation Plan Employee Management by Organization,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Process: Compensation Review Events,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Process: Compensation Review Process Participant,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Request: One-Time Payment,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Compensation General,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Compensation Guidelines,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Compensation Packages,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Compensation Steps,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Currency (Compensation functional area),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Merit and Bonus,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Stock,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,View Compensation Review Pool Data,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Academic Pay,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation Basis,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation Basis Pay Range,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation Grade,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation Management,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation Management by Organization,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation Pay Range,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Compensation by Organization,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Propose Stock Award as Part of Compensation Review,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Staffing Reports with Compensation Data,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Stock Grants,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Person Data: Emergency Contacts,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Home Address,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Home Contact Information,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Home Email,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Home Phone,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Home Web Address,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Institutional Address,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Institutional Email,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Institutional Phone,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Work Address,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Work Contact Information,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Work Email,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Work Phone,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Work Web Address,contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Home Address,contact,inferred,"HR KB sensitivity ""PII-contact"" and domain name; not read from tenant"
+hr,"Set Up: Contact Info, IDs, and Personal Data",contact,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Questionnaire Total Score,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Questionnaires,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Create and Manage Surveys,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Help Case Data,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Surveys,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Person Data: Ethnicity Visual Survey,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Process: Help Cases,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Question Library,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Questionnaire Creation and Distribution,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Questionnaire Results,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Help Case Management,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Questionnaires,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Help Case Management,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Take Survey Access,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Job Profile: Pay,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Job Profile: View,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Job Profile: Work-Study,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Headcount Plan,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Management Level: View,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Headcount Plan,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Headcount Plan (Adaptive Planning),employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Headcount Plan (HCM),employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Headcount Planning,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Headcount Plan (HCM),employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Headcount Planning,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Job,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,View: Job Level (Unconstrained),employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,View: Management Level (Unconstrained),employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: All Positions,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Current Job Profile Information,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Current Management Level Information,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Headcount Reports,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time in Position,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Cloud Connect for Learning Service,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Learning Access,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Create and Edit Learning Roles,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Learning Certifications,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Learning Content,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Learning Course Enrollments,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Person Data: Learning,compensation,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Reports: Archived External Learning Users,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Learning Record,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Learning,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Learning Instructor,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: On the Job Training,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Learning,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Learning Catalog,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,View External Learning User,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage Pre-Hire Data,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage Pre-Hire Process: Consider Pre-Hires,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage Pre-Hire Process: Manage Pre-Hires,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage Pre-Hire Process: Pre-Hire Eligibility,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage Pre-Hire Process: View Pre-Hire,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Pre-Hire Data: Background Check Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Pre-Hire Data: Contact Information,contact,inferred,"HR KB sensitivity ""PII-contact"" and domain name; not read from tenant"
+hr,Pre-Hire Data: Employment Agreement,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Pre-Hire Personal Data: Age/Marital Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Pre-Hire Personal Data: Ethnicity/Disability/Religion/Country of Birth,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Pre-Hire Personal Data: Gender,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Pre-Hire Personal Data: ID Information,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Pre-Hire Personal Data: Military/Citizenship/Political/Nationalities,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Pre-Hire Personal Data: Sexual Orientation & Gender Identity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Pre-Hire: Skills and Experience,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Reports: Manager (Pre-Hire),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Onboarding,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Onboarding,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Background Check Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Onboarding,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Location: View,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Maintain: Org Designs,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Company,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Cost Center,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Custom Organization,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Location,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Matrix Organizations,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Organization Roles,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manage: Supervisory Organization,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Org Designs: Reports,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Organization: Manage Central Travel Card Transactions,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Participate: Org Designs,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports Organization: Bad Debt Writeoff - Line,public,inferred,"HR KB sensitivity ""general/public"" and domain name; not read from tenant"
+hr,Reports: Navigate Organization,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Organization,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Organization Ad Hoc Payment Line,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Organizations,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Allocation Pool,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Allocation Pool Hierarchy,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Assignable Roles,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Company General,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Project Hierarchy,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Worktag Split Allocation Template,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,View: Organization Ad Hoc Payment,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,View: Organization Miscellaneous Payment Request,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,View: Supervisory Organization,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Organizations,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Relocation Preferences,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Global Payroll System,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Manage: Instructor Attendance Verification,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Manage: Payment Election,bank,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Payroll Development,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Payroll Interface,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Person Data: Certifications,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Process: Payroll Payment Escheatment,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Reports: Pay Calculation Results for Pay Group (Results),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Reports: Pay Calculation Results for Worker (Payslips),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Reports: Pay Calculation Results for Worker (Results),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Reports: Payroll (SSP) - UK,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Certifications,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Payment Election,bank,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Payroll (My Payment Elections),bank,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Payroll (My Payslips),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Payroll (My Withholding Elections) - CAN,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Payroll (My Withholding Elections) - USA,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Self-Service: Payroll Interface (Payment Elections),bank,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Account Certifications,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Payroll (Calculations - Payroll Specific),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Payroll (DSN) - FRA,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Payroll (Payroll Third-Party Payments),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Payroll - Pay Group Specific,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Set Up: Payroll Interface,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Staffing Actions: Additional Job Classifications,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,View: Maintain Payroll Interface,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Dependent Allowed for Tax Deduction,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll (Company Specific) - AUS,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll (Company Specific) - CAN,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll (Company Specific) - USA,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll (Income Withholding Orders),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll (Payment Elections),bank,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll Interface (Pay Group Specific),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll Interface (Payment Elections),bank,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Payroll Interface (Tax Elections),compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Worker Data: Self-Identification of Disability - USA,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Worker Data: Veteran Status Identification,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Worker Burden,compensation,inferred,"HR KB sensitivity ""compensation/financial"" and domain name; not read from tenant"
+hr,Manage: Educational Interests,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Person Data: Birth Place,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Citizenship Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Date of Birth,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Date of Death,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Disabilities,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Ethnicity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Gender,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Gender Identity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Government IDs,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: ID Information,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Legal Name,internal,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Licenses,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Marital Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Military Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Name,internal,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Other IDs,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Passports and Visas,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Person Reports,internal,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Personal Data,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Preferred Name,internal,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Pronoun,internal,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Relatives' Names,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Religion,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Reporting Gender,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Sexual Orientation,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Sexual Orientation & Gender Identity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Social Networks,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Purge Person Data,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Birth Place,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Citizenship Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Date of Birth,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Ethnicity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Gender,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Government IDs,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: ID Information,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Interests,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Licenses,gov_id,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Marital Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Self-Service: Other IDs,gov_id,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Passports and Visas,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,View: National Identifiers - All,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Worker Data: Interests,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,All External Candidate Accounts,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Communication,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Assessment Results,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Background Check History,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Citizenship Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Edit Job Application,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Employee Referrals,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Ethnicity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Gender Identity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Interview Feedback Results,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Job Application,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Marital Status,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: National and Government IDs,gov_id,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Offer Details,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Offer Initiation,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Offer Initiation Business Title,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Offer Initiation Weekly Hours,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Other Information,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Other Jobs,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Personal Information,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Pronoun,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Reference Check Results,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Sexual Orientation,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Data: Sexual Orientation & Gender Identity,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Candidate Reporting,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Tags,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate: Global Search,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidates for My Jobs,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Confidential Job Requisitions,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Employee Referrals,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Evergreen Reporting,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Exit Interview,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Find Candidates: External,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Find Candidates: Internal and External,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Internal Career Job Applications,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Internal Careers,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Job Postings,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Job Postings: External,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Job Requisition Data,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Job Requisition Workspace,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Job Requisitions for Recruiting,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage: Recruiting Campaigns,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage: Recruiting Event,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage: Recruiting Landing Pages,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,My Candidates,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Recruiting Agency Careers,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Reports: Organization Requisition Lines,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Candidate,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Requisition,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Career Sites,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: External Career Site Access,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Recruiting,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Recruiting Agency,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Staffing Actions: Job Requisition Employee Contract Details,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,View: Organization Requisition,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Requisitions,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Audit: Holds Data,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Audits: Workday Support,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Beacon Service,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Business Process Administration,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Business Process Reporting,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Core Metadata,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,FUGU Service,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Internal Requests (public),public,inferred,"HR KB sensitivity ""general/public"" and domain name; not read from tenant"
+hr,Lodestar Integrations,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Manage: Business Process Definitions,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,OX,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,OX for Non-Implementers,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Person Data: Additional Military Service,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Public Reporting Items,public,inferred,"HR KB sensitivity ""general/public"" and domain name; not read from tenant"
+hr,Public: Orientations,public,inferred,"HR KB sensitivity ""general/public"" and domain name; not read from tenant"
+hr,Recruiting Agency Careers Self-Service,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Security Activation,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Security Administration,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Security Configuration,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Set Up: System,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Set Up: Tenant Setup - Global,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Wellness Service,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Workday Account Monitoring,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Workday Accounts,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Worklet: Recruiting,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,hiredscore Service,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,iLoad,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,sana-agent Service,internal,inferred,"HR KB sensitivity ""system"" and domain name; not read from tenant"
+hr,Job Information,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Management Dashboard: Executive Workforce Scorecard (Do Not Use),employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Manager Reports: Funding Sources,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Process: Transfer Pricing,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Manager,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Severance Worksheets,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Workforce Action Plan,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Retention Risk,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Current Staffing Information,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Flexible Work Arrangements,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: I-9 Forms,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Management Chain,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Unions,special_category,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Staffing Actions: Change Job Date and Reason,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Active and Terminated Workers,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Assignments and Global Mobility,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Business Title on Worker Profile,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Collective Agreements,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Contingent Worker Assignment Details,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Current Staffing Information,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Employee Contracts,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Establishments,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Flexible Work Arrangements,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Historical Staffing Information,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: I-9 Forms,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Management Chain,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Notice Periods,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Probation Periods,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Project Tracking,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Public Worker Reports,public,inferred,"HR KB sensitivity ""general/public"" and domain name; not read from tenant"
+hr,Worker Data: Rehire Eligibility,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Reports,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Retirees,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Staffing,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Standard Cost Rate Override,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Terminations,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Unions,special_category,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Worker ID,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Worker Summary Reports,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Development,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Facilitate Calibration,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manage: External Skills,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Manager Reports: Award Lines,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,OMS Development,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Person Data: Competencies,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Education,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Job History,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Languages,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Preferred Communication Language,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Skills,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Person Data: Talent Statements,special_category,inferred,"HR KB sensitivity ""PII-sensitive"" and domain name; not read from tenant"
+hr,Process: Award - View,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Process: Award Attachments,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Process: Award Tasks,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Reports: Award,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Search: Find Succession Plans,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Anytime Feedback,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Check-Ins,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Development Items,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Education,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Employee Goals,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Employee Reviews,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Job History,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Languages,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Role Requested Feedback,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Self Requested Feedback,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Skill Ratings,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Skills,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Skills and Experience,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Work Experience,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Goals,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Skills and Experience,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Subaward,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Succession,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Talent,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Talent Pool: View and Edit,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Talent Review,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Talent Review: Development Items,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Talent Review: Relocation Preferences,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,View: Award Contract,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Anytime Feedback,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Calibration,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Check-Ins,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Development Items,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Employee Goals,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Employee Reviews,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Performance Reviews,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Role Requested Feedback,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Self Requested Feedback,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Skill Ratings,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Skills and Experience,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Succession,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Succession Plan - Any,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Talent,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Work Experience,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Self-Service: Leave of Absence,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Self-Service: Time Off,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Time Off (Calculations - Absence Specific),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Set Up: Time Off (Calculations - Generic),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Leave of Absence,special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Worker Data: Leave of Absence (Leave of Absence Manager View),special_category,inferred,"HR KB sensitivity ""medical/special-category"" and domain name; not read from tenant"
+hr,Worker Data: Time Off (Accrual and Time Off Adjustments/Overrides by Batch ID).,employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Off (Adjustments and Overrides),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Off (Time Off Balances),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Off (Time Off Manager View),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Off (Time Off),employment,inferred,"HR KB sensitivity ""confidential-HR"" and domain name; not read from tenant"
+hr,Candidate Data: Interview Schedule,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Schedule Shift Details,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Scheduling Labor Demand and Productivity,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Reports: Time Tracking,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Scheduling: Predictive Scheduling Penalties,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Time Calendar,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Self-Service: Time Tracking High Volume Review Time by Week,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Fiscal Schedule,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Scheduling: High Level Scheduling Settings,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Set Up: Time Tracking,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Calendar,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Tracking High Volume Enter Time,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Time Tracking High Volume Review Time by Week,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+hr,Worker Data: Work Shifts,employment,inferred,"HR KB sensitivity ""internal-HR"" and domain name; not read from tenant"
+psa,Access Expense Item (Segmented),employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Ad Hoc Project Costing,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Advanced Project Resource Management,employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Billable Projects,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Capital Projects,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Expense Report for Pre-Hire,employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Budget,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Details,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Labor Cost Accounting,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Plan,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Portfolio Funding,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Portfolios,internal,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Resource Forecast,employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Resource Requests,employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Resources,employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Project Task Resources,employment,inferred,Domain name and functional area; not read from tenant
+psa,Manage: Resource Pool,employment,inferred,Domain name and functional area; not read from tenant
+psa,Process: Alternate Customer Contract,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Billing - Invoice Proposal,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Billing - Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Billing - Rate Sheet,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Billing Schedule - View,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Customer Contract - View,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Expense Report - View,employment,inferred,Domain name and functional area; not read from tenant
+psa,Process: Expense Report Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+psa,Process: Project Billing - Ad Hoc Project Transactions,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Project Billing - Invoice Proposal,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Project Billing - Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Project Billing - Usage,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Project Billing - View,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Revenue Schedule - View,internal,inferred,Domain name and functional area; not read from tenant
+psa,Process: Usage,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Alternate Customer Contract,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Billing,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Organization Customer Contract,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Project Billing,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Projects,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Revenue,internal,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Time Tracking,employment,inferred,Domain name and functional area; not read from tenant
+psa,Reports: Usage,internal,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Expense Report,employment,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Leave of Absence,special_category,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Project,internal,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Resource Forecast,employment,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Resource Management,employment,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Time Calendar,internal,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Time Off,internal,inferred,Domain name and functional area; not read from tenant
+psa,Self-Service: Time Tracking High Volume Review Time by Week,employment,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Advanced Project Resource Management,employment,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Advanced Revenue Allocations,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Basic Revenue Category Worktag,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Capital Projects,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Credit Card,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Customer Contracts - Contract Line Fees,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Customer Contracts - Price Lists,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Customer Contracts - Templates and Types,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Customer Milestones,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Dynamic Resource Pool,employment,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Expense Item,employment,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Project,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Project Billing - Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Project Details,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Project Hierarchy,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Project Tracking,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Resource Pool,employment,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Revenue - Allocations,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Revenue Categories,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Sale Item,internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Time Off (Calculations - Absence Specific),internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Time Off (Calculations - Generic),internal,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Time Tracking,employment,inferred,Domain name and functional area; not read from tenant
+psa,Set Up: Usage,internal,inferred,Domain name and functional area; not read from tenant
+psa,Sub Billing Service,internal,inferred,Domain name and functional area; not read from tenant
+psa,View: Expense Item,employment,inferred,Domain name and functional area; not read from tenant
+psa,View: Organization Expense Report,employment,inferred,Domain name and functional area; not read from tenant
+psa,View: Project,internal,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Credit Card Transactions,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Expense Report,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Leave of Absence,special_category,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Project Tracking,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Standard Cost Rate Override,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Time Calendar,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Time Off (Time Off Balances),employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Time Off (Time Off Manager View),employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Time Off (Time Off),employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Time Tracking High Volume Enter Time,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Time Tracking High Volume Review Time by Week,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Work Shifts,employment,inferred,Domain name and functional area; not read from tenant
+psa,Worker Data: Worker Burden,employment,inferred,Domain name and functional area; not read from tenant
+finance,Access Ad Hoc Payment Bank Account (Segmented),bank,inferred,Domain name and functional area; not read from tenant
+finance,Access Ad Hoc Payment Spend Category (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Create Unrestricted Budget Amendment (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Customer (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Expense Item (Segmented),employment,inferred,Domain name and functional area; not read from tenant
+finance,Access Healthcare Information,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Access Investor (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Matching Rule Set (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Plan Type (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Procurement Requesting Entity (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Purchase Item Request Type (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Requisition Spend Category (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Requisition Supplier (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Requisition Supplier Contract (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Requisition Supplier Link (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Access Supplier (Segmented),internal,inferred,Domain name and functional area; not read from tenant
+finance,Administer Campaigns,internal,inferred,Domain name and functional area; not read from tenant
+finance,Affordable Care Act (ACA) Administration - USA,internal,inferred,Domain name and functional area; not read from tenant
+finance,Appointee Data: Current Appointments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Appointee Data: HR Information for Academics,internal,inferred,Domain name and functional area; not read from tenant
+finance,Appointee Data: Historical Appointments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Audits: Workday Support,internal,inferred,Domain name and functional area; not read from tenant
+finance,Beacon Service,internal,inferred,Domain name and functional area; not read from tenant
+finance,Benefits Development,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Budgets REST APIs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Business Process Administration,internal,inferred,Domain name and functional area; not read from tenant
+finance,Business Process Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,"Business Views: Banking, Settlements, and Payments",bank,inferred,Domain name and functional area; not read from tenant
+finance,Business Views: Supplier Invoices,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Data: Employee Referrals,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Data: Job Application,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Data: National and Government IDs,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Data: Other Jobs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Data: Personal Information,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidate Tags,internal,inferred,Domain name and functional area; not read from tenant
+finance,Candidates for My Jobs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Core Metadata,internal,inferred,Domain name and functional area; not read from tenant
+finance,Cosmos Reporting Domain,internal,inferred,Domain name and functional area; not read from tenant
+finance,Custom Object Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Customer Central Webservice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Customer Collection,internal,inferred,Domain name and functional area; not read from tenant
+finance,DaaS Data,internal,inferred,Domain name and functional area; not read from tenant
+finance,Development,internal,inferred,Domain name and functional area; not read from tenant
+finance,Employee Referrals,internal,inferred,Domain name and functional area; not read from tenant
+finance,Exit Interview,internal,inferred,Domain name and functional area; not read from tenant
+finance,FUGU Service,internal,inferred,Domain name and functional area; not read from tenant
+finance,Facilitate Calibration,internal,inferred,Domain name and functional area; not read from tenant
+finance,Find Candidates: External,internal,inferred,Domain name and functional area; not read from tenant
+finance,Find Candidates: Internal and External,internal,inferred,Domain name and functional area; not read from tenant
+finance,Global Payroll System,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Help Case Data,internal,inferred,Domain name and functional area; not read from tenant
+finance,Internal Requests (public),internal,inferred,Domain name and functional area; not read from tenant
+finance,Job Profile: View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Job Profile: Work-Study,internal,inferred,Domain name and functional area; not read from tenant
+finance,Job Requisition Data,internal,inferred,Domain name and functional area; not read from tenant
+finance,Location: View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Lodestar Integrations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Maintain: Org Designs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage Pre-Hire Process: Consider Pre-Hires,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Ad Hoc Project Costing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Advanced Project Resource Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Billable Projects,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Business Process Definitions,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Capital Projects,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Company,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Cost Center,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Custom Organization,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Customer Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Expense Advance Repayment,employment,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Expense Report for Pre-Hire,employment,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Flex Teams,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Fulfillment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Grant / Grant Hierarchies - Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Grants - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Headcount Plan,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Initiatives,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Item Inventory Site Attributes,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Journey Builders,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Learning Content,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Location,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Matrix Organizations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Organization Roles,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Par Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Patient Charge Information,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Payment Election,bank,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Budget,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Details,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Labor Cost Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Plan,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Portfolio Funding,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Portfolios,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Resource Forecast,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Resource Requests,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Resources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Project Task Resources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Region,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Replenishment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Resource Pool,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Search Service Purchase,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Student Applicant,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Student Financial Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Student Payment Elections,bank,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Student Sponsor Contract Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Supervisory Organization,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Supplier External Site Account,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Supplier Invoice Work Queue,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manage: Team's Journeys,internal,inferred,Domain name and functional area; not read from tenant
+finance,Management Dashboard: Executive Workforce Scorecard (Do Not Use),internal,inferred,Domain name and functional area; not read from tenant
+finance,Management Dashboard: Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Manager Reports: Award Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manager Reports: Endowments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manager Reports: Funding Sources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Manager Reports: Grants,internal,inferred,Domain name and functional area; not read from tenant
+finance,My Candidates,internal,inferred,Domain name and functional area; not read from tenant
+finance,OMS Development,internal,inferred,Domain name and functional area; not read from tenant
+finance,OX,internal,inferred,Domain name and functional area; not read from tenant
+finance,OX for Non-Implementers,internal,inferred,Domain name and functional area; not read from tenant
+finance,Org Designs: Reports,internal,inferred,Domain name and functional area; not read from tenant
+finance,Organization: Manage Central Travel Card Transactions,internal,inferred,Domain name and functional area; not read from tenant
+finance,Participate: Org Designs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Payee Data: Tax ID,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Payroll Development,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Payroll Interface,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Bank Account Masking,bank,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Birth Place,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Certifications,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Citizenship Status,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Date of Birth,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Education,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Emergency Contacts,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Ethnicity,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Ethnicity Visual Survey,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Gender,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Gender Identity,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Government IDs,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Home Address,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Home Contact Information,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Home Email,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Home Phone,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Home Web Address,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: ID Information,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Job History,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Languages,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Learning,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Licenses,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Marital Status,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Military Status,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Name,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Other IDs,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Passports and Visas,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Person Reports,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Personal Data,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Preferred Communication Language,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Pronoun,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Relatives' Names,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Religion,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Reporting Gender,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Sexual Orientation,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Skills,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Talent Statements,internal,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Work Address,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Work Contact Information,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Work Email,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Work Phone,contact,inferred,Domain name and functional area; not read from tenant
+finance,Person Data: Work Web Address,contact,inferred,Domain name and functional area; not read from tenant
+finance,Process: ACA Tax Filing 1094-C/1095-C - USA,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certification - Decertify,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certification - Decertify All,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certification – Cancel Auto Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certification – Create Auto Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Cancel All,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Cancel All Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Cancel Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Create,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Intercompany Cancel All Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Intercompany Cancel Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Intercompany Create Match,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Account Certifications - Worksheets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment - Add Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment - Add/Change Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment - Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment - Reports,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Adjustment - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Accounting Center,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction (New),bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Add Attachment,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Add/Change Attachment,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Cancel,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Change,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Copy,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Core,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - Reporting,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Bank Transaction - View,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payee,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payee - Activate/Inactivate,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment (NEW),internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Access Workers,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Add Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Add/Change Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment Escheatment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Ad Hoc Payment Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Advanced Ship Notice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Advanced Ship Notice - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Advanced Ship Notice - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Advanced Ship Notice - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Advanced Ship Notice - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Allocations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Alternate Customer Contract,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Audits and Corrections,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Average Daily Balance,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Award - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Award Attachments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Award Billing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Award Tasks,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement - Cancel,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement - Change,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement - Create/Edit,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement - Reporting,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement - View,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Account Transfer for Settlement/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Reconciliation,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement - Cancel,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement - Change,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement - Edit,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement - Edit Worktag,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement - Reporting,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement - View,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Bank Statement Parsing,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Banking,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Billing - Invoice Proposal,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Billing - Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Billing - Rate Sheet,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Billing Schedule - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Budget,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Budget Date,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Business Asset Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Business Assets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cancel Budget Amendment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cancel Position Budget,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cancel Position Budget Amendment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Forecast Data Automation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Forecast Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Sale Payment (NEW),internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Sale Payment - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Sale Payment - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Sale Payment - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash Sale Payment - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Cash to Bank Reconciliation Initial Balance,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Credit Card,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Credit Card Files,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Contract - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Deposit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Deposit - Add/Change Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice (NEW),internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice - Collections,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice - Other,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Invoice Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Overpayment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Overpayment - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Overpayment - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Overpayment - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Payment Auto-Application,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Refund Escheatment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Refund Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Refund/Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Writeoff (NEW),internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Writeoff - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Writeoff - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Writeoff - Single Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Customer Writeoff - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Direct Debit Mandate,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Dock Logging,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Dock Logging - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Edit Purchase Item Change Event,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Electronic Invoices,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Endowments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Equity Pickup,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - Attachments,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - Cancel,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - Change,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - Core,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - Other,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - Reporting,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report - View,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report Payment Escheatment,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Report Work Area,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Expense Reports,employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Funding Sources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Goods Delivery,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Goods Delivery - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Goods Delivery - Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Goods Delivery - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Goods Delivery - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Help Cases,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Intercompany,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Intercompany Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Internal Catalogs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Internal Service Delivery,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Internal Service Delivery - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Intraday Bank Statements,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Count,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Count - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Count - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Count - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Pick List,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Pick List - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Pick List - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Pick List - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Shipment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Shipment - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Shipment - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Stock Request,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Stock Request - Cancel,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Stock Request - Close,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Process: Inventory Stock Request - View,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals (NEW),internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Add Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Add/Change Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Copy,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Inactivate/Activate Recurring Journal Template,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - Translation Adjustment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Journals - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Label Printer,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Manager Budget Amendments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Manager Position Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Matching Rule Set,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Miscellaneous Payee - Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Miscellaneous Payee - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Miscellaneous Payee - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Miscellaneous Payment Request - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Miscellaneous Payment Request - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Miscellaneous Payment Request Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Netting Transaction,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Netting Transaction - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Non-Accounting Asset Books,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Noncontrolling Interest,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Noncontrolling Interest Opt-In,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Opportunity,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Order Fulfillment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: P45 (Reports) - UK,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Par Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Par Inventory - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Par Inventory - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Par Inventory - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Payables to Supplier Reconciliation Initial Balance,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Payment Escheatment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Payment Return,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Payroll Payment Escheatment,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Process: Payroll Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Payroll Third-Party Payments Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Pending Student Refund/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Position Budget,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Procurement Card Payment Escheatment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Procurement Card Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Procurement Card Transaction Verification,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Procurement Integrations Work Area - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Project Billing - Ad Hoc Project Transactions,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Project Billing - Invoice Proposal,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Project Billing - Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Project Billing - Usage,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Project Billing - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Item Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Item Request - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Item Request - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Item Request - Mass Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Item Request - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Item Request - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Close for Receiving,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Exclude from Mass Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Issue,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Manage Attachments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Mass Action,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order Acknowledgement,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order Acknowledgement - Manage,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order Acknowledgement - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Purchase Order Acknowledgement - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Quotes,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall - Close/Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall Reaction,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall Reaction - Close/Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall Reaction - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall Response,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall Response - Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recall Response - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt - Add Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt Accruals,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt/Return (NEW),internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt/Return - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt/Return - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt/Return - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt/Return - Reports,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receipt/Return - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receivable Repayment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receivable Repayment - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receivable Repayment - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receivable Repayment - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Receivable Repayment - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Recurring Supplier Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - Post,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Request for Quotes - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - Manage Sourcing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - Mass Action,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Requisition - View Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Revaluation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Revenue Schedule - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Schedule Settlement Run,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Shared Requisition Template,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Shared Requisition Template - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Shared Requisition Templates - Mass Action,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Sourcing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Sourcing - Goods,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Sourcing - Services,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization - Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Authorization Mass Close,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Control and Analysis,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Spend Control and Analysis (Expenses),employment,inferred,Domain name and functional area; not read from tenant
+finance,Process: Student Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Student Refund Escheatment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Student Sponsor Refund/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Catalogs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Contract - Create/Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Contract - Mass Action,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Contract - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Contract - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Core,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Hold from Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Invoice Workbench,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Mass Action,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Prepayments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice Document - Add/Change Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice Payment Escheatment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice Payment/Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Invoice Work Queue,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Attachments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Catalogs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Contact and Banking,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Invoice Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Invoices,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Payments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Printable Documents,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Purchase Orders,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - RFQs,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Receipts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Requisitions,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal - Time and Tasks,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Alternate Name,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Alternate Name - Create,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Alternate Name - Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Alternate Name - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Classifications,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Classifications - Create,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Classifications - Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Classifications - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Contact Information,contact,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Contact Information - Create,contact,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Contact Information - Edit,contact,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Contact Information - View,contact,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Settlement Bank Account,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Settlement Bank Account - Create,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Settlement Bank Account - Edit,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Portal Settlement Bank Account - View,bank,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Ratings,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Refund,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Refund - Add Attachment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Refund - Cancel,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Refund - Change,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Refund - Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Refund - View,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Supplier Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Tax Filing/W-2s (Run) - USA,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Transfer Pricing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Travel Booking,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Usage,internal,inferred,Domain name and functional area; not read from tenant
+finance,Process: Void Check,internal,inferred,Domain name and functional area; not read from tenant
+finance,Public Reporting Items,internal,inferred,Domain name and functional area; not read from tenant
+finance,Purge Person Data,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports : Advanced EDI 810 Supplier Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Bad Debt Writeoff,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Bad Debt Writeoff - Line,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Bad Debt Writeoff Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Cash Sale Document,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Cash Sale Line,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Cash Sale Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Customer Invoice Document,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Customer Invoice Line,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports Organization: Customer Invoice Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Accounting Cash and Accounting Cash Pool Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Allocation Pools,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Alternate Customer Contract,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Appropriation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Average Daily Balance,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Award,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Bad Debt Writeoff,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Banking,bank,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Billing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Business Assets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Cash Forecast Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Company Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Company Financial Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Company Position Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Currency Rates,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Documents,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Invoice Referenced Attachments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Invoice Referenced Attachments - Expense,employment,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Invoice Referenced Attachments - Supplier Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Customer Overpayment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Direct Debit Mandate,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Dock Logging,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Endowments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Expense Report Payment,employment,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Financial Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Financial Aid Action Items,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Financial Compliance,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Financial Reports with Payroll Details,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Full-Service Equivalent,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Funding Sources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Goods Delivery,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Grant Draw,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Headcount Plan,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Headcount Plan (Adaptive Planning),internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Headcount Plan (HCM),internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Headcount Planning,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Help Case Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Historical Student Matching,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Internal Service Delivery,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Internal Service Provider,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Inventory Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Inventory Count,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Inventory Pick List,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Inventory Shipment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Inventory Stock Request,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Learning Record,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Manager,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Manager (Pre-Hire),internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Manager Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Manager Financial Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Manager Financial Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Manager Position Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Miscellaneous Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Navigate Organization,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: OCR Supplier Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Accounting Adjustment Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Accounting Adjustment Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Ad Hoc Payment Line,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Ad Hoc Payment Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Average Daily Balance Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Customer Contract,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Expense Report Line Reporting,employment,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Expense Report Reporting,employment,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Financial Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Internal Service Delivery Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Internal Service Delivery Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Journal Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Journals Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Purchase Order Line Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Purchase Order Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Receipt/Return Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Receipt/Return Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Request for Quote Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Requisition Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Requisition Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Spend Authorization Line Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Spend Authorization Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Supplier Contract Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Supplier Contract Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Supplier Invoice Lines,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Supplier Invoice Reporting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Organization Supplier Invoice Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Par Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Pay Calculation Results for Pay Group (Results),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Pay Calculation Results for Worker (Payslips),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Pay Calculation Results for Worker (Results),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Pay Calculation Results for Worker (Tax Filing/W-2s) - USA,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Payroll (SSP) - UK,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Procurement Card Payments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Project Billing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Projects,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Recall,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Recall Admin,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Recall Alert,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Recall Reaction,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Requests,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Revenue,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Schedule Shift Details,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Sponsor,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Strategic Sourcing Savings,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Student Financial Account,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Student Sponsor Payments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Student Sponsor Refunds,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Supplier,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Supplier Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Supplier Accounts 1099 - USA,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Supplier Invoice Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Supplier Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Time Tracking,employment,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Transaction Tax,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Usage,internal,inferred,Domain name and functional area; not read from tenant
+finance,Reports: Workforce Action Plan,internal,inferred,Domain name and functional area; not read from tenant
+finance,Retention Risk,internal,inferred,Domain name and functional area; not read from tenant
+finance,Security Activation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Security Administration,internal,inferred,Domain name and functional area; not read from tenant
+finance,Security Configuration,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Access Healthcare Information,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Anytime Feedback,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Benefit Elections,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Birth Place,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Candidate,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Certifications,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Citizenship Status,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Credit Card,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Current Staffing Information,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Customer Contact Tasks,contact,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Date of Birth,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Education,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Employee Reviews,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Ethnicity,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Expense Report,employment,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Expense Report Attachments,employment,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Flexible Work Arrangements,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Gender,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Government IDs,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Home Address,contact,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: I-9 Forms,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: ID Information,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Interests,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Job History,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Languages,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Learning,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Leave of Absence,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Licenses,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Management Chain,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Marital Status,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Miscellaneous Payee,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Miscellaneous Payment Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Organizations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Other IDs,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Passports and Visas,gov_id,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Payment Election,bank,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Payroll (My Payment Elections),bank,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Payroll (My Payslips),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Payroll (My Withholding Elections) - CAN,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Payroll (My Withholding Elections) - USA,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Payroll Interface (Payment Elections),bank,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Procurement Card Transaction Verification,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Project,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Purchase Item Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Purchase Order,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Receipt,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Receipt Scanning,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Receivable Repayments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Requests,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Requisition,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Requisition Template,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Requisitions and Templates,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Resource Forecast,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Resource Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Role Requested Feedback,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Self Requested Feedback,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Skill Ratings,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Skills,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Spend Authorization,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Student Payment Elections,bank,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Student Proxy,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Supplier External Site User Access,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Supplier Invoice Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Supplier Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Time and Tasks,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Travel Booking,internal,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Unions,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Self-Service: Work Experience,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Account Certifications,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Account Reconciliation Template Definition,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Accounting Adjustment Change Reason Code,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Accounting Rules,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Ad Hoc Bank Transaction Template,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Ad Hoc Payment Template,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Adaptive Planning,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Advanced Project Resource Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Advanced Revenue Allocations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Allocation Pool,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Allocation Pool Hierarchy,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Allocations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Appropriation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Bank Account Configuration,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Bank Account Transfer for Settlement - Template,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Bank Entity,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Bank Institution Record,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Bank Reconciliation,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Bank Statement Parsing,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Basic Gift Definition,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Basic Grant Worktag,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Basic Revenue Category Worktag,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Budget,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Budget General,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Business Asset Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Business Asset Tracking,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Capital Projects,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Career Sites,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Commodity Codes,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Company Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Company Asset Books,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Company General,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Compensation General,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Consolidation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Consolidation Data Mapping Table,internal,inferred,Domain name and functional area; not read from tenant
+finance,"Set Up: Contact Info, IDs, and Personal Data",contact,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Credit Card,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Currencies,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Currency (Compensation functional area),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Currency Rates,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Currency Translation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Custom Account Posting Rule Types,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Custom Validations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Contracts - Contract Line Fees,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Contracts - Price Lists,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Contracts - Templates and Types,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Maintenance,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Milestones,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Customer Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Disbursement,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Dock Logging,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Dynamic Resource Pool,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Endowments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Expense Item,employment,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Expense Protect,employment,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Expenses Processing,employment,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Fiscal Schedule,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Fund,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Funding Sources,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Grant Draw,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Grants Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Headcount Plan (HCM),internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Headcount Planning,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Help Case Management,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Interest Rate and Late Fee Rule,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Inventory,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Inventory Accounting,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Inventory Storage Location,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Investor,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Job,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Label Printer,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Learning,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Learning Catalog,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Ledger and Book,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Loan,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Maintain Custom Worktags,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Map Worktags,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Mapping Tables,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Matching Rule Set,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Migrate Payment Integration Systems to (Enhanced Performance),internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Miscellaneous Payee Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Miscellaneous Payment Request Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Netting Rules,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payee Tax Authority Information,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payment Election,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payroll (Calculations - Payroll Specific),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payroll (Payroll Third-Party Payments),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payroll (Tax Filing/W-2s) - USA,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payroll - Company Specific (Accounting),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Payroll - Pay Group Specific,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Plan Publishing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Procurement,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Program,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Project,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Project Billing - Invoicing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Project Details,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Project Hierarchy,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Project Tracking,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Purchase Item,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Purchase Item Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Recall,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Receivable Overpayment,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Receivable Write-off Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Request for Quotes,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Requests,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Resource Pool,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Revaluation,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Revenue - Allocations,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Revenue Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Revenue Driven Budgets,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Sale Item,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Spend Attachment Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Spend Categories,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Spend Restrictions,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Sponsor,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Sponsor Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Student Charges,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Student Eligibility Rules,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Student Payments,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Subaward,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Subrecipients,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Administration,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Contacts,contact,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Contracts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Invoice History,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Invoice Work Queue,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Maintenance,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Settlement Bank,bank,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Supplier Sites,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Tax,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Time Off (Calculations - Absence Specific),internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Time Off (Calculations - Generic),internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Unit of Measure,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Usage,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Withholding Tax Exemptions,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Workday Supplier Account,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Worktag Split Allocation Template,internal,inferred,Domain name and functional area; not read from tenant
+finance,Set Up: Worktags - Business Unit,internal,inferred,Domain name and functional area; not read from tenant
+finance,Sub Billing Service,internal,inferred,Domain name and functional area; not read from tenant
+finance,Talent Pool: View and Edit,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Ad Hoc Payee Tax Information,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Ad Hoc Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Award Contract,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Bank Entity,bank,inferred,Domain name and functional area; not read from tenant
+finance,View: Business Asset,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Buyer Hub,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Cash Balance Check,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Customer,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Direct Debit Mandate,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Expense Item,employment,inferred,Domain name and functional area; not read from tenant
+finance,View: Internal Service Provider,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Investor,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Maintain Payroll Interface,compensation,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Accounting Adjustment,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Ad Hoc Payment,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Expense Report,employment,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Internal Service Delivery,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Journals,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Miscellaneous Payment Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Purchase Order,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Receipt/Return,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Request for Quote,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Requisition,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Spend Authorization,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Supplier Contract,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Organization Supplier Invoice,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Payee Bank Account for Settlement,bank,inferred,Domain name and functional area; not read from tenant
+finance,View: Project,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Purchase Item,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Sale Item,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Smart Lists,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Supervisory Organization,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Supplier,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Supplier Accounts Hub,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Supplier Accounts Hub Manager Metrics,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Supplier Invoice Request,internal,inferred,Domain name and functional area; not read from tenant
+finance,View: Tax Authority,internal,inferred,Domain name and functional area; not read from tenant
+finance,Workday Accounts,internal,inferred,Domain name and functional area; not read from tenant
+finance,Workday Strategic Sourcing,internal,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Academic Pay,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Active and Terminated Workers,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: All Positions,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Anytime Feedback,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Assignments and Global Mobility,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Beneficiaries and Dependents,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Benefit Elections,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Benefit Eligibility,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Business Title on Worker Profile,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Calibration,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Collective Agreements,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Compensation Basis,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Compensation Basis Pay Range,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Compensation Grade,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Compensation Management by Organization,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Compensation Pay Range,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Compensation by Organization,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Contingent Worker Assignment Details,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Credit Card Transactions,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Current Job Profile Information,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Current Management Level Information,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Current Staffing Information,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Employee Contracts,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Employee Reviews,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Establishments,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Expense Report,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Flexible Work Arrangements,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Headcount Reports,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Historical Staffing Information,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: I-9 Forms,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Interests,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Leave of Absence,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Management Chain,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Notice Periods,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Onboarding,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Organizations,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payment Elections by Organization,bank,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll (Company Specific) - CAN,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll (Company Specific) - USA,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll (Income Withholding Orders),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll (Payment Elections),bank,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll Interface (Pay Group Specific),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll Interface (Payment Elections),bank,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Payroll Interface (Tax Elections),compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Performance Reviews,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Probation Periods,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Project Tracking,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Public Worker Reports,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Relocation Preferences,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Requisitions,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Retirees,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Retirement Savings,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Role Requested Feedback,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Self Requested Feedback,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Self-Identification of Disability - USA,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Skill Ratings,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Skills and Experience,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Spend Authorization,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Staffing,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Staffing Reports with Compensation Data,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Standard Cost Rate Override,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Stock Grants,compensation,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Succession,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Succession Plan - Any,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Talent,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Terminations,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Time Off (Adjustments and Overrides),employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Time Off (Time Off Balances),employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Time Off (Time Off),employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Time in Position,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Travel Profile,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Unions,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Veteran Status Identification,special_category,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Wellness,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Work Experience,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Work Shifts,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Worker Burden,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Worker ID,employment,inferred,Domain name and functional area; not read from tenant
+finance,Worker Data: Worker Summary Reports,employment,inferred,Domain name and functional area; not read from tenant
+finance,hiredscore Service,internal,inferred,Domain name and functional area; not read from tenant
+finance,iLoad,internal,inferred,Domain name and functional area; not read from tenant
+finance,sana-agent Service,internal,inferred,Domain name and functional area; not read from tenant
