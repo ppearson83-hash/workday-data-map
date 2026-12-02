@@ -52,7 +52,7 @@
    "green_max": 0,
    "amber_max": 0,
    "evidence_field": "workdayID",
-   "notes": "Row mode because the rule is an OR inside an AND; only the two booleans are selected with the id. A companion count, `isAgentSystemUser = true AND worker is not empty` (an agent identity tied to a human worker), also replays offline and returned 0."
+   "notes": "Row mode because the rule is an OR inside an AND; only the two booleans are selected with the id. A companion count, `isAgentSystemUser = true AND worker is not empty` (an agent identity tied to a human worker) also replays offline."
   },
   {
    "id": "HC-I-023",
@@ -94,7 +94,7 @@
    "green_max": 0,
    "amber_max": 1,
    "evidence_field": "workdayID",
-   "notes": "Emptiness test; which groups is not read, so the 'any admin group' red rule is not applied and one group is amber. A second count on role_BasedSecurityGroupsUnconstrained (tenant-wide role access) replays the same way and returned 0."
+   "notes": "Emptiness test; which groups is not read, so the 'any admin group' red rule is not applied and one group is amber. A second count on role_BasedSecurityGroupsUnconstrained (tenant-wide role access) replays the same way."
   },
   {
    "id": "HC-I-025",

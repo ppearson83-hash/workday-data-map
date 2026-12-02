@@ -107,7 +107,7 @@
    "green_max": 0.1,
    "amber_max": 0.25,
    "evidence_field": "workdayID",
-   "notes": "suppliers1 with dataSourceFilter defaultFilter. lastInvoiceDate is an ISO date. Failing = suppliers never invoiced or last invoiced more than 548 days before the run date. The filter's status scope is not documented (every supplier in the demo read is active and approved); suppliers created in the last 18 months and not yet invoiced also count."
+   "notes": "suppliers1 with dataSourceFilter defaultFilter. lastInvoiceDate is an ISO date. Failing = suppliers never invoiced or last invoiced more than 548 days before the run date. The filter's status scope is not documented; suppliers created in the last 18 months and not yet invoiced also count."
   },
   {
    "id": "HC-D-050",

@@ -214,8 +214,11 @@ def _moment_vs_date(field, v, op, lit):
     """A date-time value (with its offset) ordered against a date literal. WQL reads the moment in the tenant's time
     zone, which the bulk row does not carry, so the test is answered only when every offset (UTC-14 to UTC+14) gives the
     same date relation; a moment within 14 hours of the literal day's edges raises BulkUnusable."""
-    m = datetime.datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(datetime.timezone.utc).replace(tzinfo=None)
-    day = datetime.datetime.fromisoformat(lit)
+    try:
+        m = datetime.datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        day = datetime.datetime.fromisoformat(lit)
+    except ValueError:
+        raise BulkUnusable(f"{field}: {v!r} or {lit!r} is not a real date") from None
     if m < day - _TZ_SPAN:
         rel = -1
     elif m >= day + datetime.timedelta(days=1) + _TZ_SPAN:

@@ -31,12 +31,9 @@
     "all": [
      {
       "field": "sys_integrationTemplateCategory",
-      "op": "eq",
+      "op": "has_id",
       "value": [
-       {
-        "descriptor": "Cloud Connect for Payroll",
-        "id": "dc76530a446c11de98360015c5e6daf6"
-       }
+       "dc76530a446c11de98360015c5e6daf6"
       ]
      },
      {
@@ -70,7 +67,7 @@
    "green_max": 0,
    "amber_max": 2,
    "evidence_field": "workdayID",
-   "notes": "allIntegrationEvents joined to allIntegrationSystemsAudited (integrationSystem = workdayID). The payroll tag is the delivered integration template category 'Cloud Connect for Payroll' (delivered WID, the same in every tenant; compared as the whole one-item value, so a system filed under two categories is not matched). Add the delivered third-party payroll (PECI/PICOF) category to the value list once its WID has been read from a tenant that has one. Count, not rate: the runner's population is all events in the window, not the payroll events, so the catalogue's 5% line is replaced by 0 green, 1-2 amber, 3 or more red (practitioner judgement). The catalogue's 'no successful run before pay cut-off' red rule is not tested (no pay calendar read). A tenant with no payroll interface, or none that ran, is green by default: read population and evidence before quoting it. Event text and window are the bulk read's own, so the check replays offline."
+   "notes": "allIntegrationEvents joined to allIntegrationSystemsAudited (integrationSystem = workdayID). The payroll tag is the delivered integration template category 'Cloud Connect for Payroll' (matched by its delivered id with has_id, so a renamed label or a second category still matches). Add the delivered third-party payroll (PECI/PICOF) category id to the value list; until then a PECI-only tenant is not covered and reads green once its WID has been read from a tenant that has one. Count, not rate: the runner's population is all events in the window, not the payroll events, so the catalogue's 5% line is replaced by 0 green, 1-2 amber, 3 or more red (practitioner judgement). The catalogue's 'no successful run before pay cut-off' red rule is not tested (no pay calendar read). A tenant with no payroll interface, or none that ran, is green by default: read population and evidence before quoting it. Event text and window are the bulk read's own, so the check replays offline."
   },
   {
    "id": "HC-I-005",

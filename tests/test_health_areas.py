@@ -87,3 +87,24 @@ def test_write_refuses_a_git_checkout(tmp_path):
     (tmp_path / ".git").mkdir()
     with pytest.raises(ValueError):
         areas.write({"areas": [], "summary": [], "run_id": "x"}, str(tmp_path / "out"))
+
+
+def test_a_rescored_snapshot_gets_fresh_findings(tmp_path, cat):
+    store = tmp_path / "store"
+    (store / "snapshots").mkdir(parents=True)
+    ids = [c["id"] for c in cat["checks"]]
+    snap = store / "snapshots" / "offline-2026-12-01.json"
+    json.dump(_snap("offline-2026-12-01", "2026-12-01T00:00:00Z", {i: {"status": "green"} for i in ids}), open(snap, "w"))
+    assert areas.run_store(str(store)) == ["offline-2026-12-01"]
+    json.dump(_snap("offline-2026-12-01", "2026-12-01T00:00:00Z", {i: {"status": "red"} for i in ids}), open(snap, "w"))
+    done = store / "findings" / "offline-2026-12-01" / "areas.json"
+    os.utime(done, (1, 1))  # findings older than the rewritten snapshot
+    assert areas.run_store(str(store)) == ["offline-2026-12-01"]
+    assert json.load(open(done))["summary"][0]["red"] > 0
+
+
+def test_write_refuses_a_link_into_this_repository(tmp_path):
+    link = tmp_path / "link"
+    link.symlink_to(areas.ROOT)
+    with pytest.raises(ValueError):
+        areas.write({"areas": [], "summary": [], "run_id": "x"}, str(link / "findings"))

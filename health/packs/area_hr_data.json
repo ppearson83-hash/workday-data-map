@@ -84,9 +84,9 @@
    },
    "metric": "rate",
    "green_max": 0,
-   "amber_max": 0.02,
+   "amber_max": 0.0199,
    "evidence_field": "workdayID",
-   "notes": "Emptiness of Workday's delivered Expired Certifications field; no certification is read. Wider than the catalogue rule in two ways: every expired certification counts, not only those a job profile requires, and the denominator is every active employee, not only roles that require a certification. Days lapsed (the '30 days' in the catalogue bands) and required learning are not tested. Treat a red as a list to review, not as proof of a lapsed mandatory certificate."
+   "notes": "Emptiness of Workday's delivered Expired Certifications field; no certification is read. Wider than the catalogue rule in two ways: every expired certification counts, not only those a job profile requires, and the denominator is every active employee, not only roles that require a certification. Days lapsed (the '30 days' in the catalogue bands) and required learning are not tested. Treat a red as a list to review, not as proof of a lapsed mandatory certificate. amber_max is 0.0199 because the catalogue makes 2% or more red."
   },
   {
    "id": "HC-D-051",

@@ -434,7 +434,7 @@ export default [
     "green_max": 0,
     "amber_max": 0,
     "evidence_field": "workdayID",
-    "notes": "Row mode because the rule is an OR inside an AND; only the two booleans are selected with the id. A companion count, `isAgentSystemUser = true AND worker is not empty` (an agent identity tied to a human worker), also replays offline and returned 0."
+    "notes": "Row mode because the rule is an OR inside an AND; only the two booleans are selected with the id. A companion count, `isAgentSystemUser = true AND worker is not empty` (an agent identity tied to a human worker) also replays offline."
    },
    {
     "id": "HC-I-023",
@@ -476,7 +476,7 @@ export default [
     "green_max": 0,
     "amber_max": 1,
     "evidence_field": "workdayID",
-    "notes": "Emptiness test; which groups is not read, so the 'any admin group' red rule is not applied and one group is amber. A second count on role_BasedSecurityGroupsUnconstrained (tenant-wide role access) replays the same way and returned 0."
+    "notes": "Emptiness test; which groups is not read, so the 'any admin group' red rule is not applied and one group is amber. A second count on role_BasedSecurityGroupsUnconstrained (tenant-wide role access) replays the same way."
    },
    {
     "id": "HC-I-025",
@@ -623,7 +623,7 @@ export default [
     "green_max": 0.02,
     "amber_max": 0.1,
     "evidence_field": "workdayID",
-    "notes": "costCenters; unassignedOrganizationRoles lists the organisation roles that are neither assigned nor inherited (the field behind the delivered Unassigned Organization Roles Audit). Emptiness only, no assignee is read. Inactive cost centres are not filtered out (the WHERE would mix AND and OR); the demo read has none."
+    "notes": "costCenters; unassignedOrganizationRoles lists the organisation roles that are neither assigned nor inherited (the field behind the delivered Unassigned Organization Roles Audit). Emptiness only, no assignee is read. Inactive cost centres are not filtered out (the WHERE would mix AND and OR)."
    },
    {
     "id": "HC-C-037",
@@ -983,7 +983,7 @@ export default [
     "green_max": 0.1,
     "amber_max": 0.25,
     "evidence_field": "workdayID",
-    "notes": "suppliers1 with dataSourceFilter defaultFilter. lastInvoiceDate is an ISO date. Failing = suppliers never invoiced or last invoiced more than 548 days before the run date. The filter's status scope is not documented (every supplier in the demo read is active and approved); suppliers created in the last 18 months and not yet invoiced also count."
+    "notes": "suppliers1 with dataSourceFilter defaultFilter. lastInvoiceDate is an ISO date. Failing = suppliers never invoiced or last invoiced more than 548 days before the run date. The filter's status scope is not documented; suppliers created in the last 18 months and not yet invoiced also count."
    },
    {
     "id": "HC-D-050",
@@ -1115,9 +1115,9 @@ export default [
     },
     "metric": "rate",
     "green_max": 0,
-    "amber_max": 0.02,
+    "amber_max": 0.0199,
     "evidence_field": "workdayID",
-    "notes": "Emptiness of Workday's delivered Expired Certifications field; no certification is read. Wider than the catalogue rule in two ways: every expired certification counts, not only those a job profile requires, and the denominator is every active employee, not only roles that require a certification. Days lapsed (the '30 days' in the catalogue bands) and required learning are not tested. Treat a red as a list to review, not as proof of a lapsed mandatory certificate."
+    "notes": "Emptiness of Workday's delivered Expired Certifications field; no certification is read. Wider than the catalogue rule in two ways: every expired certification counts, not only those a job profile requires, and the denominator is every active employee, not only roles that require a certification. Days lapsed (the '30 days' in the catalogue bands) and required learning are not tested. Treat a red as a list to review, not as proof of a lapsed mandatory certificate. amber_max is 0.0199 because the catalogue makes 2% or more red."
    },
    {
     "id": "HC-D-051",
@@ -1343,12 +1343,9 @@ export default [
      "all": [
       {
        "field": "sys_integrationTemplateCategory",
-       "op": "eq",
+       "op": "has_id",
        "value": [
-        {
-         "descriptor": "Cloud Connect for Payroll",
-         "id": "dc76530a446c11de98360015c5e6daf6"
-        }
+        "dc76530a446c11de98360015c5e6daf6"
        ]
       },
       {
@@ -1382,7 +1379,7 @@ export default [
     "green_max": 0,
     "amber_max": 2,
     "evidence_field": "workdayID",
-    "notes": "allIntegrationEvents joined to allIntegrationSystemsAudited (integrationSystem = workdayID). The payroll tag is the delivered integration template category 'Cloud Connect for Payroll' (delivered WID, the same in every tenant; compared as the whole one-item value, so a system filed under two categories is not matched). Add the delivered third-party payroll (PECI/PICOF) category to the value list once its WID has been read from a tenant that has one. Count, not rate: the runner's population is all events in the window, not the payroll events, so the catalogue's 5% line is replaced by 0 green, 1-2 amber, 3 or more red (practitioner judgement). The catalogue's 'no successful run before pay cut-off' red rule is not tested (no pay calendar read). A tenant with no payroll interface, or none that ran, is green by default: read population and evidence before quoting it. Event text and window are the bulk read's own, so the check replays offline."
+    "notes": "allIntegrationEvents joined to allIntegrationSystemsAudited (integrationSystem = workdayID). The payroll tag is the delivered integration template category 'Cloud Connect for Payroll' (matched by its delivered id with has_id, so a renamed label or a second category still matches). Add the delivered third-party payroll (PECI/PICOF) category id to the value list; until then a PECI-only tenant is not covered and reads green once its WID has been read from a tenant that has one. Count, not rate: the runner's population is all events in the window, not the payroll events, so the catalogue's 5% line is replaced by 0 green, 1-2 amber, 3 or more red (practitioner judgement). The catalogue's 'no successful run before pay cut-off' red rule is not tested (no pay calendar read). A tenant with no payroll interface, or none that ran, is green by default: read population and evidence before quoting it. Event text and window are the bulk read's own, so the check replays offline."
    },
    {
     "id": "HC-I-005",

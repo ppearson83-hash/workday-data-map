@@ -183,7 +183,10 @@ def markdown(doc):
 
 
 def _in_repo(path):
-    d = os.path.abspath(path)
+    """True when the folder, or any folder above it after following links, holds a `.git`, or lies in this repo."""
+    d = os.path.realpath(path)
+    if d == os.path.realpath(ROOT) or d.startswith(os.path.realpath(ROOT) + os.sep):
+        return True
     while True:
         if os.path.lexists(os.path.join(d, ".git")):
             return True
@@ -216,8 +219,15 @@ def _snapshots(store):
     return [(p, d) for _, p, d in sorted(files)]
 
 
+def _stale(snapshot_path, out):
+    """No findings yet, or the snapshot file was rewritten after them (a re-scored run keeps its run id)."""
+    done = os.path.join(out, "areas.json")
+    return not os.path.exists(done) or os.path.getmtime(snapshot_path) > os.path.getmtime(done)
+
+
 def run_store(store, force=False, config=None):
-    """Run every area agent on each snapshot of the store that has no findings yet. Returns the run ids written."""
+    """Run every area agent on each snapshot of the store with no findings, or findings older than the snapshot file.
+    Returns the run ids written."""
     areas, cat = load_areas(), load_catalogue()
     problems = check_areas(areas, cat)
     if problems:
@@ -226,7 +236,7 @@ def run_store(store, force=False, config=None):
     for path, snap in _snapshots(store):
         run_id = _results(snap)[0] or os.path.splitext(os.path.basename(path))[0]
         out = os.path.join(store, "findings", str(run_id))
-        if force or not os.path.exists(os.path.join(out, "areas.json")):
+        if force or _stale(path, out):
             write(run_all(areas, cat, snap, prev, config), out)
             done.append(run_id)
         prev = snap

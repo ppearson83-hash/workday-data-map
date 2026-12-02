@@ -113,7 +113,7 @@
    "green_max": 0.02,
    "amber_max": 0.1,
    "evidence_field": "workdayID",
-   "notes": "costCenters; unassignedOrganizationRoles lists the organisation roles that are neither assigned nor inherited (the field behind the delivered Unassigned Organization Roles Audit). Emptiness only, no assignee is read. Inactive cost centres are not filtered out (the WHERE would mix AND and OR); the demo read has none."
+   "notes": "costCenters; unassignedOrganizationRoles lists the organisation roles that are neither assigned nor inherited (the field behind the delivered Unassigned Organization Roles Audit). Emptiness only, no assignee is read. Inactive cost centres are not filtered out (the WHERE would mix AND and OR)."
   },
   {
    "id": "HC-C-037",

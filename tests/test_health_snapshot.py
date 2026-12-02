@@ -321,6 +321,8 @@ def test_a_date_time_is_ordered_against_a_date_only_when_every_time_zone_agrees(
     for edge in ("2026-11-01T03:00:00Z", "2026-10-31T23:00:00Z", "2026-11-02T08:00:00Z"):
         with pytest.raises(capture.BulkUnusable):
             t({"f": edge}, "f", ">", "2026-11-01")
+    with pytest.raises(capture.BulkUnusable):  # not a real date
+        t({"f": "2026-13-20T10:00:00Z"}, "f", ">", "2026-11-01")
     with pytest.raises(capture.BulkUnusable):  # no offset: the moment itself is not certain
         t({"f": "2026-11-20T10:00:00"}, "f", ">", "2026-11-01")
 
