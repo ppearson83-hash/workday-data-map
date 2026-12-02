@@ -255,6 +255,7 @@ for r in fbp.itertuples():
                     initiators=split(s.initiating_groups, ' | '),
                     approvers=fgroups(getattr(s, 'approving_groups', None)),
                     viewers=fgroups(getattr(s, 'view_groups', None)),
+                    approve_basis=blank(getattr(s, 'approving_basis', None)), view_basis=blank(getattr(s, 'view_basis', None)),
                     policy_domain=blank(s.bp_policy_domain),
                     source='workday_docs' if 'workday_docs' in bp_from else 'inferred',
                     groups_source='workday_docs' if split(s.initiating_groups, ' | ') and 'workday_docs' in grp_from else 'inferred',

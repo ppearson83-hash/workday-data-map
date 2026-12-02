@@ -289,8 +289,14 @@ function whoCanSee(m, a) {
       for (const [role, list] of [['initiate', b.initiators], ['approve', b.approvers], ['view', b.viewers]])
         for (const g of list || []) rows.push({ id: `${b.id}|${role}|${g}`, kind: 'security_group', bp_id: b.bp_id, role, group: g, kb: b.kb, source: b.groups_source || 'inferred', fact_origin: b.fact_origin, in_workday_docs: b.in_workday_docs, kb_conformant: b.kb_conformant });
       if (b.policy_domain) rows.push({ id: `${b.id}|policy|${b.policy_domain}`, kind: 'security_domain', bp_id: b.bp_id, role: 'policy', domain: b.policy_domain, kb: b.kb, source: b.source, fact_origin: b.fact_origin, in_workday_docs: b.in_workday_docs, kb_conformant: b.kb_conformant });
-      if (b.kb === 'finance' && !b.approvers.length && !b.viewers.length)
-        notes.push('finance: Workday docs (as recorded in the Finance knowledge base) name the initiating groups and the business process policy domain only. No approve or view groups are published for Finance.');
+      if (b.kb === 'finance') {
+        // FIN-024: Finance approve/view groups come from Workday docs; most from what a delivered group does, not a per-process rule.
+        const why = { process_specific: 'named by the docs for this process', group_description: 'inferred from the documented role of the group', none: 'none documented' };
+        if (b.approve_basis || b.view_basis)
+          notes.push(`finance: approve groups ${why[b.approve_basis] || 'none documented'}; view groups ${why[b.view_basis] || 'none documented'}. The tenant's own BP policy can differ.`);
+        else if (!b.approvers.length && !b.viewers.length)
+          notes.push('finance: Workday docs (as recorded in the Finance knowledge base) name the initiating groups and the business process policy domain only. No approve or view groups are published for this process.');
+      }
     }
     return { subject: { as: 'business_process', bp_id: bp.bp_id, name: bp.name, kbs: [...new Set(bp.rows.map(b => b.kb))], input_alias: bp.alias || undefined, notes: notes.length ? [...new Set(notes)] : undefined }, rows };
   }
