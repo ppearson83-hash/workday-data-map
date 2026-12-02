@@ -69,9 +69,11 @@ const iso = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d)
  * A project code the worker is not assigned to is refused outright (NOT_AUTHORIZED), not offered as a choice.
  */
 export async function matchPiece(tx, piece, options) {
-  const codes = (piece.target.match(/\b[a-z]{2,5}-\d{2,5}\b/g) || []).map((c) => c.toUpperCase());
-  for (const code of codes) {
-    if (!options.some((p) => p.code === code)) await refuseProject(tx, code);
+  // A word shaped like a project code counts as one only if such a project exists ("covid-19" is just a word).
+  const codes = [];
+  for (const code of (piece.target.match(/\b[a-z]{2,5}-\d{2,5}\b/g) || []).map((c) => c.toUpperCase())) {
+    if (options.some((p) => p.code === code)) codes.push(code);
+    else if ((await tx.query(`select 1 from project where code = $1`, [code])).rows.length) await refuseProject(tx, code);
   }
   const ws = piece.words;
   // A project scores one point per word that names it, its customer or one of its tasks (each word counts once).
@@ -99,8 +101,9 @@ export async function refuseProject(tx, code) {
 
 /** Resolve one structured entry exactly: the project by code (own assignment or internal), the task by name. */
 export async function matchStructured(tx, entry, options) {
-  const p = options.find((o) => o.code === entry.project_code);
-  if (!p) await refuseProject(tx, entry.project_code);
+  const code = String(entry.project_code).trim().toUpperCase();
+  const p = options.find((o) => o.code === code);
+  if (!p) await refuseProject(tx, code);
   let task = null;
   if (entry.task) {
     task = p.tasks.find((t) => t.name.toLowerCase() === entry.task.toLowerCase());
@@ -121,9 +124,26 @@ export async function loadBooked(tx, worker, dates) {
     group by 1 order by 1`, [worker.id, weeks.slice().sort()[0], weeks.slice().sort().at(-1)])).rows;
   const sheets = (await tx.query(`select period_start::text as w, status, submitted_at from timesheet
     where employment_id = $1 and period_start = any($2::date[])`, [worker.id, weeks])).rows;
+  // Time and submissions still waiting for a project manager live only in bp_instance.input.planned_changes.
+  const pending = await loadPending(tx, worker);
+  const day = Object.fromEntries(rows.map((r) => [r.d, r.h]));
+  for (const [d, h] of Object.entries(pending.day)) if (weeks.includes(mondayOf(d))) day[d] = (day[d] ?? 0) + h;
   return {
-    day: Object.fromEntries(rows.map((r) => [r.d, r.h])),
-    week: Object.fromEntries(weeks.map((w) => [w, rows.filter((r) => mondayOf(r.d) === w).reduce((a, r) => a + r.h, 0)])),
+    day,
+    week: Object.fromEntries(weeks.map((w) => [w, Object.entries(day).filter(([d]) => mondayOf(d) === w).reduce((a, [, h]) => a + h, 0)])),
     sheets: Object.fromEntries(sheets.map((s) => [s.w, s])),
+    pending_submissions: pending.weeks.filter((w) => weeks.includes(w)),
   };
+}
+
+/** Hours per day and submitted weeks that are routed to a person and not yet applied (Enter Time, this worker). */
+export async function loadPending(tx, worker) {
+  const rows = (await tx.query(`select c->>'table' as t, c->'row'->>'work_date' as d, (c->'row'->>'hours')::float8 as h,
+      c->'row'->>'period_start' as w
+    from bp_instance b cross join lateral jsonb_array_elements(coalesce(b.input->'planned_changes', '[]')) c
+    where b.bp_type = 'enter_time' and b.subject_type = 'employment' and b.subject_id = $1 and b.status in ('draft', 'in_progress')`,
+  [worker.id])).rows;
+  const day = {};
+  for (const r of rows.filter((x) => x.t === 'time_entry')) day[r.d] = (day[r.d] ?? 0) + r.h;
+  return { day, weeks: [...new Set(rows.filter((x) => x.t === 'timesheet_submission').map((r) => r.w))].sort() };
 }

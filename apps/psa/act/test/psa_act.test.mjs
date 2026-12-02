@@ -47,7 +47,7 @@ test(`at least 20 free-text phrasings give the expected entries, clarifying choi
     else if (r.error) got = { error: r.error.code };
     else got = { entries: await entriesOf(db, r.diff) };
     try { assert.deepEqual(got, c.expect); } catch { wrong.push(`${c.text}: got ${JSON.stringify(got)}`); }
-    if (c.expect.needs_choice) assert.ok(r.error.detail.needs_choice.every((x) => x.reason === 'no_hours' || x.options.length > 0), `${c.text}: a choice with no options`);
+    if (c.expect.needs_choice) assert.ok(r.error.detail.needs_choice.every((x) => x.message || x.options.length > 0), `${c.text}: a question with neither options nor a message`);
   }
   assert.deepEqual(wrong, []);
   assert.equal(await draftRows(db, FIX.worker), before, 'a dry-run wrote time');
@@ -133,4 +133,29 @@ test('time over the scheduled day is not refused: it goes to the project manager
   assert.match(d.routing.rule.reasons.join(' '), /10 hours on 2026-11-24 is more than the scheduled 7.5/);
   assert.equal(d.diff[0].applies, 'on_approval');
   assert.ok(d.routing.approver.person_id);
+});
+
+test('hours waiting for a project manager still count, and a week waiting for one cannot be submitted or added to', async () => {
+  const { db, server } = await demo();
+  const me = consultant(1);
+  const go = async (command, input) => {
+    const d = await server.dryRun(me, { command, input });
+    assert.ok(!d.error, JSON.stringify(d.error));
+    return server.submit(me, { command, input, dry_run_token: d.dry_run_token, idempotency_key: newKey() });
+  };
+  const long = await go('psa/log_time', { entries: [{ project_code: 'PRJ-021', work_date: '2026-11-24', hours: 10 }] });
+  assert.equal(long.status, 'awaiting_approval');
+  const more = await server.dryRun(me, { command: 'psa/log_time', input: { entries: [{ project_code: 'PRJ-021', work_date: '2026-11-24', hours: 7 }] } });
+  assert.equal(more.routing.outcome, 'awaiting_approval');
+  assert.match(more.routing.rule.reasons.join(' '), /17 hours on 2026-11-24/);
+  // A project put on hold after the time was logged routes the week's submission to the project manager; until they
+  // decide, the week cannot be sent again or added to.
+  await go('psa/log_time', { entries: [9, 10, 11].map((d) => ({ project_code: 'PRJ-021', work_date: `2026-11-${String(d).padStart(2, '0')}`, hours: 7 })) });
+  await db.query(`update project set status = 'on_hold' where code = 'PRJ-021'`);
+  const sent = await go('psa/submit_timesheet', { week_of: '2026-11-10' });
+  assert.equal(sent.status, 'awaiting_approval');
+  const again = await server.dryRun(me, { command: 'psa/submit_timesheet', input: { week_of: '2026-11-10' } });
+  assert.match(again.error?.message ?? '', /already waiting for your project manager/);
+  const add = await server.dryRun(me, { command: 'psa/log_time', input: { entries: [{ project_code: 'INT-001', task: 'Admin', work_date: '2026-11-12', hours: 1 }] } });
+  assert.match(add.error?.message ?? '', /waiting for your project manager/);
 });

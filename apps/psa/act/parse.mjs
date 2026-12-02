@@ -29,32 +29,41 @@ function parseHours(text, scheduledDay) {
   let m;
   const t = text;
   if ((m = t.match(/\b(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?\s*(?:and\s*)?(\d{1,2})\s*m(?:in(?:ute)?s?)?\b/))) return { hours: Number(m[1]) + Number(m[2]) / 60, match: m[0] };
-  if ((m = t.match(/\b(\d+)\s*h\s*(\d{2})\b/))) return { hours: Number(m[1]) + Number(m[2]) / 60, match: m[0] };
+  if ((m = t.match(/\b(\d+)h(\d{2})\b/))) return { hours: Number(m[1]) + Number(m[2]) / 60, match: m[0] };      // 1h30, no space
   if ((m = t.match(/\b(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/))) return { hours: Number(m[1]), match: m[0] };
   if ((m = t.match(/\b(\d+)\s*(?:m|min|mins|minute|minutes)\b/))) return { hours: Number(m[1]) / 60, match: m[0] };
+  if ((m = t.match(/\bhalf\s+an?\s+hour\b/))) return { hours: 0.5, match: m[0] };           // before "an hour", which it contains
   if ((m = t.match(/\b(?:an|one)\s+hour\b/))) return { hours: 1, match: m[0] };
-  if ((m = t.match(/\bhalf\s+an?\s+hour\b/))) return { hours: 0.5, match: m[0] };
   if ((m = t.match(/\bhalf\s+(?:a\s+)?day\b/))) return { hours: scheduledDay / 2, match: m[0] };
   if ((m = t.match(/\b(?:a\s+)?(?:full|whole)\s+day\b|\ball\s+day\b/))) return { hours: scheduledDay, match: m[0] };
   return null;
 }
 
+/** A real calendar date as YYYY-MM-DD, or null ("2026-02-31", "24/11" read as day 24 of month 11 is fine, "11/24" is not). */
+function realDate(y, mon, day) {
+  if (!(mon >= 1 && mon <= 12 && day >= 1 && day <= 31)) return null;
+  const s = `${y}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && iso(d) === s ? s : null;
+}
+
 function parseDate(text, asOf) {
   let m;
-  if ((m = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) return { date: `${m[1]}-${m[2]}-${m[3]}`, match: m[0] };
+  if ((m = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))) return { date: realDate(Number(m[1]), Number(m[2]), Number(m[3])), match: m[0] };
   if ((m = text.match(/\b(?:the\s+)?day\s+before\s+yesterday\b/))) return { date: addDays(asOf, -2), match: m[0] };
   if ((m = text.match(/\byesterday\b/))) return { date: addDays(asOf, -1), match: m[0] };
   if ((m = text.match(/\btoday\b|\bthis\s+(?:morning|afternoon)\b/))) return { date: asOf, match: m[0] };
   const dm = (day, mon, raw) => {
     const y0 = Number(asOf.slice(0, 4));
-    let d = `${y0}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    if (d > asOf) d = `${y0 - 1}${d.slice(4)}`;                          // "24 Dec" in January means last year
-    return { date: d, match: raw };
+    let d = realDate(y0, mon, day);
+    if (d && d > asOf) d = realDate(y0 - 1, mon, day);                   // "24 Dec" in January means last year
+    return { date: d, match: raw };                                      // date null: not a real date, so ask
   };
   if ((m = text.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_WORD}\\b`)))) return dm(Number(m[1]), MONTHS[m[2].slice(0, 3)], m[0]);
   if ((m = text.match(new RegExp(`\\b${MONTH_WORD}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`)))) return dm(Number(m[2]), MONTHS[m[1].slice(0, 3)], m[0]);
   if ((m = text.match(/\b(\d{1,2})\/(\d{1,2})\b/))) return dm(Number(m[1]), Number(m[2]), m[0]);   // day/month
-  const wd = text.match(/\b(last\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|sun|mon|tues?|wed|thur?s?|fri|sat)\b/);
+  // Short forms only where they are not also everyday words ("sat in on", "sun"): mon, tue, wed, thu, fri.
+  const wd = text.match(/\b(last\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday|mon|tues?|wed|thur?s?|fri)\b/);
   if (wd) {
     const target = WEEKDAYS.indexOf(wd[2]) >= 0 ? WEEKDAYS.indexOf(wd[2]) : WEEKDAY_SHORT[wd[2]];
     let back = (weekday(asOf) - target + 7) % 7;
@@ -92,6 +101,8 @@ export function parseTimeText(text, { asOf, scheduledDay = 7.5 }) {
       continue;
     }
     if (!h) { problems.push({ raw, reason: 'no_hours', message: `How many hours was "${raw}"?` }); continue; }
+    if (d && !d.date) { problems.push({ raw, reason: 'bad_date', message: `"${d.match.trim()}" is not a date I can read; use a day and month such as 24 Nov.` }); continue; }
+    if (h.hours < 0.25 || h.hours > 24) { problems.push({ raw, reason: 'hours_out_of_range', message: `${Math.round(h.hours * 100) / 100} hours is outside 0.25 to 24 for one entry.` }); continue; }
     pieces.push({ raw, hours: Math.round(h.hours * 100) / 100, date: d?.date ?? null, target, words: words(target) });
   }
   // A piece with no date takes the nearest earlier piece's date, else the nearest later one, else asOf.

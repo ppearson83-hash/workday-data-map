@@ -15,6 +15,8 @@ const ENTRY = {
   },
 };
 
+export const round2 = (x) => Math.round(x * 100) / 100;
+
 export async function asOfDate(tx, input) {
   return input.as_of ?? (await tx.query(`select current_date::text as d`)).rows[0].d;
 }
@@ -76,6 +78,8 @@ export default {
     const entries = await resolveEntries(tx, input, worker, options);
     const booked = await loadBooked(tx, worker, entries.map((e) => e.work_date));
     for (const e of entries) {
+      if (booked.pending_submissions.includes(mondayOf(e.work_date)))
+        throw new ActError('INPUT_INVALID', `Your timesheet for the week of ${mondayOf(e.work_date)} is waiting for your project manager, so time for ${e.work_date} cannot be added until they decide.`);
       const s = booked.sheets[mondayOf(e.work_date)];
       if (s && ['submitted', 'approved'].includes(s.status))
         throw new ActError('INPUT_INVALID', `Your timesheet for the week of ${mondayOf(e.work_date)} is already ${s.status}, so time for ${e.work_date} cannot be added. Ask your project manager to send it back first.`);
@@ -94,7 +98,7 @@ export default {
     const byProject = new Map();
     for (const e of entries) byProject.set(e.project.code, { p: e.project, h: (byProject.get(e.project.code)?.h ?? 0) + e.hours });
     const lead = [...byProject.values()].sort((a, b) => b.h - a.h || a.p.code.localeCompare(b.p.code))[0].p;
-    const total = entries.reduce((a, e) => a + e.hours, 0);
+    const total = round2(entries.reduce((a, e) => a + e.hours, 0));
     const warnings = entries.filter((e) => !e.task && !e.project.internal).map((e) => ({ code: 'TASK_NOT_SET',
       message: `${e.project.code} on ${e.work_date}: no task named and none could be chosen; the entry has no task.` }));
     return {
@@ -127,8 +131,8 @@ export default {
       day[e.work_date] = (day[e.work_date] ?? 0) + e.hours;
       week[mondayOf(e.work_date)] = (week[mondayOf(e.work_date)] ?? 0) + e.hours;
     }
-    for (const [d, h] of Object.entries(day)) if (h > r.scheduled_hours_per_day && r.entries.some((e) => e.work_date === d)) reasons.push(`${h} hours on ${d} is more than the scheduled ${r.scheduled_hours_per_day}.`);
-    for (const [w, h] of Object.entries(week)) if (h > 40) reasons.push(`${h} hours in the week of ${w} is more than 40.`);
+    for (const [d, h] of Object.entries(day)) if (round2(h) > r.scheduled_hours_per_day && r.entries.some((e) => e.work_date === d)) reasons.push(`${round2(h)} hours on ${d} is more than the scheduled ${r.scheduled_hours_per_day}.`);
+    for (const [w, h] of Object.entries(week)) if (round2(h) > 40) reasons.push(`${round2(h)} hours in the week of ${w} is more than 40.`);
     return { pass: reasons.length === 0, reasons };
   },
 

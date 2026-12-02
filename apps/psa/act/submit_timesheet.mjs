@@ -5,8 +5,8 @@
 // the week's timesheet and draft entries submitted in the same transaction.
 import { ActError } from '../../../mcp/act/engine.mjs';
 import { mondayOf } from './parse.mjs';
-import { loadWorker } from './resolve.mjs';
-import { asOfDate, refuseOtherWorker } from './log_time.mjs';
+import { loadWorker, loadPending } from './resolve.mjs';
+import { asOfDate, refuseOtherWorker, round2 } from './log_time.mjs';
 
 const addDays = (s, n) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const day = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
@@ -36,6 +36,8 @@ export default {
       const when = sheet.submitted_at ? ` on ${day(sheet.submitted_at)}` : '';
       throw new ActError('INPUT_INVALID', `Your timesheet for the week of ${start} was already ${sheet.status === 'approved' ? 'submitted and approved' : 'submitted'}${when}, so it cannot be submitted again. If something in it is wrong, ask your project manager to send it back.`);
     }
+    if ((await loadPending(tx, worker)).weeks.includes(start))
+      throw new ActError('INPUT_INVALID', `Your timesheet for the week of ${start} is already waiting for your project manager, so it cannot be submitted again until they decide.`);
     const entries = (await tx.query(`select te.id, te.work_date::text as work_date, te.hours::float8 as hours, te.is_billable,
         pj.id as project_id, pj.code, pj.status as project_status, pj.start_date, pj.end_date, pj.manager_person_id,
         (pj.customer_id is null and pj.billing_type = 'non_billable') as internal,
@@ -80,8 +82,8 @@ export default {
       perDay[e.work_date] = (perDay[e.work_date] ?? 0) + e.hours;
       week += e.hours;
     }
-    for (const [d, h] of Object.entries(perDay)) if (h > r.scheduled_hours_per_day) reasons.push(`${h} hours on ${d} is more than the scheduled ${r.scheduled_hours_per_day}.`);
-    if (week > 40) reasons.push(`${week} hours in the week is more than 40.`);
+    for (const [d, h] of Object.entries(perDay)) if (round2(h) > r.scheduled_hours_per_day) reasons.push(`${round2(h)} hours on ${d} is more than the scheduled ${r.scheduled_hours_per_day}.`);
+    if (round2(week) > 40) reasons.push(`${round2(week)} hours in the week is more than 40.`);
     return { pass: reasons.length === 0, reasons };
   },
 

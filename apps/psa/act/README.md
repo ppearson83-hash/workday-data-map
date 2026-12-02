@@ -20,7 +20,7 @@ Both commands are steps of the Enter Time process. They set `policy_id: 'psa/ent
 - **Task** is the one the words name. If no task is named, it is the assignment's task, then the task the worker last booked on that project, then the project's only task.
 - If a piece matches no project, two projects or two tasks, the dry-run returns `INPUT_INVALID` with `detail.needs_choice`. That lists each question with its options, and nothing is written. The structured `entries[]` form takes the same choices explicitly and never reads text.
 
-[test/phrasings.json](test/phrasings.json) holds 24 phrasings with their expected entries, clarifying choices or refusals. They are read for demo consultant 1, who is on PRJ-001 (Northwind Retail) and PRJ-021 (Acme discovery).
+[test/phrasings.json](test/phrasings.json) holds 30 phrasings with their expected entries, clarifying choices or refusals. They are read for demo consultant 1, who is on PRJ-001 (Northwind Retail) and PRJ-021 (Acme discovery).
 
 ```
 npm ci --prefix mcp/act && npm ci --prefix apps/psa/act
