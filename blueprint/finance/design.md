@@ -70,3 +70,6 @@ The settled base that posting code builds on, in `schema.sql` (foundation sectio
   - The outbox record is rebuilt field by field, never copied from the caller. `supersedes` must name an earlier version of the same source document in the same company.
   - A load needs an open load batch. The batch id is stored, and the load writes an event as `finance_journal_load`.
   - `journal_export_outbox` and `trial_balance` have row-level security on, and their rights are revoked from public.
+  - A line is limited to 1e12, and `txn_amount` gets the same finite-number checks.
+  - `supersedes` must name a lower version that no other record has superseded.
+  - People post manual, allocation and revaluation journals, and loads post manual and payroll journals. Other sub-ledger sources wait for the FIN-007 feeds.

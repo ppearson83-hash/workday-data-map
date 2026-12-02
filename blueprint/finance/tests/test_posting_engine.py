@@ -246,7 +246,7 @@ def test_the_outbox_record_is_rebuilt_not_copied(db):
     doc['header']['injected'] = 'x' * 50
     doc['supersedes'] = 'manual:' + str(uuid.uuid4()) + ':v1'
     r = db.post(doc, check=False)
-    assert r.returncode != 0 and 'supersedes must name an earlier version' in r.stderr
+    assert r.returncode != 0 and 'supersedes must name an earlier' in r.stderr
     doc['supersedes'] = None
     out = db.post(doc)
     rec = json.loads(db.val(f"select record from journal_export_outbox where id = '{out['outbox_id']}'"))
@@ -295,3 +295,26 @@ def test_a_load_needs_a_batch_and_leaves_an_event(db):
         assert r.returncode != 0
     finally:
         db.run(f"drop owned by {login}; drop role {login}", check=False)
+
+
+def test_review_two_lows(db):
+    r = db.post(journal(amounts=((6400, '2000000000000.00', '0'), (2000, '0', '2000000000000.00'))), check=False)
+    assert r.returncode != 0 and 'amount too large' in r.stderr
+    doc = journal()
+    doc['lines'][0]['txn_amount'] = 'NaN'
+    r = db.post(doc, check=False)
+    assert r.returncode != 0 and 'txn_amount must be a finite number' in r.stderr
+    v1 = journal(company='DEMO-BC')
+    db.post(v1)
+    v3 = copy_with_version(v1, 3)
+    assert db.post(v3)['posted']
+    v2 = copy_with_version(v1, 2)                      # v1 is already superseded by v3
+    r = db.post(v2, check=False)
+    assert r.returncode != 0 and 'not yet superseded' in r.stderr
+    back = copy_with_version(v3, 2)                    # v2 cannot supersede v3
+    r = db.post(back, check=False)
+    assert r.returncode != 0 and 'supersedes must name an earlier' in r.stderr
+    sub = journal()
+    sub['header']['journal_source'] = 'supplier_invoice'
+    r = db.post(sub, check=False)
+    assert r.returncode != 0 and 'cannot post supplier_invoice journals' in r.stderr

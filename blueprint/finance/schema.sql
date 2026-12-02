@@ -232,7 +232,7 @@ create table journal_line (
   debit numeric(20,4) not null default 0, credit numeric(20,4) not null default 0, currency char(3) not null references currency,
   txn_amount numeric(20,4), base_amount numeric(20,4) not null, dimensions jsonb not null default '{}',  -- denormalised copy for fast reporting
   check (debit >= 0 and credit >= 0 and (debit = 0 or credit = 0) and debit + credit > 0),
-  check (debit <> 'NaN' and credit <> 'NaN'));  -- NaN = NaN is true in Postgres, so the check above lets it through
+  check (debit <> 'NaN' and credit <> 'NaN' and txn_amount <> 'NaN'));  -- NaN = NaN is true in Postgres, so the check above lets it through
 
 -- ---------- ledger controls (FIN-018) ----------
 -- Triggers fire for every role, the table owner included; only a superuser who disables them gets round them.
@@ -591,7 +591,16 @@ begin
       if dr::text in ('NaN', 'Infinity', '-Infinity') or cr::text in ('NaN', 'Infinity', '-Infinity') then
         errs := errs || format('line %s: amounts must be finite numbers', n); continue;
       end if;
-      if dr >= 1e16 or cr >= 1e16 then errs := errs || format('line %s: amount too large', n); continue; end if;
+      if dr >= 1e12 or cr >= 1e12 then errs := errs || format('line %s: amount too large (limit 1e12)', n); continue; end if;
+      if l ->> 'txn_amount' is not null then
+        begin
+          if (l ->> 'txn_amount')::numeric::text in ('NaN', 'Infinity', '-Infinity') or abs((l ->> 'txn_amount')::numeric) >= 1e12 then
+            errs := errs || format('line %s: txn_amount must be a finite number below 1e12', n);
+          end if;
+        exception when others then
+          errs := errs || format('line %s: txn_amount must be a number', n);
+        end;
+      end if;
       if dr < 0 or cr < 0 then errs := errs || format('line %s: amounts must not be negative', n); end if;
       if length(l ->> 'description') > 100 then errs := errs || format('line %s: description is longer than 100 characters', n); end if;
       if l ? 'dimensions' and (jsonb_typeof(l -> 'dimensions') <> 'object'
@@ -755,6 +764,12 @@ begin
   else
     by_type := 'system';
   end if;
+  -- Until the sub-ledger feeds (FIN-007) get their own path, people post general journals and loads post imports.
+  if p_reverses is null and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
+                                                  when 'loader' then array['manual', 'payroll']
+                                                  else array[src] end) then
+    raise exception 'post journal: a % session cannot post % journals', kind, left(src, 40) using errcode = 'insufficient_privilege';
+  end if;
   if key is null or length(key) > 200 or key !~ '^[a-z_]+:[0-9a-f-]{36}:v[1-9][0-9]*$' then
     raise exception 'post journal: idempotency_key must look like <source kind>:<source id>:v<n>' using errcode = 'check_violation';
   end if;
@@ -813,8 +828,10 @@ begin
   end if;
   sup := nullif(p_document ->> 'supersedes', '');
   if sup is not null and (split_part(sup, ':', 2) <> split_part(key, ':', 2) or split_part(sup, ':', 1) <> split_part(key, ':', 1)
-                          or not exists (select 1 from journal_export_outbox where company_id = co.id and idempotency_key = sup)) then
-    errs := errs || to_jsonb('supersedes must name an earlier version of the same source document in this company'::text);
+                          or coalesce(substring(sup from ':v([0-9]+)$')::int, 0) >= substring(key from ':v([0-9]+)$')::int
+                          or not exists (select 1 from journal_export_outbox where company_id = co.id and idempotency_key = sup)
+                          or exists (select 1 from journal_export_outbox where company_id = co.id and record ->> 'supersedes' = sup)) then
+    errs := errs || to_jsonb('supersedes must name an earlier, not yet superseded version of the same source document in this company'::text);
   end if;
   tgt := coalesce((select target from ledger_target_setting where company_id = co.id and effective_from <= d), 'builtin');
   plan := plan || jsonb_build_object('errors', errs, 'export_id', xid, 'target', tgt, 'company', co.code,
