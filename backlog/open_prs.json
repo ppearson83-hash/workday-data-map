@@ -62,7 +62,7 @@
  {
   "number": 245,
   "title": "SEC-035: keep the raw Workday exports out of the repository",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/245"
  },
  {
@@ -76,5 +76,11 @@
   "title": "INT-030: verify a load field by field, and confirm a named person by hash",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/252"
+ },
+ {
+  "number": 254,
+  "title": "USE-007: price idle modules from the order form",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/254"
  }
 ]
