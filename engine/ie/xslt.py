@@ -67,9 +67,10 @@ def ops_xml(row, ind):
             s_ = f'normalize-space({p})'
             t_ = f"concat(substring({s_}, 2, string-length({s_}) * number(starts-with({s_}, '+'))), substring({s_}, 1, string-length({s_}) * number(not(starts-with({s_}, '+')))))"
             T = f'$t{i}'
+            # significant whole digits: leading zeros do not count (libxml2's string() of a big number uses an exponent)
             valid = (f"string-length(translate({T}, '0123456789', '')) < string-length({T}) and contains('|.|-|-.||', concat('|', translate({T}, '0123456789', ''), '|')) "
                      f"and (starts-with({T}, '-') or not(contains({T}, '-'))) and not(starts-with({s_}, '+-')) "
-                     f"and string-length(substring-before(concat($a{i}, '.'), '.')) + {dd} <= 15")
+                     f"and (string-length(substring-before(concat($a{i}, '.'), '.')) - string-length(substring-before(substring-before(concat($a{i}, '.'), '.'), substring(translate(substring-before(concat($a{i}, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a{i}, '.'), '.'), '0', '') != '') + {dd} <= 15")
             body = [f'<xsl:variable name="t{i}" select="{a(t_)}"/>',
                     f'<xsl:variable name="g{i}" select="starts-with({T}, \'-\')"/>',
                     f'<xsl:variable name="a{i}" select="substring({T}, 1 + number($g{i}))"/>',

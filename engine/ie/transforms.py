@@ -17,7 +17,7 @@ UP, LO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'
 TOK = re.compile(r'YYYY|CCYY|YY|MM|DD')
 # XPath 1.0 Number: what XSLT's number() accepts after one leading '+' is removed. Anything else ('1e3', '1,000',
 # 'NaN', 'inf') is not a number in either target and gives blank.
-NUM = re.compile(r'^-?(\d+(\.\d*)?|\.\d+)$')
+NUM = re.compile(r'^-?([0-9]+(\.[0-9]*)?|\.[0-9]+)$')
 MAX_DIGITS = 15   # integer digits plus decimals; beyond this a double (XSLT's only number type) is not exact
 ROUNDING = ("Numbers round half away from zero on their decimal text: look at the first dropped digit, and if it is 5 "
             "or more add one to the last kept digit (0.015 -> 0.02, -0.015 -> -0.02, 1.235 -> 1.24). No binary "
@@ -29,7 +29,7 @@ ROUNDING = ("Numbers round half away from zero on their decimal text: look at th
 def number(v, decimals):
     """The number op, shared rule for runtime and XSLT (INT-027). Returns '' for blank or not-a-number.
     Decimal text arithmetic, not doubles: XSLT processors parse decimal strings into doubles differently."""
-    s = ' '.join(str(v).split())
+    s = str(v).strip(' \t\r\n')   # XSLT normalize-space strips only these, and only ASCII digits count
     if s.startswith('+-'):
         return ''
     if s.startswith('+'):
@@ -39,7 +39,7 @@ def number(v, decimals):
     d = int(decimals)
     neg = s.startswith('-')
     whole, _, frac = s.lstrip('-').partition('.')
-    if len(whole) + d > MAX_DIGITS:
+    if len(whole.lstrip('0')) + d > MAX_DIGITS:   # leading zeros do not count
         return ''
     n = int('0' + whole + (frac + '0' * d)[:d]) + (1 if (frac + '0' * (d + 1))[d] >= '5' else 0)
     digits = str(n).rjust(d + 1, '0')
