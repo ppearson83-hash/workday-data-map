@@ -5215,7 +5215,7 @@
    "depends_on": [
     "SEC-020"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -9924,7 +9924,7 @@
     "SEC-035",
     "SEC-019"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

@@ -1703,7 +1703,7 @@ Personas: ciso, cio. From wishes: . Depends on: MAP-032, MAP-033, SEC-035. Evide
 
 ### SEC-037 Make the credential scan's 'fake' marker match by prefix only
 
-P1 · value 4 · effort S · safeguard · status in_progress
+P1 · value 4 · effort S · safeguard · status done
 
 **Problem.** The credential scan (SEC-020) treats a value as fake when the words test or sample appear anywhere in it, so a real secret that happens to contain either word passes the scan. Found in the Security review of PR #227.
 
@@ -1966,7 +1966,7 @@ Personas: ciso, cio. From wishes: . Depends on: SEC-020, TH-004. Evidence: Repor
 
 ### SEC-039 Record a 'private' publish decision for raw source rows in the rights register
 
-P2 · value 3 · effort S · safeguard · status proposed
+P2 · value 3 · effort S · safeguard · status in_progress
 
 **Problem.** After SEC-035 the raw Workday exports live in the private store, but the rights register has no publish decision that says 'private', so the source rows still read as pending and the README describes the old layout.
 
