@@ -81,3 +81,17 @@ top 10 API list is shown alongside) and prices each fix as the drop in charged c
 Fixes (`api_diet` in [levers.json](levers.json), heuristic): integrations whose runs fail often (each failure assumed rerun once) and
 integrations that run at least daily (change-only or event-driven loads save 50-90% of their calls). Fixes on the same integration
 overlap, so they are not added up.
+
+## Daily snapshots (USE-006)
+
+Workday ages out sign-ons and agent sessions (30 days to 6 months) and keeps the API Activity Report for 12 months. The tenant timeline
+takes a snapshot every day (timeline/README.md), so the usage capture keeps growing past Workday's retention:
+
+```
+python -m usage.collect <bulk run dirs> --snapshots <store>/daily/snapshots --out <private capture.json>
+```
+
+Snapshots overlap by design (26-hour windows). Event sources are unioned on their key (workdayID, or sessionID + time + account for
+sign-ons), later values win field by field so an event's status moves on, and fields only a fuller bulk read has are kept. Rolling sources
+(the API Activity Report, WQL usage, agent sessions by day) keep the latest snapshot per period. The daily `bp_events` snapshot has no
+business process type, so its new events count in the person / automatic / agent split but not in the module heat map until a bulk read adds the type.

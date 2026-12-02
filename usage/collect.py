@@ -2,6 +2,8 @@
 
     python -m usage.collect <bulk run dir or snapshot dir> [...] --out <private capture.json> [--headcount N]
 
+    python -m usage.collect <bulk run dirs> --snapshots <store>/daily/snapshots --out <private capture.json>   (USE-006)
+
 Each bulk run has a manifest.json naming its items; an item's source alias comes from the manifest (`source`) or from
 the FROM clause of its query. Parts of one item are merged on workdayID. workdayUsageMetrics items get the metricDate of
 their filter on every row. Later directories win for the same alias, except event sources, which are unioned on workdayID.
@@ -22,6 +24,19 @@ EVENTS = {"businessProcessTransactions", "allIntegrationEvents", "allSystemAccou
 NATURAL_KEYS = {"PCCActivityMonthlyTotalAPICount": ("yearMonth",),
                 "WQLRaaSUsage_Daily": ("date", "source", "mode", "status", "environment"),
                 "countOfAllAgentSessionsByDay": ("agent", "agentSessionStartDate")}
+# Event sources whose snapshot rows carry no workdayID: the natural key of one event.
+EVENT_KEYS = {"allSystemAccountSignons": ("sessionID", "sign_OnTime", "systemAccount1")}
+
+
+def event_key(alias: str, r: dict, n: int) -> str:
+    if r.get("workdayID"):
+        return f"id:{r['workdayID']}|{r.get('metricDate') or ''}"
+    fields = EVENT_KEYS.get(alias)
+    if fields and any(r.get(k) for k in fields):
+        return "nk:" + json.dumps([r.get(k) for k in fields], default=str)
+    return "row:" + json.dumps(r, sort_keys=True, default=str)  # last resort: identical rows are one event
+
+
 # daily snapshot names (timeline/requests/daily.json) -> source alias
 SNAPSHOT_NAMES = {"functional_areas": "allFunctionalAreas", "all_business_process_types": "allBusinessProcessTypes",
                   "bp_events": "businessProcessTransactions", "integration_events": "allIntegrationEvents", "sign_ons": "allSystemAccountSignons",
@@ -83,9 +98,14 @@ def collect(dirs: list[Path]) -> dict:
                 merged = {key(r): r for r in (cap.get(alias) or {}).get("rows", [])}
                 merged.update({key(r): r for r in rs})
                 cap[alias] = {"rows": list(merged.values())}
-            elif alias in EVENTS and alias in cap:
-                seen = {(r.get("workdayID"), r.get("metricDate")) for r in cap[alias]["rows"]}
-                cap[alias]["rows"] += [r for r in rs if (r.get("workdayID"), r.get("metricDate")) not in seen or not r.get("workdayID")]
+            elif alias in EVENTS:
+                # Union on the event's key. Snapshots overlap by design (26-hour windows), and a bulk capture may hold the
+                # same event with more fields: keep every field seen, and later values win (an event's status moves on).
+                merged = {event_key(alias, r, n): r for n, r in enumerate((cap.get(alias) or {}).get("rows", []))}
+                for n, r in enumerate(rs):
+                    k = event_key(alias, r, n)
+                    merged[k] = {**merged[k], **r} if k in merged else r
+                cap[alias] = {"rows": list(merged.values())}
             else:
                 cap[alias] = {"rows": rs}
     cap["captured_at"] = max(stamps) if stamps else None
@@ -94,14 +114,20 @@ def collect(dirs: list[Path]) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("dirs", nargs="+", type=Path)
+    ap.add_argument("dirs", nargs="*", type=Path)
+    ap.add_argument("--snapshots", type=Path, help="the daily snapshot folder (<store>/daily/snapshots): every snapshot in it is read, oldest first, after dirs")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--headcount", type=int)
     a = ap.parse_args(argv)
     out = a.out.resolve()
     if out.is_relative_to(ROOT):
         raise SystemExit("refusing to write a tenant capture inside the repository (SEC-003)")
-    cap = collect(a.dirs)
+    dirs = list(a.dirs)
+    if a.snapshots:
+        dirs += sorted(p for p in a.snapshots.iterdir() if (p / "manifest.json").exists())
+    if not dirs:
+        raise SystemExit("nothing to read: give bulk run or snapshot folders, or --snapshots")
+    cap = collect(dirs)
     if a.headcount:
         cap["headcount"] = a.headcount
     out.parent.mkdir(parents=True, exist_ok=True)
