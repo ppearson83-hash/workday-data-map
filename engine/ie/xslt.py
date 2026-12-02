@@ -61,9 +61,29 @@ def ops_xml(row, ind):
             expr = parts[0] if len(parts) == 1 else f"concat({', '.join(parts)})"
             out.append(f'<xsl:variable name="{n}"><xsl:if test="string({p}) != \'\'"><xsl:value-of select="{a(expr)}"/></xsl:if></xsl:variable>')
         elif op == 'number':
-            pic = '0' + ('.' + '0' * int(o['decimals']) if int(o['decimals']) else '')
-            out.append(f'<xsl:variable name="{n}"><xsl:if test="string(number({p})) != \'NaN\'">'
-                       f'<xsl:value-of select="format-number(number({p}), \'{pic}\')"/></xsl:if></xsl:variable>')
+            # INT-027: same rule as transforms.number, on the decimal text (no doubles until the integer is exact)
+            dd = int(o['decimals'])
+            z = '0' * 16
+            s_ = f'normalize-space({p})'
+            t_ = f"concat(substring({s_}, 2, string-length({s_}) * number(starts-with({s_}, '+'))), substring({s_}, 1, string-length({s_}) * number(not(starts-with({s_}, '+')))))"
+            T = f'$t{i}'
+            # significant whole digits: leading zeros do not count (libxml2's string() of a big number uses an exponent)
+            valid = (f"string-length(translate({T}, '0123456789', '')) < string-length({T}) and contains('|.|-|-.||', concat('|', translate({T}, '0123456789', ''), '|')) "
+                     f"and (starts-with({T}, '-') or not(contains({T}, '-'))) and not(starts-with({s_}, '+-')) "
+                     f"and (string-length(substring-before(concat($a{i}, '.'), '.')) - string-length(substring-before(substring-before(concat($a{i}, '.'), '.'), substring(translate(substring-before(concat($a{i}, '.'), '.'), '0', ''), 1, 1)))) * number(translate(substring-before(concat($a{i}, '.'), '.'), '0', '') != '') + {dd} <= 15")
+            body = [f'<xsl:variable name="t{i}" select="{a(t_)}"/>',
+                    f'<xsl:variable name="g{i}" select="starts-with({T}, \'-\')"/>',
+                    f'<xsl:variable name="a{i}" select="substring({T}, 1 + number($g{i}))"/>',
+                    f'<xsl:if test="{a(valid)}">',
+                    f'<xsl:variable name="f{i}" select="substring-after($a{i}, \'.\')"/>',
+                    f'<xsl:variable name="n{i}" select="{a(f"number(concat(0, substring-before(concat($a{i}, {lit(chr(46))}), {lit(chr(46))}), substring(concat($f{i}, {lit(z)}), 1, {dd}))) + number(number(substring(concat($f{i}, {lit(z)}), {dd + 1}, 1)) >= 5)")}"/>',
+                    f'<xsl:variable name="d{i}" select="format-number($n{i}, \'0\')"/>',
+                    f'<xsl:variable name="q{i}" select="{a(f"concat(substring({lit(z)}, 1, {dd + 1} - string-length($d{i})), $d{i})")}"/>',
+                    f'<xsl:value-of select="{a(f"concat(substring({lit(chr(45))}, 1, number($g{i} and $n{i} != 0)), substring($q{i}, 1, string-length($q{i}) - {dd}))")}"/>']
+            if dd:
+                body.append(f'<xsl:value-of select="{a(f"concat({lit(chr(46))}, substring($q{i}, string-length($q{i}) - {dd - 1}))")}"/>')
+            body.append('</xsl:if>')
+            out.append(f'<xsl:variable name="{n}">' + ''.join(body) + '</xsl:variable>')
         else:
             raise ValueError(op)
     last = f'$v{len(row["transform"])}'

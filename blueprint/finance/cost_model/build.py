@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""FIN-004 running-cost model.
+
+Reads inputs.json (prices with sources, drivers marked measured or assumed) and writes
+cost_model.json (every band's lines and totals, rung unit costs, plan limits) and README.md
+(the short page). Run with --check to fail when the committed outputs are stale.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+INPUTS = HERE / "inputs.json"
+OUT_JSON = HERE / "cost_model.json"
+OUT_MD = HERE / "README.md"
+
+
+def cents(x):
+    return round(x + 1e-9, 2)
+
+
+class Model:
+    def __init__(self, inputs):
+        self.i = inputs
+        self.p = {k: v["value"] for k, v in inputs["prices"].items()}
+        self.d = {k: v["value"] for k, v in inputs["drivers"].items()}
+
+    # ---------- usage per headcount ----------
+    def requests(self, h):
+        return h * self.d["api_requests_per_employee_month"] + self.d["fixed_requests_per_month"]
+
+    def db_gb(self, h):
+        return h * self.d["db_mb_per_employee_year"] * self.d["retention_years"] / 1000
+
+    def documents_gb(self, h):
+        months = 12 * self.d["retention_years"]
+        return h * self.d["documents_per_employee_month"] * self.d["document_kb"] * months / 1e6
+
+    def backups_gb(self, h):
+        return self.db_gb(h) * self.d["backup_compression_ratio"] * self.d["offsite_backup_copies"]
+
+    def r2_gb(self, h):
+        return self.documents_gb(h) + self.backups_gb(h)
+
+    def egress_gb(self, h):
+        return self.requests(h) * self.d["egress_kb_per_request"] / 1e6
+
+    def queue_ops(self, h):
+        return h * self.d["outbox_events_per_employee_month"] * self.d["queue_ops_per_event"]
+
+    def size(self, h):
+        for s in self.i["compute_by_band"]["sizes"]:
+            if h <= s["up_to_headcount"]:
+                return s
+        raise ValueError(f"no compute size defined for {h} people")
+
+    # ---------- model calls ----------
+    def call_cost(self, model, calls, input=0, output=0, cache_write=0, cache_read=0, batch=False):
+        r = self.p[model]
+        per_call = (input * r["input"] + cache_write * r["cache_write_5m"]
+                    + cache_read * r["cache_read"] + output * r["output"]) / 1e6
+        if batch:
+            per_call *= self.p["claude_batch_discount"]
+        return calls * per_call
+
+    def ai_rows(self, h, module=None):
+        ai = self.i["ai_processes"]
+        out = []
+        for r in ai["rows"]:
+            if module and r["module"] != module:
+                continue
+            n = r["instances"] * (h if r["per"] == "employee_month" else 1)
+            cost = 0.0
+            if ai["ai_enabled"]:
+                cost = self.call_cost(r["model"], n * r["calls_per_instance"], r["input"], r["output"],
+                                      r["cache_write"], r["cache_read"], r["batch"])
+            out.append((r["process"], cents(cost)))
+        return out
+
+    # ---------- band lines ----------
+    def band(self, h):
+        p = self.p
+        size = self.size(h)
+        req = self.requests(h)
+        lines = []
+
+        def add(key, label, amount, formula):
+            lines.append({"line": key, "label": label, "monthly": cents(amount), "formula": formula})
+
+        add("workers_base", "Cloudflare Workers Paid base", p["cf_workers_paid_base"], "flat")
+        add("workers_requests", "Worker requests over the included 10M",
+            max(0, req - p["cf_workers_requests_included"]) / 1e6 * p["cf_workers_requests_overage"],
+            f"max(0, {req:,.0f} - 10M) / 1M x {p['cf_workers_requests_overage']}")
+        cpu = req * self.d["cpu_ms_per_request"]
+        add("workers_cpu", "Worker CPU over the included 30M ms",
+            max(0, cpu - p["cf_workers_cpu_included"]) / 1e6 * p["cf_workers_cpu_overage"],
+            f"max(0, {cpu:,.0f} - 30M) / 1M x {p['cf_workers_cpu_overage']}")
+        ops = self.queue_ops(h)
+        add("queues", "Queue operations (event outbox) over the included 1M",
+            max(0, ops - p["cf_queues_ops_included"]) / 1e6 * p["cf_queues_ops_overage"],
+            f"max(0, {ops:,.0f} - 1M) / 1M x {p['cf_queues_ops_overage']}")
+        r2 = self.r2_gb(h)
+        add("r2_storage", "R2 storage for documents and off-site backups over 10 GB",
+            max(0, r2 - p["cf_r2_storage_included"]) * p["cf_r2_storage"],
+            f"max(0, {r2:.1f} GB - 10) x {p['cf_r2_storage']}")
+        class_a = h * self.d["documents_per_employee_month"] + 31
+        add("r2_writes", "R2 writes (Class A) over the included 1M",
+            max(0, class_a - p["cf_r2_class_a_included"]) / 1e6 * p["cf_r2_class_a"],
+            f"max(0, {class_a:,.0f} - 1M) / 1M x {p['cf_r2_class_a']}")
+        add("supabase_base", "Supabase Pro base (includes one Micro)", p["supabase_pro_base"], "flat")
+        comp = p[f"supabase_compute_{size['supabase']}"] - p["supabase_compute_credit"]
+        add("supabase_compute", "Supabase compute size above Micro (net of credit)", comp,
+            f"{p['supabase_compute_' + size['supabase']]} - {p['supabase_compute_credit']} credit")
+        db = self.db_gb(h)
+        add("supabase_disk", "Database disk over 8 GB",
+            max(0, db - p["supabase_disk_included"]) * p["supabase_disk_overage"],
+            f"max(0, {db:.1f} GB - 8) x {p['supabase_disk_overage']}")
+        eg = self.egress_gb(h)
+        add("supabase_egress", "Database egress over 250 GB",
+            max(0, eg - p["supabase_egress_included"]) * p["supabase_egress_overage"],
+            f"max(0, {eg:.1f} GB - 250) x {p['supabase_egress_overage']}")
+        add("supabase_mau", "Sign-ins over 100,000 monthly active users",
+            max(0, h - p["supabase_mau_included"]) * p["supabase_mau_overage"],
+            f"max(0, {h} - 100,000) x {p['supabase_mau_overage']}")
+        mins = self.d["backup_job_minutes_per_day"] * 30
+        add("backup_job", "Nightly backup job in GitHub Actions", mins * p["github_actions_linux_minute"],
+            f"{mins} min x {p['github_actions_linux_minute']}")
+        ai = self.ai_rows(h)
+        add("model_calls", "Model calls (Claude API)", sum(c for _, c in ai),
+            "sum of the processes in ai_processes")
+
+        infra = cents(sum(l["monthly"] for l in lines if l["line"] != "model_calls"))
+        total = cents(sum(l["monthly"] for l in lines))
+        neon = cents(size["neon_cu"] * self.d["neon_active_hours_per_month"] * p["neon_launch_cu_hour"]
+                     + db * p["neon_launch_storage"])
+        supa = cents(sum(l["monthly"] for l in lines if l["line"].startswith("supabase_")))
+        return {
+            "headcount": h,
+            "lines": lines,
+            "model_calls_by_process": [{"process": k, "monthly": c} for k, c in ai],
+            "monthly_total": total,
+            "annual_total": cents(total * 12),
+            "monthly_without_models": infra,
+            "annual_without_models": cents(infra * 12),
+            "per_employee_month": cents(total / h),
+            "not_included": {
+                "operating_staff": self.i["owner_inputs"]["operating_staff_cost_per_month"],
+                "workday_comparison_per_year": None if self.i["owner_inputs"]["workday_subscription_per_employee_year"] is None
+                else cents(self.i["owner_inputs"]["workday_subscription_per_employee_year"] * h),
+            },
+            "alternative_database": {"plan": "Neon Launch", "monthly": neon, "replaces_supabase_lines": supa,
+                                     "note": f"{size['neon_cu']} CU x {self.d['neon_active_hours_per_month']} h + storage; no built-in auth or REST API, and 7-day restore window."},
+            "usage": {"requests": round(req), "db_gb": round(db, 2), "r2_gb": round(r2, 2),
+                      "egress_gb": round(eg, 2), "queue_ops": round(ops), "compute": size["supabase"]},
+        }
+
+    # ---------- plan limits ----------
+    def limits(self):
+        p, d = self.p, self.d
+        per_req = d["api_requests_per_employee_month"]
+        r2_per_emp = self.r2_gb(1)
+        out = [
+            ("R2 free storage (10 GB)", p["cf_r2_storage_included"] / r2_per_emp, "overage at 0.015 USD per GB"),
+            ("Supabase Micro compute (assumed size)", self.i["compute_by_band"]["sizes"][0]["up_to_headcount"] + 1, "move to Small"),
+            ("Supabase Pro disk (8 GB)", p["supabase_disk_included"] / self.db_gb(1), "overage at 0.125 USD per GB"),
+            ("Supabase Small compute (assumed size)", self.i["compute_by_band"]["sizes"][1]["up_to_headcount"] + 1, "move to Medium"),
+            ("Supabase Medium compute (assumed size)", self.i["compute_by_band"]["sizes"][2]["up_to_headcount"] + 1, "move to Large; not priced here"),
+            ("Workers Free 100,000 requests a day (pilot only)", p["cf_workers_free_requests_per_day"] / (per_req / 22), "not used by any band"),
+            ("Queues 1M operations", p["cf_queues_ops_included"] / (d["outbox_events_per_employee_month"] * d["queue_ops_per_event"]), "overage at 0.40 USD per million"),
+            ("Workers Paid 30M CPU ms", (p["cf_workers_cpu_included"] / d["cpu_ms_per_request"] - d["fixed_requests_per_month"]) / per_req, "overage at 0.02 USD per million ms"),
+            ("Workers Paid 10M requests", (p["cf_workers_requests_included"] - d["fixed_requests_per_month"]) / per_req, "overage at 0.30 USD per million"),
+            ("Supabase Pro 250 GB egress", p["supabase_egress_included"] * 1e6 / d["egress_kb_per_request"] / per_req, "overage at 0.09 USD per GB"),
+            ("Supabase Pro 100,000 MAU", p["supabase_mau_included"], "overage per user"),
+        ]
+        rows = sorted(({"limit": n, "headcount": int(math.ceil(hc)), "then": t} for n, hc, t in out),
+                      key=lambda r: r["headcount"])
+        return rows
+
+    # ---------- rungs ----------
+    def rungs(self, bands):
+        r = self.i["rungs"]
+        rate = self.i["owner_inputs"]["reviewer_hourly_rate"]
+
+        def call(spec):
+            v = spec["value"]
+            return self.call_cost(v["model"], v["calls"], v.get("input", 0), v.get("output", 0),
+                                  0, v.get("cache_read", 0))
+
+        def reviewer(hours):
+            return {"hours": hours, "cost": None if rate is None else cents(hours * rate)}
+
+        out = {}
+        a = r["assessment_run"]["drivers"]
+        calls = a["checks"]["value"] * a["workday_calls_per_check"]["value"]
+        reqs = math.ceil(calls / a["workday_calls_per_request"]["value"])
+        model = cents(call(a["finding_call"]) + call(a["synthesis_call"]))
+        out["assessment_run"] = {"label": r["assessment_run"]["label"],
+                                 "formula": "checks x calls per check / 45 Worker requests (free plan) + finding calls + synthesis call + reviewer hours x rate",
+                                 "workday_calls": calls, "worker_requests": reqs,
+                                 "model_calls": model, "infrastructure": 0.0, "unit_cost_excl_reviewer": model,
+                                 "reviewer": reviewer(a["reviewer_hours"]["value"]), "note": r["assessment_run"]["note"]}
+        b = r["integration_build"]["drivers"]
+        model = cents(call(b["build_calls"]))
+        ci = cents(b["ci_minutes"]["value"] * self.p["github_actions_linux_minute"])
+        out["integration_build"] = {"label": r["integration_build"]["label"],
+                                    "formula": "build calls + CI minutes x 0.006 + reviewer hours x rate",
+                                    "model_calls": model, "infrastructure": ci, "unit_cost_excl_reviewer": cents(model + ci),
+                                    "reviewer": reviewer(b["reviewer_hours"]["value"])}
+        c = r["integration_run_month"]["drivers"]
+        runs = c["runs_per_month"]["value"]
+        reqs = runs  # one Worker request per run; Workers Paid allows 10,000 outbound calls each
+        cpu = runs * c["cpu_ms_per_run"]["value"]
+        storage_gb = runs * c["snapshot_mb_per_run"]["value"] * c["snapshot_months_kept"]["value"] / 1000
+        infra = cents(reqs / 1e6 * self.p["cf_workers_requests_overage"] + cpu / 1e6 * self.p["cf_workers_cpu_overage"]
+                      + storage_gb * self.p["cf_r2_storage"])
+        tri = c["triage_call"]["value"]
+        model = cents(self.call_cost(tri["model"], tri["calls"] * runs, tri["input"], tri["output"]))
+        out["integration_run_month"] = {"label": r["integration_run_month"]["label"],
+                                        "formula": "runs x (requests + CPU ms) at overage rates + snapshots in R2 + one triage call per run",
+                                        "model_calls": model, "infrastructure": infra,
+                                        "unit_cost_excl_reviewer": cents(model + infra), "reviewer": reviewer(0),
+                                        "note": r["integration_run_month"]["note"]}
+        per_band = []
+        for bd in bands:
+            floor = cents(sum(l["monthly"] for l in bd["lines"] if l["line"] in ("workers_base", "supabase_base", "supabase_compute")))
+            fin = cents(sum(c for _, c in self.ai_rows(bd["headcount"], module="finance")))
+            per_band.append({"headcount": bd["headcount"], "platform_floor": floor, "finance_model_calls": fin,
+                             "monthly": cents(floor + fin)})
+        out["module_alongside"] = {"label": r["module_alongside"]["label"],
+                                   "formula": "Workers base + Supabase base + compute upgrade + Finance model calls",
+                                   "by_band": per_band, "note": r["module_alongside"]["note"]}
+        m = r["migration"]["drivers"]
+        model = cents(call(m["mapping_calls"]))
+        ci = cents(m["ci_minutes"]["value"] * self.p["github_actions_linux_minute"])
+        out["migration"] = {"label": r["migration"]["label"],
+                            "formula": "mapping calls + CI minutes x 0.006 + reviewer hours x rate, then the band total each month",
+                            "model_calls": model, "infrastructure": ci, "unit_cost_excl_reviewer": cents(model + ci),
+                            "reviewer": reviewer(m["reviewer_hours"]["value"]), "note": r["migration"]["note"]}
+        return out
+
+    def build(self):
+        bands = [self.band(h) for h in self.i["bands"]]
+        limits = self.limits()
+        for bd in bands:
+            h = bd["headcount"]
+            bd["limits_already_passed"] = [l["limit"] for l in limits if l["headcount"] <= h and "pilot" not in l["limit"]]
+            nxt = next(l for l in limits if l["headcount"] > h and "pilot" not in l["limit"])
+            bd["next_limit"] = nxt
+        return {"meta": self.i["meta"], "stack": self.i["stack"], "bands": bands, "plan_limits": limits,
+                "rungs": self.rungs(bands), "owner_inputs": self.i["owner_inputs"]}
+
+
+def usd(x):
+    return "empty" if x is None else f"${x:,.2f}"
+
+
+def render_md(m, inputs):
+    b = m["bands"]
+    hs = [x["headcount"] for x in b]
+    L = []
+    w = L.append
+    w("# Finance: running cost by headcount band (FIN-004)")
+    w("")
+    w("Generated by `build.py` from `inputs.json`. Do not edit by hand. Prices read on "
+      f"{m['meta']['prices_read_on']}, in USD. {m['meta']['steady_state']}")
+    w("")
+    w("## Totals")
+    w("")
+    w("| | " + " | ".join(f"{h:,} people" for h in hs) + " |")
+    w("|---|" + "---:|" * len(hs))
+    w("| Monthly, all lines | " + " | ".join(usd(x["monthly_total"]) for x in b) + " |")
+    w("| Annual, all lines | " + " | ".join(usd(x["annual_total"]) for x in b) + " |")
+    w("| Monthly without model calls | " + " | ".join(usd(x["monthly_without_models"]) for x in b) + " |")
+    w("| Annual without model calls | " + " | ".join(usd(x["annual_without_models"]) for x in b) + " |")
+    w("| Per employee per month | " + " | ".join(usd(x["per_employee_month"]) for x in b) + " |")
+    w("| Operating staff | " + " | ".join("empty" for _ in b) + " |")
+    w("| Workday, for comparison | " + " | ".join("empty" for _ in b) + " |")
+    w("")
+    w("Operating staff and the Workday comparison stay empty until the owner supplies figures (open question on FIN-004). "
+      "They are not in the totals.")
+    w("")
+    w("## Lines (monthly)")
+    w("")
+    w("| Line | " + " | ".join(f"{h:,}" for h in hs) + " |")
+    w("|---|" + "---:|" * len(hs))
+    for idx, line in enumerate(b[0]["lines"]):
+        w(f"| {line['label']} | " + " | ".join(usd(x['lines'][idx]['monthly']) for x in b) + " |")
+    w("| **Total** | " + " | ".join(f"**{usd(x['monthly_total'])}**" for x in b) + " |")
+    w("")
+    w("Model calls by process:")
+    w("")
+    w("| Process | " + " | ".join(f"{h:,}" for h in hs) + " |")
+    w("|---|" + "---:|" * len(hs))
+    for idx, row in enumerate(b[0]["model_calls_by_process"]):
+        w(f"| {row['process']} | " + " | ".join(usd(x['model_calls_by_process'][idx]['monthly']) for x in b) + " |")
+    w("")
+    w("## Stack")
+    w("")
+    for k, v in m["stack"].items():
+        w(f"- {k.replace('_', ' ').capitalize()}: {v}")
+    w("")
+    w("Not used by any band, because the design notes rule them out for production:")
+    w("")
+    for k, v in inputs["unsuitable_for_production"].items():
+        w(f"- {k}: {v}")
+    w("")
+    w(inputs["pilot_stack"]["note"])
+    w("")
+    w("Alternative database, Neon Launch, per month: " + ", ".join(
+        f"{x['headcount']:,} people {usd(x['alternative_database']['monthly'])} (vs {usd(x['alternative_database']['replaces_supabase_lines'])} Supabase)"
+        for x in b) + ". Neon is cheaper at these sizes but has no built-in sign-in or REST API, which the blueprint uses from Supabase.")
+    w("")
+    w("## Plan limits")
+    w("")
+    w("| Band | Limits already passed (paying overage or a bigger size) | Next limit | Hit at |")
+    w("|---|---|---|---:|")
+    for x in b:
+        w(f"| {x['headcount']:,} | {', '.join(x['limits_already_passed']) or 'none'} | {x['next_limit']['limit']} | {x['next_limit']['headcount']:,} people |")
+    w("")
+    w("All limits in headcount order:")
+    w("")
+    w("| Limit | Hit at | Then |")
+    w("|---|---:|---|")
+    for l in m["plan_limits"]:
+        w(f"| {l['limit']} | {l['headcount']:,} people | {l['then']} |")
+    w("")
+    w("## Cost per rung of the adoption ladder")
+    w("")
+    w("Reviewer hours are shown; their cost stays empty until the owner gives a rate.")
+    w("")
+    w("| Rung | Formula | Model calls | Infrastructure | Unit cost (excl. reviewer) | Reviewer hours |")
+    w("|---|---|---:|---:|---:|---:|")
+    r = m["rungs"]
+    for k in ("assessment_run", "integration_build", "integration_run_month", "migration"):
+        x = r[k]
+        w(f"| {x['label']} | {x['formula']} | {usd(x['model_calls'])} | {usd(x['infrastructure'])} | {usd(x['unit_cost_excl_reviewer'])} | {x['reviewer']['hours']} |")
+    ma = r["module_alongside"]
+    w(f"| {ma['label']} | {ma['formula']} | see below | see below | " + ", ".join(
+        f"{y['headcount']:,}: {usd(y['monthly'])}" for y in ma["by_band"]) + " | 0 |")
+    w("")
+    for k in ("assessment_run", "integration_run_month", "module_alongside", "migration"):
+        if r[k].get("note"):
+            w(f"- {r[k]['label']}: {r[k]['note']}")
+    w("")
+    w("## Drivers")
+    w("")
+    w("| Driver | Value | Status | Note |")
+    w("|---|---:|---|---|")
+    for k, v in inputs["drivers"].items():
+        w(f"| {k} | {v['value']} | {v['status']} | {v['note']} |")
+    cb = inputs["compute_by_band"]
+    w(f"| compute size by band | " + ", ".join(f"up to {s['up_to_headcount']:,}: {s['supabase']}" for s in cb["sizes"]) + f" | {cb['status']} | {cb['note']} |")
+    w("")
+    w("Model calls per process (" + inputs["ai_processes"]["note"] + "):")
+    w("")
+    w("| Process | Per | Instances | Calls each | Model | Input | Cache write | Cache read | Output | Batch | Status |")
+    w("|---|---|---:|---:|---|---:|---:|---:|---:|---|---|")
+    for x in inputs["ai_processes"]["rows"]:
+        w(f"| {x['process']} | {x['per'].replace('_', ' ')} | {x['instances']} | {x['calls_per_instance']} | {x['model']} | {x['input']:,} | {x['cache_write']:,} | {x['cache_read']:,} | {x['output']:,} | {'yes' if x['batch'] else 'no'} | {x['status']} |")
+    w("")
+    w("## Prices")
+    w("")
+    w("| Price | Value | Unit | Plan | Source | Read on |")
+    w("|---|---|---|---|---|---|")
+    for k, v in inputs["prices"].items():
+        val = v["value"] if not isinstance(v["value"], dict) else ", ".join(f"{a} {b}" for a, b in v["value"].items())
+        w(f"| {k} | {val} | {v['unit']} | {v['plan']} | {v['source']} | {v['read_on']} |")
+    w("")
+    w("Token counts assume the tokenizer of Claude 4.7 and later models. Cache writes use the 5-minute price.")
+    w("")
+    return "\n".join(L)
+
+
+def main(argv):
+    inputs = json.loads(INPUTS.read_text())
+    model = Model(inputs).build()
+    js = json.dumps(model, indent=1) + "\n"
+    md = render_md(model, inputs)
+    if "--check" in argv:
+        stale = [p.name for p, t in ((OUT_JSON, js), (OUT_MD, md)) if not p.exists() or p.read_text() != t]
+        if stale:
+            print("Stale: " + ", ".join(stale) + ". Run python3 blueprint/finance/cost_model/build.py", file=sys.stderr)
+            return 1
+        print("cost model up to date")
+        return 0
+    OUT_JSON.write_text(js)
+    OUT_MD.write_text(md)
+    for b in model["bands"]:
+        print(f"{b['headcount']:>5}: {b['monthly_total']:>10,.2f}/month  {b['annual_total']:>11,.2f}/year  (no models {b['monthly_without_models']:,.2f})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
