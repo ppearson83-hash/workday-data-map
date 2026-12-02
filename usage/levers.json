@@ -60,6 +60,18 @@
       "Talent Mobility": ["Job Application"]
     }
   },
+  "api_diet": {
+    "basis": "heuristic",
+    "note": "USE-011. Integration calls are assumed to follow integration runs (calls per run = yearly calls / yearly runs) unless Workday's top API list says otherwise. A failed run is assumed to be rerun once. A schedule of at least daily is a candidate for change-only or event-driven loads. Assumptions, not measurements: confirm with the API Activity Report's top clients.",
+    "frequent_runs_per_year": 365,
+    "frequent_saving": {"low": 0.5, "high": 0.9},
+    "api_hints": {
+      "Get_Workers": "Ask for changes only (Transaction_Log_Criteria or an Updated_From date) instead of all workers each run",
+      "wql": "Filter and page WQL queries, and cache results that do not change within the day",
+      "Get_": "Use change-only criteria or an effective-date window instead of full pulls",
+      "Put_": "Batch updates and skip records that have not changed"
+    }
+  },
   "levers": [
     {"id": "USE-L01", "rule": "idle_area", "title": "Switched on but no process activity",
      "why": "A functional area that is switched on usually means a subscription line, plus security policies and configuration someone has to maintain, with nothing to show for it.",
