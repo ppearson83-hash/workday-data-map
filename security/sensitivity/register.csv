@@ -37,11 +37,42 @@ core,person_identity,person_id,gov_id,Government identifiers.,blueprint/core/mig
 core,person_identity,id_type,gov_id,Government identifiers.,blueprint/core/migrations/0002_person.sql
 core,person_identity,id_value,gov_id,Government or tax identifier.,blueprint/core/migrations/0002_person.sql
 core,person_identity,country,gov_id,Government identifiers.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,person_id,special_category,"Special category data (split pending, see register README).",blueprint/core/migrations/0002_person.sql
-core,person_sensitive,date_of_birth,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,gender,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,ethnicity,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
-core,person_sensitive,disability,special_category,Special category data.,blueprint/core/migrations/0002_person.sql
+core,person_statutory,person_id,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,date_of_birth,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,legal_sex,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,source,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,declared_by,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,declared_via_agent,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory,declared_at,statutory,"Date of birth and legal sex: payroll, pensions and statutory reporting (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,person_id,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,category,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,value,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,prefer_not_to_say,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,purpose,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,declared_by,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,declared_via_agent,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category,declared_at,special_category,"Ethnicity, disability or gender identity, with purpose and declarer (SEC-031).",blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,id,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,person_id,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,date_of_birth,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,legal_sex,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,source,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,declared_by,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,declared_via_agent,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,declared_at,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,change,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_statutory_history,recorded_at,statutory,Every version of person_statutory (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,id,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,person_id,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,category,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,value,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,prefer_not_to_say,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,purpose,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,declared_by,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,declared_via_agent,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,declared_at,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,change,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
+core,person_special_category_history,recorded_at,special_category,Every version of person_special_category (SEC-031).,blueprint/core/migrations/0019_person_sensitive_split.sql
 core,person_relationship,person_id,contact,"Dependents, beneficiaries, emergency contacts.",blueprint/core/migrations/0002_person.sql
 core,person_relationship,related_person_id,contact,"Dependents, beneficiaries, emergency contacts.",blueprint/core/migrations/0002_person.sql
 core,person_relationship,rel_type,contact,"Dependents, beneficiaries, emergency contacts.",blueprint/core/migrations/0002_person.sql
@@ -286,7 +317,6 @@ finance,dimension_value,code,internal,Business data with no personal detail beyo
 finance,dimension_value,name,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,parent_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,dimension_value,manager_party_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_value,valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_rule,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
@@ -294,17 +324,6 @@ finance,dimension_rule,applies_to,internal,Business data with no personal detail
 finance,dimension_rule,applies_to_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_rule,dimension_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,dimension_rule,requirement,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,name,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,tax_id,gov_id,Government or tax identifier.,blueprint/finance/schema.sql
-finance,party,country,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,roles,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,default_currency,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,payment_terms_days,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,external_ids,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
-finance,party,valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
 finance,party_bank_account,id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,party_bank_account,party_id,bank,"Supplier, customer and payee bank accounts.",blueprint/finance/schema.sql
 finance,party_bank_account,iban,bank,Bank account detail.,blueprint/finance/schema.sql
@@ -567,6 +586,7 @@ psa,customer,payment_terms_days,internal,Business data with no personal detail b
 psa,customer,billing_email,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,billing_address,contact,Billing contact detail; a customer can be a sole trader or a named person.,blueprint/psa/schema.sql
 psa,customer,tax_id,gov_id,Government or tax identifier.,blueprint/psa/schema.sql
+psa,customer,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,notes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,customer,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -904,6 +924,15 @@ psa,timesheet_submission,total_hours,employment,"One worker's submission of a we
 psa,timesheet_submission,submitted_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,timesheet_submission,created_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
 psa,timesheet_submission,updated_at,employment,"One worker's submission of a week of time (hours, period).",blueprint/psa/schema.sql
+psa,time_draft_removal,id,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,employment_id,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,period_start,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,period_end,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,source,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,entry_count,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,removed_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,created_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
+psa,time_draft_removal,updated_at,employment,"One worker's removal of pre-filled draft time from a week (period, count).",blueprint/psa/schema.sql
 psa,worker_profile,employment_id,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,weekly_capacity_hours,employment,"Describes one worker's work, time or availability.",blueprint/psa/schema.sql
 psa,worker_profile,cost_rate,compensation,An individual hourly cost reveals pay.,blueprint/psa/schema.sql
@@ -1024,3 +1053,65 @@ core,approval_setting,value,internal,"Approval routing setting, no personal data
 core,manager_source_exception,employment_id,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
 core,manager_source_exception,reason,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
 core,manager_source_exception,recorded_at,employment,Why a worker's recorded manager differs from the org manager.,blueprint/core/migrations/0011_manager_resolution.sql
+core,load_batch,id,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,run_by,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,run_by_person_id,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,source,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,db_login,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,started_at,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,finished_at,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,load_batch,rows_written,internal,Load audit: who ran a migration load and from where; work identity only.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,event_log,load_batch_id,employment,Event payloads carry the subject's data; rows are filtered by event type and subject.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,assignment,load_batch_id,employment,Job assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,org_assignment,load_batch_id,employment,Organisation assignment history.,blueprint/core/migrations/0013_recorded_time_and_loads.sql
+core,party,id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,party_number,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,name,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,roles,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,status,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,country,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,default_currency,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,payment_terms_days,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,person_id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,company_id,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,valid_during,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,created_at,internal,"Counterparty master data (supplier, customer, payee); a person is linked, not described.",blueprint/core/migrations/0016_party.sql
+core,party,tax_id,gov_id,Government or tax identifier; a sole trader's is personal.,blueprint/core/migrations/0016_party.sql
+finance,ledger_target_setting,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,target,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,effective_from,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,changed_by,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_target_setting,changed_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,starts_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,ends_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_year,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period,fiscal_year_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_ledger_status,fiscal_period_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_ledger_status,ledger,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_ledger_status,status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,period_control_setting,company_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,period_control_setting,reopen_needs_second_person,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,fiscal_period_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,ledger,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,from_status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,to_status,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,reason,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,changed_by,internal,Who changed a period status: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,via_agent,internal,Who changed a period status: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,changed_by_role,internal,Who changed a period status: work identity for the audit trail.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,event_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fiscal_period_status_change,recorded_at,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_account,is_posting,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,ledger_account,external_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_type,source,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_type,external_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,org_unit_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,employment_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,party_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,dimension_value,project_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,party_bank_account_history,changed_by,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql
+finance,party_bank_account_history,changed_by_role,bank,Bank account history; whole table is bank class.,blueprint/finance/schema.sql

@@ -5,18 +5,18 @@
  },
  {
   "title": "Add an ANTHROPIC_API_KEY repository secret so the evals can run against a real model",
-  "note": "The map questions and the new live-tool behaviour pack (PR #53) pass in scripted runs. The recorded real-model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet.",
+  "note": "The map questions and the new live-tool behaviour pack (PR #53) pass in scripted runs. The recorded real-model run needs this secret, which only you can add. Model calls cost money, so skip it if you would rather not yet. Optional extra: adding the same key as a Worker secret switches the explorer's plain-English ask box (AI-032) from the free model to Claude. The ask box works without it.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/settings/secrets/actions",
   "link_label": "Repository secrets"
  },
  {
-  "title": "Set the write ledger's two Worker settings: the secret AUDIT_PSEUDONYM_KEY and the text setting AUDIT_READERS",
-  "note": "The live tenant endpoint now keeps a ledger of every write (SEC-025). It needs a secret of 32 or more random bytes, which only you can create and paste, and AUDIT_READERS set to your Workday ID so you can read the ledger. Steps are in mcp/LIVE.md under 'Write ledger'."
+  "title": "Optional: set the Worker text setting AUDIT_READERS so you can read the whole write ledger",
+  "note": "The ledger's secret is now set, so every write on the live tenant endpoint is recorded and each person can read their own records. Setting AUDIT_READERS to your Workday ID lets you read everyone's. It is not a secret. Steps are in mcp/LIVE.md under 'Write ledger'."
  },
  {
-  "title": "Add the Worker secret LIVE_SEALING_KEY so session control on the live tenant endpoint can merge",
-  "note": "SEC-026 (pull request 128) makes the live tenant sign-in read-only by default. It is held from merging until this secret exists, because /live/mcp and /health would stop working after the deploy without it. Only you can create and paste it; do it in the same sitting as AUDIT_PSEUDONYM_KEY. It also holds up the tenant pull gate (SEC-020) and the read-only tenant connector (ASM-004).",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/128",
-  "link_label": "Pull request 128"
+  "title": "Start a Microsoft Fabric trial and do the one-time setup, if you want the Fabric build deployed",
+  "note": "The Fabric thread has generated a lakehouse, load notebook and semantic model from the data model (pull request 151). Deploying it needs a Fabric trial and six one-time setup steps that only you can do. The steps are on the decision card in the Fabric thread. Nothing else waits on this.",
+  "link": "https://claude.ai/artifact/QGKEpQJgZpChhjNCLTRBXm",
+  "link_label": "Fabric design page"
  }
 ]

@@ -14,9 +14,9 @@
    "path": "README.md",
    "format": "md",
    "description": "What the check catalogue is, its key columns, and how map_support is computed.",
-   "bytes": 1858,
-   "sha256": "d4991763d961af8142a374fbc276dcc658f41e50ce5bb21b95fa993711845b3b",
-   "lines": 20,
+   "bytes": 3442,
+   "sha256": "2d0c3401ab4b9642c27e3e2ec554e2027e85f889cde0aeb1e8071ab93ebe3f56",
+   "lines": 27,
    "rows": null,
    "records_path": null,
    "columns": [],
@@ -27,9 +27,9 @@
   {
    "path": "checks.csv",
    "format": "csv",
-   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, and their read sources keyed to API operations or typed data sources.",
-   "bytes": 29135,
-   "sha256": "17e3a23c31072e2a7a715ae84cdc54e330524b400134b529a6fbf59741dbf9be",
+   "description": "The 62 consultant-in-a-box checks with their data needs keyed to catalog tables and columns, their read sources keyed to API operations or typed data sources, and the setup objects they need (setup_needed).",
+   "bytes": 31312,
+   "sha256": "3436034a6747884fee1c67d621b718db6c1d77417d9943faecfc8e522f43e44e",
    "lines": 63,
    "rows": 62,
    "records_path": null,
@@ -50,6 +50,7 @@
     "data_sources",
     "candidate_ops",
     "derived_from",
+    "setup_needed",
     "not_in_catalog",
     "map_support_stated",
     "source"
@@ -67,6 +68,58 @@
      "multi": true,
      "separator": " | "
     },
+    {
+     "column": "data_sources",
+     "kind": "source_ref",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "op_ids",
+     "kind": "op_id",
+     "multi": true,
+     "separator": " | "
+    },
+    {
+     "column": "tables",
+     "kind": "table_id",
+     "multi": true,
+     "separator": " | "
+    }
+   ]
+  },
+  {
+   "path": "setup_objects.csv",
+   "format": "csv",
+   "description": "The setup layer (ASM-006): configuration objects the checks need beyond the catalog, each with its catalog tables, read operations or typed data sources, read path, evidence (evidenced, documented, none), limits and source tag.",
+   "bytes": 13176,
+   "sha256": "070d0ca1e7bbbff334bee402b5213e7699a11aae6f0d3185c778c83623baac4b",
+   "lines": 33,
+   "rows": 32,
+   "records_path": null,
+   "columns": [
+    "setup_id",
+    "name",
+    "area",
+    "what_it_holds",
+    "tables",
+    "op_ids",
+    "candidate_ops",
+    "data_sources",
+    "read_path",
+    "evidence",
+    "evidence_areas",
+    "evidence_note",
+    "limits",
+    "source"
+   ],
+   "primary_key": [
+    "setup_id"
+   ],
+   "provenance": {
+    "column": "source"
+   },
+   "keys": [
     {
      "column": "data_sources",
      "kind": "source_ref",

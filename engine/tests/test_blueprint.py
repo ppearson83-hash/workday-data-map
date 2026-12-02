@@ -74,8 +74,8 @@ def blueprint_inserts():
                "('00000000-0000-0000-0003-999999999999', '00000000-0000-0000-0004-000000000000', 'E09001', 'employee', "
                "'terminated', date '2019-05-01', date '2021-06-30');")
     # Sensitive satellites for the PAPDIS-only bindings (fictional values).
-    sql.append("insert into person_sensitive (person_id, date_of_birth, gender) values "
-               "('00000000-0000-0000-0004-000000000004', date '1990-02-03', 'Female');")
+    sql.append("insert into person_statutory (person_id, date_of_birth, legal_sex) values "
+               "('00000000-0000-0000-0004-000000000004', date '1990-02-03', 'female');")
     sql.append("insert into person_contact (person_id, home_address) values ('00000000-0000-0000-0004-000000000004', "
                "'{\"line1\": \"1 Example Street\", \"city\": \"Exampleton\", \"postcode\": \"ZZ1 1ZZ\", \"country\": \"GB\"}'::jsonb);")
     sql.append("insert into person_identity (person_id, id_type, id_value, country) values "

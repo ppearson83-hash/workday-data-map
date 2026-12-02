@@ -356,6 +356,19 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Many WQL fields need parameters ("Parms are required"), and some sources need them for every field. Record field errors and pass them as `skip_fields` on the next run instead of paying one call per field again.
 - The repo is public, so Actions artifacts are downloadable by any GitHub user while they exist: fetch each capture artifact straight away (fetch_artifact.sh deletes it), and log only names and counts. The artifact blob host (productionresultssa31.blob.core.windows.net) had to be allowed in the cloud environment.
 
+## First scored snapshot from the capture store (TH-003)
+- A bulk item can say `status: ok` and hold no part: when every field of a source needs a prompt or a data source filter, each field errors and nothing is read. Count parts, not the status, before calling a source captured, or "0 rows" reads as "no exceptions".
+- To replay a check from bulk data without writing a WQL engine, keep the pack's WHERE inside a subset small enough to evaluate with certainty on the bulk rows (`is empty`, `=`, ordered tests on numbers and ISO dates; AND only or OR only) and refuse everything else. Selecting the fields and filtering with `fail_when` also replays, but it sends every worker's values to the page on each live run; a failing count and a population count send none.
+- When the evaluator is not sure how WQL reads a value (text equality on an instance, ordering text), raise, so the check is an error. A wrong match would be a silent wrong status.
+- A rule that reads only part of its population (max_rows, a page that stopped early) gives a lower bound that looks like a result. Both runners now refuse it (`PopulationTruncated`), as joins already did.
+- When the catalogue's amber needs something no read gives (a ticket, the pay calendar), do not keep an amber band for it: set `amber_max` to 0 and say so in the notes. A lenient amber hides the catalogue's red.
+- "Not inside this repository" is not enough for a guard on tenant output: any folder under a `.git` (another checkout, a worktree) is one `git add` from a commit. Walk the ancestors. A bare `snapshots/` ignore rule also hides new source files in assessment/snapshots unless that folder is re-included.
+- All-field bulk reads split the columns over many parts. Put them together by workdayID only when the id is unique and the id sets are equal in every part, and check each part against its manifest hash first.
+- A test helper that answers every call with one row and `total: 3` passes for counts and breaks the first join check (JoinTruncated). Give row reads an honest total.
+- A stand-in query and the delivered audit it stands in for can disagree. Score the audit when its export is in the store and keep the other result next to it, so the difference is seen, not averaged away.
+- Score the whole catalogue for the record and the runnable checks for the page, and say which is which: the first is "Not scored" long before the second is.
+- The NativeAudit hashes are keyed per run by default. A stored snapshot needs the same key every time (kept in the private store), or two runs over the same store differ.
+
 ## Tenant timeline (TH-024, 2026-12-02)
 
 - A public repository makes Actions artifacts and run logs readable by any signed-in GitHub user. Anything from the tenant is sealed (timeline/seal.sh, CMS to a committed certificate) before upload, and logs carry source names and status only.
@@ -376,3 +389,22 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A Python test that reads a JS allow-list with a regex breaks when keys are reordered; add new keys after the ones it matches.
 ## SECURITY DEFINER search path (2026-12-02)
 - `SET search_path FROM CURRENT` on a SECURITY DEFINER function leaves pg_temp first, so a caller's temp table can shadow a core table. Pin the schema and put pg_temp last, and test the attack. Found in review of the leave functions (migration 0010), fixed in 0011.
+
+## Sessions and scope on the live endpoint (SEC-026)
+- A scope that is advertised but sealed into every token is not a control. Enforce it in three places (what tools/list shows, what a direct call does, what a refresh returns) and test each.
+- Clients ask for the scope in the 401 challenge, so the challenge is where the default lives: it names tenant.read only, and the 403 insufficient_scope answer is what names tenant.write.
+- Consent that a client can pre-fill is not consent. The link that grants write carries a sealed token tied to a cookie set in the person's browser and to that exact request.
+- Stateless sealed tokens cannot be cancelled one at a time. One small registry row per sign-in, read on every request, is enough; a Durable Object is strongly consistent, so "ended" holds from the next request, where KV would need a stated delay of about a minute.
+- Give a session a fixed end at sign-in. A refresh token that renews its own lifetime never expires while someone keeps using it, the thief included.
+- Derive the sealing key from its own secret. When it shared the Workday client secret, signing everyone out and rotating a Workday credential were the same act, and neither could be done alone.
+- A missing key must stop the service with a message that names it, never fall back to the old derivation.
+- Two deployments that share a sealing secret share tokens. Tie the derived key to the issuing host and seal "this server checks revocation" into the token, so a session ended on one host is not still good on a copy that cannot check.
+- A per-request check against a metered store is a denial-of-service lever. Put a shared rate limit in front of it and only check where it matters (tool calls and refreshes, not ping or tools/list).
+- An index for "newest first" has to be keyed by time. Listing the first N rows by random id is not a list of anything.
+- A hand-made token in a test now needs a session id and a registry row; one helper (handToken) keeps that in one place.
+
+## SEC-012 red-team corpus
+- Test injection defences with an agent that obeys the planted text, not with a model. Then the result is deterministic and can gate a deploy. Measure model behaviour separately (AI-027).
+- Look for the planted text using its longest run with no quotes, backslashes or <>&. JSON escaping hides a needle that has quotes in it.
+- A case whose planted text never reached the agent proves nothing, so count it as a failure ("unseen").
+- Map names and labels are shown unlabelled. Lint them for instruction-like text rather than labelling every field.

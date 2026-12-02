@@ -7,7 +7,7 @@ from (
     (p.legal_name->>'family')::text as "surname",
     (e.worker_number)::text as "employee_id",
     (to_char(ps.date_of_birth, 'YYYY-MM-DD'))::text as "birth_date",
-    (ps.gender)::text as "gender",
+    (initcap(nullif(ps.legal_sex, 'not_known')))::text as "gender",
     (pi_nino.id_value)::text as "national_insurance_number",
     (pc.home_address->>'line1')::text as "address1",
     (pc.home_address->>'line2')::text as "address2",
@@ -20,7 +20,7 @@ from (
   from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary
     order by w.person_id, (w.status <> 'terminated') desc, w.hire_date desc nulls last, w.worker_number desc) e
   join person p on p.id = e.person_id
-  left join person_sensitive ps on ps.person_id = p.id
+  left join person_statutory ps on ps.person_id = p.id
   left join person_contact pc on pc.person_id = p.id
   left join person_identity pi_nino on pi_nino.person_id = p.id and pi_nino.id_type = 'NINO'
   order by e.worker_number) r;

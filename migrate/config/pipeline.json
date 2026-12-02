@@ -265,7 +265,7 @@
     },
     "dimensions": [
       {
-        "code": "COSTCENTER",
+        "type": "cost_center",
         "name": "Cost Center",
         "source": {
           "kind": "wql",
@@ -394,7 +394,7 @@
         ]
       },
       {
-        "dst": "dim:COSTCENTER",
+        "dst": "dim:cost_center",
         "src": "cf_RPTLRVJournalLineCostCenterRefID",
         "ops": [
           [
@@ -531,5 +531,15 @@
         }
       }
     ]
+  },
+  "sync": {
+    "note": "The scheduled run. History covers the last months_back months that ended at least settle_days ago; a month is loaded once, so it has to have settled first. Older months are checked on demand with reconcile.",
+    "entities": [
+      "vendor",
+      "vendor_ledger",
+      "customer"
+    ],
+    "months_back": 3,
+    "settle_days": 10
   }
 }

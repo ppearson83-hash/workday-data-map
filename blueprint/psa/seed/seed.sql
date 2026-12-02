@@ -88,7 +88,8 @@ select pg_temp.uid('customer', n), c.name, 'active', c.category, 'GBP', 30,
 from (values (1, 'Northwind Retail', 'retail'), (2, 'Bluefin Insurance', 'financial_services'),
              (3, 'Meridian Health Trust', 'public_sector'), (4, 'Atlas Logistics', 'logistics'),
              (5, 'Kestrel Energy', 'energy')) c(n, name, category)
-on conflict do nothing;
+-- not "on conflict": the customer's core party is written before a conflict is found (PSA-020), so skip existing rows
+where not exists (select 1 from customer x where x.id = pg_temp.uid('customer', n));
 
 insert into service_item (id, name, line_type, unit, unit_price, revenue_category)
 values (pg_temp.uid('service', 1), 'Consulting time', 'time_and_materials', 'hour', null, 'professional_services')
@@ -254,8 +255,8 @@ end $$;
 -- projects to choose between, and every worker can book internal time to the internal project, which needs no
 -- assignment (a project with no customer is internal).
 insert into customer (id, name, status, category, default_currency, payment_terms_days, billing_email)
-values (pg_temp.uid('customer', 6), 'Acme Manufacturing', 'active', 'manufacturing', 'GBP', 30, 'accounts6@customer.invalid')
-on conflict do nothing;
+select pg_temp.uid('customer', 6), 'Acme Manufacturing', 'active', 'manufacturing', 'GBP', 30, 'accounts6@customer.invalid'
+where not exists (select 1 from customer x where x.id = pg_temp.uid('customer', 6));
 insert into project (id, code, name, company_id, customer_id, manager_person_id, org_unit_id, status, billing_type, currency,
                      start_date, end_date, budget_hours)
 values (pg_temp.uid('project', 21), 'PRJ-021', 'Acme discovery', pg_temp.uid('company', 1), pg_temp.uid('customer', 6),
@@ -276,5 +277,20 @@ insert into resource_assignment (id, project_id, employment_id, project_role_id,
 values (pg_temp.uid('assignment', 201), pg_temp.uid('project', 21), pg_temp.uid('employment', 1), pg_temp.uid('role', 1),
         pg_temp.uid('task', 81), 'hard', 'manual')
 on conflict do nothing;
+
+-- PSA-018 project span. Engagement manager 55 runs PRJ-001, 007, 013 and 019 (11 consultants). Three more join
+-- PRJ-019 and consultant 7 also joins PRJ-013 (counted once): 14 project members. Five consultants report to 55 in
+-- the line, two of whom (1 and 21) are also project members: 5 direct reports, combined span 17.
+insert into resource_assignment (id, project_id, employment_id, project_role_id, booking_type, source)
+select pg_temp.uid('assignment', 300 + x.n), pg_temp.uid('project', x.k), pg_temp.uid('employment', x.n), pg_temp.uid('role', 1), 'hard', 'manual'
+from (values (2, 19), (3, 19), (4, 19), (7, 13)) x(n, k)
+on conflict do nothing;
+insert into assignment (employment_id, manager_employment_id, valid_during, recorded_during, event_id)
+select pg_temp.uid('employment', c.n), pg_temp.uid('employment', 55), daterange(date '2026-09-01', null),
+       tstzrange(timestamptz '2026-09-01', null), e.id
+from consultant c
+join event_log e on e.subject_id = pg_temp.uid('employment', c.n) and e.event_type = 'worker.hired'
+where c.n in (1, 21, 22, 23, 24)
+  and not exists (select 1 from assignment a where a.employment_id = pg_temp.uid('employment', c.n));
 
 commit;

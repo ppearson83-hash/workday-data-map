@@ -6,9 +6,9 @@ from (
     (p.legal_name->>'family')::text as "surname",
     (p.legal_name->>'given')::text as "forename",
     (to_char(ps.date_of_birth, 'YYYY-MM-DD'))::text as "date_of_birth",
-    (ps.gender)::text as "gender"
+    (initcap(nullif(ps.legal_sex, 'not_known')))::text as "gender"
   from (select distinct on (w.person_id) w.* from worker_current w where w.is_primary
     order by w.person_id, (w.status <> 'terminated') desc, w.hire_date desc nulls last, w.worker_number desc) e
   join person p on p.id = e.person_id
-  left join person_sensitive ps on ps.person_id = p.id
+  left join person_statutory ps on ps.person_id = p.id
   order by e.worker_number) r;

@@ -77,7 +77,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 243,
+  "items": 252,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -782,7 +782,7 @@
     "SEC-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 3.11 (bp_task), 5 (GET /tasks?mine, POST /tasks/{id}/decide) and 7 (list_my_tasks, summarize_bp, decide_task); hr-kb/docs/business-processes.md section 1 (delegation, reassign, send back)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -1417,6 +1417,34 @@
    "recommended": false
   },
   {
+   "id": "TH-032",
+   "title": "Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December",
+   "type": "build",
+   "problem": "The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.",
+   "outcome": "The private capture store holds businessProcessTransactions for the tenant's history, read in date or type slices, so HC-D-012 and HC-D-021 replay offline after the tenant is gone.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The source's required filters are read from the WQL dataSourceFilters call and recorded in the capture request",
+    "The capture runs in date or type slices with read-only calls only, and a manifest is written per slice so a timed-out slice does not lose the rest",
+    "The capture list shows HC-D-012 and HC-D-021 as captured, or names the slices that could not be read and why",
+    "All output stays in the private store and nothing tenant-derived is committed to the public repository"
+   ],
+   "depends_on": [
+    "TH-018"
+   ],
+   "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
+   "status": "done",
+   "area": "tenant-health",
+   "recommended": false
+  },
+  {
    "id": "AI-029",
    "title": "Generate a ranked owner decision pack: default, date, cost to reverse and what each decision blocks",
    "type": "build",
@@ -1544,7 +1572,7 @@
     "FIN-023"
    ],
    "evidence": "Catalog tables ledger_period_status (stub), ledger_period_status_activity (8 columns); operations financial_management_submit_mass_update_ledger_period_status, financial_management_get_ledger_year_and_ledger_periods",
-   "status": "proposed",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -1576,7 +1604,7 @@
     "HR-001"
    ],
    "evidence": "blueprint/core/design.md 'Effective dating' (core_app 'can still set recorded_during and event_log.recorded_at on insert (migration loads need back-dated values)'); blueprint/core/migrations/0005_events_and_processes.sql line 51 (recorded_at timestamptz not null default now()) and lines 113 and 124 (recorded_during default); 0007_app_role.sql (insert on event_log granted to core_app); backlog/INBOX.md entry from thread 'Publish the shared HR core schema'",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -2200,7 +2228,7 @@
     "ASM-019"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-04 and the replaces_consulting_service and threshold_basis columns; gaps.csv G7, G8",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -2241,7 +2269,7 @@
     "HR-020"
    ],
    "evidence": "blueprint/finance/schema.sql (identical to finance-kb/data_model/postgres_schema.sql); finance-kb/data_model/entities.json and tables.csv; CIO-17 lists the name collisions (bank_account and outbox with HR, company with PSA)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -3014,7 +3042,7 @@
     "AI-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s7.6 guardrails (text as data, deterministic validator, gateway redaction, rate limits); psa-kb/business_processes/ai_native_notes.md; mcp/server.js already marks untrusted_fields and adds a notice, so the first slice (corpus against the live read-only map MCP) needs only AI-003",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3083,7 +3111,7 @@
     "SEC-026"
    ],
    "evidence": "consultant-in-a-box/gaps.csv G1 (read-only tenant connector, 'customer API client or integration user') and G2 (private snapshot store); check_catalogue.csv data_needed column (PE-01 worker.gender, total_base_pay; PE-02 rating, grade, location); assessment ASM-004 and ASM-005; finance-kb/tenant/README_tenant.md (a capture already made through a signed-in implementer session)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -3190,7 +3218,7 @@
     "SEC-024"
    ],
    "evidence": "mcp/live.js (scopes_supported; scope 'tenant.read tenant.write' on token and refresh responses; REFRESH_TTL = 30 * 86400; hkdfSync from the client secret); mcp/LIVE.md ('Nothing is stored server-side'); ASM-004",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -3594,7 +3622,7 @@
     "AI-002"
    ],
    "evidence": "Operations financial_management_submit_accounting_journal, financial_management_import_accounting_journal, financial_management_unpost-reverse_accounting_journal, financial_management_get_journals; no journal table in psa-kb/source/full_catalog_flat.csv; psa-kb/security/bp_security.csv note on revenue installment posting",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -3818,7 +3846,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/security/bp_security.csv (initiating, approving, view, cancel/rescind groups for 26 BPs); psa-kb/security/security.md s2 principle 3; hr-kb/docs/security-model.md s1 BP security policies; finance-kb/security/bp_security.csv and finance-kb/tenant/tenant_bp_policies.csv (124 policies); consultant-in-a-box/check_catalogue.csv SEC-01, SEC-03, SEC-05, BP-04",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -4202,6 +4230,33 @@
     "SEC-022"
    ],
    "status": "done",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-032",
+   "title": "Run the migration one company at a time",
+   "type": "build",
+   "problem": "A tenant holds several companies, and a customer usually moves them one at a time. Today a run is all or nothing.",
+   "outcome": "Each run names one company and one target company, with its own settings file, ledger map and manifest, so companies can be migrated, checked and signed off separately.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A run refuses to start without exactly one source company and one target company.",
+    "Two companies' runs write separate manifests and never mix records, shown by a test.",
+    "Each company can point at its own ledger map of the shared shape."
+   ],
+   "depends_on": [
+    "INT-029",
+    "INT-024"
+   ],
+   "status": "proposed",
    "area": "integration",
    "recommended": false
   },
@@ -4786,7 +4841,33 @@
     "SEC-028"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)",
-   "status": "proposed",
+   "status": "in_progress",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-032",
+   "title": "Ask the explorer's SQL tab in plain English",
+   "type": "build",
+   "problem": "The explorer's SQL tab answers anything about the map, but only for people who can write DuckDB SQL against tables they have not seen before. Most of the personas cannot.",
+   "outcome": "An ask box in the SQL tab turns a plain-English question into a read-only query over the public map, shows the SQL before it runs, and works on the free hosting plan. A stronger model can be switched on later with one secret.",
+   "personas": [
+    "cio",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A plain-English question returns SQL that the person sees and can edit before it runs.",
+    "Only read-only statements over the public map tables are run; anything else is refused with a reason.",
+    "A set of golden questions in evals/nl2sql passes in CI.",
+    "It works with no paid key on the Worker, and uses a stronger model when the key is present."
+   ],
+   "depends_on": [],
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -5177,6 +5258,61 @@
     "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-029",
+   "title": "Build the source to staging to target adapter framework, API only, with one shared staging contract",
+   "type": "build",
+   "problem": "The migration reads Workday and writes Business Central in one step, so every new target (Fabric, another ERP) would repeat the extraction and nothing can be checked in between.",
+   "outcome": "Every migration runs as source adapter, then staging, then target adapter. Staging follows one written contract that the Fabric build also reads, so a new target only needs a target adapter. All reads and writes go through APIs.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The staging contract is one documented schema with a validator, and both the migration framework and the Fabric loader pass it in CI.",
+    "The existing Workday to Business Central run produces the same target records through the framework as before, shown by a test on fixtures.",
+    "A second target can be added by writing only a target adapter, shown by a stub adapter in tests.",
+    "No step reads or writes anything except through an API, and dry run is the default."
+   ],
+   "depends_on": [
+    "INT-022"
+   ],
+   "status": "in_progress",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-030",
+   "title": "Migrate people into Business Central as employees",
+   "type": "build",
+   "problem": "The migration moves finance records but not the people they refer to, so a customer leaving Workday has no employee records in the target.",
+   "outcome": "Workers are staged and loaded into Business Central as employees for the chosen company, with a read-back check and a report of fields that have no target.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A dry run lists every employee that would be created or changed, with no write.",
+    "After a real run each loaded employee is read back and compared with staging, and differences are reported.",
+    "Fields with no Business Central target are listed in a cannot-map report rather than dropped silently.",
+    "Personal data stays out of the repo and logs; fixtures use fictional people."
+   ],
+   "depends_on": [
+    "INT-029",
+    "SEC-004"
+   ],
    "status": "proposed",
    "area": "integration",
    "recommended": false
@@ -5576,7 +5712,7 @@
     "SEC-028"
    ],
    "evidence": "security/sensitivity/README.md lines 29-30; follow-up reported by the Security thread on closing SEC-004, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -5735,7 +5871,7 @@
     "MAP-004"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G4; check_catalogue.csv; /mnt/project-files/finance-kb/tenant/README_tenant.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -5777,6 +5913,33 @@
    "evidence": "hr-kb/docs/business-processes.md section 1 ('To Do: a checklist reminder. Workday does not enforce it'), Onboarding branch and Termination fan-out; ai-native-design.md section 4 items 5 and 7",
    "status": "proposed",
    "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "INT-031",
+   "title": "Map Workday approval processes to Business Central workflows, with a cannot-map report",
+   "type": "build",
+   "problem": "Approval chains are configuration, not data, so a migration that moves only records leaves the customer to rebuild every approval by hand without knowing which ones can be rebuilt.",
+   "outcome": "Each Workday business process in scope is mapped to a Business Central workflow template where one fits, and a report names every step, condition or approver that cannot be mapped and why.",
+   "personas": [
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "For each in-scope process the output is either a workflow definition or an entry in the cannot-map report, never neither.",
+    "Approvers come from the verified tenant definition, not from documentation alone, and each mapping records its source.",
+    "Creating workflows in the target is a separate step that needs a named go-ahead; the default run only writes the plan."
+   ],
+   "depends_on": [
+    "INT-029",
+    "MAP-007"
+   ],
+   "status": "proposed",
+   "area": "integration",
    "recommended": false
   },
   {
@@ -5990,7 +6153,35 @@
     "ASM-002"
    ],
    "evidence": "consultant-in-a-box/check_catalogue.csv ORG-01 ('unless task-based'), ORG-04; psa-kb project_role, resource plan lines; blueprint/psa/schema.sql project_role, resource_assignment, approval_task",
-   "status": "in_progress",
+   "status": "done",
+   "area": "psa",
+   "recommended": false
+  },
+  {
+   "id": "PSA-020",
+   "title": "Point PSA customers at the shared core party record",
+   "type": "build",
+   "problem": "PSA keeps its own customer table, while the shared core now holds one party record for customers and suppliers (FIN-005, core migration 0016). Two customer lists mean Finance invoices and PSA projects can disagree about who the customer is.",
+   "outcome": "psa.customer refers to core party, so a project, its time and its invoices all name the same customer record. Existing PSA seed data is carried over with no orphaned rows.",
+   "personas": [
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every psa.customer row maps to exactly one core party row after the migration, and the PSA load check passes.",
+    "A PSA project and a Finance invoice for the same customer join on the core party id with no name matching.",
+    "The sensitivity register and the PSA ownership check pass with the new columns."
+   ],
+   "depends_on": [
+    "FIN-005",
+    "PSA-001"
+   ],
+   "evidence": "blueprint/core/migrations/0016_party.sql; blueprint/core/design.md (PSA next step)",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -6619,10 +6810,10 @@
    "depends_on": [
     "ASM-002",
     "MAP-007",
-    "PSA-015"
+    "PSA-018"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-04, DQ-02; psa-kb project roles and resource plan lines; mcp who_can_see",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -7914,6 +8105,59 @@
    "recommended": false
   },
   {
+   "id": "INT-033",
+   "title": "Keep a migration playbook of rules and lessons for other targets",
+   "type": "build",
+   "problem": "What was learned moving Workday to Business Central lives in thread history and code comments, so the next target would relearn it.",
+   "outcome": "A maintained playbook in the repo states the rules every migration follows and the lessons from this one, written so a new target adapter author can follow it. It uses roles, never names or accounts.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The playbook covers order of load, dry run and read-back rules, sign-off, secrets handling and the cannot-map pattern.",
+    "Each lesson says what happened and what to do instead.",
+    "A test or CI check fails if a rule the code enforces is missing from the playbook's rule list."
+   ],
+   "depends_on": [
+    "INT-029"
+   ],
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "PSA-021",
+   "title": "Move PSA foreign keys from the transitional customer table onto core party, then drop the table",
+   "type": "build",
+   "problem": "PSA-020 linked every psa.customer to a core party but kept psa.customer as a transitional table, so projects, contracts and invoices still point at it. Two places can still drift.",
+   "outcome": "Every PSA table that referred to psa.customer refers to core party directly, and the transitional table is gone. PSA-only customer fields live in one PSA extension table keyed by party.",
+   "personas": [
+    "cfo",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "No foreign key in the PSA schema points at psa.customer, and the table no longer exists after the migration.",
+    "Existing seed and demo data migrate with no orphaned rows, and the PSA load check and ownership check pass.",
+    "Access rules on the moved columns still pass the leak suite, and the sensitivity register covers any new columns."
+   ],
+   "depends_on": [
+    "PSA-020"
+   ],
+   "evidence": "blueprint/psa migration 0007 (PSA-020)",
+   "status": "in_progress",
+   "area": "psa",
+   "recommended": false
+  },
+  {
    "id": "TH-010",
    "title": "Ship the data quality and configuration integrity pack",
    "type": "build",
@@ -8025,7 +8269,7 @@
     "ASM-022"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G8; check_catalogue.csv",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -8220,7 +8464,7 @@
     "PSA-002"
    ],
    "evidence": "psa-kb/ai_native_notes.md row enter_time (draft built from calendar); lifecycle.md section 3 step 5 (time_block with project, task, role, time_type)",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -8593,7 +8837,7 @@
     "ASM-010"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/gaps.csv G12; check_catalogue.csv",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "assessment",
    "recommended": false
   },

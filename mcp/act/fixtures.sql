@@ -41,9 +41,13 @@ values (pg_temp.uid('project', 1), 'PRJ-001', 'Demo implementation', pg_temp.uid
 insert into resource_assignment (project_id, employment_id)
 select pg_temp.uid('project', 1), pg_temp.uid('employment', n) from generate_series(42, 48) n;
 
--- Finance: 2026 periods for Demo Group UK, all open, and two ledger accounts.
-insert into fiscal_period (company_id, year, period, starts_on, ends_on, status)
-select pg_temp.uid('company', 2), 2026, m, make_date(2026, m, 1), (make_date(2026, m, 1) + interval '1 month - 1 day')::date, 'open'
+-- Finance: fiscal year 2026 for Demo Group UK with twelve periods, all open, and two ledger accounts.
+-- A period belongs to a fiscal year and lies inside it (FIN-005).
+insert into fiscal_year (id, company_id, code, starts_on, ends_on)
+values (pg_temp.uid('fiscal_year', 2026), pg_temp.uid('company', 2), 'FY2026', date '2026-01-01', date '2026-12-31');
+insert into fiscal_period (company_id, fiscal_year_id, year, period, starts_on, ends_on, status)
+select pg_temp.uid('company', 2), pg_temp.uid('fiscal_year', 2026), 2026, m, make_date(2026, m, 1),
+       (make_date(2026, m, 1) + interval '1 month - 1 day')::date, 'open'
 from generate_series(1, 12) m;
 insert into ledger_account (code, name, account_type, valid_from) values
   ('6100', 'Travel expense', 'expense', date '2020-01-01'),

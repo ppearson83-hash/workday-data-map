@@ -13,6 +13,7 @@ contract_line,contract_id,psa.customer_contract,psa.customer_contract.id (unchan
 contract_line,project_id,psa.project,psa.project.id (unchanged),PSA-017
 contract_line,rate_card_id,psa.rate_card,psa.rate_card.id (unchanged),PSA-017
 contract_line,service_item_id,psa.service_item,psa.service_item.id (unchanged),PSA-017
+customer,party_id,core.party,core.party.id (unchanged),PSA-020
 customer_contract,bill_to_customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
 customer_contract,company_id,core.company,core.company.id (unchanged),HR-001
 customer_contract,customer_id,psa.customer,finance.party.id (roles @> {customer}),FIN-005
@@ -91,6 +92,7 @@ timesheet,approved_by_person_id,core.person,core.person.id (unchanged),PSA-001
 timesheet,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 timesheet_submission,employment_id,core.employment,core.employment.id (unchanged),PSA-002
 timesheet_submission,timesheet_id,psa.timesheet,psa.timesheet.id (unchanged),PSA-002
+time_draft_removal,employment_id,core.employment,core.employment.id (unchanged),PSA-013
 worker_profile,cost_currency,core.currency,core.currency.id (unchanged),HR-001
 worker_profile,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 worker_skill,changed_by_person_id,core.person,core.person.id (unchanged),PSA-001

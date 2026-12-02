@@ -60,7 +60,7 @@ def test_every_check_has_counts_and_disagreements_are_listed(reports):
     listed = {i["message"].split(":")[0] for i in rep["issues"] if i["code"] == "map_support_differs"}
     assert differ == listed and rep["library"]["summary"]["disagreements"] == len(differ)
     by = {c["check_id"]: c for c in checks}
-    assert by["ORG-01"]["computed"] == "supported" and by["ORG-01"]["columns_resolved"] == 3
+    assert by["ORG-01"]["computed"] == "supported" and by["ORG-01"]["columns_resolved"] == 7   # 3 line + 4 project (ASM-021)
     assert by["FIN-04"]["computed"] == "not_in_map"          # journals are not in the catalog
     assert by["PSA-02"]["stub_tables"]                        # project tables are stubs
 
@@ -131,3 +131,76 @@ def test_published_checks_match_the_report(reports):
                        join '{ROOT / 'data' / 'domains.parquet'}' d on d.table_name = t.table_name
                        where c.check_id = 'ORG-01'""").fetchall()[0][0]
     assert n > 0
+
+
+# ---- ASM-006: the setup layer ----
+
+def test_setup_layer_names_what_every_partial_check_is_missing(reports):
+    lib = reports["assessment"]["library"]
+    setup = {o["setup_id"]: o for o in lib["setup_objects"]}
+    import csv
+    rows = list(csv.DictReader(open(libraries.kb_dir("assessment") / "checks.csv", encoding="utf-8")))
+    partial = [r for r in rows if r["map_support_stated"] == "partial" and not r["derived_from"]]
+    assert len(partial) >= 20
+    for r in partial:
+        assert r["setup_needed"], r["check_id"]
+    for c in lib["checks"]:
+        for s in c["setup_needed"]:
+            assert s in setup, (c["check_id"], s)
+    for o in setup.values():
+        assert o["evidence"] in libraries.EVIDENCE and o["source"] in ("catalog", "workday_docs", "inferred")
+        assert o["read_path"]
+
+
+def test_minimum_setup_objects_have_a_documented_read_path(reports):
+    setup = {o["setup_id"]: o for o in reports["assessment"]["library"]["setup_objects"]}
+    for need in ("compensation_grade_ranges", "bp_definitions_and_steps", "domain_security_policies", "bp_security_policies"):
+        assert setup[need]["readable"], need
+    # The Finance capture is the first evidenced read path, with its limits stated.
+    dsp = setup["domain_security_policies"]
+    assert dsp["evidence"] == "evidenced" and "truncated" in dsp["limits"]
+
+
+def test_with_setup_never_lowers_support_and_lifts_the_count(reports):
+    lib = reports["assessment"]["library"]
+    for c in lib["checks"]:
+        assert libraries.ORDER[c["with_setup"]] >= libraries.ORDER[c["computed"]], c["check_id"]
+        if c["setup_gaps"]:
+            assert c["with_setup"] != "supported" or c["computed"] == "supported", c["check_id"]
+    s = lib["summary"]
+    assert s["with_setup_supported"] > s["computed_supported"]
+
+
+def test_with_setup_rules():
+    setup = {"a": {"setup_id": "a", "evidence": "evidenced", "readable": True, "evidence_areas": ["all"]},
+             "b": {"setup_id": "b", "evidence": "documented", "readable": True},
+             "n": {"setup_id": "n", "evidence": "none", "readable": False}}
+    base = dict(pack="p", tables=1, columns=0, derived_from=[])
+    checks = [dict(base, check_id="X1", computed="partial"), dict(base, check_id="X2", computed="not_in_map"),
+              dict(base, check_id="X3", computed="not_in_map"), dict(base, check_id="X4", computed="partial"),
+              dict(base, check_id="X5", computed="partial"),
+              dict(base, check_id="D", computed="partial", tables=0, derived_from=["X1", "X2"]),
+              dict(base, check_id="E", computed="partial", tables=0, derived_from=["X1", "X3"])]
+    libraries.with_setup(checks, {"X1": ["a"], "X2": ["a", "b"], "X3": ["n"], "X4": ["a", "n"], "X5": ["a", "typo"],
+                                  "E": ["b"]}, setup)
+    got = {c["check_id"]: (c["with_setup"], c["setup_basis"]) for c in checks}
+    assert got == {"X1": ("supported", "evidenced"), "X2": ("supported", "documented"), "X3": ("not_in_map", ""),
+                   "X4": ("partial", "evidenced"), "X5": ("partial", "evidenced"), "D": ("supported", ""),
+                   "E": ("partial", "documented")}
+    assert next(c for c in checks if c["check_id"] == "X5")["setup_gaps"] == ["typo"]
+
+
+def test_finance_only_evidence_is_not_evidence_for_other_packs(reports):
+    checks = {c["check_id"]: c for c in reports["assessment"]["library"]["checks"]}
+    assert checks["SEC-03"]["setup_basis"] == "documented"      # BP security policies were read for Finance only
+    assert checks["FIN-02"]["setup_basis"] == "evidenced"      # worktags were read for Finance
+
+
+def test_unknown_setup_is_an_error(tmp_path, resolver):
+    import shutil
+    d = tmp_path / "assessment"
+    shutil.copytree(libraries.kb_dir("assessment"), d)
+    p = d / "checks.csv"
+    p.write_text(p.read_text(encoding="utf-8").replace("compensation_grade_ranges", "no_such_setup", 1), encoding="utf-8")
+    _, issues = libraries.assessment(d, resolver, ROOT / "data")
+    assert any(i[2] == "unknown_setup" for i in issues)

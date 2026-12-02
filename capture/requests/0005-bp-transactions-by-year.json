@@ -1,0 +1,64 @@
+{
+ "note": "TH-032: businessProcessTransactions timed out whole (0003, 0004). Read its filters, then one year at a time on dateInitiated with 15 fields for HC-D-012 and HC-D-021.",
+ "items": [
+  {
+   "name": "bp_transactions_filters",
+   "filters": "businessProcessTransactions"
+  },
+  {
+   "name": "bp_transactions_2018",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2018-01-01\" AND dateInitiated < \"2019-01-01\""
+  },
+  {
+   "name": "bp_transactions_2019",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2019-01-01\" AND dateInitiated < \"2020-01-01\""
+  },
+  {
+   "name": "bp_transactions_2020",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2020-01-01\" AND dateInitiated < \"2021-01-01\""
+  },
+  {
+   "name": "bp_transactions_2021",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2021-01-01\" AND dateInitiated < \"2022-01-01\""
+  },
+  {
+   "name": "bp_transactions_2022",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2022-01-01\" AND dateInitiated < \"2023-01-01\""
+  },
+  {
+   "name": "bp_transactions_2023",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2023-01-01\" AND dateInitiated < \"2024-01-01\""
+  },
+  {
+   "name": "bp_transactions_2024",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2024-01-01\" AND dateInitiated < \"2025-01-01\""
+  },
+  {
+   "name": "bp_transactions_2025",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2025-01-01\" AND dateInitiated < \"2026-01-01\""
+  },
+  {
+   "name": "bp_transactions_2026",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2026-01-01\" AND dateInitiated < \"2027-01-01\""
+  },
+  {
+   "name": "bp_transactions_2027",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated >= \"2027-01-01\" AND dateInitiated < \"2028-01-01\""
+  },
+  {
+   "name": "bp_transactions_before_2018",
+   "page": 1000,
+   "query": "SELECT workdayID, businessProcessType, status, transactionStatus, dateInitiated, dateAndTimeInitiated, dateAndTimeCompleted, dueDate, effectiveDate, dateRescinded, daysSinceInitiated, initiator, hasWorkflowStepsNotInitiated, statusOfEventRecordsAwaitingAction, minimumDueDateOfEventRecordsAwaitingAction FROM businessProcessTransactions WHERE dateInitiated < \"2018-01-01\""
+  }
+ ]
+}

@@ -28,6 +28,9 @@ if [ "$(psql -X -A -t -d postgres -c "select count(*) from pg_database where dat
 fi
 blueprint/core/migrate.sh -d "$DB"
 blueprint/core/seed.sh -d "$DB" | tail -1
+# Demo sign-in (until SEC-005's identity provider): each seeded person's token subject is their own id, and the
+# server sends it as request.jwt.claims, so the core records the signed-in person (SEC-028, FIN-023).
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "update person set auth_user_id = id where auth_user_id is null"
 
 # The web server logs in as leave_web, which holds core_app and nothing else.
 WEB_PW="${LEAVE_WEB_PASSWORD:-leave_web_local}"

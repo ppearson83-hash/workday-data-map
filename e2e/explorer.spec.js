@@ -283,3 +283,23 @@ test('ASM-008: a fix plan step can be followed in the explorer', async ({ page }
   await page.goto('/#processes/reorganization');
   await expect(page.locator('#v-processes')).toContainText('Reorganization');
 });
+
+test('ASM-006: coverage tab shows assessment checks before and after the setup layer', async ({ page }) => {
+  await openExplorer(page, 'coverage');
+  const panel = page.locator('#covsetup');
+  await expect(panel).toContainText(/Assessment checks supported: 32 → 53 of 62 with the setup layer/);
+  await expect(panel).toContainText('Why it matters');
+  await panel.locator('summary', { hasText: 'setup objects, their read paths' }).click();
+  await expect(panel).toContainText('domain_security_policies');
+  await expect(panel).toContainText('truncated');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('ASM-006: SQL example lists the setup each unsupported check needs', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlex').selectOption({ label: 'Setup layer: what each partial or unsupported check needs (ASM-006)' });
+  await expect(page.locator('#sqlout')).toContainText('bp_definitions_and_steps');
+  await expect(page.locator('#sqlout')).toContainText('evidenced');
+});

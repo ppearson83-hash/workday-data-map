@@ -1,6 +1,6 @@
 # Sensitivity register (SEC-004)
 
-Every column of the shared target schema carries exactly one of eight classes, so row-level security views, masking, embeddings, logging and integration exports (SEC-023) all read one list instead of memory.
+Every column of the shared target schema carries exactly one of nine classes, so row-level security views, masking, embeddings, logging and integration exports (SEC-023) all read one list instead of memory.
 
 | Class | Meaning |
 |---|---|
@@ -10,6 +10,7 @@ Every column of the shared target schema carries exactly one of eight classes, s
 | `employment` | The employment record: jobs, assignments, time, absence, hiring, event payloads about a person. |
 | `compensation` | Pay, grades on a person, benefits and their cost. |
 | `bank` | Bank account details of a person, supplier, customer or the company. |
+| `statutory` | Date of birth and legal sex: needed every month by payroll, pensions and statutory reporting, so held apart from special category (SEC-031). |
 | `special_category` | Health, ethnicity, disability, gender, religion, leave reasons (GDPR Art. 9 and similar). |
 | `gov_id` | Government and tax identifiers. |
 
@@ -26,5 +27,5 @@ CI runs both checks through `pytest` (`security/tests/test_sensitivity_register.
 
 ## Still to do (SEC-004)
 
-- **Split `person_sensitive`.** Today date of birth, gender, ethnicity and disability sit in one `special_category` table, which would force payroll to hold the special-category grant. A core migration must move date of birth and legal sex to their own table and grant, keep ethnicity, disability and gender identity in a separately granted special_category table, separate legal sex from gender identity, and record who declared each value, when, for what purpose and a "prefer not to say" state, with history. It touches the core that SEC-027 is locking down, so it follows that work as its own PR; the register rows change with it.
+- **`person_sensitive` is split (SEC-031, migration 0019).** Date of birth and legal sex are in `person_statutory` (class `statutory`, which payroll reads), and ethnicity, disability and gender identity are in `person_special_category` (class `special_category`, one row per category). Legal sex and gender identity are separate fields in separate tables. Each value records who declared it (from the session), when, its source or purpose, and a "prefer not to say" state, and every version is kept in an append-only history table. The register parser now drops a table's columns on `drop table`.
 - **Show the class in the explorer and MCP** for a Workday domain (hand-off to data-map MAP-012): they can read `domain_classes.csv`.

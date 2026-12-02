@@ -1035,6 +1035,32 @@
    ],
    "evidence": "timeline/README.md",
    "status": "proposed"
+  },
+  {
+   "id": "TH-032",
+   "title": "Capture businessProcessTransactions in date slices before the demo tenant expires on 8 December",
+   "type": "build",
+   "problem": "The TH-018 capture got 28 of 29 bulk sources. businessProcessTransactions timed out twice, the second time on the first page with 5-field chunks and 1,000-row pages, so the source appears to need a date or type filter before Workday will answer. Checks HC-D-012 and HC-D-021 depend on it, and the tenant expires on 8 December 2026 unless it is extended.",
+   "outcome": "The private capture store holds businessProcessTransactions for the tenant's history, read in date or type slices, so HC-D-012 and HC-D-021 replay offline after the tenant is gone.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P0",
+   "acceptance_criteria": [
+    "The source's required filters are read from the WQL dataSourceFilters call and recorded in the capture request",
+    "The capture runs in date or type slices with read-only calls only, and a manifest is written per slice so a timed-out slice does not lose the rest",
+    "The capture list shows HC-D-012 and HC-D-021 as captured, or names the slices that could not be read and why",
+    "All output stays in the private store and nothing tenant-derived is committed to the public repository"
+   ],
+   "depends_on": [
+    "TH-018"
+   ],
+   "evidence": "Tenant capture thread, request 0004 timing out on the first page, 2026-12-02",
+   "status": "done"
   }
  ]
 }

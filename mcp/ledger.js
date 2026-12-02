@@ -86,7 +86,8 @@ export class LedgerCore {
     const row = this.exec('SELECT seq FROM write_record WHERE hash = ?', hash)[0];
     return { seq: row?.seq ?? null, hash, recorded_at: rec.recorded_at };
   }
-  // Filters: actor_person_id, subject (substring of a subject reference), since (ISO time), limit (max 200).
+  // Filters: actor_person_id, subject (substring of a subject reference), since (ISO time), event_type, outcome,
+  // limit (max 200).
   find(f = {}) {
     const where = [], args = [];
     if (f.actor_person_id) { where.push('actor_person_id = ?'); args.push(String(f.actor_person_id)); }
@@ -94,6 +95,8 @@ export class LedgerCore {
     if (f.subject) { where.push("subject_refs LIKE ? ESCAPE '\\'"); args.push('%' + String(f.subject).replace(/[\\%_]/g, c => '\\' + c) + '%'); }
     if (f.since) { where.push('recorded_at >= ?'); args.push(String(f.since)); }
     if (f.event_ref) { where.push('workday_event_ref = ?'); args.push(String(f.event_ref)); }
+    if (f.event_type) { where.push('event_type = ?'); args.push(String(f.event_type)); }
+    if (f.outcome) { where.push('outcome = ?'); args.push(String(f.outcome)); }
     const limit = Math.max(1, Math.min(200, Number(f.limit) || 50));
     const rows = this.exec(`SELECT * FROM write_record ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY seq DESC LIMIT ${limit}`, ...args);
     return rows.map(r => ({ ...r, subject_refs: safeJson(r.subject_refs) }));
@@ -136,6 +139,8 @@ export function memoryExec() {
       if (/subject_refs LIKE \?/.test(s)) { const v = args[i++].slice(1, -1).replace(/\\(.)/g, '$1'); out = out.filter(r => String(r.subject_refs).includes(v)); }
       if (/recorded_at >= \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.recorded_at >= v); }
       if (/workday_event_ref = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.workday_event_ref === v); }
+      if (/event_type = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.event_type === v); }
+      if (/outcome = \?/.test(s)) { const v = args[i++]; out = out.filter(r => r.outcome === v); }
       const lim = Number(s.match(/LIMIT (\d+)/)[1]);
       return out.reverse().slice(0, lim).map(r => ({ ...r }));
     }
@@ -166,9 +171,11 @@ export function memoryLedgerNamespace({ unavailable = false } = {}) {
 // A ledger record as a row of the core event_log (blueprint/core/migrations/0005): same column names and types, so
 // records load into a core database with a plain INSERT. The account pseudonym becomes a stable uuid
 // (personUuid); the loader adds one person row per uuid, which stays pseudonymous until someone with the audit key
-// matches it to a Workday ID. A record whose person wasn't known yet carries actor_service instead.
+// matches it to a Workday ID. A record whose person wasn't known yet carries actor_service instead. Loading these with
+// their own recorded_at is a load (FIN-023): run it as a core_loader login inside core_open_load_batch.
 export const EVENT_LOG_COLUMNS = ['event_type', 'subject_type', 'subject_id', 'effective_date', 'recorded_at', 'payload', 'previous',
-  'reason_code', 'actor_person_id', 'actor_service', 'via_agent', 'rationale', 'bp_instance_id', 'parent_event_id', 'corrects_event_id', 'rescinds_event_id'];
+  'reason_code', 'actor_person_id', 'actor_service', 'via_agent', 'rationale', 'bp_instance_id', 'parent_event_id', 'corrects_event_id', 'rescinds_event_id',
+  'load_batch_id'];
 export function personUuid(pseudo) {
   const h = createHash('sha256').update('ledger-person:' + pseudo).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${(8 | (parseInt(h[16], 16) & 3)).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
@@ -188,5 +195,8 @@ export function toEventLog(r) {
     actor_service: known ? null : 'live-mcp (person not identified)',
     via_agent: r.via_agent ?? null, rationale: r.reason ?? null,
     bp_instance_id: null, parent_event_id: null, corrects_event_id: null, rescinds_event_id: null,
+    // FIN-023 (core 0013): set by the database from the open load batch. Rows that keep their own recorded_at must
+    // be inserted by a core_loader login after core_open_load_batch(run_by, source).
+    load_batch_id: null,
   };
 }

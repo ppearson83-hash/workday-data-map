@@ -1076,3 +1076,250 @@ CREATE TRIGGER trg_timesheet_submission_updated BEFORE UPDATE ON timesheet_submi
 ALTER TABLE timesheet_submission ENABLE ROW LEVEL SECURITY;
 ALTER TABLE timesheet_submission FORCE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON timesheet_submission TO core_app;
+
+-- ===== migrations/0005_project_span.sql =====
+-- PSA migration 0005 (PSA-018): the project-side reporting line. project_span(as_of) gives, per person, how many
+-- people they approve project time or staffing for, next to their line span, so a project manager with 5 direct
+-- reports and 14 project members is not reported as a narrow span. The definition is written once in
+-- blueprint/psa/project_span/definition.txt and is the COMMENT on both objects (a test checks they match).
+
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+CREATE FUNCTION project_span(as_of date)
+  RETURNS TABLE (person_id uuid, projects_managed integer, direct_reports integer, project_members integer, combined_span integer)
+  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $f$
+  WITH managed AS (
+    SELECT p.id AS project_id, p.manager_person_id AS person_id
+    FROM project p
+    WHERE p.manager_person_id IS NOT NULL AND p.customer_id IS NOT NULL
+      AND (p.status IN ('active', 'on_hold') OR (p.status = 'closed' AND as_of < current_date))
+      AND (p.start_date IS NULL OR p.start_date <= as_of) AND (p.end_date IS NULL OR p.end_date >= as_of)
+  ), staffed AS (
+    -- employment covers D by its dates only: status is today's value, and people on leave still count
+    SELECT e.id, e.person_id FROM employment e
+    WHERE (e.hire_date IS NULL OR e.hire_date <= as_of) AND (e.termination_date IS NULL OR e.termination_date >= as_of)
+  ), members AS (
+    SELECT DISTINCT m.person_id, e.person_id AS member
+    FROM managed m
+    JOIN resource_assignment ra ON ra.project_id = m.project_id AND ra.booking_type = 'hard'
+    JOIN staffed e ON e.id = ra.employment_id
+    WHERE e.person_id <> m.person_id
+      AND NOT EXISTS (SELECT 1 FROM resource_allocation al WHERE al.resource_assignment_id = ra.id
+                      HAVING min(al.period_start) > as_of OR max(al.period_start) + 6 < as_of)
+  ), reports AS (
+    SELECT DISTINCT mgr.person_id, e.person_id AS member
+    FROM assignment a
+    JOIN staffed e ON e.id = a.employment_id
+    JOIN staffed mgr ON mgr.id = a.manager_employment_id
+    WHERE a.valid_during @> as_of AND upper_inf(a.recorded_during)
+      AND e.person_id <> mgr.person_id
+  ), people AS (
+    SELECT person_id FROM managed UNION SELECT person_id FROM reports
+  )
+  SELECT pp.person_id,
+         (SELECT count(*) FROM managed x WHERE x.person_id = pp.person_id)::int,
+         (SELECT count(*) FROM reports x WHERE x.person_id = pp.person_id)::int,
+         (SELECT count(*) FROM members x WHERE x.person_id = pp.person_id)::int,
+         (SELECT count(*) FROM (SELECT member FROM reports x WHERE x.person_id = pp.person_id
+                                UNION SELECT member FROM members x WHERE x.person_id = pp.person_id) u)::int
+  FROM people pp
+$f$;
+COMMENT ON FUNCTION project_span(date) IS 'Project span (PSA-018): for a person P on a date D, the number of distinct people, other than P, whose project time or staffing P approves on D. A person counts when they are a member of at least one project that P manages on D. P manages a project on D when P is its project manager (the Project Manager role on the project in Workday), the project has a customer, and D is inside its start and end dates while it is active or on hold (a closed project counts only for dates before today, since status is today''s value). Internal projects with no customer are left out: everyone books time to them, so they say nothing about who leads whom. Members are the people with a confirmed (hard) booking on the project (Worker Projects - Directly Assigned, or named on a resource plan line) that covers D, meaning D falls within the weeks of its forecast hours when it has any, and whose employment covers D (hired on or before D, not terminated before D; people on leave still count). Soft bookings are proposals and do not count. The project manager approves the project time of every member (Enter Time routes project time to the Project Manager) and requests their staffing. A person on two or more of P''s projects counts once. Resource managers approve bookings into a resource pool, not a person''s work, so they are not counted. Line span is P''s direct reports on D (Worker''s Manager), counted while both employments cover D, and combined span is the distinct people in either set, so a direct report who is also a project member counts once.';
+
+CREATE VIEW v_project_span WITH (security_invoker = true) AS SELECT * FROM project_span(current_date);
+COMMENT ON VIEW v_project_span IS 'Project span (PSA-018): for a person P on a date D, the number of distinct people, other than P, whose project time or staffing P approves on D. A person counts when they are a member of at least one project that P manages on D. P manages a project on D when P is its project manager (the Project Manager role on the project in Workday), the project has a customer, and D is inside its start and end dates while it is active or on hold (a closed project counts only for dates before today, since status is today''s value). Internal projects with no customer are left out: everyone books time to them, so they say nothing about who leads whom. Members are the people with a confirmed (hard) booking on the project (Worker Projects - Directly Assigned, or named on a resource plan line) that covers D, meaning D falls within the weeks of its forecast hours when it has any, and whose employment covers D (hired on or before D, not terminated before D; people on leave still count). Soft bookings are proposals and do not count. The project manager approves the project time of every member (Enter Time routes project time to the Project Manager) and requests their staffing. A person on two or more of P''s projects counts once. Resource managers approve bookings into a resource pool, not a person''s work, so they are not counted. Line span is P''s direct reports on D (Worker''s Manager), counted while both employments cover D, and combined span is the distinct people in either set, so a direct report who is also a project member counts once.';
+GRANT SELECT ON v_project_span TO core_app;
+
+-- ===== migrations/0006_timesheet_prefill.sql =====
+-- PSA migration 0006 (PSA-013): pre-filled timesheets and the missing-time list.
+-- psa/prefill_week (apps/psa/act) writes draft time_entry rows from a worker's assignments (source ai_drafted) and,
+-- when a calendar is connected, from calendar events (source calendar). Drafts are never submitted for the worker:
+-- only psa/submit_timesheet, which the worker confirms, submits a week. Calendar drafts are removed in one action by
+-- inserting one time_draft_removal row (the act write contract only inserts); its trigger deletes that week's draft
+-- entries from that source. missing_time(period_start, period_end) lists, per project manager, the assigned workers
+-- with no submitted or approved timesheet for a week in the period, so reminders go out before the billing run.
+
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+CREATE TABLE time_draft_removal (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  employment_id  uuid NOT NULL REFERENCES employment(id),
+  period_start   date NOT NULL,
+  period_end     date NOT NULL,
+  source         text NOT NULL CHECK (source IN ('calendar', 'ai_drafted')),
+  entry_count    integer NOT NULL CHECK (entry_count > 0),
+  removed_at     timestamptz NOT NULL DEFAULT now(),
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  CHECK (period_end >= period_start AND period_end - period_start <= 6)
+);
+COMMENT ON TABLE time_draft_removal IS 'One row each time a worker removes the pre-filled drafts of one source from a week (PSA-013). Inserting it deletes those draft entries. Workday: no catalog table (gap).';
+CREATE INDEX time_draft_removal_emp_idx ON time_draft_removal (employment_id, period_start);
+
+CREATE FUNCTION apply_time_draft_removal() RETURNS trigger
+  LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+DECLARE removed integer;
+BEGIN
+  DELETE FROM time_entry
+   WHERE employment_id = NEW.employment_id AND status = 'draft' AND source = NEW.source
+     AND work_date BETWEEN NEW.period_start AND NEW.period_end;
+  GET DIAGNOSTICS removed = ROW_COUNT;
+  IF removed <> NEW.entry_count THEN
+    RAISE EXCEPTION 'the week of % has % % drafts, not the % that were previewed', NEW.period_start, removed, NEW.source, NEW.entry_count
+      USING ERRCODE = '40001';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_time_draft_removal_apply BEFORE INSERT ON time_draft_removal
+  FOR EACH ROW EXECUTE FUNCTION apply_time_draft_removal();
+CREATE TRIGGER trg_time_draft_removal_updated BEFORE UPDATE ON time_draft_removal
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE time_draft_removal ENABLE ROW LEVEL SECURITY;
+ALTER TABLE time_draft_removal FORCE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON time_draft_removal TO core_app;
+
+-- Who is expected to send time for a week: a confirmed (hard) booking on a project with a customer that is active or on
+-- hold and whose dates overlap the week, where the booking has forecast hours that week or no forecast at all, and
+-- the worker's employment overlaps the week and they are not away (a full-day unavailability) every working day. The
+-- project manager is not listed against their own project. A week is sent when its timesheet is submitted or approved,
+-- or its submission is waiting for the project manager. Status is today's value, as in project_span (0005).
+CREATE FUNCTION missing_time(period_start date, period_end date)
+  RETURNS TABLE (manager_person_id uuid, project_id uuid, project_code text, employment_id uuid, worker_number text, week_start date)
+  LANGUAGE sql STABLE SET search_path FROM CURRENT AS $f$
+  WITH weeks AS (
+    SELECT w::date AS ws, w::date + 6 AS we
+    FROM generate_series(date_trunc('week', missing_time.period_start::timestamp), missing_time.period_end::timestamp, interval '7 days') w
+  )
+  SELECT DISTINCT p.manager_person_id, p.id, p.code, e.id, e.worker_number, wk.ws
+  FROM weeks wk
+  JOIN project p ON p.customer_id IS NOT NULL AND p.status IN ('active', 'on_hold')
+       AND (p.start_date IS NULL OR p.start_date <= wk.we) AND (p.end_date IS NULL OR p.end_date >= wk.ws)
+  JOIN resource_assignment ra ON ra.project_id = p.id AND ra.booking_type = 'hard'
+  JOIN employment e ON e.id = ra.employment_id
+       AND (e.hire_date IS NULL OR e.hire_date <= wk.we) AND (e.termination_date IS NULL OR e.termination_date >= wk.ws)
+  WHERE p.manager_person_id IS DISTINCT FROM e.person_id
+    AND (NOT EXISTS (SELECT 1 FROM resource_allocation al WHERE al.resource_assignment_id = ra.id)
+         OR EXISTS (SELECT 1 FROM resource_allocation al WHERE al.resource_assignment_id = ra.id
+                     AND al.period_start BETWEEN wk.ws AND wk.we AND al.hours > 0))
+    AND NOT EXISTS (SELECT 1 FROM timesheet t WHERE t.employment_id = e.id AND t.period_start = wk.ws
+                     AND t.status IN ('submitted', 'approved'))
+    -- a submission waiting for the project manager has been sent (it lives in bp_instance until they decide)
+    AND NOT EXISTS (SELECT 1 FROM bp_instance b CROSS JOIN LATERAL jsonb_array_elements(coalesce(b.input->'planned_changes', '[]')) c
+                     WHERE b.bp_type = 'enter_time' AND b.subject_type = 'employment' AND b.subject_id = e.id
+                       AND b.status IN ('draft', 'in_progress') AND c->>'table' = 'timesheet_submission'
+                       AND (c->'row'->>'period_start')::date = wk.ws)
+    -- nor is anyone away for every working day of the week
+    AND EXISTS (SELECT 1 FROM generate_series(wk.ws, wk.ws + 4, interval '1 day') d
+                 WHERE NOT EXISTS (SELECT 1 FROM worker_unavailability u WHERE u.employment_id = e.id
+                                    AND d::date BETWEEN u.start_date AND u.end_date AND u.hours_per_day IS NULL))
+$f$;
+COMMENT ON FUNCTION missing_time(date, date) IS 'PSA-013: per project manager, the assigned workers with no submitted or approved timesheet for a week in the period (one row per project, worker and week).';
+GRANT EXECUTE ON FUNCTION missing_time(date, date) TO core_app;
+
+-- ===== migrations/0007_customer_party.sql =====
+-- PSA migration 0007 (PSA-020): PSA customers point at the shared core party (FIN-005, core migration 0016).
+-- Every psa.customer row names exactly one core party with the customer role, so a project, its time and a Finance
+-- customer invoice (document.party_id) join on the same id with no name matching. psa.customer stays as PSA's
+-- account record (category, billing contact, notes) until the keys that point at it move to party
+-- (fk_targets.csv, ownership.csv).
+--
+-- Finance owns party, so party wins:
+--   - a new customer with no party_id gets a new party from its own values (an unknown currency or negative terms
+--     are left off the party rather than refusing the customer);
+--   - a customer that names an existing party (a supplier becoming a customer) takes the party's name, tax id,
+--     currency and terms, and the party gains the customer role; nothing on the party is overwritten;
+--   - later, only the shared fields PSA actually changes are copied to the party, so a Finance edit to another field
+--     is never undone, and a party Finance has blocked stays blocked;
+--   - party_id cannot change after the customer is written.
+-- party is deny-by-default (row-level security forced, no policy until SEC-005). The caller must be able to see a
+-- party to name it (checked with the caller's rights); the writes to party run as the migration owner (SECURITY
+-- DEFINER, a BYPASSRLS role as blueprint/core/migrate.sh requires).
+
+DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
+
+CREATE SEQUENCE customer_party_number_seq;
+
+ALTER TABLE customer ADD COLUMN party_id uuid UNIQUE REFERENCES party(id);
+COMMENT ON COLUMN customer.party_id IS 'The core party this customer is (roles include customer). Set once; party is the record for name, tax id, currency and terms.';
+
+-- The party writes, as the migration owner. op: 'create' (a new party), 'link' (adds the customer role to the
+-- party the customer names), 'update' (copies the fields PSA changed). Returns the party id. (It returns a plain id,
+-- not the party row type, so nothing in psa depends on the shape of core.party.)
+CREATE FUNCTION customer_party_write(op text, c customer, changed text[] DEFAULT '{}')
+  RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE pid uuid; cur char(3);
+BEGIN
+  cur := (SELECT code FROM currency WHERE code = c.default_currency);
+  IF op = 'create' THEN
+    INSERT INTO party (party_number, name, roles, status, tax_id, default_currency, payment_terms_days)
+    VALUES ('C-P' || lpad(nextval('customer_party_number_seq')::text, 6, '0'), c.name, ARRAY['customer'], c.status,
+            c.tax_id, cur, CASE WHEN c.payment_terms_days >= 0 THEN c.payment_terms_days END)
+    RETURNING id INTO pid;
+  ELSIF op = 'link' THEN
+    UPDATE party SET roles = roles || ARRAY['customer'] WHERE id = c.party_id AND NOT ('customer' = ANY (roles));
+    pid := c.party_id;
+  ELSIF op = 'update' THEN
+    -- only for a customer that already names this party, so the function cannot be used to edit any other party
+    IF NOT EXISTS (SELECT 1 FROM customer x WHERE x.id = c.id AND x.party_id = c.party_id) THEN
+      RAISE EXCEPTION 'customer % does not name party %', c.id, c.party_id USING ERRCODE = '42501';
+    END IF;
+    UPDATE party SET
+      name = CASE WHEN 'name' = ANY (changed) THEN c.name ELSE name END,
+      status = CASE WHEN 'status' = ANY (changed) AND status <> 'blocked' THEN c.status ELSE status END,
+      tax_id = CASE WHEN 'tax_id' = ANY (changed) THEN c.tax_id ELSE tax_id END,
+      default_currency = CASE WHEN 'default_currency' = ANY (changed) THEN cur ELSE default_currency END,
+      payment_terms_days = CASE WHEN 'payment_terms_days' = ANY (changed) AND c.payment_terms_days >= 0
+                                THEN c.payment_terms_days ELSE payment_terms_days END
+     WHERE id = c.party_id RETURNING id INTO pid;
+  END IF;
+  RETURN pid;
+END $$;
+REVOKE ALL ON FUNCTION customer_party_write(text, customer, text[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION customer_party_write(text, customer, text[]) TO core_app;
+
+-- The trigger runs with the caller's rights, so naming a party the caller cannot see is refused.
+CREATE FUNCTION apply_customer_party() RETURNS trigger
+  LANGUAGE plpgsql SET search_path FROM CURRENT AS $$
+DECLARE p record; changed text[] := '{}';
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.party_id IS NULL THEN
+      NEW.party_id := customer_party_write('create', NEW);
+    ELSE
+      SELECT name, tax_id, default_currency, payment_terms_days, status INTO p FROM party WHERE id = NEW.party_id;
+      IF NOT FOUND THEN RAISE EXCEPTION 'party % does not exist or is not visible to you', NEW.party_id USING ERRCODE = '23503'; END IF;
+      PERFORM customer_party_write('link', NEW);
+      NEW.name := p.name; NEW.tax_id := p.tax_id;
+      NEW.default_currency := coalesce(p.default_currency, NEW.default_currency);
+      NEW.payment_terms_days := coalesce(p.payment_terms_days, NEW.payment_terms_days);
+      IF p.status IN ('prospect', 'active', 'inactive') THEN NEW.status := p.status; ELSE NEW.status := 'inactive'; END IF;
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.party_id IS DISTINCT FROM OLD.party_id THEN
+    RAISE EXCEPTION 'a customer''s party cannot change (customer %)', OLD.id USING ERRCODE = '23514';
+  END IF;
+  IF NEW.name IS DISTINCT FROM OLD.name THEN changed := changed || 'name'::text; END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status THEN changed := changed || 'status'::text; END IF;
+  IF NEW.tax_id IS DISTINCT FROM OLD.tax_id THEN changed := changed || 'tax_id'::text; END IF;
+  IF NEW.default_currency IS DISTINCT FROM OLD.default_currency THEN changed := changed || 'default_currency'::text; END IF;
+  IF NEW.payment_terms_days IS DISTINCT FROM OLD.payment_terms_days THEN changed := changed || 'payment_terms_days'::text; END IF;
+  IF cardinality(changed) > 0 THEN PERFORM customer_party_write('update', NEW, changed); END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_customer_party BEFORE INSERT OR UPDATE ON customer FOR EACH ROW EXECUTE FUNCTION apply_customer_party();
+
+-- Carry existing customers over: each gets its own party. (The update trigger refuses party_id changes, so the
+-- backfill calls the writer directly.)
+ALTER TABLE customer DISABLE TRIGGER trg_customer_party;
+UPDATE customer c SET party_id = customer_party_write('create', c) WHERE c.party_id IS NULL;
+ALTER TABLE customer ENABLE TRIGGER trg_customer_party;
+ALTER TABLE customer ALTER COLUMN party_id SET NOT NULL;
+
+-- One way to read it: each customer with its party, for joins to Finance documents.
+CREATE VIEW v_customer_party WITH (security_invoker = true) AS
+  SELECT c.id AS customer_id, c.party_id, p.party_number, p.name, p.roles, p.status
+  FROM customer c JOIN party p ON p.id = c.party_id;
+COMMENT ON VIEW v_customer_party IS 'PSA-020: each PSA customer and the core party it is.';
+GRANT SELECT ON v_customer_party TO core_app;
