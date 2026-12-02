@@ -44,7 +44,7 @@ The orchestrator's pick across all areas: SEC-024, AI-024, SEC-027, TH-018, HR-0
 | TB-004 | Load the foundation package's locations end to end on the demo tenant: preview, Put, read back | Tenant build | 5 | M | cio, chro, cfo | in_progress |
 | TH-001 | Productionise the Tenant Health Score engine: versioned scoring, restatement, 'not tested' caps and a per-run parameter set | Tenant health | 5 | M | cfo, cio, ciso, auditor, ceo | done |
 | TH-002 | Import Workday's native exception audits as findings with one generic rule type | Tenant health | 5 | M | cio, ciso, auditor, cfo, payroll | done |
-| TH-033 | Grow the health check catalogue by area and run an area agent on every snapshot | Tenant health | 5 | M | cio, ciso | in_progress |
+| TH-033 | Grow the health check catalogue by area and run an area agent on every snapshot | Tenant health | 5 | M | cio, ciso | done |
 | INT-001 | Build the spec-to-integration engine core | Integration build engine | 5 | L | cio, caio, chro | done |
 | SEC-005 | Ship deny-by-default RLS on positions and scopes, with a cross-role leak test suite and explain_access | Security and trust | 5 | L | ciso, manager, caio, employee, chro | done |
 | FIN-019 | Define keep-your-ledger mode: one ledger-target interface with a journal export to an existing accounting package | Finance system | 4 | S | ceo, cfo, cio | done |
@@ -3456,7 +3456,7 @@ Personas: cio, ciso, auditor, cfo, payroll. From wishes: HC-C-025, HC-C-026, HC-
 
 ### TH-033 Grow the health check catalogue by area and run an area agent on every snapshot
 
-P0 · value 5 · effort M · build · status in_progress
+P0 · value 5 · effort M · build · status done
 
 **Problem.** The health catalogue grew check by check, so some areas of a tenant had many checks and others none, and the demo capture exercised under half of them.
 
@@ -3559,7 +3559,7 @@ Personas: cio, security_admin. From wishes: . Depends on: TH-024. Evidence: time
 
 ### TH-004 Run checks.json through the ASM-002 check engine
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The 87 health checks are a catalogue; the ASM-002 engine runs assessment rules but does not read checks.json, emit the five statuses or the evidence fields the score and ledger need.
 

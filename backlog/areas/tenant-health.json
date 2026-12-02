@@ -155,7 +155,7 @@
     "TH-002"
    ],
    "evidence": "backlog/areas/assessment.json ASM-002; backlog/health/checks.json; SCORE.md results table",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TH-005",
@@ -1087,7 +1087,7 @@
     "TH-016"
    ],
    "evidence": "Health checks by area thread, pull request 156, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }
