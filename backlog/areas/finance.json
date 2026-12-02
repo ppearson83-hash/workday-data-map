@@ -97,7 +97,7 @@
     "MAP-017"
    ],
    "evidence": "finance-kb/finance_chain.csv (columns table_id, bp_id, op_id, table_domains, bp_initiators, tenant_initiating_groups, bp_approvers; no from/to hop columns); finance-kb/data_model/relationships.csv (11,625 rows); blueprint/finance/lifecycle.md procure-to-pay and order-to-cash chains; pipeline/source/kb/psa/psa_chain.csv",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-004",
@@ -919,7 +919,7 @@
     "FIN-015"
    ],
    "evidence": "blueprint/finance/multi_company.md, proposed by the Finance app thread on closing FIN-015, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }
