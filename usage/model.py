@@ -385,6 +385,20 @@ def entitlement(headcount) -> dict | None:
 
 
 # --------------------------------------------------------------------------------------------- proposals
+def process_volume(cap: dict, hm: dict) -> tuple[Counter, Counter]:
+    """Events per business process type in the last 12 months, and how many of them were started automatically or by an agent."""
+    months12 = set(hm["months"][-12:])
+    per_type, auto_type = Counter(), Counter()
+    for r in rows(cap, "businessProcessTransactions"):
+        t = _d(r.get("businessProcessType"))
+        if t == INTEGRATION_BP or month_of(r.get("dateAndTimeInitiated")) not in months12:
+            continue
+        per_type[t] += 1
+        if r.get("automaticallyInitiated") or _d(r.get("initiatingAgent")):
+            auto_type[t] += 1
+    return per_type, auto_type
+
+
 def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = None) -> list[dict]:
     th, tv = LEVERS["thresholds"], LEVERS["time_value"]
     lev = {l["rule"]: l for l in LEVERS["levers"]}
@@ -411,15 +425,7 @@ def proposals(cap: dict, hm: dict, ai: dict, api: dict, prices: dict | None = No
             + ", ".join(f"{a['area']} ({sum(a['series'][-3:])} vs {sum(a['series'][-12:-3])} in the 9 months before)" for a in falling) + ".",
             "warning", {"basis": "not_priced", "reason": "Needs the cost of whatever replaced it."}, "businessProcessTransactions", f"{len(falling)} areas")
     # manual volume per BP type, last 12 months
-    months12 = set(hm["months"][-12:])
-    per_type, auto_type = Counter(), Counter()
-    for r in rows(cap, "businessProcessTransactions"):
-        t = _d(r.get("businessProcessType"))
-        if t == INTEGRATION_BP or month_of(r.get("dateAndTimeInitiated")) not in months12:
-            continue
-        per_type[t] += 1
-        if r.get("automaticallyInitiated") or _d(r.get("initiatingAgent")):
-            auto_type[t] += 1
+    per_type, auto_type = process_volume(cap, hm)
     hints = LEVERS["automation_hints"]
     for t, n in per_type.most_common():
         if n < th["manual_min_events_per_year"]:
@@ -489,4 +495,8 @@ def build_model(cap: dict, prices: dict | None = None, contract: dict | None = N
     out = {"captured_at": cap.get("captured_at"), "synthetic": bool(cap.get("synthetic")), "levers_version": LEVERS["version"],
             "heat_map": hm, "ai": ai, "api": api, "proposals": props, "rollup": rollup(props)}
     out["credits"] = credits.plan(out, contract)
+    per_type, auto_type = process_volume(cap, hm)
+    out["process_volume"] = {t: {"events": n, "auto": auto_type[t]} for t, n in per_type.most_common()}
+    from usage import worth
+    out["agent_worth"] = worth.assess(out, contract)
     return out

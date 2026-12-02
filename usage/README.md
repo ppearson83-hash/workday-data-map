@@ -65,3 +65,11 @@ python -m usage.build <capture.json> --out <private dir> --contract <private con
 `credits.plan()` charges forecast API calls only after the yearly allowance is used up, prices each agent at its meter (flat from the last
 3 months of sessions or agent-started processes, +-50%, a heuristic until Workday's consumption figures are captured), and draws the
 cumulative burn-down against the pool with the run-out month and alerts at 50%, 80% and 100%. Agents with no meter on the card are listed.
+
+## Is this agent worth it (USE-010)
+
+`worth.assess()` (section 5 of the page) takes each agent with a meter on the loaded rate card, finds the processes it could work on
+(by a word in its name, `agent_worth.agent_processes` in [levers.json](levers.json)), and compares the yearly credits for 20-60% of
+those processes' people-started events with the time that work costs now (`time_value`). With a price per credit in the contract it
+gives a verdict per event (take-up cancels out): worth it, not worth it, or depends. Without one it shows credits per hour saved. All of it is heuristic: replace the
+take-up and minutes with a pilot's numbers.
