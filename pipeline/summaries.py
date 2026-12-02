@@ -178,16 +178,61 @@ def catalog_names(xlsx: Path) -> set:
 
 def hashes(xlsx: Path, out: Path = HASHES) -> int:
     names = catalog_names(xlsx)
-    hs = sorted({digest(s) for d in read_originals(xlsx).values() for s in sentences(d) if s not in names})
+    frags = {s for d in read_originals(xlsx).values() for s in sentences(d) if s not in names}
+    hs = sorted({digest(s) for s in frags})
+    # Prefix digests (first MIN_WORDS words) let the scanner slide over every word position cheaply, and the length
+    # list says which window sizes to try, so a sentence is found anywhere inside a longer string.
+    prefixes = sorted({digest(" ".join(s.split()[:MIN_WORDS])) for s in frags})
+    lengths = sorted({len(s.split()) for s in frags})
     out.write_text("# MAP-032: SHA-256 of each normalised catalog description and fragment (>= %d words; summaries.sentences).\n"
                    "# Regenerate: python3 pipeline/summaries.py hashes <private>/workday_core_catalog.xlsx\n" % MIN_WORDS
-                   + "\n".join(hs) + "\n")
-    print(f"{out}: {len(hs)} hashes")
+                   + "# lengths: " + ",".join(map(str, lengths)) + "\n"
+                   + "\n".join(hs) + "\n" + "\n".join("p " + h for h in prefixes) + "\n")
+    print(f"{out}: {len(hs)} hashes, {len(prefixes)} prefixes")
     return 0
 
 
-def load_hashes(path: Path = HASHES) -> set:
-    return {l.strip() for l in path.read_text().splitlines() if l.strip() and not l.startswith("#")}
+class Hashes:
+    def __init__(self, full=(), prefixes=(), lengths=()):
+        self.full, self.prefixes, self.lengths = set(full), set(prefixes), sorted(lengths)
+
+    def __contains__(self, h):
+        return h in self.full
+
+    def __len__(self):
+        return len(self.full)
+
+    def find(self, normalised: str):
+        """Every catalog fragment inside this normalised text, at any word position."""
+        words = normalised.split()
+        for i in range(len(words) - MIN_WORDS + 1):
+            if digest(" ".join(words[i:i + MIN_WORDS])) not in self.prefixes:
+                continue
+            for n in self.lengths:
+                if i + n > len(words):
+                    break
+                w = " ".join(words[i:i + n])
+                if digest(w) in self.full:
+                    yield w
+
+    @classmethod
+    def of(cls, fragments):
+        fr = list(fragments)
+        return cls({digest(f) for f in fr}, {digest(" ".join(f.split()[:MIN_WORDS])) for f in fr},
+                   {len(f.split()) for f in fr})
+
+
+def load_hashes(path: Path = HASHES) -> Hashes:
+    full, pre, lengths = set(), set(), set()
+    for l in path.read_text().splitlines():
+        l = l.strip()
+        if l.startswith("# lengths:"):
+            lengths = {int(x) for x in l.split(":", 1)[1].split(",") if x.strip()}
+        elif l.startswith("p "):
+            pre.add(l[2:])
+        elif l and not l.startswith("#"):
+            full.add(l)
+    return Hashes(full, pre, lengths)
 
 
 if __name__ == "__main__":

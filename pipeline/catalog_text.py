@@ -18,6 +18,7 @@ import summaries  # noqa: E402
 
 ROOT = summaries.ROOT
 IDENT = re.compile(r"^[\w./@:-]+$")
+WINDOW_WORDS = 8     # mid-string matches: long enough to be prose, not a name
 SUBSTRING_WORDS = 7   # substring mode: only distinctive prose; shorter phrases are mostly names joined up
 
 
@@ -84,9 +85,12 @@ def scan(paths, hashes, originals=None, names=frozenset()):
         for v in vals:
             if IDENT.match(v):   # identifiers (table.column, Some_Field_Name) are names, which stay public
                 continue
-            for s in summaries.sentences(v):
-                if summaries.digest(s) in hashes:
-                    hits.append((p, s))
+            found = list(hashes.find(summaries.normalise(v)))
+            if found:
+                # A short window inside a longer string is usually a name with words around it ("Do Not Send to
+                # Recruiting System - Current"); count it only when it is a whole fragment or WINDOW_WORDS long.
+                whole = set(summaries.sentences(v))
+                hits += [(p, s) for s in found if s in whole or len(s.split()) >= WINDOW_WORDS]
         if needles:
             blob = "\n".join(summaries.normalise(v) for v in vals if not IDENT.match(v))
             hits += [(p, n) for n in needles if n in blob]

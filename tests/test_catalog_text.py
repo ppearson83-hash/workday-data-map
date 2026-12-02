@@ -24,10 +24,13 @@ def test_no_published_file_carries_catalog_text():
     '{"d": "Hire Date: This sentence stands in for one from the catalog. More text follows"}',
     'export const S = {"about": "This sentence stands in for one from the catalog"};',
     '<span class="desc">Workday: This sentence stands in for one from the catalog.</span>',
+    'table_id,description\nx,Note: this sentence stands in for one from the catalog; and more after it',
+    '{"d": "joined without a break this sentence stands in for one from the catalog and then more words"}',
+    'a|b|this sentence stands in for one from the catalog|c',
 ])
 def test_detector_catches_a_catalog_sentence(tmp_path, published):
-    hashes = {summaries.digest(s) for s in summaries.sentences("This sentence stands in for one from the catalog.")}
-    probe = tmp_path / ("probe.mjs" if published.startswith("export") else "probe.json")
+    hashes = summaries.Hashes.of(summaries.sentences("This sentence stands in for one from the catalog."))
+    probe = tmp_path / ("probe.mjs" if published.startswith("export") else "probe.csv" if published.startswith("table_id") else "probe.json")
     probe.write_text(published)
     assert catalog_text.scan([probe], hashes)
 
@@ -41,8 +44,9 @@ def test_published_list_follows_publish_json():
 
 def test_hash_list_is_digests_only():
     lines = [l for l in summaries.HASHES.read_text().splitlines() if l and not l.startswith("#")]
-    assert len(lines) > 9000
-    assert all(len(l) == 64 and all(c in "0123456789abcdef" for c in l) for l in lines)
+    assert all(len(l.removeprefix("p ")) == 64 and all(c in "0123456789abcdef" for c in l.removeprefix("p ")) for l in lines)
+    h = summaries.load_hashes()
+    assert len(h) >= 9200 and len(h.prefixes) > 1000 and min(h.lengths) == summaries.MIN_WORDS
 
 
 def test_every_column_has_a_generated_description():
@@ -80,5 +84,5 @@ def test_against_the_private_export():
     names = summaries.catalog_names(PRIVATE)
     want = {summaries.digest(s) for d in summaries.read_originals(PRIVATE).values()
             for s in summaries.sentences(d) if s not in names}
-    assert want == summaries.load_hashes(), "rerun: python3 pipeline/summaries.py hashes <private>/workday_core_catalog.xlsx"
-    assert not catalog_text.scan(catalog_text.published_paths(), set(), summaries.read_originals(PRIVATE), names)
+    assert want == summaries.load_hashes().full, "rerun: python3 pipeline/summaries.py hashes <private>/workday_core_catalog.xlsx"
+    assert not catalog_text.scan(catalog_text.published_paths(), summaries.Hashes(), summaries.read_originals(PRIVATE), names)
