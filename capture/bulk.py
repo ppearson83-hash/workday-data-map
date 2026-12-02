@@ -124,7 +124,9 @@ def run(req, out):
                 fl = [f for f in c.fields(it["source"]) if f.get("alias")]
                 rec["kind"], rec["source"], rec["field_count"] = "wql_all_fields", it["source"], len(fl)
                 (open(os.path.join(out, it["name"] + ".fields.json"), "w")).write(json.dumps(fl, indent=1))
-                aliases = [f["alias"] for f in fl if f["alias"] != "workdayID"]
+                skip = set(it.get("skip_fields", []))  # fields a previous run found unusable (need parameters, invalid)
+                aliases = [f["alias"] for f in fl if f["alias"] != "workdayID" and f["alias"] not in skip]
+                rec["skipped_fields"] = sorted(skip & {f["alias"] for f in fl})
                 src = it["source"] + (f"({it['filter']})" if it.get("filter") else "")
                 where = f" WHERE {it['where']}" if it.get("where") else ""
                 parts = []
@@ -135,6 +137,8 @@ def run(req, out):
                         parts.append((q, total, rows))
                     except RuntimeError as e:  # one bad field must not lose the rest: retry field by field
                         for a in aliases[i:i + it.get("chunk", 40)]:
+                            if len(rec.get("field_errors", {})) >= 300:  # the source itself is unusable; stop spending calls
+                                rec.setdefault("field_errors", {})[a] = "not tried: too many field errors"; continue
                             q1 = f"SELECT workdayID, {a} FROM {src}{where}"
                             try:
                                 total, rows = c.wql(q1); parts.append((q1, total, rows))
@@ -144,7 +148,7 @@ def run(req, out):
             for n, (q, total, rows) in enumerate(parts):
                 fn = f"{it['name']}.{n}.jsonl.gz"
                 blob = "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows).encode()
-                with gzip.open(os.path.join(out, fn), "wb", mtime=0) as f:
+                with open(os.path.join(out, fn), "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as f:
                     f.write(blob)
                 rec["parts"].append({"file": fn, "query": q, "total": total, "row_count": len(rows),
                                      "query_hash": hashlib.sha256((q or json.dumps(it)).encode()).hexdigest()[:16],
