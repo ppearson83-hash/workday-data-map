@@ -204,3 +204,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Live MCP WQL paging via next_cursor fails with 500 ("Requests with offsets need to be run after an initial request without an offset"). Split the query into disjoint WHERE filters (e.g. hireDate before/after a date x gender) so each part fits one page.
 - CEOs in the demo tenant manage themselves; treat self-managed or missing manager as the top of a tree when computing layers.
 - Keep real extracts and results in /mnt/project-files/assessment-private/, never in the repo; tests run on assessment/synthetic.py.
+
+## Owner decision pack (AI-029, 2026-12-02)
+- Transitive "blocks" counts are only as good as depends_on: a 52-item loop (AI-004, FIN-006, HR-012, SEC-011 and others depend on each other in a circle) makes most decisions look like they block about 90 items. The pack lists loops so the backlog thread can break them.
+- Owner questions are plain strings with no ids, so the register keys them by area and position and guards each entry with the question's opening words; a reworded or reordered question fails the build instead of silently pairing with the wrong default.

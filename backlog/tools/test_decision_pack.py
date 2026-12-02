@@ -1,0 +1,94 @@
+"""AI-029: tests for the owner decision pack (backlog/tools/decision_pack.py)."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import decision_pack as dp  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_pack_is_up_to_date():
+    assert dp.main(["--check"]) == 0, "run python3 backlog/tools/decision_pack.py"
+
+
+def test_one_decision_per_owner_question():
+    total = sum(len(json.loads(f.read_text()).get("open_questions_for_owner", [])) for f in (ROOT / "backlog/areas").glob("*.json"))
+    pack = dp.build()
+    assert pack["counts"]["questions"] == total == len(pack["decisions"])
+    assert pack["counts"]["needs_owner"] + pack["counts"]["taken"] == total
+
+
+def test_every_blocked_id_resolves_in_backlog_json():
+    known = {it["id"] for it in json.loads((ROOT / "backlog.json").read_text())["items"]}
+    for d in dp.build()["decisions"]:
+        assert set(d["blocks"]) <= known, d["key"]
+
+
+def test_counts_reproduce_from_the_area_files():
+    """Independent breadth-first walk over depends_on, no shared code with the generator."""
+    items = {}
+    for f in (ROOT / "backlog/areas").glob("*.json"):
+        for it in json.loads(f.read_text())["items"]:
+            items[it["id"]] = it
+    for d in dp.build()["decisions"][:3]:
+        reach, frontier = set(), set(d["direct"]) | {i for i in d["blocks"] if i in d["direct"]}
+        frontier |= {i for i in __import__("re").findall(r"\b[A-Z]{2,4}-\d{3}\b", d["question"]) if i in items}
+        while frontier:
+            reach |= frontier
+            frontier = {k for k, v in items.items() if set(v.get("depends_on") or []) & frontier} - reach
+        assert sorted(i for i in reach if items[i]["status"] != "done") == d["blocks"], d["key"]
+
+
+def test_ranked_by_items_blocked_within_each_group():
+    pack = dp.build()
+    for status in ("owner", "taken"):
+        counts = [d["blocks_count"] for d in pack["decisions"] if d["status"] == status]
+        assert counts == sorted(counts, reverse=True)
+
+
+def test_each_decision_fits_in_six_lines():
+    md = (ROOT / "backlog/decisions/PACK.md").read_text()
+    for section in md.split("\n### ")[1:]:
+        body = section.split("\n\n")[0].splitlines()
+        assert len(body) <= dp.MAX_LINES, body[0]
+
+
+def _with_register(monkeypatch, tmp_path, mutate):
+    reg = json.loads(dp.REGISTER.read_text())
+    mutate(reg["decisions"])
+    p = tmp_path / "register.json"
+    p.write_text(json.dumps(reg))
+    monkeypatch.setattr(dp, "REGISTER", p)
+
+
+@pytest.mark.parametrize("field", ["default", "take_by", "reverse"])
+def test_fails_on_a_missing_default_date_or_cost(monkeypatch, tmp_path, field):
+    _with_register(monkeypatch, tmp_path, lambda d: d["hr#1"].pop(field))
+    with pytest.raises(dp.PackError, match=f"hr#1: missing {field}"):
+        dp.build()
+
+
+def test_fails_when_a_question_has_no_entry(monkeypatch, tmp_path):
+    _with_register(monkeypatch, tmp_path, lambda d: d.pop("finance#1"))
+    with pytest.raises(dp.PackError, match="finance#1 has no entry"):
+        dp.build()
+
+
+def test_taken_by_default_needs_an_earlier_pack_showing_its_date(monkeypatch, tmp_path):
+    def flip(d):
+        d["hr#1"].update(taken_by="default")
+    _with_register(monkeypatch, tmp_path, flip)
+    monkeypatch.setattr(dp, "previous_pack", lambda: {})
+    with pytest.raises(dp.PackError, match="hr#1: taken by default"):
+        dp.build()
+    monkeypatch.setattr(dp, "previous_pack", lambda: {"hr#1": {"status": "owner", "take_by": "2026-12-02"}})
+    dp.build()
+
+
+def test_earlier_records_name_roles_not_people():
+    for r in dp.build()["earlier"]:
+        assert r["taken_by"] in ("owner", "standing approval")
