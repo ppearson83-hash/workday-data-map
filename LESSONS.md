@@ -147,3 +147,4 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Wrangler deploy wipes dashboard text variables unless `keep_vars: true`; secrets always survive.
 - Workers static assets `html_handling: auto-trailing-slash` answers `/index.html` with a 307 to `/`; tests that follow redirects still pass.
 - The Workday API client has one redirect URI, so the live MCP can only sign in on one host at a time: switch the redirect URI and the Claude connector URL together.
+- Lock files with --hash: the data manifest hashes requirements.lock, so regenerating hashes changes data/manifest.json; rerun pipeline/run.sh and commit it. Private repos on GitHub Free get no branch protection or rulesets (API 403), so the deploy itself must wait for CI (SEC-018, .github/CI_GATE.md).

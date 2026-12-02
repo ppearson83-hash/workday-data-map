@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SEC-018: fail if a workflow uses an action by tag or branch, or a lock file lost its hashes.
+# Every remote 'uses:' must name a 40-character commit SHA with the version in a comment:
+#   uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+# Local reusable workflows (uses: ./.github/workflows/x.yml) and docker images by digest are allowed.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+bad=0
+while IFS= read -r hit; do
+  file=${hit%%:*}; rest=${hit#*:}; line=${rest%%:*}; text=${rest#*:}
+  ref=$(sed -E 's/^[[:space:]-]*uses:[[:space:]]*//; s/[[:space:]]*#.*$//; s/["'"'"']//g' <<<"$text")
+  case "$ref" in
+    ./*) continue ;;
+    docker://*@sha256:*) continue ;;
+  esac
+  if ! grep -qE '^[^@]+@[0-9a-f]{40}$' <<<"$ref"; then
+    echo "::error file=$file,line=$line::'$ref' is not pinned to a 40-character commit SHA"; bad=1
+  elif ! grep -qE '#[[:space:]]*v?[0-9]' <<<"$text"; then
+    echo "::error file=$file,line=$line::'$ref' needs its version in a comment, e.g. # v4.4.0"; bad=1
+  fi
+done < <(grep -nE '^[[:space:]-]*uses:' .github/workflows/*.yml /dev/null | sed -E 's/^([^:]+):([0-9]+):/\1:\2:/')
+
+for lock in requirements.lock engine/requirements.lock; do
+  [ -f "$lock" ] || continue
+  # every 'name==version' entry must be followed by at least one --hash line
+  missing=$(awk '/^[A-Za-z0-9_.-]+==/{ if (pin && !h) print pin; pin=$1; h=0; next } /--hash=sha256:/{h=1} END{ if (pin && !h) print pin }' "$lock")
+  if [ -n "$missing" ]; then
+    echo "::error file=$lock::entries without --hash (run python3 .github/scripts/hash_lock.py $lock): $(echo $missing)"; bad=1
+  fi
+done
+
+# installs in workflows must be hash-checked
+if grep -nE 'pip install' .github/workflows/*.yml | grep -v -- '--require-hashes'; then
+  echo "::error::a workflow runs pip install without --require-hashes"; bad=1
+fi
+if grep -nE '(^|[^a-z])npm (i|install)( |$)|npx --yes' .github/workflows/*.yml; then
+  echo "::error::a workflow installs npm packages outside package-lock.json (use npm ci)"; bad=1
+fi
+[ "$bad" = 0 ] && echo "supply chain check: all actions pinned by SHA, lock files hashed, installs hash-checked"
+exit "$bad"
