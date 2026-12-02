@@ -96,3 +96,42 @@ jobs:
             echo "::error::The check passed although the baseline lists a collision that does not exist"; cat "$RUNNER_TEMP/stale.log"; exit 1
           fi
           grep -q 'baseline entry no longer collides: table:zz_not_a_collision' "$RUNNER_TEMP/stale.log"
+
+  upgrade:
+    # AI-028: build the released core (the PR's base, or main before this push) with its seed, apply this branch's
+    # migrations, print every table's row count before and after, require the same schema as a fresh build, and run
+    # the database tests on cores built that way.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Upgrade the released core with data
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          pip install --require-hashes -r requirements.lock
+          base="$BASE_SHA"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          blueprint/core/upgrade_check.sh "$base"
