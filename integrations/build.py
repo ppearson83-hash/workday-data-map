@@ -34,9 +34,19 @@ def rows(path):
 
 
 def read(run_dir, name):
-    out = []
+    """All parts of one capture item. An all-fields read is split into parts by field group: rows that share a
+    workdayID are one record, so parts are joined on it."""
+    out, by_id = [], {}
     for f in sorted(glob.glob(os.path.join(run_dir, f'{name}.*.jsonl.gz'))):
-        out += rows(f)
+        for r in rows(f):
+            k = r.get('workdayID') if isinstance(r, dict) else None
+            if k is None:
+                out.append(r)
+            elif k in by_id:
+                by_id[k].update(r)
+            else:
+                by_id[k] = dict(r)
+                out.append(by_id[k])
     return out
 
 
@@ -112,18 +122,22 @@ def map_index():
     return tables, services, {k: sorted((names.get(b) or b) for b in v) for k, v in bps.items()}, via
 
 
-VERSION = re.compile(r'v?(\d{2})\.(\d)')
+VERSION = re.compile(r'^v?(\d{2})\.(\d)$')
 
 
 def versions(sys_row, events):
-    """Every version string Workday gives for this integration (OMS version, and any version field from the int036
-    capture), newest first."""
-    found = set()
-    for v in [desc(sys_row.get('currentOMSVersion'))] + [x for e in events for k, x in e.items() if 'version' in k.lower()]:
-        for s in (v if isinstance(v, list) else [desc(v)]):
-            if s:
-                found.add(str(s))
-    return sorted(found, reverse=True)
+    """(web service versions, tenant releases) Workday gives for this integration, newest first.
+    A vNN.N value is a web service API version. currentOMSVersion is the tenant's release (e.g. 2026.48), the same for
+    every object, so it is reported as the release, not as the integration's API version."""
+    api, rel = set(), set()
+    vals = [(k, x) for r in [sys_row] + list(events) for k, x in r.items() if 'version' in k.lower()]
+    for k, v in vals:
+        for s in (v if isinstance(v, list) else [v]):
+            s = desc(s)
+            if not s:
+                continue
+            (api if VERSION.match(str(s)) else rel).add(str(s))
+    return sorted(api, reverse=True), sorted(rel, reverse=True)
 
 
 def build(store, bulk=None):
@@ -132,8 +146,8 @@ def build(store, bulk=None):
                    if glob.glob(os.path.join(store, 'bulk', r, 'all_integration_systems_audited.*')))
     systems = [r for r in read(run_dir, 'all_integration_systems_audited') if r.get('systemName') or r.get('integrationSystem')]
     ev_by_system = collections.defaultdict(list)
-    for r in sorted(glob.glob(os.path.join(store, 'bulk', '*', 'int036_eib_events.*.jsonl.gz'))):
-        for e in rows(r):
+    for d in sorted({os.path.dirname(f) for f in glob.glob(os.path.join(store, 'bulk', '*', 'int036_eib_events.*.jsonl.gz'))}):
+        for e in read(d, 'int036_eib_events'):
             s = desc(e.get('integrationSystem'))
             if s:
                 ev_by_system[s].append(e)
@@ -152,8 +166,10 @@ def build(store, bulk=None):
             v = sorted(via.get(k, set()) - t)
             ops.append({'operation': n, 'services': sorted(services.get(n, set()) | services.get(k, set())), 'tables': sorted(t),
                         'tables_via_process': v, 'processes': bps.get(k, []), 'mapped': bool(t or v)})
-        vs = versions(s, ev_by_system.get(desc(s.get('integrationSystem')) or name, []))
-        nums = [float(f'{m.group(1)}.{m.group(2)}') for v in vs for m in [VERSION.search(v)] if m]
+        evs = sorted(ev_by_system.get(name, []), key=lambda e: e.get('createdMoment') or e.get('sentOn') or '')
+        vs, rel = versions(s, evs)
+        nums = [float(f'{m.group(1)}.{m.group(2)}') for v in vs for m in [VERSION.match(v)] if m]
+        last = evs[-1] if evs else {}
         out.append({
             'name': name, 'family': fid, 'family_name': fam[fid]['name'], 'group': fam[fid]['group'], 'direction': direction,
             'template': desc(s.get('integrationTemplate')), 'category': desc(s.get('integrationTemplateCategory')) or [],
@@ -162,9 +178,11 @@ def build(store, bulk=None):
             'runs_as': desc(s.get('workdayAccount')), 'scheduled': len(s.get('scheduledFutureProcess') or []),
             'maps': len(s.get('maps') or []), 'delivery': desc(s.get('integrationDeliverySetting')) or [],
             'last_completed': s.get('asOfEntryDateTimeOfLastCompletedIntegrationEvent'),
-            'created': s.get('createdMoment'), 'versions': vs,
+            'created': s.get('createdMoment'), 'versions': vs, 'release': rel,
             'version_flag': (f'older than v{OLDEST_CURRENT:.1f}: check it is still supported' if nums and max(nums) < OLDEST_CURRENT else
-                             None if nums else 'version not captured'),
+                             None if nums else 'web service version not readable through WQL'),
+            'events': len(evs), 'last_event_status': desc(last.get('integrationEventStatus')),
+            'last_event_mode': desc(last.get('EIBInboundMode')), 'last_event_ran_as': desc(last.get('ranAsSystemUser')),
         })
     out.sort(key=lambda r: ([f['id'] for f in fams].index(r['family']), (r['name'] or '').lower()))
     os.makedirs(os.path.join(store, 'integrations'), exist_ok=True)
@@ -173,7 +191,9 @@ def build(store, bulk=None):
                'with_operations': sum(1 for r in out if r['operations']),
                'operations_mapped_to_tables': sum(1 for r in out for o in r['operations'] if o['mapped']),
                'operations': sum(len(r['operations']) for r in out),
-               'version_captured': sum(1 for r in out if r['versions'])}
+               'version_captured': sum(1 for r in out if r['versions']),
+               'release': sorted({x for r in out for x in r['release']}, reverse=True),
+               'with_events': sum(1 for r in out if r['events'])}
     json.dump({'summary': summary, 'integrations': out}, open(os.path.join(store, 'integrations', 'inventory.json'), 'w'), indent=1)
     open(os.path.join(store, 'integrations', 'inventory.html'), 'w').write(page(summary, out, fams))
     return summary
@@ -196,10 +216,12 @@ def page(summary, out, fams):
             trs.append(f"<tr><td>{e(r['name'] or '')}<br><small>{e(r['template'] or '')}</small></td><td>{e(r['direction'])}</td>"
                        f"<td>{ops}{more}{'<br>'.join(e(x) for x in r['custom_reports']) if r['custom_reports'] else ''}</td>"
                        f"<td>{e(', '.join(r['processes'][:4]))}</td><td>{e(r['runs_as'] or '')}</td>"
-                       f"<td>{'yes' if r['scheduled'] else ''}</td><td>{e(', '.join(r['versions'])) or '<span class=n>' + e(r['version_flag'] or '') + '</span>'}</td></tr>")
+                       f"<td>{'yes' if r['scheduled'] else ''}</td><td>{e(', '.join(r['versions'])) or '<span class=n>' + e(r['version_flag'] or '') + '</span>'}"
+                       f"{'<br><small>release ' + e(', '.join(r['release'])) + '</small>' if r['release'] else ''}</td>"
+                       f"<td>{e(r['last_event_status'] or '')}{'<br><small>' + e(r['last_event_mode']) + '</small>' if r['last_event_mode'] else ''}</td></tr>")
         parts.append(f"<h2>{e(f['name'])} <small>({len(rs)})</small></h2><p>{e(f['maps_to'])}</p>"
                      f"<table><tr><th>Integration</th><th>Direction</th><th>Operations → tables / reports</th><th>Processes</th>"
-                     f"<th>Runs as</th><th>Scheduled</th><th>Version</th></tr>{''.join(trs)}</table>")
+                     f"<th>Runs as</th><th>Scheduled</th><th>Version</th><th>Last run</th></tr>{''.join(trs)}</table>")
     by = ''.join(f"<li>{e(k)}: {v}</li>" for k, v in summary['by_type'].items())
     return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Integration inventory</title><style>body{{font:14px/1.45 system-ui,sans-serif;margin:16px;color:#1d2433}}
@@ -207,7 +229,9 @@ table{{border-collapse:collapse;width:100%;margin:8px 0 24px}}td,th{{border-top:
 small{{color:#5b6475}}.n{{color:#9a5b00}}h2{{margin-top:28px}}</style>
 <h1>Integration inventory (private)</h1><p>Tenant configuration from capture run {e(summary['run'])}. Private: do not publish.
 {summary['integrations']} integrations; {summary['operations_mapped_to_tables']} of {summary['operations']} web service operations link to data map tables;
-versions captured for {summary['version_captured']}.</p><ul>{by}</ul>{''.join(parts)}"""
+web service versions captured for {summary['version_captured']}; tenant release {e(', '.join(summary['release']) or 'not captured')};
+{summary['with_events']} have run events. Workday's WQL sources give the tenant release, not the web service version an EIB was built
+on; that is on the EIB definition and needs a read of the integration system itself.</p><ul>{by}</ul>{''.join(parts)}"""
 
 
 if __name__ == '__main__':

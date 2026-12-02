@@ -48,4 +48,5 @@ def test_operations_reach_the_data_map():
 
 
 def test_versions_are_read_and_old_ones_flagged():
-    assert b.versions({'currentOMSVersion': {'descriptor': 'v38.2'}}, [{'webServiceVersion': 'v44.0'}]) == ['v44.0', 'v38.2']
+    api, rel = b.versions({'currentOMSVersion': {'descriptor': '2026.48'}}, [{'webServiceVersion': 'v44.0'}, {'version': 'v38.2'}])
+    assert api == ['v44.0', 'v38.2'] and rel == ['2026.48']   # the OMS version is the tenant release, not an API version
