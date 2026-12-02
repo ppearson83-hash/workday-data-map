@@ -101,10 +101,17 @@ def static_check(schema_sql):
     return rows, errs
 
 
+CORE_STEP = re.compile(r'/core/(migrate|seed)\.sh$')
+
+
 def run(cmd, env, log):
     log.append('$ ' + ' '.join(cmd))
     p = subprocess.run(cmd, env=env, capture_output=True, text=True)
     out = (p.stdout + p.stderr).strip()
+    # The core's own output lists its migrations and seed counts, which change with every core PR. Keep it out of
+    # the committed load_check.md so a core change never makes this file stale; show it only when the step fails.
+    if any(CORE_STEP.search(c) for c in cmd) and p.returncode == 0:
+        out = 'ok (core output not recorded: it changes with every core migration)'
     if out:
         log.append(out)
     return p.returncode, p.stdout

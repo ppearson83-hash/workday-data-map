@@ -8,15 +8,7 @@ One empty Postgres: the shared core, then `blueprint/hr`, `blueprint/finance` an
 
 ```
 $ bash blueprint/core/migrate.sh -d psa_ownership_check
-applied 0001_reference
-applied 0002_person
-applied 0003_organisation
-applied 0004_employment
-applied 0005_events_and_processes
-applied 0006_as_of
-applied 0007_app_role
-applied 0008_deny_by_default
-core migrations: 8 applied, 8 in total
+ok (core output not recorded: it changes with every core migration)
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/hr/schema.sql
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/finance/schema.sql
 psql:blueprint/finance/schema.sql:6: NOTICE:  extension "pgcrypto" already exists, skipping
@@ -30,31 +22,9 @@ A second empty Postgres: core migrations and the core demo organisation, then th
 ```
 $ createdb psa_seed_check
 $ bash blueprint/core/migrate.sh -d psa_seed_check
-applied 0001_reference
-applied 0002_person
-applied 0003_organisation
-applied 0004_employment
-applied 0005_events_and_processes
-applied 0006_as_of
-applied 0007_app_role
-applied 0008_deny_by_default
-core migrations: 8 applied, 8 in total
+ok (core output not recorded: it changes with every core migration)
 $ bash blueprint/core/seed.sh -d psa_seed_check
-currency 3
-ref_code 10
-company 3
-org_unit 55
-org_closure 157
-supervisory_levels 4
-job_profile 8
-person 209
-position 209
-employment 209
-event_log 209
-assignment 209
-org_assignment 418
-bp_definition 1
-seed counts match seed/expected_counts.csv
+ok (core output not recorded: it changes with every core migration)
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
 applied 0001_core_slice
 applied 0002_full_blueprint
