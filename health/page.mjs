@@ -5,11 +5,11 @@
 // effort). No fs, no environment, no CDN: the page is assembled once when the module loads, so a request only splices
 // the nonce in (Workers: ~10 ms CPU).
 //
-// The design system's builders return HTML strings, and this page's data arrives in the browser. So the builders run
-// here, once, for what is fixed (the score gauge and the stat tiles, as skeletons the script fills in), and the script
-// builds findings with the same markup and classes as insight() and checkRow() (ds-insight, ds-check): what we found,
-// why it matters, what to do. mcp/test/health.test.js checks that markup against the builders.
-import { css, uiJs, scoreGauge, statTile } from '../design/dist/design.mjs';
+// The design system's string builders run here, once, for what is fixed (the score gauge and the stat tiles, as
+// skeletons the script fills in). Findings depend on data that arrives in the browser, so the script builds them with
+// the design system's DOM builders, insightNode(), checkRowNode() and badgeNode() (createElement and textContent
+// only), whose source is inlined into the script below: what we found, why it matters, what to do.
+import { css, uiJs, scoreGauge, statTile, badgeNode, insightNode, checkRowNode, STATUSES, STATUS_LABEL } from '../design/dist/design.mjs';
 
 const PILLAR = {
   config: { label: 'Configuration', weight: 40, why: 'Configuration checks look at who can do what: security groups, approvals on business processes and tenant set-up. A failure here usually means a control is missing, so every transaction that relies on it is exposed.' },
@@ -128,6 +128,7 @@ const PAGE_CSS = String.raw`
 .ds-check__why{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .ds-check[open] .ds-check__why{display:none}
 .ds-check__title .ds-insight__id{margin-left:var(--space-2);font-weight:var(--fw-regular)}
+.h-side{display:contents}
 .h-m{font-size:var(--fs-sm);font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
 @media (max-width:640px){.ds-check>summary{grid-template-columns:minmax(0,1fr)}.ds-check__side{flex-wrap:wrap}.ds-check__chev{margin-left:auto}}
 .h-dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4) var(--space-6);padding-top:var(--space-4);border-top:1px dashed var(--line)}
@@ -235,6 +236,40 @@ __PILLARS__
 <footer class="ds-footer">Scores run from 300 to 850. Poor 300 to 579, Fair 580 to 669, Good 670 to 739, Very good 740 to 799, Exceptional 800 to 850. Nothing on this page is stored on the server. The score is a diagnostic of the checks that ran. It is not an audit opinion.</footer>
 </main>`.replace('__GAUGE__', () => GAUGE).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
 
+// The DOM builders go into the page script as source (Function.prototype.toString), in their own scope. They lean on
+// three small private helpers in design/dist/charts.mjs; these are copies of them, word for word, and
+// mcp/test/health.test.js fails if they drift. Wrangler bundles with esbuild's keepNames, which wraps inner arrow
+// functions as __name(fn, "name"), so the scope defines a pass-through __name. If a bundler ever renamed the builders
+// or their helpers (a name clash gives STATUSES2 and the like), the guard below stops the module loading rather than
+// shipping a page script that cannot run. mcp/test/health-bundle.test.js bundles this module the way Wrangler does
+// and runs the builders from the page script: that is the real check.
+const DS_HELPERS = String.raw`const safeHref = (h) => /^(https?:\/\/|\/(?!\/)|\.{0,2}\/|#|\?)/i.test(String(h).trim()) || !/^[a-z][a-z0-9+.-]*:/i.test(String(h).trim());
+const el = (doc, tag, cls, text) => {
+  const n = doc.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+};
+const proseNode = (doc, v) => {
+  if (!Array.isArray(v)) return el(doc, 'p', '', v);
+  const ul = el(doc, 'ul');
+  for (const x of v) ul.appendChild(el(doc, 'li', '', x));
+  return ul;
+};`;
+const DS_FNS = { badgeNode, insightNode, checkRowNode };
+for (const [name, fn] of Object.entries(DS_FNS)) {
+  const src = String(fn);
+  if (!src.startsWith(`function ${name}(doc, `) || /\b(badgeNode|insightNode|checkRowNode|el|proseNode|safeHref|STATUSES|STATUS_LABEL)\d/.test(src))
+    throw new Error(`health/page: design system ${name}() cannot be inlined as source (renamed by a bundler?)`);
+}
+const DS_NODES = `var dsn = (function () {
+var __name = function (f) { return f; };
+const STATUSES = ${JSON.stringify(STATUSES)}, STATUS_LABEL = ${JSON.stringify(STATUS_LABEL)};
+${DS_HELPERS}
+${Object.values(DS_FNS).map(String).join('\n')}
+return { badgeNode: badgeNode, insightNode: insightNode, checkRowNode: checkRowNode };
+})();`;
+
 const SCRIPT = String.raw`
 (function () {
   'use strict';
@@ -244,6 +279,8 @@ const SCRIPT = String.raw`
   var BANDS = [[300, 580, 'Poor', 'poor'], [580, 670, 'Fair', 'fair'], [670, 740, 'Good', 'good'], [740, 800, 'Very good', 'very-good'], [800, 850, 'Exceptional', 'exceptional']];
   var PILLARS = ['config', 'data', 'integration'];
   var PILLAR = __PILLAR__, GEO = __GEO__;
+  // The design system's DOM builders: badgeNode, insightNode, checkRowNode.
+  __DSNODES__
   // The page's five statuses on the design system's status colours. Error and skipped are "not scored": neutral.
   var DS = { red: 'critical', amber: 'warning', green: 'good', error: 'neutral', skipped: 'neutral' };
   var SEV = { 5: 'Critical', 4: 'High', 3: 'Medium', 2: 'Low', 1: 'Minor' };
@@ -301,19 +338,26 @@ const SCRIPT = String.raw`
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function when(iso) { return iso ? String(iso).replace('T', ' ').slice(0, 16) + ' UTC' : 'unknown time'; }
   function bandOf(v) { for (var i = BANDS.length - 1; i >= 0; i--) if (v >= BANDS[i][0]) return i; return 0; }
-  /* ---------- design system pieces, built in the browser (same markup and classes as design/src/charts.mjs) ---------- */
-  function badge(s, n) { var m = STATUS[s] || { label: s }; return el('span', 'ds-badge ds-badge--' + (DS[s] || 'neutral'), m.label + (n === undefined ? '' : ' ' + n)); }
+  /* ---------- design system pieces, built in the browser ---------- */
+  // badgeNode(): the page's status (Red, Amber, ...) on the design system's status colour, with an optional count.
+  function label(s) { return (STATUS[s] || { label: s }).label; }
+  function badge(s, n) { return dsn.badgeNode(document, DS[s] || 'neutral', label(s) + (n === undefined ? '' : ' ' + n)); }
+  function before(parent, ref) { for (var i = 2; i < arguments.length; i++) if (arguments[i]) parent.insertBefore(arguments[i], ref); return parent; }
   function tag(t) { return el('span', 'ds-tag ds-tag--plain', t); }
   function callout(kind, text) { return add(el('div', 'ds-callout' + (kind ? ' ds-callout--' + kind : '')), el('p', null, text)); }
   function lab(text) { return el('span', 'ds-insight__label', text); }
   function tip(node, text) { node.setAttribute('data-tip', text); node.appendChild(sv('title', null, text)); return node; }
-  function part(kind, label, text, cls) { return add(el('div', 'ds-insight__part ds-insight__part--' + kind), lab(label), el('p', cls || null, text)); }
-  // insight(): status, title, what we found, why it matters, what to do. Never built without a why and a to-do.
+  // insightNode(): status, title, what we found, why it matters, what to do. It throws without a why or a to-do, so
+  // a check with no catalogue why gets general guidance (whyOf), labelled as such. The page adds severity, pillar
+  // and points to the head, and the page's own status words to the badge.
   function insightCard(o) {
-    var a = el('article', 'ds-insight ds-insight--' + (DS[o.status] || 'neutral')), h = el('div', 'ds-insight__head'), b = el('div', 'ds-insight__body');
-    add(h, badge(o.status), o.sev ? sevChip(o.sev) : null, o.pillar ? tag(o.pillar) : null, el('span', 'ds-insight__id', o.id), o.pts ? el('span', 'h-pts h-loss', o.pts) : null, el(o.h || 'h3', 'ds-insight__title', o.title));
-    add(b, part('found', 'What we found', o.found), part('why', o.why.generic ? 'Why it matters (general guidance)' : 'Why it matters', o.why.text, o.why.generic ? 'h-generic' : null), part('do', 'What to do', o.todo));
-    return add(a, h, b);
+    var a = dsn.insightNode(document, { status: DS[o.status] || 'neutral', id: o.id, title: o.title, found: o.found, why: o.why.text, todo: o.todo, headingLevel: o.h === 'h4' ? 4 : 3 });
+    var h = a.children[0], why = a.children[1].children[1];
+    h.children[0].textContent = label(o.status);
+    before(h, h.children[1], o.sev ? sevChip(o.sev) : null, o.pillar ? tag(o.pillar) : null);
+    if (o.pts) before(h, h.children[h.children.length - 1], el('span', 'h-pts h-loss', o.pts));
+    if (o.why.generic) { why.children[0].textContent = 'Why it matters (general guidance)'; why.children[1].className = 'h-generic'; }
+    return a;
   }
   function legendItem(cls, text, shape) {
     var li = el('li'), g = sv('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' });
@@ -726,15 +770,17 @@ const SCRIPT = String.raw`
     add(g, block('Source', txt(c.source), 'h-wide'), add(el('div', 'h-wide'), tags));
     return add(a, g);
   }
+  // checkRowNode(): one line with the title and the why, the measurement and points on the side. Its insight is
+  // swapped for the full one (thresholds, risk, source) the first time the row opens.
   function renderRow(data, id) {
-    var s = data.score, r = data.snapshot.results[id], c = chk(data, id), d = el('details', 'ds-check'), sm = el('summary'), tt = el('span', 'ds-check__title'), side = el('span', 'ds-check__side');
-    var lost = s.contributions[id], built = false, metric = fmtMetric(r, c.rule), chev = sv('svg', { 'class': 'ds-check__chev', viewBox: '0 0 16 16', 'aria-hidden': 'true' });
-    tt.appendChild(document.createTextNode(r.title || c.title || id));
-    add(tt, el('span', 'ds-insight__id', id + (r.detail ? ' · ' + r.detail : '')), el('span', 'ds-check__why', whyOf(c).text));
-    chev.appendChild(sv('path', { d: 'M6 3l5 5-5 5', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    var s = data.score, r = data.snapshot.results[id], c = chk(data, id), lost = s.contributions[id], built = false, metric = fmtMetric(r, c.rule), side = el('span', 'h-side');
     add(side, metric ? el('span', 'h-m', metric + (r.population != null && r.failing != null ? ' (' + r.failing + ' of ' + r.population + ')' : '')) : null,
-      el('span', lost < 0 ? 'h-pts h-loss' : 'h-m', lost === undefined ? 'not scored' : lost < 0 ? '−' + pts(lost) + ' pts' : 'no points lost'), badge(r.status), chev);
-    add(d, add(sm, tt, side));
+      el('span', lost < 0 ? 'h-pts h-loss' : 'h-m', lost === undefined ? 'not scored' : lost < 0 ? '−' + pts(lost) + ' pts' : 'no points lost'));
+    var d = dsn.checkRowNode(document, { status: DS[r.status] || 'neutral', title: r.title || c.title || id, why: whyOf(c).text, found: foundOf(data, id), todo: nextOf(c), side: side });
+    var sm = d.children[0], tt = sm.children[0];
+    d.removeChild(d.children[1]);
+    before(tt, tt.children[0], el('span', 'ds-insight__id', id + (r.detail ? ' · ' + r.detail : '')));
+    sm.children[1].children[1].textContent = label(r.status);
     function fill() { if (!built) { built = true; d.appendChild(detail(data, id)); } }
     d.open = !!view.open[id]; if (d.open) fill();
     d.addEventListener('toggle', function () { view.open[id] = !!d.open; if (d.open) fill(); });
@@ -908,14 +954,12 @@ const SCRIPT = String.raw`
   introHist();
   setStatus('Press Run checks to read your tenant now.');
 })();
-`.replace('__PILLAR__', () => JSON.stringify(PILLAR)).replace('__GEO__', () => JSON.stringify(GEO));
+`.replace('__PILLAR__', () => JSON.stringify(PILLAR)).replace('__GEO__', () => JSON.stringify(GEO)).replace('__DSNODES__', () => DS_NODES);
 
 // The page's earlier theme choice (its own key) carries over to the design system's, once.
 const THEME_MOVE = `try{var o=localStorage.getItem('wdmap-health-theme');if(o){if((o==='light'||o==='dark')&&!localStorage.getItem('ds-theme'))localStorage.setItem('ds-theme',o);localStorage.removeItem('wdmap-health-theme');}}catch(e){}`;
-// ui.js (theme toggle, tooltips) goes inline without its whole-line comments: one of them quotes a script tag,
-// which must not appear inside an inline script.
-const UI = uiJs.replace(/^\s*\/\/.*$/gm, '');
-if (/<\/script|<!--/i.test(UI) || /<\/style|<!--/i.test(css)) throw new Error('design system code would break out of the inline script or style');
+// ui.js (theme toggle, tooltips), the DOM builders and the CSS go inline as they are, so none may close its block early.
+if (/<\/script|<!--/i.test(uiJs + SCRIPT) || /<\/style|<!--/i.test(css + PAGE_CSS)) throw new Error('design system code would break out of the inline script or style');
 
 const MARK = '__NONCE__';
 const PAGE = `<!doctype html>
@@ -924,7 +968,7 @@ const PAGE = `<!doctype html>
 <style nonce="${MARK}">${css}
 ${PAGE_CSS}</style></head>${BODY}
 <script nonce="${MARK}">${THEME_MOVE}
-${UI}
+${uiJs}
 ${SCRIPT}</script></body></html>`.split(MARK);
 
 export function pageHtml(nonce) {
