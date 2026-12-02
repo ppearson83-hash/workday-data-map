@@ -1,0 +1,18 @@
+{
+ "note": "ASM-025 follow-up: field lists for the period close and business process step sources (ledger period status activity returned no rows and has no period end date). GET only.",
+ "items": [
+  {
+   "name": "period_closes",
+   "source": "periodCloses",
+   "fields": "*",
+   "skip_fields": ["externalFieldResultAsOfHST", "externalFieldResultAsOfJST", "externalFieldResultAsOfPST"]
+  },
+  {
+   "name": "business_process_steps",
+   "source": "businessProcessSteps",
+   "fields": "*",
+   "where": "dateAndTimeInitiated >= \"2026-11-01\"",
+   "skip_fields": ["externalFieldResultAsOfHST", "externalFieldResultAsOfJST", "externalFieldResultAsOfPST"]
+  }
+ ]
+}
