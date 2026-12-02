@@ -1,0 +1,50 @@
+{
+ "object": "worker",
+ "title": "Workers (hire)",
+ "about": "One row per person to hire. Twelve plain columns in, a Workday EIB spreadsheet for the Hire Employee web service out. Hiring is human_only under SEC-002, so Tenant Build never sends it: a person loads the file through an EIB in Workday, and Tenant Build reads the workers back afterwards to confirm each hire landed.",
+ "operation": "Staffing.Hire_Employee",
+ "method": "eib",
+ "read": "Human_Resources.Get_Workers",
+ "key": "employee_id",
+ "columns": [
+  {"name": "employee_id", "label": "Employee ID", "required": true, "max": 50, "pattern": "^[A-Za-z0-9_-]+$", "help": "The ID the person will have in Workday. Letters, digits, _ and - only. The read-back looks the worker up by it.", "example": "TB_E001"},
+  {"name": "first_name", "label": "First name", "required": true, "max": 100, "example": "Alex"},
+  {"name": "last_name", "label": "Last name", "required": true, "max": 100, "example": "Example"},
+  {"name": "name_country", "label": "Name country", "required": true, "pattern": "^[A-Z]{2}$", "ref": "ISO_3166-1_Alpha-2_Code", "help": "ISO 3166-1 two-letter code for the country whose name format applies.", "example": "GB"},
+  {"name": "hire_date", "label": "Hire date", "required": true, "type": "date", "example": "2026-12-07"},
+  {"name": "hire_reason", "label": "Hire reason", "default": "New hire", "values": {"New hire": "Hire_Employee_Hire_Employee_New_Hire", "Rehire": "Hire_Employee_Rehire_Rehire", "Conversion": "Hire_Employee_Conversion_Conversion"}, "ref": "General_Event_Subcategory_ID", "help": "Why the person is hired. A value that is not in the list is sent as written, as a General_Event_Subcategory_ID: tenants name their hire reasons differently, so check the tenant's own list.", "example": "New hire"},
+  {"name": "supervisory_org", "label": "Supervisory organisation", "required": true, "max": 100, "ref": "Organization_Reference_ID", "help": "The team the person joins, as its Workday organisation reference ID.", "example": "TB_SUP_ENG"},
+  {"name": "position_id", "label": "Position ID", "max": 50, "ref": "Position_ID", "help": "The open position to fill, for teams that use position management. Leave empty for job management teams: Workday then creates the headcount slot from the job profile.", "example": ""},
+  {"name": "job_profile", "label": "Job profile", "required": true, "max": 50, "ref": "Job_Profile_ID", "help": "The job profile ID, for example one the jobs package loaded.", "example": "TB_SWE"},
+  {"name": "location", "label": "Location", "required": true, "max": 50, "ref": "Location_ID", "help": "The location ID, for example one the foundation package loaded.", "example": "TB_LON"},
+  {"name": "worker_type", "label": "Employee type", "default": "Regular", "values": {"Regular": "Regular", "Fixed term": "Fixed_Term", "Temporary": "Temporary"}, "ref": "Employee_Type_ID", "example": "Regular"},
+  {"name": "time_type", "label": "Time type", "default": "Full time", "values": {"Full time": "Full_time", "Part time": "Part_time"}, "ref": "Position_Time_Type_ID", "example": "Full time"}
+ ],
+ "notes": [
+  "Workday's own EIB spreadsheet for a web service is generated in the tenant (Create EIB, then Generate Spreadsheet Template). Tenant Build writes the same layout from the Hire_Employee schema in tenantbuild/schemas/: the field paths on row 5 let a person check every column against the tenant's own template before loading.",
+  "Contact details, pay and other personal data are left out on purpose: they load in later, separate steps, so this file holds names and job facts only.",
+  "Hire reason, employee type and time type IDs differ between tenants. The defaults are the IDs a new tenant usually has; the read-back reports any hire that did not land."
+ ],
+ "eib": {
+  "web_service": "Staffing",
+  "operation": "Hire_Employee",
+  "version": "v45.0",
+  "sheet": "Hire Employee",
+  "fields": [
+   {"path": "Business_Process_Parameters/Auto_Complete", "value": false, "label": "Auto Complete"},
+   {"path": "Business_Process_Parameters/Run_Now", "value": true, "label": "Run Now"},
+   {"path": "Hire_Employee_Data/Applicant_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Country_Reference", "column": "name_country"},
+   {"path": "Hire_Employee_Data/Applicant_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/First_Name", "column": "first_name"},
+   {"path": "Hire_Employee_Data/Applicant_Data/Personal_Data/Name_Data/Legal_Name_Data/Name_Detail_Data/Last_Name", "column": "last_name"},
+   {"path": "Hire_Employee_Data/Organization_Reference", "column": "supervisory_org"},
+   {"path": "Hire_Employee_Data/Position_Reference", "column": "position_id"},
+   {"path": "Hire_Employee_Data/Hire_Date", "column": "hire_date"},
+   {"path": "Hire_Employee_Data/Hire_Employee_Event_Data/Employee_ID", "column": "employee_id"},
+   {"path": "Hire_Employee_Data/Hire_Employee_Event_Data/Hire_Reason_Reference", "column": "hire_reason"},
+   {"path": "Hire_Employee_Data/Hire_Employee_Event_Data/Employee_Type_Reference", "column": "worker_type"},
+   {"path": "Hire_Employee_Data/Hire_Employee_Event_Data/Position_Details/Job_Profile_Reference", "column": "job_profile"},
+   {"path": "Hire_Employee_Data/Hire_Employee_Event_Data/Position_Details/Location_Reference", "column": "location"},
+   {"path": "Hire_Employee_Data/Hire_Employee_Event_Data/Position_Details/Position_Time_Type_Reference", "column": "time_type"}
+  ]
+ }
+}

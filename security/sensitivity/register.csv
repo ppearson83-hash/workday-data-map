@@ -1285,21 +1285,11 @@ core,person_relationship_history,recorded_during,contact,Every version of person
 core,core_detail_restore_marker,xact,internal,Internal marker for person_detail_restore (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
 core,core_detail_restore_marker,target_event_id,internal,Internal marker for person_detail_restore (HR-024).,blueprint/core/migrations/0022_person_detail_events.sql
 core,core_detail_writing,xact,internal,Internal marker for the HR-024 detail-event triggers.,blueprint/core/migrations/0022_person_detail_events.sql
-core,pay_grade,code,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
-core,pay_grade,currency,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
-core,pay_grade,frequency,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
-core,pay_grade,min_amount,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
-core,pay_grade,mid_amount,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
-core,pay_grade,max_amount,internal,"Pay range of a grade: a policy, not a person's pay.",blueprint/core/migrations/0026_hire_and_change_job.sql
-core,bp_action_policy,bp_type,internal,Which roles may start a process.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,bp_action_policy,action,internal,Which roles may start a process.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,bp_action_policy,role_code,internal,Which roles may start a process.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_setting,key,internal,Threshold for a dry-run warning.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_setting,value,internal,Threshold for a dry-run warning.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_request,initiator_person_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_request,idempotency_key,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_request,bp_type,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_request,input_hash,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_request,bp_instance_id,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_request,created_at,internal,Idempotency key of a hire or job change request; holds no request content.,blueprint/core/migrations/0026_hire_and_change_job.sql
-core,hr_event_writing,xact,internal,Transaction marker while hr_event starts a process; holds no data.,blueprint/core/migrations/0026_hire_and_change_job.sql
+finance,fin_approval_route,doc_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_approval_route,dimension_type,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_approval_route,role_code,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,workflow_event,detail,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,document_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,bp_instance_id,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,routed_hash,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_document_approval,submitted_on,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql

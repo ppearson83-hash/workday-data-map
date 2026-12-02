@@ -67,6 +67,12 @@ async function init() {
     await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'mig'});
     window.HAS_MIG = true;
   } catch { window.HAS_MIG = false; }
+  // MAP-005 worklist: operations with no table link (table op_unmapped): optional too
+  try {
+    const r = await fetch('data/op_unmapped.arrow'); if (!r.ok) throw new Error('op_unmapped');
+    await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: 'op_unmapped'});
+    window.HAS_UNMAPPED = true;
+  } catch { window.HAS_UNMAPPED = false; }
   await initViews();
   route();
 }

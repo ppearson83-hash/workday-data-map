@@ -229,7 +229,8 @@
        "actor_type",
        "policy_id",
        "comment",
-       "at"
+       "at",
+       "detail"
       ]
      }
     ]

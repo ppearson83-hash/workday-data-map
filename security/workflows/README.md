@@ -71,3 +71,12 @@ In **Settings, Environments, tenant-write** (GitHub creates it on the first stag
    read them through the environment, so nothing else needs them.
 4. Optionally, add a required reviewer, or protect main with a ruleset that needs a reviewed pull request (see
    above).
+
+## Other secrets (SEC-040)
+
+Any job in a workflow that a push or a pull request starts, and that names a secret, must run only on main (its `if:`
+names `refs/heads/main`) and in a GitHub environment that the owner limits to main. `security/tests/test_secret_scope.py`
+fails otherwise. The model key (ANTHROPIC_API_KEY) lives in the `model-evals` environment: `evals.yml` runs the model
+only in `model-run` (by hand, from main) and `live-behaviour-model` (after a merge to main); pull requests get the
+scripted packs. Owner step: create `model-evals` limited to main, move ANTHROPIC_API_KEY into it, and delete the
+repository-level copy, which any branch push workflow can read.

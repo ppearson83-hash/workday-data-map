@@ -1,6 +1,8 @@
-# Workday Data Map
+# Tenant Atlas (workday-data-map)
 
-An explorable map of the Workday data model (tables, fields, relationships, security domains, API operations), plus blueprints for building free-to-run HR, Finance and PSA systems.
+The open map of Workday, and the tools to check it, rebuild it and move off it. Organised in five sections: Map, Check, Build, Move and Platform ([docs/BRAND.md](docs/BRAND.md)). An independent project, not affiliated with Workday, Inc.
+
+At its core: an explorable map of the Workday data model (tables, fields, relationships, security domains, API operations), plus blueprints for building free-to-run HR, Finance and PSA systems.
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
@@ -55,7 +57,8 @@ The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the p
 | `data/columns.parquet` | One row per column: field name, type, key (PK/FK/FK[]), referenced tables, description, column-level domains |
 | `data/relationships.parquet` | FK edges between tables (`many` = multi-valued FK[], `polymorphic` = FK can point to several tables) |
 | `data/domains.parquet` | Security domain to table/column assignments |
-| `data/apis.parquet` | Workday API operations (from the Workday MCP catalog), with a best-effort match to tables by name |
+| `data/apis.parquet` | Workday API operations (from the Workday MCP catalog). `tables`, `table_match`, `source` and `confidence` come from `op_table_map.parquet` |
+| `data/op_table_map.parquet`, `op_unmapped.parquet` | **Operation to table map (MAP-005)**: one row per link with `access`, `kb`, `match_method`, `score`, `source`, `confidence`; knowledge base links first, a name match only as a fallback. Every operation without a link is on the `op_unmapped` worklist with a reason. Hand-checked precision of the inferred links: 90% (`pipeline/README_op_table_map.md`) |
 | `data/processes.parquet` | HR / Finance / PSA business processes: purpose, steps, initiating and approving security groups, source |
 | `data/chain.parquet` | **The one chain dataset (MAP-007)**: table to business process to API operation to security domains, HR, PSA and Finance, in contract ids (`table_id`, `bp_id`, `op_id`, `domain_ids`). `origin = kb_chain` rows are every row of each KB's chain file, the same rows the MCP `trace_chain` tool answers from; `origin = process_link` rows are process links the KBs give outside their chain files. Each row has `kb`, per-hop sources (`src_table`, `src_table_to_bp`, `src_bp`, `src_bp_to_op`, `src_op`, `src_domains`), `confidence` and `evidence_grade` (MAP-004, `kb/kb-contract.md` section 5). Built by `pipeline/chain.py` |
 | `data/process_tables.parquet`, `process_apis.parquet`, `process_steps.parquet` | Process to table and process to API operation (views of `chain.parquet`: its distinct pairs), and ordered steps |

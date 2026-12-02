@@ -1,0 +1,13 @@
+{
+ "note": "INT-031: business process definitions with their steps and initiating groups, to map approval processes to a target system. Configuration only, no transactions. GET only.",
+ "items": [
+  {
+   "name": "bp_definitions",
+   "query": "SELECT workdayID, businessProcessType, businessObject, defaultDefinition, inactive, autocompleteEnabled, ruleBasedDefinition, businessProcessSteps, initiatingSecurityGroups, possibleParallelSteps, stepsToRouteNormally, businessProcessStepsWithLineLevelRouting, functionalArea, mostRecentlyUsedDate FROM businessProcessDefinitions"
+  },
+  {
+   "name": "bp_types",
+   "query": "SELECT workdayID, businessProcessType, referenceID1, description, functionalAreaS, approvable, approvableBy, initiatedBy, subprocessOnly, defaultBusinessProcessDefinition, allowsSendBackToPriorApproval, enabledForDelegation, allowAutocomplete FROM allBusinessProcessTypes"
+  }
+ ]
+}

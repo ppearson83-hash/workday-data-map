@@ -71,10 +71,11 @@ def test_no_null_or_empty_source_or_confidence(name):
 def test_catalog_rows_are_catalog_and_name_matches_inferred():
     assert q("select distinct source from '{d}/relationships.parquet'") == [("catalog",)]
     assert q("select distinct source from '{d}/domains.parquet'") == [("catalog",)]
-    assert q("select distinct source from '{d}/apis.parquet'") == [("inferred",)]
-    # a whole-object name match is medium, a partial or no match low
-    assert dict(q("select table_match, any_value(confidence) from '{d}/apis.parquet' group by 1")) == \
-        {"exact": "medium", "partial": "low", "none": "low"}
+    # MAP-005: an operation's links come from a knowledge base where one links it, else the name match
+    got = dict(q("select table_match, string_agg(distinct source || '/' || confidence order by 1) "
+                 "from '{d}/apis.parquet' group by 1"))
+    assert got["name_exact"] == "inferred/medium" and got["name_partial"] == "inferred/low" and got["none"] == "inferred/low"
+    assert all("inferred" not in v for k, v in got.items() if k.startswith("kb_")), got
 
 
 def test_tenant_only_on_finance_rows():
