@@ -8,7 +8,7 @@ request are possible: the OAuth token call and HTTP GET on /ccx/api/wql/v1 (WQL 
 artifact; the owner's session copies it to the private project store. Nothing is committed.
 
 usage: bulk.py <request.json> <out_dir>
-request: {"items": [{"name", "catalog": true} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
+request: {"items": [{"name", "catalog": true} | {"name", "describe": [aliases]} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
                      {"name", "report": "owner/Report_Name", "params"?: {}}]}
 """
 import base64, datetime, gzip, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
@@ -112,6 +112,21 @@ def run(req, out):
                     rows += data; off += 100
                     if len(data) < 100:
                         break
+                parts = [(None, len(rows), rows)]
+            elif it.get("describe"):
+                # Data source details (required parameters, prompts) and its filters, so a parameterised source can be queried.
+                rec["kind"], rows = "wql_describe", []
+                t = c.s["tenant"]
+                for alias in it["describe"]:
+                    row = {"alias": alias}
+                    try:
+                        ds = c.get(f"api/wql/v1/{t}/dataSources", {"alias": alias, "limit": 10}).get("data") or []
+                        ds = [d for d in ds if d.get("alias") == alias] or ds
+                        row["detail"] = c.get(f"api/wql/v1/{t}/dataSources/{ds[0]['id']}", {})
+                        row["filters"] = c.get(f"api/wql/v1/{t}/dataSources/{ds[0]['id']}/dataSourceFilters", {"limit": 100}).get("data")
+                    except Exception as e:  # noqa: BLE001 - record per alias
+                        row["error"] = str(e)[:300]
+                    rows.append(row)
                 parts = [(None, len(rows), rows)]
             elif "report" in it:
                 rec["kind"], rec["report"], rec["params"] = "raas", it["report"], it.get("params", {})
