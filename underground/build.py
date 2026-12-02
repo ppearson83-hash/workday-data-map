@@ -5,7 +5,7 @@ how open the access is (underground/levels.json): public REST just below the str
 delivered connectors, custom builds, and implementer-only services at the bottom. Each station links up to the
 tables it reaches.
 
-Inputs, all public: data/apis.parquet and data/op_table_map.parquet (operations and their tables), the knowledge
+Inputs, all public: data/apis.parquet and data/op_table_map.parquet (operations and their tables), data/api_fields.parquet (field counts), the knowledge
 base snapshots (REST or SOAP per operation), engine/knowledge/patterns.yaml (integration types),
 underground/levels.json and underground/implementer_summary.json (catalogue-level counts, see implementer.py).
 
@@ -61,11 +61,14 @@ def build():
     extra = {}
     for r in pq.read_table(P('data', 'op_table_map.parquet'), columns=['name', 'table_name']).to_pylist():
         extra.setdefault(r['name'], set()).add(r['table_name'])
+    fields = {}
+    for r in pq.read_table(P('data', 'api_fields.parquet'), columns=['api_name']).to_pylist():
+        fields[r['api_name']] = fields.get(r['api_name'], 0) + 1
     ops = {}
     for a in sorted(apis, key=lambda a: a['name']):
         p = proto.get(a['name']) or ('SOAP' if a['name'].startswith(snake(a['segment']) + '_') else 'REST')
         ts = sorted({t for t in (a['tables'] or []) if t in tix} | {t for t in extra.get(a['name'], ()) if t in tix})
-        ops[a['name']] = {'name': a['name'], 'segment': a['segment'], 'verb': a['verb'] or '', 'write': not a['read_only'], 'p': p, 'tables': ts}
+        ops[a['name']] = {'name': a['name'], 'segment': a['segment'], 'verb': a['verb'] or '', 'write': not a['read_only'], 'p': p, 'tables': ts, 'fields': fields.get(a['name'], 0)}
 
     cfg = json.load(open(P('underground', 'levels.json')))
     impl = json.load(open(P('underground', 'implementer_summary.json')))
@@ -80,7 +83,7 @@ def build():
             if o['p'] == proto_id: segs.setdefault(o['segment'], []).append(o)
         for seg, os_ in sorted(segs.items()):
             st = {'id': f'{level}:{snake(seg)}', 'name': seg, 'kind': 'service',
-                  'ops': [[o['name'], o['verb'], int(o['write']), [tix[t] for t in o['tables']]] for o in os_],
+                  'ops': [[o['name'], o['verb'], int(o['write']), [tix[t] for t in o['tables']], o['fields']] for o in os_],
                   'tables': sorted({tix[t] for o in os_ for t in o['tables']})}
             if level == 'soap' and impl['public_services'].get(seg): st['impl'] = impl['public_services'][seg]
             by_level[level]['stations'].append(st)
@@ -108,7 +111,7 @@ def build():
             'components': s['components'], 'tables': sorted(tix[t] for t in s['tables'] if t in tix)})
 
     return {
-        '_comment': 'Built by underground/build.py from public map data, underground/levels.json, engine/knowledge/patterns.yaml and the catalogue-level implementer_summary.json. Station tables and op tables are indexes into "tables". Op rows are [name, verb, writes (1/0), tables].',
+        '_comment': 'Built by underground/build.py from public map data, underground/levels.json, engine/knowledge/patterns.yaml and the catalogue-level implementer_summary.json. Station tables and op tables are indexes into "tables". Op rows are [name, verb, writes (1/0), tables, request and response fields in data/api_fields.parquet (0 = no field detail yet)].',
         'tables': tnames,
         'implementation': {k: impl[k] for k in ('components', 'public_components', 'implementer_only_components')},
         'levels': levels,

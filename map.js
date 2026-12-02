@@ -618,7 +618,7 @@ function loadUnder(u) {
     const L = S.levels[i];
     for (const st of l.stations) {
       const o = { ...st, level: L, tables: st.tables.map((x) => T[x]),
-        ops: st.ops ? st.ops.map(([name, verb, write, ts]) => ({ name, verb, write: !!write, tables: ts.map((x) => T[x]) })) : null };
+        ops: st.ops ? st.ops.map(([name, verb, write, ts, fields]) => ({ name, verb, write: !!write, tables: ts.map((x) => T[x]), fields: fields || 0 })) : null };
       o.reach = new Set(o.tables);
       for (const t of S.tables) if (o.areas?.includes(t.area)) o.reach.add(t.name);
       L.stations.push(o); S.stations.push(o); S.stById.set(o.id, o);
@@ -673,7 +673,7 @@ function reachText(st) {
   return [areas, ts].filter(Boolean).join(' and ') || 'no mapped tables yet';
 }
 function stationTip(st, op) {
-  if (op) return `<b class="mono">${esc(op.name)}</b><br>${op.write ? 'Changes data' : 'Reads data'} · ${st.name}<br>${op.tables.length ? op.tables.slice(0, 6).map(esc).join(', ') + (op.tables.length > 6 ? ' …' : '') : 'No mapped table yet'}`;
+  if (op) return `<b class="mono">${esc(op.name)}</b><br>${op.write ? 'Changes data' : 'Reads data'} · ${st.name}${op.fields ? ` · ${op.fields} fields` : ''}<br>${op.tables.length ? op.tables.slice(0, 6).map(esc).join(', ') + (op.tables.length > 6 ? ' …' : '') : 'No mapped table yet'}`;
   const n = st.ops ? `${st.ops.length} ${st.kind === 'implementer' ? 'components' : 'operations'}${st.kind === 'service' ? `, ${st.ops.filter((o) => o.write).length} change data` : ''} · ` : st.components ? `${st.components} components · ` : '';
   return `<b>${esc(st.name)}</b><br>Level ${st.level.depth}: ${esc(st.level.name)}<br>${n}reaches ${reachText(st)}`;
 }
@@ -709,11 +709,11 @@ function stationPanel(f) {
   const ts = op ? op.tables : st.tables;
   let body = '';
   if (op) {
-    body = `<h4>${st.kind === 'implementer' ? 'Component' : 'Operation'}</h4><div class="mono">${esc(op.name)}</div><p>${op.write ? 'Changes data' : 'Reads data'}${op.verb ? ` (${esc(op.verb)})` : ''}${op.load ? ` · loads with <span class="mono">${esc(op.load)}</span>` : ''}.</p>
+    body = `<h4>${st.kind === 'implementer' ? 'Component' : 'Operation'}</h4><div class="mono">${esc(op.name)}</div><p>${op.write ? 'Changes data' : 'Reads data'}${op.verb ? ` (${esc(op.verb)})` : ''}${op.fields ? ` · ${op.fields} request and response fields mapped` : st.kind === 'service' ? ' · no field detail yet' : ''}${op.load ? ` · loads with <span class="mono">${esc(op.load)}</span>` : ''}.</p>
       <p><a class="tl" data-s="${esc(st.id)}">Back to ${esc(st.name)}</a></p>`;
   } else if (st.kind === 'service') {
-    const w = st.ops.filter((o) => o.write).length;
-    body = `<div class="mstats"><span><b>${st.ops.length}</b> operations</span><span><b>${w}</b> change data</span><span><b>${st.tables.length}</b> tables</span>${st.impl ? `<span><b>${st.impl}</b> implementation components</span>` : ''}</div>
+    const w = st.ops.filter((o) => o.write).length, fd = st.ops.filter((o) => o.fields).length;
+    body = `<div class="mstats"><span><b>${st.ops.length}</b> operations</span><span><b>${w}</b> change data</span><span><b>${st.tables.length}</b> tables</span><span><b>${fd}</b> with field detail</span>${st.impl ? `<span><b>${st.impl}</b> implementation components</span>` : ''}</div>
       ${st.impl ? `<p class="desc">Workday's implementation tooling loads ${st.impl} components through this service too, so anyone can use the same route.</p>` : ''}
       <h4>Operations (${st.ops.length})</h4>${st.ops.slice(0, 60).map((o, i) => `<div><a class="tl mono" data-o="${i}">${esc(short(st, o.name))}</a> <span class="desc">${o.write ? 'changes' : 'reads'}</span></div>`).join('')}${st.ops.length > 60 ? '<p class="desc">… zoom in on the station to see them all.</p>' : ''}`;
   } else if (st.kind === 'connector') {

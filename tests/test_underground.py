@@ -25,8 +25,8 @@ def test_every_link_points_at_a_map_table():
     for l in ROUTES['levels']:
         for st in l['stations']:
             assert all(0 <= i < n for i in st['tables']), st['id']
-            for name, verb, write, ts in st.get('ops') or []:
-                assert write in (0, 1) and all(0 <= i < n for i in ts), name
+            for name, verb, write, ts, fields in st.get('ops') or []:
+                assert write in (0, 1) and all(0 <= i < n for i in ts) and fields >= 0, name
 
 
 def test_apis_land_on_their_protocol_level():
@@ -34,6 +34,8 @@ def test_apis_land_on_their_protocol_level():
     assert 'human_resources_get_workers' in by['soap']
     assert 'find_project' in by['rest']
     assert not by['rest'] & by['soap']
+    soap = {op[0]: op for st in ROUTES['levels'][1]['stations'] for op in st['ops']}
+    assert soap['human_resources_get_workers'][4] > 0  # field detail from data/api_fields.parquet
 
 
 def test_implementer_level_is_catalogue_counts_only():
