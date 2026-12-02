@@ -82,12 +82,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
-### Capture HR and PSA setup before the tenant expires (data-map#1)
-- **Blocks 20** (1 directly: ASM-006)
-- **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.
-
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 13** (4 directly: ASM-009, HR-012, HR-017, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
@@ -159,6 +153,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Request a free extension through your Workday partner account. If it costs money or is refused, after 8 December the score, the migration and the live demo run from recorded captures (TH-018). You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: High after 8 December: an expired tenant cannot be captured again.
+
+### Capture HR and PSA setup before the tenant expires (data-map#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: Yes. Read them before 8 December and keep them in the private capture store, never on the public site (SEC-003).
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Delete the private store. Not capturing is the irreversible choice: the tenant expires.
 
 ### What 'covered' is measured against (data-map#2)
 - **Blocks 0** (0 directly: none)

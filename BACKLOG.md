@@ -3009,7 +3009,7 @@ Personas: employee, chro, ceo, manager, ciso. From wishes: EMP-19, CHRO-22, CEO-
 
 ### ASM-022 Price each finding as a range and give a stay, fix or leave verdict
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** The fix plan and the maturity score put no money on a finding and do not say whether fixing it needs the customer to leave Workday, which is the question a board asks.
 
@@ -3138,7 +3138,7 @@ Personas: cio, chro, manager. From wishes: CHRO-22, MGR-19, CEO-17. Depends on: 
 
 ### ASM-006 Add the setup layer to the map: grade ranges, BP definitions, security policies, reports, integrations
 
-P1 · value 4 · effort L · explore · status in_progress
+P1 · value 4 · effort L · explore · status done
 
 **Problem.** 916 of 1,250 catalog tables are id-only stubs, so configuration checks have nothing to read.
 
