@@ -283,7 +283,7 @@ svg text{fill:var(--ink);font:11px var(--sans)}
   </section>
 
   <section class="view" id="v-sql">
-    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks).</p>
+    <p class="desc">Run any SQL against the map in your browser. Tables: <span class="mono">tbl</span>, <span class="mono">col</span>, <span class="mono">rel</span>, <span class="mono">dom</span>, <span class="mono">api</span>, <span class="mono">proc</span>, <span class="mono">proc_tbl</span>, <span class="mono">proc_api</span>, <span class="mono">proc_step</span>, <span class="mono">sgroup</span>, <span class="mono">hc</span> (health checks), <span class="mono">cov</span> and <span class="mono">cov_area</span> (coverage), <span class="mono">chk</span> (assessment checks).</p>
     <textarea id="sqlq">select area, subarea, count(*) as tables, sum(n_columns) as columns
 from tbl group by all order by area, tables desc;</textarea>
     <div class="controls" style="margin-top:8px"><button class="primary" id="sqlrun">Run</button><select id="sqlex"><option value="">Example queries…</option></select><span class="status" id="sqlstat"></span></div>

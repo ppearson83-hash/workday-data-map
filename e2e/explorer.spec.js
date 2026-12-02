@@ -266,3 +266,11 @@ test('MAP-003: coverage tab fits a phone screen', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('MAP-018: SQL example joins an assessment check to its tables and security domains', async ({ page }) => {
+  await openExplorer(page, 'sql');
+  await page.locator('#sqlex').selectOption({ label: 'Assessment check to its tables and security domains (ORG-01)' });
+  await expect(page.locator('#sqlout tbody tr').first()).toBeVisible();
+  await expect(page.locator('#sqlout')).toContainText('supervisory_organization');
+  await expect(page.locator('#sqlout')).toContainText('ORG-01');
+});

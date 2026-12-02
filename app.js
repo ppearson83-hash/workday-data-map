@@ -59,9 +59,9 @@ async function init() {
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
-  // MAP-003 coverage scorecard: loaded on its own so an older data/ without it still renders everything else
+  // MAP-003 coverage scorecard and MAP-018 assessment checks (chk): loaded on their own so an older data/ without it still renders everything else
   try {
-    for (const [t, f] of [['cov', 'coverage'], ['cov_area', 'coverage_areas']]) {
+    for (const [t, f] of [['cov', 'coverage'], ['cov_area', 'coverage_areas'], ['chk', 'assessment_checks']]) {
       const r = await fetch(`data/${f}.arrow`); if (!r.ok) throw new Error(f);
       await conn.insertArrowFromIPCStream(new Uint8Array(await r.arrayBuffer()), {name: t});
     }
@@ -457,6 +457,8 @@ const EXAMPLES = {
   'Tables touched by the most processes': `select table_name, count(distinct bp_id) processes, string_agg(distinct p.area, ', ') areas\nfrom proc_tbl join proc p using(bp_id) group by 1 order by 2 desc limit 30;`,
   'Health checks by pillar and severity': `select pillar, severity, count(*) checks, string_agg(id, ', ' order by id) ids\nfrom hc group by all order by pillar, severity desc;`,
   'Tables most health checks read': `select table_name, count(*) checks, any_value(tb.area) area\nfrom (select unnest(tables) table_name from hc) left join tbl tb using(table_name)\ngroup by 1 order by 2 desc limit 30;`,
+  'Assessment check to its tables and security domains (ORG-01)': `select c.check_id, c.check, c.map_support, t.table_name, d.domain\nfrom chk c cross join unnest(c.tables) as t(table_name)\njoin dom d on d.table_name = t.table_name\nwhere c.check_id = 'ORG-01' group by all order by t.table_name, d.domain;`,
+  'Assessment checks where computed and stated map support differ': `select check_id, pack, check, map_support computed, map_support_stated stated, not_in_catalog\nfrom chk where map_support <> map_support_stated order by pack, check_id;`,
   'Data types used in PSA': `select c.data_type, count(*) n from col c join tbl t using(table_name)\nwhere t.area = 'PSA' group by 1 order by n desc;`,
 };
 async function initSql() {
