@@ -125,7 +125,7 @@
       "summary": "What a customer has and uses, where they could save, how much work is done by people, automation and agents, next year's API calls, and the Flex Credits they and agents will use.",
       "does": ["Heat map of functional areas against business process events", "Savings proposals with a value range", "12-month API call forecast against the allowance",
                "Flex Credit forecast and burn-down against the pool (rate card kept private)", "Is this agent worth it: yearly credits against time saved per agent",
-               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention", "Daily credit meter with spike alerts", "Heat map layers: people signing in, report runs, Workday Usage Metrics"],
+               "API diet: credits each integration fix would save", "Reads the daily snapshots so trends outlive Workday's retention", "Daily credit meter with spike alerts", "Heat map layers: people signing in, report runs, Workday Usage Metrics", "Prices idle and falling modules from the order form (SKU to area map)"],
       "paths": ["usage"],
       "ai": [],
       "docs": "usage/README.md"

@@ -2,8 +2,8 @@
 
     python -m usage.build <capture.json> --out <dir> [--prices prices.json] [--headcount N] [--contract contract.json]
 
-Writes model.json and usage.html. prices.json maps a functional area name to its yearly order-form price, so idle
-areas can be priced (basis: contract). A real capture's output must go outside the repo (SEC-003); only the synthetic
+Writes model.json and usage.html. prices.json is the order form (lines of sku and annual_price, mapped to areas by usage/sku_areas.json), so idle
+and falling modules can be priced (basis: contract). A real capture's output must go outside the repo (SEC-003); only the synthetic
 fixture in usage/fixtures/ may be written inside it.
 """
 from __future__ import annotations

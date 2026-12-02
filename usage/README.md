@@ -112,3 +112,17 @@ people signing in (distinct accounts from sign-ons, API sign-ons left out), repo
 about 6 months in Workday, so capture it monthly), and per area the number of Workday Usage Metrics in use when the tenant has values.
 Read report runs with one query of the needed fields (capture/requests/0012-usage-report-runs.json): an all-fields read splits this
 source into column chunks with no workdayID to join them on.
+
+## Order form prices (USE-007)
+
+`--prices` takes the customer's order form (private, so the output must go to the private store):
+
+```json
+{"currency": "USD", "lines": [{"sku": "Workday Expenses", "annual_price": 15000}, {"sku": "Custom pack", "annual_price": 5000, "areas": ["Expenses"]}]}
+```
+
+[sku_areas.json](sku_areas.json) (versioned) maps each line to the functional areas it switches on; a line's own `areas` list wins. A line
+counts in the total only when none of its areas is in use, because part of a line cannot be dropped: all idle (or with no process types)
+prices the idle-modules proposal, any falling and none in use prices the falling-areas proposal. Lines with no mapping are listed in
+section 8 and not priced. The older shape, functional area to yearly price, still works. A line that is not an object, has no price or a negative price, or whose `areas` is not a list of names stops the build with an error. Country payroll lines map to their country area only; the shared Core Payroll area is its own `Workday Payroll` line, so one unused country is not hidden by another that runs. [orderform.example.json](orderform.example.json)
+is made up (`"illustrative": true`); figures from it carry basis `illustrative` and an Illustrative prices badge.
