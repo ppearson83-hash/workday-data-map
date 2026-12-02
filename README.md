@@ -1,6 +1,8 @@
-# Workday Data Map
+# Tenant Atlas (workday-data-map)
 
-An explorable map of the Workday data model (tables, fields, relationships, security domains, API operations), plus blueprints for building free-to-run HR, Finance and PSA systems.
+The open map of Workday, and the tools to check it, rebuild it and move off it. Organised in five sections: Map, Check, Build, Move and Platform ([docs/BRAND.md](docs/BRAND.md)). An independent project, not affiliated with Workday, Inc.
+
+At its core: an explorable map of the Workday data model (tables, fields, relationships, security domains, API operations), plus blueprints for building free-to-run HR, Finance and PSA systems.
 
 Static site: `index.html` + `app.js`, data in `data/`. Queries run in the browser with [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview); nothing server-side, so it hosts free on Vercel.
 
