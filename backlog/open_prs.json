@@ -76,5 +76,11 @@
   "title": "SEC-037: the credential scan's fake marker matches by prefix only",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/274"
+ },
+ {
+  "number": 275,
+  "title": "MAP-031: measure HR migration coverage column by column",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/275"
  }
 ]
