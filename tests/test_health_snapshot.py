@@ -3,7 +3,7 @@ come through the NativeAudit importer; every other check is skipped with a reaso
 
 The store is built from tests/fixtures/health/snapshot_store.json and tests/fixtures/native_audits (both synthetic).
 The last test reads the private capture under /mnt/project-files only when it is there (SEC-003)."""
-import glob, gzip, hashlib, json, os, pathlib, shutil, subprocess, sys
+import glob, gzip, re, hashlib, json, os, pathlib, shutil, subprocess, sys
 
 import pytest
 
@@ -155,7 +155,7 @@ def test_snapshot_gives_every_check_one_result_and_scores_the_whole_catalogue(tm
     doc = snapshot.build(store, AS_OF)
     snap, res = doc["snapshot"], doc["snapshot"]["results"]
     cat = [c["id"] for c in capture.catalogue()]
-    assert list(res) == cat and len(cat) == 87
+    assert list(res) == cat and len(cat) == 140
     assert list(snap)[:7] == META and snap["mode"] == "offline" and snap["run_id"] == "offline-" + AS_OF
     assert {i: res[i]["status"] for i in NEW} == FX["expected"]
     assert all(s["file"].startswith("bulk/1001/") for i in NEW for s in res[i]["sources"]) and snap["extracted_at"] == "2026-12-02T07:00:00Z"
@@ -165,12 +165,12 @@ def test_snapshot_gives_every_check_one_result_and_scores_the_whole_catalogue(tm
     assert res["HC-C-010"] == {"status": "skipped", "detail": "needs consent: needs a custom report created in the tenant"}
     assert res["HC-C-005"]["detail"] == "raw data captured (all_workday_accounts) but no pack query evaluates it yet"
     assert res["HC-D-025"]["detail"].startswith("raw read of settlement_runs holds no rows")
-    assert res["HC-C-003"] == {"status": "skipped", "detail": snapshot.NO_QUERY}
+    assert res["HC-D-026"] == {"status": "skipped", "detail": snapshot.NO_QUERY}
     s, sr = doc["score"], doc["score_runnable"]
     assert s["band"] == "Not scored" and s["score"] is None and 0 < s["coverage"] < 0.6
     assert "HC-C-003" in s["not_tested_cap_by"] and {x["check"] for x in s["not_tested"]} == {i for i in cat if res[i]["status"] in ("error", "skipped")}
     ran = [i for i in cat if "pack" in res[i]]
-    assert sr["catalogue_reach"] == {"runnable": len(ran), "total": 87, "top_severity_not_runnable": [i for i in s["not_tested_cap_by"] if i not in ran]}
+    assert sr["catalogue_reach"] == {"runnable": len(ran), "total": 140, "top_severity_not_runnable": [i for i in s["not_tested_cap_by"] if i not in ran]}
     assert doc["moved"] is None and doc["trend"] == [{"run_id": snap["run_id"], "extracted_at": snap["extracted_at"], "score": None, "uncapped": None,
                                                       "cap": s["cap"], "coverage": s["coverage"], "band": "Not scored",
                                                       "pillars": {"config": None, "data": None, "integration": None}, "restated": False}]
@@ -221,7 +221,7 @@ def test_score_command_writes_private_files_offline_and_no_row_text_gets_out(tmp
     first = {k: open(p).read() for k, p in paths.items()}
     assert run().returncode == 0 and {k: open(p).read() for k, p in paths.items()} == first  # deterministic
     doc = json.loads(first["json"])
-    assert list(doc) == ["moved", "score", "score_runnable", "snapshot", "trend"] and len(doc["snapshot"]["results"]) == 87
+    assert list(doc) == ["moved", "score", "score_runnable", "snapshot", "trend"] and len(doc["snapshot"]["results"]) == 140
     for text in first.values():  # descriptors, problem and solution text of the synthetic rows never reach the output
         for planted in ("Zed Person", "Synthetic problem", "Sample Group", "Activate pending", "untrusted", "descriptor"):
             assert planted not in text, planted
@@ -306,8 +306,45 @@ def test_private_store_gives_a_full_snapshot_with_no_row_text():
     doc = snapshot.build(store, os.path.basename(store), salt="test-only")  # its own key: the test writes nothing to the store
     assert sorted(os.listdir(store)) == before
     res = doc["snapshot"]["results"]
-    assert len(res) == 87 and all(set(r) <= snapshot.RESULT_KEYS for r in res.values())
+    assert len(res) == 140 and all(set(r) <= snapshot.RESULT_KEYS for r in res.values())
     assert all(r["status"] != "skipped" or r["detail"] for r in res.values())
     assert doc["score"]["band"] == "Not scored" or isinstance(doc["score"]["score"], int)
     text = json.dumps(doc) + snapshot.markdown(doc)
     assert "descriptor" not in text and "untrusted" not in text
+
+
+def test_a_date_time_is_ordered_against_a_date_only_when_every_time_zone_agrees():
+    t = capture._test
+    assert t({"f": "2026-11-20T10:00:00Z"}, "f", ">", "2026-11-01") is True
+    assert t({"f": "2026-11-20T10:00:00.123+05:00"}, "f", "<", "2026-12-01") is True
+    assert t({"f": "2026-10-01T00:00:00Z"}, "f", ">=", "2026-11-01") is False
+    for edge in ("2026-11-01T03:00:00Z", "2026-10-31T23:00:00Z", "2026-11-02T08:00:00Z"):
+        with pytest.raises(capture.BulkUnusable):
+            t({"f": edge}, "f", ">", "2026-11-01")
+    with pytest.raises(capture.BulkUnusable):  # not a real date
+        t({"f": "2026-13-20T10:00:00Z"}, "f", ">", "2026-11-01")
+    with pytest.raises(capture.BulkUnusable):  # no offset: the moment itself is not certain
+        t({"f": "2026-11-20T10:00:00"}, "f", ">", "2026-11-01")
+
+
+def test_area_pack_checks_select_and_test_no_personal_or_pay_field():
+    """TH-033 area packs: what a check selects travels to the page's server, so it is ids, flags, dates and instance
+    lists only; every WHERE is one the offline replay can evaluate, and none tests a pay amount, identifier or name."""
+    seen = 0
+    for pk in capture.packs():
+        if not pk["pack"].startswith("area_"):
+            continue
+        for chk in pk["checks"]:
+            seen += 1
+            for q in (chk.get("population"), chk.get("failing"), chk.get("join", {}).get("query")):
+                if not q or q["tool"] != "tenant_wql_query":
+                    continue
+                text = re.sub(r"\{\{as_of(-\d+d)?\}\}", "2026-11-01", q["args"]["query"])
+                fields, _, where = capture.parse_select(text)
+                config = {"statusname", "domainname"}  # an event status and a security domain: configuration, not a person
+                assert not any(w in f.lower() for f in fields if f.lower() not in config for w in SENSITIVE), (chk["id"], fields)
+                assert not where or capture.parse_where(where), (chk["id"], where)
+                tested = " ".join(t[0] for t in capture.parse_where(where)[1] if t[0].lower() not in config).lower() if where else ""
+                for w in ("ssn", "national", "identifier", "birth", "salary", "amount", "basepay", "totalpay", "bank", "iban", "name", "email", "phone"):
+                    assert w not in tested, (chk["id"], w)
+    assert seen >= 60

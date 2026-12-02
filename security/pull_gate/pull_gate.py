@@ -293,7 +293,7 @@ class Gate:
             return
         if m == 'POST' and path.startswith(f'/ccx/service/{tenant}/'):
             op = soap_op(body)
-            if re.fullmatch(r'Get_[A-Za-z_]+_Request', op):
+            if re.fullmatch(r'Get_[A-Za-z][A-Za-z_-]*_Request', op):  # some names hold a hyphen (Get_User-Based_...)
                 return
             raise PullRefused(f'SOAP {op} is not a Get_ read')
         raise PullRefused(f'{m} {path} is not a read on tenant {tenant}')

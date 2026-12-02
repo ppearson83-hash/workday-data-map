@@ -1,7 +1,7 @@
 {
  "finance": {
-  "snapshot_sha256": "759363171bfc05abbdd8c105d0953c6832fdfa10cfd4ee01dffa46045f340b42",
-  "manifest_sha256": "762cae77021447202663510f63787cbf8031958acc2e9e8c96501cfaa4f21b5b",
+  "snapshot_sha256": "9c9090baa876fc5cd3e187145c3180ed85d07c0e4561b8fe9d1b57e25187a3e8",
+  "manifest_sha256": "726a1413c7cb6a7ecb3c66a1f5e90357887a12924ab532ba0547cfa67291e63e",
   "excluded_from_master": [
    "README.md",
    "scripts/apply.py",
@@ -13,6 +13,7 @@
    "scripts/conform_contract.py",
    "scripts/fin017/extract.py",
    "scripts/fin017/map_fields.py",
+   "scripts/fin017/test_api_fields.py",
    "scripts/links.csv",
    "tenant/README_tenant.md",
    "tenant/README_tenant_bp_definitions.md",
@@ -49,12 +50,12 @@
     "sha256": "adaad69b32a0761ea708c5984a8d04c0af840b7ea1a2bb71eb92e34e66513b58"
    },
    "apis/op_field_coverage.csv": {
-    "master_sha256": "4c2c3ccc375d1595cf6e0ee4ab095b412ba175ed4a7b55cad4ce1546909d614e",
-    "sha256": "4c2c3ccc375d1595cf6e0ee4ab095b412ba175ed4a7b55cad4ce1546909d614e"
+    "master_sha256": "3bc386452263714f7fe5beef8abdf0b6a36aebe8f438b752ea3b2b75115e37e8",
+    "sha256": "3bc386452263714f7fe5beef8abdf0b6a36aebe8f438b752ea3b2b75115e37e8"
    },
    "apis/op_field_map.csv": {
-    "master_sha256": "f1c16785f8782187ef10c3df8f3220f06bf57fc49ab09db7cb407b1f53f8165f",
-    "sha256": "f1c16785f8782187ef10c3df8f3220f06bf57fc49ab09db7cb407b1f53f8165f"
+    "master_sha256": "68f227416f771a6fa34257c6a34c268ed0e3da1f7bc71910cba04ae95a01c89c",
+    "sha256": "68f227416f771a6fa34257c6a34c268ed0e3da1f7bc71910cba04ae95a01c89c"
    },
    "apis/op_fields.csv": {
     "master_sha256": "183daff3f988da348218f02561b91955fffb93b88078b6da00fabb4791a1bb2e",

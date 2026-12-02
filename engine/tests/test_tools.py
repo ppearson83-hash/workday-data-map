@@ -231,3 +231,14 @@ def test_validate_output_checks_minimisation_when_given_decisions(session):
     del dec['fields']['title']                                   # Title is in the file but now has no reason
     r = session.call('validate_output', {**a, 'decisions': yaml.safe_dump(dec)})['minimisation']
     assert r['status'] == 'fail' and {i['field'] for i in r['sent_without_reason']} == {'Title'}
+
+
+
+def test_compile_never_writes_signatures_from_the_caller(session):
+    """INT-015: only sensitive_optional is taken from a tool call, so compile cannot produce a signed-off folder."""
+    fake = {'mapping_sha256': 'x' * 64, 'signed': [{'role': 'hr_owner', 'name': 'Anyone', 'at': '2026-12-02'}],
+            'sensitive_optional': [{'field': 'title'}]}
+    r = session.call('compile', {**args('scim'), 'signoff': yaml.safe_dump(fake)})
+    written = yaml.safe_load(open(os.path.join(os.path.dirname(r['out']), 'signoff.yaml')))
+    assert written == {'sensitive_optional': [{'field': 'title'}]}
+    assert r['result']['test']['signoff']['status'] == 'not valid'

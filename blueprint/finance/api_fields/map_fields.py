@@ -32,6 +32,7 @@ MAP = {
         'accounting_date': ('api', GJ, 'response', JE + 'Accounting_Date', 'as is'),
         'memo': ('api', GJ, 'response', JE + 'Memo', 'as is'),
         'reverses_journal_id': ('api', GJ, 'response', JE + 'Functional_Reverses_Journal_Entry_Reference', 'look up the migrated journal it reverses'),
+        'intercompany_group_id': ('system', 'one new id per Workday journal that has lines for another company (FIN-015)'),
         'posted_at': ('api', GJ, 'response', JE + 'Creation_Date', 'Workday creation time; the posting time of a migrated journal'),
         'posted_by': ('api', GJ, 'response', JE + 'Originated_By_Reference', 'look up the person; empty when not migrated'),
         'posted_by_type': ('system', "'integration' for every migrated journal"),
@@ -49,6 +50,8 @@ MAP = {
         'txn_amount': ('api', GJ, 'response', JL + 'Debit_Amount', 'Debit_Amount minus Credit_Amount'),
         'base_amount': ('api', GJ, 'response', JL + 'Ledger_Debit_Amount', 'Ledger_Debit_Amount minus Ledger_Credit_Amount (ledger currency)'),
         'dimensions': ('api', GJ, 'response', JL + 'Worktags_Reference', 'one key per worktag type'),
+        'company_id': ('system', 'set from the journal by trigger (FIN-015)'),
+        'intercompany_company_id': ('api', GJ, 'response', JL + 'Line_Company_Reference', 'the line company when it differs from the journal company (FIN-015)'),
     },
     'asset': {
         'id': ('system', 'new uuid'),

@@ -1,6 +1,6 @@
 target_table,columns,api_sourced,system_generated,no_source,source
-journal,14,10,4,0,inferred (counted from op_field_map.csv)
-journal_line,9,7,2,0,inferred (counted from op_field_map.csv)
+journal,15,10,5,0,inferred (counted from op_field_map.csv)
+journal_line,11,8,3,0,inferred (counted from op_field_map.csv)
 asset,11,10,1,0,inferred (counted from op_field_map.csv)
 asset_event,7,4,2,1,inferred (counted from op_field_map.csv)
 budget,6,4,1,1,inferred (counted from op_field_map.csv)

@@ -119,6 +119,16 @@ def plan_step(step, rows, existing, seen, adapter, tmpl, opts):
     return out
 
 
+def rule_version(rule_id):
+    """The version of an autonomy rule in security/autonomy/rules.csv, logged on each completion it allows."""
+    import csv
+    path = os.path.join(os.path.dirname(HERE), "security", "autonomy", "rules.csv")
+    for r in csv.DictReader(open(path)):
+        if r["rule_id"] == rule_id:
+            return r["version"]
+    raise KeyError(f"rule {rule_id} is not in rules.csv")
+
+
 def data_path(rel):
     """A data file named by a request must sit inside tenantbuild/."""
     p = os.path.realpath(os.path.join(HERE, rel))
@@ -165,6 +175,8 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             draft = ops[step["operation"]].get("tier") == "draft_only" and not auto
             items = plan_step(step, rows, existing, seen, adapter, tmpl, {**req, "_auto_complete": auto, "_draft": draft})
             srep["auto_complete"] = auto
+            rule = {"rule": ops[step["operation"]].get("rule"), "rule_version": rule_version(ops[step["operation"]].get("rule")),
+                    "auto_complete": True} if auto else {}
         except Exception as e:   # recorded in the sealed report; the public log only gets the step and "error"
             srep["result"] = f"error: {type(e).__name__}: {e}"[:500]; ok = False
             print(json.dumps({"step": step["id"], "result": "error"})); continue
@@ -180,7 +192,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     it["action"], it["reason"] = "blocked", "write budget for this run is spent (max_writes)"; continue
                 budget -= 1
                 rsha = hashlib.sha256(it["request"].encode()).hexdigest()
-                ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha)
+                ledger.add(event="sending", operation=step["operation"], key=it["key"], action=it["action"], request_sha256=rsha, **rule)
                 try:
                     status, body = client.soap(svc, it["request"])
                 except Exception as e:   # a timeout may or may not have written: stop, and let the next run re-read
@@ -192,7 +204,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                     wid = x.text if x is not None else None
                 it["sent"] = {"status": status, "fault": f}
                 ledger.add(event="sent" if status == 200 else "failed", operation=step["operation"], key=it["key"],
-                           request_sha256=rsha, outcome=status, workday_ref=wid)
+                           request_sha256=rsha, outcome=status, workday_ref=wid, **rule)
                 if status != 200:
                     ok = False; stopped = f"{it['key']} failed"; continue
                 try:
@@ -213,7 +225,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
                 it["verified"] = not mism
                 if mism:
                     it["readback_mismatch"] = mism; ok = False; stopped = f"{it['key']} did not verify"
-                ledger.add(event="verified" if not mism else "verify_failed", operation=step["operation"], key=it["key"],
+                ledger.add(event="verified" if not mism else "verify_failed", operation=step["operation"], key=it["key"], **rule,
                            fields_checked=len(it["want"]), mismatched=sorted(mism))
         srep["items"] = [{k: v for k, v in it.items() if k not in ("request",)} for it in items]
         srep["counts"] = {a: sum(1 for i in items if i["action"] == a) for a in ("create", "update", "same", "blocked", "not_sent")}

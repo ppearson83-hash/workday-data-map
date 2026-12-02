@@ -34,7 +34,7 @@ None.
 | `apis/op_bp_links.csv` | 19 / 19 | 20 | ok | 0 | `bp_id` | bp_id | 19 | 0 | 0 | 0 |
 |  | | | | | `op_id` | op_id | 19 | 0 | 0 | 0 |
 | `apis/op_field_coverage.csv` | 7 / 7 | 8 | ok | 0 | | | | | | |
-| `apis/op_field_map.csv` | 63 / 63 | 64 | ok | 0 | `op_id` | op_id | 47 | 0 | 0 | 0 |
+| `apis/op_field_map.csv` | 66 / 66 | 67 | ok | 0 | `op_id` | op_id | 48 | 0 | 0 | 0 |
 | `apis/op_fields.csv` | 14873 / 14873 | 14874 | ok | 0 | `op_id` | op_id | 14873 | 0 | 0 | 0 |
 | `apis/op_table_map.csv` | 452 / 452 | 453 | ok | 0 | `op_id` | op_id | 452 | 0 | 0 | 0 |
 |  | | | | | `table_id` | table_id | 452 | 0 | 0 | 0 |

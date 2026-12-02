@@ -1,0 +1,380 @@
+{
+ "area": "bp_config",
+ "researched_at": "2026-12-02",
+ "summary": "Good looks like this: every process that posts, pays, changes supplier or bank data or changes someone's pay has an approver group in its security policy and an Approval step in its definition that the initiator cannot satisfy, and no setting (autocomplete, manual advance, a condition rule) lets an event pass without it. Routing works because the roles steps route to are filled, so events do not sit unassigned. Delegations are short and never give one person both sides of a transaction. Definitions are few, current and owned: no unused custom definitions and no process type that people can start but that has no workflow behind it.",
+ "proposals": [
+  {
+   "id": "P-BPC-01",
+   "title": "Key process types that a security group can manually advance",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "The Advance action lets its holder push an event past the step it is waiting on, including an Approval step. On journals, payments and pay changes that is a way round the approval.",
+   "business_risk": "An administrator completes a payment, journal or pay change that the approver never saw, and the approval control fails its test for the period.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes",
+    "fields": [
+     "workdayID",
+     "referenceID1",
+     "manuallyAdvanceableBy"
+    ],
+    "logic": "In-scope types (the HC-C-004 list) whose policy grants Advance to at least one group. Follow-up outside the pack: which groups, and events with a non-empty commentForAdvance on businessProcessTransactions."
+   },
+   "metric": "count of in-scope business process types with any group allowed to advance",
+   "threshold": {
+    "green": "0",
+    "amber": "1 to 5 types, each limited to an administrator group and every use reviewed",
+    "red": "more than 5 types"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "SOX 404 and COSO 2013 Principle 10 (authorisation controls must not be bypassable) for the rule; the 0 / 5 cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation",
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). Amber earns half credit; a red costs the full weight but does not cap.",
+   "runnable_from_capture": true,
+   "capture_source": "all_business_process_types",
+   "duplicate_of": null,
+   "extends": "HC-C-004",
+   "priority": 1,
+   "catalogue_id": "HC-C-034"
+  },
+  {
+   "id": "P-BPC-02",
+   "title": "Business process definitions with autocomplete enabled",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Autocomplete finishes hire and job-change events that start in Recruiting without their approvals, reviews and to-dos. It is a deliberate switch on the definition, so each use should be a known decision.",
+   "business_risk": "Hires, job changes or contingent worker contracts take effect, with their pay, with no approval record.",
+   "query": {
+    "type": "WQL",
+    "source": "businessProcessDefinitions",
+    "fields": [
+     "workdayID",
+     "autocompleteEnabled",
+     "inactive"
+    ],
+    "logic": "Active definitions with Enable Autocomplete ticked. Operation side (not in the capture): businessProcessTransactions WHERE eventAutocompleted = true."
+   },
+   "metric": "count of active definitions with autocomplete enabled",
+   "threshold": {
+    "green": "0",
+    "amber": "1 or 2, each documented with the steps set to route normally",
+    "red": "more than 2"
+   },
+   "threshold_basis": {
+    "type": "vendor",
+    "citation": "Workday Administrator Guide, 'Concept: Autocomplete Business Processes' (doc.workday.com/admin-guide/en-us/manage-workday/business-processes/manage-business-processes/pvh1611879797294.html) for what is skipped; the 0 / 2 cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). Amber earns half credit.",
+   "runnable_from_capture": true,
+   "capture_source": "business_process_definitions",
+   "duplicate_of": null,
+   "extends": "HC-C-004",
+   "priority": 1,
+   "catalogue_id": "HC-C-035"
+  },
+  {
+   "id": "P-BPC-03",
+   "title": "Cost centres with a required role unassigned",
+   "pillar": "config",
+   "severity": 3,
+   "why_it_matters": "Spend approvals route to roles such as Cost Center Manager. Where the role is neither assigned nor inherited, the step has nobody to go to and the event waits or is advanced by an administrator.",
+   "business_risk": "Invoices, requisitions and expenses stall, or are pushed through by an administrator in place of the budget owner.",
+   "query": {
+    "type": "WQL",
+    "source": "costCenters",
+    "fields": [
+     "workdayID",
+     "unassignedOrganizationRoles"
+    ],
+    "logic": "Cost centres where unassignedOrganizationRoles is not empty. The same field exists on other organisation sources (companies, supervisory organisations) for a wider version."
+   },
+   "metric": "share of cost centres with at least one unassigned organisation role",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "Workday Administrator Guide, 'Role-Related Reports' (Unassigned Organization Roles Audit; doc.workday.com/admin-guide/en-us/manage-workday/roles/yxc1470853383352.html) for the audit and the field; the 2% / 10% bands are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the config pillar). A red costs the full weight; no cap.",
+   "runnable_from_capture": true,
+   "capture_source": "cost_centers",
+   "duplicate_of": null,
+   "extends": "HC-C-027",
+   "priority": 1,
+   "catalogue_id": "HC-C-036"
+  },
+  {
+   "id": "P-BPC-04",
+   "title": "Business process types that can be initiated but have no definition",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "A security policy lets groups start the process, but there is no definition to say what happens next. It is left-over or half-finished configuration, and a later definition would inherit a policy nobody reviewed.",
+   "business_risk": "Users hit errors on a task they can see, or a process goes live later with initiators that were never approved for it.",
+   "query": {
+    "type": "WQL",
+    "source": "allBusinessProcessTypes",
+    "fields": [
+     "workdayID",
+     "initiatedBy",
+     "defaultBusinessProcessDefinition"
+    ],
+    "logic": "Types with initiating groups and no default definition, over types with initiating groups."
+   },
+   "metric": "share of initiable types with no default definition",
+   "threshold": {
+    "green": "2% or less",
+    "amber": "over 2% up to 10%",
+    "red": "over 10%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement (least privilege, ISO/IEC 27001:2022 A.5.15 and A.8.2, gives the rule; no published number)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "ISO 27001 A.5.15",
+    "SOC 2 CC6.1"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the config pillar). Low weight;",
+   "runnable_from_capture": true,
+   "capture_source": "all_business_process_types",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-C-037"
+  },
+  {
+   "id": "P-BPC-05",
+   "title": "Custom business process definitions never used",
+   "pillar": "config",
+   "severity": 2,
+   "why_it_matters": "Organisation-specific definitions replace the default approval chain for part of the business. Ones nobody uses are untested routing that will apply the day an organisation moves under them.",
+   "business_risk": "A reorganisation silently changes who approves, through a definition nobody has reviewed since it was built.",
+   "query": {
+    "type": "WQL",
+    "source": "businessProcessDefinitions",
+    "fields": [
+     "workdayID",
+     "defaultDefinition",
+     "mostRecentlyUsedDate"
+    ],
+    "logic": "Non-default definitions with no most recently used date, over non-default definitions."
+   },
+   "metric": "share of non-default definitions with no recorded use",
+   "threshold": {
+    "green": "10% or less",
+    "amber": "over 10% up to 30%",
+    "red": "over 30%"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 ITGC change management"
+   ],
+   "score_impact": "Severity 2 (weight 2 in the config pillar). Low weight;",
+   "runnable_from_capture": true,
+   "capture_source": "business_process_definitions",
+   "duplicate_of": null,
+   "extends": null,
+   "priority": 3,
+   "catalogue_id": "HC-C-038"
+  },
+  {
+   "id": "P-BPC-06",
+   "title": "Approval steps on key processes that do not exclude the initiator",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "An Approval step only proves a second person agreed if the routing restriction keeps the initiator and earlier approvers out. Without it, a person in both groups approves their own entry and the event record looks clean.",
+   "business_risk": "Self-approved journals, invoices and pay changes that pass the catalogue's operating test (HC-D-001) only by luck.",
+   "query": {
+    "type": "RaaS",
+    "source": "Custom report on Business Process Definition > Business Process Steps (step type, routing restrictions, groups), filtered to the HC-C-004 in-scope types",
+    "fields": [
+     "business process definition",
+     "step order",
+     "step type",
+     "routing restriction",
+     "security groups"
+    ],
+    "logic": "In-scope definitions where no Approval step carries the 'exclude initiator / prior approver' routing restriction. WQL does not expose routing restrictions or unconditional step groups (finance-kb README_tenant_bp_definitions.md)."
+   },
+   "metric": "count of in-scope definitions with no Approval step that excludes the initiator",
+   "threshold": {
+    "green": "0",
+    "amber": "gaps only where the initiating and approving groups share no member",
+    "red": "any payment, journal or pay process"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404; COSO 2013 Principle 10 (segregation of duties); PCAOB AS 2201 paragraphs 39 to 41 (selecting controls to test). No numeric threshold: practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "Companies in scope of US SOX reporting; good practice elsewhere",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOC 1 CO authorisation",
+    "COSO Control Activities"
+   ],
+   "score_impact": "Severity 4 (weight 7 in the config pillar). Not runnable from the capture, so adding it lowers config coverage by 7 weight points until a RaaS report exists.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-D-001",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-BPC-07",
+   "title": "Approval thresholds in condition rules not matching the authority matrix",
+   "pillar": "config",
+   "severity": 4,
+   "why_it_matters": "Who approves what amount is written into condition rules on approval steps. If the amounts drift from the board's delegation of authority, items are approved at the wrong level and nobody sees it.",
+   "business_risk": "Spend or journals above a person's authority go through on a stale threshold.",
+   "query": {
+    "type": "WQL",
+    "source": "allConditionRules",
+    "fields": [
+     "workdayID",
+     "rule",
+     "conditionRuleAsText",
+     "usedByWorkflowConditions",
+     "lastUpdatedMoment"
+    ],
+    "logic": "Rules with usedByWorkflowConditions not empty on in-scope definitions: compare each amount in conditionRuleAsText with the authority matrix (a parameter of the run), and list rules changed since the last sign-off."
+   },
+   "metric": "count of approval condition rules whose amount differs from the authority matrix or changed since sign-off",
+   "threshold": {
+    "green": "0",
+    "amber": "differences that tighten the control",
+    "red": "any rule looser than the matrix, or changed with no sign-off"
+   },
+   "threshold_basis": {
+    "type": "regulation",
+    "citation": "SOX 404 and COSO 2013 Principle 12 (controls deployed through policies); no numeric threshold: practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "SOX 404 business process controls",
+    "SOX 404 ITGC change management"
+   ],
+   "score_impact": "Severity 4 (weight 7 in the config pillar). Not runnable from the capture and needs the authority matrix as a run parameter; lowers coverage until then.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-C-004",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  },
+  {
+   "id": "P-BPC-08",
+   "title": "Finance and payroll events waiting on a step for more than 10 days",
+   "pillar": "data",
+   "severity": 3,
+   "why_it_matters": "The catalogue ages HR events only. A supplier invoice, journal or payment election stuck on a step delays the close and often ends in a manual advance.",
+   "business_risk": "Late payments and accruals, and pressure to bypass approval at period end.",
+   "query": {
+    "type": "WQL",
+    "source": "businessProcessTransactions",
+    "fields": [
+     "workdayID",
+     "complete",
+     "daysSinceInitiated",
+     "businessProcessType"
+    ],
+    "logic": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in (<in-scope type WIDs>) AND complete = false AND daysSinceInitiated > 10; population the same without the age test."
+   },
+   "metric": "count of open in-scope events older than 10 days; share of open events",
+   "threshold": {
+    "green": "under 10 and none over 30 days",
+    "amber": "10 to 50, or any over 30 days",
+    "red": "over 50, or any payment or journal event open across a period end"
+   },
+   "threshold_basis": {
+    "type": "practitioner",
+    "citation": "practitioner judgement, set to the bands the catalogue already uses for HC-D-021",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "frameworks": [
+    "COSO Control Activities",
+    "SOX 404 period-end close"
+   ],
+   "score_impact": "Severity 3 (weight 4 in the data pillar). Not runnable from the capture; lowers data coverage by 4 weight points until businessProcessTransactions can be read.",
+   "runnable_from_capture": false,
+   "capture_source": null,
+   "duplicate_of": null,
+   "extends": "HC-D-021",
+   "priority": 2,
+   "status": "backlog: needs a data source the capture store does not hold"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Workforce",
+    "description": "Workforce analytics on the gold tables (Direct Lake), with roles from the core access model."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "85c5f681-2204-5b2d-865a-4559fba24b52"
+  }
+}

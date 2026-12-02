@@ -229,7 +229,7 @@
     "INT-014"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-009",
@@ -285,7 +285,7 @@
     "ASM-006"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-011",
@@ -441,7 +441,7 @@
     "INT-013"
    ],
    "evidence": "ENGINE_README.md Guardrails (TDD ends with a manual deployment checklist); PAPDIS_FDD.md",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "INT-016",
@@ -761,7 +761,7 @@
     "INT-014"
    ],
    "evidence": "backlog/open_prs.json (pull request 22, draft); pull request 22 description and file list (migrate/ on its branch, not on main) (config/pipeline.json sources are placeholders); blueprint/core/design.md (person_identity, payee bank account); FIN-019; HR-008; HR-015; SEC-004",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-026",
@@ -895,7 +895,7 @@
     "INT-029",
     "SEC-004"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "INT-031",

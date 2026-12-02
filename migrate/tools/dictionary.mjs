@@ -68,7 +68,7 @@ export function build() {
     const derived = f.dst === 'documentNumber' && h.doc_sequence;
     add('Ledger history', h.source, derived ? { ops: f.ops } : f, `history.${f.dst}`, line[f.dst] || (dim && `journalLines dimensionSetLines (dimension ${dim})`));
   }
-  const areas = { vendor: 'Suppliers', vendor_ledger: 'Suppliers', customer: 'Customers', currency: 'Currencies' };
+  const areas = { employee: 'People', vendor: 'Suppliers', vendor_ledger: 'Suppliers', customer: 'Customers', currency: 'Currencies' };
   for (const e of cfg.entities) for (const f of e.fields) add(areas[e.id] || e.id, e.source, f, `${e.id}.${f.dst}`, `${e.target.resource}.${f.dst}`);
   for (const k of cfg.open_items.kinds) for (const [name, src] of Object.entries(k.fields)) add(k.id === 'payables' ? 'Open supplier invoices' : 'Open customer invoices', k.source, { src }, `open.${name}`, dict.open_targets[name]);
   // Settings the rule text depends on but that are not transform steps.
