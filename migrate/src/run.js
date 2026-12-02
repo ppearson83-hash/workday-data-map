@@ -3,13 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { BcClient, bcConfig } from './bc.js';
 import { WorkdayClient, workdayConfig, extract } from './workday.js';
-import { planEntity, applyPlan } from './plan.js';
 import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.js';
-import { reconcilePeriod, reconcileCounts } from './reconcile.js';
+import { reconcilePeriod } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
 import { setup } from './setup.js';
 import { loadLedgerMap, mapAccount, mapDimension } from './ledgermap.js';
-import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff } from './peoplescope.js';
+import { loadScope, loadRegister, scopeProblems, isPersonEntity, signedOff, scopeTarget } from './peoplescope.js';
 import { STAGERS, READERS, STAGED_TABLES, STAGER_READS, stageSql, stageJournals, readJournals, JOURNAL_TABLES, stageOpenItems, readOpenItems, OPEN_ITEM_TABLES } from './stage.js';
 import { businessCentral, checkAdapter } from './adapter.js';
 import { execFileSync } from 'node:child_process';
@@ -151,12 +150,17 @@ export async function masters({ bc, wd }, cfg, { entities, apply = false, extra 
   if (via != null && via !== 'staging' && via !== 'direct') { const err = new Error('unknown route'); err.code = 'unknown_route'; throw err; }
   // The target is an adapter of five calls; Business Central is the default. Another target reads the same staged rows.
   const custom = !!target; target = custom ? checkAdapter(target) : businessCentral(bc, cfg);
-  if (!custom) await bc.useCompany();
+  // Another target reads staged rows only: it never sees source-shaped rows, and never skips the staging rules.
+  if (custom && via !== 'staging') { const err = new Error('a target other than Business Central runs through staging only'); err.code = 'target_needs_staging'; throw err; }
+  const targetName = custom ? String(target.capabilities()?.target || '') : 'business_central';
+  await target.open?.();
   const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
   for (const e of cfg.entities) {
     if (entities && !entities.includes(e.id)) continue;
     // INT-025: a real load of worker data needs the scope signed off; a dry run is always allowed.
     if (apply && isPersonEntity(e, cfg.people_scope || {}) && !(cfg.people_scope && signedOff(cfg.people_scope))) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = cfg.people_scope ? 'people_scope_not_signed_off' : 'people_scope_not_loaded'; return report; }
+    // The sign-off names who receives the worker data: it does not carry over to another target.
+    if (apply && isPersonEntity(e, cfg.people_scope || {}) && scopeTarget(cfg.people_scope) !== targetName) { report.steps.push({ entity: e.id, counts: {}, rejects: {} }); report.status = 'stopped'; report.stopped_at = e.id; report.reason = 'people_scope_names_another_target'; return report; }
     let rows = await extract(wd, e.source, params(cfg, extra));
     // Grouped sources return one row for 'no value' (e.g. journal lines with no customer); that row is not a record.
     // A row is dropped only when every listed field is blank; a half-filled row stays and is rejected by 'required'.

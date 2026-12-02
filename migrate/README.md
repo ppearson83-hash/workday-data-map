@@ -190,7 +190,7 @@ different sha256 values for the same rows. Compare hashes only between runs buil
 
 ## Target adapters (INT-029)
 
-Everything Business Central specific in the master data step sits behind five calls (`src/adapter.js`):
+The master data step reaches its target through five calls (`src/adapter.js`); `plan`, `apply` and `reconcile` are the ones a run uses, `capabilities` and `inspect` describe the target without changing it:
 
 | Call | What it does | Writes |
 |---|---|---|
@@ -205,6 +205,9 @@ extract, the staging run and its read-back check, the people scope gate, the rej
 second target is added by writing those five calls against staged (blueprint) columns and nothing else. A test
 shows it with a made-up in-memory target: the same staged rows load into it, a second run skips every row, a row
 refused at staging never reaches its `apply`, and no worker reaches it without a signed-off people scope. An
-adapter missing a call is refused with `adapter_incomplete`. A target other than Business Central only runs
-through staging. Ledger history and open invoices still call Business Central directly; they move behind the same
+adapter missing a call is refused with `adapter_incomplete`. A target other than Business Central runs through
+staging only: on any other route the run stops with `target_needs_staging` before anything is read. The people
+scope sign-off names its recipient (`target` in the scope, Business Central when absent, and part of the signed
+scope id), so worker data stops with `people_scope_names_another_target` when the sign-off is for a different
+target. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
 five calls next.

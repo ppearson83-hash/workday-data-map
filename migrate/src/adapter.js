@@ -26,6 +26,8 @@ export function businessCentral(bc, cfg) {
   const open = () => (ready ||= bc.useCompany());
   const mapped = (e, staged) => (staged ? { ...e, fields: e.staging_fields } : e);
   return checkAdapter({
+    // Optional sixth hook: connect before any source read, so a target that is not reachable stops the run early.
+    open,
     capabilities() {
       return { target: 'business_central',
         entities: Object.fromEntries(cfg.entities.map(e => [e.id, { resource: e.target.resource, key: e.target.key, fields: e.fields.map(f => f.dst), staged_fields: (e.staging_fields || []).map(f => f.dst), from_staging: !!e.staging_fields }])),

@@ -718,7 +718,13 @@ test('a second target needs only an adapter of five calls: the same staged rows 
     reconcile: async (e, keys) => { calls.push(`reconcile:${e.id}`); const missing = keys.filter(k => !store[e.id].has(k)); return { status: missing.length ? 'fail' : 'pass', source: keys.length, in_target: store[e.id].size, missing: missing.length }; },
   };
   const stage = (e, rows, opt) => { const s = STAGERS[e.id](rows); return { rows: READERS[e.id]({ 'core.person': s.tables.person, 'core.employment': s.tables.employment, 'core.party': (s.tables.party || []).map(p => ({ ...p, roles: JSON.stringify(p.roles.slice(1, -1).split(',')) })) }), source_rows: rows.length, info: { run_id: opt.runId, tables: {}, stage_rejects: s.rejects, cannot_map: s.cannot_map } }; };
-  const cfg = loadConfig();
+  const { scopeHash, signedOff } = await import('../src/peoplescope.js');
+  const base = loadConfig();
+  // The sign-off names its recipient: this one is signed for the made-up target, with its own scope id.
+  const forMemory = { ...base.people_scope, recipient: 'A made-up target used in tests', target: 'memory' };
+  forMemory.sign_off = { by: 'Test owner', date: '2026-01-01', record: 'test', scope: scopeHash(forMemory) };
+  assert.equal(signedOff(forMemory), true);
+  const cfg = { ...base, people_scope: forMemory };
   const inline = (id, rows) => ({ ...cfg.entities.find(x => x.id === id), source: { kind: 'inline', rows } });
   const people = [{ employeeID: '21001', legalName_FirstName: 'Ada', legalName_LastName: 'Lin', activeStatus: true }, { employeeID: '21002', legalName_LastName: 'Ng', activeStatus: false }];
   const ents = [inline('customer', [{ id: 'C-1', customer: { descriptor: 'Dunn' } }]), inline('employee', people)];
@@ -735,7 +741,17 @@ test('a second target needs only an adapter of five calls: the same staged rows 
   assert.deepEqual([stopped.status, stopped.steps[0].rejects, calls, store.employee.size], ['stopped', { staging_no_active_flag: 1 }, ['plan:employee'], 2]);
   // So does the people gate: without a signed-off scope no worker reaches any target.
   const unsigned = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: { ...cfg.people_scope, sign_off: undefined }, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other, apply: true });
-  assert.equal(unsigned.reason, 'people_scope_not_signed_off');
+  assert.deepEqual([unsigned.reason, calls, store.employee.size], ['people_scope_not_signed_off', ['plan:employee'], 2]);
+  // The Business Central sign-off does not carry over: the committed scope names Business Central, not this target.
+  const elsewhere = await masters({ bc: null, wd: {} }, { ...cfg, people_scope: base.people_scope, entities: [inline('employee', people)] }, { via: 'staging', stage, target: other, apply: true });
+  assert.deepEqual([elsewhere.status, elsewhere.reason, calls, store.employee.size], ['stopped', 'people_scope_names_another_target', ['plan:employee'], 2]);
+  // Nor does a sign-off for another target open Business Central: the default target stops the same way, before any read.
+  const quiet = fakeBc(); const qbc = client(quiet); let opened = 0; qbc.useCompany = async () => { opened++; };
+  const wrong = await masters({ bc: qbc, wd: {} }, { ...cfg, entities: [inline('employee', people)] }, { via: 'staging', stage, apply: true });
+  assert.deepEqual([wrong.reason, opened, quiet.writes().length], ['people_scope_names_another_target', 1, 0]);
+  // Another target never takes the direct route: it would see source-shaped rows and skip the staging rules.
+  for (const via of [undefined, 'direct']) await assert.rejects(masters({ bc: null, wd: {} }, { ...cfg, entities: [inline('employee', people)] }, { via, target: other, apply: true }), e => e.code === 'target_needs_staging');
+  assert.deepEqual([calls, store.employee.size], [['plan:employee'], 2]);
   // Business Central is the same five calls, and says what it takes without holding any record.
   const fake = fakeBc(); const bc = client(fake); bc.useCompany = async () => {};
   const cap = businessCentral(bc, cfg).capabilities();
