@@ -7,6 +7,7 @@ import { planEntity, applyPlan } from './plan.js';
 import { loadPeriod, periodsBetween, periodStart, periodEnd } from './journals.js';
 import { reconcilePeriod, reconcileCounts } from './reconcile.js';
 import { transformAll, getPath, code } from './transforms.js';
+import { setup } from './setup.js';
 
 export function loadConfig(path = new URL('../config/pipeline.json', import.meta.url)) {
   const cfg = JSON.parse(readFileSync(path, 'utf8'));
@@ -171,5 +172,34 @@ export async function reconcile({ bc, wd }, cfg, { from, to, detail = false } = 
   }
   out.status = out.periods.every(p => p.status === 'pass') ? 'pass' : 'fail';
   return out;
+}
+
+// The repeatable run: every step is safe to repeat, and the run stops at the first step that is not clean.
+// History is loaded a whole month at a time, so only months that have ended are touched.
+export function syncWindow(cfg, now = new Date()) {
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - Math.max(0, (cfg.sync?.months_back ?? 3) - 1), 1));
+  const ym = d => d.toISOString().slice(0, 7);
+  return { from: ym(start) < cfg.history.from ? cfg.history.from : ym(start), to: ym(end) };
+}
+export async function sync(c, cfg, { apply = false, now = new Date(), steps: custom } = {}) {
+  const s = cfg.sync || {};
+  const { from, to } = syncWindow(cfg, now);
+  const clean = ['ok', 'pass', 'posted', 'already_posted', 'would_post', 'empty'];
+  const steps = custom || [
+    ['setup', async () => { const r = await setup(c, cfg, { apply }); return { status: r.status, still_missing: r.still_missing }; }],
+    ['masters', async () => { const r = await masters(c, cfg, { entities: s.entities, apply }); return { status: r.status, entities: r.steps.map(x => ({ entity: x.entity, counts: x.counts, rejects: x.rejects })) }; }],
+    ['history', async () => { if (to < from) return { status: 'empty' }; const r = await history(c, cfg, { from, to, apply }); return { status: r.status, from, to, periods: r.periods.map(x => ({ period: x.period, status: x.status, trial_balance: x.trial_balance?.status })) }; }],
+    ['open_items', async () => { const { openItems } = await import('./openitems.js'); const r = await openItems(c, cfg, { apply }); return { status: r.status, lines: r.lines, already_posted: r.already_posted, posted: r.posted || 0 }; }],
+  ];
+  const report = { mode: apply ? 'apply' : 'dry_run', steps: [] };
+  for (const [name, fn] of steps) {
+    let r; try { r = await fn(); } catch (e) { r = { status: 'failed', http_status: e.status || null, code: e.bcCode || e.code || null }; } // never the message: it can quote records
+    report.steps.push({ step: name, ...r });
+    const fine = clean.includes(r.status);
+    if (!fine) { report.status = 'stopped'; report.stopped_at = name; return report; }
+  }
+  report.status = 'ok';
+  return report;
 }
 export { getPath };

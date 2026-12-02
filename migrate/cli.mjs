@@ -3,13 +3,14 @@
 //   node migrate/cli.mjs check
 //   node migrate/cli.mjs discover --search journal,ledger [--fields <dataSourceId>,<dataSourceId>]
 //   node migrate/cli.mjs setup [--apply]      (chart of accounts, dimensions, accounting periods)
+//   node migrate/cli.mjs sync [--apply]       (the whole repeatable run: setup, masters, recent closed months, open invoices)
 //   node migrate/cli.mjs masters [--entities a,b] [--apply]
 //   node migrate/cli.mjs history --from 2020-01 --to 2020-01 [--apply] [--detail]
 //   node migrate/cli.mjs reconcile --from 2020-01 --to 2020-12 [--detail]
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { readFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
-import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile } from './src/run.js';
+import { loadConfig as readConfig, clients, check, inspect, discover, masters, history, reconcile, sync } from './src/run.js';
 import { openItems } from './src/openitems.js';
 
 function parse(argv) {
@@ -35,6 +36,7 @@ export async function run(command, args, env = process.env) {
     case 'inspect': return inspect(c, { samples: !!args.samples });
     case 'discover': return discover(c, { search: args.search, fields: args.fields });
     case 'setup': return setup(c, loadConfig(), { apply: write });
+    case 'sync': return sync(c, loadConfig(), { apply: write });
     case 'open-items': return openItems(c, loadConfig(), { apply: write });
     case 'masters': return masters(c, loadConfig(), { entities: args.entities ? String(args.entities).split(',') : undefined, apply: write });
     case 'history': return history(c, loadConfig(), { from: args.from, to: args.to, apply: write, detail: !!args.detail });

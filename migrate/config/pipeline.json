@@ -531,5 +531,14 @@
         }
       }
     ]
+  },
+  "sync": {
+    "note": "The scheduled run. History covers the last months_back months that have ended; older months are checked on demand with reconcile.",
+    "entities": [
+      "vendor",
+      "vendor_ledger",
+      "customer"
+    ],
+    "months_back": 3
   }
 }

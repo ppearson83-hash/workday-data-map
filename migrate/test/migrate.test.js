@@ -320,3 +320,20 @@ test('open items: dry run writes nothing, apply posts once, a rerun posts nothin
   cfg.open_items.kinds[0].control_account_name = 'Nope';
   assert.equal((await openItems({ bc, wd: {} }, cfg, {})).kinds[0].status, 'no_single_control_account');
 });
+
+test('sync: stops at the first step that is not clean, reports failures without their text, and only loads months that have ended', async () => {
+  const { sync } = await import('../src/run.js');
+  const ran = [];
+  const step = (name, status, fail) => [name, async () => { ran.push(name); if (fail) throw new Error('Vendor "Secret Name" rejected: details'); return { status }; }];
+  const cfg = { history: { from: '2021-10', to: '2021-10' } };
+  const ok = await sync({}, cfg, { steps: [step('a', 'ok'), step('b', 'already_posted')] });
+  assert.equal(ok.status, 'ok');
+  const stopped = await sync({}, cfg, { steps: [step('a', 'ok'), step('b', 'has_rejects'), step('c', 'ok')] });
+  assert.deepEqual([stopped.status, stopped.stopped_at, ran.includes('c')], ['stopped', 'b', false]);
+  const failed = await sync({}, cfg, { steps: [step('a', 'ok', true)] });
+  assert.equal(failed.steps[0].status, 'failed');
+  assert.ok(!JSON.stringify(failed).includes('Secret'));
+  const { syncWindow } = await import('../src/run.js');
+  assert.deepEqual(syncWindow({ sync: { months_back: 3 }, history: { from: '2021-10' } }, new Date('2026-12-02T05:00:00Z')), { from: '2026-09', to: '2026-11' });
+  assert.deepEqual(syncWindow({ sync: { months_back: 3 }, history: { from: '2026-11' } }, new Date('2027-01-01T00:00:00Z')), { from: '2026-11', to: '2026-12' });
+});
