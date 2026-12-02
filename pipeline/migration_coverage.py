@@ -100,12 +100,12 @@ class Sources:
                 out.append(o)
         return out
 
-    def match(self, column, wd_tables, wd_column=None, skip=None):
+    def match(self, column, wd_tables, wd_column=None, skip=None, ops=None):
         """(feed, op_id, field_path, workday_table, workday_column, basis) for one target column, or None.
         skip: a regex of response-field paths that describe something other than the record (HR_SIDE)."""
         keys = {norm(column)} | ({norm(wd_column)} if wd_column else set())
         keys.discard('')
-        for o in self.ops_for(wd_tables):
+        for o in (ops if ops is not None else self.ops_for(wd_tables)):
             hits = sorted((len(p), p) for n, p in self.fields[o] if n in keys and not (skip and re.search(skip, p)))
             if hits:
                 return 'web_service', o, hits[0][1], '', '', 'api_field'
@@ -115,6 +115,11 @@ class Sources:
                     c, dl = self.catalog[t][k]
                     return ('data_lake' if dl else 'none'), '', '', t, c, 'catalog_column'
         return None
+
+
+def op_noun(op_id):
+    """'Staffing.Get_Positions' -> 'positions'."""
+    return re.sub(r'^get_', '', op_id.split('.', 1)[1].lower())
 
 
 def row(area, table, column, generated, wd_object, feed='none', op_id='', field='', wd_table='', wd_column='', basis='none',
@@ -199,14 +204,24 @@ CORE_SQL = os.path.join(ROOT, 'blueprint', 'core', 'migrations')
 # HR tables the new system fills itself: history projections, audit and search stores, settings and exceptions.
 HR_SYSTEM = {'approval_setting': 'Setting of the new system', 'manager_source_exception': 'Exception list the new system keeps',
              'field_sensitivity': 'Register of the new system', 'access_log': 'New audit stream',
-             'doc_chunk': 'New: search index of documents'}
+             'doc_chunk': 'New: search index of documents', 'org_closure': 'Derived by the new system from org_unit parents'}
 # Get_Workers returns many worker sub-records whose common field names (status, currency, code) describe the
 # sub-record, not the worker: a development item's status is not the employment status. HR matches keep only the
 # record's own sections, and leave out the plan and side records inside them. HR only, so Finance and PSA stay as
 # they were.
 HR_SIDE = (r'/Worker_Data/(?!(?:Worker_ID|User_ID|Employment_Data|Compensation_Data|Personal_Data|Organization_Data)\b)'
            r'|^/Response_Data/Calculated_Time_Block|Military_Service|Stock_Plan|Commission_Plan|Bonus_Plan|Allowance_Plan|Payroll_Reporting|Related_Person')
-HR_GENERATED = GENERATED | {'event_id', 'recorded_during', 'bp_instance_id', 'bp_task_id', 'source_request_id', 'leave_request_id'}
+HR_GENERATED = GENERATED | {'event_id', 'recorded_during', 'bp_instance_id', 'bp_task_id', 'source_request_id', 'leave_request_id',
+                             'auth_user_id', 'source', 'declared_by', 'declared_via_agent', 'declared_at', 'purpose'}
+# The worker's own satellite tables: the HR KB names them inside the worker row's parenthetical or not at all.
+HR_EXTRA = {'person_bank_account': {'worker'}, 'person_statutory': {'worker'}, 'person_special_category': {'worker'},
+            'employment_status': {'worker'}}
+# Target tables whose own Workday read is named differently: org_unit is Get_Organizations.
+HR_OWN_OPS = {'org_unit': ['Human_Resources.Get_Organizations'], 'org_closure': ['Human_Resources.Get_Organizations']}
+
+
+def hr_generated(c):
+    return c in HR_GENERATED or c.endswith('_event_id')
 
 
 def hr_tables():
@@ -219,7 +234,8 @@ def hr_tables():
         if f.endswith('.sql'):
             text = open(os.path.join(CORE_SQL, f), encoding='utf-8').read()
             C.columns_in(text, core)
-            for m in re.finditer(r"comment on table (\w+) is '[^']*?\(owner: ?(\w+)", text, re.I):
+            # '(owner: HR)' or 'Owner: HR.' anywhere in the table comment
+            for m in re.finditer(r"comment on table (\w+) is '[^']*?\bowner: ?(\w+)", text, re.I):
                 owners[m.group(1)] = m.group(2)
     out = {t: cs for t, cs in core.items() if owners.get(t, '').lower() == 'hr'}
     hr_only = {}
@@ -235,25 +251,27 @@ def hr(src):
     each column is matched against the Get operations and catalog columns of those objects, as for PSA."""
     with open(HR_MAP, newline='', encoding='utf-8') as f:
         rows = list(csv.DictReader(f))
+    tables = hr_tables()
     objs = defaultdict(set)
     for r in rows:
-        text = r['target_table']
-        while re.search(r'\([^()]*\)', text):
-            text = re.sub(r'\([^()]*\)', ' ', text)
-        for piece in re.split(r'\s*(?:\+| or | / )\s*', text):
-            m = re.match(r'[a-z_]+', piece.strip())
-            if m:
-                objs[m.group(0)].add(r['workday_table_or_object'])
+        # every HR table the row names, also inside parentheses ('(+ person_contact/person_identity/...)')
+        words = set(re.findall(r'[a-z_]+', r['target_table']))
+        for t in tables:
+            if t in words or (t.startswith('person_') and t[7:] in words):
+                objs[t].add(r['workday_table_or_object'])
     out = []
-    for t, cs in sorted(hr_tables().items()):
+    for t, cs in sorted(tables.items()):
         system = HR_SYSTEM.get(t) or ('History kept by the new system' if t.endswith('_history') else '')
-        wd = {x for x in objs.get(t, set()) | {t} if x in src.tables}
+        wd = {x for x in objs.get(t, set()) | HR_EXTRA.get(t, set()) | {t} if x in src.tables}
+        # an operation named for the table itself (Get_Positions for position) is the only one asked, so a
+        # position's location comes from the position, not from the worker in it
+        own = HR_OWN_OPS.get(t) or [o for o in src.ops_for(wd) if op_noun(o) in (t, t + 's', re.sub(r'y$', 'ies', t))]
         obj = ', '.join(sorted(wd))
         for c in cs:
-            if system or c in HR_GENERATED:
+            if system or hr_generated(c):
                 out.append(row('hr', t, c, True, obj, note=system or 'Generated by the new system'))
                 continue
-            m = src.match(c, wd, skip=HR_SIDE) if wd else None
+            m = src.match(c, wd, skip=HR_SIDE, ops=own or None) if wd else None
             if m:
                 feed, op, fp, wt, wc, basis = m
                 out.append(row('hr', t, c, False, obj, feed, op, fp, wt, wc, basis))
