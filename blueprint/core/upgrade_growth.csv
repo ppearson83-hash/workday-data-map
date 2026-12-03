@@ -31,3 +31,7 @@ migration,table,reason
 0044_people_analytics.sql,catalog_column_class,HR-007 register rows (rpt_metric) loaded by the policy file migrate.sh applies
 0044_people_analytics.sql,rpt_metric,HR-007 the written metric definitions
 0047_hr_loader.sql,catalog_column_class,HR-028 register rows (load_batch_row and the new load_batch_id columns) loaded by the policy file migrate.sh applies
+0049_reorg_scenario.sql,org_parent_dated,HR-014 backfill: one dated parent row per existing org unit
+0049_reorg_scenario.sql,position_org,HR-014 backfill: one dated team row per existing position
+0049_reorg_scenario.sql,bp_definition,HR-014 registers the reorganization process (HR partner then CHRO)
+0049_reorg_scenario.sql,bp_action_policy,HR-014 lets HR partners and HR admins start a reorganization
