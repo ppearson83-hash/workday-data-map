@@ -34,5 +34,11 @@
   "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
+ },
+ {
+  "number": 401,
+  "title": "HR-025: legal sex and self-described gender kept apart, with pronouns the person controls (core 0051)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/401"
  }
 ]

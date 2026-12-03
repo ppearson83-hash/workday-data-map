@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-367 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+368 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4205,6 +4205,22 @@ P1 · value 5 · effort S · build · status done
 - [ ] blueprint/core/design.md names the single source of 'who is the manager' and the function; a test fails if assignment.manager_employment_id and the org unit's manager position disagree for any seeded employment without a recorded reason.
 
 Personas: manager, employee, chro, caio. From wishes: MGR-23. Depends on: HR-001. Evidence: blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {"type":"approval","role":"manager"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.
+
+### HR-030 Hires sent through the act engine can be approved
+
+P1 · value 5 · effort S · bug · status proposed
+
+**Problem.** A hire submitted through the act engine (hr/hire example) fails when approved: core raises "hr_event: hire_date is required". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.
+
+**Outcome.** The act engine submits hr/hire through the core hire contract, so an act hire completes on approval.
+
+**Acceptance criteria**
+
+- [ ] The hr/hire valid example, once submitted and approved with core_decide_task, creates the hire with the right hire date
+- [ ] A test covers submit then approve end to end
+- [ ] The AI-013 test is extended to run through approval
+
+Personas: ceo, chro, cio. From wishes: . Depends on: AI-013. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-002 Ship Hire and Change Job as events with a dry-run diff
 

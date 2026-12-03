@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 367,
+  "items": 368,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1929,6 +1929,34 @@
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (bp_task: assignee_role, assignee_person_id, no on-behalf-of column); seed.sql hire definition {\"type\":\"approval\",\"role\":\"manager\"}; assignment.manager_employment_id against org_unit.manager_position_id; blueprint/core/design.md has no mention of delegation, escalation or vacancy.",
    "status": "done",
+   "area": "hr",
+   "recommended": false
+  },
+  {
+   "id": "HR-030",
+   "title": "Hires sent through the act engine can be approved",
+   "type": "bug",
+   "problem": "A hire submitted through the act engine (hr/hire example) fails when approved: core raises \"hr_event: hire_date is required\". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.",
+   "outcome": "The act engine submits hr/hire through the core hire contract, so an act hire completes on approval.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The hr/hire valid example, once submitted and approved with core_decide_task, creates the hire with the right hire date",
+    "A test covers submit then approve end to end",
+    "The AI-013 test is extended to run through approval"
+   ],
+   "depends_on": [
+    "AI-013"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "proposed",
    "area": "hr",
    "recommended": false
   },
