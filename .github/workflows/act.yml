@@ -6,13 +6,9 @@ name: act-contract
 # fails here. The command registry (AI-004) must lint clean and its generated tools, validators and docs must match
 # a fresh build.
 on:
+  workflow_call:   # from ci.yml, the pull request gate
   push:
     branches: [main]
-    paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', 'blueprint/finance/cost_model/**', '.github/workflows/act.yml']
-  pull_request:
-    paths: ['mcp/act/**', 'evals/lib.mjs', 'evals/trace_store.mjs', 'blueprint/core/**', 'blueprint/hr/schema.sql', 'blueprint/psa/schema.sql', 'blueprint/finance/schema.sql',
-            'security/autonomy/**', 'security/sensitivity/**', 'kb/snapshot/hr/data/target_schema_mapping.csv', 'tools/openapi-lint/**', 'blueprint/finance/cost_model/**', '.github/workflows/act.yml']
   workflow_dispatch:
 
 permissions:

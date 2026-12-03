@@ -6,8 +6,6 @@ name: blueprint-schemas
 # On main it runs inside deploy-cloudflare.yml (workflow_call), which deploys only when this passes (SEC-018).
 on:
   workflow_call:
-  pull_request:
-    paths: ['blueprint/**', 'mcp/ledger.js', 'mcp/live.js', 'mcp/write_allowlist.js', 'mcp/server.js', 'mcp/data/**', 'mcp/test/ledger_scenario.mjs', '.github/workflows/blueprint-schemas.yml']
   workflow_dispatch:
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
