@@ -844,7 +844,7 @@ Personas: cio, ciso. From wishes: CIO-07, CISO-15. Depends on: MAP-001, SEC-013.
 
 ### MAP-021 Publish plain-language 'data about a worker' pages for employees
 
-P2 · value 3 · effort M · explore · status in_progress
+P2 · value 3 · effort M · explore · status done
 
 **Problem.** Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk. The tool half of EMP-22 (a worker-centred MCP answer wrapping who_can_see and trace_chain) has no ai-platform item yet; AI-009 is the nearest, and these pages do not wait for it.
 
