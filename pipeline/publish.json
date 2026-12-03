@@ -21,7 +21,8 @@
       "*.arrow",
       "manifest.json",
       "process_model.json",
-      "task_cards.json"
+      "task_cards.json",
+      "worker_topics.json"
     ],
     "data/blueprint": [
       "*.json"

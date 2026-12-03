@@ -25,6 +25,7 @@ PAGES = {
     'explorer/view-opmodel.js': 'view:opmodel',
     'explorer/view-industry.js': 'view:industry',
     'explorer/view-integrations.js': 'view:integrations',
+    'explorer/view-mydata.js': 'view:mydata',
 }
 # Hero pages that are not one module's page: the section hubs name their own section from SECTIONS,
 # and All pages spans every section.

@@ -84,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "26ef677ab64f13f512b86f3a85b84e9c480609831d5d4bc63f267e1ecf77d818",
+    "code_sha256": "1c47ee518f126e6ca80c1409b6d43fb0503fc0a41fa31ab28ab99f3675a5ef5d",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -97,6 +97,8 @@
       "pipeline/targets.py",
       "pipeline/task_cards.py",
       "pipeline/manager_tasks.json",
+      "pipeline/worker_topics.py",
+      "pipeline/worker_topics.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -328,6 +330,9 @@
     },
     "task_cards.json": {
       "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
+    },
+    "worker_topics.json": {
+      "sha256": "3ecbbd2100b38a7533394d37cf038be894b23ff7285b568a8632d0239ffb97b1"
     }
   }
 }
