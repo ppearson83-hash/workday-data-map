@@ -39,7 +39,10 @@ export const ERROR_CODES = {
   AUTONOMY_OFF: 'A kill switch stops agent writes for this agent, command or everything (SEC-006).',
   AGENT_RATE_LIMIT: 'The agent made more writes in the last hour than its ceiling allows (security/autonomy/agents.csv).',
   AGENT_AMOUNT_LIMIT: 'The agent would move more in a day than its ceiling allows (security/autonomy/agents.csv).',
+  SELF_SERVICE_ONLY: 'A person changes their own pay account themselves on the self-service page (/me/bank); no tool submits it (HR-011, SEC-002).',
 };
+/** HR-011: a worker's own bank details or payment elections never go through an act tool, listed or not. */
+const SELF_SERVICE_ONLY = /^hr\/[a-z_]*(bank|payment_election)/i;
 /** Refusals by the database's autonomy gate (SEC-006); an agent's refusal is recorded as an autonomy.refused event. */
 const REFUSALS_PER_MINUTE = 30;   // SEC-042: refusal rows an agent can cause a minute
 const GATE_CODES = new Set(['UNKNOWN_COMMAND', 'CEILING_EXCEEDED', 'AUTONOMY_OFF', 'AGENT_RATE_LIMIT', 'AGENT_AMOUNT_LIMIT']);
@@ -136,6 +139,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
 
   function resolve(session, req) {
     if (!session?.person_id) throw new ActError('NOT_SIGNED_IN');
+    if (SELF_SERVICE_ONLY.test(String(req?.command ?? ''))) throw new ActError('SELF_SERVICE_ONLY', `${req.command}: ${ERROR_CODES.SELF_SERVICE_ONLY}`);
     const cmd = byId.get(req?.command);
     const pol = cmd && policy.lookup(cmd.policy_id ?? cmd.id);   // policy_id: a command that is one step of a listed process
     if (!cmd || !pol) throw new ActError('UNKNOWN_COMMAND', `${req?.command}: ${ERROR_CODES.UNKNOWN_COMMAND}`);

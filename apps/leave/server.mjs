@@ -29,14 +29,14 @@ const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // Run fn(client) in one transaction as the signed-in person.
-async function asPerson(personId, fn) {
+async function asPerson(personId, fn, extraClaims = {}) {
   const c = await pool.connect();
   try {
     await c.query('begin');
     await c.query("select set_config('app.person_id', $1, true)", [personId || '']);
     // The core stamps the actor from token claims (SEC-028), and a core_app login without them cannot write an
     // event (FIN-023). run.sh gives each demo person auth_user_id = id, so the subject is the person id.
-    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify({ sub: personId }) : '']);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [personId ? JSON.stringify({ sub: personId, ...extraClaims }) : '']);
     const out = await fn(c);
     await c.query('commit');
     return out;
@@ -73,7 +73,7 @@ ul.diff{margin:6px 0;padding-left:18px}.panel{border:1px solid var(--line);borde
 
 function page(title, me, body) {
   const nav = me
-    ? `<nav><a href="/leave">My leave</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
+    ? `<nav><a href="/me">Me</a><a href="/leave">My leave</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
        <span class="mut">${esc(me.name)}</span><form class="inline" method="post" action="/sign-out"><button class="ghost" type="submit">Sign out</button></form></nav>`
     : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -110,6 +110,65 @@ async function leavePage(me, data, flash) {
 <label for="reason">Note for your manager <span class="mut">(optional)</span></label><input id="reason" name="reason" maxlength="200">
 <button type="submit">Send request</button></form>
 <h2>My requests</h2><div class="card">${reqs ? `<ul class="list">${reqs}</ul>` : '<p class="mut">No requests yet.</p>'}</div>`);
+}
+
+// HR-011: the employee's own page. Everything comes from me_overview(), which only ever returns the signed-in
+// person's record; changes go through me_change_contact, me_change_preferred_name and the me_bank_change functions.
+const txt = (v) => esc(v ?? '');
+function mePage(me, o, flash, preview) {
+  const jobs = (o.jobs || []).map((j) => `<li><strong>${txt(j.job_title || 'Job')}</strong> &middot; ${txt(j.org)}<br>
+    <span class="mut">Worker ${txt(j.worker_number)} &middot; since ${txt(j.hire_date)} &middot; FTE ${txt(j.fte)} &middot; manager ${txt(j.manager || 'none')}</span></li>`).join('');
+  const c = o.contact || {};
+  const addr = c.home_address ? Object.values(c.home_address).filter(Boolean).join(', ') : '';
+  const em = (o.emergency_contacts || []).map((e) => `<li>${txt(e.name)} <span class="mut">${txt(e.phone)}</span></li>`).join('');
+  const off = (o.time_off || []).map((t) => `<li>${txt(t.name)}: <b>${txt(t.balance?.available ?? t.balance?.balance)}</b> days available</li>`).join('');
+  const reqs = (o.open_requests || []).map((r) => `<li data-open-request="${txt(r.bp_instance_id)}"><strong>${txt(r.process)}</strong>
+    <span class="mut">started ${txt(String(r.started).slice(0, 10))}</span><br>Waiting on <b data-testid="waiting-on">${txt(r.waiting_on || 'nobody (system step)')}</b>${r.step ? ` <span class="mut">(${txt(r.step)})</span>` : ''}</li>`).join('');
+  const diff = preview ? `<div class="card" data-testid="contact-preview"><h2>Check the change</h2><ul class="diff">${preview.changes.map((d) =>
+    `<li><b>${txt(d.field.replace('_', ' '))}</b>: ${txt(typeof d.before === 'object' && d.before ? Object.values(d.before).join(', ') : d.before) || '<span class="mut">empty</span>'} &rarr; ${txt(typeof d.after === 'object' && d.after ? Object.values(d.after).join(', ') : d.after) || '<span class="mut">empty</span>'}</li>`).join('')}</ul>
+    <form method="post" action="/me/contact"><input type="hidden" name="personal_email" value="${txt(preview.form.personal_email)}"><input type="hidden" name="phone" value="${txt(preview.form.phone)}">
+    <input type="hidden" name="confirm" value="1"><button type="submit">Save this change</button> <a href="/me">Start again</a></form></div>` : '';
+  return page('Me', me, `<h1>${txt(o.preferred_name)}</h1>${flash || ''}
+<section class="card" aria-label="Jobs"><h2>My job</h2>${jobs ? `<ul class="list">${jobs}</ul>` : '<p class="mut">No current job.</p>'}</section>
+<section class="card" aria-label="Open requests"><h2>My open requests</h2>${reqs ? `<ul class="list">${reqs}</ul>` : '<p class="mut">Nothing waiting.</p>'}</section>
+<section class="card" aria-label="Time off"><h2>Time off</h2>${off ? `<ul class="list">${off}</ul>` : '<p class="mut">No plans.</p>'}<p><a href="/leave">Ask for leave</a></p></section>
+<section class="card" aria-label="Contact"><h2>Contact details</h2>
+<p>Personal email: <b data-testid="personal-email">${txt(c.personal_email) || '<span class="mut">none</span>'}</b><br>Phone: <b data-testid="phone">${txt(c.phone) || '<span class="mut">none</span>'}</b>${addr ? `<br>Address: ${txt(addr)}` : ''}</p>
+${diff || `<form method="post" action="/me/contact"><div class="row"><div><label for="personal_email">Personal email</label><input id="personal_email" name="personal_email" type="email" value="${txt(c.personal_email)}"></div>
+<div><label for="phone">Phone</label><input id="phone" name="phone" type="tel" value="${txt(c.phone)}"></div></div><button type="submit">Check the change</button></form>`}
+<h2>Emergency contacts</h2>${em ? `<ul class="list">${em}</ul>` : '<p class="mut">None recorded. HR adds them for now.</p>'}</section>
+<section class="card" aria-label="Pay account"><h2>Pay account</h2><p>Paid into <b data-testid="pay-account">${txt(o.pay_account?.account) || '<span class="mut">no account</span>'}</b></p>
+${(o.pay_account_changes || []).map((x) => `<p class="mut">Changes to ${txt(x.account)} from ${txt(x.from)}.</p>`).join('')}
+${o.bank_change_request ? `<p class="msg ok">A change to ${txt(o.bank_change_request.account)} waits for your code.</p>` : ''}<p><a href="/me/bank">Change my pay account</a></p></section>
+<section class="card" aria-label="Documents"><h2>Documents</h2><p class="mut">No documents yet.</p></section>`);
+}
+
+function bankPage(me, o, flash, step = {}) {
+  const fresh = step.fresh;
+  const p = step.preview;
+  const pending = o.bank_change_request;
+  const confirm = pending ? `<form class="card" method="post" action="/me/bank/confirm" data-testid="confirm-form"><h2>Enter your code</h2>
+<p>We sent a code to your ${txt(pending.code_channel.replace('_', ' '))}. Your new account ${txt(pending.account)} starts on <b>${txt(pending.effective_from)}</b>.</p>
+<input type="hidden" name="request_id" value="${txt(pending.request_id)}"><label for="code">Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+<button type="submit">Confirm the change</button></form>
+<form method="post" action="/me/bank/cancel"><input type="hidden" name="request_id" value="${txt(pending.request_id)}"><button class="ghost" type="submit">Cancel this change</button></form>` : '';
+  const preview = p ? `<div class="card" data-testid="bank-preview"><h2>Check the change</h2>
+<p>From <b data-testid="effective-from">${txt(p.effective_from)}</b>, pay goes to <b>${txt(p.new_account)}</b> instead of ${txt(p.current_account || 'no account')}.</p>
+<p>The first pay period it applies to is <b data-testid="first-period">${txt(p.first_pay_period_start)} to ${txt(p.first_pay_period_end)}</b>. Your old account stays on record, ending the day before.</p>
+<p class="mut">To finish you need ${txt((p.needs || []).join(' and '))}. We also tell your recent email and phone, so you know if someone else tries this.</p>
+${fresh ? `<form method="post" action="/me/bank"><input type="hidden" name="iban" value="${txt(step.form.iban)}"><input type="hidden" name="account_no" value="${txt(step.form.account_no)}">
+<input type="hidden" name="sort_code" value="${txt(step.form.sort_code)}"><input type="hidden" name="from" value="${txt(step.form.from)}"><input type="hidden" name="submit" value="1">
+<button type="submit">Send me the code</button></form>`
+  : `<form method="post" action="/me/bank/reauth"><input type="hidden" name="iban" value="${txt(step.form.iban)}"><input type="hidden" name="account_no" value="${txt(step.form.account_no)}">
+<input type="hidden" name="sort_code" value="${txt(step.form.sort_code)}"><input type="hidden" name="from" value="${txt(step.form.from)}">
+<label for="email">Sign in again: your work email</label><input id="email" name="email" type="email" autocomplete="username" required><button type="submit">Sign in again</button></form>`}</div>` : '';
+  return page('Pay account', me, `<h1>Change my pay account</h1>${flash || ''}
+<p>Paid into <b>${txt(o.pay_account?.account) || 'no account'}</b>. Only you can change this, here: not by chat, email or an assistant.</p>
+${confirm || preview || `<form class="card" method="post" action="/me/bank"><label for="iban">IBAN</label><input id="iban" name="iban" autocomplete="off">
+<div class="row"><div><label for="sort_code">Sort code <span class="mut">(if no IBAN)</span></label><input id="sort_code" name="sort_code" autocomplete="off"></div>
+<div><label for="account_no">Account number <span class="mut">(if no IBAN)</span></label><input id="account_no" name="account_no" autocomplete="off"></div></div>
+<label for="from">Pay goes to the new account from</label><input id="from" name="from" type="date" required><button type="submit">Check the change</button></form>`}
+<p><a href="/me">Back to my page</a></p>`);
 }
 
 // HR-005: the balance line by line, to today or a future date (projected lines are marked).
@@ -283,6 +342,84 @@ async function handle(req, res) {
     const [me, proj] = await asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
       (await c.query('select leave_projection($1::date) as r', [on])).rows[0].r]);
     return send(res, 200, linesPage(me, on, proj));
+  }
+
+  // HR-011: the employee's own page. A re-authentication cookie (signed, 10 minutes) stands in for the identity
+  // provider's auth_time claim in this demo; the database checks the claim, never a form field.
+  const reauth = Number(unsign(cookies(req).leave_reauth)?.split(':')[1] || 0);
+  const reauthClaims = unsign(cookies(req).leave_reauth)?.split(':')[0] === personId && Date.now() / 1000 - reauth < 600 ? { auth_time: reauth } : {};
+  const meData = () => asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
+    (await c.query('select me_overview() as o')).rows[0].o]);
+  if (p === '/me' && req.method === 'GET') {
+    const fl = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : (url.searchParams.get('err') ? msg(url.searchParams.get('err')) : '');
+    const [me, o] = await meData();
+    return send(res, 200, mePage(me, o, fl));
+  }
+  if (p === '/me.json' && req.method === 'GET') {
+    const q = url.searchParams.get('person');
+    const o = await asPerson(personId, (c) => c.query('select me_overview($1::uuid) as o', [q && UUID.test(q) ? q : null]).then((x) => x.rows[0].o));
+    return o ? sendJson(res, 200, o) : sendJson(res, 404, { error: 'not found' });
+  }
+  if (p === '/me/contact' && req.method === 'POST') {
+    const f = await readBody(req);
+    const form = { personal_email: f.personal_email ?? '', phone: f.phone ?? '' };
+    try {
+      const r = await asPerson(personId, (c) => c.query('select me_change_contact(null, $1, $2, $3) as r', [form.personal_email, form.phone, !f.confirm]).then((x) => x.rows[0].r));
+      if (r.nothing_to_change) return redirect(res, '/me?ok=' + encodeURIComponent('Nothing to change.'));
+      if (r.dry_run) { const [me, o] = await meData(); return send(res, 200, mePage(me, o, '', { ...r, form })); }
+      return redirect(res, '/me?ok=' + encodeURIComponent('Contact details saved.'));
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      const [me, o] = await meData();
+      return send(res, 422, mePage(me, o, msg(um)));
+    }
+  }
+  if (p === '/me/bank' && req.method === 'GET') {
+    const [me, o] = await meData();
+    const fl = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : (url.searchParams.get('err') ? msg(url.searchParams.get('err')) : '');
+    return send(res, 200, bankPage(me, o, fl));
+  }
+  if ((p === '/me/bank' || p === '/me/bank/reauth') && req.method === 'POST') {
+    const f = await readBody(req);
+    const form = { iban: f.iban || '', sort_code: f.sort_code || '', account_no: f.account_no || '', from: f.from || '' };
+    let claims = reauthClaims, setCookie = {};
+    if (p === '/me/bank/reauth') {
+      const who = await asPerson(null, (c) => c.query('select person_id from leave_demo_sign_in($1)', [f.email || '']).then((x) => x.rows));
+      if (who.length !== 1 || who[0].person_id !== personId) {
+        const [me, o] = await meData();
+        return send(res, 401, bankPage(me, o, msg('That is not your work email. Sign in again as yourself.')));
+      }
+      const now = Math.floor(Date.now() / 1000);
+      claims = { auth_time: now };
+      setCookie = { 'set-cookie': `leave_reauth=${encodeURIComponent(sign(`${personId}:${now}`))}; HttpOnly; SameSite=Strict; Path=/me; Max-Age=600` };
+    }
+    try {
+      const submit = p === '/me/bank' && f.submit === '1';
+      const r = await asPerson(personId, (c) => c.query('select me_bank_change($1, $2, $3, $4::date, $5) as r',
+        [form.iban || null, form.sort_code || null, form.account_no || null, form.from || null, !submit]).then((x) => x.rows[0].r), claims);
+      const [me, o] = await meData();
+      if (!r.dry_run) { res.setHeader('set-cookie', setCookie['set-cookie'] || 'leave_reauth=; Path=/me; Max-Age=0'); return send(res, 201, bankPage(me, o, msg('We sent you a code.', 'ok'))); }
+      return send(res, 200, bankPage(me, o, '', { preview: r, form, fresh: !!claims.auth_time }), setCookie);
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      const [me, o] = await meData();
+      return send(res, 422, bankPage(me, o, msg(um)));
+    }
+  }
+  if ((p === '/me/bank/confirm' || p === '/me/bank/cancel') && req.method === 'POST') {
+    const f = await readBody(req);
+    if (!UUID.test(f.request_id || '')) return send(res, 404, 'not found');
+    try {
+      const r = await asPerson(personId, (c) => (p.endsWith('confirm')
+        ? c.query('select me_bank_change_confirm($1, $2) as r', [f.request_id, f.code || ''])
+        : c.query('select me_bank_change_cancel($1) as r', [f.request_id])).then((x) => x.rows[0].r));
+      if (r.status === 'confirmed') return redirect(res, '/me?ok=' + encodeURIComponent(`Your pay account changes on ${r.effective_from}.`));
+      if (r.status === 'cancelled') return redirect(res, '/me/bank?ok=' + encodeURIComponent('Change cancelled.'));
+      return redirect(res, '/me/bank?err=' + encodeURIComponent(r.reason || 'That did not work.'));
+    } catch (e) {
+      const um = userError(e); if (!um) throw e;
+      return redirect(res, '/me/bank?err=' + encodeURIComponent(um));
+    }
   }
 
   const flash = url.searchParams.get('ok') ? msg(url.searchParams.get('ok'), 'ok') : (url.searchParams.get('err') ? msg(url.searchParams.get('err')) : '');

@@ -186,6 +186,30 @@
     }
   },
   {
+    "type": "person.bank_change_requested",
+    "version": 1,
+    "emitted_by": "core 0042 me_bank_change (the person, after a fresh sign-in)",
+    "subject_type": "person",
+    "description": "A person asked to change their own pay account; it waits for the code sent to their second channel (HR-011). The account is masked.",
+    "example": {
+      "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+      "effective_from": "2026-12-06",
+      "first_pay_period": "[2026-12-01,2027-01-01)",
+      "new_account": "•••• 5555",
+      "code_channel": "phone"
+    }
+  },
+  {
+    "type": "person.bank_change_cancelled",
+    "version": 1,
+    "emitted_by": "core 0042 me_bank_change_cancel (the person)",
+    "subject_type": "person",
+    "description": "A person withdrew their own pay account change before confirming it (HR-011).",
+    "example": {
+      "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11"
+    }
+  },
+  {
     "type": "leave.approved",
     "version": 1,
     "emitted_by": "core 0020 inbox_decide",
