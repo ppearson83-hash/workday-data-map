@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tenant Atlas</title>
 <meta name="description" content="The open map of Workday, and the tools to check it, rebuild it and move off it.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="design/dist/design.css">
 <script src="design/dist/ui.js" defer></script>
 <style>
@@ -339,6 +338,7 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
       <button data-v="platform">Overview</button>
     </nav>
     <div class="sub" id="status">Loading DuckDB…</div>
+    <span class="ds-badge" id="runtime" hidden title="How this page reads the data: the format, the published data version and the DuckDB-WASM build, all served from this site"></span>
   </div>
 </header>
 <dialog id="find" class="find" aria-label="Find a page">

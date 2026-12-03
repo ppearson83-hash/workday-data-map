@@ -1,5 +1,6 @@
-// SEC-013: DuckDB-WASM's module and worker are self-hosted (vendor/duckdb, built by vendor/duckdb-build). The .wasm is too
-// big for Workers static assets, so it comes from jsDelivr at a pinned version and is checked against its sha256 first.
+// SEC-013 / MAP-010: DuckDB-WASM is self-hosted (vendor/duckdb, built by vendor/duckdb-build): module, worker and the
+// .wasm, which is gzipped to fit the Workers static asset limit and checked against its raw sha256 before use. The page
+// loads nothing from another host.
 // MAP-013: this file only loads the data; each tab is a view in explorer/ (see docs/EXPLORER.md).
 import * as duckdb from './vendor/duckdb/duckdb-browser.mjs';
 import { q, status, setConn, initViews, route, startRouting } from './explorer/core.js';
@@ -7,7 +8,7 @@ import './explorer/views.js';
 
 startRouting();
 
-// The .wasm download from the CDN can stall now and then (seen in production smoke runs: the page stayed on
+// The .wasm download can stall now and then (seen in production smoke runs: the page stayed on
 // "Loading DuckDB…"). Give up on a download that receives nothing for STALL_MS, and try once more. A slow but moving
 // download is never cut off.
 const STALL_MS = 15_000;
@@ -33,10 +34,30 @@ async function fetchBytes(url, tries = 2) {
   }
 }
 
+// The .wasm is stored gzipped. A host that adds Content-Encoding: gzip hands the browser's fetch the raw bytes already,
+// so decompress only when the gzip magic number is there.
+async function gunzip(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+// MAP-010: a visible chip with the data format, the published data version (export date and the first 8 hex of
+// data/manifest.json's sha256) and the DuckDB-WASM build.
+async function runtimeChip(mode, duckdbVersion) {
+  const r = await fetch('data/manifest.json'); if (!r.ok) return;
+  const bytes = await r.arrayBuffer();
+  const m = JSON.parse(new TextDecoder().decode(bytes));
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
+  const chip = document.getElementById('runtime');
+  chip.textContent = `${mode} · data ${m.export_date} (${h}) · DuckDB ${m.runtime?.duckdb_wasm ?? duckdbVersion}`;
+  chip.hidden = false;
+}
+
 async function init() {
   const t0 = performance.now();
   const man = await (await fetch('vendor/duckdb/manifest.json')).json();
-  const wasm = await fetchBytes(man.wasm.url);
+  const wasm = await gunzip(await fetchBytes(`vendor/duckdb/${man.wasm.file}`));
   const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', wasm))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (got !== man.wasm.sha256) throw new Error(`DuckDB wasm failed its integrity check (sha256 ${got}, expected ${man.wasm.sha256})`);
   const wasmUrl = URL.createObjectURL(new Blob([wasm], {type: 'application/wasm'}));
@@ -61,6 +82,7 @@ async function init() {
   try { const r = await fetch('kb/samples/index.json'); window.SAMPLES = r.ok ? await r.json() : null; } catch { window.SAMPLES = null; }
   const [{n}] = await q(`select count(*) n from col`);
   status(`${n.toLocaleString()} columns loaded in ${Math.round(performance.now()-t0)} ms · DuckDB in your browser (${mode})`);
+  runtimeChip(mode, man.version).catch(() => {});
   // MAP-003 coverage scorecard and MAP-018 assessment checks (chk): loaded on their own so an older data/ without it still renders everything else
   try {
     for (const [t, f] of [['cov', 'coverage'], ['cov_area', 'coverage_areas'], ['chk', 'assessment_checks']]) {

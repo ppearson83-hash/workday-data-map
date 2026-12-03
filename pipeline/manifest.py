@@ -14,7 +14,7 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
 CODE = ['pipeline/run.sh', 'pipeline/sources.py', 'pipeline/source/SOURCES.json', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/op_table_map.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/targets.py', 'pipeline/task_cards.py', 'pipeline/manager_tasks.json', 'pipeline/blueprint.py',
-        'pipeline/health_checks.py', 'pipeline/health_govern.py', 'pipeline/coverage.py', 'pipeline/checks.py', 'pipeline/api_fields.py', 'pipeline/migration_coverage.py', 'blueprint/finance/migration_map.csv', 'blueprint/hr/migration_map.csv', 'pipeline/security_crosswalk.py', 'security/sensitivity/domain_classes.csv', 'security/sod/build_matrix.py', 'assessment/packs/controls.json', 'kb/library/assessment/checks.csv', 'kb/library/assessment/setup_objects.csv', 'kb/libraries.py', 'kb/keys.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
+        'pipeline/health_checks.py', 'pipeline/health_govern.py', 'pipeline/coverage.py', 'pipeline/checks.py', 'pipeline/api_fields.py', 'pipeline/migration_coverage.py', 'blueprint/finance/migration_map.csv', 'blueprint/hr/migration_map.csv', 'pipeline/security_crosswalk.py', 'security/sensitivity/domain_classes.csv', 'security/sod/build_matrix.py', 'assessment/packs/controls.json', 'kb/library/assessment/checks.csv', 'kb/library/assessment/setup_objects.csv', 'kb/libraries.py', 'kb/keys.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py', 'vendor/duckdb/manifest.json',
         'requirements.lock']
 
 def files_under(d):
@@ -93,6 +93,9 @@ for f in sorted(os.listdir(f'{data}/blueprint')):  # AI-042: one rendered pane p
 outputs['process_model.json'] = dict(sha256=sha(f'{data}/process_model.json'))
 outputs['task_cards.json'] = dict(sha256=sha(f'{data}/task_cards.json'))
 
+# MAP-010: the DuckDB-WASM build the explorer reads these files with, pinned in vendor/duckdb-build/package.json.
+runtime = dict(duckdb_wasm=json.load(open(os.path.join(root, 'vendor', 'duckdb', 'manifest.json')))['version'],
+               note='Self-hosted under vendor/duckdb/ (vendor/duckdb-build); the explorer reads data/*.arrow with it')
 manifest = dict(
     manifest_version=1,
     export_date=max(s['export_date'] for s in sources.values()),
@@ -105,6 +108,7 @@ manifest = dict(
                                                note='Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,
                   note='Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock'),
+    runtime=runtime,
     outputs=outputs,
 )
 with open(f'{data}/manifest.json', 'w') as f:

@@ -26,7 +26,7 @@ Then open http://localhost:4000/hub. It links every page and document:
 | http://localhost:4000/docs/PLAYBOOK.md | Playbook (any `.md` file renders as a page) |
 | http://localhost:4000/blueprint/ | HR, Finance and PSA blueprints (folders list their files) |
 
-`local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. The explorer loads DuckDB-WASM from cdn.jsdelivr.net, so it needs internet; everything else works offline.
+`local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. Everything is served from this repo, DuckDB-WASM and fonts included (MAP-010), so it works offline.
 
 ## Coverage scorecard
 
@@ -99,7 +99,7 @@ npm run e2e                                              # local copy of the sit
 # once pipeline/publish.mjs exists, run `node pipeline/publish.mjs` first so public/ is current
 BASE_URL=https://workday-data-map.wdmap.workers.dev npm run e2e # a live deployment
 ```
-CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. In a sandbox that cannot reach cdn.jsdelivr.net, set `E2E_ALLOW_ARROW=1` and `E2E_CDN_DIR` to a folder with `node_modules/@duckdb/duckdb-wasm` and an esbuild bundle of it as `esm.js`.
+CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. Every test aborts and fails on a request to any host other than the site's own (MAP-010), so they need no internet against the local copy.
 
 ## Rebuild
 

@@ -41,21 +41,26 @@ fi
 if grep -nE '(^|[^a-z])npm (i|install)( |$)|npx --yes' .github/workflows/*.y*ml; then
   echo "::error::a workflow installs npm packages outside package-lock.json (use npm ci)"; bad=1
 fi
-# SEC-013: self-hosted front-end files must match the hashes recorded when they were built (vendor/duckdb-build)
-if [ -f vendor/duckdb/manifest.json ]; then
-  if ! listing=$(python3 -c 'import json; [print(k, v) for k, v in json.load(open("vendor/duckdb/manifest.json"))["files"].items()]') || [ -z "$listing" ]; then
-    echo "::error file=vendor/duckdb/manifest.json::cannot read the file hashes"; bad=1; listing=""
+# SEC-013 / MAP-010: self-hosted front-end files must match the hashes recorded when they were built (vendor/duckdb-build)
+for dir in vendor/duckdb vendor/fonts; do
+  [ -f "$dir/manifest.json" ] || { echo "::error file=$dir/manifest.json::missing; rebuild with vendor/duckdb-build"; bad=1; continue; }
+  if ! listing=$(python3 -c 'import json,sys; [print(k, v) for k, v in json.load(open(sys.argv[1]))["files"].items()]' "$dir/manifest.json") || [ -z "$listing" ]; then
+    echo "::error file=$dir/manifest.json::cannot read the file hashes"; bad=1; listing=""
   fi
   while read -r f h; do
     [ -n "$f" ] || continue
-    got=$(sha256sum "vendor/duckdb/$f" 2>/dev/null | cut -d' ' -f1 || true)
-    [ "$got" = "$h" ] || { echo "::error file=vendor/duckdb/$f::sha256 ${got:-missing} does not match vendor/duckdb/manifest.json ($h); rebuild with vendor/duckdb-build"; bad=1; }
+    got=$(sha256sum "$dir/$f" 2>/dev/null | cut -d' ' -f1 || true)
+    [ "$got" = "$h" ] || { echo "::error file=$dir/$f::sha256 ${got:-missing} does not match $dir/manifest.json ($h); rebuild with vendor/duckdb-build"; bad=1; }
   done <<< "$listing"
-  for f in vendor/duckdb/*; do
-    n=${f#vendor/duckdb/}; [ "$n" = manifest.json ] && continue
-    grep -q "^$n " <<< "$listing" || { echo "::error file=$f::not listed in vendor/duckdb/manifest.json"; bad=1; }
+  for f in "$dir"/*; do
+    n=${f#$dir/}; [ "$n" = manifest.json ] && continue
+    grep -q "^$n " <<< "$listing" || { echo "::error file=$f::not listed in $dir/manifest.json"; bad=1; }
   done
-fi
+done
+# MAP-010: the explorer loads nothing from another origin: no external stylesheet, and a CSP that names only 'self'
+if grep -niE "<link[^>]+href=[\"']?(https?:)?//" index.html design/src/*.html; then echo "::error file=index.html::external <link> (self-host it, MAP-010)"; bad=1; fi
+if python3 -c 'import json,re,sys; csp=json.load(open("pipeline/publish.json"))["headers"]["/*"]["Content-Security-Policy"]; sys.exit(1 if re.search(r"https?:", csp) else 0)'; then :; else
+  echo "::error file=pipeline/publish.json::the Content-Security-Policy names another origin (MAP-010)"; bad=1; fi
 # no page may load a script from another origin
 if grep -niE "<script[^>]+src=[\"']?(https?:)?//" index.html design/src/*.html; then echo "::error file=index.html::external script tag (self-host it, SEC-013)"; bad=1; fi
 if grep -nE "(from|import)[[:space:]]*\(?[[:space:]]*[\"'](https?:)?//" app.js design/src/*.mjs; then echo "::error file=app.js::module imported from another origin (self-host it, SEC-013)"; bad=1; fi
