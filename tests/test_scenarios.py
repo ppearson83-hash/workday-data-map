@@ -21,8 +21,10 @@ def _no_people(s):
 
 
 def test_span_recomputes_when_the_target_changes():
-    m = [scenario.span(ROWS, t)["scenario_finding"]["metric"] for t in (3, 5, 8)]
-    assert m[0] <= m[1] <= m[2] and m[0] < m[2]
+    big = [dict(r, id=f"{r['id']}-{k}", manager=f"{r['manager']}-{k}" if r.get("manager") else None, combined_span=None)
+           for k in range(4) for r in ROWS]      # four times over: the small tenant's totals are held back (ASM-030)
+    m = [scenario.span(big, t)["scenario_finding"]["metric"] for t in (3, 5, 8)]
+    assert None not in m and m[0] <= m[1] <= m[2] and m[0] < m[2]
     s = scenario.span(ROWS, 5)
     assert s["baseline"]["id"] == "ASM-ORG-01" and s["scenario_finding"]["id"] == "SCN-SPAN"
     with pytest.raises(ValueError):
@@ -139,9 +141,11 @@ def test_the_cli_writes_markdown_and_json(tmp_path, capsys):
 def test_span_counts_project_span_and_annotations_never_change_a_figure():
     s = scenario.span(ROWS, 8)
     assert s["project_span_in_extract"] and s["note"] is None
-    assert sum(d["lifted_by_project_span"] or 0 for d in s["by_layer"]) > 0
+    line_only = scenario.span([dict(r, project_span=None, combined_span=None) for r in ROWS], 8)
+    assert line_only["scenario_finding"]["metric"] > s["scenario_finding"]["metric"], "project span lifts some teams"
     for d in s["by_layer"]:
-        assert d["below_target"] <= d["below_on_line_span"] - (d["lifted_by_project_span"] or 0)
+        if None not in (d["below_target"], d["below_on_line_span"]):
+            assert d["below_target"] <= d["below_on_line_span"] - (d["lifted_by_project_span"] or 0)
     below = [r for r in DERIVED if 0 < (r.get("span") or 0) < 8 and (r.get("project_span") or 0) < 8
              and (r.get("combined_span") or 0) < 8]
     for anns in (below[:1], below):  # one team or many: stepping the target cannot reveal where an annotated team sits

@@ -754,7 +754,8 @@ comment on function fin_rebuild_trial_balance() is 'Throws the trial balance awa
 -- fin_post_journal_core is private: only fin_post_journal and fin_reverse_journal call it, and only
 -- fin_reverse_journal passes p_reverses (a journal of the same company whose lines it has mirrored itself), and only the
 -- intercompany functions (FIN-028) pass p_ic_group, which allows lines that name an intercompany partner.
-create function fin_post_journal_core(p_document jsonb, p_dry_run boolean, p_reverses uuid, p_ic_group uuid) returns jsonb
+create function fin_post_journal_core(p_document jsonb, p_dry_run boolean, p_reverses uuid, p_ic_group uuid,
+                                       p_subledger boolean default false) returns jsonb
 language plpgsql security definer as $$
 declare
   kind text := core_writer_kind(); me uuid := core_person_id(); agent text := core_via_agent();
@@ -780,14 +781,24 @@ begin
   else
     by_type := 'system';
   end if;
-  -- Until the sub-ledger feeds (FIN-007) get their own path, people post general journals and loads post imports.
-  if p_reverses is null and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
+  -- People post general journals and loads post imports. Sub-ledger journals (customer and supplier invoices) come
+  -- only through fin_post_subledger_events (FIN-007), which passes p_subledger; that flag is not reachable from any
+  -- granted function.
+  if p_subledger and src not in ('customer_invoice', 'supplier_invoice') then
+    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices' using errcode = 'check_violation';
+  end if;
+  if p_reverses is null and not p_subledger and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
                                                   when 'loader' then array['manual', 'payroll']
                                                   else array[src] end) then
     raise exception 'post journal: a % session cannot post % journals', kind, left(src, 40) using errcode = 'insufficient_privilege';
   end if;
   if key is null or length(key) > 200 or key !~ '^[a-z_]+:[0-9a-f-]{36}:v[1-9][0-9]*$' then
     raise exception 'post journal: idempotency_key must look like <source kind>:<source id>:v<n>' using errcode = 'check_violation';
+  end if;
+  -- The subledger: keys belong to the sub-ledger path alone, so nobody can pre-post a journal an event would then
+  -- be marked posted against (FIN-007).
+  if (key like 'subledger:%') <> p_subledger then
+    raise exception 'post journal: subledger: keys are used by sub-ledger postings only, and only they use them' using errcode = 'check_violation';
   end if;
   select * into co from company where code = h ->> 'company_code';
   if kind = 'app' and (co.id is null or not (fin_controls_company(co.id, 'finance_accountant')
@@ -919,7 +930,7 @@ begin
   end if;
   return plan || jsonb_build_object('dry_run', false, 'posted', true, 'journal_id', jid, 'outbox_id', oid, 'event_id', ev);
 end $$;
-comment on function fin_post_journal_core(jsonb, boolean, uuid, uuid) is 'Private body of fin_post_journal and fin_reverse_journal (FIN-006). Not granted to any application role.';
+comment on function fin_post_journal_core(jsonb, boolean, uuid, uuid, boolean) is 'Private body of fin_post_journal and fin_reverse_journal (FIN-006). Not granted to any application role.';
 
 create function fin_post_journal(p_document jsonb, p_dry_run boolean default false) returns jsonb
 language plpgsql security definer as $$
@@ -959,6 +970,10 @@ begin
     raise exception 'reverse journal: journal % is intercompany; reverse its group with fin_reverse_intercompany', p_journal
       using errcode = 'check_violation';
   end if;
+  if j.journal_source in ('customer_invoice', 'supplier_invoice') then
+    raise exception 'reverse journal: journal % was posted from a sub-ledger event; the sub-ledger corrects it with its own event (FIN-007)',
+      p_journal using errcode = 'check_violation';
+  end if;
   select code into co from company where id = j.company_id;
   return fin_post_journal_core(jsonb_build_object(
     'idempotency_key', 'reversal:' || j.id || ':v1',
@@ -974,7 +989,7 @@ end $$;
 comment on function fin_reverse_journal(uuid, text, date, boolean) is 'Posts the reversing journal of a posted journal (FIN-006); each journal is reversed at most once.';
 
 revoke execute on function fin_post_journal(jsonb, boolean), fin_reverse_journal(uuid, text, date, boolean),
-  fin_post_journal_core(jsonb, boolean, uuid, uuid), fin_post_plan(jsonb, jsonb, jsonb), fin_export_id(text),
+  fin_post_journal_core(jsonb, boolean, uuid, uuid, boolean), fin_post_plan(jsonb, jsonb, jsonb), fin_export_id(text),
   fin_trial_balance_add(), fin_rebuild_trial_balance(), fin_journal_balanced(), fin_journal_period_check(),
   fin_journal_line_same_transaction(), fin_journal_line_account(), fin_refuse_change(), fin_journal_ledger(text) from public;
 grant execute on function fin_post_journal(jsonb, boolean), fin_reverse_journal(uuid, text, date, boolean) to core_app, core_loader;
@@ -982,7 +997,7 @@ do $$
 declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n);
 begin
   execute format('alter function fin_post_journal(jsonb, boolean) set search_path = %s, pg_temp', path);
-  execute format('alter function fin_post_journal_core(jsonb, boolean, uuid, uuid) set search_path = %s, pg_temp', path);
+  execute format('alter function fin_post_journal_core(jsonb, boolean, uuid, uuid, boolean) set search_path = %s, pg_temp', path);
   execute format('alter function fin_reverse_journal(uuid, text, date, boolean) set search_path = %s, pg_temp', path);
   execute format('alter function fin_trial_balance_add() set search_path = %s, pg_temp', path);
   execute format('alter function fin_rebuild_trial_balance() set search_path = %s, pg_temp', path);
@@ -1948,6 +1963,505 @@ begin
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
     -- Dates (current_date, decided_at::date) are UTC days whatever the caller's TimeZone. (FIN-032)
     execute format('alter function %s set timezone = %L', f, 'UTC');
+  end loop;
+end $$;
+
+-- ---------- sub-ledger events post to the ledger through posting rules (FIN-007) ----------
+-- Sub-ledgers (PSA billing, Finance AP, later payroll) hand Finance an event in the AI-005 envelope (CloudEvents 1.0,
+-- docs/decisions/AI-005-api-and-events.md) whose data is the posting contract below. fin_accept_subledger_event is
+-- the one intake; fin_post_subledger_events turns accepted events into journals through the FIN-006 engine using
+-- posting rules held as data. An event no rule covers posts nothing and stays on the exception list with the reason.
+-- Workday: account_posting_rule_set, account_posting_rule, account_posting_rule_condition, account_posting_rule_dimension.
+--
+-- Event data (the posting contract):
+--   {company_code, accounting_date, currency, memo, document {kind, id, number}, party {kind, code},
+--    total, lines [{amount, category, description, dimensions {type: code}}]}
+-- Amounts are positive; the rules decide the side.
+
+-- A rule version is one journal entry: for every event line (basis line) or once per event (basis total), when the
+-- line or the event header contains `condition` (jsonb containment), post its amount to `account_code` on `side`,
+-- carrying the line dimensions named in `dimensions`. Rules are append-only: a change is a new version, so the version
+-- used by each journal stays known. The current rule is the highest version of each rule_code; active false retires it.
+create table fin_posting_rule (
+  rule_code text not null check (rule_code ~ '^[a-z0-9_]{1,60}$'),
+  version int not null check (version > 0),
+  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice')
+                                   and event_type ~ '^[a-z_]+\.[a-z_]+$'),   -- the sub-ledger journal sources
+  basis text not null check (basis in ('line', 'total')),
+  condition jsonb not null default '{}' check (jsonb_typeof(condition) = 'object'),
+  side text not null check (side in ('debit', 'credit')),
+  account_code text not null,
+  dimensions text[] not null default '{}',
+  priority int not null default 100,
+  active boolean not null default true,
+  changed_by uuid, changed_at timestamptz not null default now(), reason text,
+  primary key (rule_code, version));
+alter table fin_posting_rule enable row level security;
+revoke all on fin_posting_rule from public;
+comment on table fin_posting_rule is 'FIN-007: posting rules as data, one row per rule version (append-only). Workday: account_posting_rule and its condition and dimension tables.';
+comment on column fin_posting_rule.rule_code is 'Stable name of the rule across versions.';
+comment on column fin_posting_rule.version is 'Version number; a change inserts version + 1.';
+comment on column fin_posting_rule.event_type is 'The event type it posts, e.g. customer_invoice.approved.';
+comment on column fin_posting_rule.basis is 'line: one entry per event line; total: one entry for the event total (the control account).';
+comment on column fin_posting_rule.condition is 'Matches when the line (basis line) or the event header (basis total) contains this object.';
+comment on column fin_posting_rule.side is 'debit or credit.';
+comment on column fin_posting_rule.account_code is 'Ledger account code the entry posts to.';
+comment on column fin_posting_rule.dimensions is 'Line dimension types the entry carries (basis line).';
+comment on column fin_posting_rule.priority is 'Lower wins when several rules match.';
+comment on column fin_posting_rule.active is 'False retires the rule from this version on.';
+comment on column fin_posting_rule.changed_by is 'Person who made this version (null for a seed or owner load).';
+comment on column fin_posting_rule.changed_at is 'When this version was made.';
+comment on column fin_posting_rule.reason is 'Why it changed.';
+
+-- Agent attempts to change a rule are refused and kept here (the refusal returns rather than raises, so it is kept).
+create table fin_posting_rule_refusal (
+  id bigint generated always as identity primary key, at timestamptz not null default now(),
+  person_id uuid, via_agent text, attempted jsonb not null);
+alter table fin_posting_rule_refusal enable row level security;
+revoke all on fin_posting_rule_refusal from public;
+comment on table fin_posting_rule_refusal is 'FIN-007: posting rule changes refused because an agent asked for them.';
+comment on column fin_posting_rule_refusal.id is 'Surrogate key.';
+comment on column fin_posting_rule_refusal.at is 'When it was refused.';
+comment on column fin_posting_rule_refusal.person_id is 'The signed-in person the agent acted for.';
+comment on column fin_posting_rule_refusal.via_agent is 'The agent.';
+comment on column fin_posting_rule_refusal.attempted is 'The change that was asked for.';
+
+create table fin_subledger_event (
+  id uuid primary key default gen_random_uuid(),
+  source text not null, ce_id text not null, event_type text not null,
+  company_id uuid not null references company, accounting_date date not null,
+  data jsonb not null, received_at timestamptz not null default now(),
+  status text not null default 'pending' check (status in ('pending', 'posted', 'exception')),
+  status_reason text, rules_used jsonb, journal_id uuid references journal, outbox_id uuid references journal_export_outbox,
+  posted_at timestamptz, last_attempt_at timestamptz,
+  unique (source, ce_id));
+-- One event per source document: the same invoice sent again under another id or source is refused, not posted twice.
+create unique index fin_subledger_event_document on fin_subledger_event (company_id, (data -> 'document' ->> 'kind'), (data -> 'document' ->> 'id'));
+alter table fin_subledger_event enable row level security;
+revoke all on fin_subledger_event from public;
+comment on table fin_subledger_event is 'FIN-007: sub-ledger events accepted for posting, with what became of each (journal, rule versions used, or the exception reason).';
+comment on column fin_subledger_event.id is 'Surrogate key; the journal idempotency key is subledger:<id>:v1.';
+comment on column fin_subledger_event.source is 'CloudEvents source of the producer, e.g. /psa/billing.';
+comment on column fin_subledger_event.ce_id is 'CloudEvents id; (source, ce_id) is accepted once.';
+comment on column fin_subledger_event.event_type is 'CloudEvents type, e.g. customer_invoice.approved.';
+comment on column fin_subledger_event.company_id is 'Company the event posts in.';
+comment on column fin_subledger_event.accounting_date is 'Accounting date of the journal.';
+comment on column fin_subledger_event.data is 'The event data (posting contract).';
+comment on column fin_subledger_event.received_at is 'When Finance accepted it.';
+comment on column fin_subledger_event.status is 'pending, posted, or exception (posts nothing until a rule covers it).';
+comment on column fin_subledger_event.status_reason is 'Why it is on the exception list.';
+comment on column fin_subledger_event.rules_used is 'The rule versions that built the journal: [{rule_code, version}].';
+comment on column fin_subledger_event.journal_id is 'The journal posted (built-in ledger).';
+comment on column fin_subledger_event.outbox_id is 'The export record queued (external ledger).';
+comment on column fin_subledger_event.posted_at is 'When it was posted.';
+comment on column fin_subledger_event.last_attempt_at is 'When the poster last tried it and it failed; exceptions retry least recently tried first.';
+
+-- Rules change only by appending a version, never from an agent session (the trigger backs fin_set_posting_rule).
+create function fin_posting_rule_guard() returns trigger language plpgsql security definer as $$
+begin
+  if tg_op <> 'INSERT' then
+    raise exception 'posting rules are append-only: add a new version' using errcode = 'check_violation';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'posting rules: an agent cannot change a posting rule' using errcode = 'insufficient_privilege';
+  end if;
+  if new.version <> coalesce((select max(version) from fin_posting_rule where rule_code = new.rule_code), 0) + 1 then
+    raise exception 'posting rule %: the next version is %', new.rule_code,
+      coalesce((select max(version) from fin_posting_rule where rule_code = new.rule_code), 0) + 1 using errcode = 'check_violation';
+  end if;
+  if new.active and not exists (select 1 from ledger_account where code = new.account_code and is_posting) then
+    raise exception 'posting rule %: % is not a posting ledger account', new.rule_code, left(new.account_code, 40)
+      using errcode = 'check_violation';
+  end if;
+  if new.basis = 'total' and cardinality(new.dimensions) > 0 then
+    raise exception 'posting rule %: a total entry carries no line dimensions', new.rule_code using errcode = 'check_violation';
+  end if;
+  new.changed_at := now();
+  return new;
+end $$;
+create trigger fin_posting_rule_guard before insert or update or delete on fin_posting_rule
+  for each row execute function fin_posting_rule_guard();
+create trigger fin_posting_rule_no_truncate before truncate on fin_posting_rule
+  for each statement execute function fin_posting_rule_guard();
+
+-- The current version of every rule (retired rules excluded).
+create function fin_current_posting_rules() returns setof fin_posting_rule language sql stable security definer as $$
+  select r.* from fin_posting_rule r
+   where r.version = (select max(version) from fin_posting_rule x where x.rule_code = r.rule_code) and r.active
+$$;
+
+-- Change a posting rule (a new version). A finance_controller with scope all; an agent's request is refused and
+-- recorded, never applied. p: {rule_code, event_type, basis, condition, side, account_code, dimensions, priority,
+-- active, reason}; fields left out keep the current version's value.
+create function fin_set_posting_rule(p jsonb) returns jsonb language plpgsql volatile security definer as $$
+declare cur fin_posting_rule; v int; me uuid := core_person_id();
+begin
+  if core_writer_kind() <> 'owner' and not exists (select 1 from core_my_roles() r
+                                                    where r.role_code = 'finance_controller' and r.scope = 'all') then
+    raise exception 'posting rules: needs finance_controller for all companies' using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    insert into fin_posting_rule_refusal (person_id, via_agent, attempted)
+      values (me, left(core_via_agent(), 200),
+              case when pg_column_size(p) <= 8192 then p else jsonb_build_object('truncated', true, 'rule_code', left(p ->> 'rule_code', 60)) end);
+    return jsonb_build_object('changed', false, 'refused', 'an agent cannot change a posting rule; the refusal is logged');
+  end if;
+  select * into cur from fin_posting_rule where rule_code = p ->> 'rule_code' order by version desc limit 1;
+  v := coalesce(cur.version, 0) + 1;
+  insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, priority,
+                                active, changed_by, reason)
+  values (p ->> 'rule_code', v, coalesce(p ->> 'event_type', cur.event_type), coalesce(p ->> 'basis', cur.basis),
+          coalesce(p -> 'condition', cur.condition, '{}'), coalesce(p ->> 'side', cur.side),
+          coalesce(p ->> 'account_code', cur.account_code),
+          coalesce((select array_agg(x) from jsonb_array_elements_text(p -> 'dimensions') x), cur.dimensions, '{}'),
+          coalesce((p ->> 'priority')::int, cur.priority, 100), coalesce((p ->> 'active')::boolean, true), me,
+          left(p ->> 'reason', 500));
+  return jsonb_build_object('changed', true, 'rule_code', p ->> 'rule_code', 'version', v);
+end $$;
+
+-- The one intake. Takes a CloudEvents 1.0 envelope; accepting the same (source, id) again returns the first row.
+-- Producers are services (owner sessions); a person's or an agent's session cannot inject events.
+create function fin_accept_subledger_event_core(ce jsonb) returns uuid language plpgsql volatile security definer as $$
+declare d jsonb := ce -> 'data'; co company; ad date; id_ uuid; l jsonb; n int := 0; tot numeric := 0; a numeric; k text; vcode text;
+begin
+  if ce ->> 'specversion' is distinct from '1.0' or coalesce(ce ->> 'id', '') = '' or coalesce(ce ->> 'source', '') = ''
+     or coalesce(ce ->> 'type', '') !~ '^[a-z_]+\.[a-z_]+$' or jsonb_typeof(d) is distinct from 'object'
+     or length(ce ->> 'id') > 200 or length(ce ->> 'source') > 200 then
+    raise exception 'sub-ledger event: a CloudEvents 1.0 envelope with id, source, type and object data is needed' using errcode = 'check_violation';
+  end if;
+  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice') then
+    raise exception 'sub-ledger event: Finance posts customer_invoice.* and supplier_invoice.* events, not %', left(ce ->> 'type', 60)
+      using errcode = 'check_violation';
+  end if;
+  -- The document is named canonically: its kind is the event type's prefix and its id a uuid, so the same invoice
+  -- cannot be sent again under a variant spelling.
+  if d -> 'document' ->> 'kind' is distinct from split_part(ce ->> 'type', '.', 1)
+     or coalesce(d -> 'document' ->> 'id', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    raise exception 'sub-ledger event %: document.kind must be % and document.id a uuid', ce ->> 'id', split_part(ce ->> 'type', '.', 1)
+      using errcode = 'check_violation';
+  end if;
+  d := jsonb_set(d, '{document,id}', to_jsonb(((d -> 'document' ->> 'id')::uuid)::text));
+  select x.id into id_ from fin_subledger_event x where x.source = ce ->> 'source' and x.ce_id = ce ->> 'id';
+  if id_ is not null then
+    return id_;
+  end if;
+  select * into co from company where code = d ->> 'company_code';
+  if co.id is null then
+    raise exception 'sub-ledger event %: no company %', ce ->> 'id', left(d ->> 'company_code', 40) using errcode = 'check_violation';
+  end if;
+  begin ad := (d ->> 'accounting_date')::date; exception when others then ad := null; end;
+  if ad is null or d ->> 'currency' is distinct from co.base_currency
+     or jsonb_typeof(d -> 'document') is distinct from 'object' or coalesce(d -> 'document' ->> 'id', '') !~ '^[0-9a-f-]{36}$'
+     or coalesce(d -> 'document' ->> 'kind', '') = '' or coalesce(d -> 'document' ->> 'number', '') = ''
+     or jsonb_typeof(d -> 'lines') is distinct from 'array' or jsonb_array_length(d -> 'lines') = 0
+     or jsonb_array_length(d -> 'lines') > 500 then
+    raise exception 'sub-ledger event %: data needs accounting_date, currency % (company base currency), document {kind, id, number} and 1 to 500 lines',
+      ce ->> 'id', co.base_currency using errcode = 'check_violation';
+  end if;
+  for l in select value from jsonb_array_elements(d -> 'lines') loop
+    n := n + 1;
+    begin a := (l ->> 'amount')::numeric; exception when others then a := null; end;
+    if a is null or a <= 0 or a >= 1e12 or a <> round(a, 2) then
+      raise exception 'sub-ledger event % line %: amount must be positive with at most 2 decimals', ce ->> 'id', n using errcode = 'check_violation';
+    end if;
+    tot := tot + a;
+    -- Every dimension names a value Finance knows for this company (or a value shared by all companies).
+    for k, vcode in select key, value #>> '{}' from jsonb_each(coalesce(l -> 'dimensions', '{}')) loop
+      if not exists (select 1 from dimension_value v where v.dimension_type = k and v.code = vcode
+                        and (v.company_id is null or v.company_id = co.id)
+                        and v.valid_from <= ad and (v.valid_to is null or v.valid_to >= ad)) then
+        raise exception 'sub-ledger event % line %: no % value %', ce ->> 'id', n, left(k, 40), left(vcode, 60) using errcode = 'check_violation';
+      end if;
+    end loop;
+  end loop;
+  if exists (select 1 from fin_subledger_event x where x.company_id = co.id and x.data -> 'document' ->> 'kind' = d -> 'document' ->> 'kind'
+                and x.data -> 'document' ->> 'id' = d -> 'document' ->> 'id') then
+    raise exception 'sub-ledger event %: % % was already accepted under another event', ce ->> 'id', d -> 'document' ->> 'kind',
+      d -> 'document' ->> 'number' using errcode = 'unique_violation';
+  end if;
+  if d ? 'total' and (d ->> 'total')::numeric <> tot then
+    raise exception 'sub-ledger event %: total % is not the sum of its lines (%)', ce ->> 'id', d ->> 'total', tot using errcode = 'check_violation';
+  end if;
+  insert into fin_subledger_event (source, ce_id, event_type, company_id, accounting_date, data)
+  values (ce ->> 'source', ce ->> 'id', ce ->> 'type', co.id, ad, d || jsonb_build_object('total', tot))
+  returning id into id_;
+  return id_;
+end $$;
+
+create function fin_accept_subledger_event(ce jsonb) returns uuid language plpgsql volatile security definer as $$
+begin
+  if core_writer_kind() <> 'owner' then
+    raise exception 'sub-ledger event: only a producing service can hand Finance an event' using errcode = 'insufficient_privilege';
+  end if;
+  return fin_accept_subledger_event_core(ce);
+end $$;
+
+-- Finance's own producer: an approved supplier invoice becomes a supplier_invoice.approved event. Split lines
+-- (line_dimension shares below 1 on one dimension type) become one event line per share; a line split on two types
+-- is refused in this first slice.
+create function fin_emit_document_event(p_document uuid) returns uuid language plpgsql volatile security definer as $$
+declare d document; co company; lines jsonb; bad int;
+begin
+  select * into d from document where id = p_document;
+  if d.id is null or d.doc_type <> 'supplier_invoice' or d.state <> 'approved' then
+    raise exception 'sub-ledger event: document % is not an approved supplier invoice', p_document using errcode = 'check_violation';
+  end if;
+  select * into co from company where id = d.company_id;
+  select count(*) into bad from (select ld.line_id from line_dimension ld join document_line dl on dl.id = ld.line_id
+                                   where dl.document_id = d.id and ld.share < 1
+                                   group by ld.line_id having count(distinct ld.dimension_type) > 1) x;
+  if bad > 0 then
+    raise exception 'sub-ledger event: document % splits a line on more than one dimension type', coalesce(d.number, d.id::text)
+      using errcode = 'check_violation';
+  end if;
+  with parts as (
+    select dl.line_no, dl.description, c.code as category, dl.amount, s.dimension_type as split_type, s.value_id as split_value,
+           coalesce(s.share, 1) as share,
+           row_number() over (partition by dl.id order by s.value_id) as k, count(*) over (partition by dl.id) as nk
+      from document_line dl left join category c on c.id = dl.category_id
+      left join line_dimension s on s.line_id = dl.id and s.share < 1
+     where dl.document_id = d.id),
+  priced as (
+    select p.*, case when k < nk then round(amount * share, 2)
+                     else amount - coalesce(sum(round(amount * share, 2)) over (partition by line_no order by k
+                                                     rows between unbounded preceding and 1 preceding), 0) end as part
+      from parts p)
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+           'amount', part, 'category', category, 'description', left(description, 100),
+           'dimensions', (select coalesce(jsonb_object_agg(ld.dimension_type, v.code), '{}')
+                            from document_line dl join line_dimension ld on ld.line_id = dl.id
+                            join dimension_value v on v.id = ld.value_id
+                           where dl.document_id = d.id and dl.line_no = priced.line_no and ld.share = 1)
+                         || case when split_type is not null
+                                 then jsonb_build_object(split_type, (select code from dimension_value where id = split_value))
+                                 else '{}' end))
+         order by line_no, k)
+    into lines from priced;
+  return fin_accept_subledger_event_core(jsonb_build_object(
+    'specversion', '1.0', 'id', d.id::text, 'source', '/finance/ap', 'type', 'supplier_invoice.approved',
+    'subject', 'document/' || d.id, 'time', now(),
+    'data', jsonb_build_object('company_code', co.code, 'accounting_date', d.doc_date, 'currency', d.currency,
+                               'memo', 'Supplier invoice ' || coalesce(d.number, ''),
+                               'document', jsonb_build_object('kind', 'supplier_invoice', 'id', d.id, 'number', coalesce(d.number, d.id::text)),
+                               'party', (select jsonb_build_object('kind', 'supplier', 'code', pa.party_number) from party pa where pa.id = d.party_id),
+                               'lines', lines)));
+end $$;
+
+-- Pure: the journal an event would post under the given rules. Returns {record, rules_used, errors}.
+create function fin_subledger_plan(p_event fin_subledger_event, p_rules jsonb) returns jsonb language plpgsql stable as $$
+declare
+  d jsonb := p_event.data; head jsonb := (p_event.data - 'lines'); l jsonb; r jsonb; n int := 0;
+  out_lines jsonb := '[]'; used jsonb := '[]'; errs text[] := '{}'; src text;
+begin
+  src := split_part(p_event.event_type, '.', 1);
+  for l in select value from jsonb_array_elements(d -> 'lines') loop
+    n := n + 1;
+    select x into r from jsonb_array_elements(p_rules) x
+     where x ->> 'event_type' = p_event.event_type and x ->> 'basis' = 'line' and l @> (x -> 'condition')
+     order by (x ->> 'priority')::int, x ->> 'rule_code' limit 1;
+    if r is null then
+      errs := errs || format('line %s: no posting rule for %s with %s', n, p_event.event_type,
+                             coalesce('category ' || (l ->> 'category'), 'no category'));
+      continue;
+    end if;
+    used := used || jsonb_build_object('rule_code', r ->> 'rule_code', 'version', (r ->> 'version')::int);
+    out_lines := out_lines || jsonb_strip_nulls(jsonb_build_object(
+      'account', r ->> 'account_code',
+      'debit', case when r ->> 'side' = 'debit' then l -> 'amount' end,
+      'credit', case when r ->> 'side' = 'credit' then l -> 'amount' end,
+      'description', left(coalesce(l ->> 'description', l ->> 'category', ''), 100),
+      'dimensions', (select coalesce(jsonb_object_agg(e.key, e.value), '{}') from jsonb_each(coalesce(l -> 'dimensions', '{}')) e
+                      where e.key in (select jsonb_array_elements_text(r -> 'dimensions')))));
+  end loop;
+  r := null;
+  select x into r from jsonb_array_elements(p_rules) x
+   where x ->> 'event_type' = p_event.event_type and x ->> 'basis' = 'total' and head @> (x -> 'condition')
+   order by (x ->> 'priority')::int, x ->> 'rule_code' limit 1;
+  if r is null then
+    errs := errs || format('no posting rule for the %s total (control account)', p_event.event_type);
+  else
+    used := used || jsonb_build_object('rule_code', r ->> 'rule_code', 'version', (r ->> 'version')::int);
+    out_lines := out_lines || jsonb_strip_nulls(jsonb_build_object(
+      'account', r ->> 'account_code',
+      'debit', case when r ->> 'side' = 'debit' then d -> 'total' end,
+      'credit', case when r ->> 'side' = 'credit' then d -> 'total' end,
+      'description', left(coalesce(d ->> 'memo', p_event.event_type), 100),
+      'party', d -> 'party'));
+  end if;
+  return jsonb_build_object(
+    'errors', to_jsonb(errs),
+    'rules_used', (select coalesce(jsonb_agg(distinct u), '[]') from jsonb_array_elements(used) u),
+    'record', jsonb_build_object(
+      'idempotency_key', 'subledger:' || p_event.id || ':v1',
+      'header', jsonb_build_object('company_code', d ->> 'company_code', 'accounting_date', p_event.accounting_date,
+                                   'journal_source', src, 'memo', left(coalesce(d ->> 'memo', p_event.event_type), 500),
+                                   'source_document', jsonb_build_object('kind', d -> 'document' ->> 'kind',
+                                                                         'id', d -> 'document' ->> 'id',
+                                                                         'number', d -> 'document' ->> 'number')),
+      'lines', out_lines));
+end $$;
+
+-- The subscriber: posts pending events and retries those on the exception list (a rule fixed since then now covers
+-- them). One journal per event through the FIN-006 engine; nothing posts for an event a rule does not cover. A person
+-- needs finance_accountant or finance_controller in the event's company; an agent can only dry-run.
+create function fin_post_subledger_events(p_dry_run boolean default false, p_limit int default 200) returns jsonb
+language plpgsql volatile security definer as $$
+declare
+  e fin_subledger_event; rules jsonb; plan jsonb; r jsonb; posted int := 0; exc jsonb := '[]'; dry jsonb := '[]'; dd uuid;
+  kind text := core_writer_kind();
+begin
+  if kind = 'app' and core_person_id() is null then
+    raise exception 'post sub-ledger events: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null and not p_dry_run then
+    raise exception 'post sub-ledger events: an agent can dry-run, but a person posts' using errcode = 'insufficient_privilege';
+  end if;
+  -- Finance's own producer: approved supplier invoices with no event yet become events (not in a dry run).
+  -- One document it cannot turn into an event is reported and skipped; it writes no journal, so a subtransaction is safe.
+  if not p_dry_run then
+    for dd in select x.id from document x
+               where x.doc_type = 'supplier_invoice' and x.state = 'approved'
+                 and (kind <> 'app' or fin_controls_company(x.company_id, 'finance_accountant')
+                      or fin_controls_company(x.company_id, 'finance_controller'))
+                 and not exists (select 1 from fin_subledger_event y where y.company_id = x.company_id
+                                  and y.data -> 'document' ->> 'kind' = 'supplier_invoice' and y.data -> 'document' ->> 'id' = x.id::text)
+               order by x.id loop
+      begin
+        perform fin_emit_document_event(dd);
+      exception when others then
+        exc := exc || jsonb_build_object('document_id', dd, 'errors', jsonb_build_array(left(sqlerrm, 500)));
+      end;
+    end loop;
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(x)), '[]') into rules from fin_current_posting_rules() x;
+  for e in select * from fin_subledger_event x
+            where x.status in ('pending', 'exception')
+              and (kind <> 'app' or fin_controls_company(x.company_id, 'finance_accountant')
+                   or fin_controls_company(x.company_id, 'finance_controller'))
+            -- New events first, so old exceptions never starve them; then exceptions least recently tried first, so a
+            -- run limit rotates through the whole exception list instead of retrying the same oldest ones each time.
+            order by (x.status = 'exception'), x.last_attempt_at nulls first, x.received_at, x.id
+            limit greatest(least(p_limit, 1000), 1)
+            for update skip locked loop
+    plan := fin_subledger_plan(e, rules);
+    if jsonb_array_length(plan -> 'errors') > 0 then
+      if not p_dry_run then
+        update fin_subledger_event set status = 'exception', last_attempt_at = clock_timestamp(),
+               status_reason = (select string_agg(x, '; ') from jsonb_array_elements_text(plan -> 'errors') x)
+         where id = e.id;
+      end if;
+      exc := exc || jsonb_build_object('event_id', e.id, 'type', e.event_type, 'errors', plan -> 'errors');
+      continue;
+    end if;
+    -- Check with the engine first (a dry run raises nothing), so an event it would refuse (closed period, retired
+    -- account) goes to the exception list instead of failing the run. No subtransaction: journal lines must be
+    -- written in the journal's own transaction (FIN-018).
+    -- A dry run writes no journal, so it can run in a subtransaction: whatever one event raises lands that event on
+    -- the exception list and never stops the run for the others.
+    begin
+      r := fin_post_journal_core(plan -> 'record', true, null, null, true);
+    exception when others then
+      r := jsonb_build_object('errors', jsonb_build_array(left(sqlerrm, 500)));
+    end;
+    if jsonb_array_length(r -> 'errors') > 0 then
+      if not p_dry_run then
+        update fin_subledger_event set status = 'exception', last_attempt_at = clock_timestamp(),
+               status_reason = left((select string_agg(x, '; ') from jsonb_array_elements_text(r -> 'errors') x), 1000)
+         where id = e.id;
+      end if;
+      exc := exc || jsonb_build_object('event_id', e.id, 'type', e.event_type, 'errors', r -> 'errors');
+      continue;
+    end if;
+    if p_dry_run then
+      dry := dry || jsonb_build_object('event_id', e.id, 'plan', r, 'rules_used', plan -> 'rules_used');
+      continue;
+    end if;
+    r := fin_post_journal_core(plan -> 'record', false, null, null, true);
+    update fin_subledger_event set status = 'posted', status_reason = null, rules_used = plan -> 'rules_used',
+           journal_id = (r ->> 'journal_id')::uuid, outbox_id = (r ->> 'outbox_id')::uuid, posted_at = now()
+     where id = e.id;
+    posted := posted + 1;
+  end loop;
+  return jsonb_build_object('dry_run', p_dry_run, 'posted', posted, 'exceptions', exc)
+         || case when p_dry_run then jsonb_build_object('plans', dry) else '{}' end;
+end $$;
+
+-- The exception list: events that posted nothing, and why.
+create function fin_posting_exceptions() returns table (event_id uuid, company_code text, event_type text, source text,
+                                                       document_number text, total numeric, received_at timestamptz, reason text)
+language sql stable security definer as $$
+  select e.id, c.code, e.event_type, e.source, e.data -> 'document' ->> 'number', (e.data ->> 'total')::numeric, e.received_at,
+         e.status_reason
+    from fin_subledger_event e join company c on c.id = e.company_id
+   where e.status = 'exception'
+     and (core_writer_kind() = 'owner' or fin_controls_company(e.company_id, 'finance_accountant')
+          or fin_controls_company(e.company_id, 'finance_controller'))
+   order by e.received_at
+$$;
+
+-- Sub-ledger against ledger, per control account (the accounts of the current total rules) and company: the signed
+-- total of every accepted event (posted or not) against the account's ledger balance, up to p_as_of. Any difference
+-- is drift: an event that did not post, or a journal on a control account that no event explains. Built-in ledger only.
+create function fin_subledger_reconciliation(p_company uuid, p_as_of date default current_date)
+returns table (account_code text, subledger_total numeric, ledger_balance numeric, difference numeric,
+               unposted_events int)
+language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() <> 'owner' and not (fin_controls_company(p_company, 'finance_accountant')
+                                            or fin_controls_company(p_company, 'finance_controller')) then
+    raise exception 'sub-ledger reconciliation: needs a finance role in the company' using errcode = 'insufficient_privilege';
+  end if;
+  return query
+  -- A posted event counts on the control account of the total rule version that posted it; an unposted one on the
+  -- account today's rules would use.
+  with ev as (
+    select e.*, coalesce(
+             (select r from fin_posting_rule r cross join lateral jsonb_array_elements(e.rules_used) u
+               where e.status = 'posted' and r.rule_code = u ->> 'rule_code' and r.version = (u ->> 'version')::int
+                 and r.basis = 'total' limit 1),
+             (select r from fin_current_posting_rules() r
+               where e.status <> 'posted' and r.event_type = e.event_type and r.basis = 'total' and (e.data - 'lines') @> r.condition
+               order by r.priority, r.rule_code limit 1)) as tr
+      from fin_subledger_event e where e.company_id = p_company and e.accounting_date <= p_as_of),
+  sub as (select (ev.tr).account_code as acct, case (ev.tr).side when 'debit' then 1 else -1 end * (ev.data ->> 'total')::numeric as amt,
+                 ev.status from ev where (ev.tr).rule_code is not null),
+  ctl as (select distinct r.account_code from fin_current_posting_rules() r where r.basis = 'total'
+          union select distinct sub.acct from sub),
+  led as (
+    select la.code, sum(jl.debit - jl.credit) as bal
+      from journal_line jl join journal j on j.id = jl.journal_id join ledger_account la on la.id = jl.ledger_account_id
+     where j.company_id = p_company and j.accounting_date <= p_as_of group by la.code)
+  select c.account_code, coalesce(sum(s.amt), 0), coalesce(max(l.bal), 0), coalesce(sum(s.amt), 0) - coalesce(max(l.bal), 0),
+         count(s.status) filter (where s.status <> 'posted')::int
+    from ctl c left join sub s on s.acct = c.account_code left join led l on l.code = c.account_code
+   group by c.account_code order by c.account_code;
+end $$;
+
+-- Which rule versions built a journal.
+create function fin_journal_posting_rules(p_journal uuid) returns table (rule_code text, version int)
+language sql stable security definer as $$
+  select u ->> 'rule_code', (u ->> 'version')::int
+    from fin_subledger_event e cross join lateral jsonb_array_elements(e.rules_used) u
+   where e.journal_id = p_journal
+     and (core_writer_kind() = 'owner' or fin_controls_company(e.company_id, 'finance_accountant')
+          or fin_controls_company(e.company_id, 'finance_controller'))
+$$;
+
+revoke execute on function fin_posting_rule_guard(), fin_current_posting_rules(), fin_set_posting_rule(jsonb),
+  fin_accept_subledger_event(jsonb), fin_accept_subledger_event_core(jsonb), fin_emit_document_event(uuid), fin_subledger_plan(fin_subledger_event, jsonb),
+  fin_post_subledger_events(boolean, int), fin_posting_exceptions(), fin_subledger_reconciliation(uuid, date),
+  fin_journal_posting_rules(uuid) from public;
+grant execute on function fin_set_posting_rule(jsonb), fin_post_subledger_events(boolean, int), fin_posting_exceptions(),
+  fin_subledger_reconciliation(uuid, date), fin_journal_posting_rules(uuid) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_posting_rule_guard()', 'fin_current_posting_rules()', 'fin_set_posting_rule(jsonb)',
+                           'fin_accept_subledger_event(jsonb)', 'fin_accept_subledger_event_core(jsonb)', 'fin_emit_document_event(uuid)',
+                           'fin_subledger_plan(fin_subledger_event, jsonb)', 'fin_post_subledger_events(boolean, int)',
+                           'fin_posting_exceptions()', 'fin_subledger_reconciliation(uuid, date)',
+                           'fin_journal_posting_rules(uuid)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
 

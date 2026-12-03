@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02",
+ "generated": "2026-12-03",
  "iteration": 3,
  "areas": [
   {
@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 348,
+  "items": 354,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1865,7 +1865,7 @@
     "ASM-009"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-03, JA-01, JA-02, RW-06; Directive (EU) 2023/970 Art 4 (stated in the wish, not in the knowledge base); blueprint/hr/schema.sql job_profile (lines 45 to 48)",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -2802,7 +2802,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -3261,7 +3261,7 @@
     "PSA-004"
    ],
    "evidence": "psa-kb/README key findings 2 and 5; billing_line (79 cols: hours_to_bill, billable_rate, billable_amount, customer_billing_status); postgres_schema.sql billable_transaction; api_design_ai_native.md get_unbilled, explain_rate, /billable-items :hold :write-off",
-   "status": "proposed",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -3301,7 +3301,7 @@
     "ASM-016"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md rows enter_time / review_project_time; lifecycle.md section 5 'Two kinds of approval'; security/security.md workflow_rule and principle 3; README key finding 6 (PM approval comes from routing)",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -3340,7 +3340,7 @@
     "FIN-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -3663,7 +3663,7 @@
     "PSA-001"
    ],
    "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -4334,7 +4334,7 @@
     "PSA-003"
    ],
    "evidence": "psa-kb/README key finding 3; data_model.md chains customer_contract_line -> billing_schedule -> billing_installment and -> revenue_recognition_schedule -> revenue_recognition_installment; postgres_schema.sql billing_schedule, revenue_schedule",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -4759,6 +4759,29 @@
     "ASM-015"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
+   "status": "done",
+   "area": "assessment",
+   "recommended": false
+  },
+  {
+   "id": "ASM-030",
+   "title": "Scenario outputs hold back the parts when the total is held back",
+   "type": "build",
+   "problem": "In assessment/scenarios/scenario.py, when the small-group guard holds back a range or remediation total, the per-grade or per-category costs are still released and add up to it. A held span layer keeps its average line span, and range rows can show below-floor or above-ceiling counts of 1 to 4 within a grade. The what-if page hides the first two, but the JSON and markdown outputs still carry them, so a small group can be worked out.",
+   "outcome": "When the guard holds back a total, every figure that would let a reader rebuild it is held back too, in all three outputs. Counts under the threshold never appear.",
+   "personas": [
+    "ciso",
+    "chro",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": "Held total means its component costs are withheld in JSON, markdown and the page; a held span layer withholds avg_line_span; range rows withhold below-floor and above-ceiling counts under the threshold; tests cover each case including complementary suppression (one withheld part cannot be found by subtracting the rest from a shown total); Security reviews.",
+   "depends_on": [
+    "ASM-028"
+   ],
    "status": "done",
    "area": "assessment",
    "recommended": false
@@ -5970,6 +5993,26 @@
    "recommended": false
   },
   {
+   "id": "AI-042",
+   "title": "Stop every data pull request colliding on the one manifest file",
+   "type": "build",
+   "problem": "data/manifest.json holds one hash per input tree in a single file, so any two pull requests that touch data/, blueprint/ or api_fields/ conflict on it even when their real changes are unrelated. Merges have to go one at a time through a queue, each needing a fresh merge of main and a full rebuild, and eight pull requests can wait over two hours.",
+   "outcome": "Pull requests that change different input trees no longer conflict, so unrelated data changes can merge without waiting for each other. The drift check stays as strict as today.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": "Tree hashes live one per file (or the manifest is rebuilt deterministically by a merge driver or CI step) so two branches changing different trees merge cleanly; CI still fails on drift between inputs and published data; two test branches changing data/ and blueprint/ respectively merge without a manual rebuild; backlog/OPERATING_MODEL.md says which changes still need the queue (same tree, core migrations).",
+   "depends_on": [],
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-008",
    "title": "Generate a fix plan for each finding from the map chain",
    "type": "build",
@@ -6383,7 +6426,7 @@
     "HR-024"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3.2 (bank_account, class bank, valid_during) and section 5 (change_personal_info, change_contact); hr-kb/docs/security-model.md section 5 (employee_self grants)",
-   "status": "picked",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -7040,7 +7083,7 @@
     "SEC-044"
    ],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -8143,7 +8186,7 @@
     "AI-011"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8205,7 +8248,7 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -8260,7 +8303,7 @@
     "SEC-030"
    ],
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8369,7 +8412,7 @@
     "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8404,7 +8447,7 @@
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8641,7 +8684,7 @@
     "SEC-009"
    ],
    "evidence": "Catalog tables account_posting_rule (6 columns), account_posting_rule_condition (8), account_posting_rule_set, account_posting_rule_dimension; operations financial_management_get_account_posting_rule_sets, validate_account_posting_rule; psa-kb/data_model/postgres_schema.sql (project_transaction, invoice, revenue_installment)",
-   "status": "proposed",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -8940,7 +8983,7 @@
     "AI-003"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -9979,7 +10022,7 @@
    "depends_on": [
     "PSA-004"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -10007,7 +10050,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -10062,7 +10105,30 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "in_progress",
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-041",
+   "title": "Signed-in pages stop claiming they never show tenant data",
+   "type": "build",
+   "problem": "The health and connections pages are signed-in pages that show a tenant's own results, but their footer comes from the shared siteFooter and says the site never holds a customer's tenant data. On those pages the claim is false.",
+   "outcome": "The shared footer takes a local option with honest wording for pages that show the signed-in person's tenant results, and the health and connections pages use it.",
+   "personas": [
+    "ciso",
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": "siteFooter in charts.mjs accepts a local option; health/page.mjs and connections/page.mjs pass it; their footer says the page shows results for the signed-in tenant and that nothing is published; public pages keep the current wording; a test covers both wordings.",
+   "depends_on": [
+    "AI-036"
+   ],
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -10092,7 +10158,7 @@
     "AI-030"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -10118,7 +10184,7 @@
    "depends_on": [
     "ASM-025"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -10314,6 +10380,27 @@
    "recommended": false
   },
   {
+   "id": "MAP-036",
+   "title": "Fold the Map section back to nine views",
+   "type": "build",
+   "problem": "The Map section menu has ten views, one more than the nine the brand rules allow, and new pages keep wanting a tab. A crowded menu makes the main views harder to find.",
+   "outcome": "The Map menu shows at most nine views. Related views are grouped under one entry, and every folded page stays reachable from its parent view, Find a page and All pages.",
+   "personas": [
+    "ceo",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": "Map menu has nine or fewer entries; a test fails if any section menu exceeds nine; each folded page is linked from its parent view and listed in Find a page and All pages; no page URL changes; docs/BRAND.md records which views were grouped and why.",
+   "depends_on": [],
+   "status": "proposed",
+   "area": "data-map",
+   "recommended": false
+  },
+  {
    "id": "OPM-003",
    "title": "Read the roles each process step was waiting on in a gated pull, as role codes only",
    "type": "build",
@@ -10488,7 +10575,7 @@
     "ASM-006"
    ],
    "evidence": "tenant-native-audits.md (configuration exception audits list); check_catalogue DQ-01..04, PLT-01, PLT-02",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10525,7 +10612,7 @@
     "ASM-011"
    ],
    "evidence": "backlog/health/README.md (six source personas); backlog/health/checks.json HC-D-021, HC-D-016, HC-D-035, HC-D-012; SCORE.md pillar weights",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10654,7 +10741,7 @@
     "ASM-011"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -10805,7 +10892,7 @@
     "SEC-013"
    ],
    "evidence": "app.js line 1 (jsdelivr import), init() Arrow fallback; LESSONS.md DuckDB section; vercel.json; data/columns.arrow 5.2 MB vs columns.parquet 0.44 MB",
-   "status": "proposed",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },
@@ -10841,7 +10928,7 @@
     "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -10869,7 +10956,7 @@
     "MAP-019"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -10896,7 +10983,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -11351,6 +11438,50 @@
    "recommended": false
   },
   {
+   "id": "SEC-047",
+   "title": "Decision hook dispatcher re-checks handler rights before each call",
+   "type": "build",
+   "problem": "core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.",
+   "outcome": "The dispatcher re-checks the handler's signature and SECURITY DEFINER flag at call time and refuses the decision if they changed. The hook's doc comment states which states fire it and that 'done' does not.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": "Dispatcher checks prosecdef, argument and return type before calling; a test alters a handler to SECURITY INVOKER and the decision is refused; doc comment lists approved, denied and sent_back and says 'done' is excluded; goes in with the next core migration rather than its own.",
+   "depends_on": [
+    "PSA-004"
+   ],
+   "status": "proposed",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-048",
+   "title": "Migration run log stops printing exact row counts",
+   "type": "build",
+   "problem": "A migration run prints a scrubbed copy of its result in the public Actions log (migrate/cli.mjs publicCopy), and that copy keeps exact whole-number counts such as rows loaded per entity. Exact counts say things about the tenant, such as headcount, so padding the sealed result file does not help while the log still shows them.",
+   "outcome": "The public migration log shows counts in bands or not at all. Operators read exact counts from the sealed result with migrate/tools/fetch_run.sh.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": "No exact count reaches the migrate log; publicCopy bands or drops counts; migrate tests updated to prove it; the caveat note in security/workflows/README.md is removed; Security reviews the change.",
+   "depends_on": [
+    "SEC-045"
+   ],
+   "status": "in_progress",
+   "area": "security",
+   "recommended": false
+  },
+  {
    "id": "FAB-005",
    "title": "PSA gold layer and model",
    "type": "build",
@@ -11573,7 +11704,7 @@
     "ASM-004"
    ],
    "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },

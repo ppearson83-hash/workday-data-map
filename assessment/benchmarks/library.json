@@ -1,6 +1,6 @@
 {
- "version": "2026.12.3",
- "released": "2026-12-02",
+ "version": "2026.12.6",
+ "released": "2026-12-03",
  "types": {
   "benchmark": "Measured from a survey or study of real organisations; the population says which.",
   "regulation": "Set by a law or regulator; the population says where it applies.",
@@ -628,11 +628,12 @@
    ],
    "type": "heuristic",
    "citation": "Inbox items aged more than 5 business days (7 calendar days) are stuck (process mining practice)",
-   "note": "share of step instances open or completed after more than 7 calendar days",
+   "note": "share of step instances open or completed after more than a working week: more than 5 business days when a holiday calendar is supplied, otherwise more than 7 calendar days",
    "thresholds": {
     "green_max": 0.1,
     "amber_max": 0.2,
     "sql_literals": [
+     5,
      7
     ]
    },
@@ -745,6 +746,287 @@
     "sector": "professional services",
     "region": "global",
     "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-FIN-04",
+   "checks": [
+    "ASM-EV-FIN-04"
+   ],
+   "type": "benchmark",
+   "citation": "Hackett 2025: peers post about 85% of journals automatically and leaders about 99%, so more than 15% manual is behind peers; 5% or less is the team's own green line on the way to leaders",
+   "note": "share of journals whose source is manual",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-FIN-05",
+   "checks": [
+    "ASM-EV-FIN-05"
+   ],
+   "type": "practice",
+   "citation": "Every balance sheet account reconciliation is certified by its deadline (PwC account reconciliation practice); up to 5% late is amber while the backlog is cleared",
+   "note": "share of reconciliations due before the run date that were certified late or not at all",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0.05
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null
+   }
+  },
+  {
+   "id": "BM-EV-PSA-02",
+   "checks": [
+    "ASM-EV-PSA-02"
+   ],
+   "type": "benchmark",
+   "citation": "SPI professional services benchmark: project margins below 35% fall short of the services industry norm; the share of projects allowed below it (10% green, 25% amber) is the team's own; a project is shown only when nobody books more than half its hours (the team's own dominance rule)",
+   "note": "share of projects with revenue whose margin is below 35%",
+   "thresholds": {
+    "green_max": 0.1,
+    "amber_max": 0.25,
+    "sql_literals": [
+     0.35,
+     0.5
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-PSA-04",
+   "checks": [
+    "ASM-EV-PSA-04"
+   ],
+   "type": "benchmark",
+   "citation": "SPI professional services benchmark: more than 10% of projects over plan signals estimation trouble; 5% or less is the team's own green line",
+   "note": "share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.1
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-DQ-02",
+   "checks": [
+    "ASM-DQ-02"
+   ],
+   "type": "practice",
+   "citation": "Workday data quality taxonomy (DQ-01): no duplicate persons and no impossible dates; up to 5 is amber while they are cleared. GDPR Art. 5(1)(d) asks for accurate personal data.",
+   "note": "duplicate person pairs plus employment records with an impossible date; a worker under 16 at hire is impossible for an employee in most countries; a record counts once in the figure however many of its dates are wrong, while the detail counts it under each problem; three records of one person are three pairs",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 5,
+    "sql_literals": [
+     16
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-DQ-03",
+   "checks": [
+    "ASM-DQ-03"
+   ],
+   "type": "practice",
+   "citation": "Workday data quality taxonomy (DQ-01): any duplicate with both records active is red, because both can be paid.",
+   "note": "pairs of employment records of one person that are both active",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-DQ-04",
+   "checks": [
+    "ASM-DQ-04"
+   ],
+   "type": "practice",
+   "citation": "Workday foundation data model practice (Protiviti FDM health check, DQ-04): no active worker on an inactive object; up to 10 is amber while they are moved.",
+   "note": "active workers (the assignment table holds active workers only) on at least one cost centre, location, supervisory organisation or job profile that is inactive or missing from the object list",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 10
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CFG-01",
+   "checks": [
+    "ASM-CFG-01"
+   ],
+   "type": "practice",
+   "citation": "Workday release notes and Community guidance on deprecated fields (PLT-02): no report on a 'Do Not Use' or deprecated field; up to 5 reports is amber.",
+   "note": "custom reports and calculated fields that use a field whose name says Do Not Use or Deprecated",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 5
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CFG-02",
+   "checks": [
+    "ASM-CFG-02"
+   ],
+   "type": "practice",
+   "citation": "Workday release notes and Community guidance on deprecated fields (PLT-02): any integration or web-service report on a deprecated field is red.",
+   "note": "integrations and reports enabled as a web service that use a field whose name says Do Not Use or Deprecated",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-01",
+   "checks": [
+    "ASM-ST-01"
+   ],
+   "type": "heuristic",
+   "citation": "Common Workday implementation practice (inbox ageing and escalation, as HC-D-021): a request an employee starts is decided within two working weeks; up to 15% slower is amber while escalations are added",
+   "note": "share of leave, expense and personal data requests (open or decided) that waited more than 10 working days, from the first step to the last decision that was not a later rescind or correction, or to the run date while open; requests with no start date are not measured and are counted beside the bands; bands at 5, 10 and 30 days",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15,
+    "sql_literals": [
+     5,
+     10,
+     30
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-02",
+   "checks": [
+    "ASM-ST-02"
+   ],
+   "type": "heuristic",
+   "citation": "Rescind and correction volume practice (as HC-D-012, under 5 per 1,000 for all transactions): self-service requests should rarely need HR to undo them; 2% to 5% is amber",
+   "note": "share of staff requests that were rescinded or corrected after they were submitted",
+   "thresholds": {
+    "green_max": 0.02,
+    "amber_max": 0.05
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-03",
+   "checks": [
+    "ASM-ST-03"
+   ],
+   "type": "heuristic",
+   "citation": "Common Workday implementation practice (business process rework): fewer than 1 in 20 staff requests should come back for rework; up to 15% is amber",
+   "note": "share of staff requests sent back to the employee at least once",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-04",
+   "checks": [
+    "ASM-ST-04"
+   ],
+   "type": "practice",
+   "citation": "Payroll accuracy practice (as HC-D-035: retro under 2% of paid workers is green, 2% to 5% amber)",
+   "note": "share of paid workers in each period read (counted once per period however many results they had) whose pay carried a retro payment or was reversed or corrected, pooled across the periods",
+   "thresholds": {
+    "green_max": 0.02,
+    "amber_max": 0.05
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
    }
   }
  ]

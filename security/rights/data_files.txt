@@ -3,7 +3,7 @@
 data/api_fields.*
 data/apis.*
 data/assessment_checks.*
-data/blueprint.json
+data/blueprint/*.json
 data/chain.*
 data/columns.*
 data/coverage.*

@@ -50,21 +50,37 @@
     }
   },
   "inputs": {
-    "blueprint/": {
-      "sha256": "f6fadec2a7fdc128a4d9ab547a6431088cbfb8da979aa62f18a9c1849835aecc",
-      "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
+    "blueprint/README.md": {
+      "sha256": "960a11b8cf049428d49f2e9c07efc8946bbf3f5aac9b519bd38061a476698052",
+      "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
+    },
+    "blueprint/core/": {
+      "sha256": "e1e53313497e30e52a5cfe01bb59a361be329737236ba65e7685f0e7ef60da8c",
+      "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
+    },
+    "blueprint/finance/": {
+      "sha256": "833eb432e429ea42049d9d7e12c33174d13d5c762fb7c60e1a52d14173010f7f",
+      "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
+    },
+    "blueprint/hr/": {
+      "sha256": "c445ab006ca40ee5441982a3df0ca26fe352869b6cde8167387a28433bff7761",
+      "note": "Rendered into data/blueprint/hr.json (pipeline/blueprint.py)"
+    },
+    "blueprint/psa/": {
+      "sha256": "a9d9513e5019e297af29d25613bf386de715e91b666ca33b8dabdfeccc385f46",
+      "note": "Rendered into data/blueprint/psa.json (pipeline/blueprint.py)"
     },
     "api_fields/": {
-      "sha256": "06b5ec7786f9335fa16410e8be999448ebb0bca78673e1a135b2f273507ddb8a",
+      "sha256": "112745121bb111aa2d72b163f278bb4d2a54b068ca0f147c4cc7f8474236959e",
       "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
-      "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
+      "sha256": "cd66df77c6253ccbfdfd7dd7e54b897aa33148c871b95fa697fb86905ec8f116",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
   "pipeline": {
-    "code_sha256": "59d44005bd500412b032e7bfafcec5a469a3358e1894beed4190a0149b9c4473",
+    "code_sha256": "26ef677ab64f13f512b86f3a85b84e9c480609831d5d4bc63f267e1ecf77d818",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -122,11 +138,11 @@
     },
     "assessment_checks.parquet": {
       "rows": 72,
-      "sha256": "c19a351472ed6749617e88a96f1536a43f15a9ed50134f042e58391c5b2a4581"
+      "sha256": "0b88fb31b339c3931cfd8cb8c795d388997924a10572efaed08de0e17aff47fd"
     },
     "assessment_checks.arrow": {
       "rows": 72,
-      "sha256": "6acd4e025c8ab07e464fdb71c6f26d23d76f5a16829e6ca0d11b9e7149e3e934"
+      "sha256": "bc734b13ac1c4db82cea53985f738392eba89329466e6ea56d43a2c1c33dbb94"
     },
     "chain.parquet": {
       "rows": 2639,
@@ -169,20 +185,20 @@
       "sha256": "1591b2a9400d3f1c34161d262d6da664fc1946434fd8e4dbae25cc454e4cc43b"
     },
     "health_checks.parquet": {
-      "rows": 140,
-      "sha256": "a8ec9ade2cacd27f93dc2fc1005ae65074a9d4dc589304b3841960a6f9b3a261"
+      "rows": 144,
+      "sha256": "b0ffff98adbe18f3b028e3b6afbe5b83d2af50279aecd1f6a4928bc1f8d8a14a"
     },
     "health_checks.arrow": {
-      "rows": 140,
-      "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
+      "rows": 144,
+      "sha256": "a366e1e967eda4f7931e3a7606f4c06fd3f9870b7ab2a329c846fd30f924958e"
     },
     "migration_coverage.parquet": {
-      "rows": 1112,
-      "sha256": "1cea65d58d5f653e65d0630ca5651ca4747b6c88cb8d69054fa6ca3629ea8bec"
+      "rows": 1145,
+      "sha256": "4916f259f4c8ff1daf3c1104943dc04a833509a87eb9f9b517644141845a48d9"
     },
     "migration_coverage.arrow": {
-      "rows": 1112,
-      "sha256": "cefef73bbf81d7f775e4a69801f8cb9e6096715e0b8039cbe2d7fac2f6091c69"
+      "rows": 1145,
+      "sha256": "28f8266da1289494a5b571fa9f94424ec23e1f1282096fb0ce3c6a8b5d168402"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -281,15 +297,27 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "target_map.parquet": {
-      "rows": 195,
-      "sha256": "fe45f323e5e18e91e545ac98fe0987a559cc21bf544cd3c6721481b4a695a0d7"
+      "rows": 200,
+      "sha256": "105463df8daa95012cd2031a21cd1df34af4eea9f81a98262c865d13b26fa49e"
     },
     "target_map.arrow": {
-      "rows": 195,
-      "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
+      "rows": 200,
+      "sha256": "8759e9ef224144280946157c4359c1fbf0338943a89174f717d1db6cadff60fd"
     },
-    "blueprint.json": {
-      "sha256": "d75a06c9a5d04cc78e70ffdfc9767a56f2b3c52ddcd170b816a890bcf2177e5b"
+    "blueprint/core.json": {
+      "sha256": "1634f5368b15f98af568d90ad6d707c8796e8ad3c41c8b553bf148145e0e6402"
+    },
+    "blueprint/finance.json": {
+      "sha256": "02634258542ddd2aefd9ede190ba90085d941b5b5b7723f0fa58fffd51aa903b"
+    },
+    "blueprint/hr.json": {
+      "sha256": "677e8a0906a9e744d249011eda8a9fe53a0fcf33e181a4bc46a5bc497bfccd78"
+    },
+    "blueprint/overview.json": {
+      "sha256": "ce14f9087ec8af01e487cc897c2724e83c4eb58ceca6c99ca95080acdb2525cc"
+    },
+    "blueprint/psa.json": {
+      "sha256": "5bd95d658cb3149b3e645c6d35a5982686e64484f4787e110d88230f2cc258d3"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"

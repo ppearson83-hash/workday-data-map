@@ -878,7 +878,7 @@ psa,resource_request,end_date,internal,Business data with no personal detail bey
 psa,resource_request,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,cost_rate,internal,"Role rate on a request, not a person's pay.",blueprint/psa/schema.sql
+psa,resource_request,cost_rate,compensation,"A request for a named person can carry that person's own cost rate (SEC-030).",blueprint/psa/schema.sql
 psa,resource_request,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,to_be_hired,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,requirements,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -1461,3 +1461,122 @@ core,catalog_column_class,table_name,public,"Schema metadata, no personal data."
 core,catalog_column_class,column_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 core,catalog_column_class,class,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_posting_rule,rule_code,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,version,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,event_type,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,basis,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,condition,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,side,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,account_code,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,dimensions,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,priority,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,active,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,changed_by,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,changed_at,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,reason,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,id,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,at,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,person_id,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,via_agent,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,attempted,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_subledger_event,id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,source,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,ce_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,event_type,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,company_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,accounting_date,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,data,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,received_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,status,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,status_reason,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,rules_used,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,journal_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,outbox_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,posted_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,last_attempt_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+psa,billable_transaction,rate_card_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,priced_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_action,id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,billable_transaction_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,action,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,from_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,to_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,reason,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,amount,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,decided_by,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,event_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,created_at,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+core,bank_change_request,id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,person_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,iban,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,sort_code,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,account_no,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,effective_from,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,first_pay_period,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,channel,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,code_hash,bank,Hash of the one-time confirmation code; never readable by the app.,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,attempts,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,expires_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,status,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,requested_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+psa,schedule_template,id,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,code,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,name,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,description,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,created_at,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,template_id,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,seq,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,share,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,offset_months,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,by_milestone,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,label,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule,id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,kind,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,contract_line_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,template_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,total_amount,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,currency,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,start_date,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,status,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,created_by,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,created_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,updated_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,schedule_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,seq,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,share,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,label,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,planned_date,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,milestone_task_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,amount,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,status,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,due_date,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,created_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,updated_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,project_task,completed_on,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,schedule_installment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,tax_code,code,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,tax_code,name,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,tax_code,rate_pct,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,tax_code,created_at,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,invoice,scope_project_id,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,through_date,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,drafted_by,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,approved_by,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,approved_at,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,reverses_invoice_id,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,status_reason,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,event_id,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line,tax_amount,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,id,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,invoice_line_id,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,billable_transaction_id,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,amount,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,released_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,created_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql

@@ -7,7 +7,7 @@ The shared core schema (HR-001): person, organisation, company, employment, the 
 - `seed.sh`, `seed/`: a fictional demo organisation (209 people in a clean tree, plus 25 in the awkward cases below) and its expected row counts. On a database seeded before HR-023, `seed.sh` adds only the awkward cases.
 - `tests/`: migrations, seed, constraint and as-of tests (`PGHOST=... python -m pytest blueprint/core/tests -q`).
 
-CI: `.github/workflows/blueprint-schemas.yml` migrates twice, seeds, runs the tests, then runs the collision check with the core as a fourth area.
+CI: `.github/workflows/blueprint-schemas.yml` migrates twice, seeds and runs the tests in its `core` job; its `check` job, in parallel, runs the collision check with the core as a fourth area.
 
 ## The awkward cases in the seed (HR-023)
 

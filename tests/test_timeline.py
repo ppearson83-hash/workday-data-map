@@ -106,6 +106,42 @@ def test_seal_and_unseal_round_trip(tmp_path):
     assert m == json.loads((src / "manifest.json").read_text())
 
 
+def _seal(tmp_path, cert, name, files):
+    d = tmp_path / name
+    d.mkdir()
+    for f, data in files.items():
+        (d / f).write_bytes(data)
+    out = tmp_path / f"{name}.cms"
+    r = subprocess.run([ROOT / "timeline/seal.sh", d, out], check=True, env={**os.environ, "SEAL_CERT": str(cert)},
+                       capture_output=True, text=True)
+    return out, r.stdout
+
+
+def test_sealed_size_shows_only_a_band(tmp_path):
+    """SEC-045: results of different sizes in one band seal to the same size, and the log names the band only."""
+    key, cert = tmp_path / "k.pem", tmp_path / "c.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert,
+                    "-days", "1", "-subj", "/CN=test"], check=True, capture_output=True)
+    small, log_small = _seal(tmp_path, cert, "small", {"a.json": b"{}"})
+    rows = os.urandom(40_000)
+    big, log_big = _seal(tmp_path, cert, "big", {"a.json": b"{}", "rows.jsonl": rows})
+    assert small.stat().st_size == big.stat().st_size
+    assert log_small.strip() == log_big.strip() == "sealed, size band 64 KiB"
+    assert not re.search(r"\d{4,}", log_big)
+    # The next band up, and the padding is gone after unsealing.
+    bigger, log = _seal(tmp_path, cert, "bigger", {"rows.jsonl": os.urandom(70_000)})
+    assert "256 KiB" in log and bigger.stat().st_size > small.stat().st_size
+    tar = tmp_path / "x.tar"
+    subprocess.run(["openssl", "cms", "-decrypt", "-binary", "-inform", "DER", "-in", big, "-inkey", key, "-out", tar],
+                   check=True, capture_output=True)
+    assert tar.stat().st_size == 65536
+    dest = tmp_path / "back"
+    dest.mkdir()
+    subprocess.run(["tar", "-C", dest, "-xf", tar], check=True, capture_output=True)
+    assert sorted(p.name for p in dest.iterdir()) == ["a.json", "rows.jsonl"]
+    assert (dest / "rows.jsonl").read_bytes() == rows
+
+
 def test_committed_recipient_is_a_certificate_only():
     pem = (ROOT / "timeline/recipient.pem").read_text()
     assert "BEGIN CERTIFICATE" in pem and "PRIVATE KEY" not in pem

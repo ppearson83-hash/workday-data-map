@@ -19,7 +19,7 @@ const NOT_PUBLIC = [
   '/wrangler.jsonc',
   '/worker/index.js',
 ];
-const PUBLIC = ['/', '/index.html', '/app.js', '/data/manifest.json', '/data/blueprint.json', '/data/tables.parquet', '/data/tables.arrow'];
+const PUBLIC = ['/', '/index.html', '/app.js', '/data/manifest.json', '/data/blueprint/core.json', '/data/tables.parquet', '/data/tables.arrow'];
 
 test.describe('only published files are served', () => {
   test.skip(!existsSync(PUBLISH), 'SEC-003 (publish only public/) has not landed in this checkout');
