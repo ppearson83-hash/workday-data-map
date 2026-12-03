@@ -23,15 +23,13 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-046 Bank account changes: erasure path and a change notice for payroll | P2 | in_progress | yes |
+| 1 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | in_progress | waits on FIN-016 |
 | 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 4 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on FIN-016 |
-| 5 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 6 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 7 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 8 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
-| 9 | SEC-047 Decision hook dispatcher re-checks handler rights before each call | P3 | proposed | yes |
+| 4 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 5 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 6 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 7 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 
 ## Data map and knowledge bases
 
@@ -41,9 +39,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 |---|---|---|---|---|
 | 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
 | 2 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | in_progress | yes |
-| 3 | MAP-036 Fold the Map section back to nine views | P2 | in_progress | yes |
-| 4 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 5 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
+| 3 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 4 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
 ## MCP and AI platform
 
@@ -54,8 +51,8 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
-| 4 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 5 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | picked | yes |
+| 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
+| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
 | 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
 | 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
 | 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
@@ -156,10 +153,10 @@ Owns: `engine/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | yes |
-| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
-| 3 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
-| 4 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | proposed | waits on INT-029, INT-037, INT-025 |
+| 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
+| 2 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | yes |
+| 3 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
+| 4 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
 | 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 | 6 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
 | 7 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
@@ -193,8 +190,8 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 | 3 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
 | 4 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-009 |
 | 5 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
-| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | proposed | yes |
-| 7 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 6 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 7 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | proposed | waits on FAB-010 |
 | 8 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
