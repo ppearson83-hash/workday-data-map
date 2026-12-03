@@ -587,6 +587,27 @@
       }
     },
     {
+      "type": "payroll.bank_change",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "Tells payroll a pay account changes from a date, with masked old and new accounts and whether it lands in the next period not yet sent to payroll (SEC-046).",
+      "example": {
+        "person_id": "0b6f0c1e-2a54-4c7e-9a10-5d3c2b1a0f99",
+        "effective_from": "2026-12-08",
+        "first_pay_period": "[2026-12-01,2027-01-01)",
+        "old_account": "•••• 1234",
+        "new_account": "•••• 5555",
+        "event_id": 1234,
+        "lands_in_open_period": true
+      },
+      "system": "core 0044 core_bank_payroll_notice (outbox topic, either bank path)",
+      "dataschema": "urn:tenant-atlas:events:payroll.bank_change:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "person.bank_change_cancelled",
       "version": 1,
       "emitted_by": "system",
@@ -597,6 +618,40 @@
       },
       "system": "core 0042 me_bank_change_cancel (the person)",
       "dataschema": "urn:tenant-atlas:events:person.bank_change_cancelled:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.bank_change_expired",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person's own pay account change closed without applying: the code ran out, or the hold no longer allowed it (SEC-046).",
+      "example": {
+        "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+        "effective_from": "2026-12-08",
+        "why": "the code ran out"
+      },
+      "system": "core 0044 core_bank_requests_expire and me_bank_change_confirm",
+      "dataschema": "urn:tenant-atlas:events:person.bank_change_expired:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.bank_change_locked",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person's own pay account change was locked after 5 wrong codes (SEC-046).",
+      "example": {
+        "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+        "effective_from": "2026-12-08",
+        "wrong_codes": 5
+      },
+      "system": "core 0044 me_bank_change_confirm",
+      "dataschema": "urn:tenant-atlas:events:person.bank_change_locked:v1",
       "data_schema": {
         "type": "object"
       }
@@ -616,6 +671,42 @@
       },
       "system": "core 0042 me_bank_change (the person, after a fresh sign-in)",
       "dataschema": "urn:tenant-atlas:events:person.bank_change_requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.bank_change_urgent",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "An HR administrator set someone's pay account to start sooner than 5 days from today, with a stated reason (SEC-046).",
+      "example": {
+        "detail_event_id": 1234,
+        "effective_from": "2026-12-04",
+        "days_notice": 1
+      },
+      "system": "core 0044 person_set_bank_account (an HR administrator)",
+      "dataschema": "urn:tenant-atlas:events:person.bank_change_urgent:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.bank_erased",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "Account numbers of pay accounts that ended before a date were erased; who changed what and when is kept. Counts only, never a number (SEC-046).",
+      "example": {
+        "before": "2026-01-01",
+        "accounts_removed": 1,
+        "history_versions": 3,
+        "change_requests": 1,
+        "sent_codes": 1
+      },
+      "system": "core 0044 core_bank_erase (a privacy officer)",
+      "dataschema": "urn:tenant-atlas:events:person.bank_erased:v1",
       "data_schema": {
         "type": "object"
       }
