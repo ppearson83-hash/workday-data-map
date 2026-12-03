@@ -22,8 +22,10 @@ SKIP = {'com', 'net', 'org', 'www', 'http', 'https'}
 def parts(s):
     """The string, each line of it, and for anything shaped like a URL or host: the host as written and lower-cased,
     its labels, its path segments, and its query and fragment values."""
-    for line in s.replace('\r', '\n').split('\n'):
-        line = line.strip()
+    lines = [x.strip() for x in s.replace('\r', '\n').split('\n')]
+    # A comma-separated list (SF_ALLOWED_HOSTS, MIGRATE_ALLOWED_ENVIRONMENTS) is masked whole and item by item.
+    lines += [p.strip() for x in lines if ',' in x for p in x.split(',')]
+    for line in lines:
         if not line:
             continue
         yield line
