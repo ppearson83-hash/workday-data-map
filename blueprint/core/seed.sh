@@ -19,6 +19,14 @@ elif [ "$("${PSQL[@]}" -A -t -c "select count(*) from person where public_id = '
 else
   echo "person already has rows: not loading the seed again"
 fi
+# A database seeded before HR-017 (migration 0041): add the demo categories and assign the demo job profiles.
+if [ "$("${PSQL[@]}" -A -t -c "select to_regclass('worker_category') is not null and not exists (select 1 from worker_category)
+                                  and exists (select 1 from job_profile where code = 'CEO')")" = t ]; then
+  echo "adding the HR-017 categories to the demo job profiles"
+  { sed -n '/^create or replace function pg_temp.uid/,/as \$\$/p' "$DIR/seed/seed.sql" | sed '1s/^/begin;\n/'
+    sed -n '/^-- HR-017 CATEGORIES BEGIN/,/^-- HR-017 CATEGORIES END/p' "$DIR/seed/seed.sql"
+    echo 'commit;'; } | "${PSQL[@]}" -f -
+fi
 fail=0
 while IFS=, read -r name expected || [ -n "$name" ]; do
   case "$name" in ''|name|'#'*) continue ;; esac
@@ -28,12 +36,17 @@ while IFS=, read -r name expected || [ -n "$name" ]; do
     seed_events)
       # The seed's own events. Changes to personal details also write events (HR-024, migration 0022), and how many
       # depends on when that migration ran, so they are not counted here.
-      sql="select count(*) from event_log where event_type <> 'person.detail.changed'" ;;
+      # Posting leave plan lines (HR-005, migration 0030) writes leave.accrued events, which are not the seed's own either.
+      # HR-017's category events (migration 0041) are counted with its tables, not here.
+      sql="select count(*) from event_log where event_type not in ('person.detail.changed', 'leave.accrued', 'worker_category.changed', 'job_profile.category_changed')" ;;
     seed_bp_definitions)
       # The seed's process definitions and 0010's leave. Later migrations add their own (HR-002's hire v2 and
       # change_job), and tests seed part-way through the migrations, so those are not counted here.
       sql="select count(*) from bp_definition where (bp_type, version) not in (('hire', 2), ('change_job', 1))" ;;
-    *) sql="select count(*) from $name" ;;
+    *)
+      # A table a later migration adds (HR-017's worker_category) is skipped on a database built part-way.
+      if [ "$("${PSQL[@]}" -A -t -c "select to_regclass('$name') is null")" = t ]; then continue; fi
+      sql="select count(*) from $name" ;;
   esac
   got="$("${PSQL[@]}" -A -t -c "$sql")"
   if [ "$got" = "$expected" ]; then echo "$name $got"; else echo "$name $got (expected $expected)"; fail=1; fi

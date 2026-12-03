@@ -42,3 +42,7 @@ for f in "$(dirname "$DIR")"/policy/*.sql; do
   [ "$("${PSQL[@]}" -A -t -c "select to_regprocedure('core_load_autonomy_policy(jsonb)') is not null")" = t ] || continue
   "${PSQL[@]}" -f "$f" >/dev/null
 done
+# SEC-029: give core_service its policy on any row-secured table added since (idempotent; skipped before 0025).
+if [ "$("${PSQL[@]}" -A -t -c "select to_regprocedure('core_service_sync()') is not null")" = t ]; then
+  "${PSQL[@]}" -A -t -c "select core_service_sync()" >/dev/null
+fi

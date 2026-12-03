@@ -1,6 +1,10 @@
 // hr/request_time_off: rule_completed by R-TOFF-001 (security/autonomy). A rule may approve time off inside the
 // worker's balance; anything else goes to the worker's manager with the rule's reasons. The rule never refuses.
 import { ActError } from '../engine.mjs';
+import { REGISTRY } from '../registry/generated/commands.mjs';
+
+// AI-004: the input schema and validator come from the registry entry (registry/commands/hr.request_time_off.json).
+const R = REGISTRY['hr/request_time_off'];
 
 export function workingDays(start, end) {
   let n = 0;
@@ -25,13 +29,8 @@ export default {
   bp_type: 'request_time_off',
   event_prefix: 'time_off_request',
   writes: ['time_off_request', 'time_off_ledger'],
-  input_schema: {
-    type: 'object', required: ['plan_code', 'start_date', 'end_date'],
-    properties: {
-      plan_code: { type: 'string' }, start_date: { type: 'date' }, end_date: { type: 'date' },
-      employment_id: { type: 'string' }, comment: { type: 'string' },
-    },
-  },
+  input_schema: R.input_schema,
+  validate: R.validate,
 
   async plan(tx, input, actor) {
     if (input.end_date < input.start_date) throw new ActError('INPUT_INVALID', 'end_date is before start_date');
@@ -83,13 +82,13 @@ export default {
 
   conformance: {
     session: { person: 42, via_agent: 'act-reference-agent' },
-    valid: { plan_code: 'PTO', start_date: '2026-03-02', end_date: '2026-03-04' },
-    variant: { plan_code: 'PTO', start_date: '2026-05-11', end_date: '2026-05-12' },
-    out_of_policy: { plan_code: 'PTO', start_date: '2026-04-06', end_date: '2026-04-15' },
+    valid: R.examples.valid,
+    variant: R.examples.variant,
+    out_of_policy: R.examples.out_of_policy,
     // Someone else takes a day of the same balance between the preview and the submit.
     async perturb(db, ids) {
       await db.query(`with e as (insert into event_log (event_type, subject_type, subject_id, payload, actor_service)
-          values ('time_off.adjusted', 'employment', $1, '{}', 'act-kit') returning id)
+          values ('time_off.adjusted', 'employment', $1, '{}', 'seed') returning id)
         insert into time_off_ledger (employment_id, plan_code, entry_type, quantity, effective_date, event_id)
         select $1, 'PTO', 'adjustment', -1, date '2026-02-01', id from e`, [ids.employment]);
     },

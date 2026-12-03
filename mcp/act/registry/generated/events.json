@@ -1,0 +1,1423 @@
+{
+  "catalogue": "tenant-atlas-events",
+  "version": "1.0.0",
+  "envelope": "CloudEvents 1.0 (structured JSON)",
+  "envelope_schema": {
+    "type": "object",
+    "description": "CloudEvents 1.0, structured JSON mode. Extension attributes carry the business date, the actor and the causal chain.",
+    "required": [
+      "specversion",
+      "id",
+      "source",
+      "type",
+      "time",
+      "datacontenttype",
+      "data"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "specversion": {
+        "const": "1.0"
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^[0-9]+$",
+        "description": "The event_log id. To read on, use the page's next_cursor, not this id."
+      },
+      "source": {
+        "const": "urn:tenant-atlas:core"
+      },
+      "type": {
+        "type": "string",
+        "description": "The event type from the catalogue, such as time_entry.completed."
+      },
+      "subject": {
+        "type": "string",
+        "description": "What the event is about: <subject_type>/<subject_id>, such as employment/<uuid>."
+      },
+      "time": {
+        "type": "string",
+        "format": "date-time",
+        "description": "When the database recorded the event (transaction time)."
+      },
+      "datacontenttype": {
+        "const": "application/json"
+      },
+      "dataschema": {
+        "type": "string",
+        "description": "urn:tenant-atlas:events:<type>:v<version>: the catalogue entry for the data. Absent for a type the catalogue does not list."
+      },
+      "effectivedate": {
+        "type": "string",
+        "format": "date",
+        "description": "The business date the change takes effect (event_log.effective_date)."
+      },
+      "actortype": {
+        "enum": [
+          "person",
+          "agent",
+          "service",
+          "system"
+        ],
+        "description": "agent when an agent acted for the person (SEC-001), service for an unattended job, system for a migration or seed with no actor."
+      },
+      "actorid": {
+        "type": "string",
+        "description": "The person id, or the service account name."
+      },
+      "viaagent": {
+        "type": "string",
+        "description": "The agent that acted for the person, when actortype is agent."
+      },
+      "causationid": {
+        "type": "string",
+        "description": "The event that caused this one (event_log.parent_event_id)."
+      },
+      "correctsid": {
+        "type": "string",
+        "description": "The event this one corrects."
+      },
+      "rescindsid": {
+        "type": "string",
+        "description": "The event this one rescinds."
+      },
+      "bpinstanceid": {
+        "type": "string",
+        "description": "The business process instance, when the event belongs to one."
+      },
+      "ruleid": {
+        "type": "string",
+        "description": "The rule that completed the step, when a rule did (event_log.rule_id). Only the act engine can set it."
+      },
+      "ruleversion": {
+        "type": "string",
+        "description": "The version of that rule."
+      },
+      "data": {
+        "type": "object",
+        "description": "The event data; its shape is the catalogue entry named by dataschema."
+      }
+    }
+  },
+  "replay": "GET /events?after=<cursor>&limit=<n>",
+  "events": [
+    {
+      "type": "autonomy.refused",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "command",
+      "description": "The autonomy gate refused an agent's write: unknown command, ceiling, kill switch or agent limit (SEC-006). At most 30 a minute per agent.",
+      "example": {
+        "command": "psa/enter_time",
+        "code": "AUTONOMY_OFF",
+        "reason": "A kill switch stops agent writes for this command."
+      },
+      "system": "mcp/act/engine.mjs (the autonomy gate)",
+      "dataschema": "urn:tenant-atlas:events:autonomy.refused:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "autonomy.switch_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "autonomy_switch",
+      "description": "A kill switch was turned on or off.",
+      "example": {
+        "switch": "AUTONOMY_OFF_R-TIME-001",
+        "on": true
+      },
+      "system": "core 0024 / 0031 (autonomy kill switches)",
+      "dataschema": "urn:tenant-atlas:events:autonomy.switch_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "autonomy.switch_set",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "autonomy_switch",
+      "description": "The owner set a kill switch through the core function.",
+      "example": {
+        "switch": "AUTONOMY_OFF_ALL",
+        "on": true,
+        "reason": "Incident review"
+      },
+      "system": "core 0024 core_set_autonomy_switch",
+      "dataschema": "urn:tenant-atlas:events:autonomy.switch_set:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "bp_task.decided",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "bp_task",
+      "description": "A person decided an open step: approved, denied or sent back.",
+      "example": {
+        "decision": "approved",
+        "step_key": "manager_approval",
+        "comment": "Fine"
+      },
+      "system": "core 0012 core_decide_task, core 0020 inbox_decide",
+      "dataschema": "urn:tenant-atlas:events:bp_task.decided:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "fiscal_period.reopened",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fiscal_period",
+      "description": "A closed fiscal period was reopened.",
+      "example": {
+        "period": "2026-11",
+        "from": "closed",
+        "to": "open"
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:fiscal_period.reopened:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "fiscal_period.status_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "fiscal_period",
+      "description": "A fiscal period moved between open, closing and closed.",
+      "example": {
+        "period": "2026-11",
+        "from": "open",
+        "to": "closing"
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:fiscal_period.status_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "inbox.delegated",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person delegated their approvals inbox for a period.",
+      "example": {
+        "delegate": "00000000-0000-4000-8000-000000000002",
+        "from": "2026-12-20",
+        "to": "2027-01-03",
+        "bp_types": null
+      },
+      "system": "core 0020 inbox_delegate",
+      "dataschema": "urn:tenant-atlas:events:inbox.delegated:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "inbox.delegation_revoked",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person ended a delegation of their inbox.",
+      "example": {
+        "delegation_id": "00000000-0000-4000-8000-000000000003"
+      },
+      "system": "core 0020 inbox_revoke_delegation",
+      "dataschema": "urn:tenant-atlas:events:inbox.delegation_revoked:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "job_profile.category_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "job_profile",
+      "description": "An HR admin set a job profile's category of work of equal value from a date (HR-017).",
+      "example": {
+        "job_profile": "SPC",
+        "category": "OPER"
+      },
+      "system": "core 0041 hr_job_profile_category_set (an HR admin)",
+      "dataschema": "urn:tenant-atlas:events:job_profile.category_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "job.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker's job, position, organisation, FTE or pay changed. Corrections append job.changed with corrects_event_id.",
+      "example": {
+        "position": "POS-000012",
+        "org": "SUP-004",
+        "fte": 1
+      },
+      "system": "core 0026 core_change_job (hr/change_job process)",
+      "dataschema": "urn:tenant-atlas:events:job.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "job.changed.rescinded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A job change was rescinded: as if it never happened, with history kept.",
+      "example": {
+        "reason": "entered in error"
+      },
+      "system": "core 0027 core_rescind",
+      "dataschema": "urn:tenant-atlas:events:job.changed.rescinded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "journal.drafted",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "finance/accounting_journal_event",
+      "status": "draft_saved",
+      "description": "Draft a manual journal: An agent saved a draft; the person reviews and submits it themselves.",
+      "dataschema": "urn:tenant-atlas:events:journal.drafted:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "finance/accounting_journal_event",
+        "summary": "Draft a manual journal: Accrue travel",
+        "tier": "human_only"
+      }
+    },
+    {
+      "type": "journal.posted",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "journal",
+      "description": "A journal was posted to the ledger.",
+      "example": {
+        "journal_number": "JE-000101",
+        "lines": 2,
+        "amount": "1200.00",
+        "currency": "USD"
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:journal.posted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "journal.reversed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "journal",
+      "description": "A posted journal was reversed by a new journal.",
+      "example": {
+        "journal_number": "JE-000102",
+        "reverses": "JE-000101"
+      },
+      "system": "blueprint/finance/schema.sql",
+      "dataschema": "urn:tenant-atlas:events:journal.reversed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "journal.submitted",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "finance/accounting_journal_event",
+      "status": "awaiting_approval",
+      "description": "Draft a manual journal: The step was submitted and waits for a person to decide.",
+      "dataschema": "urn:tenant-atlas:events:journal.submitted:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "finance/accounting_journal_event",
+        "summary": "Draft a manual journal: Accrue travel",
+        "tier": "human_only"
+      }
+    },
+    {
+      "type": "leave.accrued",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "The daily accrual job added time off to a balance (HR-005).",
+      "example": {
+        "plan_code": "ANNUAL",
+        "lines": [
+          {
+            "days": 2.08,
+            "entry_type": "accrual",
+            "effective_date": "2026-12-01"
+          }
+        ]
+      },
+      "system": "core 0030 accrual job (service account)",
+      "dataschema": "urn:tenant-atlas:events:leave.accrued:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "leave.approved",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "leave_request",
+      "description": "A manager approved a leave request.",
+      "example": {
+        "leave_request_id": "00000000-0000-4000-8000-000000000004"
+      },
+      "system": "core 0020 inbox_decide",
+      "dataschema": "urn:tenant-atlas:events:leave.approved:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "leave.cancelled",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "leave_request",
+      "description": "An approved leave request was cancelled and its days returned.",
+      "example": {
+        "leave_request_id": "00000000-0000-4000-8000-000000000004",
+        "days": 3
+      },
+      "system": "core 0030 leave_cancel",
+      "dataschema": "urn:tenant-atlas:events:leave.cancelled:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "leave.denied",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "leave_request",
+      "description": "A manager denied a leave request.",
+      "example": {
+        "leave_request_id": "00000000-0000-4000-8000-000000000004"
+      },
+      "system": "core 0020 inbox_decide",
+      "dataschema": "urn:tenant-atlas:events:leave.denied:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "leave.requested",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "leave_request",
+      "description": "A worker requested leave through the core leave flow.",
+      "example": {
+        "plan_code": "ANNUAL",
+        "start": "2026-12-21",
+        "end": "2026-12-23",
+        "days": 3
+      },
+      "system": "core 0010 leave_request_submit",
+      "dataschema": "urn:tenant-atlas:events:leave.requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.detail.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person_detail",
+      "description": "A personal detail row was inserted, changed or removed; history keeps every version (HR-024).",
+      "example": {
+        "table": "person_contact",
+        "change": "update",
+        "fields": [
+          "personal_email"
+        ]
+      },
+      "system": "core 0022 personal detail triggers",
+      "dataschema": "urn:tenant-atlas:events:person.detail.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "project.closed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project",
+      "description": "A project was closed; skill suggestions for the people who worked on it follow (PSA).",
+      "example": {},
+      "system": "close_project (blueprint/psa/migrations/0003_skills_profile.sql)",
+      "dataschema": "urn:tenant-atlas:events:project.closed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "rule_decision.review_requested",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "The person a rule completed a step for asked a named person to review it.",
+      "example": {
+        "rule_id": "R-TIME-001",
+        "task_id": "00000000-0000-4000-8000-000000000005"
+      },
+      "system": "mcp/act/engine.mjs requestHuman",
+      "dataschema": "urn:tenant-atlas:events:rule_decision.review_requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "service_account.registered",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "service_account",
+      "description": "The owner registered a service account for an unattended read-only job (SEC-029).",
+      "example": {
+        "name": "svc.leave-accrual",
+        "owner_role": "hr_admin",
+        "tables": [
+          "time_off_ledger"
+        ]
+      },
+      "system": "core 0028 core_register_service_account",
+      "dataschema": "urn:tenant-atlas:events:service_account.registered:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "skill.added",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A skill was added to a worker's profile, by the worker or their manager (PSA).",
+      "example": {
+        "skill": "Data migration",
+        "proficiency": 3
+      },
+      "system": "set_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+      "dataschema": "urn:tenant-atlas:events:skill.added:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "skill.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "The proficiency of a skill on a worker's profile changed; previous holds the old row (PSA).",
+      "example": {
+        "skill": "Data migration",
+        "proficiency": 4
+      },
+      "system": "set_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+      "dataschema": "urn:tenant-atlas:events:skill.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "skill.removed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A skill was removed from a worker's profile (PSA).",
+      "example": {
+        "skill": "Data migration"
+      },
+      "system": "remove_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+      "dataschema": "urn:tenant-atlas:events:skill.removed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "skill.suggestion_rejected",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker turned down a skill suggested from a closed project (PSA).",
+      "example": {
+        "suggestion_id": "6f1c2d4e-0000-4000-8000-000000000001",
+        "skill_id": "6f1c2d4e-0000-4000-8000-000000000002"
+      },
+      "system": "decide_skill_suggestion (blueprint/psa/migrations/0003_skills_profile.sql)",
+      "dataschema": "urn:tenant-atlas:events:skill.suggestion_rejected:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was insertd; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval_policy.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_approval_policy",
+      "description": "A row of psa.time_approval_policy was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "command_id": "psa/review_project_time",
+        "tier": "draft_only"
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_approval_policy.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_entry.completed",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "psa/enter_time",
+      "status": "completed",
+      "description": "Enter time: The step completed: a rule approved it, or no approval was needed.",
+      "dataschema": "urn:tenant-atlas:events:time_entry.completed:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "psa/enter_time",
+        "summary": "Enter time: A normal day on a project",
+        "tier": "rule_completed",
+        "rule": {
+          "id": "R-TIME-001",
+          "version": 1,
+          "verdict": "approve"
+        }
+      }
+    },
+    {
+      "type": "time_entry.submitted",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "psa/enter_time",
+      "status": "awaiting_approval",
+      "description": "Enter time: The step was submitted and waits for a person to decide.",
+      "dataschema": "urn:tenant-atlas:events:time_entry.submitted:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "psa/enter_time",
+        "summary": "Enter time: A normal day on a project",
+        "tier": "rule_completed",
+        "rule": {
+          "id": "R-TIME-001",
+          "version": 1,
+          "verdict": "route"
+        }
+      }
+    },
+    {
+      "type": "time_off_request.completed",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "hr/request_time_off",
+      "status": "completed",
+      "description": "Request time off: The step completed: a rule approved it, or no approval was needed.",
+      "dataschema": "urn:tenant-atlas:events:time_off_request.completed:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "hr/request_time_off",
+        "summary": "Request time off: Three days off",
+        "tier": "rule_completed",
+        "rule": {
+          "id": "R-TOFF-001",
+          "version": 1,
+          "verdict": "approve"
+        }
+      }
+    },
+    {
+      "type": "time_off_request.submitted",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "hr/request_time_off",
+      "status": "awaiting_approval",
+      "description": "Request time off: The step was submitted and waits for a person to decide.",
+      "dataschema": "urn:tenant-atlas:events:time_off_request.submitted:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "hr/request_time_off",
+        "summary": "Request time off: Three days off",
+        "tier": "rule_completed",
+        "rule": {
+          "id": "R-TOFF-001",
+          "version": 1,
+          "verdict": "route"
+        }
+      }
+    },
+    {
+      "type": "time_off.accrued",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "Time off granted to a balance by a load or seed.",
+      "example": {
+        "plan_code": "PTO",
+        "quantity": 20
+      },
+      "system": "demo seed and fixtures (blueprint/core/seed, mcp/act/fixtures.sql)",
+      "dataschema": "urn:tenant-atlas:events:time_off.accrued:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_off.adjusted",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A time off balance was adjusted outside a request.",
+      "example": {
+        "plan_code": "PTO",
+        "quantity": -1
+      },
+      "system": "loads and manual adjustments",
+      "dataschema": "urn:tenant-atlas:events:time_off.adjusted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.delete",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.delete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.insert",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was insertd; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.insert:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.truncate",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.truncate:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_rule.update",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_rule",
+      "description": "A row of psa.time_rule was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+      "example": {
+        "rule_key": "TIME-WEEKEND",
+        "active": true
+      },
+      "system": "psa 0009 time_policy_audit (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time_rule.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time.approved_by_rule",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project",
+      "description": "Rule R-TIME-001 completed the time approval for a project's in-policy entries for a week, under the autonomy policy; the Project Manager named in the payload owns the exceptions. Actor: built-in service account psa_time_route.",
+      "example": {
+        "rule_id": "R-TIME-001",
+        "rule_version": 1,
+        "entries": 12,
+        "amount_limit": 2000,
+        "sampled": false,
+        "reason": "Within the worker's hours, on an assigned open project, in an open period"
+      },
+      "system": "psa 0009 time_route_entries (PSA-004)",
+      "dataschema": "urn:tenant-atlas:events:time.approved_by_rule:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "timesheet.completed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "Submit timesheet: a rule completed the submission.",
+      "example": {
+        "command": "psa/submit_timesheet",
+        "summary": "Submit timesheet: week of 2026-11-30",
+        "tier": "rule_completed"
+      },
+      "system": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
+      "dataschema": "urn:tenant-atlas:events:timesheet.completed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "timesheet.submitted",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "Submit timesheet: the week was submitted and waits for a person to decide.",
+      "example": {
+        "command": "psa/submit_timesheet",
+        "summary": "Submit timesheet: week of 2026-11-30",
+        "tier": "rule_completed"
+      },
+      "system": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
+      "dataschema": "urn:tenant-atlas:events:timesheet.submitted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker_category.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "worker_category",
+      "description": "An HR admin added a category of work of equal value, or a new dated version of its name and criteria (HR-017).",
+      "example": {
+        "code": "PROF",
+        "name": "Professional knowledge work",
+        "criteria": {
+          "skills": "Degree-level specialist knowledge",
+          "effort": "High mental effort",
+          "responsibility": "Own work products; no reports",
+          "working_conditions": "Office or hybrid",
+          "scoring_note": "Scored 3/3/3/2"
+        }
+      },
+      "system": "core 0041 hr_worker_category_set (an HR admin)",
+      "dataschema": "urn:tenant-atlas:events:worker_category.changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.hire_corrected",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A hire was corrected after the fact (seed history example).",
+      "example": {
+        "field": "fte",
+        "before": 1,
+        "after": 0.8
+      },
+      "system": "demo seed",
+      "dataschema": "urn:tenant-atlas:events:worker.hire_corrected:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.hire.drafted",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "hr/hire",
+      "status": "draft_saved",
+      "description": "Hire: An agent saved a draft; the person reviews and submits it themselves.",
+      "dataschema": "urn:tenant-atlas:events:worker.hire.drafted:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "hr/hire",
+        "summary": "Hire: Hire an engineer",
+        "tier": "human_only"
+      }
+    },
+    {
+      "type": "worker.hire.submitted",
+      "version": 1,
+      "emitted_by": "command",
+      "command": "hr/hire",
+      "status": "awaiting_approval",
+      "description": "Hire: The step was submitted and waits for a person to decide.",
+      "dataschema": "urn:tenant-atlas:events:worker.hire.submitted:v1",
+      "data_schema": {
+        "type": "object",
+        "required": [
+          "command",
+          "summary",
+          "tier"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The registry command id, such as psa/enter_time."
+          },
+          "summary": {
+            "type": "string",
+            "description": "The one line the person saw in the preview."
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "draft_only",
+              "human_only",
+              "rule_completed"
+            ],
+            "description": "The SEC-002 tier."
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The rule that judged the step (id, version, verdict, reasons), for rule_completed commands."
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Who decides next (role, person_id), when a person must."
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Set when a rule completed the step: kind rule, rule_id, rule_version."
+          }
+        }
+      },
+      "example": {
+        "command": "hr/hire",
+        "summary": "Hire: Hire an engineer",
+        "tier": "human_only"
+      }
+    },
+    {
+      "type": "worker.hired",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker was hired: person, employment and first assignment exist.",
+      "example": {
+        "worker_number": "W00001",
+        "position": "POS-000001"
+      },
+      "system": "core 0026 core_hire (hr/hire process completes), loads",
+      "dataschema": "urn:tenant-atlas:events:worker.hired:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.hired.rescinded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A hire was rescinded: as if it never happened, with history kept.",
+      "example": {
+        "reason": "entered in error"
+      },
+      "system": "core 0027 core_rescind",
+      "dataschema": "urn:tenant-atlas:events:worker.hired.rescinded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.leave_started",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker went on leave of absence.",
+      "example": {
+        "expected_return": "2027-02-01"
+      },
+      "system": "demo seed",
+      "dataschema": "urn:tenant-atlas:events:worker.leave_started:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.org_assigned",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker joined an additional organisation, such as a project team.",
+      "example": {
+        "org": "PRJ-001"
+      },
+      "system": "demo seed",
+      "dataschema": "urn:tenant-atlas:events:worker.org_assigned:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.pre_hire_created",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A pre-hire was created before the start date.",
+      "example": {
+        "worker_number": "W00226"
+      },
+      "system": "demo seed",
+      "dataschema": "urn:tenant-atlas:events:worker.pre_hire_created:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.terminated",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker's employment ended.",
+      "example": {
+        "reason": "resignation"
+      },
+      "system": "demo seed, loads",
+      "dataschema": "urn:tenant-atlas:events:worker.terminated:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker.transferred",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "employment",
+      "description": "A worker moved to another supervisory organisation.",
+      "example": {
+        "from": "SUP-048",
+        "to": "SUP-047"
+      },
+      "system": "demo seed",
+      "dataschema": "urn:tenant-atlas:events:worker.transferred:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "note": "Command events (<prefix>.drafted, .submitted, .completed) are written only by the act engine; core 0036 refuses them from a signed-in session or a service account."
+}

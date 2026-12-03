@@ -41,6 +41,7 @@ export const ERROR_CODES = {
   AGENT_AMOUNT_LIMIT: 'The agent would move more in a day than its ceiling allows (security/autonomy/agents.csv).',
 };
 /** Refusals by the database's autonomy gate (SEC-006); an agent's refusal is recorded as an autonomy.refused event. */
+const REFUSALS_PER_MINUTE = 30;   // SEC-042: refusal rows an agent can cause a minute
 const GATE_CODES = new Set(['UNKNOWN_COMMAND', 'CEILING_EXCEEDED', 'AUTONOMY_OFF', 'AGENT_RATE_LIMIT', 'AGENT_AMOUNT_LIMIT']);
 
 /** Fields only the server sets. In a request (top level or input) they are dropped and reported. */
@@ -55,6 +56,18 @@ const ON_VALUES = new Set(['1', 'true', 'on', 'yes']);
 
 export class ActError extends Error {
   constructor(code, message, detail) { super(message || ERROR_CODES[code] || code); this.code = code; this.detail = detail; }
+}
+
+// AI-034: how a rule's "yes" is worded and recorded. A command may set `rule_completion: { verb, task_status, after }`,
+// or a function of the plan returning one, when the rule completes something other than an approval. verb starts the statement ("<verb> by rule R, not by a
+// person"); task_status is the closed system task's status (the core guard allows approved or done); after is one
+// sentence saying what happens next.
+const RULE_TASK_STATUSES = new Set(['approved', 'done']);
+export function ruleCompletion(cmd, plan) {
+  const own = typeof cmd.rule_completion === 'function' ? cmd.rule_completion(plan) : cmd.rule_completion;
+  const rc = { verb: 'Approved', task_status: 'approved', after: '', ...(own || {}) };
+  if (!rc.verb || !RULE_TASK_STATUSES.has(rc.task_status)) throw new Error(`${cmd.id}: rule_completion needs a verb and a status of approved or done`);
+  return rc;
 }
 
 // ---------- canonical hashing ----------
@@ -132,7 +145,8 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   // Plan the change and decide the route. Reads only (unless record: an agent's passing submit is counted against its
   // ceilings); runs inside the caller's transaction.
   async function prepare(tx, session, cmd, pol, input, { record = false } = {}) {
-    const errs = validate(cmd.input_schema, input);
+    // AI-004: registry commands carry a generated validator; the rest use the engine's schema subset.
+    const errs = cmd.validate ? cmd.validate(input) : validate(cmd.input_schema, input);
     if (errs.length) throw new ActError('INPUT_INVALID', errs.join('; '));
     const actor = { person_id: session.person_id, via_agent: session.via_agent ?? null };
     const plan = await cmd.plan(tx, input, actor);
@@ -171,7 +185,7 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         : (verdict?.reasons?.length ? verdict.reasons : [`Outside rule ${r.id}.`]);
       rule = { id: r.id, version: r.version, verdict: pass ? 'approve' : 'route', reasons, threshold: r.threshold, accountable_role: r.accountable_role };
       outcome = pass ? 'completed' : 'awaiting_approval';
-      if (!pass) reason = `Rule ${r.id} did not approve this: ${reasons.join(' ')} ${r.exception_route}`.trim();
+      if (!pass) reason = `Outside rule ${r.id}: ${reasons.join(' ')} ${r.exception_route}`.trim();   // AI-034: not every rule approves
     } else {
       outcome = actor.via_agent ? 'draft_saved' : 'awaiting_approval';
     }
@@ -221,10 +235,28 @@ export function createActServer({ db, policy, commands, env = process.env }) {
   async function audited(session, req, e) {
     // Only a refusal of a real command is kept: a made-up command name is not written to the permanent log.
     if (!GATE_CODES.has(e.code) || !byId.has(req?.command) || !session?.via_agent || !session?.person_id) return e;
-    await db.query(
-      `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
-       values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
-      [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message }), session.person_id, session.via_agent]);
+    // SEC-042 (D5): a looping agent writes the same refusal (person, command, code and reason) once a minute, and at
+    // most REFUSALS_PER_MINUTE refusals a minute in all; the last one written says so. Only the engine's own rows
+    // count (sessions and loads cannot write these, and a future-dated row is ignored), and one agent's refusals are
+    // counted and written one at a time, so parallel refusals cannot pass the cap without the marker.
+    await db.transaction(async (tx) => {
+      await tx.query(`select pg_advisory_xact_lock(hashtextextended('autonomy_refused:' || $1, 0))`, [session.via_agent]);
+      const seen = (await tx.query(
+        `select count(*)::int as n,
+                count(*) filter (where actor_person_id = $2 and payload->>'command' = $3 and payload->>'code' = $4
+                                   and payload->>'reason' = $5)::int as same
+           from event_log where event_type = 'autonomy.refused' and via_agent = $1
+            and recorded_at > clock_timestamp() - interval '1 minute' and recorded_at <= clock_timestamp()
+            and load_batch_id is null and actor_service is null`,
+        [session.via_agent, session.person_id, String(req.command), e.code, e.message])).rows[0];
+      if (seen.same > 0 || seen.n >= REFUSALS_PER_MINUTE) return;
+      const capped = seen.n + 1 >= REFUSALS_PER_MINUTE;
+      await tx.query(
+        `insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+         values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+        [JSON.stringify({ command: String(req?.command ?? ''), code: e.code, reason: e.message,
+          ...(capped ? { capped: `more refusals by this agent in this minute are not written` } : {}) }), session.person_id, session.via_agent]);
+    });
     return e;
   }
 
@@ -258,12 +290,24 @@ export function createActServer({ db, policy, commands, env = process.env }) {
       if (diff_sha256 !== tk.diff_sha256) throw new ActError('STALE_DIFF');
 
       const now = (await tx.query('select now() as now')).rows[0].now;     // the server's clock: every recorded time below
+      // AI-011: the traced agent run this submit came from (session.agent_run_id, set by the tool layer from the
+      // model gateway, never from the request). It must be this person's and this agent's open run.
+      let agent_run_id = null;
+      if (session.agent_run_id) {
+        const own = (await tx.query(`select 1 from agent_run where id = $1 and person_id = $2 and agent = $3 and completed_at is null`,
+          [session.agent_run_id, session.person_id, via_agent])).rows.length;
+        if (!own || !via_agent) throw new ActError('TOKEN_INVALID', 'The agent run is not this session\'s open run');
+        agent_run_id = session.agent_run_id;
+      }
       const def = (await tx.query(`select max(version) as v from bp_definition where bp_type = $1 and active`, [cmd.bp_type])).rows[0];
       if (!def?.v) throw new Error(`${cmd.id}: no active bp_definition for ${cmd.bp_type}`);
       const { outcome, rule, approver } = routing;
+      // AI-034: what the rule's yes means for this command. Most commands are approved by it; a command whose rule only
+      // records a submission (psa/enter_time, approved later by the PSA time rule or a person) says so instead.
+      const rc = ruleCompletion(cmd, plan);
       const completed_by = outcome === 'completed' ? {
         kind: 'rule', rule_id: rule.id, rule_version: rule.version,
-        statement: `Approved by rule ${rule.id}, not by a person. Rule ${rule.id} version ${rule.version}: ${rule.threshold}.`,
+        statement: `${rc.verb} by rule ${rule.id}, not by a person. Rule ${rule.id} version ${rule.version}: ${rule.threshold}.${rc.after ? ' ' + rc.after : ''}`,
         ask_for_human: { tool: 'act_request_human', arguments: { event_id: null }, label: 'Ask a person to look at this' },
       } : null;
       const bpStatus = { completed: 'completed', draft_saved: 'draft', awaiting_approval: 'in_progress' }[outcome];
@@ -275,13 +319,13 @@ export function createActServer({ db, policy, commands, env = process.env }) {
          bpStatus, plan.effective_date ?? null, now])).rows[0].id;
       const event_type = `${cmd.event_prefix}.${{ completed: 'completed', draft_saved: 'drafted', awaiting_approval: 'submitted' }[outcome]}`;
       const ev = (await tx.query(
-        `insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, via_agent, rationale, bp_instance_id, rule_id, rule_version)
-         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+        `insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_person_id, via_agent, rationale, bp_instance_id, rule_id, rule_version, agent_run_id)
+         values ($1, $2, $3, coalesce($4::date, current_date), $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
         [event_type, plan.subject_type, plan.subject_id ?? null, plan.effective_date ?? null, now,
          JSON.stringify(canonical({ command: cmd.id, summary: plan.summary, tier: pol.tier, rule, approver, completed_by: completed_by && { kind: 'rule', rule_id: rule.id, rule_version: rule.version } })),
          session.person_id, via_agent, req.rationale ? String(req.rationale).slice(0, 2000) : null, bp,
          // A rule's completion names the rule in columns too, so the core can require it (AI-028).
-         completed_by ? rule.id : null, completed_by ? rule.version : null])).rows[0].id;
+         completed_by ? rule.id : null, completed_by ? rule.version : null, agent_run_id])).rows[0].id;
       const event_id = Number(ev);
       if (completed_by) completed_by.ask_for_human.arguments.event_id = event_id;
 
@@ -293,15 +337,15 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         [bp, k, type, role, person, status, extra.decision ?? null, comment, via_agent, extra.decided_at ?? null, now,
          extra.rule_id ?? null, extra.rule_version ?? null]).then((r) => r.rows[0].id);
       if (outcome === 'completed') {
-        await task('rule', 'system', 'approved', null, null, `Approved by rule ${rule.id} v${rule.version}: ${rule.threshold}`,
-          { decision: `approved by rule ${rule.id} v${rule.version}`, decided_at: now, rule_id: rule.id, rule_version: rule.version });
+        await task('rule', 'system', rc.task_status, null, null, `${rc.verb} by rule ${rule.id} v${rule.version}: ${rule.threshold}${rc.after ? '. ' + rc.after : ''}`,
+          { decision: `${rc.verb.toLowerCase()} by rule ${rule.id} v${rule.version}`, decided_at: now, rule_id: rule.id, rule_version: rule.version });
         // Sampled for human review at the rule's rate, deterministically by event id.
         const rate = pol.rule.review_sample_rate;
         if (rate > 0 && parseInt(sha256(`${rule.id}:${event_id}`).slice(0, 8), 16) / 0xffffffff < rate)
           await task('sample_review', 'review', 'open', approver.role, approver.person_id, `Sampled for review of rule ${rule.id} (rate ${rate}).`);
         await tx.query(`insert into outbox (topic, event_id, subject_id, payload, created_at) values ('notify', $1, $2, $3, $4)`,
           [ev, plan.subject_id ?? null, JSON.stringify({ to_person_id: approver.person_id, role: approver.role,
-            text: `${plan.summary}. Approved by rule ${rule.id}, not by a person.` }), now]);
+            text: `${plan.summary}. ${rc.verb} by rule ${rule.id}, not by a person.${rc.after ? ' ' + rc.after : ''}` }), now]);
       } else {
         const s = routing.next_step;
         task_id = await task(outcome === 'draft_saved' ? 'review_and_submit' : 'approve', s.type, 'open', s.role, s.assignee_person_id, s.text);
@@ -365,6 +409,10 @@ export function createActServer({ db, policy, commands, env = process.env }) {
         }
       }
     } catch (e) {
+      // SEC-042 (L5): a kill switch flipped between the gate and the rule's task insert is refused by the database
+      // trigger. Had it been on at the gate, an agent switch would have refused and a rule switch would have routed
+      // the request to a person; either way nothing was written, so it is answered and audited as AUTONOMY_OFF.
+      if (e?.code === '42501' && /^bp_task: rule completions are stopped by kill switch .+$/.test(e.message || '')) e = new ActError('AUTONOMY_OFF', e.message);
       if (e instanceof ActError) return errorResponse(await audited(session, req, e));
       throw e;
     }

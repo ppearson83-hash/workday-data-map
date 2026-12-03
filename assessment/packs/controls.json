@@ -217,6 +217,38 @@
    "basis_ref": "BM-CTL-BP-04c"
   },
   {
+   "id": "CTL-BP-04d",
+   "catalogue_ref": "BP-04",
+   "title": "Money events completed with no approver and no named rule",
+   "question": "Which completed money events (approved billable time, for now) were approved by neither a named person nor a named, versioned rule?",
+   "params": {},
+   "metric_sql": "SELECT COALESCE(SUM(NOT ((approved_by_kind = 'person' AND COALESCE(approver_ref, '') <> '') OR (approved_by_kind = 'rule' AND COALESCE(rule_id, '') <> '' AND COALESCE(rule_version, '') <> ''))), 0) AS metric, COUNT(*) AS population FROM approval_events WHERE money = 'Y'",
+   "evidence_sql": "SELECT bp_name, event_ref, completed_on, approved_by_kind, _file || ':' || _line AS row FROM approval_events WHERE money = 'Y' AND NOT ((approved_by_kind = 'person' AND COALESCE(approver_ref, '') <> '') OR (approved_by_kind = 'rule' AND COALESCE(rule_id, '') <> '' AND COALESCE(rule_version, '') <> '')) ORDER BY completed_on, event_ref",
+   "detail_sql": "SELECT bp_name, CASE WHEN approved_by_kind = 'rule' AND COALESCE(rule_id, '') <> '' AND COALESCE(rule_version, '') <> '' THEN 'controlled step: completed by rule ' || rule_id || ' v' || rule_version WHEN approved_by_kind = 'person' AND COALESCE(approver_ref, '') <> '' THEN 'controlled step: approved by a named person' ELSE 'no rule and no approver' END AS control, COUNT(*) AS events, MIN(_file || ':' || _line) AS first_row FROM approval_events WHERE money = 'Y' GROUP BY bp_name, control ORDER BY bp_name, control",
+   "green_max": 0,
+   "amber_max": 0,
+   "coverage": {
+    "level": "partial",
+    "limits": [
+     "Read from approval_events.csv, which this system exports for its own time approvals (assessment/controls/own_events.py). A Workday capture has no such file yet, so the check is not answerable there.",
+     "A rule-completed event counts as controlled only with its rule id and version; whether that rule is acceptable is the autonomy policy's question (CTL-BP-04c, SEC-002)."
+    ]
+   },
+   "basis": {
+    "type": "regulation",
+    "source": "SOX: money events need an independent approval or a documented compensating control"
+   },
+   "why_it_matters": "An auto-approval is only a control when it leaves evidence of which rule, at which version, completed the step. Without that, a completed money event with no approver is indistinguishable from no control at all.",
+   "fix_hint": "Record the rule id and version on every rule-completed step (or a named approver), and route anything the rule cannot vouch for to a person.",
+   "unit": [
+    "money event has no approver and no rule",
+    "money events have no approver and no rule"
+   ],
+   "population_unit": "completed money events exported",
+   "example": "{bp_name} {event_ref} on {completed_on} ({approved_by_kind})",
+   "basis_ref": "BM-CTL-BP-04d"
+  },
+  {
    "id": "CTL-PLT-06",
    "catalogue_ref": "PLT-06",
    "title": "Change control on configuration",

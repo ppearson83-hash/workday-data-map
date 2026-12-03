@@ -63,7 +63,7 @@ Versioned rules for who initiates and approves; HR bp_policy holds who may initi
 Append-only history of state changes. The core event_log replaced HR's and PSA's (HR-001); Finance workflow_event is document state history that FIN-005 can write as event_log rows.
 
 - core `bp_instance`: id, bp_type, bp_version, subject_type, subject_id, initiator_person_id, via_agent, input, status, effective_date, created_at, parent_instance_id
-- core `event_log`: id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, previous, reason_code, actor_person_id, actor_service, via_agent, rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id, load_batch_id, idempotency_key, rule_id, rule_version, agent_run_id
+- core `event_log`: id, event_type, subject_type, subject_id, effective_date, recorded_at, payload, previous, reason_code, actor_person_id, actor_service, via_agent, rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id, load_batch_id, idempotency_key, rule_id, rule_version, agent_run_id, txid
 - hr: no table
 - finance `workflow_event`: id, document_id, from_state, to_state, action, actor, actor_type, policy_id, comment, at, detail
 - psa: no table
@@ -79,10 +79,10 @@ HR logs reads by humans and agents; Finance logs row changes.
 
 ### Counterparty bank account
 
-HR person_bank_account is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.
+The core person_bank_account (moved from HR by SEC-030) is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.
 
-- core: no table
-- hr `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during
+- core `person_bank_account`: id, person_id, iban, sort_code, account_no, valid_during, event_id
+- hr: no table
 - finance `party_bank_account`: id, party_id, iban, account_number, routing, currency, is_default, valid_from, valid_to, created_by, created_at, approved_by, approved_at
 - psa: no table
 

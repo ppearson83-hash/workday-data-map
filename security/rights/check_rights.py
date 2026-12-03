@@ -23,7 +23,8 @@ Checks:
 - no file matches a row whose decision is `withdraw`, and no stem of a withdrawn file name appears inside
   mcp/data/map.json.gz or a published data/ file (cell-level scanning for tenant data is SEC-003's
   pipeline/scan_public.py);
-- every row has a known decision and its patterns compile; `pending` and `unknown` rows name an owner and a review
+- every row has a known decision other than `pending` (SEC-044: the owner decided every row on 2026-12-02) and its
+  patterns compile; rows with `unknown` commercial use or unconfirmed terms name an owner and a review
   date (a review date in the past is reported as a warning);
 - until signoff.json names a person and a date, no row is cleared for commercial use unless its `terms` are an open
   source licence as the whole field (our own Apache 2.0 work, MIT, BSD), and the README and the NOTICE say 'not cleared for commercial use';
@@ -255,8 +256,8 @@ def suggest(p):
                 f"security/rights/data_files.txt (F-DATA); otherwise add a row with its own origin and decision")
     if p.startswith('pipeline/source/'):
         return (f"add a files row for {p} in security/rights/register.csv naming its source row, the terms and a "
-                f"decision (private for a raw export kept in the private project store, SEC-039; otherwise pending, "
-                f"with an owner and a review_by date, until it is known)")
+                f"decision (private for a raw export kept in the private project store, SEC-039; otherwise publish, "
+                f"rewrite or withdraw as the owner decides; pending is refused, SEC-044)")
     return f"add ';{p}' to the row that covers its kind of file in security/rights/register.csv (F-SITE for site code)"
 
 
@@ -296,18 +297,21 @@ def _published_text(root, p):
 
 
 def _private_marks(frows, root):
-    """Lower-case file names of the private rows, and the {bytes: {sha256}} SOURCES.json records for raw exports."""
+    """Lower-case file names of the raw exports (SOURCES.json keys and the exact file names of private rows under
+    pipeline/source/), and the {bytes: {sha256}} SOURCES.json records for them. Private rows elsewhere (tenant-derived
+    files, copied schemas) are matched by their paths only, since their file names are ordinary."""
     names = set()
     for r in frows:
         if r['publish_decision'] == 'private':
             for g in patterns(r, root):
                 name = PurePosixPath(g).name
-                if '*' not in name and '?' not in name:
+                if g.startswith('pipeline/source/') and '*' not in name and '?' not in name:
                     names.add(name.lower())
     hashes = {}
     sources_json = root / 'pipeline' / 'source' / 'SOURCES.json'
-    for meta in (json.loads(sources_json.read_text()) if sources_json.exists() else {}).values():
-        if isinstance(meta, dict) and meta.get('sha256') and meta.get('bytes'):
+    for n, meta in (json.loads(sources_json.read_text()) if sources_json.exists() else {}).items():
+        names.add(n.lower())
+        if isinstance(meta, dict) and meta.get('sha256') and str(meta.get('bytes', '')).isdigit():
             hashes.setdefault(int(meta['bytes']), set()).add(meta['sha256'])
     return names, hashes
 
@@ -341,6 +345,8 @@ def check(root=ROOT, rows=None, files=None, kb=None, signoff=None, today=None, w
             bad.append(f"{r['id']}: publish_decision must be one of {sorted(DECISIONS)}")
         if r['commercial_use'] not in COMMERCIAL:
             bad.append(f"{r['id']}: commercial_use must be one of {sorted(COMMERCIAL)}")
+        if r['publish_decision'] == 'pending':
+            bad.append(f"{r['id']}: pending; every row records the owner's decision (SEC-044)")
         open_item = r['publish_decision'] == 'pending' or r['commercial_use'] == 'unknown' or 'not confirmed' in r['terms']
         date = r['review_by'].strip()
         if open_item and not (r['owner'].strip() and re.fullmatch(r'\d{4}-\d{2}-\d{2}', date)):

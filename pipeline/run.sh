@@ -48,6 +48,8 @@ if [ "$state" = 0 ]; then "$PY" pipeline/summaries.py originals "$SRC/workday_co
 "$PY" pipeline/process_model.py data
 # MAP-008: Workday table -> blueprint table, from the HR, PSA and Finance crosswalks (Processes tab target table)
 "$PY" pipeline/targets.py data
+# MAP-022: printable manager task cards from the map (pipeline/manager_tasks.json lists the tasks)
+"$PY" pipeline/task_cards.py data
 # Catalogue governance (TH-016): stable ids, tables in the map, read-only operations, severity and pillar shares,
 # sourced thresholds, and a version bump for every change (backlog/health/catalogue_lock.json)
 "$PY" pipeline/health_govern.py
@@ -65,6 +67,8 @@ if [ "$state" = 0 ]; then "$PY" pipeline/summaries.py originals "$SRC/workday_co
 "$PY" pipeline/api_fields.py data
 # MAP-009: what would feed each target column in a migration (web service field, Data Lake, RaaS, or nothing)
 "$PY" pipeline/migration_coverage.py data
+# MAP-012: Workday security domain -> sensitivity class -> target roles and policy (SEC-004, SEC-005)
+"$PY" pipeline/security_crosswalk.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # Schema the explorer's plain-English SQL box sends to the model (AI-032): names, types, allowed values, no rows

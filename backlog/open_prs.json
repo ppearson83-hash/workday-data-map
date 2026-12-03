@@ -1,80 +1,50 @@
 [
  {
-  "number": 203,
-  "title": "TH-020: one tenant access layer; health checks read through it",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/203"
- },
- {
-  "number": 213,
-  "title": "MAP-008: Processes tab grouped by lifecycle stage, with domains, target table and sources",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/213"
- },
- {
   "number": 220,
   "title": "PSA-004: approve time by rule, route exceptions with the reason",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
  },
  {
-  "number": 230,
-  "title": "MAP-012: security crosswalk view (domain to sensitivity class, target roles and policy)",
+  "number": 284,
+  "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/230"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  },
  {
-  "number": 239,
-  "title": "INT-019: engine as the migration extractor (blueprint table to staging run)",
+  "number": 303,
+  "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/239"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/303"
  },
  {
-  "number": 241,
-  "title": "FIN-029..031: close Finance KB gaps (bank balance, consolidation eliminations, default approvers)",
+  "number": 305,
+  "title": "MAP-031: HR migration coverage column by column",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/241"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 255,
-  "title": "AI-028: prove the core upgrade on Supabase's Postgres image in CI",
+  "number": 319,
+  "title": "SEC-030: bank accounts in the core, the segment scope, pay and bank leak cases",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/255"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/319"
  },
  {
-  "number": 261,
-  "title": "Manager task cards generated from the map (MAP-022)",
+  "number": 320,
+  "title": "HR-017: categories of work of equal value and a job profile activation gate (core 0038)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/320"
+ },
+ {
+  "number": 321,
+  "title": "AI-010, AI-005, AI-012: describe tool (core 0036), OpenAPI and event feed, model-call costs",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/261"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/321"
  },
  {
-  "number": 265,
-  "title": "MAP-032: our own column summaries on the public site",
+  "number": 322,
+  "title": "Name each module page's section in its eyebrow",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/265"
- },
- {
-  "number": 275,
-  "title": "MAP-031: measure HR migration coverage column by column",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/275"
- },
- {
-  "number": 276,
-  "title": "FIN-032: void approvals that do not count, re-route a moved role, documents start as drafts",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/276"
- },
- {
-  "number": 278,
-  "title": "HR-023: awkward cases in the core seed (leaver, rehire, two jobs, pre-hire, part-time, delegation)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/278"
- },
- {
-  "number": 280,
-  "title": "SEC-039: a 'private' publish decision for raw source exports",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/280"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/322"
  }
 ]

@@ -298,13 +298,25 @@ Rules:
   `max_rows`, default 2000, and filtered), not both. `population` is optional for `metric: "count"`. With a `join` (below), `fail_when` is optional.
 - `fail_when` ops: `eq`, `ne`, `in`, `not_in`, `empty`, `not_empty`, `gt`, `lt`, `older_than_days`, `has_id` (a
   multi-instance field holds any of the ids in `value`) and `shares_id_with` (the field and the field named in `value`
-  hold a common instance, e.g. one security group that both initiates and approves; TH-033)
+  hold a common instance, e.g. one security group that both initiates and approves; TH-033), `text_contains` and
+  `text_not_contains` (a string field, or an instance's descriptor, or any item of a list of them, holds the text in
+  `value`, a non-empty string; case-sensitive, by code point. A field with no text, empty or an instance with no
+  descriptor, matches neither)
   (field is an ISO date, value is days before the run's `as_of`). Combine with `{"all": [...]}` or `{"any": [...]}`.
 - A tool error gives status `error`; a check whose tool is unavailable gives `skipped`. Neither is a red.
 - A `fail_when` check (with or without a join) must read its whole population: when the tool's `total` is more than
   the rows fetched (`max_rows`, or a page that stopped early) the check is an `error` (`PopulationTruncated`),
   because a count over part of the rows is only a lower bound. Raise `max_rows`, or use a `failing` count query.
 - Dates in query args: write `{{as_of}}` or `{{as_of-30d}}`; the runner fills in ISO dates relative to the run date.
+- A tenant's own ids and names (business process types, journal statuses, ledger accounts, a company, an integration
+  system, a report and its owner) are never in a pack (TH-034). Write `{{tenant:<key>}}` (key: lower case, digits, `_`
+  and `.`) anywhere in the check except `id`, `title` and `notes`; the run fills it from the tenant settings. A value
+  must be letters, digits, `_`, `.` or `-` (1 to 120, not `.` or `..`), so it cannot change a query or a URL path. A missing or unsafe value gives
+  `skipped` with `needs tenant setting <keys>`, never a red and never a call. Settings live with the tenant's data,
+  never in the repository: `<store>/tenant_settings.json` (`{"settings": {key: value}}`) or the file
+  `HEALTH_TENANT_SETTINGS_FILE` names for Python runs, and the Worker secret `HEALTH_TENANT_SETTINGS` (same JSON) for
+  the /health page. Fixtures carry invented values in `tenant_settings`; `tests/test_health_tenant_settings.py` fails
+  if a pack holds a 32-hex id.
 - Field names are what the live tool returns inside `untrusted_record`.
 
 ## Joins (two queries in one check)

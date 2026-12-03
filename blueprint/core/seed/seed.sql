@@ -404,4 +404,51 @@ select pg_temp.uid('person', 214), pg_temp.uid('person', 212), daterange('2026-1
        date '2026-09-28'::timestamptz, id
 from case_event where seed_key = 'delegate:214';
 
+-- HR-017 CATEGORIES BEGIN (seed.sh runs this section alone on a database seeded before 0041)
+-- HR-017: categories of work of equal value (four criteria each) and each job profile's category, from 2015, approved
+-- by person 1. Every active profile then has family, level, grade and category, so hr_job_profiles_incomplete() is empty.
+do $hr017$ begin
+  if to_regclass('worker_category') is not null then
+    insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_service, reason_code)
+    select 'worker_category.changed', 'worker_category', null, date '2015-01-01', date '2015-01-01'::timestamptz,
+           jsonb_build_object('code', c.code, 'name', c.name, 'approved_by', pg_temp.uid('person', 1)), 'seed', 'demo_load'
+    from (values ('EXEC', 'Executive leadership'), ('MGMT', 'People management'), ('PROF', 'Professional knowledge work'),
+                 ('OPER', 'Operational specialist work')) c(code, name);
+    insert into worker_category (code, name, skills, effort, responsibility, working_conditions, scoring_note, approved_by,
+                                 event_id, valid_during)
+    select c.code, c.name, c.skills, c.effort, c.responsibility, c.conditions, c.note, pg_temp.uid('person', 1),
+           (select max(e.id) from event_log e where e.event_type = 'worker_category.changed' and e.payload ->> 'code' = c.code),
+           daterange('2015-01-01', null)
+    from (values
+      ('EXEC', 'Executive leadership', 'Sets strategy across functions; broad commercial and regulatory knowledge',
+       'Sustained high mental effort; long and irregular hours', 'Accountable for the whole organisation or a division, its budget and people',
+       'Office and travel; public and board exposure', 'Scored 5/5/5/3 on the demo scheme (skills, effort, responsibility, conditions)'),
+      ('MGMT', 'People management', 'Leads a team or department; planning, coaching and budget skills',
+       'High mental effort; competing priorities', 'Accountable for a team''s output, people decisions and a cost budget',
+       'Office or hybrid; occasional travel', 'Scored 4/4/4/2'),
+      ('PROF', 'Professional knowledge work', 'Degree-level or equivalent specialist knowledge (engineering, finance, consulting)',
+       'High mental effort; deadlines', 'Own work products and advice to clients or colleagues; no direct reports',
+       'Office, hybrid or client site', 'Scored 3/3/3/2: engineers, analysts and consultants are work of equal value'),
+      ('OPER', 'Operational specialist work', 'Specialist procedural knowledge of one operational area',
+       'Moderate mental and some physical effort', 'Own tasks to set standards; no budget',
+       'Office or site; some shift work', 'Scored 2/2/2/3')) c(code, name, skills, effort, responsibility, conditions, note);
+    insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, payload, actor_service, reason_code)
+    select 'job_profile.category_changed', 'job_profile', j.id, date '2015-01-01', date '2015-01-01'::timestamptz,
+           jsonb_build_object('job_profile', j.code, 'category', m.cat), 'seed', 'demo_load'
+    from job_profile j join (values ('CEO', 'EXEC'), ('DIR', 'EXEC'), ('HEAD', 'MGMT'), ('LEAD', 'MGMT'), ('ENG', 'PROF'),
+                                    ('ANL', 'PROF'), ('CON', 'PROF'), ('SPC', 'OPER')) m(code, cat) on m.code = j.code;
+    insert into job_profile_category (job_profile_id, category_code, event_id, valid_during)
+    select e.subject_id, e.payload ->> 'category', e.id, daterange('2015-01-01', null)
+    from event_log e where e.event_type = 'job_profile.category_changed';
+  end if;
+end $hr017$;
+-- HR-017 CATEGORIES END
+
+-- HR-005: post the leave plan's grants that are due for everyone seeded (a daily job does this afterwards).
+do $hr005$ begin
+  if to_regprocedure('leave_accrue(date, uuid)') is not null then
+    execute 'select leave_accrue()';
+  end if;
+end $hr005$;
+
 commit;
