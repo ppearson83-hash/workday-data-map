@@ -24,22 +24,10 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
  },
  {
-  "number": 362,
-  "title": "MAP-036: fold the Map menu back to nine entries",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/362"
- },
- {
   "number": 364,
   "title": "INT-020 cost: count generated integration runs in the running-cost model",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
- },
- {
-  "number": 368,
-  "title": "Fabric deploy: publish the Workforce report, check shares on every model",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/368"
  },
  {
   "number": 369,
@@ -58,5 +46,17 @@
   "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
+ },
+ {
+  "number": 372,
+  "title": "Fabric: regenerate report audience for privacy_officer (fixes main)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/372"
+ },
+ {
+  "number": 373,
+  "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  }
 ]
