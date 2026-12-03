@@ -55,8 +55,8 @@
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
-      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
-      "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
+      "sha256": "0755abe3e22694c4bbec6b840825fe3d871a2936ad481ab202e2e329f3a2baa2",
+      "note": "Operation lists and fields read from Workday published service schemas: HR/PSA fields become data/api_fields.parquet (pipeline/api_fields.py); the public load and export lists (MAP-034) stay in api_fields/fields_public.parquet for the engine and Tenant Build"
     },
     "backlog/health/checks.json": {
       "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "a429865c199647b9de7062eb106259d329e556a523a5b0b5ff182c2c9d71f037",
+    "code_sha256": "77a19eaa68aec3ba2d8dfe9a78db3519abe528a61eb42a70f7e67178bb4845d1",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",

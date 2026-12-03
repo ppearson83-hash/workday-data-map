@@ -82,7 +82,7 @@ manifest = dict(
     knowledge_bases=knowledge_bases,
     inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)'),
             'api_fields/': dict(sha256=tree_sha(os.path.join(root, 'api_fields'), skip=('capture.py',)),
-                                note='Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)'),
+                                note='Operation lists and fields read from Workday published service schemas: HR/PSA fields become data/api_fields.parquet (pipeline/api_fields.py); the public load and export lists (MAP-034) stay in api_fields/fields_public.parquet for the engine and Tenant Build'),
             'backlog/health/checks.json': dict(sha256=sha(os.path.join(root, 'backlog', 'health', 'checks.json')),
                                                note='Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,
