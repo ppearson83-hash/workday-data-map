@@ -70,7 +70,10 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain every change main has made
   to those paths since the branch point (main's docs, backlog or code-only commits don't count), so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
   `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main gains a change to those paths that it lacks, so a pull
-  request that was green before another one merged cannot auto-merge stale. Behind main: merge main in (for
+  request that was green before another one merged cannot auto-merge stale.
+  **Until the refresh job (CI-004) is live, pull requests that touch `fresh_paths` merge one at a time in the
+  backlog thread's order: get its go before adding `automerge`.** Each landing stales the others and their CI takes
+  about 15 minutes, so without an order they knock each other out. Code-only and docs pull requests need no go. Behind main: merge main in (for
   `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
   workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
