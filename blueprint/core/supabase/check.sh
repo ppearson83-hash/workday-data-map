@@ -43,8 +43,9 @@ counts > "$TMP/after"
 status=0
 blueprint/core/upgrade_compare.sh "$TMP/before" "$TMP/after" "$new_migs" > "$TMP/table" || status=$?
 grep -E '   (CHANGED|grew|policy)' "$TMP/table" || true
-if [ "$status" != 0 ]; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
-echo "upgrade kept every existing row, declared growth aside ($(wc -l < "$TMP/after") tables)"
+if [ "$status" = 1 ]; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
+if [ "$status" != 0 ]; then echo "upgrade_compare.sh failed ($status)" >&2; exit "$status"; fi
+echo "upgrade kept every existing row, declared growth and reloaded policy tables aside ($(wc -l < "$TMP/after") tables)"
 
 # What Supabase's API roles reach. anon: nothing. authenticated: only by being a member of core_app.
 "${PSQL[@]}" -A -t -c "select c.relname || ' (' || c.relkind::text || ')' from pg_class c join pg_namespace n on n.oid = c.relnamespace

@@ -36,9 +36,10 @@ blueprint/core/migrate.sh -d "$DB"
 counts > "$TMP/after"
 echo "table before after"
 # The comparison (growth exceptions, policy tables) lives in upgrade_compare.sh, shared with supabase/check.sh.
-if ! blueprint/core/upgrade_compare.sh "$TMP/before" "$TMP/after" "$new_migs"; then
-  echo "upgrade changed rows in existing tables" >&2; exit 1
-fi
+status=0
+blueprint/core/upgrade_compare.sh "$TMP/before" "$TMP/after" "$new_migs" || status=$?
+if [ "$status" = 1 ]; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
+if [ "$status" != 0 ]; then echo "upgrade_compare.sh failed ($status)" >&2; exit "$status"; fi
 blueprint/core/seed.sh -d "$DB" | tail -1
 FRESH="${DB}_fresh"
 psql -X -q -d postgres -c "create database $FRESH"

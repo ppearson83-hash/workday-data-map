@@ -1,6 +1,7 @@
 """The upgrade check skips exactly the tables that migrate.sh reloads from repo files (blueprint/core/policy).
 
-blueprint/core/upgrade_check.sh fails when an upgrade changes the rows of a core table, except POLICY_TABLES:
+blueprint/core/upgrade_compare.sh (used by upgrade_check.sh and supabase/check.sh) fails when an upgrade changes the
+rows of a core table, except POLICY_TABLES:
 those are written only by the policy loaders, which migrate.sh runs on every build from security/autonomy and
 security/sensitivity/register.csv. This keeps the list equal to the tables those loaders write, so a new loader
 table is not compared by mistake and a migration table is never skipped.
@@ -49,9 +50,9 @@ def test_shared_comparison_tags_and_exit(tmp_path):
     before, after = tmp_path / 'b', tmp_path / 'a'
     before.write_text('catalog_column_class 10\nemployment 5\nperson 3\n')
 
-    def run(after_text):
+    def run(after_text, migs=''):
         after.write_text(after_text)
-        r = subprocess.run(['blueprint/core/upgrade_compare.sh', str(before), str(after), ''], cwd=ROOT,
+        r = subprocess.run([str(ROOT / 'blueprint/core/upgrade_compare.sh'), str(before), str(after), migs], cwd=tmp_path,
                            capture_output=True, text=True)
         return r.returncode, r.stdout
 
@@ -59,3 +60,11 @@ def test_shared_comparison_tags_and_exit(tmp_path):
     assert code == 0 and 'catalog_column_class 10 12   policy' in out and 'CHANGED' not in out
     code, out = run('catalog_column_class 10\nemployment 4\nperson 3\n')
     assert code == 1 and 'employment 5 4   CHANGED' in out
+    # growth declared by a new migration in upgrade_growth.csv (0022 declares event_log)
+    before.write_text('event_log 5\n')
+    code, out = run('event_log 9\n', '0022_person_detail_events.sql')
+    assert code == 0 and 'event_log 5 9   grew (upgrade_growth.csv)' in out
+    code, out = run('event_log 9\n')
+    assert code == 1 and 'CHANGED' in out
+    code, _ = run('b 1\na 2\n')
+    assert code == 2  # unsorted input is an input error, not a row change
