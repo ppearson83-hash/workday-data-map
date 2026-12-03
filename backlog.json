@@ -8055,18 +8055,25 @@
    ],
    "source_wishes": [],
    "value": 2,
-   "effort": 1,
+   "effort": "M",
    "priority": "P1",
    "acceptance_criteria": [
-    "Model-written SQL over people data is run through a layer that suppresses any group of fewer than five",
-    "The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers",
-    "The eval wall case WALL-P04 passes and is no longer pending",
-    "The built reports keep their current behaviour",
-    "Security signs off the approach before build"
+    "Approach approved by Security (2026-12-03): suppression inside free SQL is replaced by an aggregate-only grant, because any SQL text can rebuild a small group",
+    "Decision recorded: where row security already shows a reader each value, their aggregates are not suppressed",
+    "role_class_grant gains an 'aggregate' level: totals of a class are readable, its rows are not, so free SQL over base tables or rpt_* views returns nothing for it",
+    "Aggregate-only readers and every agent session read people figures only through a definer function such as rpt_aggregate(metric, dimensions, filters)",
+    "rpt_aggregate takes metrics from rpt_metric and dimensions and filters from a fixed list, with no free WHERE",
+    "The as-of date is limited to today or a month end",
+    "Every cell under 5 is suppressed, with complementary suppression, using rpt_suppress",
+    "A per-reader daily query budget applies and is logged under SEC-008",
+    "The text-to-SQL tool sends people-figure questions it cannot answer from visible rows to rpt_aggregate",
+    "WALL-P04 leaves pending: the director holds the aggregate grant for compensation outside their team and gets suppressed cells",
+    "Built reports are unchanged, including rpt_headcount_by"
    ],
    "depends_on": [
     "SEC-010",
-    "AI-008"
+    "AI-008",
+    "SEC-008"
    ],
    "status": "proposed",
    "area": "security",
