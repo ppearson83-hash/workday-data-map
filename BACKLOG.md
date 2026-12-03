@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-362 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+363 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4238,6 +4238,26 @@ P1 · value 5 · effort L · build · status in_progress
 - [ ] The run is demonstrated on a synthetic extract in the repository, and no tenant data is committed (the data-map publish check passes).
 
 Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. Depends on: HR-001, HR-002, HR-007, INT-019, MAP-009, MAP-017, SEC-003. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
+### HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch
+
+P1 · value 5 · effort L · hardening · status picked
+
+**Problem.** The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.
+
+**Outcome.** Loads run under a core role that can only do what a load needs, and every row a load writes or changes carries its batch, so a load can be traced and reversed.
+
+**Acceptance criteria**
+
+- [ ] A core loader role replaces the owner run, with rights limited to the load tables and procedures
+- [ ] Trigger-written rows (person detail events, employment status versions) carry the load batch
+- [ ] In-place entity updates record the load batch
+- [ ] Compensation gets a load batch column and it is filled by the loader
+- [ ] The leak suite proves the loader role cannot read or write outside its scope
+- [ ] No tenant load runs before this row is done
+- [ ] Core migration number comes from the Platform register
+
+Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
