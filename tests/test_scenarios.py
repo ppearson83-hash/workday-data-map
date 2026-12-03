@@ -139,9 +139,11 @@ def test_the_cli_writes_markdown_and_json(tmp_path, capsys):
 def test_span_counts_project_span_and_annotations_never_change_a_figure():
     s = scenario.span(ROWS, 8)
     assert s["project_span_in_extract"] and s["note"] is None
-    assert sum(d["lifted_by_project_span"] or 0 for d in s["by_layer"]) > 0
+    line_only = scenario.span([dict(r, project_span=None, combined_span=None) for r in ROWS], 8)
+    assert line_only["scenario_finding"]["metric"] > s["scenario_finding"]["metric"], "project span lifts some teams"
     for d in s["by_layer"]:
-        assert d["below_target"] <= d["below_on_line_span"] - (d["lifted_by_project_span"] or 0)
+        if None not in (d["below_target"], d["below_on_line_span"]):
+            assert d["below_target"] <= d["below_on_line_span"] - (d["lifted_by_project_span"] or 0)
     below = [r for r in DERIVED if 0 < (r.get("span") or 0) < 8 and (r.get("project_span") or 0) < 8
              and (r.get("combined_span") or 0) < 8]
     for anns in (below[:1], below):  # one team or many: stepping the target cannot reveal where an annotated team sits

@@ -46,6 +46,14 @@ synthetic tenant and a second synthetic snapshot six months on. `tests/test_what
 
 ## Privacy rules
 
+- **Small counts and totals (ASM-030).** A count of 1 to 4 in a layer or grade row is held back, with the figures in
+  its row it could be worked out from (below on line span is below target plus lifted). Under a shown total, what is
+  held back (held cells and groups the engine suppressed) must add up to at least 5: while it would not, the smallest
+  shown part is held too, so no held part is the difference between the total and the rest. A total the guard holds
+  back holds its parts with it: grade costs under a held range total, category costs and women raised under a held
+  remediation budget. A row the guard holds loses its average line span too. JSON, markdown and the page all carry
+  the same holds, as "held back".
+
 - **Organisation level only.** No scenario lists a person, a manager, a team or a role. The span scenario gives
   how many teams sit below the target and how far, never which ones, and no figure is expressed as posts or people
   to remove.

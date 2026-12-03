@@ -86,6 +86,57 @@ def _hold_rows(rows, cols, key, held, metric_family):
     return held
 
 
+def _hold_small(rows, key, ties, k, held, log, check):
+    """ASM-030: a count of 1 to k-1 is held back, with the figures in its row that it could be worked out from.
+    ties maps each count column to the columns held with it (below on line span = below target + lifted)."""
+    n = 0
+    for d in rows:
+        for col, tied in ties.items():
+            v = d.get(col)
+            if v is not None and 0 < v < k:
+                for c in (col, *tied):
+                    if d.get(c) is not None:
+                        d[c] = None
+                    held.add(f"{key(d)}.{c}")
+                n += 1
+    if n:
+        log.append({"check": check, "reason": f"a count of 1 to {k - 1} is held back, with the figures it adds up to", "figures": n})
+    return held
+
+
+def _complement(rows, key, parts, ties, total, population, k, held, log, check):
+    """ASM-030: a shown total must not give away what is held back. What is held (held cells, and rows the engine
+    suppressed) adds up to the total less the shown parts; while that remainder is under k, hold the smallest shown
+    part too (a zero last, as a shown zero would place the remainder). The total itself is organisation level, so
+    once every part is held it stays."""
+    hidden = population is not None and sum(d.get("n") or 0 for d in rows) < population
+    extra = 0
+
+    def hold(d, c):
+        for cc in (c, *ties.get(c, ())):
+            if d.get(cc) is not None:
+                d[cc] = None
+            held.add(f"{key(d)}.{cc}")
+
+    while hidden or any(d.get(c) is None for d in rows for c in parts):
+        residual = total - sum(d[c] for d in rows for c in parts if d.get(c) is not None)
+        if residual >= k:
+            break
+        cands = sorted((d[c], i, c) for i, d in enumerate(rows) for c in parts if d.get(c))
+        if cands:
+            _, i, c = cands[0]
+            hold(rows[i], c)
+            extra += 1
+            continue
+        zeros = [(d, c) for d in rows for c in parts if d.get(c) == 0]
+        for d, c in zeros:
+            hold(d, c)
+        extra += len(zeros)
+        break
+    if extra:
+        log.append({"check": check, "reason": "secondary hold: a shown total would otherwise give away a held part", "figures": extra})
+
+
 @contextlib.contextmanager
 def _locked(guard):
     if guard is None:
@@ -147,9 +198,19 @@ def _span(rows, target, as_of, annotations, min_cohort, guard):
             cells[f"{lkey(d)}.{c}"] = _ids(db, f"({w}) AND layer IS ?", (d["layer"],))
     # the share also counts layers the engine suppressed: their remainder is a figure too, screened like any other
     cells["span.hidden"] = cells["span.metric"] - set().union(*[cells[f"{lkey(d)}.below_target"] for d in scen["detail"]])
-    held = _hold_rows(scen["detail"], list(cols), lkey, _screen(guard, cells, log, "SCN-SPAN"), "span.metric")
+    guard_held = _screen(guard, cells, log, "SCN-SPAN")
+    held = _hold_rows(scen["detail"], list(cols), lkey, guard_held, "span.metric")
+    for d in scen["detail"]:       # a row the guard holds keeps no figure that could be differenced
+        if any(f"{lkey(d)}.{c}" in guard_held for c in cols):
+            d["avg_line_span"] = None
     if "span.hidden" in held:
         held.add("span.metric")
+    ties = {"below_target": ("below_on_line_span", "reports_short_of_target"),
+            "lifted_by_project_span": ("below_on_line_span",), "below_on_line_span": ("lifted_by_project_span",)}
+    _hold_small(scen["detail"], lkey, ties, min_cohort, held, log, "SCN-SPAN")
+    if "span.metric" not in held:
+        _complement(scen["detail"], lkey, ["below_target"], ties, len(cells["span.metric"]), scen.get("population"),
+                    min_cohort, held, log, "SCN-SPAN")
     if "span.metric" in held:
         finding["metric"] = None
     if guard is not None:
@@ -210,6 +271,11 @@ def _pay_range(rows, low, high, as_of, min_cohort, guard):
     if "range.hidden" in guard_held:
         guard_held.add("range.outside")
     gheld = _hold_rows(scen["detail"], ["below_floor", "above_ceiling", "cost_to_floor"], gkey, guard_held, "range.outside")
+    rties = {"below_floor": ("cost_to_floor",), "above_ceiling": ()}
+    _hold_small(scen["detail"], gkey, rties, min_cohort, gheld, log, "SCN-RANGE")
+    if "range.outside" not in gheld:
+        _complement(scen["detail"], gkey, ["below_floor", "above_ceiling"], rties, len(cells["range.outside"]),
+                    scen.get("population"), min_cohort, gheld, log, "SCN-RANGE")
     if "range.outside" in gheld:
         finding["metric"] = None
     total, people, shown_ids = 0.0, 0, set()
@@ -232,6 +298,9 @@ def _pay_range(rows, low, high, as_of, min_cohort, guard):
         theld = _screen(guard, {"range.total": shown_ids}, log, "SCN-RANGE")
     if theld:
         people = 0
+        for d in scen["detail"]:      # a held total holds its grades too, or they would add up to it
+            if d.get("cost_to_floor"):
+                d["cost_to_floor"] = None
     gheld |= theld
     if guard is not None:
         guard.record("range", {"low": low, "high": high, "as_of": as_of}, cells, gheld)
@@ -310,6 +379,9 @@ def _remediation(rows, target_gap, by, as_of, min_cohort, guard):
     total = sum(c["_raw"] for c in shown)
     people = sum(c["women_raised"] for c in shown)
     ups = {} if theld else {i: v for c in shown for i, v in c["_ids"].items()}
+    if theld:                         # a held budget holds its categories too, or they would add up to it
+        for c in shown:
+            c["cost"], c["women_raised"] = None, None
     for c in cats:
         c.pop("_raw"), c.pop("_ids")
     before = engine.headline_gap(db, {"min_cohort": min_cohort})
@@ -345,6 +417,10 @@ def money(v):
     return "held back" if v is None else f"{v:,.0f}"
 
 
+def shown(v):
+    return "held back" if v is None else str(v)
+
+
 def render_md(s):
     out = []
     if s["scenario"] == "span":
@@ -364,8 +440,8 @@ def render_md(s):
             out.append(f"- **No project span in this extract.** {s['note']}")
         out += ["", "| Layer | Line managers | Below on line span | Lifted by project span | Below target | Reports short of target | Average line span |",
                 "|---|---|---|---|---|---|---|"]
-        out += [f"| {d['layer']} | {d['n']} | {d['below_on_line_span']} | {d['lifted_by_project_span']} | {d['below_target']} | {d['reports_short_of_target']} | {d['avg_line_span']} |"
-                for d in s["by_layer"]]
+        out += ["| " + " | ".join(shown(d.get(c)) for c in ("layer", "n", "below_on_line_span", "lifted_by_project_span", "below_target",
+                                                          "reports_short_of_target", "avg_line_span")) + " |" for d in s["by_layer"]]
     elif s["scenario"] == "range":
         b, n, bud = s["baseline"], s["scenario_finding"], s["budget"]
         out += [f"# Scenario: a {s['low']:.2f}-{s['high']:.2f} compa-ratio range", "", "## Key insights", "",
@@ -380,10 +456,11 @@ def render_md(s):
         if bud.get("unpriced"):
             out.append(f"- **{bud['unpriced'][0].upper()}{bud['unpriced'][1:]}.**")
         out += ["", "| Grade | People | Below floor | Above ceiling | Cost to floor |", "|---|---|---|---|---|"]
-        out += [f"| {d['grade']} | {d['n']} | {d['below_floor']} | {d['above_ceiling']} | {money(d.get('cost_to_floor'))} |"
+        out += [f"| {d['grade']} | {shown(d['n'])} | {shown(d['below_floor'])} | {shown(d['above_ceiling'])} | {money(d.get('cost_to_floor'))} |"
                 for d in s["by_grade"]]
         out += ["", "Costs are rounded to the nearest thousand and shown only where at least "
-                f"{engine.MIN_COHORT} people share them."]
+                f"{engine.MIN_COHORT} people share them. A count of 1 to {engine.MIN_COHORT - 1} is held back, and so is any "
+                "figure the held ones could be worked out from."]
     else:
         g, k = s["headline_median_gap"], s["min_cohort"]
         out += [f"# Scenario: a pay equity remediation budget for a {pct(s['target_gap'])} gap", "", "## Key insights", "",
