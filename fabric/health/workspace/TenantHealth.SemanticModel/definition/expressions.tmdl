@@ -1,0 +1,6 @@
+expression 'DirectLake - HealthLakehouse' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/00000000-0000-0000-0000-00000000f101/00000000-0000-0000-0000-00000000f102", [HierarchicalNavigation=true])
+		in
+		    Source
+	lineageTag: 86979b95-1a62-5afe-9da6-71aa69098245

@@ -1,0 +1,76 @@
+/// Each check's status per run. Counts and statuses only, never a row of tenant data.
+table fact_check_result
+	lineageTag: 51151432-1413-54f8-88fc-291fa5dfc13d
+
+	measure 'Red checks' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = "red", dim_run[extracted_at] = last )
+		formatString: 0
+		lineageTag: 8cd3cf5e-d26e-5a54-b6ab-5b7630e1076d
+
+	measure 'Amber checks' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = "amber", dim_run[extracted_at] = last )
+		formatString: 0
+		lineageTag: 28e41b2c-cc48-5bd2-aa49-f3acf4011fc4
+
+	measure 'Failing checks' = [Red checks] + [Amber checks]
+		formatString: 0
+		lineageTag: b4477a25-9cd3-5340-95c3-276504187a0e
+
+	measure 'Checks run' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] IN { "green", "amber", "red" }, dim_run[extracted_at] = last )
+		formatString: 0
+		lineageTag: ee7e6820-50db-5b6d-b58e-07dd18f81789
+
+	/// Snapshot run id.
+	column run_id
+		dataType: string
+		isHidden
+		lineageTag: 4b2c3d24-419b-58fe-b5ad-fc0bce72e0ae
+		summarizeBy: none
+		sourceColumn: run_id
+
+	/// Catalogue check id.
+	column check_id
+		dataType: string
+		isHidden
+		lineageTag: 315db8de-c9f3-531c-847f-141a3e38a179
+		summarizeBy: none
+		sourceColumn: check_id
+
+	/// green, amber, red, skipped or error.
+	column status
+		dataType: string
+		lineageTag: cf9ea29e-64e1-50e0-8411-0126d8324762
+		summarizeBy: none
+		sourceColumn: status
+
+	/// The value the threshold rule judged.
+	column metric
+		dataType: double
+		lineageTag: c35078bc-4870-5483-8913-90671be6b1fa
+		summarizeBy: none
+		sourceColumn: metric
+
+	/// Records checked.
+	column population
+		dataType: int64
+		lineageTag: 4d071ba9-f2fe-5697-8a5b-0c73ca35de50
+		summarizeBy: none
+		sourceColumn: population
+
+	/// Records that failed.
+	column failing
+		dataType: int64
+		lineageTag: a3a1c251-80e1-5257-999e-4b3f5a631905
+		summarizeBy: none
+		sourceColumn: failing
+
+	/// Why a check did not run.
+	column reason
+		dataType: string
+		lineageTag: b93bc382-f396-5bf6-b5a7-28566746ea4c
+		summarizeBy: none
+		sourceColumn: reason
+
+	partition fact_check_result = entity
+		mode: directLake
+		source
+			entityName: fact_check_result
+			expressionSource: 'DirectLake - HealthLakehouse'

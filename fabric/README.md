@@ -104,3 +104,9 @@ prints error codes, never response bodies or URLs with ids.
 One-time setup that has no API for a trial user, so the owner does it: start a Fabric trial, create the workspace on
 the trial capacity, allow service principals to use Fabric APIs (admin portal), add the app as workspace Member, and
 switch the lakehouse's SQL analytics endpoint to User's identity access mode (Security > View data access mode). `deploy.py` refuses any staging run whose source is not `synthetic:` (SEC-003).
+
+## Tenant health and usage, private workspace (FAB-006)
+
+`fabric/health/` is a second, separate workspace for one tenant's health score by area and Workday usage. The repo
+holds its model shape only; the data is built from the private store on a private machine. See
+[fabric/health/README.md](health/README.md).

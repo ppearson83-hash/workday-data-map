@@ -1,0 +1,66 @@
+/// Every catalogue check, with why it matters and what to do (backlog/health/checks.json). Public catalogue text, no tenant data.
+table dim_check
+	lineageTag: 21057326-b908-55fc-b5b2-4505dfc52f3d
+
+	/// Catalogue check id.
+	column check_id
+		dataType: string
+		lineageTag: 6d4152fd-7a57-59b0-bf86-a60cf2bbf402
+		summarizeBy: none
+		sourceColumn: check_id
+
+	/// What the check looks for.
+	column title
+		dataType: string
+		lineageTag: 1af0356b-6567-50c4-bcb0-970e828a43b0
+		summarizeBy: none
+		sourceColumn: title
+
+	/// The area the check belongs to.
+	column area
+		dataType: string
+		isHidden
+		lineageTag: cef29ff4-d73e-59ed-90b3-36374dde98a6
+		summarizeBy: none
+		sourceColumn: area
+
+	/// Catalogue pillar.
+	column pillar
+		dataType: string
+		lineageTag: 099c7feb-2649-54f4-bd82-39abb5edbf32
+		summarizeBy: none
+		sourceColumn: pillar
+
+	/// 1 to 5, 5 the most severe.
+	column severity
+		dataType: int64
+		lineageTag: 545a2fa2-4690-5eb0-988a-7bbe3cb16cf8
+		summarizeBy: none
+		sourceColumn: severity
+
+	/// Why a failure matters.
+	column why_it_matters
+		dataType: string
+		lineageTag: 68f8dc04-8b66-5ad1-8148-1fe85b7e33d7
+		summarizeBy: none
+		sourceColumn: why_it_matters
+
+	/// The business risk, when the catalogue gives one.
+	column business_risk
+		dataType: string
+		lineageTag: 38e3ddfe-21d6-516b-98dd-1accb8485d80
+		summarizeBy: none
+		sourceColumn: business_risk
+
+	/// What to do when the check fails.
+	column next_step
+		dataType: string
+		lineageTag: c40d99fe-6d64-55f0-af2d-874089219202
+		summarizeBy: none
+		sourceColumn: next_step
+
+	partition dim_check = entity
+		mode: directLake
+		source
+			entityName: dim_check
+			expressionSource: 'DirectLake - HealthLakehouse'

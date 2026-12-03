@@ -1,0 +1,82 @@
+/// Each area's 300 to 850 sub-score per run (health/areas.py).
+table fact_area_score
+	lineageTag: 4d9eefba-da12-5edc-bd98-8e4bfa85abdb
+
+	measure 'Area score' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( MAX ( fact_area_score[score] ), dim_run[extracted_at] = last )
+		formatString: 0
+		lineageTag: d2cadf33-068b-53d2-b4ce-9b24779b657e
+
+	measure 'Area coverage' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( AVERAGE ( fact_area_score[coverage] ), dim_run[extracted_at] = last )
+		formatString: 0%
+		lineageTag: 5ecc5a75-e88f-508f-a9f3-3c20a8b71fd9
+
+	/// Snapshot run id.
+	column run_id
+		dataType: string
+		isHidden
+		lineageTag: ed47b987-1ea4-5195-86fb-707a6cef4efb
+		summarizeBy: none
+		sourceColumn: run_id
+
+	/// Area code.
+	column area
+		dataType: string
+		isHidden
+		lineageTag: ff412b6b-6f80-55e6-922b-ffa725242bc3
+		summarizeBy: none
+		sourceColumn: area
+
+	/// 300 to 850; empty when the area is under 60% coverage.
+	column score
+		dataType: int64
+		lineageTag: 8f5c13ba-16ba-52f4-9df7-bd2128020003
+		summarizeBy: none
+		sourceColumn: score
+
+	/// The sub-score's band, or Not scored.
+	column band
+		dataType: string
+		lineageTag: 504bff7b-ef4f-5a6e-bd80-a2d3b158f163
+		summarizeBy: none
+		sourceColumn: band
+
+	/// Share of the area's weight that ran.
+	column coverage
+		dataType: double
+		lineageTag: 583dee68-386a-5c98-b115-16f7ba084860
+		summarizeBy: none
+		sourceColumn: coverage
+
+	/// Red checks.
+	column red
+		dataType: int64
+		lineageTag: e0e6c3fb-c427-5f59-8491-dcdae6fd5a36
+		summarizeBy: none
+		sourceColumn: red
+
+	/// Amber checks.
+	column amber
+		dataType: int64
+		lineageTag: be066f49-eade-5f7f-bac3-0b936a7fdd6f
+		summarizeBy: none
+		sourceColumn: amber
+
+	/// Checks that did not run.
+	column not_tested
+		dataType: int64
+		lineageTag: f32cd1ef-dd1d-51d1-b13d-b7e761e8b528
+		summarizeBy: none
+		sourceColumn: not_tested
+
+	/// Checks red now that were not red in the run before.
+	column new_red
+		dataType: int64
+		lineageTag: 6c4719c6-b789-5493-a28c-a773c94082c3
+		summarizeBy: none
+		sourceColumn: new_red
+
+	partition fact_area_score = entity
+		mode: directLake
+		source
+			entityName: fact_area_score
+			expressionSource: 'DirectLake - HealthLakehouse'
