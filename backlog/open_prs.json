@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
  },
  {
-  "number": 342,
-  "title": "FIN-007 follow-up: exception retry order and credit-note note",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/342"
- },
- {
   "number": 345,
   "title": "PSA-007 schedule engine and PSA-005 draft invoices",
   "state": "Draft",
@@ -37,7 +31,7 @@
  },
  {
   "number": 350,
-  "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0044)",
+  "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0043)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/350"
  }
