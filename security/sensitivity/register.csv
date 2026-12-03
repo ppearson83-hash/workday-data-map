@@ -1525,6 +1525,58 @@ core,bank_change_request,requested_event_id,bank,Pending self-service change to 
 core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,hr_people_rule,rule_id,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,check_ref,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,assessment_check,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,applies_to,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,severity,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,params,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,title,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,why_it_matters,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,next_step,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,enabled,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+finance,fin_ar_payment,id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,company_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,customer_code,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,received_on,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,amount,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,currency,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,bank_account_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,reference,contact,"FIN-010 text a payer writes (remittance, reference, quoted evidence): can hold names, phone numbers and emails, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ar_payment,remittance,contact,"FIN-010 text a payer writes (remittance, reference, quoted evidence): can hold names, phone numbers and emails, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ar_payment,statement_line_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,idempotency_key,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,event_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,created_by,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,created_by_type,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,created_at,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,approved_by,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,approved_at,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_application,id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,payment_id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,invoice_event_id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,amount,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,kind,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,reverses_id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,applied_on,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,reason,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,proposal_id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,created_by,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,created_by_type,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_application,created_at,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,id,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,payment_id,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,invoice_event_id,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,amount,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,evidence,contact,"FIN-010 text a payer writes (remittance, reference, quoted evidence): can hold names, phone numbers and emails, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,proposed_by,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,proposed_by_type,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,via_agent,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,proposed_at,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,status,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,decided_by,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,decided_at,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,application_id,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
 core,outbox_session_claim,event_id,internal,"Which event a session queued a message for, and when; no personal values.",blueprint/core/migrations/0043_bank_erasure_outbox_check.sql
 core,outbox_session_claim,topic,internal,"Which event a session queued a message for, and when; no personal values.",blueprint/core/migrations/0043_bank_erasure_outbox_check.sql
 core,outbox_session_claim,claimed_at,internal,"Which event a session queued a message for, and when; no personal values.",blueprint/core/migrations/0043_bank_erasure_outbox_check.sql
@@ -1589,3 +1641,14 @@ core,rpt_metric,definition,public,"Written metric definitions, no personal data 
 core,rpt_metric,formula,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,source,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,unit,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+psa,project_budget_line,budget_version_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,reverses_transaction_id,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
+psa,project_transaction,reason,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
+psa,project_transaction,recorded_by,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
+psa,budget_version,id,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,project_id,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,version_no,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,effective_from,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,reason,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,created_by,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,created_at,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql

@@ -150,7 +150,8 @@ def test_a_hire_above_the_grade_needs_an_hr_partner_and_is_one_event(w):
     inp = {'person': {'given': 'Ada', 'family': 'Example', 'work_email': 'ada.example@demo.invalid'},
            'position_id': uid('position', 9001), 'hire_date': today, 'worker_type': 'employee',
            'pay': {'amount': 60000, 'currency': 'GBP', 'frequency': 'annual'},
-           'company_id': uid('org_company', 2), 'cost_center_id': uid('cost_center', 1)}
+           'company_id': uid('org_company', 2), 'cost_center_id': uid('cost_center', 1),
+           'reason': 'scarce skills: offer agreed above range'}    # HR-019: a submit past a people-rule warning gives a reason
     p = w.event(7, 'hire', inp)
     grade = [x for x in p['warnings'] if x['rule_id'] == 'HR-002-PAY-OUTSIDE-GRADE']
     assert grade and grade[0]['check_ref'] == 'RW-03' and grade[0]['severity'] == 'warning'
@@ -259,7 +260,8 @@ def test_a_move_needs_an_open_position_within_reach(w):
                       'open', daterange('2020-01-01', null));""")
     old = w.val(f"select position_id from worker_current where id = '{emp(47)}'")
     inst = w.event(18, 'change_job', {'employment_id': emp(47), 'effective_date': datetime.date.today().isoformat(),
-                                      'position_id': uid('position', 9002)}, dry_run=False)['bp_instance_id']
+                                      'position_id': uid('position', 9002), 'reason': 'move to engineering'},
+                   dry_run=False)['bp_instance_id']
     w.decide(6, w.task(inst, 'manager_approval'))
     # A Specialist (grade G1) moving to an Engineer post (G2) on unchanged pay is below the new grade: HR approves too.
     w.decide(7, w.task(inst, 'grade_review'))

@@ -43,7 +43,7 @@ No deployment cap: deploys come only from main through GitHub Actions.
 
 The explorer's SQL tab has an "Ask in plain English" box (AI-032, `nl2sql/`). The Worker sends the question and the list of views (`nl2sql/schema.mjs`: names, types, allowed values, no rows) to a model and returns one SQL query. The browser checks it (`nl2sql/guard.mjs`: read-only SELECT, map views only, then DuckDB's parser) before running it on the public data in the page.
 
-- Default model: Workers AI through the `AI` binding in wrangler.jsonc, on the free daily allowance. Nothing to set up. When the allowance runs out the box says the model did not answer until the next day (UTC).
+- Default model: Workers AI through the `AI` binding in wrangler.jsonc, on the free daily allowance. Nothing to set up. AI-044: the box has its own share of the allowance (2,500 neurons a day, about a dozen questions, Durable Object `AiBudget`, nl2sql/budget.mjs) so it cannot use up the evals' share. When its share is spent it says so and when it resets (midnight UTC); `AI_BUDGET_NL2SQL` and `AI_BUDGET_EVAL` Worker variables change the shares.
 - Claude instead: the owner adds an `ANTHROPIC_API_KEY` secret to the Worker in the Cloudflare dashboard (Workers, workday-data-map, Settings, Variables and Secrets, type Secret). Never paste it in chat or commit it. `NL2SQL_CLAUDE_MODEL` overrides the model; `NL2SQL_PROVIDER` (`claude`, `workers-ai`, `off`) forces one.
 - Limits: `NL2SQL_RATE_CLIENT` 6 questions a minute per address, `NL2SQL_RATE_ALL` 120 a minute overall. Logs hold provider, outcome and time only.
 - Score a deployment: `python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql`.
@@ -51,7 +51,7 @@ The explorer's SQL tab has an "Ask in plain English" box (AI-032, `nl2sql/`). Th
 
 ## Eval model (/api/eval-model)
 
-AI-039: the evals workflow runs its model turns on the free Workers AI allowance through this route (`evals/proxy/eval_model.mjs`). There is no secret to set. A call must carry a GitHub Actions OIDC token for this repository's `evals.yml` on main; any other caller gets 401. Only the models in `EVAL_MODELS` run, with at most 2,048 output tokens, and `EVAL_RATE_ALL` allows 60 calls a minute overall. A token whose claims are wrong is refused before any key fetch, and an unknown signing key refetches GitHub's keys at most every 5 minutes. Logs hold the model, outcome and time. When the daily allowance runs out, the route answers 503 and the evals report the run as skipped. evals/README.md has the details.
+AI-039: the evals workflow runs its model turns on the free Workers AI allowance through this route (`evals/proxy/eval_model.mjs`). There is no secret to set. A call must carry a GitHub Actions OIDC token for this repository's `evals.yml` on main; any other caller gets 401. Only the models in `EVAL_MODELS` run, with at most 2,048 output tokens, and `EVAL_RATE_ALL` allows 60 calls a minute overall. A token whose claims are wrong is refused before any key fetch, and an unknown signing key refetches GitHub's keys at most every 5 minutes. Logs hold the model, outcome and time. When the evals' share of the daily allowance (AI-044, 7,000 neurons) or the allowance itself runs out, the route answers 503 and the evals report the run as skipped. evals/README.md has the details.
 
 ## How a deploy happens
 
@@ -133,3 +133,22 @@ The Workday API client accepts one redirect URI, so the live MCP works on one ho
    Git → Disconnect) or delete it. Until then main also deploys to Vercel, which is harmless.
 
 Rolling back: reverse step 1 and 2 to the Vercel URL; Vercel is untouched until step 5.
+
+## Scheduled workflows (CI-002)
+
+GitHub has never fired a `schedule` run in this repository, and we do not pay for GitHub. The Worker's cron
+(`triggers.crons` in `wrangler.jsonc`, every 15 minutes, free plan) starts the scheduled workflows instead:
+`.github/cron/dispatch.mjs` lists each workflow and its UTC time (a test checks they match the workflows' `cron:`
+lines) and calls `workflow_dispatch` on `main` for those that fell due since the last tick. Logs carry only the
+workflow names and HTTP status.
+
+One-time setup (the owner; Claude never sees the token):
+
+1. GitHub, Settings, Developer settings, Fine-grained tokens, Generate new token: repository access *Only select
+   repositories* = `workday-data-map`; permissions *Actions: Read and write* (Metadata read is added
+   automatically), nothing else; expiry up to a year.
+2. Cloudflare dashboard, Workers and Pages, `workday-data-map`, Settings, Variables and Secrets, Add, type
+   *Secret*, name `GH_DISPATCH_TOKEN`, paste the token, Deploy.
+
+Without the secret the cron logs `GH_DISPATCH_TOKEN not set` and calls nothing. A dispatched run shows the event
+`workflow_dispatch`, not `schedule`; a job gated on the schedule event needs a dispatch input to run.
