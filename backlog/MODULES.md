@@ -78,7 +78,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-007 Publish governed people analytics views with written definitions | P1 | in_progress | yes |
-| 2 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | proposed | yes |
+| 2 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | picked | yes |
 | 3 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007 |
 | 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-012, SEC-014, MAP-016 |
@@ -215,9 +215,9 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
-| 2 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | yes |
-| 3 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
-| 4 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | proposed | yes |
+| 2 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | picked | yes |
+| 3 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | yes |
+| 4 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
 
 ## Module usage and API forecast
 
