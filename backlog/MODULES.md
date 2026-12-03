@@ -27,7 +27,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | 2 | SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup | P2 | picked | yes |
 | 3 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 4 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 5 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
+| 5 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-008 |
 | 6 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
 | 7 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
 | 8 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
@@ -53,12 +53,12 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
 | 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 10 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | yes |
+| 5 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | picked | yes |
+| 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-010 |
+| 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
 | 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, PSA-006, SEC-008 |
 | 12 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
 | 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
@@ -70,7 +70,7 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | in_progress | yes |
-| 2 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | yes |
+| 2 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | picked | yes |
 | 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-012, SEC-014, MAP-016 |
 | 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |

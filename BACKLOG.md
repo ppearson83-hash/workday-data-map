@@ -1159,7 +1159,7 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] The embedding build reads only the published map and KB files; a test asserts that no tenant data file and no field tagged special_category, bank or gov_id is in the embedding input list.
 - [ ] The search tool returns the same row identifiers and source tags as AI-001's tools so results can be passed straight to describe_table or trace_chain.
 
-Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP-12. Depends on: AI-001, AI-003, AI-017, AI-019, SEC-004, MAP-002. Evidence: hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6
+Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP-12. Depends on: AI-001, AI-003, AI-017, AI-019, SEC-004, MAP-002, SEC-010. Evidence: hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6
 
 ### AI-019 Return typed results and keep an anonymous miss log that feeds the eval set
 
@@ -1780,7 +1780,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Eviden
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
-P2 · value 5 · effort L · build · status proposed
+P2 · value 5 · effort L · build · status picked
 
 **Problem.** Map questions are only one of the agent behaviours. Drafted writes and generated queries can be wrong in ways that cost money or leak rows, and nothing blocks a release when they regress.
 
@@ -3272,8 +3272,9 @@ P2 · value 5 · effort M · safeguard · status proposed
 - [ ] A manager's agent asked about a report's sick-leave reason returns a refusal and writes no special_category read
 - [ ] Application and error logs from the seeded run contain no value from the three classes
 - [ ] The employee-facing statement of the rule is published and matches the tests by name
+- [ ] The wall is in place before any embedding index is built: semantic search (AI-007) depends on this row, not the other way round
 
-Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAIO-13. Depends on: SEC-004, SEC-005, AI-007, AI-008. Evidence: hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)
+Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAIO-13. Depends on: SEC-004, SEC-005, AI-008. Evidence: hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
@@ -4220,7 +4221,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status picked
 
 **Problem.** Nobody will commit to a cutover date without evidence that nothing was lost, and the migration design has never been run against real extracts. This is the first slice of the 90 day path off Workday. Needs the integration engine as migration extractor (INT-019, CIO-19), the dependency-ordered extraction plan (MAP-016), the migration field-coverage report (MAP-009), the HR knowledge base conforming to the contract (MAP-017, done) and no tenant data in the public explorer or knowledge bases (SEC-003, done).
 

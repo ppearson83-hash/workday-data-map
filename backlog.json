@@ -4229,7 +4229,7 @@
     "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -5720,7 +5720,8 @@
     "AI-017",
     "AI-019",
     "SEC-004",
-    "MAP-002"
+    "MAP-002",
+    "SEC-010"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6",
    "status": "proposed",
@@ -7955,12 +7956,12 @@
     "A report grouped so that one cell has fewer than 5 people returns that cell suppressed, and the suppression cannot be undone by differencing two reports in the test",
     "A manager's agent asked about a report's sick-leave reason returns a refusal and writes no special_category read",
     "Application and error logs from the seeded run contain no value from the three classes",
-    "The employee-facing statement of the rule is published and matches the tests by name"
+    "The employee-facing statement of the rule is published and matches the tests by name",
+    "The wall is in place before any embedding index is built: semantic search (AI-007) depends on this row, not the other way round"
    ],
    "depends_on": [
     "SEC-004",
     "SEC-005",
-    "AI-007",
     "AI-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
@@ -8041,7 +8042,7 @@
     "SEC-012"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
