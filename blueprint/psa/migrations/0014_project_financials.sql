@@ -152,6 +152,12 @@ BEGIN
   IF p_effective IS NULL OR p_effective < current_date - 31 OR p_effective > current_date + 366 THEN
     RAISE EXCEPTION 'amend_budget: a new version starts between 31 days ago and a year from today' USING ERRCODE = '22023';
   END IF;
+  -- Only a billing admin who does not manage the project may date a version in the future, so a manager cannot park
+  -- a far-off version that blocks every amendment until then.
+  IF p_effective > current_date AND (NOT core_has_role('billing_admin')
+       OR EXISTS (SELECT 1 FROM project WHERE id = p_project AND manager_person_id = me)) THEN
+    RAISE EXCEPTION 'amend_budget: only a billing admin who does not manage the project dates a version in the future' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF p_effective <= (SELECT max(effective_from) FROM budget_version WHERE project_id = p_project) THEN
     RAISE EXCEPTION 'amend_budget: a new version starts after the current one' USING ERRCODE = '22023';
   END IF;
