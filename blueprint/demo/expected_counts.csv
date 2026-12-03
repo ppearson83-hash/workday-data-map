@@ -1,0 +1,9 @@
+name,count,sql
+# AI-014 acceptance: about 500 people in an org tree at least 4 levels deep, at least 5 open requisitions,
+# 10 or more live projects with contracts and unbilled time. Each line: name, expected value, the query.
+people,500,select count(*) from person
+active_employments,0,select count(*) from employment e where e.status = 'active' and not exists (select 1 from person p where p.id = e.person_id)
+supervisory_levels,4,select max(c.depth) + 1 from org_closure c join org_unit a on a.id = c.ancestor_id and a.org_type = 'supervisory' and a.parent_id is null
+supervisory_orgs,65,select count(*) from org_unit where org_type = 'supervisory'
+open_requisitions,10,select count(*) from position where status = 'open'
+live_projects_with_contract_and_unbilled_time,20,select count(*) from psa.project p where p.status = 'active' and p.contract_id is not null and exists (select 1 from psa.billable_transaction b where b.project_id = p.id and b.status = 'unbilled')

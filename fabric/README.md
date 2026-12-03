@@ -22,6 +22,9 @@ staging run (Parquet + manifest)
 | `build.py` | Runs the gold SQL in DuckDB on a staging run, checks lineage and classes, writes `workspace/` and `out/`. |
 | `workspace/` | **Generated.** fabric-cicd repository: `WorkdayLakehouse.Lakehouse`, `LoadStaging.Notebook`, `Workforce.SemanticModel` (TMDL), `parameter.yml`. |
 | `out/model.json`, `out/lineage.csv` | **Generated.** Tables, columns, classes, row counts on the fixture, and what each role can see. |
+| `model/report.json` | The Workforce report's pages and visuals (FAB-003): fields as `table[column]` or `table[Measure]`. |
+| `workspace/Workforce.Report` | **Generated.** The report as a Power BI project report (PBIR), bound to the model by `../Workforce.SemanticModel`, which fabric-cicd swaps for the published model's id. |
+| `out/report.json` | **Generated.** The report's fields, the roles that can use it (`audience`) and what each other role cannot see (`not_for`). |
 | `deploy.py` | Publish with fabric-cicd, upload the run to OneLake, run the notebook, refresh the model. REST only. |
 
 ## Security
@@ -47,6 +50,8 @@ staging run (Parquet + manifest)
   (`GET groups/{ws}/datasets/{id}/users`). Anyone who is not one of the checked workspace role holders (matched by
   UPN for people, app id for apps) fails the deploy, and so does any group. A failed or malformed read fails too.
   Until FAB-007 the model has no readers, so the list holds only the admin and the app.
+  The check runs on every semantic model in the workspace. Sharing the Workforce report also grants Read on its
+  model, so report shares show up in that list too.
 - **Who holds what** (from the allow-list, counts only): Admin, 1 named admin; Member, the deploy app "Workday Fabric
   Deploy" (Member because only Admin or Member may manage OneLake security); Viewer, none.
 - **Portal-only settings** (no API to set or read them; re-check after any change to the endpoint):
@@ -55,9 +60,37 @@ staging run (Parquet + manifest)
   - OneLake security is on for WorkdayLakehouse (Manage OneLake security shows the roles page). Checked 2026-12-02.
   - Item-level shares on the lakehouse or endpoint: none. Fabric has no non-admin API to list them, so this is a
     portal audit (Lakehouse > Manage permissions) until FAB-007 adds one.
+- **Paths the share check can't see** (tenant settings, set once by a Fabric admin; no API reads them for us):
+  - *Publish to web*: an embed code makes a report public without adding a dataset user. Keep the tenant setting
+    "Publish to web" off, or limited to an empty group.
+  - *Organization-wide links* ("People in your organization") may not show as a named dataset user. Turn that link
+    type off in the tenant sharing settings, or prove on the demo tenant that such a link appears in the users list
+    and make `check_model_shares` refuse it.
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.
+
+## Workforce report (FAB-003)
+
+Four pages on the Workforce model: headcount and FTE (cards, a monthly trend, by organization), hires and leavers
+(by month and job family), leave (by month, plan and organization), and headcount by location, job family and
+management level. `build.py` writes it from `model/report.json` and refuses a field that is not in the model, a column
+hidden from report authors, a visual type it does not know, or a visual off the page.
+
+Rows follow the viewer's role: the report has no filters of its own, so a manager's numbers cover only their own org
+tree (the manager role's `dim_worker` filter flows to both facts; `tests/test_report.py` checks it on the fixture).
+Columns: Power BI hides a measure that reads a column the role cannot see, and a visual built on it shows an error,
+so the report's **audience** is the roles that see every field it uses (today `employee_self`, `hr_admin`,
+`hr_partner` and `manager`). `out/report.json` lists them and what every other role is missing. Share the report
+only with the audience's groups (FAB-007). Note that `employee_self` holds every worker, so it is a group of its own:
+give a manager one role in this model, never `manager` and `employee_self` together.
+
+Known limits, on purpose for now: the manager and HR partner scope (`sec_scope`) follows current assignments, so a
+manager sees nobody who has left (Leavers stays blank for them) and the monthly trend counts, for past months, only
+the people in their tree today. HR admin sees the full history. A history-aware manager scope is a Security change to
+`gold/09_sec_scope.sql`, not a report change. Time axes use `dim_date[month_start]`, sorted oldest first, and
+Headcount and FTE are blank for months after today. The deploy publishes it with the model: add `Report` to the item types
+after `SemanticModel` (the model must exist first, because fabric-cicd resolves the report's relative path to it).
 
 ## Build and check
 

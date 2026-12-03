@@ -1189,12 +1189,20 @@ export function checkRowNode(doc, opts) {
 // "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
 export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
 export const SECTIONS = [
-  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'security', 'integrations', 'coverage', 'sql'] },
+  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'security', 'mydata', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
   { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
 ];
+// MAP-036: pages folded under a parent page. They keep their section and URL and are listed in Find a page and All
+// pages, but they have no entry of their own in the section drop-down or in row two: their parent view links to them.
+// docs/BRAND.md rule 6 says which pages are folded and why. MENU_MAX is rule 6's limit on a section's drop-down entries,
+// counting its EXTRAS (Map's Underground layer) as well as its pages.
+export const FOLDED = { flows: 'processes', cards: 'processes', mydata: 'security', coverage: 'overview' };
+export const MENU_MAX = { map: 9, default: 6 };
+/** The views a section's drop-down and row two show: its views less the folded ones. */
+export const menuViews = (sectionId) => (SECTIONS.find((s) => s.id === sectionId)?.views || []).filter((v) => !FOLDED[v]);
 /** The section an explorer view belongs to, or '' for a view no section claims (it then shows in every section). */
 export const sectionOf = (view) => SECTIONS.find((s) => s.views.includes(view))?.id || '';
 
@@ -1209,6 +1217,7 @@ export const PAGES = {
   flows: { label: 'Process map', blurb: 'One process drawn end to end: steps, approvals and data.', keys: 'flow diagram swimlane' },
   cards: { label: 'Task cards', blurb: 'One printable card per everyday manager task: steps, who approves and what you are asked for.', keys: 'manager task card print approve move team pay timesheet requisition staff' },
   security: { label: 'Security', blurb: 'Security domains and groups, and who can see which tables.', keys: 'domains groups access permissions sod' },
+  mydata: { label: 'Data about you', blurb: 'Who can see your pay, bank details, address and other personal data, in plain words.', keys: 'employee personal data privacy who can see my pay bank address national id passport performance emergency contact gdpr' },
   integrations: { label: 'Integration types', blurb: 'Each kind of Workday integration, how to spot it and what it maps to.', keys: 'eib core connector cloud connect studio interfaces' },
   coverage: { label: 'Coverage', blurb: 'How much of the catalogue the knowledge bases explain, and the gaps.', keys: 'gaps knowledge base completeness' },
   sql: { label: 'SQL', blurb: 'Query the map in SQL, or ask in plain English.', keys: 'query duckdb ask question plain english nl2sql' },
@@ -1223,6 +1232,7 @@ export const PAGES = {
   arch: { label: 'Architecture', blurb: 'Every module, how they connect and which AI models they use.', keys: 'modules diagram ai models system design' },
 };
 export const EXTRAS = [
+  { section: 'map', label: 'Apps built on Workday', href: '/#integrations/apps', blurb: 'Extend and integration apps, the operations they call and the tables they reach.', keys: 'extend apps wdcli custom built dependencies impact' },
   { section: 'map', label: 'Underground', href: '/#map/underground', blurb: 'The map layer under the streets: APIs, connectors and services by access level.', keys: 'apis connectors access levels implementer layer' },
   { section: 'check', label: 'Run checks on your tenant', href: '/health', blurb: 'Sign in and check a tenant. Results stay private to you.', keys: 'tenant health sign in private', private: true },
   { section: 'platform', label: 'Tenant connections', href: '/connections', blurb: 'Connect a Workday tenant for the live tools.', keys: 'connect sign in oauth credentials', private: true },
@@ -1232,7 +1242,7 @@ export const EXTRAS = [
 export function siteIndex({ base = '' } = {}) {
   const out = [];
   for (const s of SECTIONS) {
-    for (const v of s.views) out.push({ section: s.id, view: v, href: `${base}/#${v}`, ...PAGES[v], label: PAGES[v]?.label || v });
+    for (const v of s.views) out.push({ section: s.id, view: v, href: `${base}/#${v}`, ...PAGES[v], label: PAGES[v]?.label || v, ...(FOLDED[v] ? { parent: FOLDED[v] } : {}) });
     for (const x of EXTRAS) if (x.section === s.id) out.push({ ...x, href: base + x.href });
   }
   return out;
@@ -1241,7 +1251,7 @@ export function siteIndex({ base = '' } = {}) {
 export function sectionMenu(sectionId, { base = '', tag = 'div', id = '' } = {}) {
   const s = SECTIONS.find((x) => x.id === sectionId);
   if (!s) return '';
-  const items = siteIndex({ base }).filter((p) => p.section === sectionId).map((p) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''}>`
+  const items = siteIndex({ base }).filter((p) => p.section === sectionId && !p.parent).map((p) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''}>`
     + `<span class="ds-menu__label">${esc(p.label)}${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}</span>`
     + `<span class="ds-menu__blurb">${esc(p.blurb || '')}</span></a></li>`).join('');
   return `<${tag} class="ds-menu"${id ? ` id="${esc(id)}"` : ''} data-menu="${esc(s.id)}"><p class="ds-menu__job">${esc(s.job)}</p><ul>${items}</ul></${tag}>`;

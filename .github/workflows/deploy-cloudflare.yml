@@ -12,7 +12,7 @@ on:
   push:
     branches: [main]
     # AI-031: nothing under these paths is served or feeds data/, so a push that changes only them skips the gate
-    # and the deploy (backlog-light.yml checks it instead). Same list as the pull_request filter in pipeline.yml.
+    # and the deploy (backlog-light.yml checks it instead). Same list as the pipeline suite in .github/ci/suites.json.
     paths:
       - '**'
       - '.github/**'
@@ -130,3 +130,64 @@ jobs:
           name: playwright-report-cloudflare
           path: playwright-report/
           retention-days: 7
+
+  # MAP-010: when a gate job fails, is cancelled or hits its time limit, deploy is skipped, which GitHub shows in grey
+  # and nobody notices (three main deploys were lost that way on 2026-12-03). This job turns it into a red run on main
+  # with an error naming each gate job that did not pass, so the commit status and the Actions list both show it.
+  not-deployed:
+    needs: [pipeline, engine, blueprint-schemas, e2e-local, redteam, deploy]
+    if: always() && github.ref == 'refs/heads/main' && needs.deploy.result != 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Report the gate jobs that stopped the deploy
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          needs = json.loads(os.environ['NEEDS'])
+          bad = {k: v['result'] for k, v in needs.items() if v['result'] != 'success'}
+          lines = [f'- `{k}`: {r}' for k, r in sorted(bad.items())]
+          msg = 'Production was NOT deployed for this commit. Gate jobs that did not pass: ' + ', '.join(f'{k} ({r})' for k, r in sorted(bad.items()))
+          print(f'::error title=Production not deployed::{msg}')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('## Production not deployed\n\n' + '\n'.join(lines) + '\n\nRe-run the failed jobs, or fix main; the next push to main deploys again.\n')
+          PY
+          exit 1
+
+  # AI-043: report-only. Warns (annotation and job summary, never a red run) when no daily free-model eval has
+  # succeeded in the last 36 hours, whether it was started by the schedule or by a dispatch with daily=true. Found on
+  # 2026-12-03: no cron run had ever fired in this repository, so the daily evals had silently never run.
+  # Runs after every push to main, which happens many times a day, so it does not depend on the schedule itself.
+  eval-freshness:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true   # report-only: an API hiccup here must not turn a deploy run red
+    permissions:
+      actions: read
+    steps:
+      - name: Daily eval and schedule freshness
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          since=$(date -u -d '36 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          # Runs of evals.yml on main since then that were scheduled or dispatched (with daily=true): look for a
+          # free-model job that passed. Queried per event so pushes and pull requests cannot crowd them out.
+          runs=$(for ev in schedule workflow_dispatch; do
+            gh api "repos/$REPO/actions/workflows/evals.yml/runs?branch=main&event=$ev&created=>$since&per_page=50" --jq '.workflow_runs[].id' || true
+          done)
+          ok=""
+          for r in $runs; do
+            if gh api "repos/$REPO/actions/runs/$r/jobs?per_page=50" --jq '.jobs[] | select(.name == "free-model" and .conclusion == "success") | .id' 2>/dev/null | grep -q .; then ok=$r; break; fi
+          done
+          sched=$(gh api "repos/$REPO/actions/runs?event=schedule&created=>$since&per_page=1" --jq '.total_count' || echo unknown)
+          {
+            echo "## Scheduled work in the last 36 hours"; echo
+            if [ -n "$ok" ]; then echo "- Daily free-model eval: passed (run $ok)."
+            else echo "- **Daily free-model eval: none passed.** Dispatch evals.yml on main with daily=true, and check why the schedule did not run."; fi
+            echo "- Runs on a GitHub schedule (any workflow): $sched. Zero is expected while a dispatcher starts the cron workflows instead."
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -n "$ok" ] || echo "::warning title=No daily eval in 36 hours::No daily free-model eval has passed since $since (AI-043). Dispatch evals.yml on main with daily=true."

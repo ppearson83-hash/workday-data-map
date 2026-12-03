@@ -11,6 +11,7 @@
 //                capture or private store named by ACTIVITY_SOURCE; output goes to a temp folder, never the repo
 //   /private/catalog-text.json  Workday's own column descriptions (MAP-032) from PIPELINE_SOURCE_DIR, shown in the
 //                explorer under our summaries; the public site never has them
+//   /private/apps.json  the owner's own apps linked to operations and tables (MAP-025), from APPS_LINKS
 //   /private/underground.json  the implementer-only component list per service (MAP-040) from IMPLEMENTATION_CATALOG_DIR,
 //                shown in the map's underground; the public site has counts only
 //   /private/integrations.json  the tenant's own integrations (INTEGRATION_INVENTORY, written by integrations/build.py), pinned
@@ -130,6 +131,11 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/private/integrations.json') {
     const f = process.env.INTEGRATION_INVENTORY;
     try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set INTEGRATION_INVENTORY to the private integrations overlay.json (integrations/build.py)'); }
+  }
+  // MAP-025: the owner's own apps and the operations they call (appmap/apps.py scan writes apps_links.json privately)
+  if (url.pathname === '/private/apps.json') {
+    const f = process.env.APPS_LINKS;
+    try { return send(200, TYPES['.json'], readFileSync(f)); } catch { return send(404, 'text/plain', 'set APPS_LINKS to the private apps_links.json (appmap/apps.py scan)'); }
   }
   if (url.pathname === '/private/underground.json') {
     const f = process.env.IMPLEMENTATION_CATALOG_DIR && path.join(process.env.IMPLEMENTATION_CATALOG_DIR, 'underground_detail.json');

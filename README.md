@@ -26,7 +26,7 @@ Then open http://localhost:4000/hub. It links every page and document:
 | http://localhost:4000/docs/PLAYBOOK.md | Playbook (any `.md` file renders as a page) |
 | http://localhost:4000/blueprint/ | HR, Finance and PSA blueprints (folders list their files) |
 
-`local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. The explorer loads DuckDB-WASM from cdn.jsdelivr.net, so it needs internet; everything else works offline.
+`local/serve.mjs` binds to 127.0.0.1 only and serves the whole private repo, so it is never part of the Vercel build (only `public/` from `pipeline/publish.mjs` is deployed). Use `PORT=5000 npm run local` if port 4000 is taken, `git pull` to get the latest, and Ctrl+C to stop. Everything is served from this repo, DuckDB-WASM and fonts included (MAP-010), so it works offline.
 
 ## Coverage scorecard
 
@@ -57,7 +57,7 @@ The public site, the `/mcp` function's bundle (`mcp/data/map.json.gz`) and the p
 | `data/columns.parquet` | One row per column: field name, type, key (PK/FK/FK[]), referenced tables, description, column-level domains |
 | `data/relationships.parquet` | FK edges between tables (`many` = multi-valued FK[], `polymorphic` = FK can point to several tables) |
 | `data/domains.parquet` | Security domain to table/column assignments |
-| `data/apis.parquet` | Workday API operations (from the Workday MCP catalog). `tables`, `table_match`, `source` and `confidence` come from `op_table_map.parquet` |
+| `data/apis.parquet` | Workday API operations (from the Workday MCP catalog). `tables`, `table_match`, `source` and `confidence` come from `op_table_map.parquet`; `impl_tooling` and `loader_only` are yes/no flags from `api_fields/impl_flags.csv` (MAP-035) |
 | `data/op_table_map.parquet`, `op_unmapped.parquet` | **Operation to table map (MAP-005)**: one row per link with `access`, `kb`, `match_method`, `score`, `source`, `confidence`; knowledge base links first, a name match only as a fallback. Every operation without a link is on the `op_unmapped` worklist with a reason. Hand-checked precision of the inferred links: 90% (`pipeline/README_op_table_map.md`) |
 | `data/processes.parquet` | HR / Finance / PSA business processes: purpose, steps, initiating and approving security groups, source |
 | `data/chain.parquet` | **The one chain dataset (MAP-007)**: table to business process to API operation to security domains, HR, PSA and Finance, in contract ids (`table_id`, `bp_id`, `op_id`, `domain_ids`). `origin = kb_chain` rows are every row of each KB's chain file, the same rows the MCP `trace_chain` tool answers from; `origin = process_link` rows are process links the KBs give outside their chain files. Each row has `kb`, per-hop sources (`src_table`, `src_table_to_bp`, `src_bp`, `src_bp_to_op`, `src_op`, `src_domains`), `confidence` and `evidence_grade` (MAP-004, `kb/kb-contract.md` section 5). Built by `pipeline/chain.py` |
@@ -99,7 +99,7 @@ npm run e2e                                              # local copy of the sit
 # once pipeline/publish.mjs exists, run `node pipeline/publish.mjs` first so public/ is current
 BASE_URL=https://workday-data-map.wdmap.workers.dev npm run e2e # a live deployment
 ```
-CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. In a sandbox that cannot reach cdn.jsdelivr.net, set `E2E_ALLOW_ARROW=1` and `E2E_CDN_DIR` to a folder with `node_modules/@duckdb/duckdb-wasm` and an esbuild bundle of it as `esm.js`.
+CI (`.github/workflows/e2e.yml`) runs them on every pull request against the local copy, after each push to main against production once Vercel has deployed that commit, and daily. Every test aborts and fails on a request to any host other than the site's own (MAP-010), so they need no internet against the local copy.
 
 ## Rebuild
 

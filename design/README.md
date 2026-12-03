@@ -42,7 +42,7 @@ or a hex colour, or if the score bands drift from `health/score.mjs`.
 </body>
 ```
 
-Inter and JetBrains Mono are optional. Link them from Google Fonts on public pages; pages with a strict CSP fall back to the system font.
+Inter and JetBrains Mono are self-hosted in `vendor/fonts/` (latin subset, built by `vendor/duckdb-build`, MAP-010). Link `vendor/fonts/fonts.css`; never a font host, because the site's CSP allows `'self'` only. A page without it falls back to the system font.
 
 ### A Worker-rendered page with a nonce CSP (for example the private /health page)
 

@@ -1,0 +1,81 @@
+{
+ "report_name": "TB_HR_Active_Workers",
+ "title": "Active workers",
+ "pack": "hr_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Employee",
+ "data_source": "All Active Employees",
+ "data_source_alias": "allActiveEmployees",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "worker.workday_id",
+   "path": "Employee",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "employee_id",
+   "field": "Employee ID",
+   "catalog": "worker.employee_id",
+   "path": "Employee",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Worker Data: Worker ID"
+  },
+  {
+   "xml_alias": "hire_date",
+   "field": "Hire Date",
+   "catalog": "worker.hire_date",
+   "path": "Employee",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Worker Data: Current Staffing Information"
+  },
+  {
+   "xml_alias": "job_profile",
+   "field": "Job Profile",
+   "catalog": "worker.job_profile",
+   "path": "Employee",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Worker Data: Current Job Profile Information"
+  },
+  {
+   "xml_alias": "position",
+   "field": "Position",
+   "catalog": "worker.position",
+   "path": "Employee",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Worker Data: All Positions"
+  },
+  {
+   "xml_alias": "supervisory_organization",
+   "field": "Supervisory Organization",
+   "catalog": "worker.supervisory_organization",
+   "path": "Employee",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "cost_center",
+   "field": "Cost Center",
+   "catalog": "worker.cost_center",
+   "path": "Employee",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "hr_core.workers",
+  "hr_core.positions"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_HR_Active_Workers?format=json"
+}
