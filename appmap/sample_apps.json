@@ -1,0 +1,227 @@
+{
+ "_comment": "Invented sample apps (MAP-025). A customer's own apps stay private and are shown only by the local viewer.",
+ "apps": [
+  {
+   "app_id": "invoice_digest",
+   "name": "Invoice Digest",
+   "kind": "extend",
+   "version": "1.2.0",
+   "build_date": "2026-11-20",
+   "capture_date": "2026-12-03",
+   "source": "sample"
+  },
+  {
+   "app_id": "onboarding_buddy",
+   "name": "Onboarding Buddy",
+   "kind": "extend",
+   "version": "2.0.1",
+   "build_date": "2026-11-28",
+   "capture_date": "2026-12-03",
+   "source": "sample"
+  },
+  {
+   "app_id": "project_time_bridge",
+   "name": "Project Time Bridge",
+   "kind": "integration",
+   "version": "0.9.4",
+   "build_date": "2026-10-02",
+   "capture_date": "2026-12-03",
+   "source": "sample"
+  }
+ ],
+ "links": [
+  {
+   "app_id": "invoice_digest",
+   "call": "Revenue_Management.Get_Customer_Invoices",
+   "file": "digest.pmd",
+   "line": 4,
+   "op": "revenue_management_get_customer_invoices",
+   "confidence": "medium",
+   "tables": [
+    "customer",
+    "customer_contract",
+    "customer_invoice_document",
+    "customer_invoice_line"
+   ],
+   "source": "inferred"
+  },
+  {
+   "app_id": "invoice_digest",
+   "call": "Financial_Management.Get_Journals",
+   "file": "digest.pmd",
+   "line": 4,
+   "op": "financial_management_get_journals",
+   "confidence": "medium",
+   "tables": [],
+   "source": "inferred"
+  },
+  {
+   "app_id": "onboarding_buddy",
+   "call": "Staffing.Hire_Employee",
+   "file": "start.orchestration",
+   "line": 3,
+   "op": "staffing_hire_employee",
+   "confidence": "medium",
+   "tables": [
+    "bonus_plan",
+    "company",
+    "compensation_package",
+    "compensation_pay_range",
+    "cost_center",
+    "custom_identifier",
+    "custom_organization",
+    "future_payment_plan_assignment",
+    "government_identifier",
+    "job_family",
+    "job_level",
+    "job_profile",
+    "license_identifier",
+    "location",
+    "merit_plan",
+    "national_identifier_interface",
+    "pay_group",
+    "position",
+    "pre_hire",
+    "region",
+    "stock_plan",
+    "supervisory_organization",
+    "workday_account",
+    "worker"
+   ],
+   "source": "inferred"
+  },
+  {
+   "app_id": "onboarding_buddy",
+   "call": "Human_Resources.Get_Workers",
+   "file": "start.orchestration",
+   "line": 5,
+   "op": "human_resources_get_workers",
+   "confidence": "medium",
+   "tables": [
+    "company",
+    "cost_center",
+    "custom_organization",
+    "goal",
+    "goal_category",
+    "job_classification",
+    "job_profile",
+    "location",
+    "position",
+    "region",
+    "supervisory_organization",
+    "worker",
+    "worker_type"
+   ],
+   "source": "inferred"
+  },
+  {
+   "app_id": "onboarding_buddy",
+   "call": "GET /common/v1/workers/{{workerId}}",
+   "file": "welcome.pmd",
+   "line": 5,
+   "op": "get_common_workers",
+   "confidence": "low",
+   "tables": [
+    "worker"
+   ],
+   "source": "inferred"
+  },
+  {
+   "app_id": "onboarding_buddy",
+   "call": "GET /absenceManagement/v1/workers/{{workerId}}/timeOffDetails",
+   "file": "welcome.pmd",
+   "line": 7,
+   "op": "get_absenceManagement_workers_time_off_details",
+   "confidence": "low",
+   "tables": [],
+   "source": "inferred"
+  },
+  {
+   "app_id": "onboarding_buddy",
+   "call": "POST /absence/v1/workers/{{workerId}}/requestTimeOff",
+   "file": "welcome.pmd",
+   "line": 11,
+   "op": "create_absence_workers_requestTimeOff",
+   "confidence": "low",
+   "tables": [],
+   "source": "inferred"
+  },
+  {
+   "app_id": "project_time_bridge",
+   "call": "Time_Tracking.Import_Time_Clock_Events",
+   "file": "flow.yaml",
+   "line": 3,
+   "op": "time_tracking_import_time_clock_events",
+   "confidence": "medium",
+   "tables": [
+    "time_clock_event",
+    "worker"
+   ],
+   "source": "inferred"
+  },
+  {
+   "app_id": "project_time_bridge",
+   "call": "Resource_Management.Get_Projects",
+   "file": "flow.yaml",
+   "line": 5,
+   "op": "resource_management_get_projects",
+   "confidence": "medium",
+   "tables": [
+    "company",
+    "currency",
+    "customer",
+    "project",
+    "project_group",
+    "project_hierarchy"
+   ],
+   "source": "inferred"
+  }
+ ],
+ "unresolved": [
+  {
+   "app_id": "project_time_bridge",
+   "call": "Resource_Management.Put_Project_Time_Entry",
+   "file": "flow.yaml",
+   "line": 7
+  }
+ ],
+ "tables": [
+  "bonus_plan",
+  "company",
+  "compensation_package",
+  "compensation_pay_range",
+  "cost_center",
+  "currency",
+  "custom_identifier",
+  "custom_organization",
+  "customer",
+  "customer_contract",
+  "customer_invoice_document",
+  "customer_invoice_line",
+  "future_payment_plan_assignment",
+  "goal",
+  "goal_category",
+  "government_identifier",
+  "job_classification",
+  "job_family",
+  "job_level",
+  "job_profile",
+  "license_identifier",
+  "location",
+  "merit_plan",
+  "national_identifier_interface",
+  "pay_group",
+  "position",
+  "pre_hire",
+  "project",
+  "project_group",
+  "project_hierarchy",
+  "region",
+  "stock_plan",
+  "supervisory_organization",
+  "time_clock_event",
+  "workday_account",
+  "worker",
+  "worker_type"
+ ]
+}
