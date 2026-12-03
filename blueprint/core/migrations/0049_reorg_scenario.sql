@@ -84,7 +84,6 @@ do $$ declare t text; begin
   end loop;
   foreach t in array array['org_parent_dated', 'position_org'] loop
     execute format('grant select on %I to core_app', t);
-    execute format('create policy %I on %I for select to core_app using (core_person_id() is not null)', t || '_read', t);
   end loop;
 end $$;
 
@@ -107,20 +106,30 @@ begin
   if new.parent_id is not distinct from old.parent_id then
     return null;
   end if;
-  if exists (select 1 from org_parent_dated x where x.org_unit_id = new.id and lower(x.valid_during) > current_date) then
-    raise exception 'org_unit: % has a reorganisation scheduled; change its parent through another reorganisation', new.code
+  -- A reorganisation's rows (they carry its event) are changed only by another reorganisation; a unit that opens
+  -- later with no reorganisation behind it is edited in place.
+  if exists (select 1 from org_parent_dated x where x.org_unit_id = new.id and x.event_id is not null
+             and (lower(x.valid_during) > current_date or (lower(x.valid_during) = current_date and x.recorded_at <> now()))) then
+    raise exception 'org_unit: % has a reorganisation scheduled or taking effect today; change its parent through another reorganisation', new.code
       using errcode = 'check_violation';
   end if;
-  select * into r from org_parent_dated x where x.org_unit_id = new.id and x.valid_during @> current_date;
+  select * into r from org_parent_dated x where x.org_unit_id = new.id
+    and x.valid_during @> greatest(current_date, lower(new.valid_during));
   if r.id is null then
     insert into org_parent_dated (org_unit_id, parent_id, valid_during)
     values (new.id, new.parent_id, daterange(greatest(current_date, lower(new.valid_during)), upper(new.valid_during)));
-  elsif lower(r.valid_during) = current_date or r.recorded_at = now() then
+  elsif lower(r.valid_during) >= current_date or r.recorded_at = now() then
     update org_parent_dated set parent_id = new.parent_id, event_id = null where id = r.id;
   else
     update org_parent_dated set valid_during = daterange(lower(valid_during), current_date) where id = r.id;
     insert into org_parent_dated (org_unit_id, parent_id, valid_during)
     values (new.id, new.parent_id, daterange(current_date, upper(r.valid_during)));
+  end if;
+  -- The edit must not make a loop with a change scheduled for another unit, on any date it takes effect.
+  if exists (select 1 from org_parent_dated x where lower(x.valid_during) > current_date
+             and hr_reorg_cycle_on(lower(x.valid_during))) then
+    raise exception 'org_unit: moving % under that parent would make a loop with a scheduled reorganisation', new.code
+      using errcode = 'check_violation';
   end if;
   return null;
 end $$;
@@ -141,15 +150,17 @@ begin
   if new.supervisory_org_id is not distinct from old.supervisory_org_id then
     return null;
   end if;
-  if exists (select 1 from position_org x where x.position_id = new.id and lower(x.valid_during) > current_date) then
-    raise exception 'position: % has a reorganisation scheduled; move it through another reorganisation', new.public_id
+  if exists (select 1 from position_org x where x.position_id = new.id and x.event_id is not null
+             and (lower(x.valid_during) > current_date or (lower(x.valid_during) = current_date and x.recorded_at <> now()))) then
+    raise exception 'position: % has a reorganisation scheduled or taking effect today; move it through another reorganisation', new.public_id
       using errcode = 'check_violation';
   end if;
-  select * into r from position_org x where x.position_id = new.id and x.valid_during @> current_date;
+  select * into r from position_org x where x.position_id = new.id
+    and x.valid_during @> greatest(current_date, lower(new.valid_during));
   if r.id is null then
     insert into position_org (position_id, supervisory_org_id, valid_during)
     values (new.id, new.supervisory_org_id, daterange(greatest(current_date, lower(new.valid_during)), upper(new.valid_during)));
-  elsif lower(r.valid_during) = current_date or r.recorded_at = now() then
+  elsif lower(r.valid_during) >= current_date or r.recorded_at = now() then
     update position_org set supervisory_org_id = new.supervisory_org_id, event_id = null where id = r.id;
   else
     update position_org set valid_during = daterange(lower(valid_during), current_date) where id = r.id;
@@ -198,21 +209,19 @@ begin
   end if;
 end $$;
 
--- The tree on a date: units valid that day, with their parent that day and their depth from the top.
-create function org_tree_as_of(p_on date)
-returns table (org_unit_id uuid, code text, name text, org_type text, parent_id uuid, manager_position_id uuid, depth int)
-language sql stable security definer as $$
-  with recursive u as (
-    select o.id, o.code, o.name, o.org_type, op.parent_id, o.manager_position_id
-    from org_unit o join org_parent_dated op on op.org_unit_id = o.id and op.valid_during @> p_on
-    where o.valid_during @> p_on and core_person_id() is not null),
-  walk(id, depth) as (
-    select u.id, 0 from u where u.parent_id is null or not exists (select 1 from u p where p.id = u.parent_id)
-    union all
-    select c.id, w.depth + 1 from walk w join u c on c.parent_id = w.id where w.depth < 100)
-  select u.id, u.code, u.name, u.org_type, u.parent_id, u.manager_position_id, coalesce(min(w.depth), 0)::int
-  from u left join walk w on w.id = u.id
-  group by u.id, u.code, u.name, u.org_type, u.parent_id, u.manager_position_id
+
+-- Who may draft, submit and commit: an HR admin or HR partner with scope all, or one whose org scope covers every org
+-- given (an org-scoped HR admin is checked like a partner). Evaluated for the person signed in at the moment of the call.
+create function hr_reorg_can(p_orgs uuid[]) returns boolean language sql stable security definer as $$
+  select core_person_id() is not null and (
+    exists (select 1 from core_my_roles() r where r.role_code in ('hr_admin', 'hr_partner') and r.scope = 'all')
+    or (p_orgs is not null and cardinality(p_orgs) > 0 and not exists (
+      select 1 from unnest(p_orgs) o(id) where o.id is not null and not exists (
+        select 1 from core_my_roles() r
+        where r.role_code in ('hr_partner', 'hr_admin')
+          and ((r.scope = 'org' and r.org_unit_id = o.id)
+               or (r.scope = 'org_subtree' and exists (select 1 from org_closure c
+                                                         where c.ancestor_id = r.org_unit_id and c.descendant_id = o.id)))))))
 $$;
 
 -- What is due on a date: dated rows covering it whose value the column does not hold yet.
@@ -222,10 +231,14 @@ language sql stable security definer as $$
   select 'org_parent', o.id, lower(op.valid_during), o.parent_id, op.parent_id
   from org_parent_dated op join org_unit o on o.id = op.org_unit_id
   where op.valid_during @> p_on and o.parent_id is distinct from op.parent_id
+    and (core_person_id() is not null or not core_in_session() or core_service_account() is not null)
+    and (p_on <= current_date or not core_in_session() or core_service_account() is not null or hr_reorg_can(null))
   union all
   select 'position_org', p.id, lower(po.valid_during), p.supervisory_org_id, po.supervisory_org_id
   from position_org po join "position" p on p.id = po.position_id
   where po.valid_during @> p_on and p.supervisory_org_id is distinct from po.supervisory_org_id
+    and (core_person_id() is not null or not core_in_session() or core_service_account() is not null)
+    and (p_on <= current_date or not core_in_session() or core_service_account() is not null or hr_reorg_can(null))
 $$;
 
 -- The health check: how many dated changes are due today and not applied, and the oldest one's start.
@@ -238,16 +251,29 @@ $$;
 -- date are compared with the columns, whatever day they started.
 create function hr_reorg_apply_due(p_on date default current_date) returns int
 language plpgsql volatile security definer as $$
-declare n int := 0; r record;
+declare n int := 0; r record; due jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('hr_reorg:apply'));
   insert into hr_reorg_applying (xact) values (txid_current()) on conflict do nothing;
-  for r in select * from hr_reorg_pending(p_on) order by kind, starts loop
-    if r.kind = 'org_parent' then
-      update org_unit set parent_id = r.due_value where id = r.subject_id;
-    else
-      update "position" set supervisory_org_id = r.due_value where id = r.subject_id;
-    end if;
+  -- Parents in two passes: detach every unit that moves, then attach each to its new parent top-down, so units that
+  -- swap places never meet a loop half way (the closure trigger checks each row against the tree as it stands).
+  select coalesce(jsonb_agg(jsonb_build_object('subject_id', subject_id, 'due_value', due_value)), '[]') into due
+  from hr_reorg_pending(p_on) where kind = 'org_parent';
+  update org_unit set parent_id = null
+  where id in (select q.subject_id from jsonb_to_recordset(due) q (subject_id uuid, due_value uuid)) and parent_id is not null;
+  for r in
+    with recursive q as (select * from jsonb_to_recordset(due) q (subject_id uuid, due_value uuid)),
+    lvl(id, depth) as (
+      select q.subject_id, 0 from q where q.due_value is null or q.due_value not in (select subject_id from q)
+      union all
+      select q.subject_id, l.depth + 1 from lvl l join q on q.due_value = l.id where l.depth < 1000)
+    select q.subject_id, q.due_value, max(l.depth) depth from q join lvl l on l.id = q.subject_id
+    group by 1, 2 order by 3 loop
+    update org_unit set parent_id = r.due_value where id = r.subject_id;
+    n := n + 1;
+  end loop;
+  for r in select * from hr_reorg_pending(p_on) where kind = 'position_org' order by starts loop
+    update "position" set supervisory_org_id = r.due_value where id = r.subject_id;
     n := n + 1;
   end loop;
   delete from hr_reorg_applying where xact = txid_current();
@@ -345,19 +371,23 @@ comment on column hr_reorg_step.seq is 'Order within the scenario.';
 comment on column hr_reorg_step.kind is 'create_unit, change_parent, move_position, move_people or inactivate_unit.';
 comment on column hr_reorg_step.payload is 'The step''s ids: org_unit_id, parent_id, position_id, employment_ids, to_org_id, to_position_id, code, name, manager_position_id.';
 
--- Who may draft, submit and commit: an HR admin or an HR partner with scope all, or an HR partner whose org scope
--- covers every org given. Evaluated for the person signed in at the moment of the call.
-create function hr_reorg_can(p_orgs uuid[]) returns boolean language sql stable security definer as $$
-  select core_person_id() is not null and (
-    exists (select 1 from core_my_roles() r where r.role_code in ('hr_admin', 'hr_partner') and r.scope = 'all')
-    or core_has_role('hr_admin')
-    or (p_orgs is not null and cardinality(p_orgs) > 0 and not exists (
-      select 1 from unnest(p_orgs) o(id) where o.id is not null and not exists (
-        select 1 from core_my_roles() r
-        where r.role_code = 'hr_partner'
-          and ((r.scope = 'org' and r.org_unit_id = o.id)
-               or (r.scope = 'org_subtree' and exists (select 1 from org_closure c
-                                                         where c.ancestor_id = r.org_unit_id and c.descendant_id = o.id)))))))
+-- The tree on a date: units valid that day, with their parent that day and their depth from the top. A date after
+-- today is answered for HR with scope all only (an approved reorganisation is not announced before its date).
+create function org_tree_as_of(p_on date)
+returns table (org_unit_id uuid, code text, name text, org_type text, parent_id uuid, manager_position_id uuid, depth int)
+language sql stable security definer as $$
+  with recursive u as (
+    select o.id, o.code, o.name, o.org_type, op.parent_id, o.manager_position_id
+    from org_unit o join org_parent_dated op on op.org_unit_id = o.id and op.valid_during @> p_on
+    where o.valid_during @> p_on and core_person_id() is not null
+      and (p_on <= current_date or hr_reorg_can(null))),
+  walk(id, depth) as (
+    select u.id, 0 from u where u.parent_id is null or not exists (select 1 from u p where p.id = u.parent_id)
+    union all
+    select c.id, w.depth + 1 from walk w join u c on c.parent_id = w.id where w.depth < 100)
+  select u.id, u.code, u.name, u.org_type, u.parent_id, u.manager_position_id, coalesce(min(w.depth), 0)::int
+  from u left join walk w on w.id = u.id
+  group by u.id, u.code, u.name, u.org_type, u.parent_id, u.manager_position_id
 $$;
 
 -- May the signed-in person see this scenario: its author, HR with scope all, or someone on its approval.
@@ -378,11 +408,34 @@ create policy hr_reorg_scenario_read on hr_reorg_scenario for select to core_app
 create policy hr_reorg_step_read on hr_reorg_step for select to core_app
   using (exists (select 1 from hr_reorg_scenario s where s.id = scenario_id));
 
--- The orgs a scenario touches: every unit and parent a step names, the target teams, and the teams the moved positions
--- and people sit in on the day.
+-- An approved reorganisation is not announced before its date: dated rows and new units starting after today are
+-- read by HR with scope all and by the people who may see the scenario that wrote them; everyone signed in reads the
+-- rest (0009).
+create function hr_reorg_may_see_event(p_event bigint) returns boolean language sql stable security definer as $$
+  select p_event is not null and exists (select 1 from hr_reorg_scenario s where s.event_id = p_event and hr_reorg_may_see(s))
+$$;
+create policy org_parent_dated_read on org_parent_dated for select to core_app
+  using (core_person_id() is not null and (coalesce(lower(valid_during), current_date) <= current_date or hr_reorg_can(null) or hr_reorg_may_see_event(event_id)));
+create policy position_org_read on position_org for select to core_app
+  using (core_person_id() is not null and (coalesce(lower(valid_during), current_date) <= current_date or hr_reorg_can(null) or hr_reorg_may_see_event(event_id)));
+drop policy org_unit_read on org_unit;
+create policy org_unit_read on org_unit for select to core_app
+  using (core_person_id() is not null and (coalesce(lower(valid_during), current_date) <= current_date or hr_reorg_can(null)
+         or exists (select 1 from org_parent_dated d where d.org_unit_id = org_unit.id and hr_reorg_may_see_event(d.event_id))));
+
+-- The id a new unit gets: derived from the scenario and its code, so the comparison and the commit agree.
+create function hr_reorg_new_unit_id(p_scenario uuid, p_code text) returns uuid language sql immutable as $$
+  select md5('hr_reorg:' || p_scenario || ':' || p_code)::uuid
+$$;
+
+-- The orgs a scenario touches: every unit and parent a step names, the target teams, and the teams the moved positions,
+-- the named positions (manager seats, target positions) and the moved people sit in on the day.
 create function hr_reorg_orgs(p_scenario uuid) returns uuid[] language sql stable security definer as $$
-  with s as (select effective_date d from hr_reorg_scenario where id = p_scenario)
-  select coalesce(array_agg(distinct x) filter (where x is not null), '{}') from (
+  -- A unit the scenario creates is covered by its parent (named by its own create_unit step), so it is left out.
+  with s as (select effective_date d from hr_reorg_scenario where id = p_scenario),
+  nw as (select hr_reorg_new_unit_id(p_scenario, z.payload ->> 'code') id from hr_reorg_step z
+         where z.scenario_id = p_scenario and z.kind = 'create_unit')
+  select coalesce(array_agg(distinct x) filter (where x is not null and x not in (select id from nw)), '{}') from (
     select (st.payload ->> k)::uuid as x
     from hr_reorg_step st cross join unnest(array['org_unit_id', 'parent_id', 'to_org_id']) k
     where st.scenario_id = p_scenario and st.payload ? k and st.payload ->> k ~* '^[0-9a-f-]{36}$'
@@ -390,6 +443,12 @@ create function hr_reorg_orgs(p_scenario uuid) returns uuid[] language sql stabl
     select po.supervisory_org_id from hr_reorg_step st, s
     join position_org po on po.valid_during @> s.d
     where st.scenario_id = p_scenario and st.kind = 'move_position' and po.position_id::text = st.payload ->> 'position_id'
+    union all
+    -- A position a step makes a new unit's manager seat, or moves people into: its team on the date.
+    select po.supervisory_org_id from hr_reorg_step st cross join s
+    cross join unnest(array['manager_position_id', 'to_position_id']) k
+    join position_org po on po.valid_during @> s.d and po.position_id::text = st.payload ->> k
+    where st.scenario_id = p_scenario and st.payload ? k
     union all
     select a.supervisory_org_id from hr_reorg_step st, s
     cross join jsonb_array_elements_text(case when jsonb_typeof(st.payload -> 'employment_ids') = 'array'
@@ -482,14 +541,12 @@ end $$;
 
 create function hr_reorg_discard(p_scenario uuid) returns void language plpgsql volatile security definer as $$
 begin
+  if core_via_agent() is not null then
+    raise exception 'hr_reorg: a reorganisation is discarded by the person, not by an agent' using errcode = 'insufficient_privilege';
+  end if;
   perform hr_reorg_draft(p_scenario);
   update hr_reorg_scenario set status = 'discarded' where id = p_scenario;
 end $$;
-
--- The id a new unit gets: derived from the scenario and its code, so the comparison and the commit agree.
-create function hr_reorg_new_unit_id(p_scenario uuid, p_code text) returns uuid language sql immutable as $$
-  select md5('hr_reorg:' || p_scenario || ':' || p_code)::uuid
-$$;
 
 -- The tree before (on the date, without this scenario) and after (with its steps folded in order), as
 -- {unit id: {code, name, parent_id, manager_position_id, active, new}}, plus the positions it moves {id: org} and the
@@ -616,20 +673,21 @@ begin
   select * into t from hr_reorg_trees(p_scenario);
 
   -- People whose team, position or manager changes.
-  select coalesce(jsonb_agg(jsonb_build_object(
-           'employment_id', p.employment_id,
-           'name', case when core_can_employment_read(p.employment_id, 'employment') then pe.preferred_name end,
-           'public_id', case when core_can_employment_read(p.employment_id, 'employment') then pe.public_id end,
+  -- Someone the reader may not see is counted, but shows no id, team, manager or plans.
+  select coalesce(jsonb_agg(case when p.can then jsonb_build_object(
+           'employment_id', p.employment_id, 'name', pe.preferred_name, 'public_id', pe.public_id,
            'team_before', t.before_units -> p.org_before::text ->> 'name', 'team_after', t.after_units -> p.org_after::text ->> 'name',
            'manager_before', mb.preferred_name, 'manager_after', ma.preferred_name,
-           'changes', to_jsonb(array_remove(array[
-             case when p.org_after is distinct from p.org_before then 'team' end,
-             case when p.pos_after is distinct from p.pos_before then 'position' end,
-             case when p.mgr_after is distinct from p.mgr_before then 'manager' end], null)),
-           'later_change', p.later_change)
-         order by (t.after_units -> p.org_after::text ->> 'name'), pe.public_id), '[]')
+           'changes', p.changes, 'later_change', p.later_change)
+         else jsonb_build_object('hidden', true, 'changes', p.changes) end
+         order by not p.can, (t.after_units -> p.org_after::text ->> 'name'), pe.public_id), '[]')
     into people
-  from hr_reorg_people(p_scenario) p join person pe on pe.id = p.person_id
+  from (select hp.*, core_can_employment_read(hp.employment_id, 'employment') can,
+               to_jsonb(array_remove(array[
+                 case when hp.org_after is distinct from hp.org_before then 'team' end,
+                 case when hp.pos_after is distinct from hp.pos_before then 'position' end,
+                 case when hp.mgr_after is distinct from hp.mgr_before then 'manager' end], null)) changes
+        from hr_reorg_people(p_scenario) hp) p join person pe on pe.id = p.person_id
   left join employment em1 on em1.id = p.mgr_before left join person mb on mb.id = em1.person_id
   left join employment em2 on em2.id = p.mgr_after left join person ma on ma.id = em2.person_id
   where p.org_after is distinct from p.org_before or p.pos_after is distinct from p.pos_before
@@ -729,6 +787,38 @@ begin
         'Moving someone into a closed position would write a job that cannot be held.',
         'Pick an open position or leave the position out.', 'Step ' || st.seq || ' names a position that is closed.');
     end if;
+    -- A step that names a new unit must come after the step that creates it: the commit writes steps in order.
+    if exists (select 1 from hr_reorg_step z cross join unnest(array['org_unit_id', 'parent_id', 'to_org_id']) nk(key)
+               where z.scenario_id = p_scenario and z.kind = 'create_unit' and z.seq >= st.seq
+                 and st.payload ->> nk.key = hr_reorg_new_unit_id(p_scenario, z.payload ->> 'code')::text) then
+      warns := warns || hr_reorg_hit('HR014-ORDER', 'error', 'A step uses a new unit before it is created',
+        'The commit writes the steps in order, so a step that names a unit created later would fail at the final approval.',
+        'Move the step below the step that creates the unit.', 'Step ' || st.seq || ' names a unit created by a later step.');
+    end if;
+    -- A position people move into must be free on and after the date, belong to their new team, and take one person.
+    if st.kind = 'move_people' and st.payload ->> 'to_position_id' is not null and (
+         jsonb_array_length(st.payload -> 'employment_ids') > 1
+         or exists (select 1 from hr_reorg_people(p_scenario) p
+                    where p.pos_after::text = st.payload ->> 'to_position_id'
+                      and not (st.payload -> 'employment_ids') ? p.employment_id::text)
+         or exists (select 1 from assignment a where a.position_id::text = st.payload ->> 'to_position_id'
+                    and upper_inf(a.recorded_during) and lower(a.valid_during) > d
+                    and not (st.payload -> 'employment_ids') ? a.employment_id::text)) then
+      warns := warns || hr_reorg_hit('HR014-POSITION-FILLED', 'error', 'A position would have two holders',
+        'Two people in one position make the manager above them a guess and break headcount and budget by position.',
+        'Pick an empty position, move its holder out in another step, or leave the position out.',
+        'Step ' || st.seq || ' moves people into a position someone else holds on or after ' || d || '.');
+    end if;
+    if st.kind = 'move_people' and st.payload ->> 'to_position_id' is not null
+       and coalesce(t.positions ->> (st.payload ->> 'to_position_id'),
+                    (select po.supervisory_org_id::text from position_org po
+                     where po.position_id::text = st.payload ->> 'to_position_id' and po.valid_during @> d))
+           is distinct from st.payload ->> 'to_org_id' then
+      warns := warns || hr_reorg_hit('HR014-POSITION-TEAM', 'error', 'A position belongs to another team',
+        'Someone whose team differs from their position''s team gets one manager from the team and another from the seat.',
+        'Move the position to the new team in an earlier step, or pick a position in that team.',
+        'Step ' || st.seq || ' puts people in a position that is not in the team they move to.');
+    end if;
     if st.kind = 'create_unit' and (exists (select 1 from org_unit o where o.org_type = 'supervisory' and o.code = btrim(st.payload ->> 'code'))
          or (select count(*) from hr_reorg_step z where z.scenario_id = p_scenario and z.kind = 'create_unit'
              and btrim(z.payload ->> 'code') = btrim(st.payload ->> 'code')) > 1) then
@@ -757,7 +847,12 @@ begin
                   where po.valid_during @> d and ps.status <> 'closed'
                     and coalesce((t.positions ->> po.position_id::text)::uuid, po.supervisory_org_id) = x.id)
        or exists (select 1 from jsonb_each(t.after_units) c where (c.value ->> 'active')::boolean
-                  and c.value ->> 'parent_id' = x.id::text) then
+                  and c.value ->> 'parent_id' = x.id::text)
+       -- and nothing joins it later: planned jobs, positions or child units dated after the date.
+       or exists (select 1 from assignment a where a.supervisory_org_id = x.id and upper_inf(a.recorded_during)
+                  and lower(a.valid_during) > d)
+       or exists (select 1 from position_org po where po.supervisory_org_id = x.id and lower(po.valid_during) > d)
+       or exists (select 1 from org_parent_dated op where op.parent_id = x.id and lower(op.valid_during) > d) then
       warns := warns || hr_reorg_hit('HR014-CLOSE-NOT-EMPTY', 'error', 'A unit closes with people, positions or teams still in it',
         'Whoever is left in a closed unit has no team from the effective date: no manager, no approver and no scope for HR.',
         'Move its people, positions and child units out in earlier steps, or keep the unit open.',
@@ -798,7 +893,9 @@ begin
     end loop;
   end if;
   -- HR-014's own warning: a later planned change keeps the old team from its own date.
-  select count(*)::int n into x from jsonb_array_elements(people) p where (p ->> 'later_change')::boolean;
+  select count(*)::int n into x from hr_reorg_people(p_scenario) p
+  where p.later_change and (p.org_after is distinct from p.org_before or p.pos_after is distinct from p.pos_before
+                            or p.mgr_after is distinct from p.mgr_before);
   if x.n > 0 then
     warns := warns || hr_reorg_hit('HR014-LATER-CHANGE', 'warning', 'Someone moved has a change planned after the date',
       'Their later change was planned against the old structure, so from its date they go back to their old team and manager.',
@@ -894,8 +991,8 @@ language sql immutable as $$
                           else jsonb_array_length(p_compare -> 'warnings') || ' warning(s)' end)
 $$;
 
--- Who reviews: a holder of the role whose scope covers every org the scenario touches (narrowest scope first), not the
--- requester or an earlier approver; else the HR owner (approval_setting), as hr_role_approver falls back.
+-- Who reviews: a holder of the role whose scope covers every org the scenario touches (narrowest scope first; the CHRO
+-- step, role hr_admin, takes scope all only), not the requester or an earlier approver; else the HR owner (approval_setting), as hr_role_approver falls back.
 create function hr_reorg_reviewer(p_role text, p_orgs uuid[], p_exclude uuid[])
 returns table (assignee_person_id uuid, fallback_reason text) language plpgsql stable security definer as $$
 declare who uuid; owner uuid;
@@ -907,7 +1004,7 @@ begin
   join employment e on e.id = a.employment_id and e.status = 'active'
   join person p on p.id = e.person_id
   where ra.role_code = p_role and ra.valid_during @> current_date and not (e.person_id = any (p_exclude))
-    and (ra.scope = 'all' or (ra.scope in ('org', 'org_subtree') and cardinality(p_orgs) > 0 and not exists (
+    and (ra.scope = 'all' or (p_role <> 'hr_admin' and ra.scope in ('org', 'org_subtree') and cardinality(p_orgs) > 0 and not exists (
           select 1 from unnest(p_orgs) o(id) where not (
             (ra.scope = 'org' and coalesce(ra.org_unit_id, ps.supervisory_org_id) = o.id)
             or (ra.scope = 'org_subtree' and exists (select 1 from org_closure c
@@ -1006,6 +1103,10 @@ begin
     raise exception 'hr_reorg: the approver''s scope does not cover every team this reorganisation touches'
       using errcode = 'insufficient_privilege';
   end if;
+  if s.effective_date <= current_date then
+    raise exception 'hr_reorg: the effective date % has passed; deny it, move the date and submit it again', s.effective_date
+      using errcode = 'check_violation';
+  end if;
   perform pg_advisory_xact_lock(hashtext('hr_reorg:apply'));
   c := hr_reorg_compare_raw(s.id);
   if (c ->> 'blocked')::boolean then
@@ -1091,10 +1192,6 @@ begin
   delete from hr_staffing_writing where xact = txid_current();
 
   update hr_reorg_scenario set status = 'committed', committed_at = now(), event_id = ev where id = s.id;
-  -- Approved on or after the date: apply what is due now.
-  if d <= current_date then
-    perform hr_reorg_apply_due(current_date);
-  end if;
   return ev;
 end $$;
 
@@ -1157,8 +1254,9 @@ begin
     raise exception 'hr_reorg_apply_job: not a service session (connect as the registered account''s login, SEC-029)'
       using errcode = 'insufficient_privilege';
   end if;
-  if p_as_of is null or p_as_of > current_date then
-    raise exception 'hr_reorg_apply_job: as_of % is after today; a change is never applied before its date', p_as_of
+  -- Today only: a later date would apply a change before its date, an earlier one would undo today's direct edits.
+  if p_as_of is distinct from current_date then
+    raise exception 'hr_reorg_apply_job: as_of % is not today; the job applies what is due today only', p_as_of
       using errcode = 'invalid_parameter_value';
   end if;
   select * into cmd from autonomy_command where command_id = 'job/apply_reorganisation';
@@ -1292,7 +1390,7 @@ do $$ declare f text; begin
                            'hr_reorg_set_parent(uuid, date, uuid, bigint)', 'hr_reorg_set_position_org(uuid, date, uuid, bigint)',
                            'org_tree_as_of(date)', 'hr_reorg_pending(date)', 'hr_reorg_drift()', 'hr_reorg_apply_due(date)',
                            'hr_reorg_cycle_on(date)', 'hr_apply_job_change(uuid, date, jsonb, bigint)',
-                           'hr_reorg_can(uuid[])', 'hr_reorg_may_see(hr_reorg_scenario)', 'hr_reorg_orgs(uuid)',
+                           'hr_reorg_can(uuid[])', 'hr_reorg_may_see(hr_reorg_scenario)', 'hr_reorg_may_see_event(bigint)', 'hr_reorg_orgs(uuid)',
                            'hr_reorg_draft(uuid)', 'hr_reorg_create(text, date)', 'hr_reorg_add_step(uuid, text, jsonb)',
                            'hr_reorg_remove_step(uuid, int)', 'hr_reorg_discard(uuid)', 'hr_reorg_new_unit_id(uuid, text)',
                            'hr_reorg_trees(uuid)', 'hr_reorg_people(uuid)',
@@ -1314,7 +1412,7 @@ do $$ declare f text; begin
 end $$;
 grant execute on function org_tree_as_of(date), hr_reorg_pending(date), hr_reorg_drift(), hr_reorg_create(text, date),
   hr_reorg_add_step(uuid, text, jsonb), hr_reorg_remove_step(uuid, int), hr_reorg_discard(uuid), hr_reorg_compare(uuid),
-  hr_reorg_submit(uuid, text), hr_reorg_can(uuid[]), hr_reorg_may_see(hr_reorg_scenario) to core_app;
+  hr_reorg_submit(uuid, text), hr_reorg_can(uuid[]), hr_reorg_may_see(hr_reorg_scenario), hr_reorg_may_see_event(bigint) to core_app;
 grant execute on function hr_reorg_apply_job(date, boolean) to core_service;
 
 comment on function org_tree_as_of(date) is 'HR-014: the supervisory tree on a date (ids, codes, names, parents, depth; never people).';

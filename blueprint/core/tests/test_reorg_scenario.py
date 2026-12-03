@@ -3,7 +3,8 @@ an HR partner then the CHRO, and committed as one batch of dated events; the org
 
 Seed people as in test_hire_and_change_job.py: team SUP-018 (manager person 18, who reports to person 6) holds people
 42-48; SUP-019 (manager 19) sits under SUP-006; persons 7 and 8 are HR partners for everyone, person 2 is an HR admin
-with scope all (the CHRO), person 20 is an HR partner for SUP-018 only.
+with scope all (the CHRO), person 20 is an HR partner for SUP-018 only, person 22 an HR admin for SUP-018 only and person 23 an HR admin for
+SUP-002 and below (not the CHRO: that takes scope all).
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_reorg_scenario.py -q
 """
 import datetime, json, os, uuid
@@ -45,7 +46,13 @@ def w():
           where e.person_id = '{pid(2)}' and upper_inf(a.recorded_during);
           insert into role_assignment (position_id, role_code, scope, org_unit_id)
           select a.position_id, 'hr_partner', 'org_subtree', '{sup(18)}' from assignment a join employment e on e.id = a.employment_id
-          where e.person_id = '{pid(20)}' and upper_inf(a.recorded_during);""")
+          where e.person_id = '{pid(20)}' and upper_inf(a.recorded_during);
+          insert into role_assignment (position_id, role_code, scope, org_unit_id)
+          select a.position_id, 'hr_admin', 'org_subtree', '{sup(2)}' from assignment a join employment e on e.id = a.employment_id
+          where e.person_id = '{pid(23)}' and upper_inf(a.recorded_during);
+          insert into role_assignment (position_id, role_code, scope, org_unit_id)
+          select a.position_id, 'hr_admin', 'org_subtree', '{sup(18)}' from assignment a join employment e on e.id = a.employment_id
+          where e.person_id = '{pid(22)}' and upper_inf(a.recorded_during);""")
         yield w
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
@@ -151,6 +158,16 @@ def test_only_hr_drafts_and_only_within_their_scope(w):
     assert w.ok(18, f"select count(*) from hr_reorg_scenario where id = '{sc}';") == '0'
     r = w.as_(18, f"select hr_reorg_compare('{sc}');")
     assert r.returncode and 'no such scenario' in r.stderr
+    # An org-scoped HR admin is held to their scope too, and does not see others' scenarios.
+    sc2 = create(w, 22, 'Admin team 18 only')
+    r = w.as_(22, f"""select hr_reorg_add_step('{sc2}', 'change_parent', '{q(json.dumps({"org_unit_id": sup(19), "parent_id": sup(7)}))}'::jsonb);""")
+    assert r.returncode and 'outside your scope' in r.stderr
+    assert w.ok(22, f"select count(*) from hr_reorg_scenario where id = '{sc}';") == '0'
+    # A position named as a new unit's manager seat, or as people's new position, counts as touching its team.
+    r = w.as_(20, f"""select hr_reorg_add_step('{sc}', 'create_unit', '{q(json.dumps({"code": "X20", "name": "X", "parent_id": sup(18), "manager_position_id": pos_of(w, 19)}))}'::jsonb);""")
+    assert r.returncode and 'outside your scope' in r.stderr
+    r = w.as_(20, f"""select hr_reorg_add_step('{sc}', 'move_people', '{q(json.dumps({"employment_ids": [emp(44)], "to_org_id": sup(18), "to_position_id": pos_of(w, 19)}))}'::jsonb);""")
+    assert r.returncode and 'outside your scope' in r.stderr
     r = w.as_(7, "select hr_reorg_create('Past', current_date);")
     assert r.returncode and 'after today' in r.stderr
 
@@ -202,6 +219,15 @@ def test_submit_freezes_it_and_approval_commits_everything_on_the_date(w):
     # AC4: the day before is unchanged; today too, because the date is still to come.
     assert tree(w, DAY_BEFORE) == before_tree
     assert tree(w, TODAY) == today_tree
+    # Not announced before the date: an employee sees no future rows, no new unit and no future tree; HR does.
+    for n, seen in ((42, '0'), (7, '1')):
+        assert w.ok(n, "select count(*) from org_unit where code = 'PLT';") == seen
+    assert w.ok(42, "select count(*) from org_parent_dated where lower(valid_during) > current_date;") == '0'
+    assert w.ok(42, "select count(*) from position_org where lower(valid_during) > current_date;") == '0'
+    assert w.ok(42, f"select count(*) from org_tree_as_of('{D}');") == '0'
+    assert w.ok(42, f"select count(*) from hr_reorg_pending('{D}');") == '0'
+    assert w.ok(7, f"select count(*) from hr_reorg_pending('{D}');") == '3'
+    assert int(w.ok(7, "select count(*) from org_parent_dated where lower(valid_during) > current_date;")) >= 2
     assert team_and_manager(w, 44, DAY_BEFORE) == before_44
     after = {t['code']: t for t in json.loads(tree(w, D))}
     assert after['SUP-019']['parent_id'] == sup(7) and after['PLT']['parent_id'] == sup(18)
@@ -238,6 +264,15 @@ def test_a_direct_edit_splits_the_dated_row_and_a_scheduled_unit_refuses_one(w):
     # SUP-019 has a committed move from next month: a direct edit would contradict it.
     r = w.sql(f"update org_unit set parent_id = '{sup(8)}' where id = '{sup(19)}'", check=False)
     assert r.returncode and 'reorganisation scheduled' in r.stderr
+    # Nor may an edit elsewhere make a loop with it: SUP-019 sits under SUP-007 from the date.
+    r = w.sql(f"update org_unit set parent_id = '{sup(19)}' where id = '{sup(7)}'", check=False)
+    assert r.returncode and 'make a loop' in r.stderr
+    # A unit that opens later with no reorganisation behind it is edited in place.
+    w.sql("insert into org_unit (org_type, code, name, parent_id, valid_during) "
+          f"values ('supervisory', 'OPENS', 'Opens later', '{sup(20)}', daterange('{D}', null))")
+    w.sql(f"update org_unit set parent_id = '{sup(21)}' where code = 'OPENS'")
+    assert w.val("select string_agg(p.code || '@' || lower(d.valid_during), ' ') from org_parent_dated d join org_unit o on o.id = d.org_unit_id "
+                 "join org_unit p on p.id = d.parent_id where o.code = 'OPENS'") == f'SUP-021@{D}'
 
 
 def test_a_failure_at_commit_writes_nothing(w):
@@ -298,6 +333,90 @@ def test_the_apply_job_runs_only_as_its_service_account(w):
     got = json.loads(res.stdout.strip().splitlines()[-1])
     assert got['ok'] and got['due'] == 0 and got['dry_run']
     assert w.val("select count(*) from event_log where event_type = 'svc.reorg-apply.reorg_apply_run'") == '1'
-    r = s.as_job(f"select hr_reorg_apply_job('{D}', false);")
-    assert r.returncode and 'after today' in r.stderr
+    for on in (D, TODAY - datetime.timedelta(days=1)):
+        r = s.as_job(f"select hr_reorg_apply_job('{on}', false);")
+        assert r.returncode and 'not today' in r.stderr
     w.sql(f"drop owned by {job}; drop role {job};", check=False)
+
+
+def test_a_scoped_partner_fills_a_unit_they_create(w):
+    sc = create(w, 20, 'New team in 18')
+    step(w, 20, sc, 'create_unit', {'code': 'N20', 'name': 'New 20', 'parent_id': sup(18)})
+    new = w.val(f"select hr_reorg_new_unit_id('{sc}', 'N20')")
+    step(w, 20, sc, 'move_people', {'employment_ids': [emp(44)], 'to_org_id': new})
+    assert not compare(w, 20, sc)['blocked']
+    discard(w, sc)
+
+
+def test_steps_out_of_order_and_positions_that_do_not_fit_block_the_submit(w):
+    sc = create(w, 7, 'Order')
+    new = w.val(f"select hr_reorg_new_unit_id('{sc}', 'ORD')")
+    step(w, 7, sc, 'move_people', {'employment_ids': [emp(46)], 'to_org_id': new})
+    step(w, 7, sc, 'create_unit', {'code': 'ORD', 'name': 'Ordered', 'parent_id': sup(18)})
+    # 44 into 43's seat (held), and into their own seat in another team (the seat stays in SUP-018).
+    step(w, 7, sc, 'move_people', {'employment_ids': [emp(44)], 'to_org_id': sup(18), 'to_position_id': pos_of(w, 43)})
+    step(w, 7, sc, 'move_people', {'employment_ids': [emp(45)], 'to_org_id': sup(19), 'to_position_id': pos_of(w, 45)})
+    c = compare(w, 7, sc)
+    errs = {(x['rule_id'], x['message'].split(' ')[1]) for x in c['warnings'] if x['severity'] == 'error'}
+    assert {('HR014-ORDER', '1'), ('HR014-POSITION-FILLED', '3'), ('HR014-POSITION-TEAM', '4')} <= errs
+    assert ('HR014-POSITION-FILLED', '4') not in errs and c['blocked']
+    discard(w, sc)
+
+
+def test_the_reader_sees_only_the_people_they_may_see(w):
+    # 46 and 48 (SUP-018, in person 20's scope) move; SUP-021's manager (outside it) gets a new manager.
+    sc = create(w, 7, 'Hidden')
+    step(w, 7, sc, 'create_unit', {'code': 'HID', 'name': 'Hidden', 'parent_id': sup(18), 'manager_position_id': pos_of(w, 42)})
+    new = w.val(f"select hr_reorg_new_unit_id('{sc}', 'HID')")
+    step(w, 7, sc, 'move_people', {'employment_ids': [emp(46), emp(48)], 'to_org_id': new})
+    step(w, 7, sc, 'change_parent', {'org_unit_id': sup(21), 'parent_id': sup(6)})
+    w.sql(f"update hr_reorg_scenario set created_by = '{pid(20)}' where id = '{sc}'")
+    c = compare(w, 20, sc)
+    seen = [p for p in c['people'] if not p.get('hidden')]
+    hidden = [p for p in c['people'] if p.get('hidden')]
+    assert {p['employment_id'] for p in seen} == {emp(46), emp(48)}
+    assert len(hidden) == 1 and set(hidden[0]) == {'hidden', 'changes'}
+    assert c['summary']['people_changing_manager'] == 3
+    w.sql(f"update hr_reorg_scenario set created_by = '{pid(7)}' where id = '{sc}'")
+    discard(w, sc)
+
+
+def test_a_unit_with_something_joining_later_cannot_close(w):
+    w.sql("insert into org_unit (org_type, code, name, parent_id, valid_during) "
+          f"values ('supervisory', 'EMPTY', 'Empty', '{sup(18)}', daterange(current_date, null))")
+    empty = w.val("select id from org_unit where code = 'EMPTY'")
+    later = D + datetime.timedelta(days=5)
+    w.sql(f"select hr_reorg_set_parent('{sup(25)}', '{later}', '{empty}', null)")
+    sc = create(w, 7, 'Close empty')
+    step(w, 7, sc, 'inactivate_unit', {'org_unit_id': empty})
+    assert 'HR014-CLOSE-NOT-EMPTY' in {x['rule_id'] for x in compare(w, 7, sc)['warnings']}
+    discard(w, sc)
+    w.sql(f"""delete from org_parent_dated where org_unit_id = '{sup(25)}' and lower(valid_during) = '{later}';
+              update org_parent_dated set valid_during = daterange(lower(valid_during), null)
+              where org_unit_id = '{sup(25)}' and upper(valid_during) = '{later}';""")
+
+
+def test_an_approval_after_the_date_is_refused(w):
+    sc, _ = scenario(w, 'LATE')
+    inst = json.loads(w.ok(7, f"select hr_reorg_submit('{sc}', 'Late');"))['bp_instance_id']
+    w.decide(8, w.task(inst, 'hr_partner_review'))
+    w.sql(f"update hr_reorg_scenario set effective_date = current_date where id = '{sc}'")
+    chro = w.task(inst, 'chro_approval')
+    r = w.as_(2, f"select inbox_decide('{chro}', 'approved', null);")
+    assert r.returncode and 'has passed' in r.stderr
+    w.decide(2, chro, 'denied')
+    assert w.val(f"select status from hr_reorg_scenario where id = '{sc}'") == 'draft'
+    discard(w, sc)
+
+
+def test_units_that_swap_places_apply_in_one_run(w):
+    # SUP-024 sits under SUP-009: from the date, SUP-009 sits under SUP-024 and SUP-024 under SUP-003.
+    w.sql(f"select hr_reorg_set_parent('{sup(24)}', '{D}', '{sup(3)}', null); "
+          f"select hr_reorg_set_parent('{sup(9)}', '{D}', '{sup(24)}', null);")
+    assert w.val(f"select hr_reorg_cycle_on('{D}')") == 'f'
+    assert int(w.val(f"select hr_reorg_apply_due('{D}')")) >= 2
+    assert w.val(f"select parent_id from org_unit where id = '{sup(9)}'") == sup(24)
+    assert w.val(f"select parent_id from org_unit where id = '{sup(24)}'") == sup(3)
+    assert int(w.val("select hr_reorg_apply_due()")) >= 2
+    assert w.val(f"select parent_id from org_unit where id = '{sup(9)}'") == sup(3)
+    assert json.loads(w.val("select hr_reorg_drift()"))['due'] == 0
