@@ -28,5 +28,11 @@
   "title": "AI-045: row-secured reads work out access once per statement (core 0050)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/399"
+ },
+ {
+  "number": 400,
+  "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  }
 ]
