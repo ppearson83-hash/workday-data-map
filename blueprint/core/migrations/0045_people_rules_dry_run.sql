@@ -13,7 +13,7 @@
 --   its rule's severity is 'error'.
 -- * Submitting past a people-rule warning needs a reason (input.reason); the approved event records it with the ids.
 -- * A rule that compares with data the signed-in person may not read (other people's pay, a date of birth) is not
---   evaluated for them: they get an info note naming someone who can see it, whenever the rule applies, whatever the
+--   evaluated for them: they get an info note saying HR can see it, whenever the rule applies, whatever the
 --   data says. Telling them "a pay rule fired" instead would let a repeated dry run binary-search the hidden figure.
 --   For the same reason a rehire by someone who may not read the earlier employment is blocked whatever its dates,
 --   and the team rules count on today, not the change's date, for a caller who may not read everyone they count.
@@ -116,20 +116,12 @@ language sql stable security definer as $$
       and not core_can_employment_read(a.employment_id, 'employment')) then current_date else p_on end
 $$;
 
--- Who can see what the signed-in person cannot: someone holding a role with a grant on that class for everyone
--- (scope all), HR partners first, never the requester or the subject; 'HR' when nobody does.
+-- Who can see what the signed-in person cannot. Always 'HR': naming a person would read role_assignment, which only
+-- security admins may read, and could name someone the caller may not know holds that access. The parameters stay
+-- so a later version can name the approver the plan routes to.
 create function hr_people_who_can_see(p_class text, p_exclude uuid[]) returns text
-language sql stable security definer as $$
-  select coalesce((
-    select p.preferred_name || ' (' || p.public_id || ', ' || replace(ra.role_code, '_', ' ') || ')'
-    from role_assignment ra
-    join role_class_grant g on g.role_code = ra.role_code and g.class = p_class
-    cross join lateral approver_holder(ra.position_id, current_date) h
-    join person p on p.id = h.person_id
-    where ra.scope = 'all' and ra.valid_during @> current_date and h.status = 'active'
-      and not (h.person_id = any (coalesce(p_exclude, '{}')))
-    order by ra.role_code <> 'hr_partner', p.public_id
-    limit 1), 'HR')
+language sql immutable security definer as $$
+  select 'HR'::text
 $$;
 
 -- A rule that would read data the signed-in person may not see is not evaluated for them: they get this note
@@ -375,13 +367,15 @@ begin
   if p_type = 'hire' and per_id is null then
     r := hr_people_rule_on('HR019-DQ01-POSSIBLE-DUPLICATE', p_type);
     if r.rule_id is not null then
+      -- Only people whose employment the caller may read: otherwise anyone who can start a hire would learn whether a
+      -- given name exists anywhere in the tenant.
       select p.id, p.public_id into dup from person p
       where lower(btrim(p.legal_name ->> 'given')) = lower(btrim(inp -> 'person' ->> 'given'))
         and lower(btrim(p.legal_name ->> 'family')) = lower(btrim(inp -> 'person' ->> 'family'))
+        and core_can_read(p.id, 'employment')
       order by p.public_id limit 1;
       if dup.id is not null then
-        out := out || hr_people_hit(r, 'Someone with the same name is already on file'
-          || case when core_can_read(dup.id, 'internal') then ' (' || dup.public_id || ')' else '' end || '.');
+        out := out || hr_people_hit(r, 'Someone with the same name is already on file (' || dup.public_id || ').');
       end if;
     end if;
   end if;

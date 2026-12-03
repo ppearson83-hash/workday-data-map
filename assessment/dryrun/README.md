@@ -15,8 +15,8 @@ and impossible dates after they happen. The target system's Hire and Change Job 
   reason, which the event records with the warning ids.
 - A pay rule never puts another person's pay in its message. Figures go under `figures`, and only for a reader who
   may read every row behind them. A rule that needs data the reader may not see (another person's pay, a date of
-  birth) is not evaluated for them: they always get the same `info` note (`withheld: true`) naming someone who can
-  see it, so re-running a dry run with other figures tells them nothing. That person gets the real result.
+  birth) is not evaluated for them: they always get the same `info` note (`withheld: true`) saying HR can
+  see it, so re-running a dry run with other figures tells them nothing. HR gets the real result.
   A rehire by someone who may not read the earlier employment is blocked whatever its dates, and the team rules
   count on today for a caller who may not read everyone they count, for the same reason.
 

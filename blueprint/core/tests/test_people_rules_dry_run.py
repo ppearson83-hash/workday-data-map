@@ -178,9 +178,9 @@ def test_an_hr_partner_who_cannot_see_the_incumbents_pay_gets_the_same_note_what
     assert seen[0] == seen[1] == seen[2] and len(seen[0]) == 1
     h = seen[0][0]
     assert h['withheld'] and h['severity'] == 'info' and 'figures' not in h
-    assert 'cannot see' in h['message'] and ('Demo Person 7' in h['message'] or 'Demo Person 8' in h['message'])
-    # The person named holds the grant for everyone, not a partner for one team.
-    assert 'hr partner' in h['message'] and 'P-000043' not in h['message']
+    assert 'cannot see' in h['message'] and 'HR can see it' in h['message']
+    # Nobody is named: who holds which access is itself restricted.
+    assert 'Demo Person' not in h['message'] and 'P-0000' not in h['message']
     # Nor do the hire date or the currency: incumbents' hire dates and pay currency stay hidden.
     later = (next_month() + datetime.timedelta(days=3650)).isoformat()
     for inp in (hire(hire_date=later), dict(hire(), pay={'amount': 54000, 'currency': 'EUR', 'frequency': 'annual'})):
@@ -241,6 +241,13 @@ def test_a_new_person_with_the_name_of_someone_on_file_warns(w):
     p = w.event(7, 'hire', dict(hire(), person={'given': 'demo', 'family': 'Person 44'}))
     h = hits(p, 'HR019-DQ01-POSSIBLE-DUPLICATE')
     assert h and 'P-000044' in h[0]['message']
+    # Someone who may not read that person learns nothing about whether the name exists.
+    w.sql(f"""insert into role_assignment (position_id, role_code, scope)
+              select a.position_id, 'hr_partner', 'org' from assignment a where a.employment_id = '{emp(43)}'
+              and upper_inf(a.recorded_during) and not exists (select 1 from role_assignment r
+                where r.position_id = a.position_id and r.role_code = 'hr_partner') limit 1;""")
+    assert not hits(w.event(43, 'hire', dict(hire(), person={'given': 'demo', 'family': 'Person 3'})), 'HR019-DQ01-POSSIBLE-DUPLICATE')
+    assert hits(w.event(7, 'hire', dict(hire(), person={'given': 'demo', 'family': 'Person 3'})), 'HR019-DQ01-POSSIBLE-DUPLICATE')
 
 
 def test_changing_a_threshold_changes_the_dry_run_with_no_code_change(w):
@@ -331,7 +338,7 @@ def test_a_rehire_by_someone_who_cannot_see_the_earlier_employment_is_blocked_wh
     seen = [hits(w.event(43, 'hire', dict(hire(), person={'person_id': leaver}, hire_date=d)),
                  'HR019-DQ01-OVERLAPS-EARLIER-EMPLOYMENT') for d in ('2026-08-15', next_month().isoformat())]
     assert seen[0] == seen[1] and seen[0][0]['severity'] == 'error' and '2026' not in seen[0][0]['message']
-    assert 'Demo Person 7' in seen[0][0]['message'] or 'Demo Person 8' in seen[0][0]['message']
+    assert 'HR can see it' in seen[0][0]['message'] and 'Demo Person' not in seen[0][0]['message']
     # Someone who can see it is blocked only when the dates overlap.
     assert not hits(w.event(7, 'hire', dict(hire(), person={'person_id': leaver})), 'HR019-DQ01-OVERLAPS-EARLIER-EMPLOYMENT')
 
