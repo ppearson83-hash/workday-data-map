@@ -419,9 +419,18 @@ def render(scenarios: list[dict], diff: dict | None = None, sample: bool = False
 # ---------------------------------------------------------------- the sample (synthetic tenant only)
 
 def _four_times(rows):
-    """The synthetic tenant four times over: invented people with the same shape, under new ids."""
-    return [dict(r, id=f"{r['id']}-{k}", manager=f"{r['manager']}-{k}" if r.get("manager") else None, combined_span=None)
-            for k in range(4) for r in rows]
+    """The synthetic tenant four times over, under new ids: invented people with the same shape. Two of the copies
+    sit under one more manager, so the company has two layers of line managers to compare."""
+    out = []
+    for k in range(4):
+        top = None
+        if k >= 2:
+            top = dict(rows[0], id=f"T{k}", manager=None, is_manager=1, combined_span=None, project_span=None)
+            out.append(top)
+        for r in rows:
+            boss = f"{r['manager']}-{k}" if r.get("manager") else (top["id"] if top else None)
+            out.append(dict(r, id=f"{r['id']}-{k}", manager=boss, combined_span=None))
+    return out
 
 
 def _six_months_on(rows):

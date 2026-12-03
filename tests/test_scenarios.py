@@ -21,8 +21,10 @@ def _no_people(s):
 
 
 def test_span_recomputes_when_the_target_changes():
-    m = [scenario.span(ROWS, t)["scenario_finding"]["metric"] for t in (3, 5, 8)]
-    assert m[0] <= m[1] <= m[2] and m[0] < m[2]
+    big = [dict(r, id=f"{r['id']}-{k}", manager=f"{r['manager']}-{k}" if r.get("manager") else None, combined_span=None)
+           for k in range(4) for r in ROWS]      # four times over: the small tenant's totals are held back (ASM-030)
+    m = [scenario.span(big, t)["scenario_finding"]["metric"] for t in (3, 5, 8)]
+    assert None not in m and m[0] <= m[1] <= m[2] and m[0] < m[2]
     s = scenario.span(ROWS, 5)
     assert s["baseline"]["id"] == "ASM-ORG-01" and s["scenario_finding"]["id"] == "SCN-SPAN"
     with pytest.raises(ValueError):

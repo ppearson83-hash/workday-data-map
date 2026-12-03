@@ -81,6 +81,12 @@ class _HoldTotals:
     def record(self, *a):
         pass
 
+    def ever_held(self):
+        return set()
+
+    def published_before(self, family, ids):
+        return False
+
 
 def test_a_held_total_holds_its_parts():
     rows = [_row(i, grade=f"G{i % 2}", compa_ratio=0.8) for i in range(20)] + [_row(100 + i, grade=f"G{i % 2}") for i in range(20)]
@@ -96,3 +102,51 @@ def test_markdown_says_held_back_never_none():
     for s in _outputs():
         md = scenario.render_md(s)
         assert "None" not in md
+
+
+def _grade(prefix, grade, n, **at):
+    """n people in a grade; at maps a compa-ratio to how many of them sit at it (the rest at 1.0)."""
+    out, i = [], 0
+    for cr, m in at.items():
+        out += [_row(f"{prefix}{i + j}", grade=grade, compa_ratio=float(cr.replace("_", "."))) for j in range(m)]
+        i += m
+    return out + [_row(f"{prefix}{i + j}", grade=grade) for j in range(n - i)]
+
+
+def test_held_small_parts_are_not_pinned_by_the_total():
+    """Security review H1: 4 below in G1 and 4 above in G2 are held; G3's 10 shown and a total of 18 would pin both."""
+    rows = _grade("a", "G1", 10, **{"0_8": 4}) + _grade("b", "G2", 10, **{"1_2": 4}) + _grade("c", "G3", 20, **{"0_8": 10})
+    s = scenario.pay_range(rows, 0.9, 1.1)
+    by = {d["grade"]: d for d in s["by_grade"]}
+    assert by["G1"]["below_floor"] is None and by["G2"]["above_ceiling"] is None
+    assert by["G3"]["below_floor"] is None or s["scenario_finding"].get("metric") is None
+
+
+def test_a_second_run_cannot_undo_a_secondary_hold(tmp_path):
+    """Security review H2: what one run held stays held when the next run's people for it changed."""
+    rows = (_grade("a", "A", 10, **{"0_8": 3}) + _grade("b", "B", 20, **{"0_8": 10})
+            + _grade("c", "C", 20, **{"1_2": 6, "1_12": 6}))
+    log = guard.QueryLog(tmp_path / "s", FP)
+    one = scenario.pay_range(rows, 0.85, 1.15, guard=log)
+    two = scenario.pay_range(rows, 0.85, 1.10, guard=log)
+    h1 = {(d["grade"], c) for d in one["by_grade"] for c in ("below_floor", "above_ceiling") if d[c] is None}
+    h2 = {(d["grade"], c) for d in two["by_grade"] for c in ("below_floor", "above_ceiling") if d[c] is None}
+    assert ("A", "below_floor") in h1 and ("A", "below_floor") in h2
+    changed = {("C", "above_ceiling")}     # 6 more people above the lower ceiling: a different group
+    assert (h1 & changed) <= h2, "a part held by the first run stays held in the second"
+    for run in (one, two):
+        f = run["scenario_finding"]
+        if f.get("metric") is not None:
+            shown = {(d["grade"], c): d[c] for d in run["by_grade"] for c in ("below_floor", "above_ceiling") if d[c] is not None}
+            assert round(f["metric"] * f["population"]) - sum(shown.values()) != 3, "A's 3 is never the difference"
+
+
+def test_a_count_worked_out_within_a_row_is_held():
+    """Security review M3: n 7 with 6 below and none above says 1 is inside the range."""
+    rows = _grade("a", "G1", 7, **{"0_8": 6}) + _grade("b", "G2", 30, **{"0_8": 10, "1_2": 10})
+    s = scenario.pay_range(rows, 0.9, 1.1)
+    g1 = next(d for d in s["by_grade"] if d["grade"] == "G1")
+    assert g1["below_floor"] is None and g1["above_ceiling"] is None
+    everyone = _grade("a", "G1", 6, **{"0_8": 6}) + _grade("b", "G2", 30, **{"0_8": 10, "1_2": 10})
+    g1 = next(d for d in scenario.pay_range(everyone, 0.9, 1.1)["by_grade"] if d["grade"] == "G1")
+    assert g1["below_floor"] is None, "everyone in a grade below the floor is said of each of them"

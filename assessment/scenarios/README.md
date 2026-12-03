@@ -47,12 +47,16 @@ synthetic tenant and a second synthetic snapshot six months on. `tests/test_what
 ## Privacy rules
 
 - **Small counts and totals (ASM-030).** A count of 1 to 4 in a layer or grade row is held back, with the figures in
-  its row it could be worked out from (below on line span is below target plus lifted). Under a shown total, what is
-  held back (held cells and groups the engine suppressed) must add up to at least 5: while it would not, the smallest
-  shown part is held too, so no held part is the difference between the total and the rest. A total the guard holds
-  back holds its parts with it: grade costs under a held range total, category costs and women raised under a held
-  remediation budget. A row the guard holds loses its average line span too. JSON, markdown and the page all carry
-  the same holds, as "held back".
+  its row it could be worked out from (below on line span is below target plus lifted). So is a count the row implies
+  without showing it (inside the range is n less below and above; teams not below is n less below), and a grade where
+  everyone sits below the floor or everyone above the ceiling. Under a shown total, the reader knows the total, the
+  shown parts, that a part held as small is 1 to 4, that any other part is 0 or 5 and over, and the size of the
+  suppressed groups: worked through, every held part must keep its whole range. While one would not, the next shown
+  part (in a fixed order that says nothing of its size) is held too; with nothing left to hold, the total is held. A
+  part an earlier run of the snapshot held stays held unless it was published before with the same people, and a part
+  already published with the same people is never used to hide another. A total the guard holds back holds its parts:
+  grade costs under a held range total, category costs and women raised under a held remediation budget. A row the
+  guard holds loses its average line span too. JSON, markdown and the page all carry the same holds, as "held back".
 
 - **Organisation level only.** No scenario lists a person, a manager, a team or a role. The span scenario gives
   how many teams sit below the target and how far, never which ones, and no figure is expressed as posts or people

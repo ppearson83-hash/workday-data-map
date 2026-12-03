@@ -86,55 +86,116 @@ def _hold_rows(rows, cols, key, held, metric_family):
     return held
 
 
-def _hold_small(rows, key, ties, k, held, log, check):
+def _hold_small(rows, key, ties, k, held, log, check, derived=None):
     """ASM-030: a count of 1 to k-1 is held back, with the figures in its row that it could be worked out from.
-    ties maps each count column to the columns held with it (below on line span = below target + lifted)."""
-    n = 0
+    ties maps each count column to the columns held with it (below on line span = below target + lifted). derived
+    gives counts the row implies without showing them (inside the range = n - below - above): one of 1 to k-1 holds
+    the columns it is worked out from. Returns the families held as small, whose value is known to be 1 to k-1."""
+    small, n = set(), 0
+
+    def hold(d, cols):
+        for c in cols:
+            if d.get(c) is not None:
+                d[c] = None
+            held.add(f"{key(d)}.{c}")
+
     for d in rows:
         for col, tied in ties.items():
             v = d.get(col)
             if v is not None and 0 < v < k:
-                for c in (col, *tied):
-                    if d.get(c) is not None:
-                        d[c] = None
-                    held.add(f"{key(d)}.{c}")
+                small.add(f"{key(d)}.{col}")
+                hold(d, (col, *tied))
+                n += 1
+        for name, (fn, cols) in (derived or {}).items():
+            v = fn(d)
+            if v is not None and 0 < v < k:
+                hold(d, cols)
                 n += 1
     if n:
         log.append({"check": check, "reason": f"a count of 1 to {k - 1} is held back, with the figures it adds up to", "figures": n})
-    return held
+    return small
 
 
-def _complement(rows, key, parts, ties, total, population, k, held, log, check):
-    """ASM-030: a shown total must not give away what is held back. What is held (held cells, and rows the engine
-    suppressed) adds up to the total less the shown parts; while that remainder is under k, hold the smallest shown
-    part too (a zero last, as a shown zero would place the remainder). The total itself is organisation level, so
-    once every part is held it stays."""
-    hidden = population is not None and sum(d.get("n") or 0 for d in rows) < population
+def _feasible(sets, total):
+    """For each cell, the values it can take when every cell takes a value from its set and they add up to total."""
+    reach = [{0}]
+    for s in sets:
+        reach.append({a + v for a in reach[-1] for v in s if a + v <= total})
+    back = [{0}]
+    for s in reversed(sets):
+        back.append({a + v for a in back[-1] for v in s if a + v <= total})
+    back.reverse()
+    out = []
+    for i, s in enumerate(sets):
+        others = {a + b for a in reach[i] for b in back[i + 1] if a + b <= total}
+        out.append({v for v in s if total - v in others})
+    return out
+
+
+def _complement(rows, key, parts, ties, total, population, k, held, small, log, check, guard=None, cells=None):
+    """ASM-030: a shown total must not narrow down what is held back. Everyone who reads the output knows the total,
+    the shown parts, that a part held as small is 1 to k-1, that any other part is 0 or k and over (a smaller one
+    would have been held), and how many people the hidden groups hold. Worked through, every held part must keep
+    its whole range: a small one any of 1 to k-1, another at least k apart. While one would not, the next shown part
+    is held too, in a fixed order that says nothing of its size; parts an earlier run held stay held, and a part an
+    earlier run published with the same people cannot hide anything. If nothing is left, the total is held.
+    Returns True when the total must be held."""
+    hidden = max((population or 0) - sum(d.get("n") or 0 for d in rows), 0)
     extra = 0
+    ever = guard.ever_held() if guard is not None else set()
+
+    def fam(d, c):
+        return f"{key(d)}.{c}"
 
     def hold(d, c):
         for cc in (c, *ties.get(c, ())):
             if d.get(cc) is not None:
                 d[cc] = None
-            held.add(f"{key(d)}.{cc}")
+            held.add(fam(d, cc))
 
-    while hidden or any(d.get(c) is None for d in rows for c in parts):
-        residual = total - sum(d[c] for d in rows for c in parts if d.get(c) is not None)
-        if residual >= k:
+    def known(d, c):
+        return guard is not None and cells is not None and fam(d, c) in cells and guard.published_before(fam(d, c), cells[fam(d, c)])
+
+    for d in rows:      # sticky: a part an earlier run held stays held, unless it was published before with these people
+        for c in parts:
+            if d.get(c) is not None and fam(d, c) in ever and not known(d, c):
+                hold(d, c)
+                extra += 1
+
+    while True:
+        held_cells = [(d, c) for d in rows for c in parts if d.get(c) is None]
+        if not held_cells and not hidden:
             break
-        cands = sorted((d[c], i, c) for i, d in enumerate(rows) for c in parts if d.get(c))
-        if cands:
-            _, i, c = cands[0]
-            hold(rows[i], c)
-            extra += 1
-            continue
-        zeros = [(d, c) for d in rows for c in parts if d.get(c) == 0]
-        for d, c in zeros:
-            hold(d, c)
-        extra += len(zeros)
-        break
+        residual = total - sum(d[c] for d in rows for c in parts if d.get(c) is not None)
+        sets, need = [], []
+        for d, c in held_cells:
+            top = d.get("n") if d.get("n") is not None else (population or residual)
+            if fam(d, c) in small:
+                sets.append(set(range(1, k))), need.append(set(range(1, k)))
+            else:
+                sets.append({0} | set(range(k, top + 1)))
+                need.append(None)
+        if hidden:
+            sets.append(set(range(0, hidden + 1))), need.append(None)
+        feas = _feasible(sets, residual) if residual >= 0 else [set() for _ in sets]
+
+        def safe(f, s, want):
+            if want is not None:
+                return f == want
+            return len(f) == len(s) or (len(f) > 1 and max(f) - min(f) >= k - 1)
+        if all(safe(f, s, w) for f, s, w in zip(feas, sets, need)):
+            break
+        cands = [(key(d), c, i) for i, d in enumerate(rows) for c in parts
+                 if d.get(c) is not None and not known(d, c)]
+        if not cands:
+            log.append({"check": check, "reason": "total held back: what is held back could otherwise be narrowed down", "figures": 1})
+            return True
+        _, c, i = min(cands)
+        hold(rows[i], c)
+        extra += 1
     if extra:
-        log.append({"check": check, "reason": "secondary hold: a shown total would otherwise give away a held part", "figures": extra})
+        log.append({"check": check, "reason": "secondary hold: a shown total would otherwise narrow down a held part", "figures": extra})
+    return False
 
 
 @contextlib.contextmanager
@@ -207,10 +268,14 @@ def _span(rows, target, as_of, annotations, min_cohort, guard):
         held.add("span.metric")
     ties = {"below_target": ("below_on_line_span", "reports_short_of_target"),
             "lifted_by_project_span": ("below_on_line_span",), "below_on_line_span": ("lifted_by_project_span",)}
-    _hold_small(scen["detail"], lkey, ties, min_cohort, held, log, "SCN-SPAN")
-    if "span.metric" not in held:
-        _complement(scen["detail"], lkey, ["below_target"], ties, len(cells["span.metric"]), scen.get("population"),
-                    min_cohort, held, log, "SCN-SPAN")
+    derived = {"at_or_above_line": (lambda d: None if None in (d.get("n"), d.get("below_on_line_span")) else d["n"] - d["below_on_line_span"],
+                                    ("below_on_line_span", "lifted_by_project_span")),
+               "not_below": (lambda d: None if None in (d.get("n"), d.get("below_target")) else d["n"] - d["below_target"],
+                             ("below_target", "below_on_line_span", "reports_short_of_target"))}
+    small = _hold_small(scen["detail"], lkey, ties, min_cohort, held, log, "SCN-SPAN", derived)
+    if "span.metric" not in held and _complement(scen["detail"], lkey, ["below_target"], ties, len(cells["span.metric"]),
+                                                 scen.get("population"), min_cohort, held, small, log, "SCN-SPAN", guard, cells):
+        held.add("span.metric")
     if "span.metric" in held:
         finding["metric"] = None
     if guard is not None:
@@ -272,10 +337,17 @@ def _pay_range(rows, low, high, as_of, min_cohort, guard):
         guard_held.add("range.outside")
     gheld = _hold_rows(scen["detail"], ["below_floor", "above_ceiling", "cost_to_floor"], gkey, guard_held, "range.outside")
     rties = {"below_floor": ("cost_to_floor",), "above_ceiling": ()}
-    _hold_small(scen["detail"], gkey, rties, min_cohort, gheld, log, "SCN-RANGE")
-    if "range.outside" not in gheld:
-        _complement(scen["detail"], gkey, ["below_floor", "above_ceiling"], rties, len(cells["range.outside"]),
-                    scen.get("population"), min_cohort, gheld, log, "SCN-RANGE")
+    inside = lambda d: None if None in (d.get("n"), d.get("below_floor"), d.get("above_ceiling")) else d["n"] - d["below_floor"] - d["above_ceiling"]
+    whole = ("below_floor", "above_ceiling", "cost_to_floor")
+    rderived = {"inside": (inside, whole),
+                # everyone in a grade below the floor, or everyone above the ceiling, says it of each of them
+                "all_one_side": (lambda d: (None if None in (d.get("n"), d.get("below_floor"), d.get("above_ceiling")) else
+                                            1 if d["n"] and (d["below_floor"] == d["n"] or d["above_ceiling"] == d["n"]) else 0), whole)}
+    small_fams = _hold_small(scen["detail"], gkey, rties, min_cohort, gheld, log, "SCN-RANGE", rderived)
+    if "range.outside" not in gheld and _complement(scen["detail"], gkey, ["below_floor", "above_ceiling"], rties,
+                                                    len(cells["range.outside"]), scen.get("population"), min_cohort, gheld,
+                                                    small_fams, log, "SCN-RANGE", guard, cells):
+        gheld.add("range.outside")
     if "range.outside" in gheld:
         finding["metric"] = None
     total, people, shown_ids = 0.0, 0, set()
