@@ -18,6 +18,11 @@ domain: identity
 format: {type: json, encoding: utf-8, line_ending: lf, root: Resources}
 transport: {method: https_api, frequency: "every 15 minutes (changes)", file_name_pattern: null}
 mode: delta
+delta:   # INT-005: what the runtime sends on a delta run (python -m ie.host ... --state <folder>)
+  key: external_id                   # one SCIM User per Workday employee ID
+  leaver:                            # a worker delivered last time and gone from the extract now
+    keep: [external_id, user_name]   # who it is, as last delivered
+    set: {active: "false"}           # deprovision: RFC 7643 active=false
 context: {idp_native_connector: false, orchestrate_licensed: false}
 population:
   description: "Employees and contingent workers, active or terminated in the last 30 days"
