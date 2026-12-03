@@ -463,7 +463,7 @@ Personas: ceo, ciso, cio. From wishes: . Depends on: MAP-032. Evidence:
 
 ### MAP-034 Capture our own field lists for the public load and export operations
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.
 
@@ -498,7 +498,7 @@ Personas: cio. From wishes: CIO-05, CHRO-11. Depends on: nothing. Evidence: app.
 
 ### MAP-035 Show per operation whether Workday's implementation tooling loads with it
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status picked
 
 **Problem.** People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.
 
