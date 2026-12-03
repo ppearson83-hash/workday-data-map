@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 375,
-  "title": "FAB-006: tenant health and usage model for a private Fabric workspace",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/375"
- },
- {
   "number": 376,
   "title": "CI-002: start scheduled workflows from the Worker's free cron",
   "state": "Draft",
@@ -58,5 +52,11 @@
   "title": "AI-043 follow-up: SQL eval blocked by a 403 on Python's user agent; skipped suites say why",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/377"
+ },
+ {
+  "number": 378,
+  "title": "SEC-007: tamper-evident event log, auditor role, verifier and anchored heads (core 0046)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
  }
 ]
