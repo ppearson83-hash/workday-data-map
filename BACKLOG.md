@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-352 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+353 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3356,6 +3356,216 @@ P3 · value 3 · effort S · build · status proposed
 - [ ] .
 
 Personas: ciso, cio. From wishes: . Depends on: PSA-004. Evidence: 
+
+### SEC-048 Migration run log stops printing exact row counts
+
+P3 · value 3 · effort S · build · status picked
+
+**Problem.** A migration run prints a scrubbed copy of its result in the public Actions log (migrate/cli.mjs publicCopy), and that copy keeps exact whole-number counts such as rows loaded per entity. Exact counts say things about the tenant, such as headcount, so padding the sealed result file does not help while the log still shows them.
+
+**Outcome.** The public migration log shows counts in bands or not at all. Operators read exact counts from the sealed result with migrate/tools/fetch_run.sh.
+
+**Acceptance criteria**
+
+- [ ] N
+- [ ] o
+- [ ]  
+- [ ] e
+- [ ] x
+- [ ] a
+- [ ] c
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] a
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] l
+- [ ] o
+- [ ] g
+- [ ] ;
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] c
+- [ ] C
+- [ ] o
+- [ ] p
+- [ ] y
+- [ ]  
+- [ ] b
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] d
+- [ ] r
+- [ ] o
+- [ ] p
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] t
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] u
+- [ ] p
+- [ ] d
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ]  
+- [ ] p
+- [ ] r
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] v
+- [ ] e
+- [ ] a
+- [ ] t
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] s
+- [ ] e
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] y
+- [ ] /
+- [ ] w
+- [ ] o
+- [ ] r
+- [ ] k
+- [ ] f
+- [ ] l
+- [ ] o
+- [ ] w
+- [ ] s
+- [ ] /
+- [ ] R
+- [ ] E
+- [ ] A
+- [ ] D
+- [ ] M
+- [ ] E
+- [ ] .
+- [ ] m
+- [ ] d
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] m
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] S
+- [ ] e
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] y
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ] .
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-045. Evidence: 
 
 ### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
 
