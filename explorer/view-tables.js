@@ -1,6 +1,5 @@
 // MAP-013: Tables tab. #tables/<table> opens a table.
-import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn } from './core.js';
-import { loadApps } from './view-integrations.js';
+import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn, loadApps } from './core.js';
 
 async function initTables() {
   const subs = await q(`select area, subarea from tbl group by all order by area, subarea`);

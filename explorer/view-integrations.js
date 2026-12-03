@@ -3,7 +3,7 @@
 // system, and what it maps to. Data: integrations/families.json (our own catalogue). Public page (SEC-003): types
 // only. A customer's own integrations are listed by integrations/build.py in the private store, never here.
 // #integrations/<family id> opens one type.
-import { $, esc, dataTable, registerView } from './core.js';
+import { $, esc, dataTable, registerView, loadApps } from './core.js';
 import { insight } from '../design/dist/charts.mjs';
 
 let F = null, loading = null;
@@ -30,21 +30,6 @@ function card(f, open) {
       <dt>How to recognise it</dt><dd>${rule(f.recognise)}</dd>
       ${f.pattern ? `<dt>Engine pattern</dt><dd><code>${esc(f.pattern)}</code></dd>` : ''}
     </dl></article>`;
-}
-
-// MAP-025: apps built on Workday (#integrations/apps). The public site shows invented sample apps
-// (appmap/sample_apps.json); the local viewer shows the owner's own apps from the private store (APPS_LINKS).
-let appsP = null;
-const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-export function loadApps() {
-  return appsP ||= (async () => {
-    if (LOCAL) {
-      try { const r = await fetch('private/apps.json'); if (r.ok) return { ...(await r.json()), private: true }; } catch {}
-    }
-    const r = await fetch(new URL('../appmap/sample_apps.json', import.meta.url));
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return { ...(await r.json()), private: false };
-  })().catch(e => { appsP = null; throw e; });
 }
 
 async function openApps(el) {
