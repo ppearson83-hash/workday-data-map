@@ -341,7 +341,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/business_processes/lifecycle.md step 11 (Customer Payment Event marked inferred, outside psa_core); catalog tables customer_payment_for_invoices (65 columns), customer_payment_application (14), customer_payment_overpayment (151)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-011",
@@ -376,7 +376,7 @@
     "HR-003"
    ],
    "evidence": "Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-012",
