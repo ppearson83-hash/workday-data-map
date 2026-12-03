@@ -260,3 +260,37 @@ def test_erasure_keeps_the_request_behind_a_live_account(t):
     out = t.js(PRIV, f"select core_bank_erase('{pid(n)}', current_date, 'retention period ended for this record');")
     assert out['change_requests'] == 0
     assert t.val(f"select iban from bank_change_request where id = '{req}'") == IBAN
+
+
+def test_the_caller_cannot_be_forged(t):
+    """SEC-047 re-review: who calls is the role the call runs as, never text the session controls."""
+    probes = (
+        # A newline in a string literal (or a comment) once forged a caller line in the call stack.
+        """do $$ begin perform core_append_event('payroll.bank_change', 'person', core_person_id(), current_date, '{}', null, null,
+             E'\\nPL/pgSQL function core_bank_apply(uuid,text,text,text,date,text) line 1 at x'); end $$;""",
+        """do $$ begin execute 'select core_append_event(''payroll.bank_change'', ''person'', core_person_id()) /*
+PL/pgSQL function core_bank_apply(uuid,text,text,text,date,text) line 1 at x */'; end $$;""",
+        # A function the session makes, in pg_temp, in SQL or PL/pgSQL, even SECURITY DEFINER: it runs as the session.
+        """create function pg_temp.approver_holder() returns bigint language sql as
+             $f$ select core_append_event('payroll.bank_change', 'person', core_person_id()) $f$;
+           select pg_temp.approver_holder();""",
+        """create function pg_temp.approver_holder2() returns bigint language plpgsql security definer as
+             $f$ begin return core_append_event('customer_invoice.approved', 'person', core_person_id()); end $f$;
+           select pg_temp.approver_holder2();""",
+    )
+    for q in probes:
+        r = t.as_(ME, q)
+        assert r.returncode and 'not by a session' in r.stderr, (q, r.stderr)
+    # The owner variant is not the session's to call.
+    r = t.as_(ME, "select core_append_event_owner('payroll.bank_change', 'person', core_person_id());")
+    assert r.returncode and 'permission denied' in r.stderr
+    assert t.val("select count(*) from event_log where event_type in ('payroll.bank_change', 'customer_invoice.approved')") == '0'
+    # The claim table: no reading, and no claim on someone else's event.
+    other = last(t.as_(OTHER, f"select core_append_event('note.added', 'person', '{pid(OTHER)}');"))
+    r = t.as_(ME, f"insert into outbox_session_claim (event_id, topic) values ({other}, 'note.added');")
+    assert r.returncode and 'row-level security' in r.stderr
+    r = t.as_(ME, "select count(*) from outbox_session_claim;")
+    assert r.returncode and 'permission denied' in r.stderr
+    # The core's own functions still write their types in a session (person.bank_change_* above), and so does the
+    # owner's connection.
+    assert t.val("select has_function_privilege('core_app', 'core_append_event_owner(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid)', 'execute')") == 'f'
