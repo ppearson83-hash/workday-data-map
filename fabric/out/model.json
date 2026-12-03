@@ -182,6 +182,25 @@
   },
   {
    "classes": [
+    "public"
+   ],
+   "code": "privacy_officer",
+   "description": "Erases personal data the law no longer lets us keep (SEC-046); reads no HR data by role",
+   "hidden_columns": {},
+   "hidden_tables": [
+    "dim_company",
+    "dim_org_unit",
+    "dim_location",
+    "dim_job_profile",
+    "dim_worker",
+    "fact_assignment",
+    "fact_leave_request"
+   ],
+   "row_filter": null,
+   "viewers_in_run": 0
+  },
+  {
+   "classes": [
     "internal",
     "public"
    ],
@@ -246,6 +265,7 @@
    "columns": {
     "date_key": "public",
     "month_number": "public",
+    "month_start": "public",
     "year_month": "public",
     "year_number": "public"
    },

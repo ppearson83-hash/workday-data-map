@@ -441,7 +441,15 @@
        "narrative",
        "attributes",
        "created_at",
-       "updated_at"
+       "updated_at",
+       "scope_project_id",
+       "through_date",
+       "drafted_by",
+       "approved_by",
+       "approved_at",
+       "reverses_invoice_id",
+       "status_reason",
+       "event_id"
       ]
      }
     ]

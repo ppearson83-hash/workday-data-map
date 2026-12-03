@@ -1,0 +1,5 @@
+# Invented sample app (MAP-025): confirm the hire, then load the starter's organisation.
+steps:
+  - call: Staffing.Hire_Employee
+    preview: true
+  - call: Human_Resources.Get_Workers

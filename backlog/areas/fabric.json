@@ -73,7 +73,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "FAB-004",
@@ -145,7 +145,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "FAB-007",
@@ -270,6 +270,35 @@
    "depends_on": [
     "FAB-004",
     "FAB-005"
+   ],
+   "status": "proposed"
+  },
+  {
+   "id": "FAB-012",
+   "title": "Managers and HR partners see leavers and past team members in Fabric history",
+   "type": "feature",
+   "problem": "The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.",
+   "outcome": "Scope is dated: a manager sees each person for the months that person was in their tree, including leavers, and nothing outside it.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Dated scope: a manager or HR partner sees a person only for the months that person's assignment sat inside their tree or organisation, using the assignment as of each month. A mover appears in the old manager's view up to the move month and in the new manager's view from it, and neither sees the other side's months",
+    "For a leaver, in-scope months only, a manager sees identity, job, organisation, location, start date, end date and the monthly facts the role could already see. They do not see the termination reason beyond voluntary or involuntary, rehire eligibility, final pay or settlement, or anything dated after the end date. HR partners keep their current class grants, limited to in-scope months",
+    "A leaver stays visible at person level to the manager for 24 months after the end date, then only in aggregate counts, until SEC-011 sets the schedule",
+    "Monthly counts in a manager's view keep the fewer-than-5 suppression, and a month whose change in headcount is 1 to 4 shows the change as suppressed when the role cannot see the person, so a leaver cannot be found by differencing two months",
+    "The persona leak test (FAB-010) covers a leaver, a mover in both directions and a manager whose own tree changed",
+    "The limit note in fabric/README.md is removed"
+   ],
+   "depends_on": [
+    "FAB-002",
+    "FAB-010"
    ],
    "status": "proposed"
   }

@@ -28,7 +28,9 @@ def _capture(req):
     _items(req, required=True)
     for it in req['items']:
         # bulk.py builds customreport2/<tenant>/<owner>/<report> from this, so it must stay one owner and one report.
-        if 'report' in it and not re.fullmatch(r'[A-Za-z0-9_.-]{1,80}/[A-Za-z0-9_-]{1,120}', str(it['report'])) \
+        # The owner may be the placeholder {{tenant:report_owner}} (TB-009), which bulk.py fills from a secret so the
+        # owner's user name never sits in the public repository.
+        if 'report' in it and not re.fullmatch(r'(\{\{tenant:report_owner\}\}|[A-Za-z0-9_.-]{1,80})/[A-Za-z0-9_-]{1,120}', str(it['report'])) \
                 or '..' in str(it.get('report', '')):
             raise ValueError('a report must be <owner>/<report name> (letters, digits, _ . -)')
 

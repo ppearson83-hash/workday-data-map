@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-354 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+361 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -498,7 +498,7 @@ Personas: cio. From wishes: CIO-05, CHRO-11. Depends on: nothing. Evidence: app.
 
 ### MAP-035 Show per operation whether Workday's implementation tooling loads with it
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.
 
@@ -549,7 +549,7 @@ Personas: caio, cio. From wishes: CAIO-11, CIO-08, CIO-05. Depends on: MAP-001, 
 
 ### MAP-015 Add an order-to-cash and procure-to-pay lineage view
 
-P2 · value 4 · effort L · explore · status proposed
+P2 · value 4 · effort L · explore · status in_progress
 
 **Problem.** A CFO cannot pick an invoice line and see the unbroken path back to its source and forward to payment and ledger. Quote-to-cash exists in the PSA chain and procure-to-pay now exists in the Finance chain (finance_chain.csv), but neither is drawn, and the catalog has no ledger tables to end the path on.
 
@@ -566,7 +566,7 @@ Personas: cfo, ceo. From wishes: CFO-02, CEO-03. Depends on: MAP-007, MAP-008, F
 
 ### MAP-036 Fold the Map section back to nine views
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The Map section menu has ten views, one more than the nine the brand rules allow, and new pages keep wanting a tab. A crowded menu makes the main views harder to find.
 
@@ -827,7 +827,7 @@ Personas: ceo, manager, employee. From wishes: . Depends on: nothing. Evidence:
 
 ### MAP-010 Self-host the explorer runtime and add a browser smoke test
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status done
 
 **Problem.** app.js imports DuckDB-WASM from cdn.jsdelivr.net and DuckDB fetches its Parquet extension from extensions.duckdb.org; when either is blocked the page falls back to Arrow or fails, with only a console warning. There is no automated check that the live page loads.
 
@@ -844,7 +844,7 @@ Personas: cio, ciso. From wishes: CIO-07, CISO-15. Depends on: MAP-001, SEC-013.
 
 ### MAP-021 Publish plain-language 'data about a worker' pages for employees
 
-P2 · value 3 · effort M · explore · status in_progress
+P2 · value 3 · effort M · explore · status done
 
 **Problem.** Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk. The tool half of EMP-22 (a worker-centred MCP answer wrapping who_can_see and trace_chain) has no ai-platform item yet; AI-009 is the nearest, and these pages do not wait for it.
 
@@ -894,7 +894,7 @@ Personas: cio, cfo. From wishes: . Depends on: MAP-009. Evidence: Proposed by th
 
 ### MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables
 
-P2 · value 2 · effort M · build · status proposed
+P2 · value 2 · effort M · build · status done
 
 **Problem.** The map describes Workday as delivered and says nothing about what has been built on it. The Workday Developer CLI (wdcli v1.9.43) can now list the owner's Extend and integration apps and download their source, so the question 'which apps break if this table or operation changes' could be answered from the map. Raised in backlog/INBOX.md by the thread 'Get the Workday CLI installer'. App source and app names are the owner's own configuration, not Workday reference data, so they must not reach the public site by default.
 
@@ -1306,7 +1306,7 @@ Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-039 Run the live model evals on the free Workers AI model, with no paid key
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.
 
@@ -1919,7 +1919,7 @@ Personas: caio, cio. From wishes: CAIO-11. Depends on: AI-003, AI-017, MAP-002, 
 
 ### AI-014 Seed a 500-person demo company that runs hire to first invoice
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Nobody can judge the product without a six-month implementation, and evals, Q&A and the inbox have no shared, safe data to run against. PSA-001 now plans a seeded demo practice and ASM-001 a synthetic tenant extract, so three seeds could drift apart.
 
@@ -2272,6 +2272,407 @@ P2 · value 3 · effort S · build · status done
 - [ ] .
 
 Personas: ciso, cio, manager. From wishes: . Depends on: AI-036. Evidence: 
+
+### AI-043 Make the free-model eval score all three suites and find out why it scores 12.5%
+
+P2 · value 3 · effort M · build · status in_progress
+
+**Problem.** The daily eval on the free Workers AI model answered the 16-question map sample and passed 2 of 16, then ran out of the free daily allowance, so the live and plain-English SQL samples were skipped. A score from one suite, at 12.5%, says little, and nobody knows whether the low score is the model, the prompts or the tools. The scheduled run also did not start on its first night.
+
+**Outcome.** One daily run scores all three suites inside the free allowance, the scorecard says why questions failed, and a missed schedule is noticed.
+
+**Acceptance criteria**
+
+- [ ] D
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] m
+- [ ] p
+- [ ] l
+- [ ] e
+- [ ]  
+- [ ] s
+- [ ] i
+- [ ] z
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] e
+- [ ] r
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] o
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] p
+- [ ] ,
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] S
+- [ ] Q
+- [ ] L
+- [ ]  
+- [ ] s
+- [ ] u
+- [ ] i
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] g
+- [ ] e
+- [ ] t
+- [ ]  
+- [ ] s
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ]  
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ] o
+- [ ] w
+- [ ] a
+- [ ] n
+- [ ] c
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] r
+- [ ] o
+- [ ] t
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] q
+- [ ] u
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] c
+- [ ] r
+- [ ] o
+- [ ] s
+- [ ] s
+- [ ]  
+- [ ] d
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ] )
+- [ ] ;
+- [ ]  
+- [ ] s
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ] c
+- [ ] a
+- [ ] r
+- [ ] d
+- [ ]  
+- [ ] g
+- [ ] r
+- [ ] o
+- [ ] u
+- [ ] p
+- [ ] s
+- [ ]  
+- [ ] f
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] u
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] b
+- [ ] y
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] u
+- [ ] s
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] w
+- [ ] r
+- [ ] o
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] o
+- [ ] l
+- [ ] ,
+- [ ]  
+- [ ] w
+- [ ] r
+- [ ] o
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] a
+- [ ] r
+- [ ] g
+- [ ] u
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] ,
+- [ ]  
+- [ ] w
+- [ ] r
+- [ ] o
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] s
+- [ ] w
+- [ ] e
+- [ ] r
+- [ ] ,
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] o
+- [ ] u
+- [ ] t
+- [ ]  
+- [ ] o
+- [ ] f
+- [ ]  
+- [ ] t
+- [ ] u
+- [ ] r
+- [ ] n
+- [ ] s
+- [ ] )
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] p
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] u
+- [ ] s
+- [ ] e
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] f
+- [ ] i
+- [ ] x
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] w
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] t
+- [ ] e
+- [ ] n
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] a
+- [ ] s
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] n
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ]  
+- [ ] f
+- [ ] i
+- [ ] x
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] o
+- [ ] d
+- [ ] e
+- [ ] l
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] c
+- [ ] k
+- [ ]  
+- [ ] f
+- [ ] l
+- [ ] a
+- [ ] g
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] e
+- [ ] n
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ]  
+- [ ] s
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] d
+- [ ] u
+- [ ] l
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] e
+- [ ] v
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] 3
+- [ ] 6
+- [ ]  
+- [ ] h
+- [ ] o
+- [ ] u
+- [ ] r
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] i
+- [ ] d
+- [ ]  
+- [ ] m
+- [ ] o
+- [ ] d
+- [ ] e
+- [ ] l
+- [ ]  
+- [ ] s
+- [ ] p
+- [ ] e
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] 0
+- [ ] .
+
+Personas: caio, cio. From wishes: . Depends on: AI-039. Evidence: 
 
 
 ## Security and trust
@@ -2840,7 +3241,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
-P2 · value 5 · effort M · build · status proposed
+P2 · value 5 · effort M · build · status in_progress
 
 **Problem.** An append-only log that an administrator or a leaked service key can alter is not evidence. The CFO needs books an auditor accepts and the CISO needs proof history was not edited. Iteration 3: the live tenant write record (SEC-025) should land in the same out-of-reach store once this exists.
 
@@ -2946,7 +3347,7 @@ Personas: ciso, cfo. From wishes: . Depends on: SEC-009. Evidence:
 
 ### SEC-046 Bank account changes: erasure path and a change notice for payroll
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.
 
@@ -3068,7 +3469,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-047 Decision hook dispatcher re-checks handler rights before each call
 
-P3 · value 3 · effort S · build · status proposed
+P3 · value 3 · effort S · build · status done
 
 **Problem.** core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.
 
@@ -3359,7 +3760,7 @@ Personas: ciso, cio. From wishes: . Depends on: PSA-004. Evidence:
 
 ### SEC-048 Migration run log stops printing exact row counts
 
-P3 · value 3 · effort S · build · status in_progress
+P3 · value 3 · effort S · build · status done
 
 **Problem.** A migration run prints a scrubbed copy of its result in the public Actions log (migrate/cli.mjs publicCopy), and that copy keeps exact whole-number counts such as rows loaded per entity. Exact counts say things about the tenant, such as headcount, so padding the sealed result file does not help while the log still shows them.
 
@@ -3872,7 +4273,7 @@ Personas: employee, chro. From wishes: EMP-06, EMP-07, EMP-14, CHRO-10, EMP-09. 
 
 ### HR-019 Run the people-side check rules as live warnings in every dry run
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The assessment will find managers of one, units with no manager, pay outside range and incomplete job profiles after the fact, while the target system's dry run could stop them being created. ASM-002 and HR-002 are about to be built with separate rule formats. Needs the ASM-002 check engine and shared rule format, ASM-007 versioned thresholds with source tags and SEC-005 RLS on the rows a warning reads; HR-017 is needed for JA-01. The warnings are tested on the awkward cases seeded by HR-023.
 
@@ -4176,7 +4577,7 @@ Personas: manager, employee, caio. From wishes: MGR-02, EMP-02, MGR-13, CAIO-14,
 
 ### PSA-005 Draft invoices from unbilled work and measure days from work to invoice
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Approved work sits unbilled because invoice preparation is manual; the CEO wants cash sooner without more billing staff.
 
@@ -4194,7 +4595,7 @@ Personas: ceo, cfo, manager. From wishes: CEO-04, CFO-08, CEO-19, CFO-18. Depend
 
 ### PSA-006 Give every project a budget, actuals and margin page on one actuals ledger
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Budget against actual and margin need custom reports or a data lake in Workday, and the catalog has no single project actuals table or budget versions, so this must be designed deliberately.
 
@@ -4212,7 +4613,7 @@ Personas: cfo, ceo, manager. From wishes: CFO-09, MGR-08, CEO-03, MGR-14, MGR-10
 
 ### PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Billing and revenue recognition use the same template to schedule to installment pattern in Workday; building two engines would double the work and let the two books drift.
 
@@ -4281,7 +4682,7 @@ Personas: cio, ceo, cfo. From wishes: CIO-03, CIO-02, CEO-07. Depends on: PSA-01
 
 ### PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state
 
-P1 · value 4 · effort S · build · status proposed
+P1 · value 4 · effort S · build · status picked
 
 **Problem.** SEC-002 says rule-completed steps are 'sampled for human review' with a kill switch per process, but names no reviewer, no sample size and no outcome for a sampled entry that turns out to be wrong. Left as it is, the sample becomes a second approvals inbox and hands managers back the work the rule in PSA-004 was meant to remove. bp_task.status in the shared core has no value for 'completed by rule, later pulled back'.
 
@@ -4901,7 +5302,7 @@ Personas: cfo. From wishes: CFO-06. Depends on: FIN-006, FIN-007, FIN-008, FIN-0
 
 ### FIN-010 Build AR cash application and aging, first slice
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The PSA design stops at the invoice: customer payments and their application are outside its core, so there is no way to see what has been collected or how old the debt is.
 
@@ -6432,7 +6833,7 @@ Personas: cfo, cio. From wishes: . Depends on: TH-024. Evidence: timeline/README
 
 ### TH-010 Ship the data quality and configuration integrity pack
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Duplicate workers, missing attributes and broken configuration objects degrade every other check, and Workday's own configuration audits already list them.
 
@@ -6448,7 +6849,7 @@ Personas: cio, chro. From wishes: HC-D-019, HC-D-020, HC-C-023, HC-C-024, HC-C-0
 
 ### TH-022 Add a staff-side pack: is this tenant healthy for the people in it?
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The catalogue came from six personas and none from staff, so a tenant can be rated 'Very good' while a leave request waits three weeks. HC-D-021 ages only Hire, Termination, Propose Compensation and Change Job events.
 
@@ -6794,6 +7195,23 @@ P1 · value 4 · effort S · build · status done
 
 Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044
 
+### INT-037 Define a prebuilt connector pack and list the connectors on one page
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.
+
+**Outcome.** A connector is one target adapter (the five INT-029 calls) plus a pack: the objects it writes, the field map from staged blueprint columns, what it cannot carry, how it signs in and which free test org proves it. A public page lists every connector from the packs.
+
+**Acceptance criteria**
+
+- [ ] A connector pack is one JSON file per target with a schema and a validator that CI runs
+- [ ] Every mapped field names a staged blueprint column, so the map comes from the data map and never from tenant fields
+- [ ] Business Central is described as the first pack without changing how it runs
+- [ ] A public page lists the packs (types and field names only, no tenant data, SEC-003) and is in the publish list and architecture/modules.json
+
+Personas: cio, chro. From wishes: . Depends on: INT-029. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
 ### INT-004 Support header and trailer records in the XSLT compiler
 
 P1 · value 4 · effort M · build · status done
@@ -6847,7 +7265,7 @@ Personas: chro, employee, ciso. From wishes: CHRO-20, EMP-18. Depends on: INT-00
 
 ### INT-020 Decide where generated integrations run, and price it
 
-P1 · value 4 · effort M · research · status proposed
+P1 · value 4 · effort M · research · status done
 
 **Problem.** integration.yaml runs on a generic runtime outside Workday with no host named; the only compute in the repo is a Vercel function capped at 10 seconds, which cannot produce a payroll-period file. The Workday Developer CLI (wdcli app validate, deploy and promote) is a possible route for Workday-side artefacts if the blueprint ever ships an Extend app (inbox, 2026-12-01).
 
@@ -6930,6 +7348,23 @@ P1 · value 4 · effort M · build · status done
 - [ ] The page is in the publish list, the rights register, the architecture view and the e2e views list
 
 Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Asked for by the owner, 2026-12-02; pull request 291
+
+### INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts
+
+P1 · value 4 · effort M · build · status in_progress
+
+**Problem.** Customers that run Salesforce re-key workers and customers by hand, or pay for an integration platform.
+
+**Outcome.** A Salesforce target adapter that upserts workers as Contacts and customers as Accounts through the REST API, matched on a Workday id external-ID field, with dry run as the default and a read-back after every apply.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check and a test against a fake Salesforce shows create, update, skip and a rerun that writes nothing
+- [ ] Sign-in is the OAuth client credentials flow of an External Client App; secrets live in a GitHub environment that Phill fills, and no record values appear in public logs
+- [ ] Worker rows reach Salesforce only when the signed-off people scope names salesforce as the target
+- [ ] One live dry run and one apply against a free Developer Edition org, with the counts read back
+
+Personas: cio, cfo, chro. From wishes: . Depends on: INT-029, INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 ### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
 
@@ -7111,6 +7546,54 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] Bank account and government id values in committed test output are masked or plainly synthetic
 
 Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-004, INT-017. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** HubSpot is the free CRM many small customers use, and it has no Workday connector of its own.
+
+**Outcome.** A HubSpot target adapter that upserts Companies (and, when the scope allows, worker Contacts) through the CRM v3 API with a private app token, tested on a free HubSpot account.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check against a fake HubSpot in tests
+- [ ] Records are matched on a unique Workday id property, so a rerun writes nothing
+- [ ] One live dry run against a free HubSpot account
+
+Personas: cio, cfo. From wishes: . Depends on: INT-037. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** IT service desks need joiners, movers and leavers from HR, and building the feed is a common consulting job.
+
+**Outcome.** A ServiceNow target adapter that writes sys_user and cmn_department through the Table API, tested on a free Personal Developer Instance.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check against a fake ServiceNow in tests
+- [ ] Leavers are set inactive, never deleted
+- [ ] One live dry run against a free Personal Developer Instance
+
+Personas: cio, chro. From wishes: . Depends on: INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.
+
+**Outcome.** One SCIM 2.0 target adapter that provisions and deprovisions users from staged rows, built from the engine's existing SCIM example, so any app with a /Users endpoint is covered.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check against a fake SCIM server in tests, using the same fields as engine/examples/scim
+- [ ] A leaver is sent active=false, never deleted
+- [ ] The pack lists which apps need a paid plan for SCIM, so nobody is told it is free when it is not
+
+Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 
 ## Agents and activity
@@ -7364,7 +7847,7 @@ Personas: cio, cfo, chro. From wishes: . Depends on: TB-007. Evidence: Implement
 
 ### TB-011 Customer data loads: private input files, larger batches and a menu page
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Demo data lives in the public repo; real customer data must never.
 
@@ -7379,7 +7862,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004, TB-002. Evidence: t
 
 ### TB-009 Report library: report packs that a package can call in, built and checked in the tenant
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Each package needs a few reports to prove it was built, and custom reports cannot be created by web service.
 
@@ -7394,7 +7877,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-001. Evidence: engine/ (
 
 ### TB-010 Before and after: capture the tenant before a package, score it after, and diff the two
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** A build is only trusted if you can see what changed and that health did not fall.
 
@@ -7739,6 +8222,25 @@ P2 · value 4 · effort M · build · status in_progress
 
 Personas: cfo, auditor. From wishes: . Depends on: FAB-002. Evidence: 
 
+### FAB-012 Managers and HR partners see leavers and past team members in Fabric history
+
+P2 · value 4 · effort M · feature · status proposed
+
+**Problem.** The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.
+
+**Outcome.** Scope is dated: a manager sees each person for the months that person was in their tree, including leavers, and nothing outside it.
+
+**Acceptance criteria**
+
+- [ ] Dated scope: a manager or HR partner sees a person only for the months that person's assignment sat inside their tree or organisation, using the assignment as of each month. A mover appears in the old manager's view up to the move month and in the new manager's view from it, and neither sees the other side's months
+- [ ] For a leaver, in-scope months only, a manager sees identity, job, organisation, location, start date, end date and the monthly facts the role could already see. They do not see the termination reason beyond voluntary or involuntary, rehire eligibility, final pay or settlement, or anything dated after the end date. HR partners keep their current class grants, limited to in-scope months
+- [ ] A leaver stays visible at person level to the manager for 24 months after the end date, then only in aggregate counts, until SEC-011 sets the schedule
+- [ ] Monthly counts in a manager's view keep the fewer-than-5 suppression, and a month whose change in headcount is 1 to 4 shows the change as suppressed when the role cannot see the person, so a leaver cannot be found by differencing two months
+- [ ] The persona leak test (FAB-010) covers a leaver, a mover in both directions and a manager whose own tree changed
+- [ ] The limit note in fabric/README.md is removed
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002, FAB-010. Evidence: 
+
 ### FAB-007 Map each Power BI role to an Entra group at deploy
 
 P2 · value 3 · effort S · safeguard · status proposed
@@ -7757,7 +8259,7 @@ Personas: ciso, security_admin. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-003 Workforce report pages generated as a Power BI project report
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status done
 
 **Problem.** A semantic model alone does not show a CHRO anything.
 
@@ -7789,7 +8291,7 @@ Personas: ceo, cfo. From wishes: . Depends on: FAB-004. Evidence:
 
 ### FAB-006 Tenant health score and usage models in a private workspace
 
-P3 · value 3 · effort M · build · status proposed
+P3 · value 3 · effort M · build · status picked
 
 **Problem.** Health scores and usage come from tenant captures, which must never pass through the public repository.
 

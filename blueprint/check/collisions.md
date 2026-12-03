@@ -111,7 +111,7 @@ Finance holds invoices as document rows with doc_type customer_invoice; PSA has 
 - core: no table
 - hr: no table
 - finance `document`: id, doc_type, company_id, party_id, number, doc_date, due_date, currency, total, state, source_document_id, created_by, created_by_type, external_ids, created_at
-- psa `invoice`: id, invoice_number, company_id, customer_id, contract_id, invoice_date, due_date, currency, net_amount, tax_amount, total_amount, status, payment_status, po_number, narrative, attributes, created_at, updated_at
+- psa `invoice`: id, invoice_number, company_id, customer_id, contract_id, invoice_date, due_date, currency, net_amount, tax_amount, total_amount, status, payment_status, po_number, narrative, attributes, created_at, updated_at, scope_project_id, through_date, drafted_by, approved_by, approved_at, reverses_invoice_id, status_reason, event_id
 
 ## Baseline
 

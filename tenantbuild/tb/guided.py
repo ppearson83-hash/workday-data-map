@@ -216,7 +216,7 @@ def _template(obj):
 
 def steps(pkg, data=None):
     """[(step, handler, rows, rejects)] for the package's guided steps that are ready."""
-    from .runner import data_path, package
+    from .runner import package, read_data
     data, out = data or {}, []
     for s in package(pkg)["steps"]:
         if s["method"] != "guided" or s["status"] != "ready":
@@ -224,7 +224,7 @@ def steps(pkg, data=None):
         h = HANDLERS[s["object"]]()
         if s.get("template"):
             t = _template(s["template"])
-            rows, rejects = T.read(t, open(data_path(data.get(s["id"], s["demo"])), encoding="utf-8-sig").read())
+            rows, rejects = T.read(t, read_data(data.get(s["id"], s["demo"])))
             rejects += h.check(rows)
             bad = {x["line"] for x in rejects}
             rows = [r for r in rows if r["line"] not in bad]

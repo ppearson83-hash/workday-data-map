@@ -2,7 +2,7 @@
 // explorer/views.js lists them (one line each). The core owns the DuckDB connection, the query helper, the table
 // renderer, the provenance badges and URL hash routing (#<view>/<arg>), so a new view never edits this file.
 
-import { SECTIONS, sectionOf, brandMark, siteFooter } from '../design/dist/charts.mjs';
+import { SECTIONS, FOLDED, sectionOf, brandMark, siteFooter } from '../design/dist/charts.mjs';
 
 export const AREA_COLOR = {HR:'var(--hr)',Finance:'var(--fin)',PSA:'var(--psa)',Student:'var(--stu)',Platform:'var(--plat)',Shared:'var(--shared)'};
 export const AREA_BLURB = {
@@ -65,7 +65,8 @@ const VIEWS = new Map();
 export function registerView(view) {
   if (!view?.id || VIEWS.has(view.id)) throw new Error(`view ${view?.id} is missing an id or registered twice`);
   VIEWS.set(view.id, view);
-  if (view.label && !document.querySelector(`#nav button[data-v="${view.id}"]`)) {
+  // MAP-036: a folded page (FOLDED in charts.mjs) has no button of its own; its parent view links to it.
+  if (view.label && !FOLDED[view.id] && !document.querySelector(`#nav button[data-v="${view.id}"]`)) {
     const b = document.createElement('button');
     b.dataset.v = view.id; b.textContent = view.label;
     $('#nav').insertBefore(b, $('#nav [data-theme-toggle]'));
@@ -88,7 +89,8 @@ export async function initViews() {
 
 export function show(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-'+v));
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const tab = FOLDED[v] || v;  // MAP-036: a folded page lights its parent's tab
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
   syncSections(v);
 }
 
@@ -145,3 +147,19 @@ export function startRouting() {
   route(); // show the linked view and section now; its data fills in once loaded
 }
 const currentView = () => decodeURIComponent(location.hash.slice(1)).split('/')[0] || 'overview';
+
+// MAP-025: apps built on Workday (#integrations/apps). The public site shows invented sample apps
+// (appmap/sample_apps.json); the local viewer shows the owner's own apps from the private store (APPS_LINKS).
+let appsP = null;
+const APPS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export function loadApps() {
+  return appsP ||= (async () => {
+    if (APPS_LOCAL) {
+      try { const r = await fetch('private/apps.json'); if (r.ok) return { ...(await r.json()), private: true }; } catch {}
+    }
+    const r = await fetch(new URL('../appmap/sample_apps.json', import.meta.url));
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return { ...(await r.json()), private: false };
+  })().catch(e => { appsP = null; throw e; });
+}
+

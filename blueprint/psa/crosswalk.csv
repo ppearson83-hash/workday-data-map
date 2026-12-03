@@ -110,3 +110,9 @@ project_skill,,gap,no project skills in the catalog
 skill_suggestion,,gap,designed (PSA-010)
 staffing_ranking,,gap,staffing suggestions are not stored in the catalog
 billable_action,,gap,GAP - hold and write-off history of billing lines; Workday keeps it in business process history.
+schedule_template,billing_schedule_template,merged,PSA-007 generic engine; revenue_recognition_schedule_template maps here too.
+schedule_template_line,,gap,GAP - template shares as rows; Workday holds them inside the template.
+schedule,billing_schedule,merged,PSA-007 generic engine (kind billing or revenue).
+schedule_installment,billing_installment,merged,PSA-007 generic engine (kind billing or revenue).
+tax_code,tax_code,primary,PSA-005 first slice: one rate per code.
+invoice_line_source,customer_contract_line_invoice_application,merged,PSA-005: billable rows behind each invoice line.

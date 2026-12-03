@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from design.chrome import chrome_css, site_footer, site_header  # noqa: E402
 
 PAGES = ['usage/page.py', 'activity/page.py', 'assessment/report_html.py', 'assessment/scenarios/page.py',
-         'health/dataconfig/pack_page.py']
+         'health/dataconfig/pack_page.py', 'health/staffside/staff_page.py']
 
 
 def test_each_report_uses_the_shared_header_and_footer():

@@ -3,8 +3,6 @@ name: engine
 # On main it runs inside deploy-cloudflare.yml (workflow_call), which deploys only when this passes (SEC-018).
 on:
   workflow_call:
-  pull_request:
-    paths: ['engine/**', 'data/**', 'mcp/data/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', '.github/workflows/engine.yml']
   workflow_dispatch:
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)
@@ -43,6 +41,8 @@ jobs:
           cache-dependency-path: engine/requirements.lock
       - name: Install pinned packages
         run: pip install --require-hashes -r engine/requirements.lock
+      - name: SFTP server for the host's delivery test (INT-020)
+        run: command -v sshd >/dev/null || [ -x /usr/sbin/sshd ] || { sudo apt-get update -q >/dev/null && sudo apt-get install -y -q openssh-server >/dev/null; }
       - name: Build examples and test
         # INT-003/INT-012: rebuilds both examples, validates CSV/JSON/XML output against the spec, checks every catalog
         # column a spec relies on still exists, and checks the map_version pin in mapping.yaml, FDD and TDD.
