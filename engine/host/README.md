@@ -33,20 +33,24 @@ does not want GitHub to touch their payroll file. C would make us a data process
 pension files for a few dollars of convenience, so we offer it only if a customer asks and signs for it. D is ruled
 out by the free plan's per-request limits, and its paid plan breaks the no-paid-services rule.
 
-Vercel's function cap (10 seconds) rules it out for the same reason as D.
+Vercel's free plan caps how long a function may run and is for non-commercial use only, so it is ruled out too.
 
 ## What a run does
 
 `python -m ie.host <integration folder> <raas.json> --deliver <target> --log <runlog.jsonl>`
 
-1. Checks the owner's sign-off on the mapping as it stands (INT-015). Synthetic runs are exempt and are marked.
+1. Checks the owner's sign-off on the mapping as it stands (INT-015). Synthetic runs are exempt and are marked, and
+   `--synthetic` is accepted only on the engine's own `out/test/raas_sample.json`. The run log's mapping hash is the
+   one a sign-off names.
 2. Renders the file with the generic runtime, exactly as the engine's tests do.
-3. Validates it against the supplier spec. A file that fails is never delivered: the run exits 3 and the job's alert
-   fires.
+3. Validates it against the supplier spec. Only a file that passes is delivered: a failure, or a format with no
+   validator yet (fixed-width), exits 3 and the job's alert fires.
 4. Delivers it. `sftp://` reads the key from `INT_SFTP_KEY` into a short-lived ssh-agent (never onto disk) and
    refuses any server whose host key is not in `INT_SFTP_KNOWN_HOSTS`. `https://` sends a bearer token from
    `INT_HTTPS_TOKEN`. `dir:` writes to a folder, for a server with a mounted share. Files are uploaded under a
-   temporary name and renamed, so a supplier never picks up half a file.
+   temporary name and renamed, so a supplier never picks up half a file. A file of the same name that is already
+   there is never replaced: a second file on the same day takes `--seq 2`. HTTPS redirects are refused, so the
+   token never follows one. A file name part with no launch parameter is refused, never guessed.
 5. Appends one line to the run log: integration, run id, status, rows, issue count and the names of the fields
    that failed, byte size and SHA-256 of the file and of the extract, the mapping hash and map version, the target
    type (not its host or path) and the time taken. Error text is fixed wording, never a message that could quote a
@@ -66,7 +70,8 @@ run drops the entries that fail validation and logs how many (`--drop-invalid-sy
 run). The run log goes to the job summary and to a 90-day artifact. A failed run opens, or comments on, one issue
 titled "Integration run failed: PAPDIS reference (INT-020)".
 
-Until the key exists the run says so and stops without failing. To make it, the repository owner runs once:
+Until the key exists the run fails and the alert fires, so a missing or deleted key never looks green. The owner
+limits the `integration-runs` environment to main (security/workflows/README.md), then runs once:
 
     bash engine/host/new_key.sh
 

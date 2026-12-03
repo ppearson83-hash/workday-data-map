@@ -74,9 +74,10 @@ def test_dropping_rows_is_only_for_synthetic_runs_and_a_real_run_needs_its_sign_
 
 
 def test_targets_need_their_credential_from_the_environment_and_errors_never_echo_it(tmp_path, monkeypatch):
-    def refuse(req, timeout=None):   # no network in tests: the server is unreachable
-        raise OSError(f'cannot reach {req.full_url} with {req.headers}')
-    monkeypatch.setattr(host.urllib.request, 'urlopen', refuse)
+    class Refuse:
+        def open(self, req, timeout=None):   # no network in tests: the server is unreachable
+            raise OSError(f'cannot reach {req.full_url} with {req.headers}')
+    monkeypatch.setattr(host.urllib.request, 'build_opener', lambda *a: Refuse())
     at = '@'   # kept apart so the published-file scan does not read the targets as e-mail addresses
     for target, env, why in ((f'sftp://u{at}example.invalid/in', {}, 'INT_SFTP_KEY is not set'),
                              (f'sftp://u{at}example.invalid/in', {'INT_SFTP_KEY': 'k'}, 'INT_SFTP_KNOWN_HOSTS is not set'),
@@ -123,3 +124,62 @@ def test_sftp_delivery_end_to_end_with_the_key_in_memory(tmp_path):
         assert code == host.EXIT_DELIVERY and e['status'] == 'delivery_failed'
     finally:
         subprocess.run(['kill', (tmp_path / 'srv' / 'sshd.pid').read_text().strip()])
+
+
+def test_a_format_without_a_validator_is_not_delivered(tmp_path, monkeypatch):
+    # e.g. fixed-width files today: validate() answers not_checked, and the host must refuse, not deliver
+    monkeypatch.setattr(host.validate, 'validate', lambda spec, text: {'format': 'fixed', 'status': 'not_checked',
+                                                                      'records': 0, 'issues': []})
+    code, e = host.run(os.path.join(EX, 'papdis'), sample('papdis'), f'dir:{tmp_path / "drop"}',
+                       str(tmp_path / 'log'), params(tmp_path, 'papdis'), synthetic=True)
+    assert code == host.EXIT_INVALID and 'not_checked' in e['error'] and not (tmp_path / 'drop').exists()
+
+
+def test_synthetic_is_only_the_engines_own_sample_and_a_delivered_file_is_never_replaced(tmp_path):
+    other = tmp_path / 'extract.json'
+    shutil.copy(sample('papdis'), other)
+    code, e = host.run(os.path.join(EX, 'papdis'), str(other), f'dir:{tmp_path / "drop"}', str(tmp_path / 'log'),
+                       params(tmp_path, 'papdis'), synthetic=True, drop_invalid=True)
+    assert code == host.EXIT_REFUSED and 'raas_sample.json' in e['error']
+    args = (os.path.join(EX, 'papdis'), sample('papdis'), f'dir:{tmp_path / "drop"}', str(tmp_path / 'log'), params(tmp_path, 'papdis'))
+    assert host.run(*args, synthetic=True, drop_invalid=True)[0] == 0
+    code, e = host.run(*args, synthetic=True, drop_invalid=True)
+    assert code == host.EXIT_DELIVERY and '--seq' in e['error']
+    assert host.run(*args, synthetic=True, drop_invalid=True, seq=2)[0] == 0
+    assert len(os.listdir(tmp_path / 'drop')) == 2
+
+
+def test_a_file_name_part_without_its_parameter_is_refused():
+    import datetime
+    integ = {'output': {'file_name_pattern': 'C_{employer_id}_{file_date}.csv'}}
+    with pytest.raises(host.RunError, match='file_date'):
+        host.file_name(integ, {}, {'employer_id': 'E1'}, datetime.datetime(2026, 12, 3))
+
+
+def test_https_refuses_a_redirect_and_never_follows_it_with_the_token():
+    import http.server, threading
+    hits = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            hits.append(('POST', self.path, self.headers.get('Authorization')))
+            self.send_response(302); self.send_header('Location', '/elsewhere'); self.end_headers()
+
+        def do_GET(self):
+            hits.append(('GET', self.path, self.headers.get('Authorization')))
+            self.send_response(200); self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        old = {k: os.environ.pop(k, None) for k in ('HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy')}
+        try:
+            with pytest.raises(host.RunError, match='https delivery'):
+                host._https(f'http://127.0.0.1:{srv.server_port}/in', 'f.csv', b'x', {'INT_HTTPS_TOKEN': 't'})
+        finally:
+            os.environ.update({k: v for k, v in old.items() if v is not None})
+    finally:
+        srv.shutdown()
+    assert [h[0] for h in hits] == ['POST']

@@ -51,8 +51,9 @@ def load(folder):
     return spec, mapping, integ
 
 
-def file_name(integ, spec, params, now):
-    """The supplier's file name from the build's pattern: {param}, {date:YYYYMMDD}, {seq}. Unknown parts become 'x'."""
+def file_name(integ, spec, params, now, seq=1):
+    """The supplier's file name from the build's pattern: {param}, {date:YYYYMMDD}, {seq}. A part the pattern names but the
+    launch parameters do not give is refused, never guessed."""
     pat = ((integ.get('output') or {}).get('file_name_pattern') or (integ.get('transport') or {}).get('file_name_pattern')
            or spec['spec_id'] + '_{date:YYYYMMDD}_{seq}.' + {'csv': 'csv', 'fixed': 'txt', 'json': 'json', 'xml': 'xml'}[spec['format']['type']])
 
@@ -62,8 +63,10 @@ def file_name(integ, spec, params, now):
             fmt = k[5:].replace('YYYY', '%Y').replace('MM', '%m').replace('DD', '%d').replace('HH', '%H').replace('mm', '%M')
             return now.strftime(fmt)
         if k == 'seq':
-            return '1'
-        return str(params.get(k, 'x'))
+            return str(seq)
+        if params.get(k) in (None, ''):
+            raise RunError('refused', f'the file name pattern needs the launch parameter {k}', EXIT_REFUSED)
+        return str(params[k])
     name = re.sub(r'\{([^}]+)\}', part, pat)
     return re.sub(r'[^A-Za-z0-9_.-]', '_', name)
 
@@ -93,6 +96,8 @@ def deliver(target, name, data, env=None):
     if target.startswith('dir:'):
         d = target[4:]
         os.makedirs(d, exist_ok=True)
+        if os.path.exists(os.path.join(d, name)):
+            raise RunError('delivery_failed', 'a file of that name is already there and was not replaced: raise --seq', EXIT_DELIVERY)
         tmp = os.path.join(d, '.' + name + '.part')
         with open(tmp, 'wb') as f:
             f.write(data)
@@ -106,7 +111,7 @@ def deliver(target, name, data, env=None):
 
 
 def _sftp(target, name, data, env):
-    m = re.fullmatch(r'sftp://([A-Za-z0-9_.-]+)@([A-Za-z0-9_.-]+)(?::(\d+))?(/[A-Za-z0-9_./-]*)?', target)
+    m = re.fullmatch(r'sftp://([A-Za-z0-9][A-Za-z0-9_.-]*)@([A-Za-z0-9][A-Za-z0-9_.-]*)(?::(\d+))?(/[A-Za-z0-9_./-]*)?', target)
     if not m:
         raise RunError('refused', 'the sftp target must be sftp://user@host[:port]/folder', EXIT_REFUSED)
     user, host, port, folder = m.group(1), m.group(2), m.group(3) or '22', m.group(4) or '/'
@@ -124,14 +129,21 @@ def _sftp(target, name, data, env):
         with open(src, 'wb') as f:
             f.write(data)
         out = subprocess.run(['ssh-agent', '-s', '-a', os.path.join(work, 'agent.sock')], capture_output=True, text=True, check=True).stdout
-        agent_env = {**os.environ, **dict(re.findall(r'(SSH_AUTH_SOCK|SSH_AGENT_PID)=([^;]+);', out))}
+        base = {k: v for k, v in os.environ.items() if not k.startswith('INT_')}   # children never get the credentials
+        agent_env = {**base, **dict(re.findall(r'(SSH_AUTH_SOCK|SSH_AGENT_PID)=([^;]+);', out))}
         k = key if key.endswith('\n') else key + '\n'
         if subprocess.run(['ssh-add', '-q', '-'], input=k.encode(), env=agent_env, capture_output=True).returncode:
             raise RunError('no_credential', 'INT_SFTP_KEY could not be loaded as an OpenSSH private key', EXIT_DELIVERY)
-        batch = f'cd {folder}\nput {src} .{name}.part\nrename .{name}.part {name}\n'
+        # refuse to replace a file the supplier has not collected yet: 'ls' of the name must fail first
+        if subprocess.run(['sftp', '-b', '-', '-P', port, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+                           '-o', f'UserKnownHostsFile={os.path.join(work, "known_hosts")}', '-o', 'GlobalKnownHostsFile=/dev/null',
+                           '-o', 'ConnectTimeout=20', '--', f'{user}@{host}'], input=f'ls {folder}/{name}\n'.encode(),
+                          env=agent_env, capture_output=True, timeout=120).returncode == 0:
+            raise RunError('delivery_failed', 'a file of that name is already there and was not replaced: raise --seq', EXIT_DELIVERY)
+        batch = f'cd {folder}\nput "{src}" .{name}.part\nrename .{name}.part {name}\n'
         r = subprocess.run(['sftp', '-b', '-', '-P', port, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
-                            '-o', f'UserKnownHostsFile={os.path.join(work, "known_hosts")}', '-o', 'IdentitiesOnly=no',
-                            '-o', 'ConnectTimeout=20', f'{user}@{host}'],
+                            '-o', f'UserKnownHostsFile={os.path.join(work, "known_hosts")}', '-o', 'GlobalKnownHostsFile=/dev/null',
+                            '-o', 'ConnectTimeout=20', '--', f'{user}@{host}'],
                            input=batch.encode(), env=agent_env, capture_output=True, timeout=300)
         if r.returncode:
             raise RunError('delivery_failed', 'sftp upload failed (see the scheduler log of the sftp step on the host)', EXIT_DELIVERY)
@@ -148,9 +160,12 @@ def _https(target, name, data, env):
         raise RunError('no_credential', 'INT_HTTPS_TOKEN is not set: the scheduler must fill it from its secret store', EXIT_DELIVERY)
     req = urllib.request.Request(target, data=data, method='POST', headers={
         'Authorization': f'Bearer {token.strip()}', 'Content-Type': 'application/octet-stream', 'X-File-Name': name})
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):   # a redirect would carry the token on and drop the body
+            return None
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            if r.status >= 300:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=120) as r:
+            if not 200 <= r.status < 300:
                 raise RunError('delivery_failed', f'https delivery answered {r.status}', EXIT_DELIVERY)
     except RunError:
         raise
@@ -161,7 +176,7 @@ def _https(target, name, data, env):
 
 # ---------- one run ----------
 
-def run(folder, extract, target, log_path, params_path=None, synthetic=False, drop_invalid=False, now=None, env=None):
+def run(folder, extract, target, log_path, params_path=None, synthetic=False, drop_invalid=False, now=None, env=None, seq=1):
     started = time.monotonic()
     now = now or datetime.datetime.now(datetime.timezone.utc)
     integration = os.path.basename(os.path.normpath(folder))
@@ -174,7 +189,10 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
             raise RunError('refused', '--drop-invalid-synthetic-rows is only for synthetic runs', EXIT_REFUSED)
         spec, mapping, integ = load(folder)
         entry['map_version'] = (mapping.get('map') or {}).get('map_version')
-        entry['mapping_sha256'] = sha256(yaml.safe_dump(mapping, sort_keys=True).encode())
+        entry['mapping_sha256'] = signoff.mapping_sha256(mapping, spec)   # the hash a sign-off names
+        sample = os.path.realpath(os.path.join(folder, 'out', 'test', 'raas_sample.json'))
+        if synthetic and os.path.realpath(extract) != sample:
+            raise RunError('refused', '--synthetic runs only on the engine\'s own out/test/raas_sample.json', EXIT_REFUSED)
         if not synthetic:
             probs = signoff.check(mapping, signoff.load(folder), spec)
             if probs:
@@ -190,10 +208,11 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
         entry.update({'rows': rep.get('records'), 'validation': rep['status'], 'issues': len(rep.get('issues', [])),
                       'issue_fields': sorted({i['field'] for i in rep.get('issues', [])}), 'dropped_synthetic_entries': dropped,
                       'bytes': len(body), 'output_sha256': sha256(body)})
-        if rep['status'] == 'fail':
-            raise RunError('invalid', 'the file fails the supplier spec and was not delivered', EXIT_INVALID)
-        entry['file_name'] = file_name(integ, spec, params or {}, now) if synthetic else None   # a real name can carry an id
-        entry['delivered_by'] = deliver(target, file_name(integ, spec, params or {}, now), body, env)
+        if rep['status'] != 'pass':   # 'not_checked' (no validator for the format yet) is refused too
+            raise RunError('invalid', f'the file was not delivered: validation {rep["status"]}', EXIT_INVALID)
+        name = file_name(integ, spec, params or {}, now, seq)
+        entry['file_name'] = name if synthetic else None   # a real name can carry an employer id
+        entry['delivered_by'] = deliver(target, name, body, env)
         entry['status'] = 'ok'
     except RunError as e:
         entry.update({'status': e.status, 'error': str(e)})
@@ -217,10 +236,11 @@ def main(argv=None):
     ap.add_argument('--params')
     ap.add_argument('--synthetic', action='store_true')
     ap.add_argument('--drop-invalid-synthetic-rows', action='store_true')
+    ap.add_argument('--seq', type=int, default=1, help="the file name's {seq}: raise it for a second file on the same day")
     a = ap.parse_args(argv)
     if a.synthetic:
         print('SYNTHETIC RUN: exempt from sign-off (INT-015); not for real data', file=sys.stderr)
-    code, entry = run(a.folder, a.extract, a.deliver, a.log, a.params, a.synthetic, a.drop_invalid_synthetic_rows)
+    code, entry = run(a.folder, a.extract, a.deliver, a.log, a.params, a.synthetic, a.drop_invalid_synthetic_rows, seq=a.seq)
     print(json.dumps(entry, sort_keys=True))
     return code
 

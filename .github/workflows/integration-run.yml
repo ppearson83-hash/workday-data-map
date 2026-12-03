@@ -16,7 +16,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   run:
-    # Schedules only run on main; this also keeps a manual run on another branch from reaching the secret.
+    # Schedules only run on main. This if: is a tripwire; the integration-runs environment's branch rule (main only,
+    # an owner step in security/workflows/README.md) is what keeps the key from a branch.
     if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -35,7 +36,7 @@ jobs:
       - name: Install pinned packages and the SFTP server
         run: |
           pip install --require-hashes -r engine/requirements.lock
-          command -v sshd >/dev/null || [ -x /usr/sbin/sshd ] || sudo apt-get install -y -q openssh-server >/dev/null
+          command -v sshd >/dev/null || [ -x /usr/sbin/sshd ] || { sudo apt-get update -q >/dev/null && sudo apt-get install -y -q openssh-server >/dev/null; }
       - name: Run the PAPDIS reference integration
         env:
           INT_SFTP_KEY: ${{ secrets.INT_REF_SFTP_KEY }}
@@ -69,6 +70,7 @@ jobs:
         run: |
           title='Integration run failed: PAPDIS reference (INT-020)'
           body="The scheduled reference run failed: $RUN_URL. Its run log (counts and hashes only) is in the job summary and the integration-run-log artifact."
-          n=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          n=$(gh api -X GET search/issues -f q="repo:$REPO is:issue is:open in:title \"$title\"" \
+                --jq "[.items[] | select(.title == \"$title\")][0].number // empty")
           if [ -n "$n" ]; then gh api "repos/$REPO/issues/$n/comments" -f body="$body" >/dev/null
           else gh api "repos/$REPO/issues" -f title="$title" -f body="$body" >/dev/null; fi

@@ -2,13 +2,14 @@
 # INT-020 reference run: the PAPDIS example on the engine's synthetic extract, delivered by SFTP to a throwaway
 # server on this machine that trusts only the key in INT_SFTP_KEY (filled by the scheduler from its secret store).
 #   engine/host/reference_run.sh <work dir> <run log.jsonl>
-# Without INT_SFTP_KEY it says so and stops without failing: the owner has not made the key yet (new_key.sh).
+# Without INT_SFTP_KEY it fails, so the alert fires: the owner makes the key once with new_key.sh.
 set -euo pipefail
 work="$1"; log="$2"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 if [ -z "${INT_SFTP_KEY:-}" ]; then
-  echo "::notice::INT_REF_SFTP_KEY is not set in the integration-runs environment, so nothing ran: the owner runs engine/host/new_key.sh once."
-  exit 0
+  # a run that cannot run is a failed run, so the alert fires: a missing or deleted key never looks green
+  echo "::error::INT_REF_SFTP_KEY is not set in the integration-runs environment, so nothing ran: the owner runs engine/host/new_key.sh once (security/workflows/README.md)."
+  exit 1
 fi
 mkdir -p "$work"; chmod 700 "$work"
 # the public half comes from the key itself, through an agent, so the private key is never written to disk
