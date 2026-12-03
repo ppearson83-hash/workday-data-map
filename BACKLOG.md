@@ -1748,7 +1748,7 @@ Personas: cio, caio. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
-P1 · value 3 · effort S · safeguard · status in_progress
+P1 · value 3 · effort S · safeguard · status done
 
 **Problem.** PSA-004 added its own switched_off flag for approving time by rule, while the act engine has the autonomy switch AUTONOMY_OFF_R-TIME-001 for the same rule. Turning one off leaves the other on. Found in the Security review of PR #220.
 
@@ -4819,7 +4819,7 @@ Personas: cio, ceo, cfo. From wishes: CIO-03, CIO-02, CEO-07. Depends on: PSA-01
 
 ### PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** SEC-002 says rule-completed steps are 'sampled for human review' with a kill switch per process, but names no reviewer, no sample size and no outcome for a sampled entry that turns out to be wrong. Left as it is, the sample becomes a second approvals inbox and hands managers back the work the rule in PSA-004 was meant to remove. bp_task.status in the shared core has no value for 'completed by rule, later pulled back'.
 

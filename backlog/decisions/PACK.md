@@ -82,12 +82,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
-### Who reviews rule-completed time (psa#3)
-- **Blocks 1** (1 directly: PSA-019)
-- **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The reviewer and the share are settings.
-
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
@@ -153,6 +147,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
+
+### Who reviews rule-completed time (psa#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The reviewer and the share are settings.
 
 ### Legal sign-off to publish Workday-derived material (security#2)
 - **Blocks 0** (0 directly: none)

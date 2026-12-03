@@ -50,17 +50,16 @@ Owns: `mcp/`, `api/`, `evals/`.
 |---|---|---|---|---|
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
-| 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
-| 4 | AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row | P1 | in_progress | yes |
-| 5 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 6 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | picked | yes |
-| 7 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 8 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 9 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 10 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 11 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 12 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on SEC-008 |
-| 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 3 | AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row | P1 | in_progress | yes |
+| 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
+| 5 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | picked | yes |
+| 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on SEC-008 |
+| 12 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 
@@ -101,13 +100,12 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | in_progress | yes |
-| 2 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | in_progress | yes |
-| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
-| 4 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
-| 5 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | yes |
-| 6 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-009 |
-| 7 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-011 |
-| 8 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, MAP-016 |
+| 2 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
+| 3 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |
+| 4 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | yes |
+| 5 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-009 |
+| 6 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-011 |
+| 7 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, MAP-016 |
 
 ## Tenant health
 
