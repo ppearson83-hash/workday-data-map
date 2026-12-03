@@ -1589,3 +1589,11 @@ core,rpt_metric,definition,public,"Written metric definitions, no personal data 
 core,rpt_metric,formula,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,source,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,unit,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+core,compensation,load_batch_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0047_hr_loader.sql
+core,employment_status,load_batch_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,id,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,load_batch_id,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,table_name,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,row_key,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,op,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,at,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
