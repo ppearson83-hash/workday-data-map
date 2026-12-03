@@ -333,12 +333,13 @@ def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
     monkeypatch.setattr(deploy, 'item_id', lambda *a: F_LH)
     monkeypatch.setattr(deploy, 'token_oid', lambda cred: F_SP)
     monkeypatch.setattr(deploy, 'Api', lambda cred: None)
+    monkeypatch.setattr(deploy, 'get_all', lambda api, url: [{'id': F_LH}, {'id': F_OTHER}])
     deploy.main(['--staging', str(tmp_path)])
     calls = [c for c in calls if c != 'redact_logging']
     assert calls == [
         'preflight', 'mask_all_items', 'roles', 'publish:Lakehouse+Notebook', 'mask_all_items',
-        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel', 'refresh_model',
-        'lock_lakehouse(verify)', 'roles', 'check_model_shares']
+        'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel+Report', 'refresh_model',
+        'lock_lakehouse(verify)', 'roles', 'check_model_shares', 'check_model_shares']
 
 
 def test_app_must_be_exactly_member(capsys):

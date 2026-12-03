@@ -3,11 +3,9 @@ name: leave-slice
 # web role), then a Playwright test that signs in as an employee and their manager at phone width, requests leave,
 # approves it and checks the balance. The database tests for the slice run in blueprint-schemas (blueprint/core/tests).
 on:
-  pull_request:
-    paths: ['apps/leave/**', 'blueprint/core/**', 'package.json', 'package-lock.json', '.github/workflows/leave.yml']
+  workflow_call:   # from ci.yml, the pull request gate
   push:
     branches: [main]
-    paths: ['apps/leave/**', 'blueprint/core/**', 'package.json', 'package-lock.json', '.github/workflows/leave.yml']
   workflow_dispatch:
 
 permissions:
