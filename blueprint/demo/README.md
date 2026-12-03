@@ -33,21 +33,34 @@ employment and position numbers are the person number plus 1000).
 
 ## Walk-through: hire to first invoice
 
-Steps 1 to 4 can be read in the built database now. Step 5 needs a signed-in invoice drafter, and the next slice
-makes it scriptable.
+```
+python3 blueprint/demo/walk.py -d demo          # on a fresh build; one line per step, exit 1 on the first failure
+python3 blueprint/demo/walk.py -d demo --json   # the same, as JSON
+```
 
-| Step | What | Where |
+`walk.py` runs the story below in about two seconds. Each person signs in (an auth id derived from their public id,
+as an identity provider link would hold) and acts through the app role, `core_app` with token claims, so row
+security, separation of duties and the no-agent rules all apply. The roles come from `seed.sql`: every supervisory
+org's manager holds `manager` over their org and below, persons 7 and 8 are HR partners, person 9 approves customer
+invoices and person 10 sets up billing; project managers are named on the project.
+
+| Step | Who | What |
 |---|---|---|
-| 1. Open requisition | An open position in a Client Services team | `select public_id, status from position where status = 'open'` |
-| 2. Hire | The hire process fills a position: the `hire` business process (HR-002) writes the employment, assignment and `worker.hired` event | `bp_definition` where `bp_type = 'hire'`; every seeded person has a `worker.hired` event |
-| 3. Staff a project | A consultant is assigned to a live project with a contract | `psa.resource_assignment`, `psa.project`, `psa.customer_contract` |
-| 4. Log and approve time | Weekly timesheets, approved by the project manager; week 8 is still in the manager's inbox | `psa.timesheet`, `psa.time_entry`, `bp_task` |
-| 5. Draft the first invoice | `psa.draft_invoice(project)` gathers the unbilled time into a draft with lines and tax; approval sends `customer_invoice.approved` to Finance (FIN-007) through the outbox | `psa.billable_transaction` where `status = 'unbilled'`; PSA-005 (`blueprint/psa/migrations/0013_draft_invoices.sql`) |
+| 1. Dry run the hire | HR partner P-000007 | `hr_event('hire', ..., dry_run => true)` into open requisition POS-001441 (Client Services team 1) from 2026-11-02: shows the route and the back-dated warning, writes nothing |
+| 2. Hire | HR partner, then the team lead P-000239 in their inbox | `hr_event(..., false, key)`, then `inbox_decide`: one `worker.hired` event, new person P-000441 (W01441), the position filled |
+| 3. Staff and log the first week | Owner step | An Analyst assignment on PRJ-001 and 5 days of 7 hours, submitted through `timesheet_submission`, then the weekly `time_route` run. No signed-in command writes staffing or time yet (PSA-003's `log_time` is a later row), so this is loaded the way the PSA seed loads time and prints as an owner step |
+| 4. Approve time | PRJ-001's project manager | `approve_time` on the project's waiting tasks: week 8 of the seed and the new hire's week |
+| 5. Draft the invoice | The project manager | `draft_invoice` through 2026-11-08: the lines sum to `get_unbilled`, and the new hire's 5 days are on it |
+| 6. Approve the invoice | Invoice approver P-000009 | `approve_invoice`: status approved, one `customer_invoice.approved` event in the outbox for Finance (FIN-007) |
+
+A second run on the same database stops at the start, because the requisition is filled; build a fresh database to
+walk again. The tests (`tests/test_demo.py`) run the walk on a fresh build and check that the scan stays clean
+after it.
 
 ## Not yet
 
-- A script that runs steps 2 to 5 as signed-in people, ending at an invoice draft with no hand edits (final slice).
+- Signed-in staffing and time entry (PSA-003 `log_time`): step 3 becomes two signed-in steps when they ship.
 - The Finance ledger: the core and Finance seeds both name a company `DEMO-US`, so the Finance seed is not loaded
-  here yet.
+  here yet, and the invoice event waits in the outbox.
 - ASM-001's synthetic tenant (`assessment/synthetic.py`) still uses its own `W0001` worker ids. Giving it the
   demo's worker numbers is a later slice.
