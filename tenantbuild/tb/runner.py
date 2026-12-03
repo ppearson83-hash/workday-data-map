@@ -11,15 +11,19 @@ For each step of the package that is ready (method api):
      field with the plan. A record that does not match is reported as a failed verification and the step stops.
 Every write appends a hash-chained line to ledger.jsonl (no record values, only keys, hashes and outcomes).
 A second run of the same file plans nothing but 'same' and writes nothing.
+An apply also reads every record of the package's objects before the first write and after the last (TB-010,
+tb/beforeafter.py): capture_before.json, capture_after.json and before_after.json in the sealed output, and counts
+per object under report.json's before_after. Its page reads count against max_reads; when they would pass it, or
+with "before_after": false, the comparison is skipped and the apply runs as before.
 
 Request: {"command": "plan"|"apply", "tenant", "apply"?, "package", "steps"?: [...], "max_writes"?: 25,
           "data"?: {step: demo/... | inputs/<name>.csv.cms}, "batch"?: {"size": 200, "number": 1},
-          "allow_unowned_replace"?: false, "expect_loaded"?: false, "max_reads"?: 200}
+          "allow_unowned_replace"?: false, "expect_loaded"?: false, "max_reads"?: 200, "before_after"?: true}
 An eib step that is ready is only read, never written, under either command: see verify_eib_step.
 """
 import datetime, hashlib, importlib, json, os
 import xml.etree.ElementTree as ET
-from . import template as T
+from . import beforeafter, template as T
 from .client import auto_complete_allowed, fault, write_ops
 from .schemas import SchemaUnavailable, load as schema_text
 from .xsd import Validator
@@ -224,9 +228,17 @@ def run(client, req, out, apply=False):
     budget = int(req.get("max_writes", 25))
     report = {"command": "apply" if apply else "plan", "package": pkg["id"], "started": now(), "steps": []}
     ok = False
+    ba = {}   # TB-010: before and after captures, apply only; a failure is recorded, never changes ok or a write
     try:
+        if apply:
+            beforeafter.record(out, client, req, pkg, "before", ba)
         ok = _steps(client, req, out, apply, pkg, ops, ledger, budget, report)
     finally:   # report.json is written even when a step raises, so the sealed output says what happened
+        if apply:
+            doc = beforeafter.record(out, client, req, pkg, "after", ba, report) if "before" in ba else None
+            report["before_after"] = ({"objects": {o: {k: (len(v) if isinstance(v, list) else v) for k, v in d.items()}
+                                                   for o, d in doc["objects"].items()}, "clean": doc["clean"],
+                                       "file": "before_after.json"} if doc else {"error": ba.get("error", "not captured")})
         report["finished"], report["calls"], report["ok"] = now(), client.calls, bool(ok) and "aborted" not in report
         json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=1, default=sorted)
     return 0 if report["ok"] else 1
