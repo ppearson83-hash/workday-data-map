@@ -135,22 +135,21 @@ Owns: `health/`, `backlog/health/`.
 | 2 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | yes |
 | 3 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
 | 4 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | in_progress | yes |
-| 5 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | in_progress | yes |
-| 6 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
-| 7 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
-| 8 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
-| 9 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
-| 10 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
-| 11 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
-| 12 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
-| 13 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, TH-021 |
-| 14 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
-| 15 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
-| 16 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
-| 17 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
-| 18 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
-| 19 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
-| 20 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
+| 5 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
+| 6 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
+| 7 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
+| 8 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
+| 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
+| 10 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
+| 11 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
+| 12 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, TH-021 |
+| 13 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
+| 14 | TH-015 Run the health checks continuously and at each Workday release | P2 | proposed | waits on TH-011 |
+| 15 | TH-023 Warn the owner of a check 30 days before it becomes a finding, with the task that closes it | P2 | proposed | waits on TH-017, TH-021 |
+| 16 | TH-026 Trend the Tenant Health Score from the daily snapshots | P2 | proposed | waits on TH-024 |
+| 17 | TH-028 Version business process definitions and redraw the process maps when a definition changes | P2 | proposed | waits on TH-024 |
+| 18 | TH-029 Keep integration engine value maps and the Dynamics reconciliation in step with tenant setup changes | P2 | proposed | waits on TH-024 |
+| 19 | TH-031 Raise the snapshot frequency for fast-moving sources and keep storage bounded | P3 | proposed | waits on TH-024 |
 
 ## Assessment
 
