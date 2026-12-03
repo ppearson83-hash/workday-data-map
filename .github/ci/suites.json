@@ -85,6 +85,14 @@
       "data/**",
       "evals/**",
       "security/redteam/**",
+      "nl2sql/guard.mjs",
+      "blueprint/core/**",
+      "blueprint/psa/**",
+      "blueprint/demo/**",
+      "blueprint/hr/schema.sql",
+      "blueprint/finance/schema.sql",
+      "security/autonomy/**",
+      "security/sensitivity/**",
       ".github/workflows/evals.yml"
     ],
     "fabric": [
