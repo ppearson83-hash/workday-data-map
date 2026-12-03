@@ -566,7 +566,7 @@ Personas: cfo, ceo. From wishes: CFO-02, CEO-03. Depends on: MAP-007, MAP-008, F
 
 ### MAP-036 Fold the Map section back to nine views
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The Map section menu has ten views, one more than the nine the brand rules allow, and new pages keep wanting a tab. A crowded menu makes the main views harder to find.
 
