@@ -1,5 +1,10 @@
 [
  {
+  "title": "Approve the merge of pull request 333 (\"Data about you\" pages)",
+  "note": "It is green and reviewed, but the automatic merge was blocked, so it needs your tap on the decision card in the task cards thread. Nothing else is waiting behind it.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
+ },
+ {
   "title": "Request the free demo tenant extension before 8 December 2026",
   "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
