@@ -46,3 +46,9 @@ test('dispatches on main with the token, and reports only status', async () => {
   assert.deepEqual(seen[0].body, { ref: 'main' });
   assert.equal(seen[0].auth, 'Bearer x');
 });
+
+test('evals is dispatched with daily=true (AI-043)', async () => {
+  const seen = [];
+  await dispatchDue({ GH_DISPATCH_TOKEN: 'x' }, at('2026-12-08T05:30:00Z'), async (url, init) => { seen.push(JSON.parse(init.body)); return { status: 204 }; });
+  assert.deepEqual(seen, [{ ref: 'main' }, { ref: 'main', inputs: { daily: 'true' } }]);
+});

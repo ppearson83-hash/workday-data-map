@@ -16,7 +16,7 @@ export const TICK_MINUTES = 15;
 export const JOBS = [
   { workflow: 'leave-accrue.yml', hour: 4, minute: 23 },
   { workflow: 'tenant-daily.yml', hour: 5, minute: 17 },
-  { workflow: 'evals.yml', hour: 5, minute: 23 },
+  { workflow: 'evals.yml', hour: 5, minute: 23, inputs: { daily: 'true' } }, // AI-043: the free-model job runs on daily=true
   { workflow: 'e2e.yml', hour: 6, minute: 17 },
   { workflow: 'integration-run.yml', hour: 6, minute: 41, dow: 1 },
   { workflow: 'actions-usage.yml', hour: 7, minute: 23, dow: 1 },
