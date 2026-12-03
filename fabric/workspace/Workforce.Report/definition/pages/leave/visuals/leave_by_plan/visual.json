@@ -1,0 +1,78 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "leave_by_plan",
+  "position": {
+    "x": 664,
+    "y": 24,
+    "z": 2000,
+    "width": 592,
+    "height": 320,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_leave_request"
+                    }
+                  },
+                  "Property": "plan_code"
+                }
+              },
+              "queryRef": "fact_leave_request.plan_code",
+              "nativeQueryRef": "plan_code"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_leave_request"
+                    }
+                  },
+                  "Property": "Leave days"
+                }
+              },
+              "queryRef": "fact_leave_request.Leave days",
+              "nativeQueryRef": "Leave days"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Leave days by plan'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,45 @@
+{
+ "_comment": "FAB-003: the Workforce report's pages and visuals. fabric/build.py turns this into Workforce.Report (PBIR) on the Workforce model and checks every field against the model and the roles. Fields are table[column] or table[Measure]. Positions are x, y, width, height on a 1280 x 720 page.",
+ "name": "Workforce",
+ "description": "Headcount and FTE over time, hires and leavers, and leave, by org, job and location. Rows follow the viewer's role in the Workforce model.",
+ "pages": [
+  {"id": "headcount", "title": "Headcount and FTE", "visuals": [
+   {"id": "headcount_card", "type": "card", "title": "Headcount", "pos": [24, 24, 296, 120],
+    "roles": {"Values": ["fact_assignment[Headcount]"]}},
+   {"id": "fte_card", "type": "card", "title": "FTE", "pos": [344, 24, 296, 120],
+    "roles": {"Values": ["fact_assignment[Total FTE]"]}},
+   {"id": "headcount_trend", "type": "lineChart", "title": "Headcount and FTE by month", "pos": [24, 168, 616, 528],
+    "roles": {"Category": ["dim_date[year_month]"], "Y": ["fact_assignment[Headcount]", "fact_assignment[Total FTE]"]}},
+   {"id": "headcount_by_org", "type": "clusteredBarChart", "title": "Headcount by organization", "pos": [664, 24, 592, 672],
+    "roles": {"Category": ["dim_org_unit[org_name]"], "Y": ["fact_assignment[Headcount]"]}}
+  ]},
+  {"id": "movement", "title": "Hires and leavers", "visuals": [
+   {"id": "hires_card", "type": "card", "title": "Hires", "pos": [24, 24, 296, 120],
+    "roles": {"Values": ["dim_worker[Hires]"]}},
+   {"id": "leavers_card", "type": "card", "title": "Leavers", "pos": [344, 24, 296, 120],
+    "roles": {"Values": ["dim_worker[Leavers]"]}},
+   {"id": "movement_trend", "type": "clusteredColumnChart", "title": "Hires and leavers by month", "pos": [24, 168, 616, 528],
+    "roles": {"Category": ["dim_date[year_month]"], "Y": ["dim_worker[Hires]", "dim_worker[Leavers]"]}},
+   {"id": "hires_by_job", "type": "clusteredBarChart", "title": "Hires by job family", "pos": [664, 24, 592, 672],
+    "roles": {"Category": ["dim_job_profile[job_family]"], "Y": ["dim_worker[Hires]"]}}
+  ]},
+  {"id": "leave", "title": "Leave", "visuals": [
+   {"id": "leave_card", "type": "card", "title": "Leave days approved", "pos": [24, 24, 296, 120],
+    "roles": {"Values": ["fact_leave_request[Leave days approved]"]}},
+   {"id": "leave_trend", "type": "clusteredColumnChart", "title": "Leave days by month", "pos": [24, 168, 616, 528],
+    "roles": {"Category": ["dim_date[year_month]"], "Y": ["fact_leave_request[Leave days]", "fact_leave_request[Leave days approved]"]}},
+   {"id": "leave_by_plan", "type": "clusteredBarChart", "title": "Leave days by plan", "pos": [664, 24, 592, 320],
+    "roles": {"Category": ["fact_leave_request[plan_code]"], "Y": ["fact_leave_request[Leave days]"]}},
+   {"id": "leave_by_org", "type": "clusteredBarChart", "title": "Leave days by organization", "pos": [664, 368, 592, 328],
+    "roles": {"Category": ["dim_org_unit[org_name]"], "Y": ["fact_leave_request[Leave days]"]}}
+  ]},
+  {"id": "where", "title": "By location and job", "visuals": [
+   {"id": "headcount_by_location", "type": "clusteredBarChart", "title": "Headcount by location", "pos": [24, 24, 616, 672],
+    "roles": {"Category": ["dim_location[location_name]"], "Y": ["fact_assignment[Headcount]", "fact_assignment[Total FTE]"]}},
+   {"id": "headcount_by_job", "type": "clusteredBarChart", "title": "Headcount by job family", "pos": [664, 24, 592, 320],
+    "roles": {"Category": ["dim_job_profile[job_family]"], "Y": ["fact_assignment[Headcount]"]}},
+   {"id": "headcount_by_level", "type": "clusteredBarChart", "title": "Headcount by management level", "pos": [664, 368, 592, 328],
+    "roles": {"Category": ["dim_job_profile[management_level]"], "Y": ["fact_assignment[Headcount]"]}}
+  ]}
+ ]
+}

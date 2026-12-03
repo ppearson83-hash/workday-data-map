@@ -12,7 +12,10 @@ Reads
 Writes (all generated; never edit by hand)
   - fabric/workspace/  items that fabric-cicd publishes: WorkdayLakehouse.Lakehouse, LoadStaging.Notebook,
                        Workforce.SemanticModel (TMDL, Direct Lake), plus parameter.yml
+  - fabric/workspace/Workforce.Report  the Workforce report (FAB-003, PBIR) from fabric/model/report.json, bound to
+                       the Workforce model by a relative path that fabric-cicd swaps for the published model
   - fabric/out/model.json      tables, columns, classes, row counts on the run, and what each role can see
+  - fabric/out/report.json     the report's pages and fields, and which roles can use it (every field visible)
   - fabric/out/lineage.csv     gold column -> source column -> sensitivity class
   - fabric/out/onelake_roles.json   the lakehouse's OneLake data access roles (FAB-008, SEC-041): none. Default deny:
                        no Viewer reads bronze, silver or gold files or tables; people read only through the semantic
@@ -40,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / 'fabric'
 NS = uuid.UUID('6f1c4a52-9a57-4b8e-9d0e-1f0a3c7e2b11')  # lineage tags and logical ids are uuid5 under this
 LAKEHOUSE, NOTEBOOK, MODEL = 'WorkdayLakehouse', 'LoadStaging', 'Workforce'
+REPORT = 'Workforce'
 EXPRESSION = f'DirectLake - {LAKEHOUSE}'
 # Placeholders that parameter.yml swaps for the real ids at deploy time (fabric-cicd dynamic replacement).
 WS_PLACEHOLDER = '00000000-0000-0000-0000-00000000f001'
@@ -198,6 +202,7 @@ def build(run: Path, dest: Path):
         roles.append({'code': code, 'description': desc, 'classes': sorted(visible[code]), 'row_filter': row_filter,
                       'hidden_tables': hidden_tables, 'hidden_columns': hidden_cols,
                       'viewers_in_run': None if implicit == 'all' else n_viewers})
+    report = plan_report(json.loads((HERE / 'model/report.json').read_text()), tables, measures, roles, errors)
     if errors:
         raise SystemExit('fabric/build.py:\n  ' + '\n  '.join(errors))
 
@@ -208,6 +213,7 @@ def build(run: Path, dest: Path):
     write_lakehouse(ws)
     write_notebook(ws)
     write_model(ws, tables, rels, measures, roles)
+    write_report(ws, report)
     (ws / 'parameter.yml').write_text(PARAMETER_YML)
     out = dest / 'out'
     out.mkdir(parents=True, exist_ok=True)
@@ -220,6 +226,8 @@ def build(run: Path, dest: Path):
     # DefaultReader (every ReadAll holder). Admin, Member and Contributor keep access through Write: the deploy service
     # principal and the named admins in fabric/README.md, nobody else.
     (out / 'onelake_roles.json').write_text(json.dumps({'value': []}, indent=1) + '\n')
+    (out / 'report.json').write_text(json.dumps({k: report[k] for k in ('name', 'audience', 'not_for', 'pages')},
+                                                indent=1, sort_keys=True) + '\n')
     with (out / 'lineage.csv').open('w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['gold_table', 'gold_column', 'source', 'sensitivity_class'])
@@ -399,6 +407,116 @@ def write_model(ws: Path, tables, rels, measures, roles):
         (d / f'definition/roles/{r["code"]}.tmdl').write_text('\n'.join(lines))
 
 
+# ---------- the Workforce report (FAB-003) ----------
+REPORT_SCHEMA = 'https://developer.microsoft.com/json-schemas/fabric/item/report'
+VISUAL_ROLES = {'card': {'Values'}, 'lineChart': {'Category', 'Y'}, 'clusteredBarChart': {'Category', 'Y'},
+                'clusteredColumnChart': {'Category', 'Y'}}
+FIELD = re.compile(r'^([a-z_]+)\[([^\]]+)\]$')
+DAX_REF = re.compile(r'([A-Za-z_][A-Za-z0-9_]*)\[([^\]]+)\]')
+
+
+def plan_report(spec, tables, measures, roles, errors):
+    """Check every field the report uses against the model and work out which roles can use it.
+
+    A role can use the report when it sees every column a visual shows and every column the visual's measures read.
+    Power BI hides a measure that reads a column the role cannot see, and a visual built on one shows an error, so a
+    role that cannot see a field is not in the audience: the deploy shares the report with the audience only (FAB-007),
+    and out/report.json lists what each other role is missing."""
+    cols = {(t, c['name']): c for t, tb in tables.items() for c in tb['columns']}
+    meas = {(m['table'], m['name']): m for m in measures}
+    reads = {}   # field -> the (table, column) pairs it shows or its measure reads
+    pages, page_ids = [], set()
+    for pg in spec['pages']:
+        if not re.fullmatch(r'[a-z_]{1,50}', pg['id']) or pg['id'] in page_ids:
+            errors.append(f'report page id {pg["id"]!r} must be unique, lower case and at most 50 characters')
+        page_ids.add(pg['id'])
+        vis_ids, fields = set(), []
+        for v in pg['visuals']:
+            if not re.fullmatch(r'[a-z_]{1,50}', v['id']) or v['id'] in vis_ids:
+                errors.append(f'report visual id {v["id"]!r} on {pg["id"]} must be unique, lower case and at most 50 characters')
+            vis_ids.add(v['id'])
+            allowed = VISUAL_ROLES.get(v['type'])
+            if allowed is None or set(v['roles']) - allowed:
+                errors.append(f'report visual {pg["id"]}/{v["id"]}: {v["type"]} takes {sorted(allowed or [])}')
+            x, y, w, h = v['pos']
+            if x < 0 or y < 0 or x + w > 1280 or y + h > 720:
+                errors.append(f'report visual {pg["id"]}/{v["id"]} does not fit the 1280 x 720 page')
+            for role, fs in v['roles'].items():
+                for f in fs:
+                    m = FIELD.match(f)
+                    if not m:
+                        errors.append(f'report field {f!r} must be table[column] or table[Measure]')
+                        continue
+                    key = (m.group(1), m.group(2))
+                    if key in meas:
+                        reads[f] = sorted({(t, c) for t, c in DAX_REF.findall(meas[key]['expression']) if (t, c) in cols})
+                    elif key in cols:
+                        if cols[key]['hidden']:
+                            errors.append(f'report field {f} is hidden from report authors in fabric/model/columns.csv')
+                        reads[f] = [key]
+                    else:
+                        errors.append(f'report field {f} is neither a column nor a measure of the Workforce model')
+                        continue
+                    fields.append(f)
+        pages.append({'id': pg['id'], 'title': pg['title'], 'visuals': len(pg['visuals']), 'fields': sorted(set(fields))})
+    audience, not_for = [], {}
+    for r in roles:
+        missing = sorted({f for f, rd in reads.items()
+                          for t, c in rd if t in r['hidden_tables'] or c in r['hidden_columns'].get(t, [])})
+        if missing:
+            not_for[r['code']] = missing
+        else:
+            audience.append(r['code'])
+    return {'name': spec['name'], 'description': spec['description'], 'spec': spec, 'audience': audience,
+            'not_for': not_for, 'pages': pages, 'measures': {f'{t}[{n}]' for t, n in meas}}
+
+
+def field_json(f, measures):
+    t, name = FIELD.match(f).groups()
+    kind = 'Measure' if f in measures else 'Column'
+    return {'field': {kind: {'Expression': {'SourceRef': {'Entity': t}}, 'Property': name}},
+            'queryRef': f'{t}.{name}', 'nativeQueryRef': name}
+
+
+def literal(text):
+    return {'expr': {'Literal': {'Value': "'" + text.replace("'", "''") + "'"}}}
+
+
+def write_report(ws: Path, report):
+    """The report as a Power BI project report (PBIR): one folder per page and per visual, each a small JSON file."""
+    d = ws / f'{REPORT}.Report'
+    (d / 'definition/pages').mkdir(parents=True)
+    dump = lambda p, obj: p.write_text(json.dumps(obj, indent=2) + '\n')
+    (d / '.platform').write_text(platform('Report', REPORT, report['description']))
+    dump(d / 'definition.pbir', {'$schema': f'{REPORT_SCHEMA}/definitionProperties/2.0.0/schema.json', 'version': '4.0',
+                                 'datasetReference': {'byPath': {'path': f'../{MODEL}.SemanticModel'}}})
+    dump(d / 'definition/version.json', {'$schema': f'{REPORT_SCHEMA}/definition/versionMetadata/1.0.0/schema.json',
+                                         'version': '2.0.0'})
+    dump(d / 'definition/report.json', {'$schema': f'{REPORT_SCHEMA}/definition/report/3.0.0/schema.json',
+                                        'themeCollection': {}})
+    spec = report['spec']
+    dump(d / 'definition/pages/pages.json', {'$schema': f'{REPORT_SCHEMA}/definition/pagesMetadata/1.0.0/schema.json',
+                                             'pageOrder': [p['id'] for p in spec['pages']],
+                                             'activePageName': spec['pages'][0]['id']})
+    for pg in spec['pages']:
+        pd = d / 'definition/pages' / pg['id']
+        (pd / 'visuals').mkdir(parents=True)
+        dump(pd / 'page.json', {'$schema': f'{REPORT_SCHEMA}/definition/page/2.0.0/schema.json', 'name': pg['id'],
+                                'displayName': pg['title'], 'displayOption': 'FitToPage', 'height': 720, 'width': 1280})
+        for z, v in enumerate(pg['visuals']):
+            x, y, w, h = v['pos']
+            (pd / 'visuals' / v['id']).mkdir()
+            dump(pd / 'visuals' / v['id'] / 'visual.json', {
+                '$schema': f'{REPORT_SCHEMA}/definition/visualContainer/2.4.0/schema.json', 'name': v['id'],
+                'position': {'x': x, 'y': y, 'z': z * 1000, 'width': w, 'height': h, 'tabOrder': z * 1000},
+                'visual': {'visualType': v['type'],
+                           'query': {'queryState': {role: {'projections': [field_json(f, report['measures']) for f in fs]}
+                                                    for role, fs in v['roles'].items()}},
+                           'visualContainerObjects': {'title': [{'properties': {'show': {'expr': {'Literal': {'Value': 'true'}}},
+                                                                                'text': literal(v['title'])}}]},
+                           'drillFilterOtherVisuals': True}})
+
+
 PARAMETER_YML = f'''# fabric-cicd find/replace (FAB-001). The generated items carry placeholder ids; at deploy fabric-cicd swaps them
 # for the target workspace id and the id of the lakehouse it just published. Environment name: demo.
 find_replace:
@@ -432,7 +550,7 @@ def main(argv=None):
         with tempfile.TemporaryDirectory() as tmp:
             build(args.staging, Path(tmp))
             stale = [f'workspace/{x}' for x in same_tree(HERE / 'workspace', Path(tmp) / 'workspace')]
-            for f in ('model.json', 'lineage.csv', 'onelake_roles.json'):
+            for f in ('model.json', 'lineage.csv', 'onelake_roles.json', 'report.json'):
                 if not (HERE / 'out' / f).exists() or (HERE / 'out' / f).read_bytes() != (Path(tmp) / 'out' / f).read_bytes():
                     stale.append(f'out/{f}')
             if stale:
