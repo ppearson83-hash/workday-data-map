@@ -798,3 +798,52 @@ def test_rpt_views_follow_the_employment_and_pay_grants(world):
     assert r.stdout.strip().splitlines()[-1] == '1'
     r = w.as_person(w.viewers['employee_self']['person'], 'select count(*) from rpt_comp_bands;')
     assert int(r.stdout.strip().splitlines()[-1]) <= 1
+
+
+def test_rpt_absence_movements_and_task_views_leak_nothing(world):
+    # HR-007 (0044): the other rpt views, read as a plain employee, a manager and HR, each plainly and as an agent.
+    # Absence and movements show a target's rows exactly where the employment shows; the task views show no task the
+    # reader could not read in bp_task. One session per reader keeps this quick (the views read every employment).
+    from test_people_analytics import taken_line_sql
+    w = world
+    targets = (w.t_in, w.t_out)
+    for p in targets:
+        e = w.db.val(f"select id from employment where person_id = '{p}' order by is_primary desc limit 1")
+        w.db.sql(taken_line_sql(e, -1))
+    have_moves = {p: w.db.val(f"""select count(*) from rpt_movements_between('1900-01-01', current_date + 400, now())
+                                  where person_id = '{p}'""") != '0' for p in targets}
+    assert any(have_moves.values())
+    cols = ''.join(f""" || '|' || (select count(*) from a join employment e on e.id = a.employment_id where e.person_id = '{t}')
+                           || '|' || (select count(*) from m where person_id = '{t}')""" for t in targets)
+    wrong = []
+    for viewer in ('employee_self', 'manager', 'hr_admin'):
+        for agent in (None, AGENT):
+            r = w.as_person(w.viewers[viewer]['person'], f"""
+              create temp table a on commit drop as select * from rpt_absence;
+              create temp table m on commit drop as select * from rpt_movements_between('1900-01-01', current_date + 400, now());
+              select (select count(*) from a where not exists (select 1 from employment e where e.id = a.employment_id))
+                || '|' || (select count(*) from m where not exists (select 1 from employment e where e.id = m.employment_id))
+                || '|' || (select count(*) from rpt_movements r where not exists (select 1 from m where m.employment_id = r.employment_id))
+                || '|' || (select count(*) from rpt_open_tasks o where not exists (select 1 from bp_task t where t.id = o.bp_task_id))
+                || '|' || ((select coalesce(sum(decided_tasks), 0) from rpt_process_cycle_time)
+                           - (select count(*) from bp_task where decided_at is not null))
+                || '|' || ((select coalesce(sum(open_tasks), 0) from rpt_process_cycle_time)
+                           - (select count(*) from bp_task t join bp_instance i on i.id = t.bp_instance_id
+                              where t.status = 'open' and exists (select 1 from bp_task d join bp_instance di on di.id = d.bp_instance_id
+                                where d.decided_at is not null and di.bp_type = i.bp_type and d.step_key = t.step_key)))
+                {cols};""", agent)
+            assert r.returncode == 0, (viewer, agent, r.stderr)
+            out = [int(x) for x in r.stdout.strip().splitlines()[-1].split('|')]
+            if out[:6] != [0] * 6:
+                wrong.append((viewer, agent, 'outside', out[:6]))
+            for n, t in enumerate(targets):
+                see = expected(w, viewer, t, 'employment')
+                absence, moves = out[6 + 2 * n], out[7 + 2 * n]
+                if (absence > 0) != see:
+                    wrong.append((viewer, agent, 'absence', t, absence))
+                if have_moves[t] and (moves > 0) != see:
+                    wrong.append((viewer, agent, 'movements', t, moves))
+    assert not wrong, wrong
+    # The ledger itself stays closed.
+    r = w.as_person(w.viewers['employee_self']['person'], 'select count(*) from leave_ledger;')
+    assert r.returncode and 'permission denied' in r.stderr

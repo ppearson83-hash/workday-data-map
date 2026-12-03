@@ -73,6 +73,36 @@ def db():
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
 
 
+def taken_line_sql(employment, days, cancelled=0):
+    """SQL (run as the owner) for an approved time-off request with its taken line, and a cancelled line if asked,
+    with the request, task and events the ledger's check needs."""
+    cancel = (f"""insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, leave_request_id,
+                    bp_task_id, submit_event_id, decision_event_id, note)
+                  select employment_id, 'ANNUAL', 'cancelled', {cancelled}, current_date, id, bp_task_id, submit_event_id,
+                         decision_event_id, 'rpt' from r;""" if cancelled else '')
+    return f"""
+      with p as (select person_id from employment where id = '{employment}'),
+      i as (insert into bp_instance (bp_type, bp_version, input, status)
+            select bp_type, version, '{{}}', 'completed' from bp_definition order by bp_type limit 1 returning id),
+      t as (insert into bp_task (bp_instance_id, step_key, step_type, status, created_at, decided_at, decided_by)
+            select i.id, 'rpt_leave', 'approval', 'approved', now(), now(), p.person_id from i, p returning id),
+      ev as (insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service)
+             values ('leave.submitted', 'employment', '{employment}', current_date, 'seed'),
+                    ('leave.approved', 'employment', '{employment}', current_date, 'seed') returning id),
+      r0 as (insert into leave_request (plan_code, employment_id, requester_person_id, approver_person_id, start_date,
+               end_date, days, status, bp_instance_id, bp_task_id, submit_event_id, decision_event_id)
+             select 'ANNUAL', '{employment}', p.person_id,
+                    (select id from person where id <> p.person_id order by public_id limit 1), current_date, current_date, {-days}, 'approved',
+                    i.id, t.id, (select min(id) from ev), (select max(id) from ev) from p, i, t
+             returning id, employment_id, bp_task_id, submit_event_id, decision_event_id)
+      insert into leave_ledger (employment_id, plan_code, entry_type, days, effective_date, leave_request_id, bp_task_id,
+                                submit_event_id, decision_event_id, note)
+      select employment_id, 'ANNUAL', 'taken', {days}, current_date, id, bp_task_id, submit_event_id, decision_event_id, 'rpt'
+      from r0 returning leave_request_id;""" + (f"""
+      with r as (select * from leave_request where employment_id = '{employment}' order by created_at desc limit 1)
+      {cancel}""" if cancelled else '')
+
+
 def headcount(d, on, known_at='now()'):
     return d.val(f"""select count(*) || '|' || coalesce(sum(fte), 0)::float8 || '|' ||
                      coalesce(string_agg(worker_number, ',' order by worker_number), '-')
@@ -111,6 +141,11 @@ def test_headcount_as_of_three_dates_matches_the_hand_count(db):
     assert headcount(db, D3) == '2|2|W-RPT01,W-RPT03'
     # Today: E3 has not started yet.
     assert headcount(db, str(TODAY)) == '1|1|W-RPT01'
+    # Known before any of it was written: an employment with status history counts only from what was recorded,
+    # so nobody with history shows as known in 1990 (the column fallback is only for employments with none).
+    assert headcount(db, str(TODAY), "'1990-01-01'") == '0|0|-'
+    assert db.val('''select count(*) from rpt_headcount_on(current_date, '1990-01-01') h
+                     where exists (select 1 from employment_status s where s.employment_id = h.employment_id);''') == '0'
     assert db.val(f"select count(*) from rpt_headcount where company_id = '{db.co}';") == '1'
 
 
@@ -135,8 +170,17 @@ def test_pay_bands_absence_span_and_cycle_time_come_out_of_the_views(db):
     # Span of control adds up to the people in headcount with a manager.
     assert db.val("""select (select sum(direct_reports) from rpt_span_of_control)
                           = (select count(*) from rpt_headcount where manager_employment_id is not null);""") == 't'
-    # Absence: a taken line and its cancellation net out in the month.
-    assert db.val('select count(*) from rpt_absence where absence_rate <> round(days_taken / working_days, 4);') == '0'
+    # Absence: a taken line and its cancellation net out in the month; no plan code is carried.
+    e1 = db.emp[1]
+    db.sql(taken_line_sql(e1, -3, cancelled=1))
+    # Read as E1 through the app role: the ledger is closed to core_app, and the view still answers for their own row.
+    auth = db.val(f"update person set auth_user_id = gen_random_uuid() where id = (select person_id from employment where id = '{e1}') returning auth_user_id;")
+    assert db.val(f"""begin; set local role core_app; set local request.jwt.claims = '{{"sub": "{auth}"}}';
+                      select days_taken || '|' || (absence_rate = round(days_taken / working_days, 4)) || '|' ||
+                             (select count(distinct employment_id) from rpt_absence)
+                      from rpt_absence where employment_id = '{e1}' and month = date_trunc('month', current_date)::date;
+                      rollback;""") == '2.00|true|1'
+    assert db.val("select count(*) from information_schema.columns where table_name = 'rpt_absence' and column_name like '%plan%';") == '0'
     # Cycle time: a decided task two hours after it opened gives a median of 2 hours for its step.
     inst = db.val("""insert into bp_instance (bp_type, bp_version, input, status)
                      select bp_type, version, '{}', 'completed' from bp_definition order by bp_type limit 1 returning id;""")

@@ -13,12 +13,14 @@
 --   is active, on_leave, or pre_hire (a hire whose start date has come or, for a future date, will have come: a
 --   pre_hire version only runs from the hire date). An employment with no history known at known_at (written before
 --   HR-022 recorded it) falls back to its columns: hired on or before the date and not past its termination date.
+--   An employment with history counts only from what was recorded by known_at, so a backdated hire is not counted
+--   as known before it was written.
 -- * rpt_metric holds each measure's written definition and formula (public reference data); the page and the
 --   question tool show it beside every figure.
 -- * Pay is annualised from the component's frequency: annual 1, semiannual 2, quarterly 4, monthly 12, semimonthly
 --   24, biweekly 26, weekly 52, daily 260, hourly 2080 x FTE. Compa-ratio is annual base / grade mid.
--- * Not here yet: small-cell suppression (SEC-010) for aggregates over special-category data. No rpt view carries a
---   special-category column, so none is needed today.
+-- * Small-cell suppression (SEC-010) applies to aggregates over special-category data. No rpt view carries a
+--   special-category column (absence leaves the plan out), so none is needed today.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Annual amount of a pay component.
@@ -41,7 +43,7 @@ returns table (as_of date, known_at timestamptz, employment_id uuid, person_id u
                annual_base_pay numeric, pay_currency char(3), pay_grade text)
 language sql stable security invoker as $$
   select p_on, p_known_at, e.id, e.person_id, e.worker_number, e.worker_type,
-         coalesce(s.status, e.status),
+         coalesce(h.status_on, e.status),
          coalesce(h.first_day, e.hire_date),
          case when h.first_day is null then e.termination_date else h.term_date end,
          round((p_on - coalesce(h.first_day, e.hire_date)) / 365.25, 2),
@@ -49,11 +51,15 @@ language sql stable security invoker as $$
          a.manager_employment_id, a.location_id, co.org_unit_id, cc.org_unit_id,
          rpt_annualise(pay.amount, pay.frequency, a.fte), pay.currency, pay.pay_grade
   from employment e
+  -- employment_status read once: whether any history exists, the first day and termination date as known at
+  -- p_known_at, and the status on p_on.
   cross join lateral (
-    select min(lower(x.valid_during)) as first_day,
-           max(x.termination_date) filter (where x.status = 'terminated' and upper_inf(x.valid_during)) as term_date
-    from employment_status x where x.employment_id = e.id and x.recorded_during @> p_known_at) h
-  left join employment_status s on s.employment_id = e.id and s.valid_during @> p_on and s.recorded_during @> p_known_at
+    select count(*) > 0 as has_history,
+           min(lower(x.valid_during)) filter (where x.recorded_during @> p_known_at) as first_day,
+           max(x.termination_date) filter (where x.recorded_during @> p_known_at and x.status = 'terminated'
+                                           and upper_inf(x.valid_during)) as term_date,
+           max(x.status) filter (where x.recorded_during @> p_known_at and x.valid_during @> p_on) as status_on
+    from employment_status x where x.employment_id = e.id) h
   left join assignment a on a.employment_id = e.id and a.valid_during @> p_on and a.recorded_during @> p_known_at
   left join org_assignment co on co.employment_id = e.id and co.org_type = 'company' and co.valid_during @> p_on
                              and co.recorded_during @> p_known_at
@@ -61,7 +67,9 @@ language sql stable security invoker as $$
                              and cc.recorded_during @> p_known_at
   left join compensation pay on pay.employment_id = e.id and pay.component = 'base' and pay.valid_during @> p_on
                             and pay.recorded_during @> p_known_at
-  where case when h.first_day is not null then s.status in ('active', 'on_leave', 'pre_hire')
+  -- An employment with history counts only from what was recorded by p_known_at (nothing before it was written);
+  -- one with no history at all (written before HR-022 recorded it) is read from its columns.
+  where case when h.has_history then h.status_on in ('active', 'on_leave', 'pre_hire')
              else e.hire_date <= p_on and (e.termination_date is null or p_on <= e.termination_date) end
 $$;
 comment on function rpt_headcount_on(date, timestamptz) is 'HR-007: one row per employment counted in headcount on p_on (active, on leave, or a hire whose start date has come), as known at p_known_at, with its assignment, company, cost center and annual base pay on that date. Columns as rpt_headcount. Runs with the caller''s rights.';
@@ -160,20 +168,30 @@ comment on column rpt_movements.cost_center_id is 'The cost center membership on
 comment on column rpt_movements.event_id is 'The event that recorded the movement, where one is linked (null for a status written before HR-022 or by a plain write).';
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Absence: days taken per employment, plan and calendar month, from the time-off ledger.
+-- Absence: days taken per employment and calendar month, from the time-off ledger. core_app has no right on
+-- leave_ledger (0010: the leave functions are the only way in), so this one reader is security definer and applies
+-- the employment read check itself: a row shows exactly where the employment does. The plan is left out: per person
+-- per month it can tell sickness or parental leave (special category), so no rpt row carries it and small-cell
+-- suppression (SEC-010) is not needed.
+create function rpt_absence_rows() returns table (employment_id uuid, month date, days_taken numeric)
+language sql stable security definer as $$
+  select l.employment_id, date_trunc('month', l.effective_date)::date, -sum(l.days)
+  from leave_ledger l
+  where l.entry_type in ('taken', 'cancelled') and core_can_employment_read(l.employment_id, 'employment')
+  group by l.employment_id, date_trunc('month', l.effective_date)
+$$;
+comment on function rpt_absence_rows() is 'HR-007: days of time off taken per employment and month, for the employments the caller may read (core_can_employment_read). No plan code. Behind rpt_absence.';
+
 create view rpt_absence with (security_invoker = true) as
-select m.employment_id, m.plan_code, m.month, m.days_taken, w.working_days, round(m.days_taken / nullif(w.working_days, 0), 4) as absence_rate
-from (select l.employment_id, l.plan_code, date_trunc('month', l.effective_date)::date as month, -sum(l.days) as days_taken
-      from leave_ledger l where l.entry_type in ('taken', 'cancelled')
-      group by l.employment_id, l.plan_code, date_trunc('month', l.effective_date)) m
+select m.employment_id, m.month, m.days_taken, w.working_days, round(m.days_taken / nullif(w.working_days, 0), 4) as absence_rate
+from rpt_absence_rows() m
 cross join lateral (select count(*)::int as working_days
                     from generate_series(m.month, (m.month + interval '1 month' - interval '1 day')::date, interval '1 day') d
                     where extract(isodow from d) < 6) w;
-comment on view rpt_absence is 'HR-007: time off taken per employment, plan and month, from the ledger (a request counts on its start date; a cancelled request reverses its line). Absence rate = days taken / weekdays in the month.';
+comment on view rpt_absence is 'HR-007: time off taken per employment and month, all plans together (a request counts on its start date; a cancelled request reverses its line), for the employments the reader may see. Absence rate = days taken / weekdays in the month. No plan code: per person it could show sickness or parental leave.';
 comment on column rpt_absence.employment_id is 'The employment (employment.id).';
-comment on column rpt_absence.plan_code is 'The time-off plan (leave_plan.code).';
 comment on column rpt_absence.month is 'First day of the calendar month.';
-comment on column rpt_absence.days_taken is 'Days taken in the month: taken lines less cancelled ones.';
+comment on column rpt_absence.days_taken is 'Days taken in the month across all plans: taken lines less cancelled ones.';
 comment on column rpt_absence.working_days is 'Weekdays (Monday to Friday) in the month.';
 comment on column rpt_absence.absence_rate is 'days_taken / working_days, four decimals.';
 
@@ -299,13 +317,13 @@ insert into rpt_metric (code, name, definition, formula, source, unit) values
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['rpt_annualise(numeric, text, numeric)', 'rpt_headcount_on(date, timestamptz)',
+  foreach f in array array['rpt_annualise(numeric, text, numeric)', 'rpt_headcount_on(date, timestamptz)', 'rpt_absence_rows()',
                            'rpt_movements_between(date, date, timestamptz)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;
 end $$;
-grant execute on function rpt_annualise(numeric, text, numeric), rpt_headcount_on(date, timestamptz),
+grant execute on function rpt_annualise(numeric, text, numeric), rpt_headcount_on(date, timestamptz), rpt_absence_rows(),
   rpt_movements_between(date, date, timestamptz) to core_app;
 grant select on rpt_headcount, rpt_movements, rpt_absence, rpt_comp_bands, rpt_span_of_control, rpt_process_cycle_time,
   rpt_open_tasks, rpt_open_positions to core_app;

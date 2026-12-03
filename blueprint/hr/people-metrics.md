@@ -13,7 +13,7 @@ manager's figures cover their part of the organisation, and pay is empty for a r
 | Leavers | Employments whose last day employed falls in the period. | `count(*) filter (where movement = 'termination')` | `rpt_movements_between(from, to, known_at)` |
 | Turnover rate | Leavers in the period divided by the average of headcount at its start and its end. | `leavers / ((headcount(from) + headcount(to)) / 2.0)` | `rpt_movements_between` and `rpt_headcount_on` |
 | Length of service | Years from the hire date to the date, for each employment in headcount. | `avg(years_of_service)` | `rpt_headcount_on(on, known_at)` |
-| Absence rate | Days of time off taken in a month divided by the weekdays in that month. | `sum(days_taken) / sum(working_days)` | `rpt_absence` |
+| Absence rate | Days of time off taken in a month (all plans together, so no one's sickness or parental leave shows) divided by the weekdays in that month. | `sum(days_taken) / sum(working_days)` | `rpt_absence` |
 | Span of control | Direct reports in headcount per manager today. | `avg(direct_reports)` | `rpt_span_of_control` |
 | Compa-ratio | Annual base pay divided by the midpoint of the pay grade band. | `annual_base_pay / band_mid` | `rpt_comp_bands` |
 | Open positions | Positions approved and not yet filled today. | `count(*)` | `rpt_open_positions` |
