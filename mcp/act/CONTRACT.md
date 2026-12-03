@@ -152,14 +152,14 @@ Person 3 asks the agent to hire Ada Example into team SUP-018.
 Dry-run:
 
 ```json
-{ "tier": "human_only", "summary": "Hire Ada Example as Engineer in Team 18 from 2027-01-04",
+{ "tier": "human_only", "summary": "Hire Ada Example as Engineer in Team 18 (position POS-900001) from 2027-01-04",
   "diff": [
     { "op": "insert", "table": "person", "as": "person", "applies": "on_approval",
       "row": { "public_id": "P-000210", "preferred_name": "Ada Example", "legal_name": { "given": "Ada", "family": "Example" }, "work_email": "ada.example@demo.invalid" } },
     { "op": "insert", "table": "employment", "as": "employment", "applies": "on_approval",
-      "row": { "person_id": { "$ref": "person" }, "worker_number": "W00210", "worker_type": "employee", "status": "active", "hire_date": "2027-01-04", "original_hire_date": "2027-01-04" } },
+      "row": { "person_id": { "$ref": "person" }, "worker_number": "W00210", "worker_type": "employee", "status": "pre_hire", "hire_date": "2027-01-04", "original_hire_date": "2027-01-04" } },
     { "op": "insert", "table": "assignment", "applies": "on_approval",
-      "row": { "employment_id": { "$ref": "employment" }, "job_profile_id": "…", "supervisory_org_id": "…", "manager_employment_id": "…", "fte": 1, "valid_during": "[2027-01-04,)" } } ],
+      "row": { "employment_id": { "$ref": "employment" }, "position_id": "…", "job_profile_id": "…", "supervisory_org_id": "…", "manager_employment_id": "…", "time_type": "full_time", "fte": 1, "location_id": "…", "valid_during": "[2027-01-04,)" } } ],
   "routing": { "outcome": "draft_saved", "requires_approval": true, "rule": null,
     "approver": { "role": "Manager", "person_id": "<person 18>" },
     "next_step": { "type": "todo", "assignee_person_id": "<person 3>", "role": "requester",
@@ -168,6 +168,8 @@ Dry-run:
 ```
 
 Submit, after person 3 says go ahead, returns `status: "draft_saved"`, `requires_approval: true`, one `worker.hire.drafted` event, `completed_by: null`, and an open to-do for person 3. No `person`, `employment` or `assignment` row is written. The assignment's `recorded_during` is set by the server when the hire is approved and applied.
+
+The core applies a hire (HR-030). `hr/hire` picks the open position in the team with that job profile (lowest position id, there on the hire date, held by nobody from then on) and plans it with the core's `hr_event_plan`, so the approver, the blocking checks and the warnings are the core's. The instance input carries the core's `request` and `route` beside the contract's own fields (a command's `plan.bp_input`), and the approval task is the core's `manager_approval` step (`plan.approval_step_key`). When the manager approves it with `core_decide_task`, the core's triggers write the person, employment, position assignment and one `worker.hired` event and complete the instance; the diff above is the preview of those rows. A hire whose route needs more than the manager (pay outside the grade) is submitted with `hr_event` instead.
 
 ### PSA: enter_time (rule_completed, R-TIME-001), outside the rule
 

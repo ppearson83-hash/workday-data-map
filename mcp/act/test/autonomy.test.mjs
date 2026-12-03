@@ -297,3 +297,39 @@ test('usage inside the ceiling window cannot be deleted or truncated; old usage 
     assert.deepEqual(reg, [{ table_name: 'autonomy_agent_usage', person_column: 'person_id' }, { table_name: 'autonomy_switch', person_column: 'set_by' }]);
   } finally { await db.close(); }
 });
+
+// HR-030: a hire submitted through act is approved by the core's own trigger (0026): the instance carries the core
+// request and route, the task is the core's manager_approval, and the approval applies the hire once.
+test('a hire submitted by a person is applied when the manager approves it', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    const requester = { person_id: await person(42) };
+    const r = await go(s, requester, hire, hire.conformance.valid, 'hr030-hire-0001');
+    assert.equal(r.status, 'awaiting_approval', JSON.stringify(r));
+    const inst = (await db.query(`select input from bp_instance where id = $1`, [r.bp_instance_id])).rows[0].input;
+    assert.deepEqual(inst.route, ['manager_approval']);
+    assert.equal(inst.request.hire_date, hire.conformance.valid.hire_date);
+    assert.ok(inst.request.position_id);
+    const task = (await db.query(`select id, step_key, assignee_person_id from bp_task where id = $1`, [r.task_id])).rows[0];
+    assert.equal(task.step_key, 'manager_approval');
+    assert.notEqual(task.assignee_person_id, requester.person_id);
+    await as(task.assignee_person_id, `select core_decide_task($1, 'approved', 'welcome')`, [task.id]);
+    const bp = (await db.query(`select status, subject_id from bp_instance where id = $1`, [r.bp_instance_id])).rows[0];
+    assert.equal(bp.status, 'completed');
+    const hired = (await db.query(`select subject_id from event_log where event_type = 'worker.hired' and bp_instance_id = $1`, [r.bp_instance_id])).rows;
+    assert.equal(hired.length, 1);
+    const emp = (await db.query(`select e.id, e.hire_date::text as hire_date, a.position_id from employment e
+      join person p on p.id = e.person_id join assignment a on a.employment_id = e.id and upper_inf(a.recorded_during)
+      where lower(p.work_email) = lower($1)`, [hire.conformance.valid.work_email])).rows;
+    assert.equal(emp.length, 1);
+    assert.equal(emp[0].hire_date, hire.conformance.valid.hire_date);
+    assert.equal(emp[0].id, hired[0].subject_id);
+    assert.equal(emp[0].position_id, inst.request.position_id);
+    assert.equal((await db.query(`select status from position where id = $1`, [inst.request.position_id])).rows[0].status, 'filled');
+    // The position is filled now, so the same hire again has no open position.
+    const again = await s.dryRun(requester, { command: hire.id, input: { ...hire.conformance.valid, work_email: 'ada.two@demo.invalid' } });
+    assert.equal(again.error?.code, 'INPUT_INVALID', JSON.stringify(again));
+    assert.match(again.error.message, /No open ENG position in SUP-018/);
+  } finally { await db.close(); }
+});

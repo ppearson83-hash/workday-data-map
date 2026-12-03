@@ -39,6 +39,7 @@ const LABELS = `select id::text, 'person:' || public_id as label from person
   union all select id::text, 'employment:' || worker_number from employment
   union all select id::text, 'org:' || code from org_unit
   union all select id::text, 'job_profile:' || code from job_profile
+  union all select id::text, 'position:' || public_id from position
   union all select id::text, 'company:' || code from company
   union all select id::text, 'project:' || code from project
   union all select id::text, 'account:' || code from ledger_account
