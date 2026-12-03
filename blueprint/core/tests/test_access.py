@@ -767,7 +767,7 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
 
 
 def test_rpt_views_follow_the_employment_and_pay_grants(world):
-    # HR-007 (0043): the rpt views run as the reader. A row shows exactly where the employment does, and pay only
+    # HR-007 (0044): the rpt views run as the reader. A row shows exactly where the employment does, and pay only
     # where compensation does; a manager's headcount is their subtree.
     w = world
     people = {w.t_in, w.t_out} | {v['person'] for v in w.viewers.values()}
