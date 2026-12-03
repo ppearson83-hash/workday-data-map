@@ -55,11 +55,11 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "11d836bac7e65311569d701239ef9e3c404f774a9737dc3c1aa58f0469b435b2",
+      "sha256": "5d40efb658a24ca4565955c488788b41fe478ae566a3ae95a63d73857ecaafad",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
-      "sha256": "833eb432e429ea42049d9d7e12c33174d13d5c762fb7c60e1a52d14173010f7f",
+      "sha256": "12f80837b4bd59e4cb44acab85f00be3b54af18e5c6e063ceb4c8aa2909da4f0",
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
     },
     "blueprint/hr/": {
@@ -80,7 +80,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "966352ca0da1da5cb60f3f8103384d12d2781cc69f02da7817e42f9bdcbf9b86",
+    "code_sha256": "431787c6a5f8b808283f0fcb8dc8519d93d95d442240c0e3a79b7ab1b6e0fc26",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -193,12 +193,12 @@
       "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
     },
     "migration_coverage.parquet": {
-      "rows": 1145,
-      "sha256": "4916f259f4c8ff1daf3c1104943dc04a833509a87eb9f9b517644141845a48d9"
+      "rows": 1184,
+      "sha256": "084e6c7fea70defcd9b0b71160b6ea69412e2aa3f7e3d8413babb462db6e3a40"
     },
     "migration_coverage.arrow": {
-      "rows": 1145,
-      "sha256": "28f8266da1289494a5b571fa9f94424ec23e1f1282096fb0ce3c6a8b5d168402"
+      "rows": 1184,
+      "sha256": "c27bee324103237c1507e6b6a314e1d6b068fdeec5087d44919a26cf763f71dd"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -308,7 +308,7 @@
       "sha256": "1634f5368b15f98af568d90ad6d707c8796e8ad3c41c8b553bf148145e0e6402"
     },
     "blueprint/finance.json": {
-      "sha256": "02634258542ddd2aefd9ede190ba90085d941b5b5b7723f0fa58fffd51aa903b"
+      "sha256": "2b8719f8dc59eca2541f583eb3c0890c8dd8e863f45b3fa417588d91f2016084"
     },
     "blueprint/hr.json": {
       "sha256": "677e8a0906a9e744d249011eda8a9fe53a0fcf33e181a4bc46a5bc497bfccd78"
