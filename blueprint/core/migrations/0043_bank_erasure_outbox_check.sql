@@ -242,9 +242,15 @@ begin
      and (h.iban is not null or h.sort_code is not null or h.account_no is not null)
      and not exists (select 1 from person_bank_account b where b.id = h.account_id);
   get diagnostics n_hist = row_count;
-  update bank_change_request set iban = null, sort_code = null, account_no = null
-   where person_id = p_person and status <> 'awaiting_code' and created_at::date < p_before
-     and (iban is not null or sort_code is not null or account_no is not null);
+  -- Closed requests that never applied, or whose applied account is no longer live; the request behind a live
+  -- account keeps its numbers, like the account itself.
+  update bank_change_request r set iban = null, sort_code = null, account_no = null
+   where r.person_id = p_person and r.created_at::date < p_before
+     and (r.status in ('cancelled', 'expired', 'locked')
+          or (r.status = 'confirmed' and not exists (
+                select 1 from person_bank_account_history h join person_bank_account b on b.id = h.account_id
+                where h.event_id = r.applied_event_id)))
+     and (r.iban is not null or r.sort_code is not null or r.account_no is not null);
   get diagnostics n_req = row_count;
   update outbox set payload = payload - array['code', 'text'] || jsonb_build_object('erased', true)
    where topic = 'notify.bank_change.code' and subject_id = p_person and processed_at is not null
@@ -302,33 +308,196 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
--- SEC-047: a session's own outbox rows belong to an event it wrote, and say no more than it.
-create function core_outbox_event_ok(p_event bigint, p_topic text, p_subject uuid, p_payload jsonb) returns boolean
-language sql stable security definer as $$
-  select core_service_account() is not null          -- service accounts keep 0028's rule, checked by the stamp
-      or exists (select 1 from event_log e
-                 where e.id = p_event and e.actor_person_id = core_person_id()
-                   and e.event_type = p_topic
-                   and (p_subject is null or e.subject_id = p_subject)
-                   and (p_payload is null or p_payload = '{}'::jsonb or p_payload = e.payload))
+-- SEC-047: what a session may write itself. core_append_event is the one way core_app writes event_log; until now it
+-- took any event type but bp_task.* (and the few a trigger reserves), so a session could write an event shaped like
+-- one only the core's or a module's functions write (payroll.bank_change, customer_invoice.approved, person.*) and
+-- queue it. A session calling it directly may now write only the types on this list; the core's and modules' own
+-- functions (SECURITY DEFINER, owned by the event_log owner) and the owner's connection (the act engine, loads) may
+-- write any. A new session-written type is added here, in a core migration.
+create function core_session_event_ok(p_event_type text) returns boolean language sql immutable as $$
+  select p_event_type ~ '^note(\.[a-z0-9_]+)*$'
 $$;
-comment on function core_outbox_event_ok(bigint, text, uuid, jsonb) is
-  'SEC-047: whether an outbox row a session queues matches an event that person wrote: same type, same subject when given, payload empty or the event''s own. Service accounts pass (0028''s stamp rule applies).';
+comment on function core_session_event_ok(text) is
+  'SEC-047: the event types a signed-in session may write itself through core_append_event (notes). Every other type is written by the core''s or a module''s own functions, or by the owner.';
+
+-- The previous definition (0023), with one check added after the insert (so the event_log guards answer first, with
+-- their own messages): a type off the session list needs a trusted caller. The caller is read from the call stack:
+-- the function that called this one must be SECURITY DEFINER and owned by the owner of event_log; otherwise (a
+-- direct call, a DO block, an invoker function) the session itself is the caller. The owner's own connection (no SET
+-- ROLE to anything else) is trusted.
+create or replace function core_append_event(
+  p_event_type text, p_subject_type text, p_subject_id uuid,
+  p_effective_date date default current_date, p_payload jsonb default '{}', p_previous jsonb default null,
+  p_reason_code text default null, p_rationale text default null, p_bp_instance_id uuid default null,
+  p_parent_event_id bigint default null, p_corrects_event_id bigint default null, p_rescinds_event_id bigint default null,
+  p_idempotency_key text default null, p_agent_run_id uuid default null)
+returns bigint language plpgsql volatile security definer as $$
+declare
+  me uuid := core_person_id();
+  target bigint := coalesce(p_corrects_event_id, p_rescinds_event_id);
+  t event_log;
+  prior event_log;
+  new_id bigint;
+begin
+  if me is null then
+    raise exception 'core_append_event: no signed-in person' using errcode = 'insufficient_privilege';
+  end if;
+  if p_event_type like 'bp_task.%' then
+    raise exception 'core_append_event: % events are written by core_decide_task only', p_event_type
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_idempotency_key is not null then
+    select * into prior from event_log where actor_person_id = me and idempotency_key = p_idempotency_key;
+    if found then
+      if prior.event_type = p_event_type and prior.subject_type = p_subject_type
+         and prior.subject_id is not distinct from p_subject_id and prior.payload = coalesce(p_payload, '{}') then
+        return prior.id;
+      end if;
+      raise exception 'core_append_event: idempotency key % was already used for a different event', p_idempotency_key
+        using errcode = 'unique_violation';
+    end if;
+  end if;
+  if p_subject_id is not null and (
+       (p_subject_type = 'employment' and not core_can_employment(p_subject_id, 'employment'))
+       or (p_subject_type = 'person' and not core_can(p_subject_id, 'internal'))) then
+    raise exception 'core_append_event: no access to % %', p_subject_type, p_subject_id
+      using errcode = 'insufficient_privilege';
+  end if;
+  if p_bp_instance_id is not null and not core_bp_involved(p_bp_instance_id) then
+    raise exception 'core_append_event: not involved in process %', p_bp_instance_id using errcode = 'insufficient_privilege';
+  end if;
+  if p_parent_event_id is not null and not core_event_visible(p_parent_event_id) then
+    raise exception 'core_append_event: no access to event %', p_parent_event_id using errcode = 'insufficient_privilege';
+  end if;
+  if target is not null then
+    select * into t from event_log where id = target;
+    if not found or not core_event_visible(target)
+       or not (t.actor_person_id = me
+               or (t.subject_type = 'employment' and core_can_employment(t.subject_id, 'employment', true))
+               or (t.subject_type = 'person' and core_can(t.subject_id, 'employment', true))) then
+      raise exception 'core_append_event: you may not correct or rescind event %', target
+        using errcode = 'insufficient_privilege';
+    end if;
+  end if;
+  begin
+    insert into event_log (event_type, subject_type, subject_id, effective_date, payload, previous, reason_code,
+                           rationale, bp_instance_id, parent_event_id, corrects_event_id, rescinds_event_id,
+                           actor_person_id, via_agent, recorded_at, idempotency_key, agent_run_id)
+    values (p_event_type, p_subject_type, p_subject_id, coalesce(p_effective_date, current_date),
+            coalesce(p_payload, '{}'), p_previous, p_reason_code, p_rationale, p_bp_instance_id, p_parent_event_id,
+            p_corrects_event_id, p_rescinds_event_id, me, core_via_agent(), now(), p_idempotency_key, p_agent_run_id)
+    returning event_log.id into new_id;
+  exception when unique_violation then
+    -- Two first uses of one key at once: the other committed first, so this is a replay of it (or a clash).
+    select * into prior from event_log where actor_person_id = me and idempotency_key = p_idempotency_key;
+    if found and prior.event_type = p_event_type and prior.subject_type = p_subject_type
+       and prior.subject_id is not distinct from p_subject_id and prior.payload = coalesce(p_payload, '{}') then
+      return prior.id;
+    end if;
+    raise;
+  end;
+  if not core_session_event_ok(p_event_type) and not core_event_caller_trusted() then
+    raise exception 'core_append_event: % events are written by the core''s or a module''s own functions, not by a session (a session writes note events)', p_event_type
+      using errcode = 'insufficient_privilege';
+  end if;
+  return new_id;
+end $$;
+comment on function core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid) is
+  'Append an event as the signed-in person (and the agent in the token, if any), recorded now. Checks the subject, the process and the events it points at. The same idempotency key returns the first event. The only way core_app writes event_log. A session calling it directly writes only the types core_session_event_ok allows; the core''s and modules'' definer functions write any (SEC-047). SEC-028, AI-028.';
+
+-- Whether core_append_event was called by a trusted caller. Called from core_append_event only; the call stack reads
+-- this function, core_append_event, then its caller (with PL/pgSQL's "SQL statement" lines between).
+create function core_event_caller_trusted() returns boolean language plpgsql stable security definer as $$
+declare
+  ctx text; caller text; fn regprocedure;
+  owner oid := (select c.relowner from pg_class c where c.oid = 'event_log'::regclass);
+  outer_role text := case when current_setting('role') = 'none' then session_user::text else current_setting('role') end;
+begin
+  -- The owner's own connection (migrations, loads, the act engine), not a session that SET ROLE to core_app.
+  if exists (select 1 from pg_roles r where r.rolname = outer_role and (r.rolsuper or r.rolbypassrls))
+     or pg_has_role(outer_role, owner, 'usage') then
+    return true;
+  end if;
+  get diagnostics ctx = pg_context;
+  -- The frame after core_append_event's, skipping the "SQL statement" lines PL/pgSQL adds between frames.
+  select l into caller from (
+    select l, n from unnest(string_to_array(ctx, e'\n')) with ordinality u (l, n)) f
+   where f.n > (select min(n) from unnest(string_to_array(ctx, e'\n')) with ordinality u (l, n)
+                where l ~ '^PL/pgSQL function ([^ ]+\.)?core_append_event\(')
+     and f.l ~ '^(PL/pgSQL function|SQL function) '
+   order by f.n limit 1;
+  caller := coalesce(caller, '');
+  if caller ~ '^PL/pgSQL function .+\) line [0-9]+ at ' then
+    begin
+      fn := substring(caller from '^PL/pgSQL function (.+\)) line [0-9]+ at ')::regprocedure;
+    exception when others then
+      return false;
+    end;
+    return exists (select 1 from pg_proc p where p.oid = fn and p.prosecdef and p.proowner = owner);
+  elsif caller ~ '^SQL function "[^"]+"' then
+    return exists (select 1 from pg_proc p join pg_language l on l.oid = p.prolang
+                   where l.lanname = 'sql' and p.proname = substring(caller from '^SQL function "([^"]+)"')
+                     and p.prosecdef and p.proowner = owner);
+  end if;
+  return false;      -- a direct call, a DO block (inline_code_block) or anything else
+end $$;
+comment on function core_event_caller_trusted() is
+  'SEC-047: true when core_append_event was called by the owner''s connection or by a SECURITY DEFINER function the event_log owner owns (read from the call stack); false for a direct session call, a DO block or an invoker function.';
+
+-- One row per (event, topic) from sessions: the claim a session takes for its outbox row. Owner rows may repeat.
+create table outbox_session_claim (
+  event_id bigint not null references event_log,
+  topic text not null,
+  claimed_at timestamptz not null default now(),
+  primary key (event_id, topic));
+comment on table outbox_session_claim is 'SEC-047: the outbox rows a signed-in session queued itself, one per event and topic (owner: core). Written by core_outbox_event_check only.';
+comment on column outbox_session_claim.event_id is 'The event the session queued a message for.';
+comment on column outbox_session_claim.topic is 'The topic it queued (the event''s type).';
+comment on column outbox_session_claim.claimed_at is 'When it was queued (server time).';
+alter table outbox_session_claim enable row level security;
+alter table outbox_session_claim force row level security;
+revoke all on outbox_session_claim from public, core_app;
+-- No person column: it is not in the database's sensitivity_register (person tables); its columns are in register.csv.
+
+-- SEC-047: a session's own outbox rows belong to an event it wrote, and say no more than it. Returns why not, or null.
+create function core_outbox_event_check(p_event bigint, p_topic text, p_subject uuid, p_payload jsonb) returns text
+language plpgsql volatile security definer as $$
+declare e event_log;
+begin
+  if core_service_account() is not null then
+    return null;                                   -- service accounts keep 0028's rule, checked by the stamp
+  end if;
+  if p_event is null then
+    return 'a session queues a message only for an event it wrote (event_id is missing)';
+  end if;
+  if not core_session_event_ok(p_topic) then
+    return p_topic || ' messages are queued by the core''s or a module''s own functions, not by a session';
+  end if;
+  select * into e from event_log where id = p_event and actor_person_id = core_person_id();
+  if not found or e.event_type <> p_topic or p_subject is distinct from e.subject_id
+     or not (p_payload is null or p_payload = '{}'::jsonb or p_payload = e.payload) then
+    return 'the row must match event ' || p_event || ' that you wrote: its type as the topic, its subject, and its payload or none';
+  end if;
+  insert into outbox_session_claim (event_id, topic) values (p_event, p_topic) on conflict do nothing;
+  if not found then
+    return 'event ' || p_event || ' already has its ' || p_topic || ' message';
+  end if;
+  return null;
+end $$;
+comment on function core_outbox_event_check(bigint, text, uuid, jsonb) is
+  'SEC-047: why an outbox row a session queues is refused, or null: the topic must be a session type (core_session_event_ok) and equal the type of an event that person wrote, the subject equal the event''s, the payload empty or the event''s own, and one row per event and topic (outbox_session_claim). Service accounts pass (0028''s stamp rule applies).';
 
 -- Security invoker, so it sees who is really inserting: the owner (inside a definer function, or the act engine)
 -- passes; anyone else needs a matching event.
 create function core_outbox_event_match() returns trigger language plpgsql as $$
+declare why text;
 begin
   if pg_catalog.pg_has_role(current_user, (select c.relowner from pg_catalog.pg_class c where c.oid = tg_relid), 'usage') then
     return new;
   end if;
-  if new.event_id is null and core_service_account() is null then
-    raise exception 'outbox: a session queues a message only for an event it wrote (event_id is missing)'
-      using errcode = 'insufficient_privilege';
-  end if;
-  if not core_outbox_event_ok(new.event_id, new.topic, new.subject_id, new.payload) then
-    raise exception 'outbox: the row must match event % that you wrote: its type as the topic, its subject, and its payload or none', new.event_id
-      using errcode = 'insufficient_privilege';
+  why := core_outbox_event_check(new.event_id, new.topic, new.subject_id, new.payload);
+  if why is not null then
+    raise exception 'outbox: %', why using errcode = 'insufficient_privilege';
   end if;
   return new;
 end $$;
@@ -341,7 +510,9 @@ do $$ declare f text; begin
                            'person_set_bank_account(uuid, text, text, text, date, text)', 'core_bank_requests_expire(uuid)',
                            'me_bank_change_confirm(uuid, text)', 'core_bank_erase(uuid, date, text)',
                            'core_bp_decision_dispatch()', 'core_bp_decision_hook_check()',
-                           'core_outbox_event_ok(bigint, text, uuid, jsonb)', 'core_outbox_event_match()'] loop
+                           'core_outbox_event_check(bigint, text, uuid, jsonb)', 'core_outbox_event_match()',
+                           'core_session_event_ok(text)', 'core_event_caller_trusted()',
+                           'core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;
@@ -353,5 +524,7 @@ do $$ declare f text; begin
 end $$;
 revoke execute on function core_bank_history_guard() from public;
 grant execute on function person_set_bank_account(uuid, text, text, text, date, text), core_bank_erase(uuid, date, text),
-  core_outbox_event_ok(bigint, text, uuid, jsonb) to core_app;
-grant execute on function core_outbox_event_ok(bigint, text, uuid, jsonb) to core_service;
+  core_outbox_event_check(bigint, text, uuid, jsonb), core_session_event_ok(text),
+  core_append_event(text, text, uuid, date, jsonb, jsonb, text, text, uuid, bigint, bigint, bigint, text, uuid) to core_app;
+grant execute on function core_outbox_event_check(bigint, text, uuid, jsonb), core_session_event_ok(text) to core_service;
+revoke execute on function core_event_caller_trusted() from core_app;

@@ -206,12 +206,57 @@ def test_a_session_cannot_forge_outbox_rows(t):
                                     ('note.added', pid(ME), '{"n": 2}')):                     # a payload the event did not say
         r = t.as_(ME, mine + f"""insert into outbox (topic, event_id, subject_id, payload)
                                  values ('{topic}', current_setting('t.ev')::bigint, '{subject}', '{payload}');""")
-        assert r.returncode and 'must match event' in r.stderr, (topic, subject, payload)
+        assert r.returncode and ('must match event' in r.stderr or 'not by a session' in r.stderr), (topic, subject, payload)
     # Someone else's event is refused (0012's stamp).
     other = last(t.as_(OTHER, f"select core_append_event('note.added', 'person', '{pid(OTHER)}');"))
     r = t.as_(ME, f"insert into outbox (topic, event_id) values ('note.added', {other});")
     assert r.returncode and 'not written by you' in r.stderr
     # The matching row goes in, as does one with the event's own payload, and the owner's functions still queue theirs.
-    r = t.as_(ME, mine + """insert into outbox (topic, event_id, payload) values ('note.added', current_setting('t.ev')::bigint, '{"n": 1}');""")
+    r = t.as_(ME, mine + f"""insert into outbox (topic, event_id, subject_id, payload)
+                             values ('note.added', current_setting('t.ev')::bigint, '{pid(ME)}', '{{"n": 1}}');""")
     assert r.returncode == 0, r.stderr
     assert t.val(f"select count(*) from outbox where topic like 'notify.bank_change.%' and subject_id = '{pid(ME)}'") != '0'
+
+
+def test_a_session_writes_only_note_events_itself(t):
+    # Platform's probe: employee 42 wrote a payroll.bank_change event about 43 and queued it. Refused at the event.
+    for typ in ('payroll.bank_change', 'customer_invoice.approved', 'person.bank_change_urgent', 'fin.journal.posted'):
+        r = t.as_(ME, f"""select core_append_event('{typ}', 'person', '{pid(OTHER)}', current_date, '{{"new_account": "GB** ATTACKER"}}');""")
+        assert r.returncode and 'not by a session' in r.stderr, (typ, r.stderr)
+    # A DO block is the session too.
+    r = t.as_(ME, f"""do $$ begin perform core_append_event('payroll.bank_change', 'person', '{pid(OTHER)}'); end $$;""")
+    assert r.returncode and 'not by a session' in r.stderr
+    assert t.val("select count(*) from event_log where event_type in ('payroll.bank_change', 'customer_invoice.approved')") == '0'
+    # Notes still go in, and the core's own functions still write their types in a session (see the tests above).
+    assert t.as_(ME, f"select core_append_event('note.added', 'person', '{pid(ME)}');").returncode == 0
+    # An owned topic is refused at the outbox too, whatever event it names.
+    r = t.as_(ME, f"""select set_config('t.ev', core_append_event('note.added', 'person', '{pid(ME)}')::text, true);
+          insert into outbox (topic, event_id, subject_id) values ('payroll.bank_change', current_setting('t.ev')::bigint, '{pid(ME)}');""")
+    assert r.returncode and 'not by a session' in r.stderr
+
+
+def test_one_session_row_per_event_with_the_event_subject(t):
+    mine = f"select set_config('t.ev', core_append_event('note.added', 'person', '{pid(ME)}')::text, true);"
+    r = t.as_(ME, mine + "insert into outbox (topic, event_id) values ('note.added', current_setting('t.ev')::bigint);")
+    assert r.returncode and 'must match event' in r.stderr                  # the event has a subject: the row names it
+    r = t.as_(ME, mine + f"""insert into outbox (topic, event_id, subject_id) values ('note.added', current_setting('t.ev')::bigint, '{pid(ME)}');
+          insert into outbox (topic, event_id, subject_id) values ('note.added', current_setting('t.ev')::bigint, '{pid(ME)}');""")
+    assert r.returncode and 'already has its note.added message' in r.stderr
+    ev = last(t.as_(ME, mine + f"""insert into outbox (topic, event_id, subject_id) values ('note.added', current_setting('t.ev')::bigint, '{pid(ME)}');
+          select current_setting('t.ev');"""))
+    r = t.as_(ME, f"insert into outbox (topic, event_id, subject_id) values ('note.added', {ev}, '{pid(ME)}');")
+    assert r.returncode and 'already has its' in r.stderr                   # later, in another transaction, too
+    assert t.val(f"select count(*) from outbox where event_id = {ev}") == '1'
+
+
+def test_erasure_keeps_the_request_behind_a_live_account(t):
+    n = 46
+    t.sql(f"""insert into person_bank_account (person_id, iban, valid_during)
+              values ('{pid(n)}', 'GB00OLD0046', daterange(date '2020-01-01', null));""")
+    req = json.loads(last(t.request(n, frm=30, auth_age=5)))['request_id']
+    code = t.val(f"select payload ->> 'code' from outbox where topic = 'notify.bank_change.code' and subject_id = '{pid(n)}' order by id desc limit 1")
+    assert t.js(n, f"select me_bank_change_confirm('{req}', '{code}');")['status'] == 'confirmed'
+    t.sql(f"update bank_change_request set created_at = created_at - interval '10 days' where person_id = '{pid(n)}'")
+    out = t.js(PRIV, f"select core_bank_erase('{pid(n)}', current_date, 'retention period ended for this record');")
+    assert out['change_requests'] == 0
+    assert t.val(f"select iban from bank_change_request where id = '{req}'") == IBAN
