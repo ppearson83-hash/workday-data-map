@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  },
  {
-  "number": 303,
-  "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/303"
- },
- {
   "number": 305,
   "title": "MAP-031: HR migration coverage column by column",
   "state": "Draft",
@@ -40,5 +34,11 @@
   "title": "Data about you: who can see a worker's pay, bank details and other personal data",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
+ },
+ {
+  "number": 334,
+  "title": "HR-011: the employee's own page and a guarded self-service bank change (core 0042)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/334"
  }
 ]
