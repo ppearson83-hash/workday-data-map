@@ -894,7 +894,7 @@ Personas: cio, cfo. From wishes: . Depends on: MAP-009. Evidence: Proposed by th
 
 ### MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables
 
-P2 · value 2 · effort M · build · status picked
+P2 · value 2 · effort M · build · status in_progress
 
 **Problem.** The map describes Workday as delivered and says nothing about what has been built on it. The Workday Developer CLI (wdcli v1.9.43) can now list the owner's Extend and integration apps and download their source, so the question 'which apps break if this table or operation changes' could be answered from the map. Raised in backlog/INBOX.md by the thread 'Get the Workday CLI installer'. App source and app names are the owner's own configuration, not Workday reference data, so they must not reach the public site by default.
 
@@ -1919,7 +1919,7 @@ Personas: caio, cio. From wishes: CAIO-11. Depends on: AI-003, AI-017, MAP-002, 
 
 ### AI-014 Seed a 500-person demo company that runs hire to first invoice
 
-P2 · value 4 · effort L · build · status picked
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** Nobody can judge the product without a six-month implementation, and evals, Q&A and the inbox have no shared, safe data to run against. PSA-001 now plans a seeded demo practice and ASM-001 a synthetic tenant extract, so three seeds could drift apart.
 

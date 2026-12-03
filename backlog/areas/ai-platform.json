@@ -463,7 +463,7 @@
     "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (PGlite for demos) and section 9 roadmap phases 0-2; psa-kb/data_model/postgres_schema.sql (41 tables); psa-kb/business_processes/lifecycle.md (staff to bill)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "AI-015",

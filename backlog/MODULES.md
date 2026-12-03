@@ -45,7 +45,7 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 3 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | in_progress | yes |
 | 4 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | in_progress | yes |
 | 5 | MAP-036 Fold the Map section back to nine views | P2 | in_progress | yes |
-| 6 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | picked | yes |
+| 6 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | in_progress | yes |
 | 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
 | 8 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
@@ -59,7 +59,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-039 Run the live model evals on the free Workers AI model, with no paid key | P1 | in_progress | yes |
 | 4 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
-| 5 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | picked | yes |
+| 5 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | in_progress | yes |
 | 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
 | 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
 | 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
