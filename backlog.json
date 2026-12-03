@@ -8248,7 +8248,7 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -9465,7 +9465,7 @@
     "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (PGlite for demos) and section 9 roadmap phases 0-2; psa-kb/data_model/postgres_schema.sql (41 tables); psa-kb/business_processes/lifecycle.md (staff to bill)",
-   "status": "proposed",
+   "status": "picked",
    "area": "ai-platform",
    "recommended": false
   },
@@ -11331,7 +11331,7 @@
     "SEC-003"
    ],
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
-   "status": "proposed",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },

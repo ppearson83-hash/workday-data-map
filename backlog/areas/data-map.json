@@ -784,7 +784,7 @@
     "SEC-003"
    ],
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-026",
@@ -1046,7 +1046,7 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-036",
