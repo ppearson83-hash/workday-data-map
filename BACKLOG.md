@@ -4140,7 +4140,7 @@ Personas: employee, manager, ceo. From wishes: EMP-01, MGR-09. Depends on: PSA-0
 
 ### PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Billing, WIP, leakage and margin all hang off one hub (Workday billing_line), and Workday has no bulk read API for it. Without it, invoices and margin have no source.
 

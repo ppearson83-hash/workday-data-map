@@ -3261,7 +3261,7 @@
     "PSA-004"
    ],
    "evidence": "psa-kb/README key findings 2 and 5; billing_line (79 cols: hours_to_bill, billable_rate, billable_amount, customer_billing_status); postgres_schema.sql billable_transaction; api_design_ai_native.md get_unbilled, explain_rate, /billable-items :hold :write-off",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
