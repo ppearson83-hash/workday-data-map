@@ -14,7 +14,7 @@
 -- * me_change_contact and me_change_preferred_name preview a field-by-field diff by default, and on submit call the
 --   HR-024 setters (person_set_contact, person_set_names). That writes one person_detail event with the employee as
 --   the actor, plus a history version. An agent may preview only. Contact changes are draft_only, and personal
---   information is human_only (security/autonomy). Submitting a contact change also needs a fresh sign-in, and
+--   information is human_only (security/autonomy). Submitting a contact change also needs a fresh sign-in (3 a day), and
 --   person_set_contact now sends a notice to the old personal email or phone when either changes, so a swap made
 --   with someone else's session reaches the real person.
 -- * A person's own bank account changes only through the self-service flow:
@@ -36,8 +36,10 @@
 -- * person_cancel_bank_change, like the set, refuses the caller's own account (HR cancels it).
 -- * me_overview lists only processes the person is involved in (core_bp_involved), and an emergency contact's phone
 --   only where the reader may see that person's contact details.
--- * Codes and notices go to the outbox. A restrictive policy stops core_app and service sessions inserting notify.*
---   rows, so only these functions queue messages to people. core_app cannot read the outbox (0008, row security with no policy), so a
+-- * Codes and notices go to the outbox. A security invoker trigger (core_outbox_topic_guard) refuses notify.* and
+--   non-canonical topics from anyone but the owner, so only these functions queue messages to people.
+-- * person_set_contact on one's own record (as me_change_contact uses it) needs a fresh sign-in, refuses an agent
+--   and allows 3 changes a rolling day. core_app cannot read the outbox (0008, row security with no policy), so a
 --   session never sees a code. The sender delivers them; this blueprint has no sender yet.
 -- * Pay periods are calendar months until a pay calendar exists. The first period is the one that holds the effective
 --   date. If payroll_export shows that period was already sent to payroll, it is the next period not yet sent.
@@ -120,34 +122,27 @@ begin
   return n;
 end $$;
 
--- Messages to people (codes and notices) are queued only by these security definer functions: a signed-in session
--- (this policy) or a service account (the outbox stamp below) cannot insert a notify.* row, so the outbox cannot be
--- used to send someone a message.
-create policy outbox_no_notify on outbox as restrictive for insert to core_app with check (topic !~ '^notify\.');
-
--- 0028's outbox stamp, now also refusing notify.* rows from a service account.
-create or replace function core_outbox_stamp() returns trigger language plpgsql security definer as $$
-declare me text := core_service_account();
+-- Messages to people (codes and notices) are queued only by the owner's functions below. This trigger is security
+-- invoker, so inside those (security definer) functions it sees the owner and lets the row through; a signed-in
+-- session, an agent or a service account inserting directly is refused a notify.* topic, and every topic they queue
+-- must be in the canonical form (lower case, dotted), so 'NOTIFY.x' or ' notify.x' cannot slip past a sender's
+-- routing. One-role policies and core_service_access stay as they are.
+create function core_outbox_topic_guard() returns trigger language plpgsql as $$
 begin
-  if me is not null then
-    if new.topic ~ '^notify\.' then
-      raise exception 'outbox: % may not queue messages to people (notify.*)', me using errcode = 'insufficient_privilege';
-    end if;
-    if new.event_id is not null and not exists (select 1 from event_log where id = new.event_id and actor_service = me) then
-      raise exception 'outbox: event % was not written by %', new.event_id, me using errcode = 'insufficient_privilege';
-    end if;
-  elsif not core_in_session() then
+  if pg_has_role(current_user, (select relowner from pg_class where oid = tg_relid), 'usage') then
     return new;
-  elsif new.event_id is not null and not exists (
-       select 1 from event_log where id = new.event_id and actor_person_id = core_person_id()) then
-    raise exception 'outbox: event % was not written by you', new.event_id using errcode = 'insufficient_privilege';
   end if;
-  new.created_at := now();
-  new.processed_at := null;
-  new.attempts := 0;
-  new.last_error := null;
+  if new.topic is null or new.topic !~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$' then
+    raise exception 'outbox: topic % is not in the form area.event (lower case, dotted)', quote_literal(new.topic)
+      using errcode = 'check_violation';
+  end if;
+  if new.topic ~ '^notify\.' then          -- the act engine's bare 'notify' (to a person id, no address) stays allowed
+    raise exception 'outbox: % is a message to a person; only the core''s own functions queue those', new.topic
+      using errcode = 'insufficient_privilege';
+  end if;
   return new;
 end $$;
+create trigger outbox_topic_guard before insert on outbox for each row execute function core_outbox_topic_guard();
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Bank changes. The checks every bank command makes, now naming the page an agent or the person is sent to.
@@ -429,6 +424,24 @@ returns bigint language plpgsql volatile security definer as $$
 declare old person_contact; ev bigint;
 begin
   perform core_detail_writer(p_person, 'contact', 'person_set_contact');
+  -- A person's own phone and email receive bank codes and notices: changing them needs a fresh sign-in, never an
+  -- agent (hr/change_contact_information is draft_only), and at most 3 changes a rolling day, so the notices cannot
+  -- be turned into a stream of messages to a chosen number.
+  if p_person = core_person_id() then
+    if core_via_agent() is not null then
+      raise exception 'person_set_contact: hr/change_contact_information is draft_only; the person saves it themselves (/me)'
+        using errcode = 'insufficient_privilege';
+    end if;
+    if not core_auth_fresh() then
+      raise exception 'person_set_contact: sign in again to change your contact details (a sign-in in the last 10 minutes is needed)'
+        using errcode = 'insufficient_privilege';
+    end if;
+    if (select count(distinct h.event_id) from person_contact_history h join event_log e on e.id = h.event_id
+        where h.person_id = p_person and e.actor_person_id = p_person and lower(h.recorded_during) > now() - interval '1 day') >= 3 then
+      raise exception 'person_set_contact: your contact details were changed three times in the last day; try again tomorrow or ask HR'
+        using errcode = 'insufficient_privilege';
+    end if;
+  end if;
   select * into old from person_contact where person_id = p_person;
   update person_contact set home_address = p_home_address, personal_email = p_personal_email, phone = p_phone
   where person_id = p_person;
@@ -572,7 +585,7 @@ do $$ declare f text; begin
                            'core_bank_notice(uuid, text, jsonb)', 'core_bank_writer(uuid, date, text)',
                            'core_bank_apply(uuid, text, text, text, date, text)', 'person_set_bank_account(uuid, text, text, text, date)',
                            'core_me(text, boolean)', 'core_bank_requests_expire(uuid)', 'core_bank_wrong_codes(uuid)',
-                           'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)', 'core_outbox_stamp()',
+                           'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)',
                            'me_bank_change(text, text, text, date, boolean)', 'me_bank_change_confirm(uuid, text)',
                            'me_bank_change_cancel(uuid)', 'me_change_contact(jsonb, text, text, boolean)',
                            'me_change_preferred_name(text, boolean)', 'me_overview(uuid)'] loop

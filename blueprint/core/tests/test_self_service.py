@@ -221,9 +221,27 @@ def test_three_requests_a_day_at_most_and_a_cancel_withdraws_one(t):
 
 
 def test_a_session_cannot_queue_messages_to_people(t):
-    for topic in ('notify.bank_change.code', 'notify.anything'):
+    for topic, why in (('notify.bank_change.code', 'message to a person'), ('notify.sms', 'message to a person'),
+                       ('NOTIFY.x', 'not in the form'), (' notify.x', 'not in the form')):
         r = t.as_(ME, f"insert into outbox (topic, subject_id, payload) values ('{topic}', '{pid(ME)}', '{{\"to\": \"x@evil.example\"}}');")
-        assert r.returncode and 'row-level security' in r.stderr, topic
+        assert r.returncode and why in r.stderr, topic
+    # An ordinary topic still goes in.
+    assert t.as_(ME, f"insert into outbox (topic, subject_id) values ('note.added', '{pid(ME)}');").returncode == 0
+
+
+def test_my_own_contact_details_change_only_freshly_signed_in_by_me_three_times_a_day(t):
+    n = 47
+    call = f"select person_set_contact('{pid(n)}', null, 'p047@home.example', '+44 7700 2000%s');"
+    r = t.as_(n, call % '01')
+    assert r.returncode and 'sign in again' in r.stderr                        # the direct command, no fresh sign-in
+    r = t.as_(n, call % '01', agent=AGENT, auth_age=5)
+    assert r.returncode and 'draft_only' in r.stderr
+    for i in range(3):
+        assert t.as_(n, call % f'1{i}', auth_age=5).returncode == 0
+    r = t.as_(n, call % '99', auth_age=5)
+    assert r.returncode and 'three times in the last day' in r.stderr
+    # An HR administrator is not capped by the person's own changes.
+    assert t.as_(HRA, call % '50').returncode == 0
 
 
 def test_open_requests_show_only_processes_i_am_part_of(t):
