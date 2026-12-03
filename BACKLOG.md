@@ -4214,7 +4214,7 @@ Personas: manager, employee, chro, caio. From wishes: MGR-23. Depends on: HR-001
 
 ### HR-030 Hires sent through the act engine can be approved
 
-P1 · value 5 · effort S · bug · status proposed
+P1 · value 5 · effort S · bug · status in_progress
 
 **Problem.** A hire submitted through the act engine (hr/hire example) fails when approved: core raises "hr_event: hire_date is required". Act writes its own hire instance with input {command, input, planned_changes}, but on approval the core hire trigger reads input.request in the hr_event shape (position_id, person, hire_date), which act never fills, and act has no position. Found by the AI-013 test, which stops at submission.
 
