@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/334"
  },
  {
-  "number": 335,
-  "title": "MAP-034: our own field lists for the public load and export operations",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/335"
- },
- {
   "number": 336,
   "title": "MAP-035: implementation tooling flags per operation",
   "state": "Draft",
@@ -37,7 +31,7 @@
  },
  {
   "number": 345,
-  "title": "PSA-007: schedule engine, fixed-fee and milestone billing",
+  "title": "PSA-007 schedule engine and PSA-005 draft invoices",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/345"
  },
