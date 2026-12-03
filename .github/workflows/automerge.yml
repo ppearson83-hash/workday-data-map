@@ -22,7 +22,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: automerge-${{ github.event.workflow_run.head_branch }}
+  group: automerge-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
 
 jobs:
   automerge:
@@ -40,17 +40,19 @@ jobs:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           REPO: ${{ github.repository }}
           PRS: ${{ toJSON(github.event.workflow_run.pull_requests) }}
+          REPO_ID: ${{ github.event.repository.id }}
           SIGNAL_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error title=automerge::Secret AUTOMERGE_TOKEN is not set in the environment automerge, so nothing was merged. See .github/CI_GATE.md#branch-protection."
             exit 1
           fi
-          NUMBER=$(jq -r --arg repo "$REPO" '[.[] | select(.base.repo.name as $n | ($repo | endswith("/" + $n)))][0].number // empty' <<<"$PRS")
+          NUMBER=$(jq -r --argjson id "$REPO_ID" '[.[] | select(.base.repo.id == $id)][0].number // empty' <<<"$PRS")
           [[ "$NUMBER" =~ ^[0-9]+$ ]] || { echo "No pull request in this repository for $SIGNAL_SHA: nothing to do."; exit 0; }
           pr=$(gh api "repos/$REPO/pulls/$NUMBER")
+          # Every field non-empty ("-"), so read cannot shift one into the next (a tab is whitespace to IFS).
           read -r STATE DRAFT HEAD_SHA NODE_ID HEAD_REPO LABELLED < <(jq -r '[.state, .draft, .head.sha, .node_id,
-            .head.repo.full_name, ([.labels[].name] | index("automerge") != null)] | @tsv' <<<"$pr")
+            .head.repo.full_name, ([.labels[].name] | index("automerge") != null)] | map(if . == null then "-" else tostring end) | @tsv' <<<"$pr")
           [ "$STATE" = open ] && [ "$HEAD_REPO" = "$REPO" ] || { echo "#$NUMBER is $STATE or from a fork: nothing to do."; exit 0; }
           if [ "$LABELLED" != true ]; then
             armed=$(gh api graphql -f query='query($id: ID!) { node(id: $id) { ... on PullRequest { autoMergeRequest { enabledAt } } } }' \
@@ -66,8 +68,8 @@ jobs:
             echo "#$NUMBER is a draft: auto-merge turns on when it is marked ready for review."
             exit 0
           fi
-          if out=$(gh api graphql -f query='mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { clientMutationId } }' \
-                   -f id="$NODE_ID" 2>&1); then
+          if out=$(gh api graphql -f query='mutation($id: ID!, $sha: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $sha}) { clientMutationId } }' \
+                   -f id="$NODE_ID" -f sha="$SIGNAL_SHA" 2>&1); then
             echo "Auto-merge is on for #$NUMBER: it merges when ci-gate and fresh are green."
           elif grep -qiE '(clean|unstable) status' <<<"$out"; then
             # Already mergeable (clean, or unstable = only a non-required check is red): GitHub only takes auto-merge
