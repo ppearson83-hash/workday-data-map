@@ -229,8 +229,64 @@ def test_a_row_the_database_refuses_takes_what_depends_on_it_with_it(env, tmp_pa
             psql(env['src'], """select count(*) from employment e where not exists (select 1 from assignment a
                                 where a.employment_id = e.id and upper_inf(a.recorded_during))""")
         assert s['tables']['employment']['rejected'] > 1
+        # One line per table and key, and the count is the lines.
+        keys = [(r['table'], r['staging_key']) for r in rows]
+        assert len(keys) == len(set(keys)) and s['rejected'] == len(rows)
     finally:
         drop(tgt)
+
+
+def with_value(src, dst, table, column, value):
+    # A copy of the run with one staged value replaced (the column becomes text), manifest rows and sha256 updated.
+    import hashlib
+    import shutil
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    shutil.copytree(src, dst)
+    m = json.loads((dst / 'manifest.json').read_text())
+    entry = m['schemas']['core']['tables'][table]
+    path = dst / entry['file']
+    t = pq.read_table(path)
+    values = [str(x) if x is not None else None for x in t.column(column).to_pylist()]
+    values[0] = value
+    i = t.column_names.index(column)
+    t = t.set_column(i, pa.field(column, pa.string()), pa.array(values, pa.string()))
+    pq.write_table(t, path)
+    entry['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (dst / 'manifest.json').write_text(json.dumps(m))
+    return dst
+
+
+def test_a_bad_staged_value_never_reaches_the_rejects_file_or_the_log(env, tmp_path):
+    # uuid, date and number errors quote the bad input in double quotes: it is masked like a single-quoted one.
+    secret = 'SECRET-NOT-A-DATE'
+    tgt = new_db('hr008_mask')
+    try:
+        run(MIGRATE, '-d', tgt)
+        bad = with_value(env['run'], tmp_path / 'run', 'employment', 'hire_date', secret)
+        load(bad, tmp_path / 'out', tgt)
+        text = (tmp_path / 'out' / 'rejects.csv').read_text()
+        assert 'refused by the database (22007' in text and secret not in text
+        assert secret not in (tmp_path / 'out' / 'load_summary.json').read_text()
+        # A value that stops the whole run reports the error lines only, masked.
+        worse = with_value(env['run'], tmp_path / 'run2', 'assignment', 'position_id', 'SECRET-NOT-A-UUID')
+        r = subprocess.run([sys.executable, os.path.join(LOAD, 'load.py'), '--run', str(worse), '--out',
+                            str(tmp_path / 'out2'), '--run-by', 'test', '-d', tgt], capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode and 'SECRET' not in r.stderr + r.stdout, r.stderr
+    finally:
+        drop(tgt)
+
+
+def test_a_run_that_is_not_synthetic_is_refused_until_the_loader_role_exists(env, tmp_path):
+    import shutil
+    real = tmp_path / 'run'
+    shutil.copytree(env['run'], real)
+    m = json.loads((real / 'manifest.json').read_text())
+    m['schemas']['core']['source'] = 'workday:engine'
+    (real / 'manifest.json').write_text(json.dumps(m))
+    r = subprocess.run([sys.executable, os.path.join(LOAD, 'load.py'), '--run', str(real), '--out', str(tmp_path / 'o'),
+                        '--run-by', 'test', '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode and 'HR-028' in r.stderr, r.stderr
 
 
 def test_a_run_id_or_date_that_is_not_plain_is_refused_before_anything_runs(env, tmp_path):

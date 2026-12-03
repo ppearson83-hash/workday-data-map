@@ -68,13 +68,17 @@ committed.
 - A staging run, rejects file or report built from tenant data stays under `/mnt/project-files/`, never in this
   repository (SEC-003). The rejects file holds keys and reasons only.
 - Reading from Workday is the engine's job, as the signed-in person (SEC-001). The loader never talks to Workday.
+- Until the least-privilege loader role exists (HR-028), `load.py` refuses any run whose manifest `source` is not
+  `synthetic:` (the fixture and demo runs). No tenant load runs as the owner.
+- Reasons the database gives are masked: quoted values (single or double quotes) and `(column)=(value)` details
+  never reach `rejects.csv` or the log. Each table and key appears once in `rejects.csv`, with the first reason.
 
 ## Not in this slice
 
 - Personal details beyond names (contact, identity, special category, bank), time-off balances and leave, history
   (`migration.history` events from staffing events) and worker or job profile categories.
-- A dedicated least-privilege login for loads. Today it runs as the owner, like `migrate.sh`; a loader role must
-  exist before any tenant load. Running as the owner leaves gaps a loader role closes: `person.detail.changed`
+- A dedicated least-privilege login for loads (HR-028). Today it runs as the owner, like `migrate.sh`, on synthetic
+  runs only. Running as the owner leaves gaps a loader role closes: `person.detail.changed`
   events from the person trigger, `employment_status` versions written by the employment trigger, and in-place
   updates to company, org unit, position and job profile carry no `load_batch`, and `compensation` has no
   `load_batch_id` column (its rows reach the batch through their snapshot event).

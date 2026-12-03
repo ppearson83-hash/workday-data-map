@@ -78,11 +78,12 @@ VERSION_SKIP = {'id', 'recorded_during', 'event_id', 'load_batch_id'}
 MAX_ATTEMPTS = 10
 NAME = re.compile(r'[a-z_][a-z0-9_]*')
 RUN_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,99}')
-# A database refusal names the SQLSTATE and constraint; quoted values and "(col)=(value)" details are masked so the
-# rejects file carries no staged value.
+# A database refusal names the SQLSTATE and constraint; single- or double-quoted values (uuid, date and number
+# errors quote the bad input in double quotes) and "(col)=(value)" details are masked so the rejects file carries no
+# staged value.
 REASON = """create function pg_temp.refused(p_state text, p_constraint text, p_message text) returns text language sql as $f$
   select 'refused by the database (' || p_state || coalesce(', ' || nullif(p_constraint, ''), '') || '): '
-         || regexp_replace(regexp_replace(p_message, '\\([^)]*\\)=\\([^)]*\\)', '(...)=(...)', 'g'), '''[^'']*''', '''...''', 'g')
+         || regexp_replace(regexp_replace(regexp_replace(p_message, '\\([^)]*\\)=\\([^)]*\\)', '(...)=(...)', 'g'), '''[^'']*''', '''...''', 'g'), '"[^"]*"', '"..."', 'g')
 $f$;"""
 IN_SCOPE = [e['table'] for e in ENTITIES] + [c['table'] for c in CODED] + [v['table'] for v in VERSIONED] + ['external_ref']
 
@@ -186,7 +187,8 @@ def build_sql(info: dict, targets: dict, as_of: str, run_id: str, run_by: str, r
     s.append("""
 create temp table idmap (tbl text, staging_id uuid, external_id text, internal_id uuid, existed boolean,
                          rejected boolean not null default false, primary key (tbl, staging_id));
-create temp table rejects (tbl text, staging_key text, workday_id text, reason text, refused boolean not null default false);
+create temp table rejects (tbl text, staging_key text, workday_id text, reason text, refused boolean not null default false,
+  seq bigserial);
 create temp table stats (tbl text primary key, staged int default 0, inserted int default 0, updated int default 0,
                          unchanged int default 0, rejected int default 0);
 create temp table snap (employment_id uuid primary key, event_id bigint);
@@ -420,7 +422,7 @@ do $$ declare g record; n int; ev bigint; st text; cn text; msg text; begin
 where tbl = {lit(t)};
 update stats set unchanged = staged - inserted - updated - rejected where tbl = {lit(t)};""")
     for c in CODED:
-        s.append(f"update stats set rejected = (select count(*) from rejects where tbl = {lit(c['table'])}) where tbl = {lit(c['table'])};")
+        s.append(f"update stats set rejected = (select count(distinct staging_key) from rejects where tbl = {lit(c['table'])}) where tbl = {lit(c['table'])};")
     s.append(f"""
 with ins as (
   insert into external_ref (system, object, external_id, internal_id)
@@ -434,6 +436,8 @@ update stats set unchanged = (select count(*) from idmap where not rejected and 
 select core_close_load_batch();""")
     # A refusal from the database means rows that depend on the refused one may have loaded: report the refusals
     # and roll back, so the caller can run again with them rejected up front.
+    # One line per table and key: the first reason found is the one that explains it.
+    s.append("delete from rejects r using rejects o where o.tbl = r.tbl and o.staging_key = r.staging_key and o.seq < r.seq;")
     s.append("select 'REFUSED ' || json_agg(json_build_object('tbl', tbl, 'key', staging_key, 'reason', reason)) as refused_json"
              " from rejects where refused \\gset")
     s.append("\\if :{?refused_json}\n\\echo :refused_json\nrollback;\n\\q\n\\endif")
@@ -471,7 +475,12 @@ def main(argv=None):
         except ValueError:
             sys.exit('--run-by-person must be a person id (uuid)')
     args.out.mkdir(parents=True, exist_ok=True)
-    source = f"staging run {run_id} ({manifest['schemas']['core'].get('source', 'unknown')})"
+    origin = manifest['schemas']['core'].get('source', 'unknown')
+    # Until the least-privilege loader role exists (HR-028), the owner-run loader takes synthetic runs only.
+    if not str(origin).startswith('synthetic:'):
+        sys.exit(f'refused: this run\'s source is not synthetic. Loading tenant data waits for the least-privilege '
+                 f'loader role (HR-028); until then only fixture and demo runs load.')
+    source = f"staging run {run_id} ({origin})"
     prerejects: list[dict] = []
     with tempfile.TemporaryDirectory() as tmp:
         lines, info = stage(args.run, manifest, Path(tmp))
@@ -483,12 +492,17 @@ def main(argv=None):
             r = subprocess.run(['psql', '-X', '-q', '-A', '-t', *psql_args, '-f', '-'], input=sql, capture_output=True, text=True)
             if r.returncode:
                 # Only the error lines, with quoted values masked: Actions logs are public.
-                errors = [re.sub(r"'[^']*'|\([^)]*\)=\([^)]*\)", '...', x) for x in r.stderr.splitlines() if 'ERROR' in x]
+                errors = [re.sub(r"'[^']*'|\"[^\"]*\"|\([^)]*\)=\([^)]*\)", '...', x) for x in r.stderr.splitlines() if 'ERROR' in x]
                 sys.exit('load failed:\n' + '\n'.join(errors[:5]))
             refused = [x for x in r.stdout.splitlines() if x.startswith('REFUSED ')]
             if not refused:
                 break
-            prerejects += json.loads(refused[0][8:])
+            # A foreign-key refusal is the consequence of another refusal in the same attempt; the reference checks
+            # reject those rows next time with a clearer reason. Feed back the causes, or everything if that is all.
+            items = json.loads(refused[0][8:])
+            causes = [x for x in items if not x['reason'].startswith('refused by the database (23503')] or items
+            known = {(x['tbl'], x['key']) for x in prerejects}
+            prerejects += [x for x in causes if (x['tbl'], x['key']) not in known]
         else:
             sys.exit(f'load failed: the database still refused rows after {MAX_ATTEMPTS} attempts')
     summary = json.loads(next(x for x in r.stdout.splitlines() if x.startswith('SUMMARY '))[8:])
