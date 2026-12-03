@@ -50,6 +50,8 @@ staging run (Parquet + manifest)
   (`GET groups/{ws}/datasets/{id}/users`). Anyone who is not one of the checked workspace role holders (matched by
   UPN for people, app id for apps) fails the deploy, and so does any group. A failed or malformed read fails too.
   Until FAB-007 the model has no readers, so the list holds only the admin and the app.
+  The check runs on every semantic model in the workspace. Sharing the Workforce report also grants Read on its
+  model, so report shares show up in that list too.
 - **Who holds what** (from the allow-list, counts only): Admin, 1 named admin; Member, the deploy app "Workday Fabric
   Deploy" (Member because only Admin or Member may manage OneLake security); Viewer, none.
 - **Portal-only settings** (no API to set or read them; re-check after any change to the endpoint):
@@ -58,6 +60,12 @@ staging run (Parquet + manifest)
   - OneLake security is on for WorkdayLakehouse (Manage OneLake security shows the roles page). Checked 2026-12-02.
   - Item-level shares on the lakehouse or endpoint: none. Fabric has no non-admin API to list them, so this is a
     portal audit (Lakehouse > Manage permissions) until FAB-007 adds one.
+- **Paths the share check can't see** (tenant settings, set once by a Fabric admin; no API reads them for us):
+  - *Publish to web*: an embed code makes a report public without adding a dataset user. Keep the tenant setting
+    "Publish to web" off, or limited to an empty group.
+  - *Organization-wide links* ("People in your organization") may not show as a named dataset user. Turn that link
+    type off in the tenant sharing settings, or prove on the demo tenant that such a link appears in the users list
+    and make `check_model_shares` refuse it.
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.
