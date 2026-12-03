@@ -22,3 +22,8 @@ migration,table,reason
 0041_worker_categories.sql,catalog_column_class,HR-017 register rows (worker_category and job_profile_category) loaded by the policy file migrate.sh applies
 0042_self_service.sql,sensitivity_register,HR-011 registers bank_change_request (class bank)
 0042_self_service.sql,catalog_column_class,HR-011 register rows (bank_change_request) loaded by the policy file migrate.sh applies
+0043_bank_erasure_outbox_check.sql,role_definition,SEC-046 adds the privacy_officer role (erases bank history; no data class)
+0043_bank_erasure_outbox_check.sql,sod_duty,SEC-046 adds the erase_personal_data duty
+0043_bank_erasure_outbox_check.sql,sod_role_duty,SEC-046 gives privacy_officer the erase_personal_data duty
+0043_bank_erasure_outbox_check.sql,sod_rule,SEC-046 makes erasing personal data and changing bank details a toxic pair
+0043_bank_erasure_outbox_check.sql,sod_audit,SEC-046 audit rows written by 0021's triggers for the new privacy_officer role duty and toxic pair

@@ -1,0 +1,53 @@
+{
+ "report_name": "TB_BP_Definitions",
+ "title": "Business process definitions and steps",
+ "pack": "bp_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Business Process Definition",
+ "data_source": "Business Process Definitions",
+ "data_source_alias": "businessProcessDefinitions",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "business_process_definition.workday_id",
+   "path": "Business Process Definition",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "business_process_type",
+   "field": "Business Process Type",
+   "catalog": "business_process_definition.business_process_type",
+   "path": "Business Process Definition",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Business Process Reporting"
+  },
+  {
+   "xml_alias": "default_definition",
+   "field": "Default Definition",
+   "catalog": "business_process_definition.default_definition",
+   "path": "Business Process Definition",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Business Process Reporting"
+  },
+  {
+   "xml_alias": "business_process_steps",
+   "field": "Business Process Steps",
+   "catalog": "business_process_definition.business_process_steps",
+   "path": "Business Process Definition",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Business Process Reporting"
+  }
+ ],
+ "proves": [
+  "business_processes.bp_definitions"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_BP_Definitions?format=json"
+}

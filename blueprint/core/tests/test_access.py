@@ -324,8 +324,8 @@ def test_core_app_appends_events_as_itself(world):
     me = w.viewers['employee_self']['person']
     emp = w.db.val(f"select id from employment where person_id = '{me}'")
     # SEC-028: core_app appends through core_append_event; who, which agent and when come from the token.
-    ok = w.as_person(me, f"""select core_append_event('note.added', 'employment', '{emp}');
-      insert into outbox (topic, subject_id) values ('note.added', '{emp}');""")
+    ok = w.as_person(me, f"""select set_config('t.ev', core_append_event('note.added', 'employment', '{emp}')::text, true);
+      insert into outbox (topic, event_id, subject_id) values ('note.added', current_setting('t.ev')::bigint, '{emp}');""")
     assert ok.returncode == 0, ok.stderr
     ok = w.as_person(me, f"""select set_config('t.id', core_append_event('note.added', 'employment', '{emp}')::text, true);
       select via_agent, actor_person_id from event_log where id = current_setting('t.id')::bigint;""", agent=AGENT)
@@ -583,8 +583,10 @@ def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
         # Committed (as_person rolls back), so the event and history can be checked afterwards.
         auth = w.db.val(f"select auth_user_id from person where id = '{viewer_person}'")
         claims = json.dumps({'sub': auth, **({'via_agent': agent} if agent else {})})
+        # SEC-046: sooner than 5 days needs an urgent reason.
+        urgent = ", 'test: correcting a wrong account before pay day'" if days < 5 else ''
         return w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{claims}';
-          select person_set_bank_account('{target}', {iban}, null, {account}, current_date + {days}); commit;""", check=False)
+          select person_set_bank_account('{target}', {iban}, null, {account}, current_date + {days}{urgent}); commit;""", check=False)
 
     hra = w.viewers['hr_admin']['person']
     # A person's own account changes only on the self-service page (HR-011, 0042: fresh sign-in and a code).

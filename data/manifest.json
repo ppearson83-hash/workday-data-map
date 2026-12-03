@@ -55,11 +55,11 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "01404054e1aa1fd62c7045071d71c1c13b6548e73b605bf791431b5609e7b60e",
+      "sha256": "c6ff046e08d67fb713f78e383a5df12d9347ca76454530c041e5489d2da314ae",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
-      "sha256": "c7a3380ddd4899cdf706f3ef9dbb1efacbaf1fcc652903e4615da1babeec1a3d",
+      "sha256": "0e268f42a184ac3a8fcb0edf62a8f56752d2f6961d3f1fb525bc16f299498453",
       "note": "Rendered into no pane of its own (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
@@ -84,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "26ef677ab64f13f512b86f3a85b84e9c480609831d5d4bc63f267e1ecf77d818",
+    "code_sha256": "6f03e3437608026af4921fb70f3d5c354ce462c3300f383d523399cd739d9fa4",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -97,6 +97,8 @@
       "pipeline/targets.py",
       "pipeline/task_cards.py",
       "pipeline/manager_tasks.json",
+      "pipeline/worker_topics.py",
+      "pipeline/worker_topics.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -119,9 +121,14 @@
       "mcp/build_bundle.py",
       "mcp/test/duckdb_counts.py",
       "kb/snapshot.py",
+      "vendor/duckdb/manifest.json",
       "requirements.lock"
     ],
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
+  },
+  "runtime": {
+    "duckdb_wasm": "1.29.0",
+    "note": "Self-hosted under vendor/duckdb/ (vendor/duckdb-build); the explorer reads data/*.arrow with it"
   },
   "outputs": {
     "api_fields.parquet": {
@@ -309,7 +316,7 @@
       "sha256": "e2b86403505b5870900749a5f4a70988249cbee33bd346e434656289e3f5b41c"
     },
     "blueprint/core.json": {
-      "sha256": "1634f5368b15f98af568d90ad6d707c8796e8ad3c41c8b553bf148145e0e6402"
+      "sha256": "ea5514dd6b76191f718a0cabff0f64ed413b2e85e6e0c0771c0c3eb0cd422e97"
     },
     "blueprint/finance.json": {
       "sha256": "02634258542ddd2aefd9ede190ba90085d941b5b5b7723f0fa58fffd51aa903b"
@@ -328,6 +335,9 @@
     },
     "task_cards.json": {
       "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
+    },
+    "worker_topics.json": {
+      "sha256": "3ecbbd2100b38a7533394d37cf038be894b23ff7285b568a8632d0239ffb97b1"
     }
   }
 }

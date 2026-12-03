@@ -269,8 +269,10 @@ def test_a_session_cannot_queue_messages_to_people(t):
         r = t.as_(ME, f"insert into outbox (topic, subject_id, payload) values ('{topic}', '{pid(ME)}', "
                       f"'{{\"to\": \"x@evil.example\", \"to_person_id\": \"{pid(OTHER)}\"}}');")
         assert r.returncode and why in r.stderr, topic
-    # An ordinary topic still goes in.
-    assert t.as_(ME, f"insert into outbox (topic, subject_id) values ('note.added', '{pid(ME)}');").returncode == 0
+    # An ordinary topic still goes in, tied to an event the person wrote (SEC-047).
+    r = t.as_(ME, f"""select set_config('t.ev', core_append_event('note.added', 'person', '{pid(ME)}')::text, true);
+          insert into outbox (topic, event_id, subject_id) values ('note.added', current_setting('t.ev')::bigint, '{pid(ME)}');""")
+    assert r.returncode == 0, r.stderr
     # A temporary pg_class that names the session's role as the outbox owner does not fool the guard.
     me_role = t.val(f"select oid from pg_roles where rolname = '{t.login}'")
     r = t.as_(ME, f"""create temp table pg_class (oid oid, relowner oid);

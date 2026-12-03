@@ -1,44 +1,62 @@
 [
  {
-  "number": 333,
-  "title": "Data about you: who can see a worker's pay, bank details and other personal data",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
+  "number": 351,
+  "title": "FIN-010: AR cash application and aging, first slice",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/351"
  },
  {
-  "number": 336,
-  "title": "MAP-035: implementation tooling flags per operation",
+  "number": 353,
+  "title": "HR-007: governed people analytics views (core 0044) and the headcount page",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/336"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/353"
  },
  {
-  "number": 339,
-  "title": "SEC-048: public migrate log prints count bands, not exact counts",
+  "number": 354,
+  "title": "HR-019: people-side check rules as live warnings in every HR dry run",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
  },
  {
-  "number": 342,
-  "title": "FIN-007 follow-up: exception retry order and credit-note note",
+  "number": 356,
+  "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/342"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
  },
  {
-  "number": 345,
-  "title": "PSA-007 schedule engine and PSA-005 draft invoices",
+  "number": 364,
+  "title": "INT-020 cost: count generated integration runs in the running-cost model",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/345"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
  },
  {
-  "number": 347,
-  "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
+  "number": 369,
+  "title": "CI-001: one always-on PR gate (ci-gate) with path-filtered suites",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/347"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/369"
  },
  {
-  "number": 348,
-  "title": "TH-010: data quality and configuration integrity pack",
+  "number": 370,
+  "title": "AI-043: daily free-model eval scores all three suites, groups failures by cause, warns when it has not run",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/348"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/370"
+ },
+ {
+  "number": 371,
+  "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
+ },
+ {
+  "number": 372,
+  "title": "Fabric: regenerate report audience for privacy_officer (fixes main)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/372"
+ },
+ {
+  "number": 373,
+  "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  }
 ]

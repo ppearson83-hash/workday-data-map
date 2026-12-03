@@ -3,11 +3,9 @@ name: psa-act
 # on both commands, the 20+ free-text phrasing fixture against the PSA demo practice, and the acceptance tests.
 # Any change to the commands, the contract, the core or PSA schema, the PSA seed or the autonomy policy reruns it.
 on:
+  workflow_call:   # from ci.yml, the pull request gate
   push:
     branches: [main]
-    paths: ['apps/psa/**', 'mcp/act/**', 'blueprint/core/**', 'blueprint/psa/**', 'security/autonomy/**', '.github/workflows/psa-act.yml']
-  pull_request:
-    paths: ['apps/psa/**', 'mcp/act/**', 'blueprint/core/**', 'blueprint/psa/**', 'security/autonomy/**', '.github/workflows/psa-act.yml']
   workflow_dispatch:
 
 permissions:

@@ -229,7 +229,7 @@
     "TB-001"
    ],
    "evidence": "engine/ (report_definition.yaml); health TH RaaS reports",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "TB-010",
@@ -254,7 +254,7 @@
     "TB-004"
    ],
    "evidence": "health/capture.py score; capture/",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "TB-011",
@@ -280,7 +280,7 @@
     "TB-002"
    ],
    "evidence": "timeline/seal.sh",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "TB-012",

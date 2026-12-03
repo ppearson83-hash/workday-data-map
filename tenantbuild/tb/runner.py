@@ -13,6 +13,7 @@ Every write appends a hash-chained line to ledger.jsonl (no record values, only 
 A second run of the same file plans nothing but 'same' and writes nothing.
 
 Request: {"command": "plan"|"apply", "tenant", "apply"?, "package", "steps"?: [...], "max_writes"?: 25,
+          "data"?: {step: demo/... | inputs/<name>.csv.cms}, "batch"?: {"size": 200, "number": 1},
           "allow_unowned_replace"?: false, "expect_loaded"?: false, "max_reads"?: 200}
 An eib step that is ready is only read, never written, under either command: see verify_eib_step.
 """
@@ -140,7 +141,7 @@ def verify_eib_step(client, req, step, srep):
     try:
         tmpl = T.load(step["template"])
         adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
-        rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"])), encoding="utf-8-sig").read())
+        rows, rejects = T.read(tmpl, read_data(req.get("data", {}).get(step["id"], step["demo"])))
     except Exception as e:
         srep["result"] = f"error: {type(e).__name__}: {e}"[:500]
         print(json.dumps({"step": step["id"], "result": "error"})); return False
@@ -172,7 +173,8 @@ def verify_eib_step(client, req, step, srep):
         items.append(item)
     srep.update(rows=len(rows), rejected=rejects, items=items,
                 counts={k: sum(1 for i in items if i["result"] == k) for k in ("landed", "differs", "missing", "read_error", "not_read")})
-    print(json.dumps({"step": step["id"], **srep["counts"], "rejected": len(rejects)}))
+    print(json.dumps({"step": step["id"], "result": "see the sealed report"} if sealed_input(req, step)
+                     else {"step": step["id"], **srep["counts"], "rejected": len(rejects)}))
     bad = srep["counts"]["read_error"] or srep["counts"]["not_read"] or rejects
     if req.get("expect_loaded"):
         bad = bad or srep["counts"]["differs"] or srep["counts"]["missing"]
@@ -189,12 +191,29 @@ def rule_version(rule_id):
     raise KeyError(f"rule {rule_id} is not in rules.csv")
 
 
-def data_path(rel):
-    """A data file named by a request must sit inside tenantbuild/."""
-    p = os.path.realpath(os.path.join(HERE, rel))
-    if not p.startswith(os.path.realpath(HERE) + os.sep):
-        raise ValueError("data path must stay inside tenantbuild/")
-    return p
+def batch(rows, spec):
+    """TB-011: a large file loads over several runs. {"size": N, "number": k} keeps the k-th slice of N rows, taken
+    after parents are ordered first, so a parent always lands in an earlier or the same batch. Without it, every row."""
+    if not spec:
+        return rows, None
+    size, number = spec.get("size"), spec.get("number")
+    if not (isinstance(size, int) and 1 <= size <= 1000 and isinstance(number, int) and number >= 1):
+        raise ValueError("batch needs size 1 to 1000 and number 1 or more")
+    of = max(1, -(-len(rows) // size))
+    if number > of:
+        raise ValueError(f"batch {number} is past the last batch ({of})")
+    return rows[(number - 1) * size:number * size], {"size": size, "number": number, "of": of}
+
+
+def sealed_input(req, step):
+    return str(req.get("data", {}).get(step["id"], "")).endswith(".csv.cms")
+
+
+def read_data(rel):
+    """A step's rows: fictional demo/ files, a person's own local/ files, or a sealed customer file in inputs/
+    (TB-011), opened in memory with TB_INPUT_KEY. See tb/inputs.py."""
+    from . import inputs
+    return inputs.read(rel, HERE)
 
 
 def run(client, req, out, apply=False):
@@ -232,7 +251,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
         try:
             tmpl = T.load(step["template"])
             adapter = importlib.import_module(f".objects.{tmpl['object']}", __package__)
-            rows, rejects = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"]))).read())
+            rows, rejects = T.read(tmpl, read_data(req.get("data", {}).get(step["id"], step["demo"])))
             for col, val in (step.get("fixed") or {}).items():   # e.g. one organisation type per step
                 bad = [r for r in rows if r["values"].get(col) != val]
                 rows = [r for r in rows if r not in bad]
@@ -244,6 +263,7 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
             if hasattr(adapter, "arrange"):   # parent first; a row whose parent can't exist is rejected with the reason
                 rows, more = adapter.arrange(rows, existing, {r.get("key") for r in rejects})
                 rejects = sorted(rejects + more, key=lambda x: x.get("line", 0))
+            rows, srep["batch"] = batch(rows, req.get("batch"))
             auto = auto_complete_allowed(step["operation"], req.get("tenant"))
             draft = ops[step["operation"]].get("tier") == "draft_only" and not auto
             items = plan_step(step, rows, existing, seen, adapter, tmpl, {**req, "_auto_complete": auto, "_draft": draft})
@@ -308,7 +328,11 @@ def _steps(client, req, out, apply, pkg, ops, ledger, budget, report):
         # requests go next to the plan so a person can read exactly what would be (or was) sent
         with open(os.path.join(out, f"{step['id']}.requests.xml"), "w") as fh:
             fh.write("\n".join(i["request"] for i in items if "request" in i))
-        print(json.dumps({"step": step["id"], **srep["counts"], "rejected": len(rejects)}))
+        if sealed_input(req, step):   # a customer's counts are tenant facts: the public log says only how it went
+            print(json.dumps({"step": step["id"], "result": "ok" if not rejects and all(
+                i["action"] != "blocked" for i in items) else "see the sealed report"}))
+        else:
+            print(json.dumps({"step": step["id"], **srep["counts"], "rejected": len(rejects)}))
         if any(i["action"] == "blocked" for i in items):
             ok = False
     del report["aborted"]

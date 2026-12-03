@@ -21,7 +21,8 @@
       "*.arrow",
       "manifest.json",
       "process_model.json",
-      "task_cards.json"
+      "task_cards.json",
+      "worker_topics.json"
     ],
     "data/blueprint": [
       "*.json"
@@ -46,7 +47,14 @@
     "vendor/duckdb": [
       "duckdb-browser.mjs",
       "duckdb-browser-eh.worker.js",
+      "duckdb-eh.wasm.gz",
       "manifest.json"
+    ],
+    "vendor/fonts": [
+      "fonts.css",
+      "manifest.json",
+      "*.woff2",
+      "LICENSE-*.txt"
     ]
   },
   "functions": {
@@ -69,7 +77,7 @@
   },
   "headers": {
     "/*": {
-      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/dist/duckdb-eh.wasm blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "X-Frame-Options": "DENY",
@@ -84,7 +92,13 @@
     },
     "/design/dist/*": {
       "Cache-Control": "public, max-age=3600"
+    },
+    "/vendor/*": {
+      "Cache-Control": "no-cache"
+    },
+    "/vendor/duckdb/duckdb-eh.wasm.gz": {
+      "Content-Type": "application/octet-stream"
     }
   },
-  "_headers_comment": "SEC-013: '/*' is the security header set for every static file (third-party origins and why: docs/SUPPLY_CHAIN.md); the rest are cache and content-type rules. e2e/serve.mjs applies '/*' locally."
+  "_headers_comment": "MAP-010: /vendor/* is no-cache (revalidated by ETag) because its file names carry no version, so an upgrade must never pair an old manifest with a new .wasm. SEC-013: '/*' is the security header set for every static file (third-party origins and why: docs/SUPPLY_CHAIN.md); the rest are cache and content-type rules. e2e/serve.mjs applies '/*' locally."
 }

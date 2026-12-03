@@ -1,0 +1,62 @@
+{
+ "report_name": "TB_Comp_Job_Profile_Grades",
+ "title": "Grades and pay ranges on job profiles",
+ "pack": "comp_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Job Profile",
+ "data_source": "All Job Profiles",
+ "data_source_alias": "allJobProfiles",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "job_profile.workday_id",
+   "path": "Job Profile",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "job_profile_name",
+   "field": "Job Profile Name",
+   "catalog": "job_profile.job_profile_name",
+   "path": "Job Profile",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "compensation_grade",
+   "field": "Compensation Grade",
+   "catalog": "job_profile.compensation_grade",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Non-Worker Data: Compensation Grade"
+  },
+  {
+   "xml_alias": "compensation_grade_profile",
+   "field": "Compensation Grade Profile",
+   "catalog": "job_profile.compensation_grade_profile",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Non-Worker Data: Compensation Grade"
+  },
+  {
+   "xml_alias": "pay_rate_type",
+   "field": "Pay Rate Type",
+   "catalog": "job_profile.pay_rate_type",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "compensation.grades"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Comp_Job_Profile_Grades?format=json"
+}

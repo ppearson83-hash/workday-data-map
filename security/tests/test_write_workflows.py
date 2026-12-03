@@ -127,10 +127,12 @@ def test_every_job_holding_tenant_credentials_takes_them_from_the_main_limited_e
 
 
 @pytest.mark.parametrize('kind,good,bad', [
-    ('capture', {'items': [{'name': 'bp_2021', 'source': 'x', 'fields': '*'}]},
+    ('capture', {'items': [{'name': 'bp_2021', 'source': 'x', 'fields': '*'},
+                           {'name': 'tb_report_x', 'report': '{{tenant:report_owner}}/TB_Foundation_Locations'}]},
      [({'items': []}, 'list of items'), ({'items': [{'name': '../x'}]}, 'plain name'), ([1], 'JSON object'),
       ({'items': [{'name': 'r', 'report': 'owner/../../x'}]}, 'report'),
-      ({'items': [{'name': 'r', 'report': 'owner/a/b'}]}, 'report')]),
+      ({'items': [{'name': 'r', 'report': 'owner/a/b'}]}, 'report'),
+      ({'items': [{'name': 'r', 'report': '{{tenant:other}}/TB_X'}]}, 'report')]),
     ('migrate', {'command': 'masters', 'args': {'entities': 'vendor', 'apply': True}},
      [({'command': 'rm -rf'}, 'command'), ({'args': {}}, 'command'), ({'command': 'check', 'args': [1]}, 'args')]),
     # ASM-023: the request picks a template main holds and nothing else; packs, tenant and reads cannot ride in on it.
