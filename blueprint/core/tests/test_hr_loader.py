@@ -24,9 +24,17 @@ TABLES = ['person', 'employment', 'company', 'org_unit', 'job_profile', 'positio
 OPEN = "select core_open_load_batch('leak test', 'synthetic:test') \\gset\n"
 
 
+PASSWORD = 'hr028-test-only'
+
+
+def as_login(user):
+    # Test logins get a password, so the tests also run where Postgres asks for one over TCP.
+    return {**os.environ, 'PGPASSWORD': PASSWORD} if user else None
+
+
 def psql(db, q, user=None, check=True):
     r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *(['-U', user] if user else []),
-                        '-d', db, '-f', '-'], input=q, capture_output=True, text=True)
+                        '-d', db, '-f', '-'], input=q, capture_output=True, text=True, env=as_login(user))
     if check:
         assert r.returncode == 0, r.stderr
         return r.stdout.strip()
@@ -43,9 +51,11 @@ def env(tmp_path_factory):
         subprocess.run(['bash', os.path.join(LOAD, 'fixture', 'build.sh'), str(tmp / 'run'), '-d', src],
                        check=True, capture_output=True, cwd=ROOT)
         run(MIGRATE, '-d', tgt)
-        psql(tgt, f"create role {loader} login; grant core_loader, core_hr_loader to {loader}; create role {app} login; grant core_app to {app};")
+        psql(tgt, f"""create role {loader} login password '{PASSWORD}'; grant core_loader, core_hr_loader to {loader};
+                   create role {app} login password '{PASSWORD}'; grant core_app to {app};""")
         r = subprocess.run([sys.executable, os.path.join(LOAD, 'load.py'), '--run', str(tmp / 'run'), '--out', str(tmp / 'out'),
-                            '--apply', '--run-by', 'test', '-U', loader, '-d', tgt], capture_output=True, text=True, cwd=ROOT)
+                            '--apply', '--run-by', 'test', '-U', loader, '-d', tgt], capture_output=True, text=True, cwd=ROOT,
+                           env=as_login(loader))
         assert r.returncode == 0, r.stderr
         # A person the application added after the migration: no Workday id, so outside any load's reach.
         app_person = psql(tgt, """insert into person (public_id, preferred_name, legal_name)
@@ -180,9 +190,11 @@ def test_a_tenant_run_loads_only_as_the_hr_loader(env, tmp_path):
     base = [sys.executable, os.path.join(LOAD, 'load.py'), '--run', str(real), '--out', str(tmp_path / 'o'), '--run-by', 'test']
     owner = subprocess.run([*base, '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT)
     assert owner.returncode and 'core_hr_loader' in owner.stderr
-    app = subprocess.run([*base, '-U', env['app'], '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT)
+    app = subprocess.run([*base, '-U', env['app'], '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT,
+                         env=as_login(env['app']))
     assert app.returncode and 'core_hr_loader' in app.stderr
-    loader = subprocess.run([*base, '-U', env['loader'], '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT)
+    loader = subprocess.run([*base, '-U', env['loader'], '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT,
+                            env=as_login(env['loader']))
     assert loader.returncode == 0, loader.stderr
     second = json.loads(loader.stdout.splitlines()[-1])
     assert not second['applied'] and all(t['inserted'] == 0 and t['updated'] == 0 for t in second['tables'].values())
@@ -215,9 +227,35 @@ def test_a_load_cannot_point_its_rows_at_rows_the_application_owns(env):
 
 def test_a_login_that_is_also_an_application_login_is_not_a_loader(env):
     both = env['loader'] + '_app'
-    psql(env['tgt'], f"create role {both} login; grant core_loader, core_hr_loader, core_app to {both};")
+    psql(env['tgt'], f"create role {both} login password '{PASSWORD}'; grant core_loader, core_hr_loader, core_app to {both};")
     try:
         r = psql(env['tgt'], "select count(*) from hr_load_refs();", user=both, check=False)
         assert r.returncode and 'is not an HR loader' in r.stderr, r.stderr
     finally:
         psql(env['tgt'], f"drop role {both};")
+
+
+def test_an_error_never_shows_a_column_outside_the_allowlist(env):
+    # Core review of #388: a definer's constraint error DETAIL lists the whole failing row, auth_user_id too.
+    tgt = env['tgt']
+    pid = psql(tgt, "select internal_id from external_ref where system = 'workday' and object = 'worker' limit 1")
+    secret = str(uuid.uuid4())
+    psql(tgt, f"update person set auth_user_id = '{secret}' where id = '{pid}'")
+    emp = psql(tgt, f"select id from employment where person_id = '{pid}' limit 1")
+    for call in (f"select hr_load_put('person', '{pid}', '{{\"public_id\": null}}');",
+                 f"select hr_load_put('employment', '{emp}', '{{\"worker_number\": null}}');",
+                 f"select hr_load_put('person', '{uuid.uuid4()}', '{{\"public_id\": null}}');"):
+        r = psql(tgt, OPEN + call, user=env['loader'], check=False)
+        assert r.returncode and 'ERROR' in r.stderr, r.stderr
+        assert secret not in r.stderr and 'Failing row' not in r.stderr and 'DETAIL' not in r.stderr, r.stderr
+
+
+def test_reference_codes_the_application_created_stay_its_own(env):
+    tgt = env['tgt']
+    psql(tgt, "insert into currency (code, name, minor_units) values ('XAP', 'App currency', 2) on conflict do nothing")
+    r = psql(tgt, OPEN + "select hr_load_put('currency', 'XAP', '{\"name\": \"Renamed\"}');", user=env['loader'], check=False)
+    assert r.returncode and 'was not created by a load' in r.stderr, r.stderr
+    # A code a load created can be changed by a later load.
+    code = psql(tgt, "select row_key from load_batch_row where table_name = 'currency' and op = 'insert' limit 1")
+    out = psql(tgt, OPEN + f"select hr_load_put('currency', '{code}', '{{}}');\nselect core_close_load_batch();", user=env['loader'])
+    assert out.splitlines()[0] == 'unchanged'

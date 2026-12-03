@@ -19,6 +19,9 @@
 -- * No new RLS policies: definer rights replace table grants. load_batch_row is owner-only: RLS forced with no
 --   policy, so only an owner holding BYPASSRLS (or a superuser) reads it, and anyone else sees nothing (fails closed,
 --   as 0046 does).
+-- * Reference codes (currency, pay_grade): a load adds new codes and changes only codes a load inserted; codes the
+--   application created or seeded stay its own.
+-- * Errors from the functions carry SQLSTATE, message and constraint name only, never the DETAIL with the failing row.
 -- * Scope reaches through references too: every id a load writes into a column that points at an entity table must
 --   itself carry a Workday id or have been inserted by the batch.
 
@@ -38,6 +41,12 @@ create table load_batch_row (
   op text not null check (op in ('insert', 'update', 'close', 'ref')),
   at timestamptz not null default now());
 create index load_batch_row_batch on load_batch_row (load_batch_id, table_name, row_key);
+comment on column load_batch_row.id is 'Row id. HR-028.';
+comment on column load_batch_row.load_batch_id is 'The load batch that wrote the row. HR-028.';
+comment on column load_batch_row.table_name is 'The core table written. HR-028.';
+comment on column load_batch_row.row_key is 'The written row''s key: its id, or its code for currency and pay_grade. HR-028.';
+comment on column load_batch_row.op is 'insert, update (in place), close (a version closed in recorded time) or ref (a Workday id added). HR-028.';
+comment on column load_batch_row.at is 'When the batch wrote it. HR-028.';
 comment on table load_batch_row is 'Every row an HR load wrote, by batch: inserts and in-place updates of entity rows, closed versions and new Workday ids (owner: core). HR-028.';
 alter table load_batch_row enable row level security;
 alter table load_batch_row force row level security;
@@ -279,6 +288,11 @@ begin
       raise exception 'hr_load_put: % % has no Workday id and was not loaded by this batch', p_table, p_key
         using errcode = 'insufficient_privilege';
     end if;
+    -- Reference codes the application created (or seeded) stay its own: a load changes only codes a load inserted.
+    if keycol = 'code' and not exists (select 1 from @s.load_batch_row x where x.table_name = p_table and x.row_key = p_key
+                                       and x.op = 'insert') then
+      raise exception 'hr_load_put: % % was not created by a load', p_table, p_key using errcode = 'insufficient_privilege';
+    end if;
     if cardinality(given) = 0 then
       return 'unchanged';
     end if;
@@ -309,6 +323,14 @@ begin
     using p_row || jsonb_build_object(keycol, p_key);
   insert into @s.load_batch_row (load_batch_id, table_name, row_key, op) values (b, p_table, p_key, 'insert');
   return 'inserted';
+exception when others then
+  -- A definer's error DETAIL would show the whole failing row, columns outside the allowlist (auth_user_id) too:
+  -- re-raise with the SQLSTATE, message and constraint name only.
+  declare st text; cn text; msg text;
+  begin
+    get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
+    raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
+  end;
 end $f$;
 
 -- Replace the open versions of one group (an employment, and org type or component) with the given rows, effective
@@ -362,6 +384,14 @@ begin
                  (select string_agg(format('v.%I', c), ', ') from unnest(allowed) c), @n, p_table)
     using p_rows, p_event, b;
   return coalesce(cardinality(closed), 0);
+exception when others then
+  -- A definer's error DETAIL would show the whole failing row, columns outside the allowlist (auth_user_id) too:
+  -- re-raise with the SQLSTATE, message and constraint name only.
+  declare st text; cn text; msg text;
+  begin
+    get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
+    raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
+  end;
 end $f$;
 
 -- Name a loaded row by its Workday id. Only a row this batch wrote, or one Workday already names.
@@ -387,6 +417,14 @@ begin
     insert into @s.load_batch_row (load_batch_id, table_name, row_key, op) values (b, p_table, p_internal_id::text, 'ref');
   end if;
   return n > 0;
+exception when others then
+  -- A definer's error DETAIL would show the whole failing row, columns outside the allowlist (auth_user_id) too:
+  -- re-raise with the SQLSTATE, message and constraint name only.
+  declare st text; cn text; msg text;
+  begin
+    get stacked diagnostics st = returned_sqlstate, cn = constraint_name, msg = message_text;
+    raise exception using errcode = st, message = msg, constraint = coalesce(cn, '');
+  end;
 end $f$;
 $body$;
 begin

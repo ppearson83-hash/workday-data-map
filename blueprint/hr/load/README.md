@@ -54,7 +54,9 @@ functions: `hr_load_refs`, `hr_load_taken`, `hr_load_codes` and `hr_load_open_ve
 tables and columns they touch are a constant in the database; anything else is refused (no `auth_user_id`, no
 contact, identity, special category or bank tables). A batch may insert rows, but may only change or read the
 versions of a row that carries a Workday id or that the batch itself inserted, so rows the application created are out
-of its reach. The open versions it reads include compensation amounts, which the load needs to tell whether pay
+of its reach, and so does every id it writes into a reference (a position, person, org unit). Reference codes
+(currency, pay grade) it may add, and change only when a load added them. Its errors carry the SQLSTATE, message and
+constraint only, never the failing row. The open versions it reads include compensation amounts, which the load needs to tell whether pay
 changed.
 
 Every row a load writes names its batch: `assignment`, `org_assignment`, `compensation` and `employment_status`
