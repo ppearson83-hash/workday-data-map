@@ -10,12 +10,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Ledger of record or beside an existing one (finance#2)
-- **Blocks 27** (1 directly: FIN-016)
-- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
-
 ### Pay transparency: country and what 'pay' means (hr#3)
 - **Blocks 9** (2 directly: HR-012, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
@@ -45,6 +39,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Identity: Microsoft Entra ID first (Google later through the same SCIM path). Payroll: a generic CSV period export with control totals until you name a bureau. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
+
+### Ledger of record or beside an existing one (finance#2)
+- **Blocks 3** (1 directly: FIN-016)
+- **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### Real PSA data for migration tests (psa#2)
 - **Blocks 2** (2 directly: PSA-015, PSA-016)

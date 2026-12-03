@@ -127,7 +127,10 @@ jobs:
   upgrade:
     # AI-028: build the released core (the PR's base, or main before this push) with its seed, apply this branch's
     # migrations, print every table's row count before and after, require the same schema as a fresh build, and run
-    # the database tests on cores built that way.
+    # the database tests on cores built that way. CI-005: when nothing that builds the core changed since the base
+    # (blueprint/core apart from its tests), an upgraded database is a fresh build, which the core and check jobs
+    # already test with blueprint/core/tests and blueprint/finance/tests; then the ~20-minute upgraded test run is
+    # skipped and only blueprint/psa/tests, which no other job runs, run here.
     runs-on: ubuntu-24.04
     timeout-minutes: 25  # 8 to 15 minutes on a shared runner; 15 cancelled a pull request run on 2026-12-03
     services:
@@ -166,7 +169,13 @@ jobs:
             base=$(git merge-base HEAD origin/main 2>/dev/null || true)
             if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
           fi
-          blueprint/core/upgrade_check.sh "$base"
+          if git diff --quiet "$base" HEAD -- blueprint/core ':(exclude)blueprint/core/tests'; then
+            echo "core build unchanged since $base: upgraded = fresh; core and finance tests run in their own jobs"
+            UPGRADE_SKIP_TESTS=1 blueprint/core/upgrade_check.sh "$base"
+            python3 -m pytest -q -p no:cacheprovider blueprint/psa/tests
+          else
+            blueprint/core/upgrade_check.sh "$base"
+          fi
 
   supabase:
     # AI-028: the same upgrade on Supabase's own Postgres image, as its postgres role (not a superuser), with

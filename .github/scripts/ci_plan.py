@@ -6,12 +6,14 @@
                                      # exit 1 when HEAD touches a fresh path and lacks origin/main; --status also
                                      # posts the result as commit status `fresh` on HEAD (GH_TOKEN, REPO)
     python3 .github/scripts/ci_plan.py moved MAIN_SHA     # main-moved.yml: mark open PRs that fell behind
+    python3 .github/scripts/ci_plan.py queue              # refresh.yml: pick the one data PR to bring up to main
+    python3 .github/scripts/ci_plan.py outside-generated  # paths on stdin that are not generated files (exit 1 if any)
     python3 .github/scripts/ci_plan.py test               # self-test of the pattern matcher
 
 Standard library only. Pattern rules match GitHub's on.<event>.paths filter: ** crosses folders, * and ? do not,
 a leading ! excludes, and the last pattern that matches a file decides.
 """
-import functools, json, os, re, subprocess, sys, urllib.request
+import functools, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CFG = json.load(open(os.path.join(ROOT, '.github', 'ci', 'suites.json'), encoding='utf-8'))
@@ -57,19 +59,95 @@ def plan(files):
 BEHIND = 'Changes shared or generated files and is behind main: merge main in and push'
 
 
-def api(path, body=None):
-    req = urllib.request.Request('https://api.github.com' + path, method='POST' if body else 'GET',
+def api(path, body=None, method=None):
+    req = urllib.request.Request('https://api.github.com' + path, method=method or ('POST' if body else 'GET'),
                                  data=json.dumps(body).encode() if body else None,
                                  headers={'Authorization': f'Bearer {os.environ["GH_TOKEN"]}',
                                           'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+        raw = r.read()
+        return json.loads(raw) if raw else None
 
 
 def post_status(sha, state, description):
     api(f'/repos/{os.environ["REPO"]}/statuses/{sha}',
         dict(state=state, context='fresh', description=description[:140],
              target_url=f'https://github.com/{os.environ["REPO"]}/blob/main/.github/CI_GATE.md#branch-protection'))
+
+
+LABEL = 'automerge'
+
+
+def paged(path):
+    """Every item of a list endpoint (100 a page)."""
+    out, page = [], 1
+    while True:
+        items = api(f'{path}{"&" if "?" in path else "?"}per_page=100&page={page}')
+        out += items
+        if len(items) < 100:
+            return out
+        page += 1
+
+
+def pr_state(repo, pr):
+    """'red', 'stale' or 'in flight' for a labelled pull request that changes shared or generated files."""
+    sha = pr['head']['sha']
+    fresh = next((x['state'] for x in api(f'/repos/{repo}/commits/{sha}/statuses?per_page=100')
+                  if x['context'] == 'fresh'), None)
+    runs = sorted(api(f'/repos/{repo}/commits/{sha}/check-runs?check_name=ci-gate&per_page=100')['check_runs'],
+                  key=lambda r: r.get('started_at') or '')
+    gate = runs[-1]['conclusion'] if runs and runs[-1]['status'] == 'completed' else None
+    if fresh == 'failure':
+        return 'stale'
+    if gate in ('failure', 'timed_out', 'cancelled'):
+        return 'red'      # includes CI that failed before it could post `fresh` (e.g. duplicate migration numbers)
+    return 'in flight'    # fresh and checking, green and waiting for auto-merge, or not checked yet
+
+
+def leave_queue(repo, pr, why):
+    """Take a pull request out of the queue: label off, auto-merge off (a label removed with the workflow token starts
+    no automerge.yml run, so its auto-merge would stay armed), and a comment."""
+    res = api('/graphql', {'query': 'mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }',
+                           'variables': {'id': pr['node_id']}})
+    if res and res.get('errors') and not any('not enabled' in e.get('message', '').lower() for e in res['errors']):
+        print(f'::warning title=refresh::Could not turn auto-merge off on #{pr["number"]}: {res["errors"]}', file=sys.stderr)
+    try:
+        api(f'/repos/{repo}/issues/{pr["number"]}/labels/{LABEL}', method='DELETE')
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    api(f'/repos/{repo}/issues/{pr["number"]}/comments', {'body': (
+        f'Refresh bot (CI-004): {why} This pull request has left the merge queue: the `automerge` label and '
+        'auto-merge are off, and the next data pull request goes ahead. Fix it, push, and add the label again after review.')})
+
+
+def queue(repo):
+    """CI-004: data pull requests labelled automerge go to main one at a time, oldest first. While one is fresh (being
+    checked or merging), wait; otherwise bring the oldest stale one up to main. Labelled ones that went red leave the
+    queue. Prints GITHUB_OUTPUT lines (number= empty: nothing to refresh)."""
+    pick, busy = None, None
+    for pr in sorted(paged(f'/repos/{repo}/pulls?state=open&base=main'), key=lambda p: p['number']):
+        if (LABEL not in [l['name'] for l in pr['labels']] or pr['draft']
+                or pr['head']['repo'] is None or pr['head']['repo']['full_name'] != repo):
+            continue
+        files = [f['filename'] for f in paged(f'/repos/{repo}/pulls/{pr["number"]}/files')]
+        if not any(matches(CFG['fresh_paths'], f) for f in files):
+            continue   # code and docs pull requests merge on their own
+        state = pr_state(repo, pr)
+        print(f'#{pr["number"]}: {state}', file=sys.stderr)
+        if state == 'red':
+            leave_queue(repo, pr, '`ci-gate` failed on this branch.')
+        elif state == 'in flight' and busy is None:
+            busy = pr['number']
+        elif state == 'stale' and pick is None:
+            pick = pr
+    if busy is not None or pick is None:
+        print(f'Nothing to refresh ({"#%d is on its way in" % busy if busy else "no stale labelled data pull request"}).',
+              file=sys.stderr)
+        print('number=')
+        return
+    print(f'Refreshing #{pick["number"]}.', file=sys.stderr)
+    print(f'number={pick["number"]}\nhead_sha={pick["head"]["sha"]}\nhead_ref={pick["head"]["ref"]}\nnode_id={pick["node_id"]}')
 
 
 def git_ok(*args):
@@ -126,6 +204,12 @@ def main(argv):
                 print(f'#{pr["number"]}: main changed shared or generated files it lacks, fresh set to failure')
         print(f'{marked} pull request(s) marked behind main.')
         return 0
+    if argv[:1] == ['outside-generated']:
+        bad = [f for f in sys.stdin.read().splitlines() if f and not matches(CFG['generated'], f)]
+        print('\n'.join(bad))
+        return 1 if bad else 0
+    if argv[:1] == ['queue']:
+        queue(os.environ['REPO']); return 0
     print(__doc__); return 2
 
 

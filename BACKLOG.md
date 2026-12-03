@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-363 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+365 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1778,9 +1778,48 @@ P1 · value 3 · effort M · build · status done
 
 Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Evidence: 
 
+### AI-044 Keep the free AI allowance from running out: see who spends it and cap each use
+
+P1 · value 3 · effort M · hardening · status done
+
+**Problem.** The free Workers AI allowance (10,000 neurons a day) is spent by morning, so the daily evals score nothing and the public plain-English SQL box fails with errors later in the day. Nobody can see what is spending it: the public site, tests from build threads, or something else on the same account.
+
+**Outcome.** Each use of the free model has its own daily budget and a count we can read, the public SQL box says plainly when the allowance is used up, and the evals always have enough left to run.
+
+**Acceptance criteria**
+
+- [ ] Every Workers AI call records its use against a named caller (public SQL box, evals, agents) in a counter we can read without the Cloudflare dashboard
+- [ ] Each caller has a daily cap, with the evals reserved first
+- [ ] When the cap or the allowance is hit, the public SQL box shows a plain message instead of an error
+- [ ] Automated tests and build threads use a stub by default, not the live model
+- [ ] Paid spend stays at 0
+- [ ] A status line shows today's use by caller
+
+Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
+
+### AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row
+
+P1 · value 3 · effort M · hardening · status in_progress
+
+**Problem.** Reading a report as an HR partner on the 500-person demo company takes about 3 seconds for a simple headcount count and 8 seconds for a year of movements, which timed out in CI. The time goes on working out the reader's grants and access chain again for every row. At 10,000 people this becomes minutes, and every report page and the question tool will hit it.
+
+**Outcome.** A reader's grants and access chain are worked out once per statement, so report reads stay well under a second at demo size and scale roughly with the rows returned.
+
+**Acceptance criteria**
+
+- [ ] Row-security policies use the once-per-statement pattern for the caller's grants and access chain
+- [ ] The grant lookup has an index that the plan uses
+- [ ] The headcount count as an HR partner on the 500-person demo runs in under 300 ms, and the year of movements in under 1 second
+- [ ] The leak suite has a timing guard that fails if a policy goes back to per-row evaluation
+- [ ] Every existing leak and access test still passes with no change in what each role can see
+- [ ] Security reviews the policy change
+- [ ] Core migration number comes from the Platform register
+
+Personas: caio, cio. From wishes: . Depends on: SEC-005. Evidence: 
+
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
-P2 · value 5 · effort L · build · status picked
+P2 · value 5 · effort L · build · status done
 
 **Problem.** Map questions are only one of the agent behaviours. Drafted writes and generated queries can be wrong in ways that cost money or leak rows, and nothing blocks a release when they regress.
 
@@ -3243,7 +3282,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
-P2 · value 5 · effort M · build · status in_progress
+P2 · value 5 · effort M · build · status done
 
 **Problem.** An append-only log that an administrator or a leaked service key can alter is not evidence. The CFO needs books an auditor accepts and the CISO needs proof history was not edited. Iteration 3: the live tenant write record (SEC-025) should land in the same out-of-reach store once this exists.
 
@@ -3261,7 +3300,7 @@ Personas: ciso, cfo, ceo, caio. From wishes: CISO-06, CFO-15, CAIO-09, CEO-12. D
 
 ### SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports
 
-P2 · value 5 · effort M · safeguard · status picked
+P2 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Ethnicity, disability, health and leave-reason data can leak through an embedding, a prompt, an application log or a report with a cell of two people, even when RLS on the base table is correct.
 
@@ -3472,7 +3511,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup
 
-P2 · value 2 · effort 1 · hardening · status picked
+P2 · value 2 · effort 1 · hardening · status in_progress
 
 **Problem.** The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.
 
@@ -4223,7 +4262,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Nobody will commit to a cutover date without evidence that nothing was lost, and the migration design has never been run against real extracts. This is the first slice of the 90 day path off Workday. Needs the integration engine as migration extractor (INT-019, CIO-19), the dependency-ordered extraction plan (MAP-016), the migration field-coverage report (MAP-009), the HR knowledge base conforming to the contract (MAP-017, done) and no tenant data in the public explorer or knowledge bases (SEC-003, done).
 
@@ -4241,7 +4280,7 @@ Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. 
 
 ### HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch
 
-P1 · value 5 · effort L · hardening · status picked
+P1 · value 5 · effort L · hardening · status in_progress
 
 **Problem.** The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.
 
@@ -4313,7 +4352,7 @@ Personas: employee, chro. From wishes: EMP-06, EMP-07, EMP-14, CHRO-10, EMP-09. 
 
 ### HR-019 Run the people-side check rules as live warnings in every dry run
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The assessment will find managers of one, units with no manager, pay outside range and incomplete job profiles after the fact, while the target system's dry run could stop them being created. ASM-002 and HR-002 are about to be built with separate rule formats. Needs the ASM-002 check engine and shared rule format, ASM-007 versioned thresholds with source tags and SEC-005 RLS on the rows a warning reads; HR-017 is needed for JA-01. The warnings are tested on the awkward cases seeded by HR-023.
 
@@ -4490,7 +4529,7 @@ Personas: chro, manager. From wishes: CHRO-04, MGR-03, CHRO-18. Depends on: HR-0
 
 ### HR-014 Model a reorganisation as a future-dated scenario before committing it
 
-P2 · value 3 · effort L · build · status proposed
+P2 · value 3 · effort L · build · status picked
 
 **Problem.** Restructures are executed and then patched; nobody sees in advance whose manager, approver or cost center changes. Needs SEC-005 role scope recalculation on org change.
 
@@ -4635,7 +4674,7 @@ Personas: ceo, cfo, manager. From wishes: CEO-04, CFO-08, CEO-19, CFO-18. Depend
 
 ### PSA-006 Give every project a budget, actuals and margin page on one actuals ledger
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Budget against actual and margin need custom reports or a data lake in Workday, and the catalog has no single project actuals table or budget versions, so this must be designed deliberately.
 
@@ -4670,7 +4709,7 @@ Personas: cfo, ceo. From wishes: CFO-07, CEO-04. Depends on: PSA-001, PSA-003. E
 
 ### PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Staffing takes a week of messages, and Workday has no API for ranking people (Resource Finder is UI only). Leave is booked without anyone seeing the project commitments it breaks.
 
@@ -4722,7 +4761,7 @@ Personas: cio, ceo, cfo. From wishes: CIO-03, CIO-02, CEO-07. Depends on: PSA-01
 
 ### PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** SEC-002 says rule-completed steps are 'sampled for human review' with a kill switch per process, but names no reviewer, no sample size and no outcome for a sampled entry that turns out to be wrong. Left as it is, the sample becomes a second approvals inbox and hands managers back the work the rule in PSA-004 was meant to remove. bp_task.status in the shared core has no value for 'completed by rule, later pulled back'.
 
@@ -5342,7 +5381,7 @@ Personas: cfo. From wishes: CFO-06. Depends on: FIN-006, FIN-007, FIN-008, FIN-0
 
 ### FIN-010 Build AR cash application and aging, first slice
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The PSA design stops at the invoice: customer payments and their application are outside its core, so there is no way to see what has been collected or how old the debt is.
 
@@ -5360,7 +5399,7 @@ Personas: cfo, ceo. From wishes: CFO-10, CEO-04. Depends on: FIN-007, FIN-012, P
 
 ### FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** Supplier and subcontractor spend has no home in the target system, so project cost and the ledger would be fed by hand. Employees also need approved expenses to reach a payment.
 
@@ -7917,7 +7956,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-001. Evidence: engine/ (
 
 ### TB-010 Before and after: capture the tenant before a package, score it after, and diff the two
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status done
 
 **Problem.** A build is only trusted if you can see what changed and that health did not fall.
 

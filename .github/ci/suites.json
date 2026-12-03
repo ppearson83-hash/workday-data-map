@@ -85,6 +85,14 @@
       "data/**",
       "evals/**",
       "security/redteam/**",
+      "nl2sql/guard.mjs",
+      "blueprint/core/**",
+      "blueprint/psa/**",
+      "blueprint/demo/**",
+      "blueprint/hr/schema.sql",
+      "blueprint/finance/schema.sql",
+      "security/autonomy/**",
+      "security/sensitivity/**",
       ".github/workflows/evals.yml"
     ],
     "fabric": [
@@ -139,5 +147,7 @@
     "blueprint/finance/cost_model/**",
     "mcp/act/registry/generated/**",
     "migrate/DATA_DICTIONARY.md"
-  ]
+  ],
+  "_generated": "Files pipeline/run.sh and the kb checks write. The refresh bot (CI-004) takes main's copy when they conflict, regenerates them, and may change nothing else.",
+  "generated": ["data/**", "mcp/data/**", "mcp/test/expected_counts.json", "kb/reports/**", "nl2sql/schema.mjs", "health/catalogue.json", "health/catalogue.mjs", "health/packs/index.mjs"]
 }

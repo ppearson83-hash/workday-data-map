@@ -21,7 +21,7 @@ import { createActServer, CONTRACT, ADVERSE_STATUS } from './engine.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOKEN_TABLE = 'public.act_dry_run_token';
-const CONTRACT_TABLES = /^public\.(event_log|bp_instance|bp_task|outbox|act_dry_run_token|act_idempotency|autonomy_agent_usage|autonomy_agent_counter)$/;   // usage and counter: SEC-006/SEC-042 count agent writes
+const CONTRACT_TABLES = /^public\.(event_log|audit_chain|bp_instance|bp_task|outbox|act_dry_run_token|act_idempotency|autonomy_agent_usage|autonomy_agent_counter)$/;   // usage and counter: SEC-006/SEC-042 count agent writes; audit_chain: one link per event_log row (SEC-007)
 const ADVERSE_EVENT = /\.(denied|rejected|refused|declined|cancell?ed|rescinded|reversed|clawback|clawed_back)$/i;
 const SPOOF = { via_agent: 'spoofed-agent', recorded_at: '2001-01-01T00:00:00Z', recorded_during: '[2001-01-01 00:00:00+00,)' };
 
