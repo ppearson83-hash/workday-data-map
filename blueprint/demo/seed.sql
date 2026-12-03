@@ -105,4 +105,16 @@ join pay_grade g on g.code = j.pay_grade
 join event_log e on e.subject_id = pg_temp.uid('employment', s.n + 1000) and e.event_type = 'worker.hired'
 order by s.n;
 
+-- Who may act (the walk-through, walk.py): every supervisory org's manager holds the manager role over their org and
+-- below; persons 7 and 8 are HR partners for everyone; person 9 approves customer invoices and person 10 sets up
+-- contracts and rate cards (SEC-009 keeps those two apart). Fixed dates keep the checksum stable. Project managers need no role: psa.project names them.
+insert into role_assignment (position_id, role_code, scope, valid_during)
+select manager_position_id, 'manager', 'org_subtree', daterange('2020-01-06', null) from org_unit
+where org_type = 'supervisory' and manager_position_id is not null order by code;
+insert into role_assignment (position_id, role_code, scope, valid_during)
+select a.position_id, x.role_code, 'all', daterange('2020-01-06', null)
+from (values (7, 'hr_partner'), (8, 'hr_partner'), (9, 'invoice_approver'), (10, 'billing_admin')) x(n, role_code)
+join assignment a on a.employment_id = pg_temp.uid('employment', x.n) and upper_inf(a.recorded_during)
+order by x.n;
+
 commit;
