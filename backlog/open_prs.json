@@ -52,5 +52,11 @@
   "title": "SEC-049: Supabase setup takes TEMPORARY from PUBLIC and the API roles",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
+ },
+ {
+  "number": 380,
+  "title": "Fabric: readers get no SQL or OneLake access, probed as a real reader (FAB-009)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
  }
 ]
