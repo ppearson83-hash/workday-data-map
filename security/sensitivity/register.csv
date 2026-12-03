@@ -1788,3 +1788,17 @@ psa,time_pull_back,decided_by,internal,"Who pulled rule-approved time back for a
 psa,time_pull_back,decided_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,decision_comment,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,created_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
+psa,forecast_threshold,id,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,project_id,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,pct,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,set_by,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,created_at,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_threshold,updated_at,internal,"Alert thresholds for project budgets: percents, no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,project_id,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,threshold_pct,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,crossed,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,eac_pct,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,measure,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,checked_at,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,crossed_at,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql
+psa,forecast_alert_state,event_id,internal,"Whether a project's estimate at completion is over its threshold, at standard cost: no pay or personal data.",blueprint/psa/schema.sql

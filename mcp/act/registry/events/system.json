@@ -948,5 +948,43 @@
         "2027-01-11"
       ]
     }
+  },
+  {
+    "type": "budget.threshold_crossed",
+    "version": 1,
+    "emitted_by": "psa 0017 forecast (forecast_check, after time, budget lines or planned hours are written)",
+    "subject_type": "project",
+    "description": "A project's estimate at completion (actuals plus remaining planned hours, at standard cost) went from below to at or over its alert threshold as a percent of budget; once per crossing, re-armed when it drops back below or the threshold changes (PSA-009).",
+    "example": {
+      "project": {
+        "code": "PRJ-003",
+        "name": "Data platform"
+      },
+      "threshold_pct": 75.0,
+      "measure": "hours",
+      "eac_pct_of_budget": 75.3,
+      "eac": {
+        "hours": 1270.5,
+        "cost": 49521.0,
+        "revenue": 143360.0
+      },
+      "largest_variance": {
+        "role": "Senior consultant",
+        "actual_hours": 292.5,
+        "planned_hours": 0,
+        "variance_hours": 292.5,
+        "variance_cost": 18135.0
+      }
+    }
+  },
+  {
+    "type": "forecast.threshold_set",
+    "version": 1,
+    "emitted_by": "psa 0017 forecast (set_forecast_threshold)",
+    "subject_type": "project",
+    "description": "A project's manager or a billing admin set the percent of budget at which EAC raises budget.threshold_crossed; subject is the project, or none for the default (PSA-009).",
+    "example": {
+      "pct": 85
+    }
   }
 ]
