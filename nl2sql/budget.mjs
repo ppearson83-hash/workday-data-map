@@ -17,17 +17,13 @@ export const DAILY_ALLOWANCE = 10_000;
 // Shares in neurons per UTC day. eval first; the 500 left over is headroom for estimates that come in low.
 export const DEFAULT_SHARES = { eval: 4_500, nl2sql: 5_000 };
 
-// Neurons per million tokens [input, output], from Cloudflare's Workers AI price list (1,000 neurons = USD 0.011).
-// A model not listed is charged at the dearest rate below, so an unknown model never looks cheap.
-export const RATES = {
-  '@cf/meta/llama-3.3-70b-instruct-fp8-fast': [26_668, 204_805],
-  '@cf/qwen/qwen2.5-coder-32b-instruct': [60_000, 90_909],
-};
-const DEAREST = [60_000, 204_805];
-
-export const rateFor = (model) => RATES[model] ?? DEAREST;
-export const neurons = (model, inTokens, outTokens) => {
-  const [i, o] = rateFor(model);
+// Rates are neurons per million tokens [input, output], from Cloudflare's Workers AI price list (1,000 neurons =
+// USD 0.011). Each caller passes the rate of its own model, defined beside the model id (WORKERS_AI_RATE in
+// nl2sql/server.mjs, EVAL_RATES in evals/proxy/eval_model.mjs). A call with no rate is charged DEAREST, the
+// dearest of the listed models, so a model added without its rate never looks cheap.
+export const DEAREST = [60_000, 204_805];
+export const neurons = (rate, inTokens, outTokens) => {
+  const [i, o] = rate ?? DEAREST;
   return (Math.max(0, inTokens) * i + Math.max(0, outTokens) * o) / 1e6;
 };
 // Tokens from text when the model reports no usage: about 4 characters a token, rounded up.
@@ -108,9 +104,9 @@ export function budgetFrom(env = {}) {
 // completion_tokens). promptText is what the call sends, for the estimate when the model reports no usage.
 // Returns { refused: { used, share, resets } } or { out }. A call that throws is charged what was held, because
 // it may have run before it failed.
-export async function underBudget(budget, caller, model, { promptText, maxOut }, ask, now = Date.now()) {
+export async function underBudget(budget, caller, rate, { promptText, maxOut }, ask, now = Date.now()) {
   if (!budget) return { out: await ask() };
-  const max = neurons(model, tokensOf(promptText), maxOut);
+  const max = neurons(rate, tokensOf(promptText), maxOut);
   const t = await budget.take(caller, max, now);
   if (!t.ok) return { refused: { used: t.used, share: t.share, resets: resetsInWords(now) } };
   let cost = max;
@@ -119,8 +115,8 @@ export async function underBudget(budget, caller, model, { promptText, maxOut },
     const u = out?.usage ?? {};
     const inT = Number(u.prompt_tokens ?? u.input_tokens);
     const outT = Number(u.completion_tokens ?? u.output_tokens);
-    cost = Number.isFinite(inT) && Number.isFinite(outT) ? neurons(model, inT, outT)
-      : neurons(model, tokensOf(promptText), tokensOf(out?.text ?? out?.response ?? ''));
+    cost = Number.isFinite(inT) && Number.isFinite(outT) ? neurons(rate, inT, outT)
+      : neurons(rate, tokensOf(promptText), tokensOf(out?.text ?? out?.response ?? ''));
     return { out };
   } finally {
     await budget.settle(caller, t.day, max, cost);

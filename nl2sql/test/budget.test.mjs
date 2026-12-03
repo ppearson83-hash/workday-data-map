@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { BudgetCore, budgetFrom, underBudget, neurons, sharesFrom, resetsInWords, DEFAULT_SHARES, DAILY_ALLOWANCE } from '../budget.mjs';
 import { handleNl2Sql } from '../server.mjs';
+import { EVAL_RATES, DEFAULT_EVAL_MODEL } from '../../evals/proxy/eval_model.mjs';
 
 const core = () => {
   const db = new DatabaseSync(':memory:');
@@ -13,15 +14,16 @@ const core = () => {
   });
 };
 const T = Date.UTC(2026, 11, 3, 22, 30);
-const QWEN = '@cf/qwen/qwen2.5-coder-32b-instruct';
+import { WORKERS_AI_RATE as QWEN } from '../server.mjs';
 
 test('shares fit inside the free allowance', () => {
   assert.ok(Object.values(DEFAULT_SHARES).reduce((a, b) => a + b, 0) <= DAILY_ALLOWANCE);
   assert.deepEqual(sharesFrom({ AI_BUDGET_NL2SQL: '1000', AI_BUDGET_EVAL: 'x' }), { ...DEFAULT_SHARES, nl2sql: 1000 });
 });
 
-test('an unknown model is charged the dearest rate', () => {
-  assert.ok(neurons('@cf/some/new-model', 1000, 1000) >= neurons(QWEN, 1000, 1000));
+test('a call with no rate is charged the dearest rate', () => {
+  assert.ok(neurons(null, 1000, 1000) >= neurons(QWEN, 1000, 1000));
+  assert.ok(neurons(undefined, 1000, 1000) >= neurons(EVAL_RATES[DEFAULT_EVAL_MODEL], 1000, 1000));
 });
 
 test('take refuses past the share, settle records the real cost, days are separate', () => {

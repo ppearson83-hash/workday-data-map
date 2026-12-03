@@ -20,6 +20,8 @@ export const EVAL_OWNER_ID = '244404155';
 export const EVAL_WORKFLOW = '.github/workflows/evals.yml';
 export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // add a model here and in architecture/modules.json
 export const DEFAULT_EVAL_MODEL = EVAL_MODELS[0];
+// Workers AI price per model in neurons per million tokens [input, output], for the evals' allowance share (AI-044).
+export const EVAL_RATES = { [EVAL_MODELS[0]]: [26_668, 204_805] };
 export const BODY_MAX = 400_000;
 const MAX_TOKENS = 2048;
 const ISSUER = 'https://token.actions.githubusercontent.com';
@@ -129,7 +131,7 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   const t0 = now;
   try {
     // AI-044: the 'eval' share of the free daily allowance (nl2sql/budget.mjs); a spent share is a skip (503).
-    const r = await underBudget(budgetFrom(env), 'eval', model, { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens },
+    const r = await underBudget(budgetFrom(env), 'eval', EVAL_RATES[model], { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens },
       () => env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 }), now);
     if (r.refused) return reply(503, { error: 'model_unavailable', detail: `eval share of the daily free allowance used (${r.refused.used} of ${r.refused.share} neurons); resets in ${r.refused.resets}` },
       { eval_model: 'budget', model, ms: Date.now() - t0 });

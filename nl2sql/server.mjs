@@ -20,6 +20,8 @@ import { budgetFrom, underBudget } from './budget.mjs';
 export const VIEWS = schema.views.map((v) => v.name);
 export const CLAUDE_MODEL = 'claude-opus-5-5';
 export const WORKERS_AI_MODEL = '@cf/qwen/qwen2.5-coder-32b-instruct';
+// Its Workers AI price in neurons per million tokens [input, output], for the allowance share (AI-044).
+export const WORKERS_AI_RATE = [60_000, 90_909];
 const MAX_Q = 500, TIMEOUT_MS = 25_000;
 
 function schemaText() {
@@ -92,7 +94,7 @@ async function askClaude(question, env, fetchImpl) {
 async function askWorkersAi(question, env, now = Date.now()) {
   const model = env.NL2SQL_MODEL || WORKERS_AI_MODEL;
   const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }];
-  const r = await underBudget(budgetFrom(env), 'nl2sql', model, { promptText: SYSTEM + question, maxOut: 800 },
+  const r = await underBudget(budgetFrom(env), 'nl2sql', model === WORKERS_AI_MODEL ? WORKERS_AI_RATE : null, { promptText: SYSTEM + question, maxOut: 800 },
     () => env.AI.run(model, { messages, max_tokens: 800, temperature: 0 }), now);
   if (r.refused) return { budget: r.refused, model };
   const out = r.out;
