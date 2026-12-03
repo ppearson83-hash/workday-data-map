@@ -1799,7 +1799,7 @@ Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence:
 
 ### AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row
 
-P1 · value 3 · effort M · hardening · status in_progress
+P1 · value 3 · effort M · hardening · status done
 
 **Problem.** Reading a report as an HR partner on the 500-person demo company takes about 3 seconds for a simple headcount count and 8 seconds for a year of movements, which timed out in CI. The time goes on working out the reader's grants and access chain again for every row. At 10,000 people this becomes minutes, and every report page and the question tool will hit it.
 
