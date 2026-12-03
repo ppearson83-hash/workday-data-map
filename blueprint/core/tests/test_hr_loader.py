@@ -52,7 +52,10 @@ def env(tmp_path_factory):
           values ('P-APP-1', 'App Person', '{"given": "App", "family": "Person"}') returning id;""")
         app_employment = psql(tgt, f"""insert into employment (person_id, worker_number, worker_type, status, hire_date, is_primary)
           values ('{app_person}', 'W-APP-1', 'employee', 'active', date '2026-01-05', true) returning id;""")
-        yield {'tmp': tmp, 'src': src, 'tgt': tgt, 'loader': loader, 'app': app, 'summary': json.loads(r.stdout.splitlines()[-1]),
+        # And a position it created that carries a role: no load may put a worker into it.
+        app_position = psql(tgt, """insert into position (public_id, status) values ('POS-APP-1', 'filled') returning id;""")
+        psql(tgt, f"insert into role_assignment (position_id, role_code, scope) values ('{app_position}', 'hr_admin', 'all');")
+        yield {'tmp': tmp, 'app_position': app_position, 'src': src, 'tgt': tgt, 'loader': loader, 'app': app, 'summary': json.loads(r.stdout.splitlines()[-1]),
                'app_person': app_person, 'app_employment': app_employment}
     finally:
         for d in (src, tgt):
@@ -183,3 +186,38 @@ def test_a_tenant_run_loads_only_as_the_hr_loader(env, tmp_path):
     assert loader.returncode == 0, loader.stderr
     second = json.loads(loader.stdout.splitlines()[-1])
     assert not second['applied'] and all(t['inserted'] == 0 and t['updated'] == 0 for t in second['tables'].values())
+
+
+def test_a_load_cannot_point_its_rows_at_rows_the_application_owns(env):
+    # Security review of #388: the scope covers the rows a load points at, not only the rows it writes. A Workday
+    # worker moved into an application position that carries hr_admin would get the role.
+    tgt, loader = env['tgt'], env['loader']
+    emp = psql(tgt, "select internal_id from external_ref where system = 'workday' and object = 'employment' limit 1")
+    org = psql(tgt, "select internal_id from external_ref where system = 'workday' and object = 'organization' limit 1")
+    snapshot = (f"insert into event_log (event_type, subject_type, subject_id, effective_date, payload, actor_service, load_batch_id) "
+                f"values ('migration.snapshot', 'employment', '{emp}', current_date, '{{}}', 'load', core_current_load_batch()) "
+                f"returning id as ev \\gset\n")
+    calls = {
+        snapshot + f"""select hr_load_replace('assignment', '{{"employment_id": "{emp}"}}',
+          '[{{"employment_id": "{emp}", "position_id": "{env['app_position']}", "valid_during": "[2026-01-01,)"}}]', :ev);""":
+            'assignment.position_id points at position',
+        f"select hr_load_put('employment', '{emp}', '{{\"person_id\": \"{env['app_person']}\"}}');":
+            'employment.person_id points at person',
+        f"select hr_load_put('org_unit', '{org}', '{{\"manager_position_id\": \"{env['app_position']}\"}}');":
+            'org_unit.manager_position_id points at position',
+    }
+    for call, why in calls.items():
+        r = psql(tgt, OPEN + call, user=loader, check=False)
+        assert r.returncode and why in r.stderr, (call, r.stderr)
+    assert psql(tgt, f"select count(*) from assignment where position_id = '{env['app_position']}'") == '0'
+    assert psql(tgt, f"select count(*) from employment where person_id = '{env['app_person']}'") == '1'
+
+
+def test_a_login_that_is_also_an_application_login_is_not_a_loader(env):
+    both = env['loader'] + '_app'
+    psql(env['tgt'], f"create role {both} login; grant core_loader, core_hr_loader, core_app to {both};")
+    try:
+        r = psql(env['tgt'], "select count(*) from hr_load_refs();", user=both, check=False)
+        assert r.returncode and 'is not an HR loader' in r.stderr, r.stderr
+    finally:
+        psql(env['tgt'], f"drop role {both};")

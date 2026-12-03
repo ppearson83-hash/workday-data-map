@@ -16,7 +16,11 @@
 -- * Every row a batch writes leaves a load_batch_row record (table, key, insert/update/close/ref); compensation and
 --   employment_status gain load_batch_id like assignment and org_assignment (0013), stamped by trigger whenever the
 --   session has an open batch, so the employment_status versions the employment trigger writes carry it too.
--- * No new RLS policies: definer rights replace table grants. load_batch_row is owner-only.
+-- * No new RLS policies: definer rights replace table grants. load_batch_row is owner-only: RLS forced with no
+--   policy, so only an owner holding BYPASSRLS (or a superuser) reads it, and anyone else sees nothing (fails closed,
+--   as 0046 does).
+-- * Scope reaches through references too: every id a load writes into a column that points at an entity table must
+--   itself carry a Workday id or have been inserted by the batch.
 
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'core_hr_loader') then
@@ -124,7 +128,9 @@ create function @s.hr_load_batch() returns bigint language plpgsql stable securi
 set search_path = pg_catalog, pg_temp as $f$
 declare b bigint := @s.core_current_load_batch();
 begin
-  if not (pg_has_role(session_user, 'core_hr_loader', 'member') or @s.core_writer_kind() = 'owner') then
+  -- An HR loader login that is a loader writer (not also an application login), or the owner.
+  if not ((pg_has_role(session_user, 'core_hr_loader', 'member') and @s.core_writer_kind() = 'loader')
+          or @s.core_writer_kind() = 'owner') then
     raise exception 'hr_load: % is not an HR loader (grant core_hr_loader to the login that runs loads)', session_user
       using errcode = 'insufficient_privilege';
   end if;
@@ -169,6 +175,38 @@ set search_path = pg_catalog, pg_temp as $f$
       or exists (select 1 from @s.load_batch_row x where x.load_batch_id = p_batch and x.table_name = p_table
                  and x.row_key = p_id::text and x.op = 'insert')
 $f$;
+
+-- The entity rows a column points at. A load may only point at rows in its scope too: an application position that
+-- carries a role, an application person or org unit stays out of reach through a reference as well.
+create function @s.hr_load_ref_table(p_table text, p_column text) returns text language sql immutable
+set search_path = pg_catalog, pg_temp as $f$
+  select case p_table || '.' || p_column
+    when 'company.parent_id' then 'company'
+    when 'org_unit.company_id' then 'company' when 'org_unit.parent_id' then 'org_unit'
+    when 'org_unit.manager_position_id' then 'position'
+    when 'position.job_profile_id' then 'job_profile' when 'position.supervisory_org_id' then 'org_unit'
+    when 'position.location_id' then 'org_unit'
+    when 'employment.person_id' then 'person'
+    when 'assignment.employment_id' then 'employment' when 'assignment.position_id' then 'position'
+    when 'assignment.job_profile_id' then 'job_profile' when 'assignment.supervisory_org_id' then 'org_unit'
+    when 'assignment.manager_employment_id' then 'employment' when 'assignment.location_id' then 'org_unit'
+    when 'org_assignment.employment_id' then 'employment' when 'org_assignment.org_unit_id' then 'org_unit'
+    when 'compensation.employment_id' then 'employment'
+  end
+$f$;
+
+create function @s.hr_load_check_refs(p_table text, p_row jsonb, p_batch bigint) returns void language plpgsql stable
+set search_path = pg_catalog, pg_temp as $f$
+declare k text; v text; ref text;
+begin
+  for k, v in select key, value from jsonb_each_text(p_row) loop
+    ref := @s.hr_load_ref_table(p_table, k);
+    if ref is not null and v is not null and not @s.hr_load_in_scope(ref, v::uuid, p_batch) then
+      raise exception 'hr_load: %.% points at % %, which has no Workday id and was not loaded by this batch', p_table, k, ref, v
+        using errcode = 'insufficient_privilege';
+    end if;
+  end loop;
+end $f$;
 
 -- Reads. Workday ids of the migration's rows; which of some ids are taken; reference codes; open versions.
 create function @s.hr_load_refs() returns table (object text, external_id text, internal_id uuid)
@@ -244,6 +282,7 @@ begin
     if cardinality(given) = 0 then
       return 'unchanged';
     end if;
+    perform @s.hr_load_check_refs(p_table, p_row, b);
     execute format('update %I.%I t set (%s) = row(%s) from jsonb_populate_record(null::%I.%I, $1) v '
                    'where t.%I::text = $2 and row(%s) is distinct from row(%s)',
                    @n, p_table,
@@ -260,6 +299,7 @@ begin
     insert into @s.load_batch_row (load_batch_id, table_name, row_key, op) values (b, p_table, p_key, 'update');
     return 'updated';
   end if;
+  perform @s.hr_load_check_refs(p_table, p_row, b);
   execute format('insert into %I.%I (%I%s) select v.%I%s from jsonb_populate_record(null::%I.%I, $1) v',
                  @n, p_table, keycol,
                  (select coalesce(string_agg(format(', %I', c), ''), '') from unnest(given) c),
@@ -302,6 +342,7 @@ begin
     raise exception 'hr_load_replace: employment % has no Workday id and was not loaded by this batch', emp
       using errcode = 'insufficient_privilege';
   end if;
+  perform @s.hr_load_check_refs(p_table, r, b) from jsonb_array_elements(p_rows) r;
   if not exists (select 1 from @s.event_log e where e.id = p_event and e.load_batch_id = b
                  and e.event_type = 'migration.snapshot' and e.subject_id = emp) then
     raise exception 'hr_load_replace: event % is not this batch''s snapshot of employment %', p_event, emp
@@ -353,6 +394,7 @@ begin
 end $migration$;
 
 revoke execute on function hr_load_batch(), hr_load_columns(text), hr_load_object(text), hr_load_in_scope(text, uuid, bigint),
+  hr_load_ref_table(text, text), hr_load_check_refs(text, jsonb, bigint),
   hr_load_refs(), hr_load_taken(text, uuid[]), hr_load_codes(text), hr_load_open_versions(text),
   hr_load_put(text, text, jsonb), hr_load_replace(text, jsonb, jsonb, bigint), hr_load_ref(text, text, uuid) from public;
 grant execute on function hr_load_refs(), hr_load_taken(text, uuid[]), hr_load_codes(text), hr_load_open_versions(text),
