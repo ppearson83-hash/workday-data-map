@@ -5326,7 +5326,7 @@ Personas: ciso, chro, employee. From wishes: . Depends on: ASM-003, ASM-015. Evi
 
 ### ASM-030 Scenario outputs hold back the parts when the total is held back
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** In assessment/scenarios/scenario.py, when the small-group guard holds back a range or remediation total, the per-grade or per-category costs are still released and add up to it. A held span layer keeps its average line span, and range rows can show below-floor or above-ceiling counts of 1 to 4 within a grade. The what-if page hides the first two, but the JSON and markdown outputs still carry them, so a small group can be worked out.
 
@@ -5833,7 +5833,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-027 Finish the event checks and count business days
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.
 

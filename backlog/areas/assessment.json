@@ -905,7 +905,7 @@
     "ASM-011"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "ASM-028",
@@ -978,7 +978,7 @@
    "depends_on": [
     "ASM-028"
    ],
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }
