@@ -10,6 +10,13 @@ import { handleConnections, connectionsConfig, isConnectionsState, connectionsCa
 import { _setGithubFetch, SESSION_COOKIE, GH_BIND_COOKIE, GH_CALLBACK_PATH } from '../github.mjs';
 import { _setWorkdayFetch, soapEnvelope, suggestServicesHost, HOST } from '../workday.mjs';
 
+// Tamper with a sealed value for certain: flip one bit inside the GCM tag (the last 16 decoded bytes). Editing the
+// base64url text tail is not enough, since its last characters can carry ignored padding bits.
+function flipTag(v) {
+  const i = v.lastIndexOf('.'), head = v.slice(0, i + 1), b = Buffer.from(v.slice(i + 1), 'base64url');
+  b[b.length - 8] ^= 0x01;
+  return head + b.toString('base64url');
+}
 const SEAL = 'k'.repeat(40);
 const OLD_SEAL = 'o'.repeat(40);
 const KEYS = { current: SEAL };
@@ -122,7 +129,7 @@ test('sealed credentials open only for the same connection, method, tenant and h
   assert.deepEqual(openCreds(KEYS, b, blob), { secrets: { refresh_token: 'x' }, stale: false });
   for (const k of Object.keys(b)) assert.equal(openCreds(KEYS, { ...b, [k]: b[k] + 'z' }, blob), null, k);
   assert.equal(openCreds({ current: 'j'.repeat(40) }, b, blob), null);
-  assert.equal(openCreds(KEYS, b, blob.slice(0, -2) + 'AA'), null);
+  assert.equal(openCreds(KEYS, b, flipTag(blob)), null);
   assert.ok(blob.startsWith(`c2.${keyId(SEAL)}.`));
   assert.deepEqual(openCreds({ current: 'n'.repeat(40), old: SEAL }, b, blob), { secrets: { refresh_token: 'x' }, stale: true });
   assert.ok(!blob.includes('refresh_token'));
@@ -788,7 +795,7 @@ test('GitHub lock: other accounts, replays, other browsers and tampered cookies 
   const bind = cookieVal(s, GH_BIND_COOKIE);
   assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 303);
   assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 400, 'state used once');
-  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state: state.slice(0, -2) + 'AA' }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 400, 'tampered state');
+  assert.equal((await t.raw('GET', GH_CALLBACK_PATH, { query: { code: 'c', state: flipTag(state) }, cookie: `${GH_BIND_COOKIE}=${bind}` })).status, 400, 'tampered state');
   for (const bad of ['x', 'A'.repeat(60)]) {
     const r = await t.raw('GET', '/connections', { cookie: `${SESSION_COOKIE}=${bad}` });
     assert.match(r.body, /Sign in with GitHub/);

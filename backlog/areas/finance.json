@@ -376,7 +376,7 @@
     "HR-003"
    ],
    "evidence": "Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-012",
@@ -681,7 +681,7 @@
     "PSA-005"
    ],
    "evidence": "finance-kb/data_model/tables.csv (subdomain tax: 24 tables; 22 of 23 tax-named tables is_stub = True); blueprint/finance/schema.sql (party.tax_id, document_line.tax_code text, no tax table); blueprint/finance/apis.md (Financial_Management: tax 71 operations)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FIN-021",
