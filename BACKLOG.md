@@ -4340,7 +4340,7 @@ Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/doc
 
 ### HR-029 HR admins can only edit the organisation units inside their own scope
 
-P1 · value 5 · effort L · hardening · status proposed
+P1 · value 5 · effort L · hardening · status picked
 
 **Problem.** The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.
 
@@ -4587,7 +4587,7 @@ Personas: chro, manager. From wishes: CHRO-04, MGR-03, CHRO-18. Depends on: HR-0
 
 ### HR-014 Model a reorganisation as a future-dated scenario before committing it
 
-P2 · value 3 · effort L · build · status in_progress
+P2 · value 3 · effort L · build · status done
 
 **Problem.** Restructures are executed and then patched; nobody sees in advance whose manager, approver or cost center changes. Needs SEC-005 role scope recalculation on org change.
 
