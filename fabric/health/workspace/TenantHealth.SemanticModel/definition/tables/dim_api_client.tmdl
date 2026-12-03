@@ -1,0 +1,64 @@
+/// API clients people have let act as them (OAuth refresh tokens). Counts only, no account names.
+table dim_api_client
+	lineageTag: 4abddada-b88d-5b0e-b2b7-36eae6e90153
+
+	measure 'Non-expiring tokens' = SUM ( dim_api_client[non_expiring] )
+		formatString: 0
+		lineageTag: 8a456e9f-3467-590d-9b00-dcfcd9b19be2
+
+	/// API client name.
+	column api_client
+		dataType: string
+		lineageTag: 243628c1-1ded-5b77-acdc-6afa4d17f213
+		summarizeBy: none
+		sourceColumn: api_client
+
+	/// A Workday internal client.
+	column delivered
+		dataType: boolean
+		lineageTag: 8d5bc7e8-b43c-5af0-b853-c80af612c3a4
+		summarizeBy: none
+		sourceColumn: delivered
+
+	/// Accounts that delegated to it.
+	column accounts
+		dataType: int64
+		lineageTag: 1926f594-3728-5a64-ae41-e54edae7b014
+		summarizeBy: none
+		sourceColumn: accounts
+
+	/// Refresh tokens.
+	column tokens
+		dataType: int64
+		lineageTag: e51d4ea6-8c37-5b2c-a8d9-6873f2b41c73
+		summarizeBy: none
+		sourceColumn: tokens
+
+	/// Refresh tokens that never expire.
+	column non_expiring
+		dataType: int64
+		lineageTag: 4ba33e03-2748-5f5c-a94f-c7f5761fb92c
+		summarizeBy: none
+		sourceColumn: non_expiring
+
+	/// First grant.
+	column first_grant
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 22392568-d388-5797-b79b-8bb41a192ddf
+		summarizeBy: none
+		sourceColumn: first_grant
+
+	/// Latest grant.
+	column last_grant
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 1d5eaaa3-6ccd-5102-8a38-78bd48c6ff65
+		summarizeBy: none
+		sourceColumn: last_grant
+
+	partition dim_api_client = entity
+		mode: directLake
+		source
+			entityName: dim_api_client
+			expressionSource: 'DirectLake - HealthLakehouse'
