@@ -21,13 +21,17 @@ The run log line names the integration, the run, status, row and issue counts, t
 SHA-256 of the file, the mapping hash and map version, the target's scheme and the timing. It never holds a value
 from the extract, the target's host or path, or an error message that could quote one.
 
+--state <folder> (INT-005): a true delta for a spec with a delta block. The last delivered run's snapshot is kept in
+<folder>/<integration>.json and only adds, changes and the spec's leaver records are sent; the folder must be outside
+any git checkout (ie/delta.py, engine/host/README.md).
+
 --drop-invalid-synthetic-rows (only with --synthetic): the engine's synthetic extracts deliberately carry edge cases,
 including a blank mandatory field, so the validator has something to catch. A reference run that should succeed
 drops the entries whose rows fail validation and records how many it dropped. A real extract never gets this.
 """
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 import yaml
-from . import runtime, signoff, validate
+from . import delta, runtime, signoff, validate
 
 EXIT_REFUSED, EXIT_INVALID, EXIT_DELIVERY = 2, 3, 4
 
@@ -176,7 +180,12 @@ def _https(target, name, data, env):
 
 # ---------- one run ----------
 
-def run(folder, extract, target, log_path, params_path=None, synthetic=False, drop_invalid=False, now=None, env=None, seq=1):
+class _NothingToSend(Exception):
+    """A delta run with no adds, changes or leavers: nothing is delivered and the snapshot stays as it is."""
+
+
+def run(folder, extract, target, log_path, params_path=None, synthetic=False, drop_invalid=False, now=None, env=None, seq=1,
+        state=None, allow_mass_leavers=False):
     started = time.monotonic()
     now = now or datetime.datetime.now(datetime.timezone.utc)
     integration = os.path.basename(os.path.normpath(folder))
@@ -187,6 +196,8 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
     try:
         if drop_invalid and not synthetic:
             raise RunError('refused', '--drop-invalid-synthetic-rows is only for synthetic runs', EXIT_REFUSED)
+        if drop_invalid and state:
+            raise RunError('refused', '--drop-invalid-synthetic-rows cannot be used with --state: a dropped row would count as sent', EXIT_REFUSED)
         spec, mapping, integ = load(folder)
         entry['map_version'] = (mapping.get('map') or {}).get('map_version')
         entry['mapping_sha256'] = signoff.mapping_sha256(mapping, spec)   # the hash a sign-off names
@@ -203,6 +214,20 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
         entries = data.get('Report_Entry', data) if isinstance(data, dict) else data
         entry['extract_entries'] = len(entries)
         params = yaml.safe_load(open(params_path)) if params_path else {}
+        entry['mode'] = 'delta' if state else 'full'
+        snap_path = new_snap = None
+        if state:
+            try:
+                snap_path = delta.state_file(state, integration)
+                entries, new_snap, counts = delta.plan(spec, mapping, entries, params or {},
+                                                       delta.load(snap_path, spec['spec_id'], (spec.get('delta') or {}).get('key')),
+                                                       allow_mass_leavers=allow_mass_leavers)
+            except delta.DeltaError as e:
+                raise RunError('refused', str(e), EXIT_REFUSED)
+            entry.update(counts)
+            if not entries:
+                entry.update({'status': 'no_changes', 'rows': 0})
+                raise _NothingToSend()
         text, rep, dropped = render_checked(spec, mapping, entries, params or {}, drop_invalid)
         body = text.encode('utf-8')
         entry.update({'rows': rep.get('records'), 'validation': rep['status'], 'issues': len(rep.get('issues', [])),
@@ -213,7 +238,11 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
         name = file_name(integ, spec, params or {}, now, seq)
         entry['file_name'] = name if synthetic else None   # a real name can carry an employer id
         entry['delivered_by'] = deliver(target, name, body, env)
+        if snap_path:
+            delta.save(snap_path, new_snap)   # only after the supplier has the file, so a failed delivery is resent
         entry['status'] = 'ok'
+    except _NothingToSend:
+        pass
     except RunError as e:
         entry.update({'status': e.status, 'error': str(e)})
         code = e.code
@@ -237,10 +266,15 @@ def main(argv=None):
     ap.add_argument('--synthetic', action='store_true')
     ap.add_argument('--drop-invalid-synthetic-rows', action='store_true')
     ap.add_argument('--seq', type=int, default=1, help="the file name's {seq}: raise it for a second file on the same day")
+    ap.add_argument('--state', help='folder for the last run\'s snapshot (INT-005): send only adds, changes and leavers. '
+                                    'Must be outside any git checkout; see engine/host/README.md')
+    ap.add_argument('--allow-mass-leavers', action='store_true',
+                    help='send leavers even when more than half of the last run has gone (a short extract is refused otherwise)')
     a = ap.parse_args(argv)
     if a.synthetic:
         print('SYNTHETIC RUN: exempt from sign-off (INT-015); not for real data', file=sys.stderr)
-    code, entry = run(a.folder, a.extract, a.deliver, a.log, a.params, a.synthetic, a.drop_invalid_synthetic_rows, seq=a.seq)
+    code, entry = run(a.folder, a.extract, a.deliver, a.log, a.params, a.synthetic, a.drop_invalid_synthetic_rows, seq=a.seq,
+                      state=a.state, allow_mass_leavers=a.allow_mass_leavers)
     print(json.dumps(entry, sort_keys=True))
     return code
 
