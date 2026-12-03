@@ -23,6 +23,7 @@ import { LedgerCore } from '../mcp/ledger.js';
 import { SessionCore } from '../mcp/sessions.js';
 import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
+import { BudgetCore } from '../nl2sql/budget.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
 import { dispatchDue } from '../.github/cron/dispatch.mjs';
 
@@ -39,6 +40,20 @@ export class WriteLedger extends DurableObject {
   async append(record) { return this.core.append(record); }
   async find(filter) { return this.core.find(filter); }
   async verify() { return this.core.verify(); }
+}
+
+// Durable Object behind the AI_BUDGET binding (AI-044): one object for the Worker (idFromName('allowance')) that
+// shares the Workers AI free daily allowance between /api/nl2sql and /api/eval-model (nl2sql/budget.mjs). Counts
+// per UTC day and caller only: no question text, no caller identity.
+export class AiBudget extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = ctx.storage.sql;
+    this.core = new BudgetCore((q, ...args) => sql.exec(q, ...args).toArray());
+  }
+  async take(caller, share, maxNeurons, now) { return this.core.take(caller, share, maxNeurons, now); }
+  async settle(caller, day, maxNeurons, actual) { return this.core.settle(caller, day, maxNeurons, actual); }
+  async usage(now) { return this.core.usage(now); }
 }
 
 // Durable Object behind the LIVE_SESSIONS binding (SEC-026): the registry of live endpoint sign-ins, one row per
