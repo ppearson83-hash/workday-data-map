@@ -18,7 +18,7 @@ worse. A run directory holds tenant records, so before_after.json and the page s
 """
 from __future__ import annotations
 
-import argparse, hashlib, html, importlib, json, os, sys
+import argparse, datetime, hashlib, html, importlib, json, os, sys
 
 from . import template as T
 
@@ -96,16 +96,26 @@ def capture(client, req, pkg, state):
     return out
 
 
-def sent_keys(report, pkg):
-    """The keys this run actually wrote (sent and answered 200), by object: rows rejected, blocked, not sent or
-    refused are not the package's doing, whatever the file says."""
-    obj = {s["id"]: T.load(s["template"])["object"] for s in pkg["steps"] if s.get("template")}
-    keys = {}
-    for srep in (report or {}).get("steps", []):
-        for it in srep.get("items") or []:
-            if (it.get("sent") or {}).get("status") == 200 and srep["step"] in obj:
-                keys.setdefault(obj[srep["step"]], set()).add(it["key"])
-    return keys
+def sent_keys(out_dir, pkg):
+    """The keys this run wrote, by object, from the run's ledger: every write it sent that Workday did not refuse. The
+    ledger line is written before the write goes out, so a step that stops part-way still counts what it wrote. Rows
+    rejected, blocked, not sent or refused are not the package's doing, whatever the file says."""
+    obj = {s["operation"]: T.load(s["template"])["object"] for s in pkg["steps"] if s.get("template") and s.get("operation")}
+    keys, path = set(), os.path.join(out_dir, "ledger.jsonl")
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            rec = json.loads(line)
+            if rec.get("operation") in obj and rec.get("event") in ("sending", "failed"):
+                # a 'sending' line with no 'failed' after it may have landed (a crash or timeout part-way): ours
+                k = (obj[rec["operation"]], rec["key"])
+                if rec["event"] == "sending":
+                    keys.add(k)
+                elif rec.get("outcome") != "error":   # Workday answered no; a timeout ("error") may still have written
+                    keys.discard(k)
+    out = {}
+    for o, k in sorted(keys):
+        out.setdefault(o, set()).add(k)
+    return out
 
 
 def diff(before, after, owned):
@@ -150,10 +160,10 @@ def record(out_dir, client, req, pkg, phase, state, report=None):
                   open(os.path.join(out_dir, f"capture_{phase}.json"), "w", encoding="utf-8"), indent=1, sort_keys=True)
         state[phase] = snap
         if phase == "after" and "before" in state:
-            d = diff(state["before"], snap, sent_keys(report, pkg))
+            d = diff(state["before"], snap, sent_keys(out_dir, pkg))
             doc = summary(d)
             doc["run"] = {"before_read_at": state["before_read_at"], "after_read_at": state["after_read_at"],
-                          "page_reads": state["reads"]}
+                          "page_reads": state.get("reads", 0)}
             doc["records"] = {o: {k: {"before": state["before"].get(o, {}).get(k), "after": snap.get(o, {}).get(k)}
                                   for k in [x if isinstance(x, str) else x["key"] for kind in ("added", "changed", "outside", "removed")
                                             for x in v[kind]]} for o, v in d.items()}
@@ -184,16 +194,26 @@ def health(store, as_of):
             "statuses": {cid: r["status"] for cid, r in doc["snapshot"]["results"].items()}}
 
 
+def _t(x):
+    """An ISO time as UTC; a date alone is its midnight UTC, a time with no offset is taken as UTC."""
+    if not x:
+        return None
+    d = datetime.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    return (d if d.tzinfo else d.replace(tzinfo=datetime.timezone.utc)).astimezone(datetime.timezone.utc)
+
+
 def timing(run, after=None, before=None):
     """Problems with when the stores were captured against the run's reads: an after store captured (even partly)
     before the run's last read does not show the package; a before store captured after its first read may."""
     out = []
-    if after and run.get("after_read_at") and (after.get("captured_from") is None or after["captured_from"] < run["after_read_at"]):
+    if after and run.get("after_read_at") and (after.get("captured_from") is None
+                                               or _t(after["captured_from"]) < _t(run["after_read_at"])):
         out.append({"store": "after", "problem": "captured before the run finished",
                     "why_it_matters": "A capture from before the package's writes scores the tenant without them, so the "
                                       "score after is not the package's result.",
                     "next_step": "Take a new TH-018 capture now and score again with it as --after."})
-    if before and run.get("before_read_at") and (before.get("captured_to") is None or before["captured_to"] > run["before_read_at"]):
+    if before and run.get("before_read_at") and (before.get("captured_to") is None
+                                                 or _t(before["captured_to"]) > _t(run["before_read_at"])):
         out.append({"store": "before", "problem": "captured after the run started",
                     "why_it_matters": "A before capture that includes some of the package's writes hides part of its "
                                       "effect, so the difference looks smaller than it is.",
@@ -215,7 +235,7 @@ def worse(before, after):
 
 
 def score(run_dir, after_store, before_store=None, as_of=None):
-    as_of = as_of or __import__("datetime").date.today().isoformat()
+    as_of = as_of or datetime.date.today().isoformat()
     path = os.path.join(run_dir, "before_after.json")
     doc = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     a = health(after_store, as_of)

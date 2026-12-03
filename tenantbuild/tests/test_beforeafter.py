@@ -111,17 +111,37 @@ def test_the_sample_page_is_current_and_says_why_and_what():
     assert "Made-up sample run" in page and "Health checks that got worse" in page
 
 
-def test_only_keys_the_run_actually_wrote_count_as_the_package():
-    report = {"steps": [{"step": "locations", "items": [
-        {"key": "A", "action": "create", "sent": {"status": 200}}, {"key": "B", "action": "update", "sent": {"status": 500}},
-        {"key": "C", "action": "blocked"}, {"key": "D", "action": "not_sent"}, {"key": "E", "action": "same"}]}]}
+def test_only_keys_the_run_actually_wrote_count_as_the_package(tmp_path):
+    led = runner.Ledger(str(tmp_path / "ledger.jsonl"))
+    op = next(s for s in runner.package("foundation")["steps"] if s["id"] == "locations")["operation"]
+    led.add(event="sending", operation=op, key="A"); led.add(event="sent", operation=op, key="A", outcome=200)
+    led.add(event="sending", operation=op, key="B"); led.add(event="failed", operation=op, key="B", outcome=500)
     pkg = runner.package("foundation")
-    assert BA.sent_keys(report, pkg) == {"location": {"A"}}
+    assert BA.sent_keys(str(tmp_path), pkg) == {"location": {"A"}}
     before = {"location": {k: {"n": k} for k in "BCDE"}}
     after = {"location": {**{k: {"n": k + "2"} for k in "BCD"}, "E": {"n": "E"}, "A": {"n": "A"}}}
-    d = BA.diff(before, after, BA.sent_keys(report, pkg))["location"]
-    # B failed, C was blocked, D never sent: their changes are someone else's, even though the file lists them.
+    d = BA.diff(before, after, BA.sent_keys(str(tmp_path), pkg))["location"]
+    # B failed, C and D were never sent: their changes are someone else's, even though the file lists them.
     assert d["added"] == ["A"] and d["changed"] == [] and d["outside"] == ["B", "C", "D"]
+
+
+def test_a_write_before_a_step_crashes_still_counts_as_the_package(tmp_path):
+    class Garbled(Tenant):
+        def soap(self, svc, body):
+            status, out = super().soap(svc, body)
+            return (200, b"not xml") if b"Put_Location_Response" in out else (status, out)
+    try:
+        runner.run(Garbled(apply=True, readback=back), req(), str(tmp_path), apply=True)
+    except Exception:
+        pass
+    rep = json.load(open(tmp_path / "report.json"))["before_after"]
+    assert rep["objects"]["location"]["added"] == 1 and rep["objects"]["location"]["outside"] == 0 and rep["clean"]
+
+
+def test_an_apply_with_no_api_step_reads_nothing_and_records_no_error(tmp_path):
+    runner.run(Fake(apply=True), req(steps=["companies"]), str(tmp_path), apply=True)
+    rep = json.load(open(tmp_path / "report.json"))["before_after"]
+    assert "error" not in rep and rep["objects"] == {}
 
 
 def test_a_change_to_fields_the_run_does_not_own_is_a_change():
@@ -154,3 +174,7 @@ def test_stores_captured_on_the_wrong_side_of_the_run_are_flagged():
     bad = BA.timing(run, {"captured_from": "2026-12-01T09:01:00Z", "captured_to": "2026-12-01T10:00:00Z"},
                     {"captured_from": "2026-11-30T10:00:00Z", "captured_to": "2026-12-01T09:03:00Z"})
     assert [t["store"] for t in bad] == ["after", "before"] and all(t["why_it_matters"] and t["next_step"] for t in bad)
+    # 10:30 at +01:00 is 09:30 UTC: before the run's last read.
+    late = {"after_read_at": "2026-12-01T09:40:00Z"}
+    assert [t["store"] for t in BA.timing(late, {"captured_from": "2026-12-01T10:30:00+01:00"})] == ["after"]
+    assert BA.timing(run, {"captured_from": "2026-12-01T09:05:00.5Z"}) == []
