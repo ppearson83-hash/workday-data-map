@@ -106,7 +106,7 @@ def taken_line_sql(employment, days, cancelled=0):
 def headcount(d, on, known_at='now()'):
     return d.val(f"""select count(*) || '|' || coalesce(sum(fte), 0)::float8 || '|' ||
                      coalesce(string_agg(worker_number, ',' order by worker_number), '-')
-                     from rpt_headcount_on('{on}', {known_at}) where company_id = '{d.co}';""")
+                     from rpt_headcount_on('{on}', {known_at}) where worker_number like 'W-RPT%';""")
 
 
 def test_every_rpt_view_and_column_has_a_comment(db):
@@ -146,6 +146,21 @@ def test_headcount_as_of_three_dates_matches_the_hand_count(db):
     assert headcount(db, str(TODAY), "'1990-01-01'") == '0|0|-'
     assert db.val('''select count(*) from rpt_headcount_on(current_date, '1990-01-01') h
                      where exists (select 1 from employment_status s where s.employment_id = h.employment_id);''') == '0'
+
+
+def test_before_the_0014_backfill_an_upgraded_employment_is_read_from_its_columns(db):
+    # On an upgraded database 0014 recorded every employment's first version at the moment it ran, so nothing is
+    # recorded before then. Make E1's first version stand for that backfill (as if 0014 ran when it was written):
+    # just before it, E1 is counted from its columns; E4, whose history started at another moment, is not.
+    first = db.val(f"select min(lower(recorded_during)) from employment_status where employment_id = '{db.emp[1]}';")
+    was = db.val("select applied_at from core_schema_migration where version = '0014_employment_status_history';")
+    db.sql(f"update core_schema_migration set applied_at = '{first}' where version = '0014_employment_status_history';")
+    try:
+        before = f"'{first}'::timestamptz - interval '1 millisecond'"
+        assert headcount(db, D1, before) == '1|1|W-RPT01'
+    finally:
+        db.sql(f"update core_schema_migration set applied_at = '{was}' where version = '0014_employment_status_history';")
+    assert headcount(db, D1, f"'{first}'::timestamptz - interval '1 millisecond'") == '0|0|-'
     assert db.val(f"select count(*) from rpt_headcount where company_id = '{db.co}';") == '1'
 
 

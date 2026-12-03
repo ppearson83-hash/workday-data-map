@@ -14,7 +14,7 @@
 --   pre_hire version only runs from the hire date). An employment with no history known at known_at (written before
 --   HR-022 recorded it) falls back to its columns: hired on or before the date and not past its termination date.
 --   An employment with history counts only from what was recorded by known_at, so a backdated hire is not counted
---   as known before it was written.
+--   as known before it was written; for moments before 0014's backfill (an upgraded database) its columns answer.
 -- * rpt_metric holds each measure's written definition and formula (public reference data); the page and the
 --   question tool show it beside every figure.
 -- * Pay is annualised from the component's frequency: annual 1, semiannual 2, quarterly 4, monthly 12, semimonthly
@@ -32,6 +32,19 @@ language sql immutable as $$
     when 'hourly' then 2080 * coalesce(p_fte, 1) end, 2)
 $$;
 comment on function rpt_annualise(numeric, text, numeric) is 'HR-007: a pay amount as a year: annual 1, semiannual 2, quarterly 4, monthly 12, semimonthly 24, biweekly 26, weekly 52, daily 260, hourly 2080 x FTE.';
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- When 0014 backfilled employment_status: the backfill's versions are recorded from the moment 0014 ran (the same
+-- transaction as its core_schema_migration row), so on an upgraded database nothing is recorded before then. Null on
+-- a database without the migration log.
+create function rpt_status_backfill_at() returns timestamptz language plpgsql stable security definer as $$
+declare t timestamptz;
+begin
+  if pg_catalog.to_regclass('public.core_schema_migration') is null then return null; end if;
+  execute 'select applied_at from public.core_schema_migration where version = $1' into t using '0014_employment_status_history';
+  return t;
+end $$;
+comment on function rpt_status_backfill_at() is 'HR-007: when migration 0014 backfilled employment_status (its versions are recorded from then); null without the migration log.';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Headcount: one row per employment counted on p_on, as known at p_known_at.
@@ -54,12 +67,13 @@ language sql stable security invoker as $$
   -- employment_status read once: whether any history exists, the first day and termination date as known at
   -- p_known_at, and the status on p_on.
   cross join lateral (
-    select count(*) > 0 as has_history,
+    select count(*) > 0 as has_history, min(lower(x.recorded_during)) as first_recorded,
            min(lower(x.valid_during)) filter (where x.recorded_during @> p_known_at) as first_day,
            max(x.termination_date) filter (where x.recorded_during @> p_known_at and x.status = 'terminated'
                                            and upper_inf(x.valid_during)) as term_date,
            max(x.status) filter (where x.recorded_during @> p_known_at and x.valid_during @> p_on) as status_on
     from employment_status x where x.employment_id = e.id) h
+  cross join (select rpt_status_backfill_at() as at) b
   left join assignment a on a.employment_id = e.id and a.valid_during @> p_on and a.recorded_during @> p_known_at
   left join org_assignment co on co.employment_id = e.id and co.org_type = 'company' and co.valid_during @> p_on
                              and co.recorded_during @> p_known_at
@@ -67,9 +81,11 @@ language sql stable security invoker as $$
                              and cc.recorded_during @> p_known_at
   left join compensation pay on pay.employment_id = e.id and pay.component = 'base' and pay.valid_during @> p_on
                             and pay.recorded_during @> p_known_at
-  -- An employment with history counts only from what was recorded by p_known_at (nothing before it was written);
-  -- one with no history at all (written before HR-022 recorded it) is read from its columns.
-  where case when h.has_history then h.status_on in ('active', 'on_leave', 'pre_hire')
+  -- An employment with history counts only from what was recorded by p_known_at, so a hire written later is not known
+  -- earlier. The exception is the 0014 backfill: before it ran, history was kept only in employment's columns, so an
+  -- employment whose first version is the backfill (or that has none) is read from its columns for earlier moments.
+  where case when h.has_history and not (p_known_at < h.first_recorded and h.first_recorded = b.at)
+             then h.status_on in ('active', 'on_leave', 'pre_hire')
              else e.hire_date <= p_on and (e.termination_date is null or p_on <= e.termination_date) end
 $$;
 comment on function rpt_headcount_on(date, timestamptz) is 'HR-007: one row per employment counted in headcount on p_on (active, on leave, or a hire whose start date has come), as known at p_known_at, with its assignment, company, cost center and annual base pay on that date. Columns as rpt_headcount. Runs with the caller''s rights.';
@@ -317,13 +333,13 @@ insert into rpt_metric (code, name, definition, formula, source, unit) values
 
 -- ---------------------------------------------------------------------------------------------------------------
 do $$ declare f text; begin
-  foreach f in array array['rpt_annualise(numeric, text, numeric)', 'rpt_headcount_on(date, timestamptz)', 'rpt_absence_rows()',
+  foreach f in array array['rpt_annualise(numeric, text, numeric)', 'rpt_headcount_on(date, timestamptz)', 'rpt_absence_rows()', 'rpt_status_backfill_at()',
                            'rpt_movements_between(date, date, timestamptz)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;
 end $$;
-grant execute on function rpt_annualise(numeric, text, numeric), rpt_headcount_on(date, timestamptz), rpt_absence_rows(),
+grant execute on function rpt_annualise(numeric, text, numeric), rpt_headcount_on(date, timestamptz), rpt_absence_rows(), rpt_status_backfill_at(),
   rpt_movements_between(date, date, timestamptz) to core_app;
 grant select on rpt_headcount, rpt_movements, rpt_absence, rpt_comp_bands, rpt_span_of_control, rpt_process_cycle_time,
   rpt_open_tasks, rpt_open_positions to core_app;
