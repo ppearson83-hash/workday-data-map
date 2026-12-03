@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 355,
+  "items": 356,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -6592,7 +6592,7 @@
     "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -8620,6 +8620,35 @@
     "FAB-002"
    ],
    "status": "in_progress",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-012",
+   "title": "Managers and HR partners see leavers and past team members in Fabric history",
+   "type": "feature",
+   "problem": "The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.",
+   "outcome": "Scope is dated: a manager sees each person for the months that person was in their tree, including leavers, and nothing outside it.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Scope rows carry a from and to month, built from assignment history",
+    "A manager's monthly headcount for a past month matches the tree as it was that month",
+    "Leavers appear in the months they were in scope and not after",
+    "The persona leak test (FAB-010) covers a leaver and a person who moved teams",
+    "fabric/README.md limit note is removed"
+   ],
+   "depends_on": [
+    "FAB-002"
+   ],
+   "status": "proposed",
    "area": "fabric",
    "recommended": false
   },
@@ -10789,7 +10818,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "fabric",
    "recommended": false
   },

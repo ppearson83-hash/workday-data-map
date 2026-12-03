@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-355 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+356 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -7248,7 +7248,7 @@ Personas: chro, employee, ciso. From wishes: CHRO-20, EMP-18. Depends on: INT-00
 
 ### INT-020 Decide where generated integrations run, and price it
 
-P1 · value 4 · effort M · research · status in_progress
+P1 · value 4 · effort M · research · status done
 
 **Problem.** integration.yaml runs on a generic runtime outside Workday with no host named; the only compute in the repo is a Vercel function capped at 10 seconds, which cannot produce a payroll-period file. The Workday Developer CLI (wdcli app validate, deploy and promote) is a possible route for Workday-side artefacts if the blueprint ever ships an Extend app (inbox, 2026-12-01).
 
@@ -8140,6 +8140,24 @@ P2 · value 4 · effort M · build · status in_progress
 
 Personas: cfo, auditor. From wishes: . Depends on: FAB-002. Evidence: 
 
+### FAB-012 Managers and HR partners see leavers and past team members in Fabric history
+
+P2 · value 4 · effort M · feature · status proposed
+
+**Problem.** The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.
+
+**Outcome.** Scope is dated: a manager sees each person for the months that person was in their tree, including leavers, and nothing outside it.
+
+**Acceptance criteria**
+
+- [ ] Scope rows carry a from and to month, built from assignment history
+- [ ] A manager's monthly headcount for a past month matches the tree as it was that month
+- [ ] Leavers appear in the months they were in scope and not after
+- [ ] The persona leak test (FAB-010) covers a leaver and a person who moved teams
+- [ ] fabric/README.md limit note is removed
+
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence: 
+
 ### FAB-007 Map each Power BI role to an Entra group at deploy
 
 P2 · value 3 · effort S · safeguard · status proposed
@@ -8158,7 +8176,7 @@ Personas: ciso, security_admin. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-003 Workforce report pages generated as a Power BI project report
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** A semantic model alone does not show a CHRO anything.
 

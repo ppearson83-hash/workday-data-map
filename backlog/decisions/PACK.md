@@ -46,12 +46,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low for identity (SCIM is standard). Medium for payroll once a bureau's format is built.
 
-### Who runs a generated integration (integration#2)
-- **Blocks 2** (2 directly: INT-005, INT-020)
-- **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
-
 ### Real PSA data for migration tests (psa#2)
 - **Blocks 2** (2 directly: PSA-015, PSA-016)
 - **Default**: Recorded or synthetic payloads only. The implementation tenant's PSA data is not read.
@@ -87,6 +81,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
+
+### Who runs a generated integration (integration#2)
+- **Blocks 1** (1 directly: INT-005)
+- **Default**: The customer, on their own host. We never hold their SFTP keys or worker snapshots.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.
 
 ### Who reviews rule-completed time (psa#3)
 - **Blocks 1** (1 directly: PSA-019)

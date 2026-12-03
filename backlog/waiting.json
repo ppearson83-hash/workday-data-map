@@ -10,6 +10,11 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/361"
  },
  {
+  "title": "Limit the integration-runs environment to main, then run bash engine/host/new_key.sh",
+  "note": "Generated integrations now have a weekly reference run on synthetic data (pull request 363). Until the environment is locked to main and the key exists, the Monday run fails on purpose and opens one alert issue. The key is a secret, so it has to be you.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/363"
+ },
+ {
   "title": "Request the free demo tenant extension before 8 December 2026",
   "note": "You chose to ask for a free extension, with the saved captures as the fallback. Only you can request it, from your Workday developer account. Without it the live tenant connection, the health checks and the migration stop on 8 December."
  },
