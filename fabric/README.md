@@ -22,6 +22,9 @@ staging run (Parquet + manifest)
 | `build.py` | Runs the gold SQL in DuckDB on a staging run, checks lineage and classes, writes `workspace/` and `out/`. |
 | `workspace/` | **Generated.** fabric-cicd repository: `WorkdayLakehouse.Lakehouse`, `LoadStaging.Notebook`, `Workforce.SemanticModel` (TMDL), `parameter.yml`. |
 | `out/model.json`, `out/lineage.csv` | **Generated.** Tables, columns, classes, row counts on the fixture, and what each role can see. |
+| `model/report.json` | The Workforce report's pages and visuals (FAB-003): fields as `table[column]` or `table[Measure]`. |
+| `workspace/Workforce.Report` | **Generated.** The report as a Power BI project report (PBIR), bound to the model by `../Workforce.SemanticModel`, which fabric-cicd swaps for the published model's id. |
+| `out/report.json` | **Generated.** The report's fields, the roles that can use it (`audience`) and what each other role cannot see (`not_for`). |
 | `deploy.py` | Publish with fabric-cicd, upload the run to OneLake, run the notebook, refresh the model. REST only. |
 
 ## Security
@@ -58,6 +61,21 @@ staging run (Parquet + manifest)
 - **Limits** (checked on first deploy, see the design page): Power BI refuses a viewer who is in two roles where one
   secures columns and the other only rows, so give each viewer one role per model. Role members (Entra groups) are
   set at deploy, not here. Sign-in names must equal `person.work_email`.
+
+## Workforce report (FAB-003)
+
+Four pages on the Workforce model: headcount and FTE (cards, a monthly trend, by organization), hires and leavers
+(by month and job family), leave (by month, plan and organization), and headcount by location, job family and
+management level. `build.py` writes it from `model/report.json` and refuses a field that is not in the model, a column
+hidden from report authors, a visual type it does not know, or a visual off the page.
+
+Rows follow the viewer's role: the report has no filters of its own, so a manager's numbers cover only their own org
+tree (the manager role's `dim_worker` filter flows to both facts; `tests/test_report.py` checks it on the fixture).
+Columns: Power BI hides a measure that reads a column the role cannot see, and a visual built on it shows an error,
+so the report's **audience** is the roles that see every field it uses (today `employee_self`, `hr_admin`,
+`hr_partner` and `manager`). `out/report.json` lists them and what every other role is missing. Share the report
+only with the audience's groups (FAB-007). The deploy publishes it with the model: add `Report` to the item types
+after `SemanticModel` (the model must exist first, because fabric-cicd resolves the report's relative path to it).
 
 ## Build and check
 
