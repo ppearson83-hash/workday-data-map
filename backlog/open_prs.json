@@ -18,18 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
  },
  {
-  "number": 395,
-  "title": "CI-003: label bot without pull_request_target",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/395"
- },
- {
-  "number": 396,
-  "title": "SEC-010: wall AI off from special-category, bank and ID data; suppress small cells",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/396"
- },
- {
   "number": 398,
   "title": "HR-014: model a reorganisation as a future-dated scenario before committing it (core 0049)",
   "state": "Draft",
