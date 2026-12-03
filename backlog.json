@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 366,
+  "items": 367,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4266,6 +4266,37 @@
    "recommended": false
   },
   {
+   "id": "HR-029",
+   "title": "HR admins can only edit the organisation units inside their own scope",
+   "type": "hardening",
+   "problem": "The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.",
+   "outcome": "An HR admin can change only organisation units inside their own scope, and structural changes go through the reorganisation process.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The organisation unit write policy checks the caller's scope, in the set form introduced by AI-045",
+    "An HR admin scoped to one company cannot insert, update or end an organisation unit in another, proven in the leak suite",
+    "Reorganisation scenarios (HR-014) still commit through their own path",
+    "Existing loads and the demo build still pass",
+    "Security reviews the policy; core number from the Platform register"
+   ],
+   "depends_on": [
+    "HR-014",
+    "AI-045"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "proposed",
+   "area": "hr",
+   "recommended": false
+  },
+  {
    "id": "INT-018",
    "title": "Build a second target from the same spec: source fields from the blueprint schema",
    "type": "build",
@@ -8402,7 +8433,7 @@
     "INT-013"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -11582,7 +11613,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 2 stage 3 (Reorganization: Create Subordinate, Assign Superior, Inactivate Organization; Mass Operation Management); ai-native-design.md org_unit.valid_during and org_closure",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },

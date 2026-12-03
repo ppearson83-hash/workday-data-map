@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-366 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+367 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -4316,6 +4316,24 @@ P1 · value 5 · effort L · hardening · status done
 
 Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
+### HR-029 HR admins can only edit the organisation units inside their own scope
+
+P1 · value 5 · effort L · hardening · status proposed
+
+**Problem.** The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.
+
+**Outcome.** An HR admin can change only organisation units inside their own scope, and structural changes go through the reorganisation process.
+
+**Acceptance criteria**
+
+- [ ] The organisation unit write policy checks the caller's scope, in the set form introduced by AI-045
+- [ ] An HR admin scoped to one company cannot insert, update or end an organisation unit in another, proven in the leak suite
+- [ ] Reorganisation scenarios (HR-014) still commit through their own path
+- [ ] Existing loads and the demo build still pass
+- [ ] Security reviews the policy; core number from the Platform register
+
+Personas: ceo, chro, cio. From wishes: . Depends on: HR-014, AI-045. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
 P1 · value 4 · effort S · build · status done
@@ -4442,7 +4460,7 @@ Personas: ceo, chro, cio, cfo. From wishes: CEO-07, CHRO-15, CIO-15, CFO-15. Dep
 
 ### HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value
 
-P2 · value 4 · effort S · build · status picked
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** person_sensitive has one free-text gender column with no source and no way to tell 'declined' from 'empty'. A statutory file such as PAPDIS accepts only M or F, so the code a pension spec demands becomes who the system says a person is, and the open gender decision in the integration engine has no column that can express either answer.
 
@@ -4547,7 +4565,7 @@ Personas: chro, manager. From wishes: CHRO-04, MGR-03, CHRO-18. Depends on: HR-0
 
 ### HR-014 Model a reorganisation as a future-dated scenario before committing it
 
-P2 · value 3 · effort L · build · status picked
+P2 · value 3 · effort L · build · status in_progress
 
 **Problem.** Restructures are executed and then patched; nobody sees in advance whose manager, approver or cost center changes. Needs SEC-005 role scope recalculation on org change.
 
