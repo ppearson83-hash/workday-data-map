@@ -5139,7 +5139,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-15, CIO-15, CEO-07, CIO-20. Depends on
 
 ### FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Iteration 1 never mentioned tax, and the published schema carries only party.tax_id and a free-text document_line.tax_code, so the system cannot produce a legal invoice or a VAT return. The catalog gives no help: 22 of 23 tax-named Finance tables are id-only stubs.
 
@@ -5457,7 +5457,7 @@ Personas: cfo, ceo. From wishes: CFO-10, CEO-04. Depends on: FIN-007, FIN-012, P
 
 ### FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Supplier and subcontractor spend has no home in the target system, so project cost and the ledger would be fed by hand. Employees also need approved expenses to reach a payment.
 
