@@ -879,6 +879,7 @@ def test_rpt_absence_movements_and_task_views_leak_nothing(world):
     # HR-007 (0044): the other rpt views, read as a plain employee, a manager and HR, each plainly and as an agent.
     # Absence and movements show a target's rows exactly where the employment shows; the task views show no task the
     # reader could not read in bp_task. One session per reader keeps this quick (the views read every employment).
+    # CTEs, not temp tables: app roles cannot create temporary objects (SEC-049).
     from test_people_analytics import taken_line_sql
     w = world
     targets = (w.t_in, w.t_out)
@@ -894,8 +895,8 @@ def test_rpt_absence_movements_and_task_views_leak_nothing(world):
     for viewer in ('employee_self', 'manager', 'hr_admin'):
         for agent in (None, AGENT):
             r = w.as_person(w.viewers[viewer]['person'], f"""
-              create temp table a on commit drop as select * from rpt_absence;
-              create temp table m on commit drop as select * from rpt_movements_between('1900-01-01', current_date + 400, now());
+              with a as materialized (select * from rpt_absence),
+                   m as materialized (select * from rpt_movements_between('1900-01-01', current_date + 400, now()))
               select (select count(*) from a where not exists (select 1 from employment e where e.id = a.employment_id))
                 || '|' || (select count(*) from m where not exists (select 1 from employment e where e.id = m.employment_id))
                 || '|' || (select count(*) from rpt_movements r where not exists (select 1 from m where m.employment_id = r.employment_id))
