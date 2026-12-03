@@ -267,7 +267,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.3 (rpt.headcount, rpt.movements, rpt.absence, rpt.comp_bands, COMMENT ON, n < 5 suppression) and section 5 (POST /query)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-008",
@@ -307,7 +307,7 @@
     "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "HR-009",
@@ -955,6 +955,36 @@
     "INT-018"
    ],
    "status": "done"
+  },
+  {
+   "id": "HR-028",
+   "title": "Least-privilege loader login for HR data loads, with every loaded row stamped by batch",
+   "type": "hardening",
+   "problem": "The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.",
+   "outcome": "Loads run under a core role that can only do what a load needs, and every row a load writes or changes carries its batch, so a load can be traced and reversed.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 5,
+   "effort": "L",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A core loader role replaces the owner run, with rights limited to the load tables and procedures",
+    "Trigger-written rows (person detail events, employment status versions) carry the load batch",
+    "In-place entity updates record the load batch",
+    "Compensation gets a load batch column and it is filled by the loader",
+    "The leak suite proves the loader role cannot read or write outside its scope",
+    "No tenant load runs before this row is done",
+    "Core migration number comes from the Platform register"
+   ],
+   "depends_on": [
+    "HR-008"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "picked"
   }
  ]
 }
