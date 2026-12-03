@@ -156,8 +156,11 @@ export async function runAsReader(db, auth, raw, { via_agent = 'eval-question-to
   const rel = card ? await relationsOf(db, g.sql) : { ok: true };
   if (!rel.ok) return { ok: false, refused: /not on the schema card/.test(rel.reason), reason: rel.reason };
   const claims = JSON.stringify({ sub: auth, ...(via_agent ? { via_agent } : {}) });
-  const r = await psql(db, ['begin transaction read only', `select set_config('request.jwt.claims', '${claims}', true)`,
-    'set local role core_app', `set local statement_timeout = '${Number(seconds)}s'`, 'set local search_path = public', g.sql, 'rollback'],
+  // Read-write and committed (SEC-008, core 0053): a read of someone's pay, bank, ID or special-category data is
+  // logged, and a read-only transaction cannot log it, so it is refused there. What keeps this query to reads is the
+  // guard and the schema card above (relations and two read functions only), not the transaction mode.
+  const r = await psql(db, ['begin', `select set_config('request.jwt.claims', '${claims}', true)`,
+    'set local role core_app', `set local statement_timeout = '${Number(seconds)}s'`, 'set local search_path = public', g.sql, 'commit'],
     { timeout: (Number(seconds) + 20) * 1000 });
   if (!r.ok) return { ok: false, reason: `SQL error: ${r.error}` };
   const all = parseCsv(r.stdout);
