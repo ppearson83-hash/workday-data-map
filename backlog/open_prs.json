@@ -30,15 +30,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 376,
-  "title": "CI-002: scheduled workflows from the Worker cron; fresh ignores main's non-data commits",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/376"
- },
- {
   "number": 378,
   "title": "SEC-007: tamper-evident event log, auditor role, verifier and anchored heads (core 0046)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
  },
  {
@@ -54,15 +48,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
  },
  {
-  "number": 382,
-  "title": "HR-008: load current-state HR data from a Workday staging run and reconcile it",
+  "number": 385,
+  "title": "CI-003: label bot merges reviewed PRs (automerge label)",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/382"
- },
- {
-  "number": 383,
-  "title": "Live/Atlas: trim pasted whitespace from Workday client settings",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/383"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/385"
  }
 ]
