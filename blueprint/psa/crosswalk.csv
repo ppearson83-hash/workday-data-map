@@ -116,3 +116,4 @@ schedule,billing_schedule,merged,PSA-007 generic engine (kind billing or revenue
 schedule_installment,billing_installment,merged,PSA-007 generic engine (kind billing or revenue).
 tax_code,tax_code,primary,PSA-005 first slice: one rate per code.
 invoice_line_source,customer_contract_line_invoice_application,merged,PSA-005: billable rows behind each invoice line.
+budget_version,plan_structure,merged,PSA-006: one row per budget version (Assign Plan as Baseline Event and Budget Amendment Event); lines stay in project_budget_line.
