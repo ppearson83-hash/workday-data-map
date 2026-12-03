@@ -32,7 +32,7 @@
  {
   "number": 371,
   "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
  },
  {
