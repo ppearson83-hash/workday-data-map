@@ -1524,3 +1524,9 @@ core,bank_change_request,requested_event_id,bank,Pending self-service change to 
 core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,rpt_metric,code,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0043_people_analytics.sql
+core,rpt_metric,name,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0043_people_analytics.sql
+core,rpt_metric,definition,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0043_people_analytics.sql
+core,rpt_metric,formula,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0043_people_analytics.sql
+core,rpt_metric,source,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0043_people_analytics.sql
+core,rpt_metric,unit,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0043_people_analytics.sql

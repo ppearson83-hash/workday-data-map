@@ -764,3 +764,37 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
             assert r.returncode != 0 and 'permission denied' in r.stderr, q
     finally:
         w.db.sql("delete from bank_change_request where iban = 'GB00PENDING'")
+
+
+def test_rpt_views_follow_the_employment_and_pay_grants(world):
+    # HR-007 (0043): the rpt views run as the reader. A row shows exactly where the employment does, and pay only
+    # where compensation does; a manager's headcount is their subtree.
+    w = world
+    people = {w.t_in, w.t_out} | {v['person'] for v in w.viewers.values()}
+    ids = ','.join(f"'{p}'" for p in people)
+    ev = new_event(w.db, w.db.val(f"select id from employment where person_id = '{w.t_in}' limit 1"))
+    w.db.sql(f"""insert into compensation (employment_id, component, amount, currency, frequency, valid_during, event_id)
+      select e.id, 'base', 50000, 'USD', 'annual', daterange(current_date - 10, null), {ev} from employment e
+      where e.person_id in ({ids}) and not exists (select 1 from compensation c where c.employment_id = e.id and c.component = 'base'
+        and upper_inf(c.recorded_during) and c.valid_during && daterange(current_date - 10, null))""")
+    wrong = []
+    for viewer, v in w.viewers.items():
+        for kind, target in {'self': v['person'], 'in_scope': w.t_in, 'out_of_scope': w.t_out}.items():
+            for agent in (None, AGENT):
+                r = w.as_person(v['person'], f"""select count(*) || '|' || count(annual_base_pay) from rpt_headcount
+                                                  where person_id = '{target}';""", agent)
+                assert r.returncode == 0, r.stderr
+                rows, pay = (int(x) for x in r.stdout.strip().splitlines()[-1].split('|'))
+                if (rows > 0) != expected(w, viewer, target, 'employment') or \
+                   (pay > 0) != (rows > 0 and expected(w, viewer, target, 'compensation')):
+                    wrong.append((viewer, kind, agent, rows, pay))
+    assert not wrong, wrong
+    # The manager's headcount is the employments they may read and nothing more; a plain employee sees only their own.
+    r = w.as_person(w.mgr, """select count(*) filter (where not exists (select 1 from employment e where e.id = h.employment_id))
+                              || '|' || count(*) from rpt_headcount h;""")
+    outside, total = r.stdout.strip().splitlines()[-1].split('|')
+    assert outside == '0' and int(total) > 1
+    r = w.as_person(w.viewers['employee_self']['person'], 'select count(distinct person_id) from rpt_headcount;')
+    assert r.stdout.strip().splitlines()[-1] == '1'
+    r = w.as_person(w.viewers['employee_self']['person'], 'select count(*) from rpt_comp_bands;')
+    assert int(r.stdout.strip().splitlines()[-1]) <= 1
