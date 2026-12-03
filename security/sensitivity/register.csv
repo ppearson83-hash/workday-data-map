@@ -857,6 +857,12 @@ psa,resource_assignment,source,employment,"Assignment, allocation or skill of a 
 psa,resource_assignment,match_score,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
 psa,resource_assignment,created_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
 psa,resource_assignment,updated_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,start_date,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,end_date,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,hours_per_week,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,booked_by_person_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,hard_booked_by_person_id,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
+psa,resource_assignment,hard_booked_at,employment,"Assignment, allocation or skill of a named worker: who works where, how much and how well (employment record).",blueprint/psa/schema.sql
 psa,resource_pool,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_pool,name,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_pool,owner_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -886,6 +892,9 @@ psa,resource_request,required_skills,internal,Business data with no personal det
 psa,resource_request,attributes,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,created_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,updated_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,hours_per_week,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,requested_by_person_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,resource_request,filled_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,revenue_schedule_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,revenue_installment,period_start,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql

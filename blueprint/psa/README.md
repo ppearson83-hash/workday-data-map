@@ -37,6 +37,15 @@ core `bp_task` inbox for the project manager role, which is how PSA approvals wo
 - `rank_resource_request` ranks by rules (0.7 skill, 0.3 availability) and stores every ranking with its per-skill detail; a required skill without a name or a min level of 1 to 5 is refused; `my_rankings(actor)` shows a worker every request they were ranked for and why.
 - The functions take the acting person as an argument, so `core_app` cannot execute them until SEC-005 can supply the signed-in person. Their search_path ends in pg_temp, so a temporary table cannot stand in for a real one.
 
+## Staffing by asking (PSA-011)
+
+- A project manager opens a request with `open_resource_request(project, role_code, from, to, hours_per_week, skills, requirements)`; skills are `[{"skill": "Data migration", "min": 3}]`.
+- `find_available_people(skills, from, to, hours_per_week, project)` lists who could do it. Weeks start on Monday; each week's capacity is the worker's weekly hours, less their bookings (`resource_allocation`) and a fifth of it per weekday of approved leave. Anyone who would go over capacity in any week of the window is left out, so people already fully booked or on leave for the period never appear. With skills asked for, someone holding none of them is left out too. A resource manager may search; a project manager may search for their own project.
+- `propose_staffing(request, n)` ranks that list by skill match, then the hours free in the tightest week, then id, and gives each person a reason ("meets 2 of 2 required skills (...); 37.5 h a week free in the tightest week against 22.5 h asked; 2 days of approved leave in the window"). It writes nothing, needs no model, and gives the same answer every time; a model may reword a reason but never the order.
+- `assign_resource(request, employment, booking, apply)` is a dry run by default: it shows the booking week by week with the load after it and any over-allocated weeks. Committing writes the booking and its weekly allocations and an `assignment.changed` event; over capacity it also writes `capacity.alert`. A project manager books soft; only a resource manager books hard. An agent can show the dry run but a person commits it.
+- `confirm_booking(assignment)` is the resource manager making a soft booking hard: another `assignment.changed`, and the request is filled (`resource_request.filled`).
+- `capacity_for(employment, from, to)` returns the bookings in those weeks (project, soft or hard, hours), for the time-off flow to show what a leave request would collide with. The worker, a resource manager or someone who may read the worker's employment (their manager, HR) can call it.
+
 ## Time entry (PSA-002)
 
 `psa/log_time` and `psa/submit_timesheet` live in [apps/psa/act](../../apps/psa/act/README.md) and run on the act write contract (mcp/act). Both are previewed before they write anything. The seed gives consultant 1 a second customer project (PRJ-021 Acme discovery), and gives every worker an internal project (INT-001: Training, Admin, Team meetings, Presales, Recruiting), so free text has real choices to make.
