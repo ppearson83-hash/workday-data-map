@@ -133,3 +133,22 @@ The Workday API client accepts one redirect URI, so the live MCP works on one ho
    Git → Disconnect) or delete it. Until then main also deploys to Vercel, which is harmless.
 
 Rolling back: reverse step 1 and 2 to the Vercel URL; Vercel is untouched until step 5.
+
+## Scheduled workflows (CI-002)
+
+GitHub has never fired a `schedule` run in this repository, and we do not pay for GitHub. The Worker's cron
+(`triggers.crons` in `wrangler.jsonc`, every 15 minutes, free plan) starts the scheduled workflows instead:
+`.github/cron/dispatch.mjs` lists each workflow and its UTC time (a test checks they match the workflows' `cron:`
+lines) and calls `workflow_dispatch` on `main` for those that fell due since the last tick. Logs carry only the
+workflow names and HTTP status.
+
+One-time setup (the owner; Claude never sees the token):
+
+1. GitHub, Settings, Developer settings, Fine-grained tokens, Generate new token: repository access *Only select
+   repositories* = `workday-data-map`; permissions *Actions: Read and write* (Metadata read is added
+   automatically), nothing else; expiry up to a year.
+2. Cloudflare dashboard, Workers and Pages, `workday-data-map`, Settings, Variables and Secrets, Add, type
+   *Secret*, name `GH_DISPATCH_TOKEN`, paste the token, Deploy.
+
+Without the secret the cron logs `GH_DISPATCH_TOKEN not set` and calls nothing. A dispatched run shows the event
+`workflow_dispatch`, not `schedule`; a job gated on the schedule event needs a dispatch input to run.

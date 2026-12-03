@@ -96,13 +96,18 @@ def main(argv):
         shared = sorted(f for f in changed(base, head) if matches(CFG['fresh_paths'], f))
         if not shared:
             ok, msg = True, 'No shared or generated files changed'
-        elif git_ok('merge-base', '--is-ancestor', 'origin/main', head):
-            ok, msg = True, f'{len(shared)} shared or generated file(s), branch contains the latest main'
         else:
-            ok, msg = False, BEHIND
-            print(f'::error title=Branch is behind main::This pull request changes shared or generated files '
-                  f'({", ".join(shared[:6])}{" ..." if len(shared) > 6 else ""}) and does not contain the latest main. '
-                  f'Merge main into the branch (rebuild with pipeline/run.sh if data/ conflicts) and push; the gate reruns.')
+            # Only main's shared or generated changes since the branch point matter: a docs, backlog or code-only
+            # merge to main leaves the pull request fresh (main moves every few minutes; most of it is not data).
+            missing = sorted(f for f in changed(head, 'origin/main') if matches(CFG['fresh_paths'], f))
+            if not missing:
+                ok, msg = True, f'{len(shared)} shared or generated file(s); main has no shared or generated changes the branch lacks'
+            else:
+                ok, msg = False, BEHIND
+                print(f'::error title=Branch is behind main::This pull request changes shared or generated files '
+                      f'({", ".join(shared[:6])}{" ..." if len(shared) > 6 else ""}) and main has since changed '
+                      f'{", ".join(missing[:6])}{" ..." if len(missing) > 6 else ""}. '
+                      f'Merge main into the branch (rebuild with pipeline/run.sh if data/ conflicts) and push; the gate reruns.')
         print(msg)
         if '--status' in argv:
             post_status(head, 'success' if ok else 'failure', msg)
@@ -113,10 +118,12 @@ def main(argv):
             files = [f['filename'] for f in api(f'/repos/{os.environ["REPO"]}/pulls/{pr["number"]}/files?per_page=100')]
             if not any(matches(CFG['fresh_paths'], f) for f in files):
                 continue
-            cmp = api(f'/repos/{os.environ["REPO"]}/compare/{main_sha}...{pr["head"]["sha"]}')
-            if cmp['behind_by'] > 0:   # the head lacks some of main
+            # head...main: what main changed since the branch point (the compare API lists up to 300 files)
+            cmp = api(f'/repos/{os.environ["REPO"]}/compare/{pr["head"]["sha"]}...{main_sha}')
+            main_files = [f['filename'] for f in cmp.get('files', [])]
+            if cmp['ahead_by'] > 0 and (len(main_files) >= 300 or any(matches(CFG['fresh_paths'], f) for f in main_files)):
                 post_status(pr['head']['sha'], 'failure', BEHIND); marked += 1
-                print(f'#{pr["number"]}: behind main, fresh set to failure')
+                print(f'#{pr["number"]}: main changed shared or generated files it lacks, fresh set to failure')
         print(f'{marked} pull request(s) marked behind main.')
         return 0
     print(__doc__); return 2
