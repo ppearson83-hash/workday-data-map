@@ -7,7 +7,7 @@ with scope all (the CHRO), person 20 is an HR partner for SUP-018 only, person 2
 SUP-002 and below (not the CHRO: that takes scope all).
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_reorg_scenario.py -q
 """
-import datetime, json, os, uuid
+import datetime, json, os, subprocess, uuid
 import pytest
 
 from test_server_set_audit import CORE, run
@@ -228,8 +228,11 @@ def test_submit_freezes_it_and_approval_commits_everything_on_the_date(w):
     assert w.ok(42, f"select count(*) from hr_reorg_pending('{D}');") == '0'
     assert w.ok(7, f"select count(*) from hr_reorg_pending('{D}');") == '3'
     # A core_app login with no claims is not the owner: it gets nothing after today either.
-    r = run('psql', '-X', '-q', '-A', '-t', '-U', w.login, '-d', w.name, '-c', f"select count(*) from hr_reorg_pending('{D}')")
-    assert r.stdout.strip() == '0'
+    pw = uuid.uuid4().hex
+    w.sql(f"alter role {w.login} password '{pw}'")
+    r = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-U', w.login, '-d', w.name, '-c', f"select count(*) from hr_reorg_pending('{D}')"],
+                       capture_output=True, text=True, env={**os.environ, 'PGPASSWORD': pw})
+    assert r.returncode == 0 and r.stdout.strip() == '0', r.stderr
     assert int(w.ok(7, "select count(*) from org_parent_dated where lower(valid_during) > current_date;")) >= 2
     assert team_and_manager(w, 44, DAY_BEFORE) == before_44
     after = {t['code']: t for t in json.loads(tree(w, D))}
