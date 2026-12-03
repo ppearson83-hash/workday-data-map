@@ -1,5 +1,5 @@
 {
-  "_doc": "AI-008: the models the act-tool and text-to-SQL suites are run with (node evals/release/run.mjs --models). The first is the model in use; the rest are scored beside it. Swap or add a model id here and rerun to get a side-by-side scorecard. A Workers AI id must also be in EVAL_MODELS (evals/proxy/eval_model.mjs) and architecture/modules.json. model_runs_gate: false = model scores are reported, not gating (free models are not stable enough, AI-043); the scripted run always gates.",
+  "_doc": "AI-008: the models the act-tool and text-to-SQL suites are run with (node evals/release/run.mjs --models), scored side by side. Which model each task class uses is ai/routing.json (AI-013); every Workers AI tier there must be listed here (ai/test/router.test.mjs), and evals/release/tiers.mjs turns the run into score and cost per class and tier. Swap or add a model id here and rerun to get a side-by-side scorecard. A Workers AI id must also be in EVAL_MODELS (evals/proxy/eval_model.mjs) and architecture/modules.json. model_runs_gate: false = model scores are reported, not gating (free models are not stable enough, AI-043); the scripted run always gates.",
   "models": [
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "@cf/qwen/qwen2.5-coder-32b-instruct"

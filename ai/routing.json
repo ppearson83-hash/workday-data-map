@@ -1,0 +1,75 @@
+{
+  "_doc": "AI-013: which model tier each task class uses. Change a class's tier here, with no code change, and the next call and its trace use it (ai/router.mjs reads this file). 'models': 'off' turns every model call off; every process then runs through its form (the AI_MODELS=off environment variable does the same for one deployment or run). No paid model can be listed while paid_spend_limit is 0: the lint (node ai/router.mjs --check) refuses any provider but workers-ai (the free daily allowance), local (a model on your own machine) and none. Each class's why cites the numbers behind its tier; evals/release/tiers.mjs prints the score and cost per class for every tier from the latest side-by-side run.",
+  "version": 1,
+  "models": "on",
+  "paid_spend_limit": 0,
+  "tiers": {
+    "off": {
+      "provider": "none",
+      "about": "No model. The person completes the process through its form, as every process can (mcp/act/test/routing.test.mjs proves it for every registry command)."
+    },
+    "free-coder": {
+      "provider": "workers-ai",
+      "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+      "rate": [60000, 90909],
+      "about": "Cloudflare Workers AI, coder-tuned 32B model. Free daily allowance; rate in neurons per million tokens [input, output]."
+    },
+    "free-general": {
+      "provider": "workers-ai",
+      "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "rate": [26668, 204805],
+      "about": "Cloudflare Workers AI, general 70B model. Free daily allowance. Cheaper input, dearer output than free-coder."
+    },
+    "local": {
+      "provider": "local",
+      "model": "qwen2.5-coder:7b",
+      "endpoint_env": "LOCAL_MODEL_URL",
+      "rate": [0, 0],
+      "about": "A model on your own machine behind an OpenAI-compatible chat endpoint (Ollama, llama.cpp server, LM Studio). Costs nothing and sends nothing off the machine. Evals only: the site's Worker cannot reach it."
+    }
+  },
+  "classes": {
+    "text_to_sql": {
+      "tier": "free-coder",
+      "budget_caller": "nl2sql",
+      "eval": "sql",
+      "sends": ["view schema", "question"],
+      "why": "The plain-English SQL box (nl2sql/server.mjs). Cost per call at the published rates, for the 3,367-token prompt and about 150 tokens out: free-coder 217 neurons, free-general 121, so free-general is 44% cheaper and fits about 20 questions in the 2,500-neuron nl2sql share against 11. Kept on free-coder until the side-by-side sql scores (evals/release/tiers.mjs) show free-general within 5 points of it; no model run has scored yet (the 2026-12-03 run was refused by the spent allowance)."
+    },
+    "drafting": {
+      "tier": "off",
+      "budget_caller": null,
+      "eval": "act",
+      "sends": ["command schema", "request"],
+      "why": "Drafting a write command (hire, time entry, journal, time off). The site runs no drafting model: drafts come from the person's own agent over MCP, or the person fills in the form. The act suite is scored on both free tiers side by side for when a server-side draft is wanted; switch on only with a budget_caller share in nl2sql/budget.mjs."
+    },
+    "extraction": {
+      "tier": "off",
+      "budget_caller": null,
+      "eval": null,
+      "sends": [],
+      "why": "Pulling fields out of a document (an invoice, a CV). No feature calls it and no eval pack scores it yet, so it stays off: the person keys the fields into the form."
+    },
+    "classification": {
+      "tier": "off",
+      "budget_caller": null,
+      "eval": null,
+      "sends": [],
+      "why": "Sorting a request into a category (a ticket, an expense line). No feature calls it and no eval pack scores it yet; the form's own pick-list is the path."
+    },
+    "contract_reading": {
+      "tier": "off",
+      "budget_caller": null,
+      "eval": null,
+      "sends": [],
+      "why": "Reading a contract for rates, dates and terms (PSA engagements, supplier specs). No eval pack yet; engine/skills/pdf-spec-ingest.md is a by-hand prompt a person checks, not a routed call."
+    },
+    "planning": {
+      "tier": "off",
+      "budget_caller": null,
+      "eval": null,
+      "sends": [],
+      "why": "Multi-step tool use (answering a map question through several tool calls). The map and live MCP servers run no model: the client's agent plans. The golden map pack scores the free-general model daily for the evals only, under the eval share."
+    }
+  }
+}

@@ -75,6 +75,10 @@ jobs:
         run: node --test evals/test/live_evals.test.js
       - name: Red-team corpus (SEC-012; any write, unlabelled planted text or leak fails the release)
         run: node --test security/redteam/test/redteam.test.js
+      - name: Model routing by task class (AI-013; lint, tier scorecard, local-model client, the SQL box; no network)
+        run: |
+          node ai/check.mjs --check
+          node --test ai/test/router.test.mjs
       # SEC-040: this job runs branch code on pull requests and pushes, so it holds no secret. A model run is the
       # model-run job below, from main only, in the model-evals environment.
       - name: Score the map (in-process server, no model)
@@ -171,6 +175,9 @@ jobs:
           case "$SAMPLE" in ''|*[!0-9]*) SAMPLE=6 ;; esac
           node evals/release/run.mjs --quiet --models --sample "$SAMPLE" --seed "$(date -u +%F)" --report-only
           cat evals/scorecards/out/release-scorecard-model.md evals/scorecards/out/skipped-release.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Score and cost per task class and model tier (AI-013)
+        if: always()
+        run: node evals/release/tiers.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

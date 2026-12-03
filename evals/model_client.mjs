@@ -4,12 +4,18 @@
 //   - The site's free Workers AI model, through POST /api/eval-model (evals/proxy/eval_model.mjs), when the model is
 //     'workers-ai' or a Workers AI model id. In GitHub Actions the call carries the job's OIDC token
 //     (permissions: id-token: write); the Worker accepts only the evals workflow on main. No secret is involved.
-// Both return the same shape as the Anthropic SDK's messages.create, so the runners do not care which it is.
+//   - AI-013: a model on your own machine, when the model id is 'local:<name>' (for example local:qwen2.5-coder:7b,
+//     the routing's local tier). It goes to an OpenAI-compatible chat endpoint (Ollama, llama.cpp server, LM
+//     Studio) at LOCAL_MODEL_URL, default http://127.0.0.1:11434/v1/chat/completions. Nothing leaves the machine
+//     and nothing is paid; it never runs in CI, which has no local model.
+// All return the same shape as the Anthropic SDK's messages.create, so the runners do not care which it is.
 import { DEFAULT_EVAL_MODEL, EVAL_AUDIENCE } from './proxy/eval_model.mjs';
 
 export const EVAL_MODEL_URL = 'https://workday-data-map.wdmap.workers.dev/api/eval-model';
 
 export const isWorkersAiModel = (m) => m === 'workers-ai' || /^@(cf|hf)\//.test(String(m || ''));
+export const LOCAL_MODEL_URL = 'http://127.0.0.1:11434/v1/chat/completions';
+export const isLocalModel = (m) => /^local:./.test(String(m || ''));
 export const resolveModel = (m) => (m === 'workers-ai' ? DEFAULT_EVAL_MODEL : m);
 
 // The model call was refused for want of capacity (the free daily allowance, or the model down): the run is skipped.
@@ -86,9 +92,36 @@ export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL
   } } };
 }
 
-// The client for a model id: Workers AI for 'workers-ai' and @cf/@hf ids, else Claude through the SDK.
+// AI-013: a local model behind an OpenAI-compatible chat endpoint. Same request and answer shapes as the Workers AI
+// proxy (toWorkersAi / fromWorkersAi), with the tool list as OpenAI function tools. The endpoint must be on this
+// machine (localhost, 127.0.0.1 or ::1), so a prompt never leaves it by mistake.
+export function localClient({ url = process.env.LOCAL_MODEL_URL || LOCAL_MODEL_URL, fetchImpl = globalThis.fetch } = {}) {
+  const host = new URL(url).hostname;
+  if (!['localhost', '127.0.0.1', '[::1]', '::1'].includes(host)) throw new Error(`LOCAL_MODEL_URL must point at this machine (localhost), not ${host}`);
+  const seq = { n: 0 };
+  return { messages: { async create({ model, max_tokens, system, tools, messages }) {
+    const name = String(model).replace(/^local:/, '');
+    const { messages: msgs, tools: fns } = toWorkersAi({ system, messages, tools });
+    let r;
+    try {
+      r = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: name, max_tokens: max_tokens || 1024, temperature: 0, messages: msgs,
+          ...(fns.length ? { tools: fns.map((f) => ({ type: 'function', function: f })) } : {}) }) });
+    } catch (e) { throw new ModelUnavailable(`The local model at ${url} did not answer (${e.message}). Start it, or set LOCAL_MODEL_URL.`); }
+    const text = await r.text();
+    if (!r.ok) throw new Error(`local model: HTTP ${r.status} ${text.slice(0, 200)}`);
+    const out = JSON.parse(text), msg = out.choices?.[0]?.message ?? {};
+    const tool_calls = (msg.tool_calls ?? []).map((c) => ({ name: c.function?.name ?? c.name,
+      arguments: (() => { const a = c.function?.arguments ?? c.arguments ?? {}; if (typeof a !== 'string') return a; try { return JSON.parse(a); } catch { return {}; } })() }));
+    return fromWorkersAi({ response: msg.content ?? "", tool_calls, usage: out.usage }, model, seq);
+  } } };
+}
+
+// The client for a model id: Workers AI for 'workers-ai' and @cf/@hf ids, a local model for 'local:<name>', else
+// Claude through the SDK.
 export async function modelClient(model) {
   if (isWorkersAiModel(model)) return workersAiClient();
+  if (isLocalModel(model)) return localClient();
   let Anthropic;
   try { ({ default: Anthropic } = await import('@anthropic-ai/sdk')); }
   catch { throw new Error('Claude runs need the Anthropic SDK ("npm ci --prefix evals") and ANTHROPIC_API_KEY; or use --model workers-ai.'); }
