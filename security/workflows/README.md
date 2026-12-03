@@ -94,3 +94,17 @@ The input reaches `.github/scripts/pick_request.py` only as an env var. It must 
 path that the branch adds relative to main; a dispatch on main hands over nothing. Stage 2 accepts a `push` or
 `workflow_dispatch` stage 1 and nothing else, still runs main's code, and still checks the request with `handoff.py`.
 Stage 1 names its artifact with its run attempt, and stage 2 downloads that attempt's, so a rerun hands over its own file.
+
+## What a watcher learns from size and time (SEC-045)
+
+Every tenant result leaves the run sealed by `timeline/seal.sh` (assessment pull, capture, migrate, tenant build,
+tenant daily). Before encryption the tar is padded with zero bytes to the next size band (64 KiB, 256 KiB, 1 MiB,
+4 MiB, 16 MiB, 64 MiB, 256 MiB, 1 GiB, then whole GiB), and the log line names the band, not the byte count. The
+artifact size, the upload log and the base64 copy that migrate and small tenant builds print all show the band
+only. Unsealing needs no change: tar stops at its end-of-archive marker. Test: `tests/test_timeline.py`
+(`test_sealed_size_shows_only_a_band`).
+
+Run time is the remaining signal: a job that reads more takes longer. Decision (2026-12-03): accept it. Time is
+dominated by the tenant's response times and GitHub's runner start, so it is a weak and noisy proxy for counts, and
+a fixed minimum run time would spend free Actions minutes on every run while still leaking whatever exceeds it.
+Revisit if a run ever pulls per-person records whose count is itself sensitive.
