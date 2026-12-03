@@ -1625,3 +1625,9 @@ psa,invoice_line_source,billable_transaction_id,internal,"Which billable rows an
 psa,invoice_line_source,amount,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,released_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,created_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+core,rpt_metric,code,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+core,rpt_metric,name,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+core,rpt_metric,definition,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+core,rpt_metric,formula,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+core,rpt_metric,source,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+core,rpt_metric,unit,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql

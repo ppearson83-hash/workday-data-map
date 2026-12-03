@@ -142,7 +142,7 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
     const msg = String(e?.message || '');
     const capacity = /neuron|allowance|quota|capacity|rate.?limit|too many requests|429|overloaded|unavailable/i.test(msg);
     return capacity
-      ? reply(503, { error: 'model_unavailable' }, { eval_model: 'capacity', model, ms: Date.now() - t0 })
+      ? reply(503, { error: 'model_unavailable', detail: msg.slice(0, 200) }, { eval_model: 'capacity', model, ms: Date.now() - t0 })
       : reply(502, { error: 'model_error', detail: msg.slice(0, 200) }, { eval_model: 'model_error', model, ms: Date.now() - t0 });
   }
 }
