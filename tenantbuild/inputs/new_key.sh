@@ -12,6 +12,8 @@ env_name="${TB_INPUT_ENV:-tenant-write}"
 tmp="$(mktemp -d)"; chmod 700 "$tmp"
 trap 'rm -rf "$tmp"' EXIT
 openssl req -x509 -newkey rsa:4096 -nodes -days 1825 -subj "/CN=tenant-build-inputs" \
-  -keyout "$tmp/key.pem" -out "$here/recipient.pem" 2>/dev/null
+  -keyout "$tmp/key.pem" -out "$tmp/recipient.pem" 2>/dev/null
 gh secret set TB_INPUT_KEY --repo "$repo" --env "$env_name" < "$tmp/key.pem"
+# only once the secret holds the new key does the new certificate replace the old one
+mv "$tmp/recipient.pem" "$here/recipient.pem"
 echo "wrote $here/recipient.pem and set TB_INPUT_KEY in the $env_name environment; commit recipient.pem"

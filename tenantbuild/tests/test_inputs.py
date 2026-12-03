@@ -123,11 +123,16 @@ def test_the_menu_shows_every_step_and_the_last_run_and_stays_out_of_the_repo(tm
         (runs / run_id / "report.json").write_text(json.dumps({"command": "plan", "package": "foundation", "started": started,
                                                                "ok": True, "steps": [{"step": "locations", "counts": counts}]}))
     (runs / "300").mkdir()   # a folder with no report is skipped
+    (runs / "400").mkdir(); (runs / "400" / "report.json").write_text("[1]")   # so is one that is not an object
+    (runs / "050").mkdir(); (runs / "050" / "report.json").write_text(json.dumps({
+        "package": "foundation", "started": "2025-01-01T00:00:00Z", "steps": [{"step": "companies",
+        "batch": {"number": "<b>x</b>", "of": 2}}]}))
     page = menu.page(menu.runs(str(runs)))
     for p in runner.catalogue()["packages"]:
         for s in p["steps"]:
             assert f'value="{s["id"]}"' in page
     assert "run 200" in page and "same 3" in page and "run 100" not in page
+    assert "<b>x</b>" not in page and "&lt;b&gt;x&lt;/b&gt;" in page   # values from a report are escaped
     assert "http://" not in page and "https://" not in page   # loads nothing from the network
     with pytest.raises(ValueError, match="inside the repository"):
         menu.write(str(runs), os.path.join(HERE, "menu.html"))

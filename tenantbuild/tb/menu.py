@@ -24,9 +24,11 @@ def runs(runs_dir):
         p = os.path.join(runs_dir, name, "report.json")
         if os.path.isfile(p):
             try:
-                out.append((name, json.load(open(p))))
+                rep = json.load(open(p))
             except ValueError:
                 continue
+            if isinstance(rep, dict):
+                out.append((name, rep))
     return sorted(out, key=lambda r: (r[1].get("started") or "", r[0]))
 
 
@@ -57,7 +59,7 @@ def page(all_runs, title="Tenant Build: package menu"):
         for s in p["steps"]:
             r = last.get((p["id"], s["id"]))
             when = (f'{e(r["command"] or "")} {e((r["started"] or "")[:16].replace("T", " "))} · run {e(r["run"])}'
-                    + (f' · batch {r["batch"]["number"]} of {r["batch"]["of"]}' if r.get("batch") else "")) if r else "never run"
+                    + (f' · batch {e(str(r["batch"].get("number")))} of {e(str(r["batch"].get("of")))}' if isinstance(r.get("batch"), dict) else "")) if r else "never run"
             res = e(r["result"]) if r and r.get("result") else e(_counts(r["counts"])) if r else ""
             flag = "" if not r else ' class="ok"' if r.get("ok") else ' class="bad"'
             rows.append(f'<tr><td><input type="checkbox" class="step" data-pkg="{e(p["id"])}" value="{e(s["id"])}"'
