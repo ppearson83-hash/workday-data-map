@@ -82,12 +82,11 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | in_progress | yes |
-| 2 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | yes |
+| 1 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | picked | yes |
+| 2 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | yes |
 | 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 4 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011, INT-017 |
-| 5 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013 |
-| 6 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, PSA-012 |
+| 5 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, PSA-012 |
 
 ## PSA app
 
@@ -142,7 +141,7 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
-| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
+| 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | yes |
 | 3 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
 | 4 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
 | 5 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |

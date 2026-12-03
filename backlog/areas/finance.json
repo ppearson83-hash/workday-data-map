@@ -460,7 +460,7 @@
     "INT-010"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (GET /exports/payroll?period=, roadmap phase 5 'Do not build a payroll engine'); operations payroll_interface_import_external_payroll_results, payroll_get_payroll_results; catalog table payroll_result (3-column stub); API segment Payroll Interface (26 operations)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FIN-014",
@@ -561,7 +561,7 @@
     "FIN-023"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md (append-only events, as-of queries); hr-kb/docs/ai-native-design.md section 8 (reconcile, external_ref); operations financial_management_get_beginning_balance_journals, financial_management_import_beginning_balance_journal, financial_management_get_journals",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "FIN-017",
