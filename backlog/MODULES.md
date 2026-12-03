@@ -103,8 +103,8 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | in_progress | yes |
-| 2 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
+| 1 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | in_progress | yes |
+| 2 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | in_progress | yes |
 | 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
 | 4 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | yes |
 | 5 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-009 |
