@@ -58,9 +58,13 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
 `fresh` (below), not strict
 (a pull request does not have to catch up with main unless `checks` says so), so:
 
-- A thread turns on auto-merge after its fresh review (and Security's READY where Security reviews) with
-  `gh api -X PUT repos/ppearson83-hash/workday-data-map/pulls/<n>/ccr/auto_merge -f merge_method=squash`;
-  GitHub merges the moment `ci-gate` is green. Never before the review: green alone is not a review.
+- After its fresh review (and Security's READY where Security reviews) a thread adds the label **`automerge`**:
+  `gh api -X POST repos/ppearson83-hash/workday-data-map/issues/<n>/labels -f 'labels[]=automerge'`.
+  `automerge.yml` (the label bot, CI-003) then turns on GitHub auto-merge with the repository secret
+  `AUTOMERGE_TOKEN`, or merges at once if the pull request is already green, and GitHub merges the moment
+  `ci-gate` and `fresh` are green. Removing the label turns auto-merge off. Never before the review: green alone
+  is not a review. The secret is a fine-grained token Phill creates (Contents and Pull requests read and write,
+  this repository); the built-in `GITHUB_TOKEN` cannot be used, because its merges start no workflows on main.
 - A pull request that changes `data/`, migrations, a `schema.sql`, a `migration_map.csv`, a lock file, the
   pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain every change main has made
   to those paths since the branch point (main's docs, backlog or code-only commits don't count), so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
