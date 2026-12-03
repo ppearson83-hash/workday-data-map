@@ -82,7 +82,9 @@ def score(kind, ref_rows, got_rows):
 
 def ask(endpoint, question):
     req = urllib.request.Request(endpoint, data=json.dumps({"question": question}).encode(),
-                                 headers={"Content-Type": "application/json"}, method="POST")
+                                 headers={"Content-Type": "application/json",
+                                          # AI-043: Cloudflare answers 403 to the default Python-urllib agent
+                                          "User-Agent": "workday-data-map-evals/1.0 (+nl2sql)"}, method="POST")
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read())
 
