@@ -1,0 +1,134 @@
+{
+ "pack": "data_config",
+ "title": "Data quality and configuration integrity (TH-010)",
+ "version": "2026.1",
+ "notes": "Runs on the people extract plus the data quality and configuration tables (engine.EXTRA: worker_record, assignment, org_object, report_field). The health catalogue's HC-D-019, HC-D-020 and HC-C-023 are these rules (with ASM-DQ-01 of the people pack), joined in health/dataconfig/pack.json. needs lists the tables a check reads: a check whose table was not supplied is skipped, never green.",
+ "checks": [
+  {
+   "id": "ASM-DQ-02",
+   "pack": "data_config",
+   "catalogue_ref": "DQ-01",
+   "output_level": "aggregate",
+   "title": "Duplicate people and impossible dates",
+   "question": "Can we trust the master data?",
+   "needs": [
+    "worker_record"
+   ],
+   "metric_sql": "SELECT (SELECT COUNT(*) FROM worker_record WHERE ((terminated IS NOT NULL AND terminated < hired) OR (original_hire IS NOT NULL AND hired < original_hire) OR age_at_hire < 16 OR (active = 1 AND hired > (SELECT as_of FROM run_date)))) + (SELECT COUNT(*) FROM worker_record a JOIN worker_record b ON a.person_key = b.person_key AND a.worker < b.worker) AS metric, (SELECT COUNT(*) FROM worker_record) AS population",
+   "detail_sql": "SELECT 'ends before it starts' AS measure, COALESCE(SUM(terminated IS NOT NULL AND terminated < hired), 0) AS records FROM worker_record UNION ALL SELECT 'hired before the original hire date', COALESCE(SUM(original_hire IS NOT NULL AND hired < original_hire), 0) FROM worker_record UNION ALL SELECT 'under 16 at hire', COALESCE(SUM(age_at_hire < 16), 0) FROM worker_record UNION ALL SELECT 'active with a hire date still to come', COALESCE(SUM(active = 1 AND hired > (SELECT as_of FROM run_date)), 0) FROM worker_record UNION ALL SELECT 'duplicate person pairs', COUNT(*) FROM worker_record a JOIN worker_record b ON a.person_key = b.person_key AND a.worker < b.worker",
+   "green_max": 0,
+   "amber_max": 5,
+   "unit": "count",
+   "basis": {
+    "type": "practice",
+    "source": "Workday data quality taxonomy (DQ-01): no duplicate persons and no impossible dates; up to 5 is amber while they are cleared. GDPR Art. 5(1)(d) asks for accurate personal data.",
+    "threshold_note": "duplicate person pairs plus employment records with an impossible date; a worker under 16 at hire is impossible for an employee in most countries"
+   },
+   "why_it_matters": "The same person held twice can be paid twice, counted twice in headcount and sent two tax forms; a record that ends before it starts or a hire date still to come breaks service, leave and pay calculations and fails an audit sample.",
+   "fix_hint": "Merge each duplicate pair through Workday's duplicate worker process after HR checks it is one person, correct impossible dates with Correct Hire or Correct Termination, and turn on the pre-hire duplicate check so new ones are stopped at hire.",
+   "who_can_fix": "The HRIS team, with HR operations to confirm each duplicate is one person.",
+   "basis_ref": "BM-DQ-02"
+  },
+  {
+   "id": "ASM-DQ-03",
+   "pack": "data_config",
+   "catalogue_ref": "DQ-01",
+   "output_level": "aggregate",
+   "title": "Duplicate people with both records active",
+   "question": "Is anyone employed, and paid, twice?",
+   "needs": [
+    "worker_record"
+   ],
+   "metric_sql": "SELECT (SELECT COUNT(*) FROM worker_record a JOIN worker_record b ON a.person_key = b.person_key AND a.worker < b.worker WHERE a.active = 1 AND b.active = 1) AS metric, (SELECT COUNT(*) FROM worker_record WHERE active = 1) AS population",
+   "detail_sql": "SELECT 'both records active' AS measure, COUNT(*) AS pairs FROM worker_record a JOIN worker_record b ON a.person_key = b.person_key AND a.worker < b.worker WHERE a.active = 1 AND b.active = 1 UNION ALL SELECT 'one record active', COUNT(*) FROM worker_record a JOIN worker_record b ON a.person_key = b.person_key AND a.worker < b.worker WHERE (a.active = 1) <> (b.active = 1) UNION ALL SELECT 'neither record active', COUNT(*) FROM worker_record a JOIN worker_record b ON a.person_key = b.person_key AND a.worker < b.worker WHERE COALESCE(a.active, 0) = 0 AND COALESCE(b.active, 0) = 0",
+   "green_max": 0,
+   "amber_max": 0,
+   "unit": "count",
+   "basis": {
+    "type": "practice",
+    "source": "Workday data quality taxonomy (DQ-01): any duplicate with both records active is red, because both can be paid.",
+    "threshold_note": "pairs of employment records of one person that are both active"
+   },
+   "why_it_matters": "Two active records for one person means two pay results, two sets of benefits and two system accounts: money leaves the business and access is held twice.",
+   "fix_hint": "Stop pay on the second record before the next payroll, then merge the pair and remove the extra account and its security groups.",
+   "who_can_fix": "Payroll and the HRIS team together, with security administration for the extra account.",
+   "basis_ref": "BM-DQ-03"
+  },
+  {
+   "id": "ASM-DQ-04",
+   "pack": "data_config",
+   "catalogue_ref": "DQ-04",
+   "output_level": "aggregate",
+   "title": "Active workers on an inactive cost centre, location, organisation or job profile",
+   "question": "Are retired objects still in use?",
+   "needs": [
+    "assignment",
+    "org_object"
+   ],
+   "metric_sql": "SELECT (SELECT COUNT(DISTINCT a.worker) FROM assignment a JOIN org_object o ON o.kind = a.kind AND o.object = a.object WHERE o.active = 0) AS metric, (SELECT COUNT(DISTINCT worker) FROM assignment) AS population",
+   "detail_sql": "SELECT a.kind AS measure, COUNT(DISTINCT a.worker) AS workers, COUNT(DISTINCT a.object) AS inactive_objects FROM assignment a JOIN org_object o ON o.kind = a.kind AND o.object = a.object WHERE o.active = 0 GROUP BY a.kind ORDER BY workers DESC, measure",
+   "green_max": 0,
+   "amber_max": 10,
+   "unit": "count",
+   "basis": {
+    "type": "practice",
+    "source": "Workday foundation data model practice (Protiviti FDM health check, DQ-04): no active worker on an inactive object; up to 10 is amber while they are moved.",
+    "threshold_note": "active workers assigned to at least one inactive cost centre, location, supervisory organisation or job profile"
+   },
+   "why_it_matters": "Pay posts to a cost centre finance has closed, approvals route to an organisation nobody manages, and statutory reports place people at a site that no longer exists.",
+   "fix_hint": "Move the workers to an active object with a mass change (or reactivate the object if it was closed in error), and add a check to the inactivation task so an object cannot be closed while people are on it.",
+   "who_can_fix": "The HRIS team for organisations and job profiles, with the finance master data owner for cost centres and locations.",
+   "basis_ref": "BM-DQ-04"
+  },
+  {
+   "id": "ASM-CFG-01",
+   "pack": "data_config",
+   "catalogue_ref": "PLT-02",
+   "output_level": "organisation",
+   "title": "Reports and calculated fields that use deprecated fields",
+   "question": "What breaks at the next release?",
+   "needs": [
+    "report_field"
+   ],
+   "metric_sql": "SELECT (SELECT COUNT(DISTINCT report) FROM report_field WHERE used_by IN ('report', 'calculated_field') AND (LOWER(field) LIKE '%do not use%' OR LOWER(field) LIKE '%do_not_use%' OR LOWER(field) LIKE '%deprecated%')) AS metric, (SELECT COUNT(DISTINCT report) FROM report_field WHERE used_by IN ('report', 'calculated_field')) AS population",
+   "detail_sql": "SELECT used_by AS measure, COUNT(DISTINCT report) AS reports, COUNT(DISTINCT field) AS deprecated_fields FROM report_field WHERE used_by IN ('report', 'calculated_field') AND (LOWER(field) LIKE '%do not use%' OR LOWER(field) LIKE '%do_not_use%' OR LOWER(field) LIKE '%deprecated%') GROUP BY used_by ORDER BY measure",
+   "green_max": 0,
+   "amber_max": 5,
+   "unit": "count",
+   "basis": {
+    "type": "practice",
+    "source": "Workday release notes and Community guidance on deprecated fields (PLT-02): no report on a 'Do Not Use' or deprecated field; up to 5 reports is amber.",
+    "threshold_note": "custom reports and calculated fields that use a field whose name says Do Not Use or Deprecated"
+   },
+   "why_it_matters": "A deprecated field stops being filled or is removed at a Workday release, so the reports built on it go blank or fail without warning, often in the week the numbers are needed.",
+   "fix_hint": "Swap each deprecated field for its replacement named in the release notes, test the report in the preview tenant, and retire reports nobody runs instead of fixing them.",
+   "who_can_fix": "The report owners, with the Workday reporting lead for shared reports.",
+   "basis_ref": "BM-CFG-01"
+  },
+  {
+   "id": "ASM-CFG-02",
+   "pack": "data_config",
+   "catalogue_ref": "PLT-02",
+   "output_level": "organisation",
+   "title": "Integrations and web-service reports that use deprecated fields",
+   "question": "Which interfaces break at the next release?",
+   "needs": [
+    "report_field"
+   ],
+   "metric_sql": "SELECT (SELECT COUNT(DISTINCT report) FROM report_field WHERE used_by IN ('web_service', 'integration') AND (LOWER(field) LIKE '%do not use%' OR LOWER(field) LIKE '%do_not_use%' OR LOWER(field) LIKE '%deprecated%')) AS metric, (SELECT COUNT(DISTINCT report) FROM report_field WHERE used_by IN ('web_service', 'integration')) AS population",
+   "detail_sql": "SELECT used_by AS measure, COUNT(DISTINCT report) AS reports, COUNT(DISTINCT field) AS deprecated_fields FROM report_field WHERE used_by IN ('web_service', 'integration') AND (LOWER(field) LIKE '%do not use%' OR LOWER(field) LIKE '%do_not_use%' OR LOWER(field) LIKE '%deprecated%') GROUP BY used_by ORDER BY measure",
+   "green_max": 0,
+   "amber_max": 0,
+   "unit": "count",
+   "basis": {
+    "type": "practice",
+    "source": "Workday release notes and Community guidance on deprecated fields (PLT-02): any integration or web-service report on a deprecated field is red.",
+    "threshold_note": "integrations and reports enabled as a web service that use a field whose name says Do Not Use or Deprecated"
+   },
+   "why_it_matters": "An interface on a deprecated field sends blanks or fails at the release: payroll, benefits or banking partners get wrong files and nobody in the business sees it until a person is paid wrongly.",
+   "fix_hint": "Fix these before the release preview window closes: replace the field, rerun the interface in the preview tenant and compare its output file with the current one.",
+   "who_can_fix": "The integration owner, with the vendor who receives the file.",
+   "basis_ref": "BM-CFG-02"
+  }
+ ]
+}

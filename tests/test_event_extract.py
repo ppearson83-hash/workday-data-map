@@ -214,7 +214,7 @@ def _run(tables, workers, observed=None):
 
 def test_a_mapping_outside_the_shape_is_refused(tmp_path):
     assert set(MAPPINGS) == {'bp_step', 'period_close', 'journal'} and set(evx.GAPS) == {'time_block', 'account_reconciliation', 'project_plan', 'holiday'}
-    assert set(evx.ROLES) | set(evx.GAPS) == set(engine.EXTRA)
+    assert set(evx.ROLES) | set(evx.GAPS) == set(engine.EXTRA) - engine.DQ_TABLES  # TH-010 tables are not event tables
     every = evx.load_all()
     assert sorted((m['table'], m.get('shape') or '', bool(m.get('secondary'))) for m in every) == [
         ('bp_step', '', True), ('bp_step', 'step', False), ('journal', '', False), ('period_close', '', False),

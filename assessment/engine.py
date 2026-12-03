@@ -150,11 +150,27 @@ EXTRA = {
     "account_reconciliation": ["account", "period", "due", "certified"],
     "project_plan": ["project", "revenue", "cost", "budget_cost", "estimate_at_completion"],
     "holiday": ["holiday_date"],
+    # Data quality and configuration integrity (TH-010). worker_record: one row per employment record, active and
+    # terminated, so dates can be compared field to field; person_key is a keyed hash of legal name and date of birth
+    # made by the connector (never the name, the date of birth or a national id), so two records of one person share
+    # it; age_at_hire is a whole number of years. assignment: which cost centre, location, supervisory organisation or
+    # job profile each active worker is on; org_object: whether each such object is active. report_field: one row per
+    # field a custom report, web-service report, integration or calculated field uses (names of the field and report
+    # as Workday shows them; no data).
+    "worker_record": ["worker", "hired", "original_hire", "terminated", "age_at_hire", "person_key", "active"],
+    "assignment": ["worker", "kind", "object"],
+    "org_object": ["kind", "object", "active"],
+    "report_field": ["report", "field", "used_by"],
 }
+DQ_TABLES = {"worker_record", "assignment", "org_object", "report_field"}  # TH-010; not event tables, so event_extract skips them
+OBJECT_KINDS = {"cost_center", "location", "supervisory_organization", "job_profile"}
+USED_BY = {"report", "web_service", "integration", "calculated_field"}
 WAITING_ON = {"manager", "hr_partner", "finance_partner", "employee", "other"}
-EXTRA_FLAGS = {"absent_no_delegate", "billable", "billed"}
-EXTRA_NUMBERS = {"step_order", "hours", "revenue", "cost", "budget_cost", "estimate_at_completion"}
-EXTRA_DATES = {"started", "completed", "period_end", "closed", "posted", "work_date", "due", "certified", "holiday_date"}
+EXTRA_FLAGS = {"absent_no_delegate", "billable", "billed", "active"}
+EXTRA_NUMBERS = {"step_order", "hours", "revenue", "cost", "budget_cost", "estimate_at_completion",
+                 "age_at_hire"}
+EXTRA_DATES = {"started", "completed", "period_end", "closed", "posted", "work_date", "due", "certified", "holiday_date",
+               "hired", "original_hire", "terminated"}
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
@@ -215,12 +231,18 @@ def load_extra(db, extra, as_of):
                 raise ValueError(f"{name}: unexpected columns {sorted(set(r) - set(cols))}")
             if name == "bp_step" and r.get("waiting_on") not in WAITING_ON:
                 raise ValueError(f"bp_step: waiting_on must be one of {sorted(WAITING_ON)}")
+            if name in ("assignment", "org_object") and r.get("kind") not in OBJECT_KINDS:
+                raise ValueError(f"{name}: kind must be one of {sorted(OBJECT_KINDS)}")
+            if name == "report_field" and r.get("used_by") not in USED_BY:
+                raise ValueError(f"report_field: used_by must be one of {sorted(USED_BY)}")
         db.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(cols))})",
                        [[_extra_value(name, c, r.get(c)) for c in cols] for r in rows])
     _wait_days(db)
     ids = {r[0] for r in db.execute("SELECT id FROM worker")}
     if ids & {r[0] for r in db.execute("SELECT approver FROM bp_step")}:
         raise ValueError("bp_step.approver must be a pseudonymous key, not a worker id")
+    if ids & {r[0] for r in db.execute("SELECT person_key FROM worker_record")}:
+        raise ValueError("worker_record.person_key must be a keyed hash, not a worker id")
     if db.execute("SELECT COUNT(*) - COUNT(DISTINCT period) FROM period_close").fetchone()[0]:
         raise ValueError("period_close: each period must appear once")
     if db.execute("SELECT COUNT(*) FROM journal WHERE period NOT IN (SELECT period FROM period_close)").fetchone()[0]:

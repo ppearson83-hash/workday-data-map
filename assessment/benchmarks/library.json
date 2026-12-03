@@ -1,5 +1,5 @@
 {
- "version": "2026.12.4",
+ "version": "2026.12.5",
  "released": "2026-12-03",
  "types": {
   "benchmark": "Measured from a survey or study of real organisations; the population says which.",
@@ -830,6 +830,114 @@
     "sector": "all",
     "region": "global",
     "year": 2025
+   }
+  },
+  {
+   "id": "BM-DQ-02",
+   "checks": [
+    "ASM-DQ-02"
+   ],
+   "type": "practice",
+   "citation": "Workday data quality taxonomy (DQ-01): no duplicate persons and no impossible dates; up to 5 is amber while they are cleared. GDPR Art. 5(1)(d) asks for accurate personal data.",
+   "note": "duplicate person pairs plus employment records with an impossible date; a worker under 16 at hire is impossible for an employee in most countries",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 5,
+    "sql_literals": [
+     16
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-DQ-03",
+   "checks": [
+    "ASM-DQ-03"
+   ],
+   "type": "practice",
+   "citation": "Workday data quality taxonomy (DQ-01): any duplicate with both records active is red, because both can be paid.",
+   "note": "pairs of employment records of one person that are both active",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-DQ-04",
+   "checks": [
+    "ASM-DQ-04"
+   ],
+   "type": "practice",
+   "citation": "Workday foundation data model practice (Protiviti FDM health check, DQ-04): no active worker on an inactive object; up to 10 is amber while they are moved.",
+   "note": "active workers assigned to at least one inactive cost centre, location, supervisory organisation or job profile",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 10
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CFG-01",
+   "checks": [
+    "ASM-CFG-01"
+   ],
+   "type": "practice",
+   "citation": "Workday release notes and Community guidance on deprecated fields (PLT-02): no report on a 'Do Not Use' or deprecated field; up to 5 reports is amber.",
+   "note": "custom reports and calculated fields that use a field whose name says Do Not Use or Deprecated",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 5
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-CFG-02",
+   "checks": [
+    "ASM-CFG-02"
+   ],
+   "type": "practice",
+   "citation": "Workday release notes and Community guidance on deprecated fields (PLT-02): any integration or web-service report on a deprecated field is red.",
+   "note": "integrations and reports enabled as a web service that use a field whose name says Do Not Use or Deprecated",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
    }
   }
  ]
