@@ -1,11 +1,5 @@
 [
  {
-  "number": 324,
-  "title": "FIN-007: posting rules turn sub-ledger events into journals",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/324"
- },
- {
   "number": 329,
   "title": "PSA-003: billable transaction hub (rating, explain_rate, get_unbilled, hold and write-off, WIP)",
   "state": "Draft",
@@ -36,15 +30,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/336"
  },
  {
-  "number": 338,
-  "title": "CI: split blueprint-schemas core tests out, 20-minute limits",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/338"
- },
- {
   "number": 339,
   "title": "SEC-048: public migrate log prints count bands, not exact counts",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
+ },
+ {
+  "number": 341,
+  "title": "AI-042: data PRs on different trees merge without a manifest rebuild",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/341"
  }
 ]
