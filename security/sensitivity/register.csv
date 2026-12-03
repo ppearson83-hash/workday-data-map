@@ -1535,6 +1535,34 @@ core,hr_people_rule,title,internal,"HR-019 dry-run rules: which people-side chec
 core,hr_people_rule,why_it_matters,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
 core,hr_people_rule,next_step,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
 core,hr_people_rule,enabled,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,org_parent_dated,id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,org_unit_id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,parent_id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,valid_during,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,event_id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,recorded_at,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,position_id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,supervisory_org_id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,valid_during,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,event_id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,recorded_at,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_applying,xact,internal,Transaction marker while dated tree changes are applied; holds no data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,id,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,name,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,effective_date,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,status,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,created_by,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,created_at,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,reason,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,steps_hash,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,bp_instance_id,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,committed_at,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,event_id,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,scenario_id,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,seq,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,kind,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,payload,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
 finance,fin_ar_payment,id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,company_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,customer_code,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
@@ -1656,6 +1684,34 @@ core,rpt_metric,definition,public,"Written metric definitions, no personal data 
 core,rpt_metric,formula,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,source,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,unit,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+finance,fin_ap_capture,document_id,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,source_uri,contact,"FIN-011 text read from or written about a supplier document (extracted fields, file location, a reason): can hold names, emails and bank details, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ap_capture,source_sha256,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,extracted,contact,"FIN-011 text read from or written about a supplier document (extracted fields, file location, a reason): can hold names, emails and bank details, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ap_capture,captured_by,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,captured_by_type,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,via_agent,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,captured_at,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_match,id,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,document_id,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,status,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,kind,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,lines,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,lines_hash,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,matched_at,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,matched_by,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,accepted_by,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,accepted_reason,contact,"FIN-011 text read from or written about a supplier document (extracted fields, file location, a reason): can hold names, emails and bank details, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ap_tolerance,company_id,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,price_pct,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,quantity_pct,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,amount_abs,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,changed_by,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,changed_at,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_supplier_origin,party_id,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
+finance,fin_supplier_origin,created_by,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
+finance,fin_supplier_origin,created_by_type,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
+finance,fin_supplier_origin,created_at,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
 psa,project_budget_line,budget_version_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project_transaction,reverses_transaction_id,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
 psa,project_transaction,reason,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql

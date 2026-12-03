@@ -57,3 +57,23 @@ The repository is public, so none of these values are committed.
 
 Renew the account before it expires by registering it again with a new expiry, and rotate the login's password by
 the rotation date (`core_service_account_review` flags both).
+
+## reorg-apply: daily org tree changes from committed reorganisations (HR-014)
+
+| | |
+|---|---|
+| Function | `hr_reorg_apply_job(as_of date default current_date, dry_run boolean default false)` (migration 0049) |
+| Command and rule | `job/apply_reorganisation`, rule `R-REORG-001` (`security/autonomy`), kill switch `AUTONOMY_OFF_R-REORG-001` |
+| Schedule | `.github/workflows/reorg-apply.yml`, 00:07 UTC daily, from main only, or run by hand with a dry run |
+| Script | `blueprint/core/jobs/reorg_apply.sh [--dry-run] [psql connection arguments]` |
+| Writes | `org_unit.parent_id` and `position.supervisory_org_id` from the dated rows covering the run date, and one `svc.reorg-apply.reorg_apply_run` event per call |
+
+A reorganisation writes everyone's job change, dated, when it is approved; only the live tree waits for the date, so
+scopes and approval routes change on the day and not before. Each call refuses anyone but the account's login,
+refuses unless the policy lists `job/apply_reorganisation` as `rule_completed` and the account holds it, stops on a
+kill switch (logged), checks the row ceiling against the changes due, and applies them. A change already applied is
+never applied again, and a missed day is caught up: the run compares the dated rows covering its date with the live
+columns. `hr_reorg_drift()` returns the changes due and not applied, the oldest start and the days overdue, for the
+health check. Set it up as for leave-accrue above, with the login `svc_reorg_apply`, the account name `reorg-apply`,
+the command `job/apply_reorganisation`, a row ceiling of a few thousand, and the secret `CORE_REORG_JOB_DATABASE_URL`
+in the `core-jobs` environment.
