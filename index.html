@@ -160,7 +160,14 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 /* MAP-022: manager task cards, one printed page each */
 .card-index{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:12px 0}
 .card-link{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);text-decoration:none;color:var(--ink)}
-.mydata-entry{margin:0 0 12px;max-width:520px}.fold-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-width:1060px}.fold-entries .mydata-entry{max-width:none}
+.mydata-entry{margin:0 0 12px;max-width:520px}
+.lin-tabs{display:flex;gap:8px;margin:12px 0}.lin-tabs a{text-decoration:none}.lin-tabs a.on{outline:2px solid var(--accent)}
+.lin-wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:800px){.lin-wrap{grid-template-columns:minmax(0,1fr)}}
+.lin{list-style:none;padding:0;margin:0}.lin-node{position:relative;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow-wrap:anywhere}
+.lin-node.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.lin-pick{float:right;font-size:12px}.lin-procs{margin:6px 0;padding-left:18px;font-size:13px}
+.lin-hop{margin:0 0 0 20px;padding:8px 0 8px 14px;border-left:3px solid var(--accent);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.lin-hop--broken{border-left:3px dashed var(--bad,#c0392b);color:var(--bad,#c0392b)}.lin-hop--api{border-left:3px dotted var(--muted)}
+.lin-side{position:sticky;top:12px;overflow-wrap:anywhere;min-width:0}.lin-sel{padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px}.lin-gaps{padding-left:18px;font-size:13px}.fold-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-width:1060px}.fold-entries .mydata-entry{max-width:none}
 .mydata-groups{list-style:none;padding:0;display:grid;gap:8px}.mydata-groups li{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .mydata-locks{width:100%;border-collapse:collapse;font-size:13px}.mydata-locks th,.mydata-locks td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .mydata-glossary{margin:20px 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:13px}.mydata-glossary dt{font-weight:600}.mydata-glossary dd{margin:0 0 6px}
@@ -382,7 +389,8 @@ ol.steps{counter-reset:step}ol.steps li::before{counter-increment:step;content:c
 
   <section class="view" id="v-processes">
     <div class="fold-entries"><a class="card-link mydata-entry" href="#flows"><b>Process map</b><span class="desc">One process drawn end to end: steps, approvals and data.</span></a>
-    <a class="card-link mydata-entry" href="#cards"><b>Task cards</b><span class="desc">One printable card per everyday manager task: steps, who approves and what you are asked for.</span></a></div>
+    <a class="card-link mydata-entry" href="#cards"><b>Task cards</b><span class="desc">One printable card per everyday manager task: steps, who approves and what you are asked for.</span></a>
+    <a class="card-link mydata-entry" href="#lineage"><b>Money trail</b><span class="desc">Follow an invoice line back to the hours or order behind it and forward to payment and the ledger.</span></a></div>
     <div class="note">Business processes for HR, Finance and PSA, from the three research knowledge bases: which tables each process touches, which API operations launch or read it, and which security groups initiate and approve it. Every row and link shows its source (catalog, workday_docs, public_api_directory, tenant or inferred) and confidence, and each process an evidence grade: A every link documented, B its operation link documented, C operation link inferred, D no operation. Security groups read from a Workday tenant are never published here.</div>
     <div class="split">
       <div>

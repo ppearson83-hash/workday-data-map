@@ -1,0 +1,140 @@
+// MAP-015: the money trail. Two chains drawn hop by hop from the published map, so a CFO can pick an invoice line and
+// see the path back to its source and forward to payment and the ledger:
+//   quote to cash    time_block > billing_line > customer_invoice_line > customer_invoice_document > payment > ledger
+//   procure to pay   requisition > purchase_order > ... > supplier_invoice_document > supplier_payment > ledger
+// Every hop names the foreign key column that joins it (relationships.parquet, the `rel` view). A hop with no key is
+// drawn broken and listed under "gaps in the audit trail". Each table shows its business processes, operations and
+// security domains from the chain (chain.parquet) with source and confidence. The ledger has no catalog table: it is
+// shown with the operation that posts to it. Catalog data only, no tenant values. #lineage/<chain>/<table> selects one.
+import { $, esc, q, prov, tableLink, registerView } from './core.js';
+import { insight } from '../design/dist/charts.mjs';
+
+export const LEDGER_OP = 'Financial_Management.Submit_Accounting_Journal';
+export const CHAINS = {
+  o2c: {
+    title: 'Quote to cash', short: 'PSA: from hours worked to the customer invoice, its payment and the ledger',
+    steps: [
+      { table: 'time_block', what: 'Hours a consultant records against a project' },
+      { table: 'billing_line', what: 'The billable transaction made from those hours' },
+      { table: 'customer_invoice_line', what: 'The line on the customer invoice' },
+      { table: 'customer_invoice_document', what: 'The customer invoice' },
+      { table: 'customer_payment_application', what: 'The customer payment applied to the invoice' },
+      { ledger: true },
+    ],
+  },
+  p2p: {
+    title: 'Procure to pay', short: 'Finance: from a requisition to the supplier invoice, its payment and the ledger',
+    steps: [
+      { table: 'requisition', what: 'The request to buy something' },
+      { table: 'purchase_order', what: 'The order sent to the supplier' },
+      { table: 'purchase_order_line', what: 'One line on the order' },
+      { table: 'receipt_line', what: 'What was received against that line' },
+      { table: 'supplier_invoice_line', what: 'The line on the supplier invoice' },
+      { table: 'supplier_invoice_document', what: 'The supplier invoice' },
+      { table: 'supplier_payment_application', what: 'The payment applied to the invoice' },
+      { table: 'supplier_payment', what: 'The payment to the supplier' },
+      { table: 'settlement_run', what: 'The payment run that settles it' },
+      { ledger: true },
+    ],
+  },
+};
+const LEDGER = { label: 'Ledger (accounting journal)', what: 'The journal that posts the amounts to the general ledger' };
+const MAX_ROWS = 5;
+
+const cache = {};
+async function node(t) {
+  const procs = await q(`select * from (select bp_name, op_id, source, confidence, count(*)::int n from chain
+      where table_id = ? or list_contains(table_ids, ?) group by all) x
+      order by (op_id is null), (bp_name is null), bp_name, op_id, source, confidence`, [t, t]);
+  const doms = await q(`select distinct unnest(domain_ids) d from chain where (table_id = ? or list_contains(table_ids, ?)) order by d`, [t, t]);
+  const cat = doms.length ? [] : await q(`select distinct domain d from dom where table_name = ? order by d`, [t]);
+  return { procs, doms: doms.length ? doms.map(r => r.d) : cat.map(r => r.d), domSource: doms.length ? 'chain' : 'catalog' };
+}
+async function ledgerNode() {
+  const procs = await q(`select bp_name, op_id, source, confidence, count(*)::int n from chain where op_id = ? group by all order by bp_name, source, confidence`, [LEDGER_OP]);
+  const doms = await q(`select distinct unnest(domain_ids) d from chain where op_id = ? order by d`, [LEDGER_OP]);
+  return { procs, doms: doms.map(r => r.d), domSource: 'chain' };
+}
+async function hop(a, b) {
+  return q(`select from_table, from_column, to_table, source, confidence from rel
+      where (from_table = ? and to_table = ?) or (from_table = ? and to_table = ?) order by from_table = ? desc, from_column`, [a, b, b, a, a]);
+}
+
+/** Load one chain: its nodes (with processes and domains) and the hop between each pair. */
+export async function loadChain(id) {
+  if (cache[id]) return cache[id];
+  const steps = CHAINS[id].steps;
+  const nodes = await Promise.all(steps.map(s => s.ledger ? ledgerNode() : node(s.table)));
+  const hops = [];
+  for (let i = 1; i < steps.length; i++) {
+    const a = steps[i - 1], b = steps[i];
+    if (b.ledger) { hops.push({ ledger: true, keys: [] }); continue; }
+    const keys = await hop(a.table, b.table);
+    hops.push({ keys, broken: !keys.length });
+  }
+  return (cache[id] = { steps, nodes, hops });
+}
+
+const procLine = (p) => `<li>${p.bp_name ? esc(p.bp_name) : '<span class="desc">no business process</span>'}${p.op_id ? ` · <span class="mono">${esc(p.op_id)}</span>` : ''} ${prov(p.source, p.confidence)}</li>`;
+function nodeHtml(chainId, s, n, selected) {
+  const name = s.ledger ? `<b>${esc(LEDGER.label)}</b> <span class="ds-tag ds-tag--warning lin-api">API-only, no catalog table</span>` : `<b>${tableLink(s.table)}</b>`;
+  const procs = n.procs.length
+    ? `<ul class="lin-procs">${n.procs.slice(0, MAX_ROWS).map(procLine).join('')}${n.procs.length > MAX_ROWS ? `<li class="desc">and ${n.procs.length - MAX_ROWS} more</li>` : ''}</ul>`
+    : '<p class="desc lin-none">Business process and operation: none known</p>';
+  const doms = n.doms.length
+    ? `<p class="desc">Security domains: ${n.doms.slice(0, 6).map(esc).join('; ')}${n.doms.length > 6 ? `; and ${n.doms.length - 6} more` : ''} ${prov(n.domSource, n.domSource === 'catalog' ? 'high' : 'medium')}</p>`
+    : '<p class="desc lin-none">Security domains: none known</p>';
+  const key = s.ledger ? 'ledger' : s.table;
+  return `<li class="lin-node${selected ? ' on' : ''}" data-table="${esc(key)}">
+    <a class="lin-pick" href="#lineage/${chainId}/${encodeURIComponent(key)}" aria-current="${selected ? 'true' : 'false'}">Select</a>
+    ${name}<div class="desc">${esc(s.ledger ? LEDGER.what : s.what)}</div>
+    ${s.ledger ? `<p class="desc">Posted by <span class="mono">${esc(LEDGER_OP)}</span>.</p>` : ''}${procs}${doms}</li>`;
+}
+const keyText = (k) => `${esc(k.from_table)}.<b>${esc(k.from_column)}</b> → ${esc(k.to_table)}`;
+function hopHtml(h) {
+  if (h.ledger) return `<li class="lin-hop lin-hop--api" data-kind="api">Posted to the ledger through <span class="mono">${esc(LEDGER_OP)}</span>: no catalog table holds the journal, so no foreign key can show this hop</li>`;
+  if (h.broken) return '<li class="lin-hop lin-hop--broken" data-kind="broken">Broken link: no foreign key in the catalog joins these two tables</li>';
+  return `<li class="lin-hop" data-kind="fk">Joined by ${h.keys.map(k => `${keyText(k)} ${prov(k.source, k.confidence)}`).join('; ')}</li>`;
+}
+
+function selectedHtml(c, i) {
+  const s = c.steps[i];
+  const side = (j, h, dir) => {
+    if (j < 0 || j >= c.steps.length) return `<p class="desc">${dir}: nothing, this is the ${dir === 'Upstream' ? 'start' : 'end'} of the trail.</p>`;
+    const t = c.steps[j];
+    const what = t.ledger ? esc(LEDGER.label) : tableLink(t.table);
+    const how = h.ledger ? 'by an API call only (no catalog table)' : h.broken ? '<b>with no foreign key</b> (a gap in the audit trail)' : `by ${h.keys.map(keyText).join('; ')}`;
+    return `<p data-dir="${dir.toLowerCase()}">${dir}: ${what}, joined ${how}</p>`;
+  };
+  return `<div class="lin-sel" data-table="${esc(s.ledger ? 'ledger' : s.table)}"><h3>${s.ledger ? esc(LEDGER.label) : esc(s.table)}</h3>
+    ${side(i - 1, c.hops[i - 1] || {}, 'Upstream')}${side(i + 1, c.hops[i] || {}, 'Downstream')}</div>`;
+}
+
+async function render(chainId = 'o2c', pick = '') {
+  const el = $('#v-lineage');
+  if (!CHAINS[chainId]) chainId = 'o2c';
+  const ch = CHAINS[chainId];
+  el.innerHTML = '<p class="desc">Loading the money trail…</p>';
+  let c;
+  try { c = await loadChain(chainId); } catch (e) { el.innerHTML = `<p class="desc">Couldn't load the map data (${esc(e.message)}).</p>`; return; }
+  const idx = Math.max(0, c.steps.findIndex(s => (s.ledger ? 'ledger' : s.table) === pick));
+  const sel = pick ? idx : c.steps.findIndex(s => s.table === 'customer_invoice_line' || s.table === 'supplier_invoice_line');
+  const fk = c.hops.filter(h => h.keys.length).length, broken = c.hops.filter(h => h.broken), api = c.hops.filter(h => h.ledger).length;
+  const gaps = c.hops.map((h, i) => ({ h, a: c.steps[i], b: c.steps[i + 1] })).filter(x => x.h.broken || x.h.ledger);
+  el.innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Money trail</span>
+      <h1 class="ds-title">Follow an invoice from its source to the ledger</h1>
+      <p class="ds-lede">Pick a step to see what joins it to the step before and after, which business processes touch it and which security domains guard it.</p></section>
+    <div class="lin-tabs" role="tablist">${Object.entries(CHAINS).map(([id, x]) => `<a role="tab" class="ds-tag${id === chainId ? ' on' : ''}" aria-selected="${id === chainId}" href="#lineage/${id}">${esc(x.title)}</a>`).join(' ')}</div>
+    ${insight({ status: broken.length ? 'warning' : 'info', title: `${ch.title}: ${broken.length ? `${broken.length} ${broken.length === 1 ? 'gap' : 'gaps'} in the audit trail` : 'no gaps between catalog tables'}`,
+      found: `${c.hops.length} hops. ${fk} ${fk === 1 ? 'is' : 'are'} joined by a foreign key in Workday's catalog, ${broken.length} ${broken.length === 1 ? 'has' : 'have'} none, and ${api} ${api === 1 ? 'reaches' : 'reach'} the ledger only through an API call.`,
+      why: 'An auditor follows each amount from the invoice back to its source and forward to the ledger. Every hop without a key is a place where the trail can break, so a reconciliation report, an audit sample or a migration has to fill it another way.',
+      todo: broken.length || api ? 'For each gap below, decide how you will prove the link: a report that matches on another field, a reference kept on the document, or the journal lines read through the API.' : 'Use these keys to build the reconciliation report.' })}
+    <p class="note">${esc(ch.short)}. From Workday's data catalog and the process chain: nothing here is read from a company's Workday.</p>
+    <div class="lin-wrap"><ol class="lin">${c.steps.map((s, i) => nodeHtml(chainId, s, c.nodes[i], i === sel) + (i < c.hops.length ? hopHtml(c.hops[i]) : '')).join('')}</ol>
+    <aside class="lin-side">${selectedHtml(c, sel)}
+      <h3>Gaps in the audit trail <span class="ds-tag" data-count="${gaps.length}">${gaps.length}</span></h3>
+      <ul class="lin-gaps">${gaps.length ? gaps.map(g => `<li data-kind="${g.h.ledger ? 'api' : 'broken'}">${g.a.ledger ? esc(LEDGER.label) : esc(g.a.table)} → ${g.b.ledger ? esc(LEDGER.label) : esc(g.b.table)}: ${g.h.ledger ? 'API-only, no catalog table' : 'no foreign key'}</li>`).join('') : '<li class="desc">None</li>'}</ul></aside></div>`;
+}
+
+registerView({ id: 'lineage', init: () => {},
+  route: (arg, hash) => { const [, chainId, pick] = (hash || '').split('/'); render(chainId || 'o2c', decodeURIComponent(pick || '')); } });
