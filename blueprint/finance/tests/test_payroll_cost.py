@@ -4,20 +4,28 @@ labour cost moves to projects from approved PSA time; a second file for a period
 it; individual pay is readable only with the compensation grant. Reuses the FIN-007 fixture. Needs PGHOST.
 """
 import copy
+import csv
 import hashlib
 import json
 import sys
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
-import yaml
 
 from test_subledger_posting import CO, db, pid  # noqa: F401  (db is a fixture)
 
 PAYROLL = Path(__file__).resolve().parents[1] / 'payroll'
 sys.path.insert(0, str(PAYROLL))
-import load  # noqa: E402
+
+
+def loader():
+    """payroll/load.py needs the engine's dependencies (PyYAML, lxml): engine/requirements.lock, not the root lock."""
+    pytest.importorskip('yaml')
+    pytest.importorskip('lxml')
+    import load
+    return load
 
 CC = {'W-PR-1': '5eed0000-0000-4000-8000-0000000000c0', 'W-PR-2': '5eed0000-0000-4000-8000-0000000000c2',
       'W-PR-3': '5eed0000-0000-4000-8000-0000000000c2'}   # CC100, CC300, CC300
@@ -58,8 +66,15 @@ def pr(db):
 
 
 def payload(**over):
-    raw = (PAYROLL / 'sample.csv').read_bytes()
-    p = load.build(raw, json.loads((PAYROLL / 'sample.csv.ctl').read_text()), 'Demo payroll', 'sample.csv')
+    """The payload load.py builds from sample.csv (test_the_loader_builds_the_payload_the_tests_send checks they agree)."""
+    rows = list(csv.reader((PAYROLL / 'sample.csv').read_text().splitlines()))
+    head, det, tr = rows[0], rows[1:-1], rows[-1]
+    p = {'company_code': head[1], 'period_start': head[2], 'period_end': head[3], 'pay_date': head[4],
+         'provider': 'Demo payroll', 'file_name': 'sample.csv',
+         'trailer': {'records': int(tr[1]), 'headcount': int(tr[2]), 'gross': float(tr[3]), 'net': float(tr[4]),
+                     'employer_cost': float(Decimal(tr[5]) + Decimal(tr[6]))},
+         'lines': [{'worker_number': d[1], 'gross': float(d[2]), 'net': float(d[3]), 'employer_tax': float(d[4]),
+                    'employer_pension': float(d[5])} for d in det]}
     p['file_sha256'] = hashlib.sha256(uuid.uuid4().bytes).hexdigest()
     for k, v in over.items():
         p[k] = v
@@ -91,13 +106,21 @@ def period(k):
 # ---- the file -------------------------------------------------------------------------------------------------------
 
 def test_the_payroll_file_is_an_inbound_engine_spec_and_the_sample_passes_it():
+    load = loader()
     s = load.spec()
     from ie import specmodel, validate
     assert s['direction'] == 'inbound' and specmodel.validate(s) == []
     assert validate.validate_csv(s, (PAYROLL / 'sample.csv').read_text())['status'] == 'pass'
 
 
+def test_the_loader_builds_the_payload_the_tests_send():
+    load = loader()
+    p = load.build((PAYROLL / 'sample.csv').read_bytes(), json.loads((PAYROLL / 'sample.csv.ctl').read_text()), 'Demo payroll', 'sample.csv')
+    assert {k: v for k, v in p.items() if k != 'file_sha256'} == {k: v for k, v in payload().items() if k != 'file_sha256'}
+
+
 def test_the_loader_refuses_a_file_whose_trailer_or_control_file_does_not_match():
+    load = loader()
     raw = (PAYROLL / 'sample.csv').read_bytes()
     ctl = json.loads((PAYROLL / 'sample.csv.ctl').read_text())
     with pytest.raises(load.Refused, match='TotalNet'):
