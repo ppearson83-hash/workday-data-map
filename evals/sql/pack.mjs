@@ -139,7 +139,8 @@ export async function signInReaders(db, readers) {
  * Run one query through the reader path as the reader with this auth id.
  * Returns { ok, rows, columns } or { ok: false, refused: true, reason } (nothing ran) or { ok: false, reason } (SQL error).
  */
-export async function runAsReader(db, auth, raw, { via_agent = 'eval-question-tool', card = true, seconds = 10 } = {}) {
+// 30 s: the reader path runs core_can per row; MV-001 (HR partner over a year of movements) took over 10 s on a CI runner.
+export async function runAsReader(db, auth, raw, { via_agent = 'eval-question-tool', card = true, seconds = 30 } = {}) {
   // card: false is the "database" path of a SEC-010 slot: a case's own query as an agent session straight on the app
   // role, to see what the database alone lets through. Never a model's SQL.
   const g = card ? guardReaderSql(raw) : { ok: true, sql: String(raw).trim() };
