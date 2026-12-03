@@ -12,7 +12,7 @@ on:
   push:
     branches: [main]
     # AI-031: nothing under these paths is served or feeds data/, so a push that changes only them skips the gate
-    # and the deploy (backlog-light.yml checks it instead). Same list as the pull_request filter in pipeline.yml.
+    # and the deploy (backlog-light.yml checks it instead). Same list as the pipeline suite in .github/ci/suites.json.
     paths:
       - '**'
       - '.github/**'
