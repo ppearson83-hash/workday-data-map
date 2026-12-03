@@ -3,7 +3,7 @@
 Seed people: person n has id md5('person:'||n). Person 6 is given hr_admin here; person 42 acts for themselves.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_person_detail_events.py -q
 """
-import hashlib, json, os, uuid
+import time, hashlib, json, os, uuid
 import pytest
 
 from test_server_set_audit import CORE, W, run
@@ -19,7 +19,12 @@ def pid(n):
 
 class Details(W):
     def as_(self, n, q, agent=None):
-        return self.session(pid(n), q, agent=agent)
+        # A token from a sign-in a few seconds ago: since HR-011 (0042) changing one's own contact details needs one.
+        auth = self.val(f"select auth_user_id from person where id = '{pid(n)}'")
+        claims = json.dumps({'sub': auth, 'auth_time': int(time.time()) - 5, **({'via_agent': agent} if agent else {})})
+        return self.sql(f"""begin; set local role {self.login}; set local request.jwt.claims = '{claims}';
+{q}
+commit;""", check=False)
 
     def ok(self, n, q, agent=None):
         r = self.as_(n, q, agent)
@@ -69,12 +74,16 @@ def test_direct_writes_are_refused(w):
 def test_changing_an_address_writes_one_event_and_a_new_version(w):
     before = int(w.val('select count(*) from event_log'))
     w.ok(42, f"""select person_set_contact('{pid(42)}', '{{"line1": "1 Old Road", "country": "GB"}}', 'old@example.test', null);""")
-    ev = int(w.ok(42, f"""select person_set_contact('{pid(42)}', '{{"line1": "2 New Road", "country": "GB"}}', 'old@example.test', null);""",
+    # The person's own agent may not save their contact details (HR-011: draft_only); HR's agent, for them, may.
+    r = w.as_(42, f"""select person_set_contact('{pid(42)}', '{{"line1": "2 New Road", "country": "GB"}}', 'old@example.test', null);""",
+              agent=AGENT)
+    assert r.returncode and 'draft_only' in r.stderr
+    ev = int(w.ok(6, f"""select person_set_contact('{pid(42)}', '{{"line1": "2 New Road", "country": "GB"}}', 'old@example.test', null);""",
                   agent=AGENT))
     assert int(w.val('select count(*) from event_log')) == before + 2
     e = json.loads(w.val(f"select row_to_json(e) from event_log e where id = {ev}"))
     assert (e['event_type'], e['actor_person_id'], e['via_agent'], e['subject_id']) == \
-           ('person.detail.changed', pid(42), AGENT, pid(42))
+           ('person.detail.changed', pid(6), AGENT, pid(42))
     assert e['payload'] == {'table': 'person_contact', 'key': {}, 'change': 'update', 'fields': ['home_address']}
     assert 'Road' not in json.dumps(e['payload']) and e['previous'] is None      # no value in the general log
     h = w.history(42, 42, 'person_contact')
@@ -169,8 +178,8 @@ def test_special_category_before_values_stay_in_their_class(w):
 
 def test_a_caller_cannot_make_a_change_rescind_another_event(w):
     target = w.val("select min(id) from event_log where event_type = 'worker.hired'")
-    r = w.as_(42, f"""set local core.detail_restores = '{target}';
-      select person_set_contact('{pid(42)}', null, 'forged@example.test', null);""")
+    r = w.as_(43, f"""set local core.detail_restores = '{target}';
+      select person_set_contact('{pid(43)}', null, 'forged@example.test', null);""")
     assert r.returncode == 0, r.stderr
     ev = int(w.last(r))
     assert w.val(f"select coalesce(rescinds_event_id::text, 'none') from event_log where id = {ev}") == 'none'
@@ -218,11 +227,11 @@ def test_detail_events_and_former_names_are_not_directory_data(w):
 
 
 def test_nobody_writes_or_rescinds_detail_events_by_hand(w):
-    ev = int(w.ok(42, f"select person_set_contact('{pid(42)}', null, 'hand@example.test', null);"))
+    ev = int(w.ok(45, f"select person_set_contact('{pid(45)}', null, 'hand@example.test', null);"))
     for q in (f"""select core_append_event('person.detail.changed', 'person_detail', '{pid(7)}', current_date, '{{}}');""",
-              f"""select core_append_event('note', 'person', '{pid(42)}', current_date, '{{}}', null, null, null, null, null,
+              f"""select core_append_event('note', 'person', '{pid(45)}', current_date, '{{}}', null, null, null, null, null,
                   null, {ev});"""):
-        r = w.as_(42, q)
+        r = w.as_(45, q)
         assert r.returncode and 'person_set_* commands' in r.stderr, (q, r.stderr)
 
 

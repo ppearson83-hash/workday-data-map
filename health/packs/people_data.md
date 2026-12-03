@@ -51,8 +51,10 @@ run the same check.
 These have raw data in the capture store and no honest rule yet (TH-003 left them skipped, never guessed):
 HC-C-004 and HC-C-014 (need the list of in-scope business process types and sensitive domains, and a pattern match
 the runner does not have), HC-C-005 and HC-C-006 (need the review register and the grant events), HC-C-015 and
-HC-I-009 (name patterns and per-group domain counts), HC-C-023 (needs the custom report definitions), HC-D-019
-(duplicates need grouping; date order needs a field-to-field comparison), HC-D-033, HC-I-002, HC-I-005 and HC-I-014
+HC-I-009 (name patterns and per-group domain counts), HC-D-033, HC-I-002, HC-I-005 and HC-I-014
 (need payroll results, or a tag saying which integration systems are payroll, background-check or benefits feeds).
+HC-C-023 and the duplicate and date-order half of HC-D-019 are now assessment engine rules in the data quality and
+configuration pack (`health/dataconfig`, TH-010), which read the report field list and the employment records
+from an extract rather than from WQL.
 HC-D-025 and HC-D-037: the bulk read of their sources returned no part at all, because every field needs a prompt
 or a data source filter, so there is nothing to evaluate.

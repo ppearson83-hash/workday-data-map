@@ -28,6 +28,7 @@ async function loadTableList() {
 }
 
 let tabState = 'columns';
+const apiFilter = { impl_tooling: false, loader_only: false };
 async function openTable(t) {
   document.querySelectorAll('#tlist .row').forEach(r => r.classList.toggle('sel', r.dataset.t === t));
   const [m] = await q(`select * from tbl where table_name = ?`, [t]);
@@ -84,8 +85,17 @@ async function renderTab(t) {
     const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators, any_value(pt.source) source, any_value(pt.confidence) confidence, any_value(p.evidence_grade) grade from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by p.bp_id, p.name, p.area, p.initiators order by p.area, p.name`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`, grade: gradeBadge})}</div>`;
   } else if (tabState === 'api') {
-    const rows = await q(`select name, segment, read_only, source, confidence from api where list_contains(tables, ?) order by read_only desc, name`, [t]);
-    el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p><div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, name: v=>`<span class="mono">${esc(v)}</span>`})}</div>`;
+    // MAP-035: filter on the two implementation flags (names-only, from api_fields/impl_flags.csv)
+    const where = ['list_contains(tables, ?)', ...Object.entries(apiFilter).filter(([, on]) => on).map(([k]) => k)];
+    const rows = await q(`select name, segment, read_only, impl_tooling, loader_only, source, confidence from api where ${where.join(' and ')} order by read_only desc, name`, [t]);
+    const box = (k, label) => `<label style="margin-right:1em"><input type="checkbox" data-f="${k}" ${apiFilter[k] ? 'checked' : ''}> ${label}</label>`;
+    const yes = v => v ? '<span class="pill">yes</span>' : '';
+    el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p>
+      <p class="desc" id="api-filters">${box('impl_tooling', 'Used by Workday\'s implementation tooling')} ${box('loader_only', 'Loader-only object')}</p>
+      <p class="desc"><b>Loader-only</b> means Workday's implementation tooling loads this object only through a service that is not public.
+      The operation can read the data out, but there is no public operation to load it, so a migration plans it as a manual or tooling load.</p>
+      <div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, name: v=>`<span class="mono">${esc(v)}</span>`, impl_tooling: yes, loader_only: yes})}</div>`;
+    $('#api-filters').addEventListener('change', e => { if (e.target.dataset.f) { apiFilter[e.target.dataset.f] = e.target.checked; renderTab(t); } });
   } else {
     el.innerHTML = `<div class="graphwrap">${await egoGraph(t)}</div><p class="desc">Left: tables that point to this one. Right: tables this one points to. Top 24 each side by connectivity. Click a node to move.</p>`;
   }

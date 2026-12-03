@@ -40,6 +40,14 @@ A pack is JSON. Each check has `id`, `pack`, `title`, `catalogue_ref` (row in th
 
 `basis.type` is `benchmark`, `regulation` or `heuristic`. Heuristics are defaults to tune per customer.
 
+### Data quality and configuration (`packs/data_config.json`, TH-010)
+
+Duplicate people and impossible dates (ASM-DQ-02, ASM-DQ-03, catalogue DQ-01), active workers on inactive objects
+(ASM-DQ-04, DQ-04) and deprecated fields in reports and interfaces (ASM-CFG-01, ASM-CFG-02, PLT-02). They read the
+extra tables `worker_record` (one row per employment record; `person_key` is a keyed hash of legal name and date of
+birth, never the name or date), `assignment`, `org_object` and `report_field`; `needs` names them. The health
+catalogue runs these rules as they are through `health/dataconfig` (see `health/README.md`).
+
 ## Privacy (enforced in the engine)
 
 - `organisation` and `aggregate` results show group rows only; groups under 5 people are dropped and counted in `suppressed_groups`.

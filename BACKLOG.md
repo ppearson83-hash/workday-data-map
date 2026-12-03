@@ -1,8 +1,8 @@
 # Backlog
 
-Iteration 3, generated 2026-12-02 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
+Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-348 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+354 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -463,7 +463,7 @@ Personas: ceo, ciso, cio. From wishes: . Depends on: MAP-032. Evidence:
 
 ### MAP-034 Capture our own field lists for the public load and export operations
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.
 
@@ -498,7 +498,7 @@ Personas: cio. From wishes: CIO-05, CHRO-11. Depends on: nothing. Evidence: app.
 
 ### MAP-035 Show per operation whether Workday's implementation tooling loads with it
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.
 
@@ -532,7 +532,7 @@ Personas: ciso, employee, cfo. From wishes: CISO-14, EMP-15, CFO-03. Depends on:
 
 ### MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Nothing detects when a new catalog export or API operation list changes tables, columns or operations that the KBs cite, so counts and join keys rot between releases. The full scheduled-agent loop is too large to start with. INT-012 (engine pinned to a map version) is a consumer of this diff, not a prerequisite.
 
@@ -564,9 +564,270 @@ P2 · value 4 · effort L · explore · status proposed
 
 Personas: cfo, ceo. From wishes: CFO-02, CEO-03. Depends on: MAP-007, MAP-008, FIN-003. Evidence: psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)
 
+### MAP-036 Fold the Map section back to nine views
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The Map section menu has ten views, one more than the nine the brand rules allow, and new pages keep wanting a tab. A crowded menu makes the main views harder to find.
+
+**Outcome.** The Map menu shows at most nine views. Related views are grouped under one entry, and every folded page stays reachable from its parent view, Find a page and All pages.
+
+**Acceptance criteria**
+
+- [ ] M
+- [ ] a
+- [ ] p
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] u
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] s
+- [ ]  
+- [ ] n
+- [ ] i
+- [ ] n
+- [ ] e
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] f
+- [ ] e
+- [ ] w
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] r
+- [ ] i
+- [ ] e
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] f
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] f
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] e
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] u
+- [ ]  
+- [ ] e
+- [ ] x
+- [ ] c
+- [ ] e
+- [ ] e
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] n
+- [ ] i
+- [ ] n
+- [ ] e
+- [ ] ;
+- [ ]  
+- [ ] e
+- [ ] a
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] k
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] o
+- [ ] m
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] r
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] t
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] F
+- [ ] i
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] A
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] U
+- [ ] R
+- [ ] L
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] d
+- [ ] o
+- [ ] c
+- [ ] s
+- [ ] /
+- [ ] B
+- [ ] R
+- [ ] A
+- [ ] N
+- [ ] D
+- [ ] .
+- [ ] m
+- [ ] d
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] i
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] e
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] g
+- [ ] r
+- [ ] o
+- [ ] u
+- [ ] p
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] y
+- [ ] .
+
+Personas: ceo, manager, employee. From wishes: . Depends on: nothing. Evidence: 
+
 ### MAP-010 Self-host the explorer runtime and add a browser smoke test
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** app.js imports DuckDB-WASM from cdn.jsdelivr.net and DuckDB fetches its Parquet extension from extensions.duckdb.org; when either is blocked the page falls back to Arrow or fails, with only a console warning. There is no automated check that the live page loads.
 
@@ -583,7 +844,7 @@ Personas: cio, ciso. From wishes: CIO-07, CISO-15. Depends on: MAP-001, SEC-013.
 
 ### MAP-021 Publish plain-language 'data about a worker' pages for employees
 
-P2 · value 3 · effort M · explore · status proposed
+P2 · value 3 · effort M · explore · status in_progress
 
 **Problem.** Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk. The tool half of EMP-22 (a worker-centred MCP answer wrapping who_can_see and trace_chain) has no ai-platform item yet; AI-009 is the nearest, and these pages do not wait for it.
 
@@ -601,7 +862,7 @@ Personas: employee, manager, chro. From wishes: EMP-22, EMP-15. Depends on: MAP-
 
 ### MAP-030 Work the Finance migration coverage worklist
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The migration coverage report shows 163 Finance target columns with no source, and nine Finance tables at 0% covered, including approval policy, posting rules, bank statement lines and payment applications.
 
@@ -617,7 +878,7 @@ Personas: cio, cfo. From wishes: . Depends on: MAP-009, MAP-019. Evidence: Propo
 
 ### MAP-031 Measure HR migration coverage column by column
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.
 
@@ -1062,6 +1323,429 @@ P1 · value 4 · effort M · build · status in_progress
 
 Personas: caio, cio. From wishes: . Depends on: AI-027, AI-032, SEC-040. Evidence: Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml
 
+### AI-042 Stop every data pull request colliding on the one manifest file
+
+P1 · value 4 · effort M · build · status done
+
+**Problem.** data/manifest.json holds one hash per input tree in a single file, so any two pull requests that touch data/, blueprint/ or api_fields/ conflict on it even when their real changes are unrelated. Merges have to go one at a time through a queue, each needing a fresh merge of main and a full rebuild, and eight pull requests can wait over two hours.
+
+**Outcome.** Pull requests that change different input trees no longer conflict, so unrelated data changes can merge without waiting for each other. The drift check stays as strict as today.
+
+**Acceptance criteria**
+
+- [ ] T
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] s
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ]  
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ]  
+- [ ] p
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] f
+- [ ] i
+- [ ] l
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] n
+- [ ] i
+- [ ] f
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] b
+- [ ] u
+- [ ] i
+- [ ] l
+- [ ] t
+- [ ]  
+- [ ] d
+- [ ] e
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ] m
+- [ ] i
+- [ ] n
+- [ ] i
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] c
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ] y
+- [ ]  
+- [ ] b
+- [ ] y
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] r
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] d
+- [ ] r
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] C
+- [ ] I
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] e
+- [ ] p
+- [ ] )
+- [ ]  
+- [ ] s
+- [ ] o
+- [ ]  
+- [ ] t
+- [ ] w
+- [ ] o
+- [ ]  
+- [ ] b
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] d
+- [ ] i
+- [ ] f
+- [ ] f
+- [ ] e
+- [ ] r
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] t
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] r
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] l
+- [ ] e
+- [ ] a
+- [ ] n
+- [ ] l
+- [ ] y
+- [ ] ;
+- [ ]  
+- [ ] C
+- [ ] I
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] f
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] s
+- [ ]  
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] d
+- [ ] r
+- [ ] i
+- [ ] f
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ] t
+- [ ] w
+- [ ] e
+- [ ] e
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ] p
+- [ ] u
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] h
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] d
+- [ ] a
+- [ ] t
+- [ ] a
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] w
+- [ ] o
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] d
+- [ ] a
+- [ ] t
+- [ ] a
+- [ ] /
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] b
+- [ ] l
+- [ ] u
+- [ ] e
+- [ ] p
+- [ ] r
+- [ ] i
+- [ ] n
+- [ ] t
+- [ ] /
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] p
+- [ ] e
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ] l
+- [ ] y
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] r
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] o
+- [ ] u
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] n
+- [ ] u
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] b
+- [ ] u
+- [ ] i
+- [ ] l
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] b
+- [ ] a
+- [ ] c
+- [ ] k
+- [ ] l
+- [ ] o
+- [ ] g
+- [ ] /
+- [ ] O
+- [ ] P
+- [ ] E
+- [ ] R
+- [ ] A
+- [ ] T
+- [ ] I
+- [ ] N
+- [ ] G
+- [ ] _
+- [ ] M
+- [ ] O
+- [ ] D
+- [ ] E
+- [ ] L
+- [ ] .
+- [ ] m
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] i
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] n
+- [ ] e
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] q
+- [ ] u
+- [ ] e
+- [ ] u
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] s
+- [ ] a
+- [ ] m
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ] ,
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] s
+- [ ] )
+- [ ] .
+
+Personas: cio, caio. From wishes: . Depends on: nothing. Evidence: 
+
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
 P1 · value 3 · effort S · safeguard · status in_progress
@@ -1131,7 +1815,7 @@ Personas: ceo, manager, employee, chro, caio. From wishes: CEO-06, EMP-14, MGR-1
 
 ### AI-012 Supply model-call cost per process as an input to the running-cost model (FIN-004)
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** FIN-004 (Finance, P0) now owns the total cost of running by headcount band, so a second calculator here would give the board two numbers. What FIN-004 cannot source on its own is the model-call line: calls per process, tokens per call and price per tier. Assumed figures do not wait for AI-011; only the measured figures do.
 
@@ -1148,7 +1832,7 @@ Personas: ceo, cio, caio. From wishes: CEO-01, CEO-16. Depends on: FIN-004, AI-0
 
 ### AI-005 Publish one OpenAPI 3.1 document and one event catalogue from the registry
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** The two KBs specify two API styles (resource REST with ETags and CloudEvents in PSA; POST /events with a type field and GET /changes in HR). Integrators would have to learn both.
 
@@ -1165,7 +1849,7 @@ Personas: cio, caio. From wishes: CIO-09. Depends on: AI-004, HR-001, PSA-001. E
 
 ### AI-010 Expose the target system's own catalog as a describe tool
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Agents ground their SQL and explanations in prompt text that goes stale as the schema, routing rules and commands change.
 
@@ -1253,7 +1937,7 @@ Personas: ceo, caio, cio, manager. From wishes: CEO-14. Depends on: HR-001, HR-0
 
 ### AI-034 Reword enter_time's 'approved by rule' system task now that it only records submitted time
 
-P2 · value 3 · effort S · safeguard · status proposed
+P2 · value 3 · effort S · safeguard · status done
 
 **Problem.** After PSA-004, enter_time in mcp/act only records submitted time and the approval happens by rule in PSA, but its system task text still says the time was approved by rule. The record misleads anyone reading the audit trail. Found in the Security review of PR #220.
 
@@ -1268,7 +1952,7 @@ Personas: ciso, manager. From wishes: . Depends on: PSA-004. Evidence:
 
 ### AI-036 Python-rendered reports use the shared site header and footer
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The usage, activity and assessment reports are rendered by Python and carry their own page chrome, so they look like a different product.
 
@@ -1300,7 +1984,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Eviden
 
 ### AI-038 Each module page names its section in its eyebrow
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Module pages do not say which of the five sections they belong to.
 
@@ -1312,6 +1996,282 @@ P2 · value 3 · effort S · build · status in_progress
 - [ ] A test fails for a page without one.
 
 Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-035. Evidence: 
+
+### AI-041 Signed-in pages stop claiming they never show tenant data
+
+P2 · value 3 · effort S · build · status done
+
+**Problem.** The health and connections pages are signed-in pages that show a tenant's own results, but their footer comes from the shared siteFooter and says the site never holds a customer's tenant data. On those pages the claim is false.
+
+**Outcome.** The shared footer takes a local option with honest wording for pages that show the signed-in person's tenant results, and the health and connections pages use it.
+
+**Acceptance criteria**
+
+- [ ] s
+- [ ] i
+- [ ] t
+- [ ] e
+- [ ] F
+- [ ] o
+- [ ] o
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] r
+- [ ] t
+- [ ] s
+- [ ] .
+- [ ] m
+- [ ] j
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] c
+- [ ] c
+- [ ] e
+- [ ] p
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] l
+- [ ] o
+- [ ] c
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] o
+- [ ] p
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] ;
+- [ ]  
+- [ ] h
+- [ ] e
+- [ ] a
+- [ ] l
+- [ ] t
+- [ ] h
+- [ ] /
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] .
+- [ ] m
+- [ ] j
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] n
+- [ ] n
+- [ ] e
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] s
+- [ ] /
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] .
+- [ ] m
+- [ ] j
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] s
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ] i
+- [ ] r
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] o
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] s
+- [ ] h
+- [ ] o
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] u
+- [ ] l
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] s
+- [ ] i
+- [ ] g
+- [ ] n
+- [ ] e
+- [ ] d
+- [ ] -
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] n
+- [ ] a
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] a
+- [ ] t
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ] h
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] h
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] c
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] k
+- [ ] e
+- [ ] e
+- [ ] p
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] r
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] w
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] r
+- [ ] s
+- [ ]  
+- [ ] b
+- [ ] o
+- [ ] t
+- [ ] h
+- [ ]  
+- [ ] w
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ] s
+- [ ] .
+
+Personas: ciso, cio, manager. From wishes: . Depends on: AI-036. Evidence: 
 
 
 ## Security and trust
@@ -1647,7 +2607,7 @@ Personas: caio, ciso, employee. From wishes: CAIO-25, CISO-27, EMP-27. Depends o
 
 ### SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.
 
@@ -1986,7 +2946,7 @@ Personas: ciso, cfo. From wishes: . Depends on: SEC-009. Evidence:
 
 ### SEC-046 Bank account changes: erasure path and a change notice for payroll
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.
 
@@ -2106,6 +3066,507 @@ P2 · value 3 · effort S · decision · status done
 
 Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02
 
+### SEC-047 Decision hook dispatcher re-checks handler rights before each call
+
+P3 · value 3 · effort S · build · status proposed
+
+**Problem.** core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.
+
+**Outcome.** The dispatcher re-checks the handler's signature and SECURITY DEFINER flag at call time and refuses the decision if they changed. The hook's doc comment states which states fire it and that 'done' does not.
+
+**Acceptance criteria**
+
+- [ ] D
+- [ ] i
+- [ ] s
+- [ ] p
+- [ ] a
+- [ ] t
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] c
+- [ ] k
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] r
+- [ ] o
+- [ ] s
+- [ ] e
+- [ ] c
+- [ ] d
+- [ ] e
+- [ ] f
+- [ ] ,
+- [ ]  
+- [ ] a
+- [ ] r
+- [ ] g
+- [ ] u
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] t
+- [ ] u
+- [ ] r
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] y
+- [ ] p
+- [ ] e
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ] f
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ] l
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ] l
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ]  
+- [ ] S
+- [ ] E
+- [ ] C
+- [ ] U
+- [ ] R
+- [ ] I
+- [ ] T
+- [ ] Y
+- [ ]  
+- [ ] I
+- [ ] N
+- [ ] V
+- [ ] O
+- [ ] K
+- [ ] E
+- [ ] R
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] d
+- [ ] e
+- [ ] c
+- [ ] i
+- [ ] s
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] f
+- [ ] u
+- [ ] s
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] d
+- [ ] o
+- [ ] c
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] m
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] p
+- [ ] p
+- [ ] r
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] d
+- [ ] ,
+- [ ]  
+- [ ] d
+- [ ] e
+- [ ] n
+- [ ] i
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] _
+- [ ] b
+- [ ] a
+- [ ] c
+- [ ] k
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] '
+- [ ] d
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ] '
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] e
+- [ ] x
+- [ ] c
+- [ ] l
+- [ ] u
+- [ ] d
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] g
+- [ ] o
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] n
+- [ ] e
+- [ ] x
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] o
+- [ ] w
+- [ ] n
+- [ ] .
+
+Personas: ciso, cio. From wishes: . Depends on: PSA-004. Evidence: 
+
+### SEC-048 Migration run log stops printing exact row counts
+
+P3 · value 3 · effort S · build · status in_progress
+
+**Problem.** A migration run prints a scrubbed copy of its result in the public Actions log (migrate/cli.mjs publicCopy), and that copy keeps exact whole-number counts such as rows loaded per entity. Exact counts say things about the tenant, such as headcount, so padding the sealed result file does not help while the log still shows them.
+
+**Outcome.** The public migration log shows counts in bands or not at all. Operators read exact counts from the sealed result with migrate/tools/fetch_run.sh.
+
+**Acceptance criteria**
+
+- [ ] N
+- [ ] o
+- [ ]  
+- [ ] e
+- [ ] x
+- [ ] a
+- [ ] c
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] a
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] l
+- [ ] o
+- [ ] g
+- [ ] ;
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] c
+- [ ] C
+- [ ] o
+- [ ] p
+- [ ] y
+- [ ]  
+- [ ] b
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] d
+- [ ] r
+- [ ] o
+- [ ] p
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] t
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] u
+- [ ] p
+- [ ] d
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ]  
+- [ ] p
+- [ ] r
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] v
+- [ ] e
+- [ ] a
+- [ ] t
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] s
+- [ ] e
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] y
+- [ ] /
+- [ ] w
+- [ ] o
+- [ ] r
+- [ ] k
+- [ ] f
+- [ ] l
+- [ ] o
+- [ ] w
+- [ ] s
+- [ ] /
+- [ ] R
+- [ ] E
+- [ ] A
+- [ ] D
+- [ ] M
+- [ ] E
+- [ ] .
+- [ ] m
+- [ ] d
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] m
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] S
+- [ ] e
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] y
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ] .
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-045. Evidence: 
+
 ### SEC-042 Autonomy guard hardening: the remaining low findings from the SEC-006 review
 
 P3 · value 2 · effort S · safeguard · status done
@@ -2124,7 +3585,7 @@ Personas: ciso. From wishes: . Depends on: SEC-006. Evidence:
 
 ### SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts
 
-P3 · value 2 · effort S · build · status proposed
+P3 · value 2 · effort S · build · status done
 
 **Problem.** The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.
 
@@ -2218,7 +3679,7 @@ Personas: ceo, employee, manager, chro. From wishes: CEO-28. Depends on: HR-001.
 
 ### HR-017 Hold worker categories of equal value as a versioned object and gate job profile activation
 
-P1 · value 5 · effort S · build · status in_progress
+P1 · value 5 · effort S · build · status done
 
 **Problem.** Iteration 1 treated grade as the pay comparator (CHRO-07). The directive's comparator is a category of work of equal value, and blueprint/hr/schema.sql job_profile has free-text, nullable job_family, management_level and pay_grade with no category at all, so any gap figure would be computed on groups nobody can defend. Needs the ASM-009 regulation packs. The ASM-002 check engine reads the same category definition for PE-02 and PE-03.
 
@@ -2305,7 +3766,7 @@ Personas: employee, manager, chro. From wishes: EMP-04, EMP-05, MGR-05, CHRO-06.
 
 ### HR-007 Publish governed people analytics views with written definitions
 
-P1 · value 5 · effort M · build · status picked
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Headcount and people cost come from two spreadsheets that disagree, and board numbers are rebuilt by hand each month. Text-to-SQL and reconciliation both need stable, documented views to read. Needs SEC-005 RLS on rpt views and SEC-010 small-cell suppression. Headcount, turnover and length of service must read employment as-of and as-known (HR-022) and be tested on the awkward cases in the seed (HR-023). AI-009 (plain-language questions over rpt views) and FIN-014 (position and headcount budget versus actual) consume these views.
 
@@ -2393,7 +3854,7 @@ Personas: chro, manager, cfo. From wishes: CHRO-02, MGR-15, CFO-15. Depends on: 
 
 ### HR-011 Give employees a self-service page for their own details, with safe bank changes
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Employees raise tickets for things they could do themselves, and a bank change made by chat or by a fraudster can redirect a salary. Needs the SEC-011 'My data' page, the SEC-008 sensitive-read log visible to the employee, SEC-006 autonomy enforcement (no agent bank changes) and AI-009 for plain-language self-service questions. Every detail change goes through the HR-024 event path.
 
@@ -2679,7 +4140,7 @@ Personas: employee, manager, ceo. From wishes: EMP-01, MGR-09. Depends on: PSA-0
 
 ### PSA-003 Build the billable transaction hub with rating, explain_rate and get_unbilled
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Billing, WIP, leakage and margin all hang off one hub (Workday billing_line), and Workday has no bulk read API for it. Without it, invoices and margin have no source.
 
@@ -2697,7 +4158,7 @@ Personas: cfo, ceo, manager. From wishes: CFO-08, CEO-04, CEO-03. Depends on: PS
 
 ### PSA-004 Approve time by rule: auto-complete in-policy entries, route exceptions with the reason
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Weekly time approval is high volume and nearly always a rubber stamp, yet a bounced entry comes back with no explanation. SEC-002 (decided 2026-12-01) settles the disagreement between the HR and PSA knowledge bases: a named deterministic rule may complete in-policy time, with no model in the decision. The assessment's own check BP-04 flags any auto-approval on a money event as a missing control, so rule-completed approval must leave evidence that tells it apart from no control. The decision also says rule-completed steps are sampled for human review and have a kill switch; the review digest and pull-back are PSA-019, and this item must leave the fields PSA-019 reads.
 
@@ -2715,7 +4176,7 @@ Personas: manager, employee, caio. From wishes: MGR-02, EMP-02, MGR-13, CAIO-14,
 
 ### PSA-005 Draft invoices from unbilled work and measure days from work to invoice
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status in_progress
 
 **Problem.** Approved work sits unbilled because invoice preparation is manual; the CEO wants cash sooner without more billing staff.
 
@@ -2751,7 +4212,7 @@ Personas: cfo, ceo, manager. From wishes: CFO-09, MGR-08, CEO-03, MGR-14, MGR-10
 
 ### PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Billing and revenue recognition use the same template to schedule to installment pattern in Workday; building two engines would double the work and let the two books drift.
 
@@ -3350,7 +4811,7 @@ Personas: cfo. From wishes: CFO-02, MGR-22. Depends on: FIN-002, MAP-017. Eviden
 
 ### FIN-007 Add account posting rules so sub-ledger events post to the ledger
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Invoices, revenue installments, supplier invoices, payments and payroll cost each need to reach the ledger the same way, or each module will hard-code its own accounts. The CFO wants no sub-ledger able to drift from the general ledger.
 
@@ -3863,6 +5324,377 @@ P1 · value 4 · effort S · build · status done
 
 Personas: ciso, chro, employee. From wishes: . Depends on: ASM-003, ASM-015. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
 
+### ASM-030 Scenario outputs hold back the parts when the total is held back
+
+P1 · value 4 · effort S · build · status done
+
+**Problem.** In assessment/scenarios/scenario.py, when the small-group guard holds back a range or remediation total, the per-grade or per-category costs are still released and add up to it. A held span layer keeps its average line span, and range rows can show below-floor or above-ceiling counts of 1 to 4 within a grade. The what-if page hides the first two, but the JSON and markdown outputs still carry them, so a small group can be worked out.
+
+**Outcome.** When the guard holds back a total, every figure that would let a reader rebuild it is held back too, in all three outputs. Counts under the threshold never appear.
+
+**Acceptance criteria**
+
+- [ ] H
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] t
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] a
+- [ ] n
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] m
+- [ ] p
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] J
+- [ ] S
+- [ ] O
+- [ ] N
+- [ ] ,
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] r
+- [ ] k
+- [ ] d
+- [ ] o
+- [ ] w
+- [ ] n
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] h
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] p
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] l
+- [ ] a
+- [ ] y
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] v
+- [ ] g
+- [ ] _
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] e
+- [ ] _
+- [ ] s
+- [ ] p
+- [ ] a
+- [ ] n
+- [ ] ;
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] r
+- [ ] o
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ] l
+- [ ] o
+- [ ] w
+- [ ] -
+- [ ] f
+- [ ] l
+- [ ] o
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] b
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] -
+- [ ] c
+- [ ] e
+- [ ] i
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] u
+- [ ] n
+- [ ] d
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] h
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] e
+- [ ] a
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] s
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ] c
+- [ ] l
+- [ ] u
+- [ ] d
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] m
+- [ ] p
+- [ ] l
+- [ ] e
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] a
+- [ ] r
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] u
+- [ ] p
+- [ ] p
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] s
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] (
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] r
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] n
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] b
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] u
+- [ ] b
+- [ ] t
+- [ ] r
+- [ ] a
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] o
+- [ ] m
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] s
+- [ ] h
+- [ ] o
+- [ ] w
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] t
+- [ ] a
+- [ ] l
+- [ ] )
+- [ ] ;
+- [ ]  
+- [ ] S
+- [ ] e
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] y
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ] s
+- [ ] .
+
+Personas: ciso, chro, manager. From wishes: . Depends on: ASM-028. Evidence: 
+
 ### ASM-008 Generate a fix plan for each finding from the map chain
 
 P1 · value 4 · effort M · build · status done
@@ -3934,7 +5766,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-028 Show scenarios and rerun differences as charts with insights
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The what-if scenarios and rerun differences come out as text only, and the owner wants strong visuals and insights on everything.
 
@@ -3950,7 +5782,7 @@ Personas: ceo, chro, cfo. From wishes: . Depends on: ASM-012, ASM-015, AI-030. E
 
 ### ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt
 
-P2 · value 3 · effort S · build · status in_progress
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The FIN-03 assessment check cannot be scored: the ledger period status source has no rows on the demo tenant and no period end field. The read-only capture shows periodCloses and fiscalPeriods (which has fiscalPeriodEndDate) exist, but periodCloses needs a company prompt.
 
@@ -4001,7 +5833,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-027 Finish the event checks and count business days
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status done
 
 **Problem.** Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.
 
@@ -4600,7 +6432,7 @@ Personas: cfo, cio. From wishes: . Depends on: TH-024. Evidence: timeline/README
 
 ### TH-010 Ship the data quality and configuration integrity pack
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status picked
 
 **Problem.** Duplicate workers, missing attributes and broken configuration objects degrade every other check, and Workday's own configuration audits already list them.
 
@@ -4616,7 +6448,7 @@ Personas: cio, chro. From wishes: HC-D-019, HC-D-020, HC-C-023, HC-C-024, HC-C-0
 
 ### TH-022 Add a staff-side pack: is this tenant healthy for the people in it?
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status picked
 
 **Problem.** The catalogue came from six personas and none from staff, so a tenant can be rated 'Very good' while a leave request waits three weeks. HC-D-021 ages only Hire, Termination, Propose Compensation and Change Job events.
 

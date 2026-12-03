@@ -302,6 +302,14 @@ export default {
       "low",
       "medium"
      ]
+    },
+    {
+     "name": "impl_tooling",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "loader_only",
+     "type": "BOOLEAN"
     }
    ]
   },
@@ -659,7 +667,7 @@ export default {
   {
    "name": "hc",
    "about": "one tenant health check: pillar, severity (1-5), thresholds, tables it reads",
-   "rows": 140,
+   "rows": 144,
    "columns": [
     {
      "name": "id",
@@ -1485,7 +1493,7 @@ export default {
   {
    "name": "mig",
    "about": "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report, defaulted (set by the new system) or none",
-   "rows": 1144,
+   "rows": 1145,
    "columns": [
     {
      "name": "area",

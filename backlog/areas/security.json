@@ -1048,7 +1048,7 @@
     "PSA-001"
    ],
    "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-031",
@@ -1455,7 +1455,7 @@
     "ASM-004"
    ],
    "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-046",
@@ -1482,7 +1482,47 @@
     "SEC-030"
    ],
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
+   "status": "in_progress"
+  },
+  {
+   "id": "SEC-047",
+   "title": "Decision hook dispatcher re-checks handler rights before each call",
+   "type": "build",
+   "problem": "core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.",
+   "outcome": "The dispatcher re-checks the handler's signature and SECURITY DEFINER flag at call time and refuses the decision if they changed. The hook's doc comment states which states fire it and that 'done' does not.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": "Dispatcher checks prosecdef, argument and return type before calling; a test alters a handler to SECURITY INVOKER and the decision is refused; doc comment lists approved, denied and sent_back and says 'done' is excluded; goes in with the next core migration rather than its own.",
+   "depends_on": [
+    "PSA-004"
+   ],
    "status": "proposed"
+  },
+  {
+   "id": "SEC-048",
+   "title": "Migration run log stops printing exact row counts",
+   "type": "build",
+   "problem": "A migration run prints a scrubbed copy of its result in the public Actions log (migrate/cli.mjs publicCopy), and that copy keeps exact whole-number counts such as rows loaded per entity. Exact counts say things about the tenant, such as headcount, so padding the sealed result file does not help while the log still shows them.",
+   "outcome": "The public migration log shows counts in bands or not at all. Operators read exact counts from the sealed result with migrate/tools/fetch_run.sh.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": "No exact count reaches the migrate log; publicCopy bands or drops counts; migrate tests updated to prove it; the caveat note in security/workflows/README.md is removed; Security reviews the change.",
+   "depends_on": [
+    "SEC-045"
+   ],
+   "status": "in_progress"
   }
  ]
 }

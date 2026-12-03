@@ -1,0 +1,100 @@
+{
+ "pack": "staff_side",
+ "title": "Is this tenant healthy for the people in it? (TH-022)",
+ "version": "2026.1",
+ "notes": "Runs on the business process steps (engine.EXTRA bp_step, from the event records HC-D-021 reads) and pay results (pay_result, from the payroll results HC-D-035 reads). A staff request is one instance of a leave, expense or personal data process, named by its Workday process type. Every figure is a share, a count, a median or an age band by request type or pay period; groups under the minimum cohort are suppressed and no rule names a worker, approver or manager.",
+ "checks": [
+  {
+   "id": "ASM-ST-01",
+   "pack": "staff_side",
+   "catalogue_ref": "BP-02",
+   "output_level": "aggregate",
+   "title": "Staff requests waiting more than 10 working days",
+   "question": "How long do people wait for leave, expenses and their own data changes?",
+   "needs": [
+    "bp_step"
+   ],
+   "metric_sql": "WITH s AS (SELECT *, FIRST_VALUE(CASE WHEN process IN ('Request Time Off', 'Correct Time Off', 'Place Worker on Leave', 'Return from Leave', 'Request Leave of Absence', 'Request Return from Leave of Absence') THEN 'leave' WHEN process IN ('Expense Report Event', 'Spend Authorization Event') THEN 'expenses' WHEN process IN ('Change Personal Information', 'Change Contact Information', 'Change Legal Name', 'Change Preferred Name', 'Change Emergency Contacts', 'Edit Government IDs', 'Change Government IDs') THEN 'personal data' END) OVER (PARTITION BY instance ORDER BY step_order, started) AS request_type FROM bp_step), req AS (SELECT instance, MAX(request_type) AS request_type, work_days(MIN(started), CASE WHEN SUM(completed IS NULL AND waiting_on <> 'employee') > 0 THEN (SELECT as_of FROM run_date) ELSE MAX(CASE WHEN waiting_on <> 'employee' AND COALESCE(outcome, '') NOT IN ('rescinded', 'corrected') THEN completed END) END) AS days, MAX(COALESCE(outcome, '') IN ('rescinded', 'corrected')) AS redone, MAX(COALESCE(outcome, '') = 'sent_back') AS sent_back FROM s WHERE request_type IS NOT NULL GROUP BY instance) SELECT 1.0 * SUM(days > 10) / NULLIF(COUNT(days), 0) AS metric, COUNT(days) AS population FROM req",
+   "detail_sql": "WITH s AS (SELECT *, FIRST_VALUE(CASE WHEN process IN ('Request Time Off', 'Correct Time Off', 'Place Worker on Leave', 'Return from Leave', 'Request Leave of Absence', 'Request Return from Leave of Absence') THEN 'leave' WHEN process IN ('Expense Report Event', 'Spend Authorization Event') THEN 'expenses' WHEN process IN ('Change Personal Information', 'Change Contact Information', 'Change Legal Name', 'Change Preferred Name', 'Change Emergency Contacts', 'Edit Government IDs', 'Change Government IDs') THEN 'personal data' END) OVER (PARTITION BY instance ORDER BY step_order, started) AS request_type FROM bp_step), req AS (SELECT instance, MAX(request_type) AS request_type, work_days(MIN(started), CASE WHEN SUM(completed IS NULL AND waiting_on <> 'employee') > 0 THEN (SELECT as_of FROM run_date) ELSE MAX(CASE WHEN waiting_on <> 'employee' AND COALESCE(outcome, '') NOT IN ('rescinded', 'corrected') THEN completed END) END) AS days, MAX(COALESCE(outcome, '') IN ('rescinded', 'corrected')) AS redone, MAX(COALESCE(outcome, '') = 'sent_back') AS sent_back FROM s WHERE request_type IS NOT NULL GROUP BY instance) SELECT request_type, COUNT(*) AS n, median(days) AS median_days, SUM(days <= 5) AS up_to_5_days, SUM(days > 5 AND days <= 10) AS days_6_to_10, SUM(days > 10 AND days <= 30) AS days_11_to_30, SUM(days > 30) AS over_30_days, SUM(days IS NULL) AS not_measured FROM req GROUP BY request_type ORDER BY request_type",
+   "green_max": 0.05,
+   "amber_max": 0.15,
+   "basis": {
+    "type": "heuristic",
+    "source": "Common Workday implementation practice (inbox ageing and escalation, as HC-D-021): a request an employee starts is decided within two working weeks; up to 15% slower is amber while escalations are added",
+    "threshold_note": "share of leave, expense and personal data requests (open or decided) that waited more than 10 working days, from the first step to the last decision that was not a later rescind or correction, or to the run date while open; requests with no start date are not measured and are counted beside the bands; bands at 5, 10 and 30 days"
+   },
+   "why_it_matters": "A leave request or an expense claim that sits for weeks is the part of Workday every employee feels: holidays cannot be booked, money they spent is not repaid, and a wrong address stays wrong while payslips go to it.",
+   "fix_hint": "Add an escalation or a delegate to the approval steps that hold staff requests longest, auto-approve low-risk ones (short leave inside the balance, small expenses with a receipt), and report waits by request type every month.",
+   "basis_ref": "BM-ST-01"
+  },
+  {
+   "id": "ASM-ST-02",
+   "pack": "staff_side",
+   "catalogue_ref": "BP-02",
+   "output_level": "aggregate",
+   "title": "Staff self-service changes reversed or redone by HR",
+   "question": "How often does HR have to undo or redo what staff did themselves?",
+   "needs": [
+    "bp_step"
+   ],
+   "metric_sql": "WITH s AS (SELECT *, FIRST_VALUE(CASE WHEN process IN ('Request Time Off', 'Correct Time Off', 'Place Worker on Leave', 'Return from Leave', 'Request Leave of Absence', 'Request Return from Leave of Absence') THEN 'leave' WHEN process IN ('Expense Report Event', 'Spend Authorization Event') THEN 'expenses' WHEN process IN ('Change Personal Information', 'Change Contact Information', 'Change Legal Name', 'Change Preferred Name', 'Change Emergency Contacts', 'Edit Government IDs', 'Change Government IDs') THEN 'personal data' END) OVER (PARTITION BY instance ORDER BY step_order, started) AS request_type FROM bp_step), req AS (SELECT instance, MAX(request_type) AS request_type, work_days(MIN(started), CASE WHEN SUM(completed IS NULL AND waiting_on <> 'employee') > 0 THEN (SELECT as_of FROM run_date) ELSE MAX(CASE WHEN waiting_on <> 'employee' AND COALESCE(outcome, '') NOT IN ('rescinded', 'corrected') THEN completed END) END) AS days, MAX(COALESCE(outcome, '') IN ('rescinded', 'corrected')) AS redone, MAX(COALESCE(outcome, '') = 'sent_back') AS sent_back FROM s WHERE request_type IS NOT NULL GROUP BY instance) SELECT 1.0 * SUM(redone) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM req",
+   "detail_sql": "WITH s AS (SELECT *, FIRST_VALUE(CASE WHEN process IN ('Request Time Off', 'Correct Time Off', 'Place Worker on Leave', 'Return from Leave', 'Request Leave of Absence', 'Request Return from Leave of Absence') THEN 'leave' WHEN process IN ('Expense Report Event', 'Spend Authorization Event') THEN 'expenses' WHEN process IN ('Change Personal Information', 'Change Contact Information', 'Change Legal Name', 'Change Preferred Name', 'Change Emergency Contacts', 'Edit Government IDs', 'Change Government IDs') THEN 'personal data' END) OVER (PARTITION BY instance ORDER BY step_order, started) AS request_type FROM bp_step), req AS (SELECT instance, MAX(request_type) AS request_type, work_days(MIN(started), CASE WHEN SUM(completed IS NULL AND waiting_on <> 'employee') > 0 THEN (SELECT as_of FROM run_date) ELSE MAX(CASE WHEN waiting_on <> 'employee' AND COALESCE(outcome, '') NOT IN ('rescinded', 'corrected') THEN completed END) END) AS days, MAX(COALESCE(outcome, '') IN ('rescinded', 'corrected')) AS redone, MAX(COALESCE(outcome, '') = 'sent_back') AS sent_back FROM s WHERE request_type IS NOT NULL GROUP BY instance) SELECT request_type, COUNT(*) AS n, SUM(redone) AS reversed_or_redone, SUM(sent_back) AS sent_back, SUM(redone OR sent_back) AS came_back FROM req GROUP BY request_type ORDER BY request_type",
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "basis": {
+    "type": "heuristic",
+    "source": "Rescind and correction volume practice (as HC-D-012, under 5 per 1,000 for all transactions): self-service requests should rarely need HR to undo them; 2% to 5% is amber",
+    "threshold_note": "share of staff requests that were rescinded or corrected after they were submitted"
+   },
+   "why_it_matters": "Every request HR reverses is work done twice and a sign the self-service form let a mistake through, so staff stop trusting it and email HR instead.",
+   "fix_hint": "Look at the request types with the most reversals, add validation or a clearer instruction to that form, and give the employee the reason when HR reverses one.",
+   "basis_ref": "BM-ST-02"
+  },
+  {
+   "id": "ASM-ST-03",
+   "pack": "staff_side",
+   "catalogue_ref": "BP-02",
+   "output_level": "aggregate",
+   "title": "Staff requests sent back to the employee",
+   "question": "How often is a request bounced back for rework?",
+   "needs": [
+    "bp_step"
+   ],
+   "metric_sql": "WITH s AS (SELECT *, FIRST_VALUE(CASE WHEN process IN ('Request Time Off', 'Correct Time Off', 'Place Worker on Leave', 'Return from Leave', 'Request Leave of Absence', 'Request Return from Leave of Absence') THEN 'leave' WHEN process IN ('Expense Report Event', 'Spend Authorization Event') THEN 'expenses' WHEN process IN ('Change Personal Information', 'Change Contact Information', 'Change Legal Name', 'Change Preferred Name', 'Change Emergency Contacts', 'Edit Government IDs', 'Change Government IDs') THEN 'personal data' END) OVER (PARTITION BY instance ORDER BY step_order, started) AS request_type FROM bp_step), req AS (SELECT instance, MAX(request_type) AS request_type, work_days(MIN(started), CASE WHEN SUM(completed IS NULL AND waiting_on <> 'employee') > 0 THEN (SELECT as_of FROM run_date) ELSE MAX(CASE WHEN waiting_on <> 'employee' AND COALESCE(outcome, '') NOT IN ('rescinded', 'corrected') THEN completed END) END) AS days, MAX(COALESCE(outcome, '') IN ('rescinded', 'corrected')) AS redone, MAX(COALESCE(outcome, '') = 'sent_back') AS sent_back FROM s WHERE request_type IS NOT NULL GROUP BY instance) SELECT 1.0 * SUM(sent_back) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM req",
+   "detail_sql": "WITH s AS (SELECT *, FIRST_VALUE(CASE WHEN process IN ('Request Time Off', 'Correct Time Off', 'Place Worker on Leave', 'Return from Leave', 'Request Leave of Absence', 'Request Return from Leave of Absence') THEN 'leave' WHEN process IN ('Expense Report Event', 'Spend Authorization Event') THEN 'expenses' WHEN process IN ('Change Personal Information', 'Change Contact Information', 'Change Legal Name', 'Change Preferred Name', 'Change Emergency Contacts', 'Edit Government IDs', 'Change Government IDs') THEN 'personal data' END) OVER (PARTITION BY instance ORDER BY step_order, started) AS request_type FROM bp_step), req AS (SELECT instance, MAX(request_type) AS request_type, work_days(MIN(started), CASE WHEN SUM(completed IS NULL AND waiting_on <> 'employee') > 0 THEN (SELECT as_of FROM run_date) ELSE MAX(CASE WHEN waiting_on <> 'employee' AND COALESCE(outcome, '') NOT IN ('rescinded', 'corrected') THEN completed END) END) AS days, MAX(COALESCE(outcome, '') IN ('rescinded', 'corrected')) AS redone, MAX(COALESCE(outcome, '') = 'sent_back') AS sent_back FROM s WHERE request_type IS NOT NULL GROUP BY instance) SELECT request_type, COUNT(*) AS n, SUM(sent_back) AS sent_back FROM req GROUP BY request_type ORDER BY request_type",
+   "green_max": 0.05,
+   "amber_max": 0.15,
+   "basis": {
+    "type": "heuristic",
+    "source": "Common Workday implementation practice (business process rework): fewer than 1 in 20 staff requests should come back for rework; up to 15% is amber",
+    "threshold_note": "share of staff requests sent back to the employee at least once"
+   },
+   "why_it_matters": "A request sent back adds days to the wait and usually means the form asked for something the employee could not know, so the same people get it wrong again.",
+   "fix_hint": "Read the send-back reasons for the worst request type, fix the form or its guidance, and let the approver correct small errors instead of sending them back.",
+   "basis_ref": "BM-ST-03"
+  },
+  {
+   "id": "ASM-ST-04",
+   "pack": "staff_side",
+   "catalogue_ref": null,
+   "output_level": "aggregate",
+   "title": "Pay results with an error or a retro payment",
+   "question": "How often is someone's pay wrong first time?",
+   "needs": [
+    "pay_result"
+   ],
+   "metric_sql": "SELECT 1.0 * SUM(hit) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM (SELECT period, worker, MAX(retro = 1) AS retro, MAX(error = 1) AS error, MAX(retro = 1 OR error = 1) AS hit FROM pay_result GROUP BY period, worker)",
+   "detail_sql": "SELECT period, COUNT(*) AS n, SUM(retro) AS with_retro, SUM(error) AS with_error, SUM(hit) AS with_retro_or_error FROM (SELECT period, worker, MAX(retro = 1) AS retro, MAX(error = 1) AS error, MAX(retro = 1 OR error = 1) AS hit FROM pay_result GROUP BY period, worker) GROUP BY period ORDER BY period",
+   "green_max": 0.02,
+   "amber_max": 0.05,
+   "basis": {
+    "type": "practice",
+    "source": "Payroll accuracy practice (as HC-D-035: retro under 2% of paid workers is green, 2% to 5% amber)",
+    "threshold_note": "share of paid workers in each period read (counted once per period however many results they had) whose pay carried a retro payment or was reversed or corrected, pooled across the periods"
+   },
+   "why_it_matters": "A retro or a corrected payslip is pay someone did not get right on the day: it is the moment staff stop trusting payroll, and repeated retros usually point at changes entered after the cut-off.",
+   "fix_hint": "Find which changes drive the retros (late hires, late pay changes, late leave), move their cut-off before payroll, and fix the error types the payroll audit flags most.",
+   "basis_ref": "BM-ST-04"
+  }
+ ]
+}
