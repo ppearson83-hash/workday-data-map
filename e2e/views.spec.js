@@ -75,6 +75,15 @@ test('every tab has a URL that restores it on reload', async ({ page }) => {
     await expect(page.locator(`#sections button[data-s="${sec}"]`)).toHaveClass(/\bon\b/);
     await expect(page.locator(`#nav button[data-v="${id}"]`)).toBeVisible();
   }
+  // A folded page (and a deep link into it) restores on reload with its parent's tab lit (MAP-036)
+  const parents = await page.evaluate(async () => (await import('/design/dist/charts.mjs')).FOLDED);
+  for (const id of folded.filter(v => ids.includes(v))) {
+    await openExplorer(page, id);
+    await page.reload();
+    await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
+    await expect(page.locator(`#v-${id}`)).toHaveClass(/\bon\b/);
+    await expect(page.locator(`#nav button[data-v="${parents[id]}"]`)).toHaveClass(/\bon\b/);
+  }
 });
 
 test('sections: each opens its overview, lists its modules and hides other sections\' pages', async ({ page }) => {

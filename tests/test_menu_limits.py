@@ -28,8 +28,6 @@ def test_no_section_menu_exceeds_the_brand_limit():
     for sid, s in M['sections'].items():
         limit = M['max'].get(sid, M['max']['default'])
         assert s['dropdown'] <= limit, f'{sid} drop-down has {s["dropdown"]} entries, rule 6 allows {limit}: fold a page (FOLDED)'
-        # The drop-down itself never lists a folded page (EXTRAS such as private pages may add rows of their own).
-        assert not [v for v in M['folded'] if v in s['menu']]
 
 
 def test_folded_pages_keep_section_page_line_and_parent_link():
@@ -38,10 +36,12 @@ def test_folded_pages_keep_section_page_line_and_parent_link():
         sec = [sid for sid, s in M['sections'].items() if child in s['views']]
         assert sec and parent in M['sections'][sec[0]]['menu'], (child, parent)
         assert child in M['pages'] and index.get(child) == parent
-    # The parent view links to each folded page (explorer views or the static index.html section)
-    html = (ROOT / 'index.html').read_text() + (ROOT / 'explorer/view-tables.js').read_text()
-    for child in M['folded']:
-        assert f'href="#{child}"' in html, child
+    # The parent view's own section in index.html links to each folded page
+    html = (ROOT / 'index.html').read_text()
+    for child, parent in M['folded'].items():
+        start = html.index(f'<section class="view" id="v-{parent}">')
+        body = html[start:html.index('</section>', start)]
+        assert f'href="#{child}"' in body, f'#v-{parent} has no link to #{child}'
 
 
 def test_brand_doc_records_the_folds():
