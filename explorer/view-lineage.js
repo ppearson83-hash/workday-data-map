@@ -12,7 +12,7 @@ import { insight } from '../design/dist/charts.mjs';
 export const LEDGER_OP = 'Financial_Management.Submit_Accounting_Journal';
 export const CHAINS = {
   o2c: {
-    title: 'Quote to cash', short: 'PSA: from hours worked to the customer invoice, its payment and the ledger',
+    kb: 'psa', title: 'Quote to cash', short: 'PSA: from hours worked to the customer invoice, its payment and the ledger',
     steps: [
       { table: 'time_block', what: 'Hours a consultant records against a project' },
       { table: 'billing_line', what: 'The billable transaction made from those hours' },
@@ -23,7 +23,7 @@ export const CHAINS = {
     ],
   },
   p2p: {
-    title: 'Procure to pay', short: 'Finance: from a requisition to the supplier invoice, its payment and the ledger',
+    kb: 'finance', title: 'Procure to pay', short: 'Finance: from a requisition to the supplier invoice, its payment and the ledger',
     steps: [
       { table: 'requisition', what: 'The request to buy something' },
       { table: 'purchase_order', what: 'The order sent to the supplier' },
@@ -42,29 +42,40 @@ const LEDGER = { label: 'Ledger (accounting journal)', what: 'The journal that p
 const MAX_ROWS = 5;
 
 const cache = {};
-async function node(t) {
+// Each step reads only its own chain's knowledge base (PSA for quote to cash, Finance for procure to pay). Domains come
+// from the chain rows, whose src_domains says where they came from (the catalog); if the chain has none for a table, the
+// catalog's own domains for it are shown, labelled catalog.
+async function node(kb, t) {
   const procs = await q(`select * from (select bp_name, op_id, source, confidence, count(*)::int n from chain
-      where table_id = ? or list_contains(table_ids, ?) group by all) x
-      order by (op_id is null), (bp_name is null), bp_name, op_id, source, confidence`, [t, t]);
-  const doms = await q(`select distinct unnest(domain_ids) d from chain where (table_id = ? or list_contains(table_ids, ?)) order by d`, [t, t]);
-  const cat = doms.length ? [] : await q(`select distinct domain d from dom where table_name = ? order by d`, [t]);
-  return { procs, doms: doms.length ? doms.map(r => r.d) : cat.map(r => r.d), domSource: doms.length ? 'chain' : 'catalog' };
+      where kb = ? and (table_id = ? or list_contains(table_ids, ?)) group by all) x
+      order by (op_id is null), (bp_name is null), bp_name, op_id, source, confidence`, [kb, t, t]);
+  const doms = await q(`select d, string_agg(distinct coalesce(src_domains, source), ', ') s from
+      (select unnest(domain_ids) d, src_domains, source from chain where kb = ? and (table_id = ? or list_contains(table_ids, ?))) x
+      group by d order by d`, [kb, t, t]);
+  if (doms.length) return { procs, doms: doms.map(r => r.d), domSource: [...new Set(doms.flatMap(r => r.s.split(', ')))].join(', ') };
+  const cat = await q(`select distinct domain d from dom where table_name = ? order by d`, [t]);
+  return { procs, doms: cat.map(r => r.d), domSource: 'catalog' };
 }
+// The ledger: only the chain rows for the journal itself (no table, an object such as journal_entry or ledger), not
+// the rows for tables the journal reads (ledger_account, company), whose domains are theirs, not the journal's.
 async function ledgerNode() {
-  const procs = await q(`select bp_name, op_id, source, confidence, count(*)::int n from chain where op_id = ? group by all order by bp_name, source, confidence`, [LEDGER_OP]);
-  const doms = await q(`select distinct unnest(domain_ids) d from chain where op_id = ? order by d`, [LEDGER_OP]);
-  return { procs, doms: doms.map(r => r.d), domSource: 'chain' };
+  const procs = await q(`select * from (select bp_name, op_id, source, confidence, count(*)::int n from chain
+      where op_id = ? and table_id is null group by all) x order by bp_name, source, confidence`, [LEDGER_OP]);
+  const doms = await q(`select distinct unnest(domain_ids) d from chain where op_id = ? and table_id is null order by d`, [LEDGER_OP]);
+  return { procs, doms: doms.map(r => r.d), domSource: 'catalog' };
 }
+// Keys that only secure a row to its domains (…_secured_to_process_and_report_domains) are not lineage, so they are left out.
 async function hop(a, b) {
   return q(`select from_table, from_column, to_table, source, confidence from rel
-      where (from_table = ? and to_table = ?) or (from_table = ? and to_table = ?) order by from_table = ? desc, from_column`, [a, b, b, a, a]);
+      where ((from_table = ? and to_table = ?) or (from_table = ? and to_table = ?)) and from_column not like '%secured_to%'
+      order by from_table = ? desc, from_column`, [a, b, b, a, a]);
 }
 
 /** Load one chain: its nodes (with processes and domains) and the hop between each pair. */
 export async function loadChain(id) {
   if (cache[id]) return cache[id];
   const steps = CHAINS[id].steps;
-  const nodes = await Promise.all(steps.map(s => s.ledger ? ledgerNode() : node(s.table)));
+  const nodes = await Promise.all(steps.map(s => s.ledger ? ledgerNode() : node(CHAINS[id].kb, s.table)));
   const hops = [];
   for (let i = 1; i < steps.length; i++) {
     const a = steps[i - 1], b = steps[i];
@@ -80,10 +91,10 @@ function nodeHtml(chainId, s, n, selected) {
   const name = s.ledger ? `<b>${esc(LEDGER.label)}</b> <span class="ds-tag ds-tag--warning lin-api">API-only, no catalog table</span>` : `<b>${tableLink(s.table)}</b>`;
   const procs = n.procs.length
     ? `<ul class="lin-procs">${n.procs.slice(0, MAX_ROWS).map(procLine).join('')}${n.procs.length > MAX_ROWS ? `<li class="desc">and ${n.procs.length - MAX_ROWS} more</li>` : ''}</ul>`
-    : '<p class="desc lin-none">Business process and operation: none known</p>';
+    : '<p class="desc lin-none" data-none="process">Business process and operation: none known</p>';
   const doms = n.doms.length
-    ? `<p class="desc">Security domains: ${n.doms.slice(0, 6).map(esc).join('; ')}${n.doms.length > 6 ? `; and ${n.doms.length - 6} more` : ''} ${prov(n.domSource, n.domSource === 'catalog' ? 'high' : 'medium')}</p>`
-    : '<p class="desc lin-none">Security domains: none known</p>';
+    ? `<p class="desc lin-doms">Security domains: ${n.doms.slice(0, 6).map(esc).join('; ')}${n.doms.length > 6 ? `; and ${n.doms.length - 6} more` : ''} ${prov(n.domSource, 'high')}</p>`
+    : '<p class="desc lin-none" data-none="domains">Security domains: none known</p>';
   const key = s.ledger ? 'ledger' : s.table;
   return `<li class="lin-node${selected ? ' on' : ''}" data-table="${esc(key)}">
     <a class="lin-pick" href="#lineage/${chainId}/${encodeURIComponent(key)}" aria-current="${selected ? 'true' : 'false'}">Select</a>
@@ -110,22 +121,27 @@ function selectedHtml(c, i) {
     ${side(i - 1, c.hops[i - 1] || {}, 'Upstream')}${side(i + 1, c.hops[i] || {}, 'Downstream')}</div>`;
 }
 
+let token = 0;
 async function render(chainId = 'o2c', pick = '') {
   const el = $('#v-lineage');
   if (!CHAINS[chainId]) chainId = 'o2c';
   const ch = CHAINS[chainId];
+  const mine = ++token;  // a later route wins: an older render that finishes after it does not overwrite it
   el.innerHTML = '<p class="desc">Loading the money trail…</p>';
   let c;
-  try { c = await loadChain(chainId); } catch (e) { el.innerHTML = `<p class="desc">Couldn't load the map data (${esc(e.message)}).</p>`; return; }
-  const idx = Math.max(0, c.steps.findIndex(s => (s.ledger ? 'ledger' : s.table) === pick));
-  const sel = pick ? idx : c.steps.findIndex(s => s.table === 'customer_invoice_line' || s.table === 'supplier_invoice_line');
+  try { c = await loadChain(chainId); } catch (e) { if (mine === token) el.innerHTML = `<p class="desc">Couldn't load the map data (${esc(e.message)}).</p>`; return; }
+  if (mine !== token) return;
+  const picked = c.steps.findIndex(s => (s.ledger ? 'ledger' : s.table) === pick);
+  const sel = picked >= 0 ? picked : c.steps.findIndex(s => s.table === 'customer_invoice_line' || s.table === 'supplier_invoice_line');
+  const unknown = pick && picked < 0 ? `<p class="note lin-unknown">${esc(pick)} is not a step on the ${esc(ch.title.toLowerCase())} trail, so the invoice line is selected instead.</p>` : '';
   const fk = c.hops.filter(h => h.keys.length).length, broken = c.hops.filter(h => h.broken), api = c.hops.filter(h => h.ledger).length;
   const gaps = c.hops.map((h, i) => ({ h, a: c.steps[i], b: c.steps[i + 1] })).filter(x => x.h.broken || x.h.ledger);
   el.innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Money trail</span>
       <h1 class="ds-title">Follow an invoice from its source to the ledger</h1>
       <p class="ds-lede">Pick a step to see what joins it to the step before and after, which business processes touch it and which security domains guard it.</p></section>
     <div class="lin-tabs" role="tablist">${Object.entries(CHAINS).map(([id, x]) => `<a role="tab" class="ds-tag${id === chainId ? ' on' : ''}" aria-selected="${id === chainId}" href="#lineage/${id}">${esc(x.title)}</a>`).join(' ')}</div>
-    ${insight({ status: broken.length ? 'warning' : 'info', title: `${ch.title}: ${broken.length ? `${broken.length} ${broken.length === 1 ? 'gap' : 'gaps'} in the audit trail` : 'no gaps between catalog tables'}`,
+    ${unknown}
+    ${insight({ status: gaps.length ? 'warning' : 'info', title: `${ch.title}: ${gaps.length ? `${gaps.length} ${gaps.length === 1 ? 'gap' : 'gaps'} in the audit trail` : 'no gaps in the audit trail'}`,
       found: `${c.hops.length} hops. ${fk} ${fk === 1 ? 'is' : 'are'} joined by a foreign key in Workday's catalog, ${broken.length} ${broken.length === 1 ? 'has' : 'have'} none, and ${api} ${api === 1 ? 'reaches' : 'reach'} the ledger only through an API call.`,
       why: 'An auditor follows each amount from the invoice back to its source and forward to the ledger. Every hop without a key is a place where the trail can break, so a reconciliation report, an audit sample or a migration has to fill it another way.',
       todo: broken.length || api ? 'For each gap below, decide how you will prove the link: a report that matches on another field, a reference kept on the document, or the journal lines read through the API.' : 'Use these keys to build the reconciliation report.' })}
@@ -137,4 +153,4 @@ async function render(chainId = 'o2c', pick = '') {
 }
 
 registerView({ id: 'lineage', init: () => {},
-  route: (arg, hash) => { const [, chainId, pick] = (hash || '').split('/'); render(chainId || 'o2c', decodeURIComponent(pick || '')); } });
+  route: (arg, hash) => { const [, chainId, pick] = (hash || '').split('/'); render(chainId || 'o2c', pick || ''); } });

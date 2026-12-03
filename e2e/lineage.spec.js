@@ -14,12 +14,15 @@ test('quote to cash: customer_invoice_line shows its hops and keys', async ({ pa
   await expect(v.locator('.lin-node[data-table="customer_invoice_line"]')).toHaveClass(/\bon\b/);
   // Every step shows a process line or "none known", and domains or "none known"
   for (const n of await v.locator('.lin-node').all()) {
-    await expect(n.locator('.lin-procs li, .lin-none').first()).toBeVisible();
-    await expect(n.getByText(/Security domains:/)).toBeVisible();
+    await expect(n.locator('.lin-procs li, [data-none="process"]').first()).toBeVisible();
+    await expect(n.locator('.lin-doms, [data-none="domains"]')).toHaveCount(1);
   }
   await expect(v.locator('.lin-procs .prov').first()).toBeVisible();
   // FK hops name the joining column; the ledger hop names its operation and has no table
-  await expect(v.locator('.lin-hop[data-kind="fk"]').first()).toContainText('→');
+  await expect(v.locator('.lin-hop[data-kind="fk"]').first().locator('b')).toHaveText('time_blocks_for_worker');
+  await expect(v.locator('.lin-hop[data-kind="fk"]', { hasText: 'secured_to' })).toHaveCount(0);
+  // The ledger shows only the journal's own rows, not the domains of tables the journal reads
+  await expect(v.locator('.lin-node[data-table="ledger"]')).not.toContainText('Manage: Company');
   await expect(v.locator('.lin-hop[data-kind="api"]')).toContainText('Financial_Management.Submit_Accounting_Journal');
   await expect(v.locator('.lin-node[data-table="ledger"]')).toContainText('API-only, no catalog table');
 });
@@ -33,6 +36,9 @@ test('procure to pay: a broken link is drawn and counted in the gaps', async ({ 
   expect(n).toBeGreaterThan(0);  // receipt_line has no key to supplier_invoice_line in the catalog
   await expect(v.locator('.lin-gaps li[data-kind="broken"]')).toHaveCount(n);
   await expect(v.locator('.lin-gaps li[data-kind="api"]')).toHaveCount(1);
+  // A step from the other trail is not silently selected as something else
+  await openExplorer(page, 'lineage/p2p/customer_invoice_line');
+  await expect(v.locator('.lin-unknown')).toContainText('customer_invoice_line is not a step');
   // Picking a step selects it and keeps it on reload
   await v.locator('.lin-node[data-table="supplier_payment"] .lin-pick').click();
   await expect(page).toHaveURL(/#lineage\/p2p\/supplier_payment$/);
