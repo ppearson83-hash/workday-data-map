@@ -155,7 +155,7 @@
     {
       "id": "fabric", "layer": "products", "section": "move", "name": "Microsoft Fabric target", "backlog": "data-map",
       "summary": "An analytics target: a lakehouse, a load notebook and a Direct Lake semantic model generated from the staging contract, with roles from the core schema.",
-      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity", "Lakehouse locked: people read only through the model's generated roles"],
+      "does": ["Generated from the staging run; CI checks the outputs are fresh", "Deploys only synthetic runs, by hand, from main", "A preflight names a missing workspace member, API setting or capacity", "Lakehouse locked: people read only through the model's generated roles", "Workforce report (FAB-003): PBIR pages for headcount, FTE, hires, leavers and leave by org, job and location, generated from fabric/model/report.json and shared only with roles that can see every field"],
       "paths": ["fabric"],
       "workflows": ["fabric"],
       "ai": [],
