@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 399,
-  "title": "AI-045: row-secured reads work out access once per statement (core 0050)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/399"
- },
- {
   "number": 400,
   "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
   "state": "Ready for review",
@@ -40,5 +34,11 @@
   "title": "HR-029: HR admins set up only teams and positions in their scope (core 0054)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/404"
+ },
+ {
+  "number": 405,
+  "title": "PSA-011: staff a project by asking - availability, ranked proposals, soft and hard booking",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
  }
 ]
