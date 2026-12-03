@@ -50,6 +50,17 @@ if ! diff <(dump "$DB") <(dump "$FRESH") > "$TMP/schema.diff"; then
   echo "the upgraded schema differs from a fresh build:" >&2; head -50 "$TMP/schema.diff" >&2; exit 1
 fi
 echo "upgraded schema matches a fresh build"
-if [ "${UPGRADE_SKIP_TESTS:-}" != 1 ]; then
-  CORE_UPGRADE_FROM="$OLD" CORE_UPGRADE_INTO="$PWD/blueprint/core" python3 -m pytest -q -p no:cacheprovider blueprint/core/tests blueprint/finance/tests blueprint/psa/tests
+# Step 4 costs about 20 minutes. When nothing that builds the core changed since base-ref (same migrations,
+# migrate.sh, seed and policy loader; tests excluded), a database built by the released core and upgraded by this
+# branch IS a fresh build of this branch, which the core and check jobs already test (blueprint/core/tests,
+# blueprint/finance/tests). Then only blueprint/psa/tests, which no other job runs, are left here (CI-005).
+# UPGRADE_TESTS narrows the list (blueprint-schemas.yml runs core and the rest as parallel jobs).
+tests="${UPGRADE_TESTS:-blueprint/core/tests blueprint/finance/tests blueprint/psa/tests}"
+if diff -rq -x tests -x __pycache__ "$OLD" blueprint/core >/dev/null; then
+  tests=$(tr ' ' '\n' <<<"$tests" | grep -x 'blueprint/psa/tests' || true)
+  echo "core build unchanged since $BASE: upgraded = fresh, so of these tests only the PSA ones run here (core and finance run in their own jobs): ${tests:-none}"
+fi
+if [ "${UPGRADE_SKIP_TESTS:-}" != 1 ] && [ -n "$tests" ]; then
+  # shellcheck disable=SC2086
+  CORE_UPGRADE_FROM="$OLD" CORE_UPGRADE_INTO="$PWD/blueprint/core" python3 -m pytest -q -p no:cacheprovider $tests
 fi
