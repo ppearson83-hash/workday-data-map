@@ -1,0 +1,71 @@
+{
+ "report_name": "TB_HR_Headcount_By_Org",
+ "title": "Headcount by organisation",
+ "pack": "hr_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Supervisory Organization",
+ "data_source": "Supervisory Organizations",
+ "data_source_alias": "supervisoryOrganizations",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "supervisory_organization.workday_id",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "employee_count",
+   "field": "Employee Count",
+   "catalog": "supervisory_organization.employee_count",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "contingent_worker_count",
+   "field": "Contingent Worker Count",
+   "catalog": "supervisory_organization.contingent_worker_count",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "position_count_total",
+   "field": "Position Count - Total",
+   "catalog": "supervisory_organization.position_count_total",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Worker Data: Headcount Reports"
+  },
+  {
+   "xml_alias": "position_count_filled",
+   "field": "Position Count - Filled",
+   "catalog": "supervisory_organization.position_count_filled",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Worker Data: Headcount Reports"
+  },
+  {
+   "xml_alias": "employee_count_include_subordinate_organizations",
+   "field": "Employee Count - Include Subordinate Organizations",
+   "catalog": "supervisory_organization.employee_count_include_subordinate_organizations",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "hr_core.workers"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_HR_Headcount_By_Org?format=json"
+}
