@@ -53,3 +53,9 @@ staffing_role,psa-owned,psa,,yes,,,"PSA-010: resource managers who may edit any 
 project_skill,psa-owned,psa,,yes,,,PSA-010: skills a project used; the source of suggestions when it closes.
 skill_suggestion,psa-owned,psa,,yes,,,PSA-010: suggested skills pending the worker's decision.
 staffing_ranking,psa-owned,psa,,yes,,,"PSA-010: every ranking of a worker for a resource request, with its factors."
+schedule_template,psa-owned,psa,,yes,,,PSA-007
+schedule_template_line,psa-owned,psa,,yes,,,PSA-007
+schedule,psa-owned,psa,,yes,,,PSA-007
+schedule_installment,psa-owned,psa,,yes,,,PSA-007
+tax_code,psa-owned,psa,,yes,,,PSA-005
+invoice_line_source,psa-owned,psa,,yes,,,PSA-005
