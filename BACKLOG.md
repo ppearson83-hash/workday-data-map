@@ -3282,7 +3282,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
-P2 · value 5 · effort M · build · status in_progress
+P2 · value 5 · effort M · build · status done
 
 **Problem.** An append-only log that an administrator or a leaked service key can alter is not evidence. The CFO needs books an auditor accepts and the CISO needs proof history was not edited. Iteration 3: the live tenant write record (SEC-025) should land in the same out-of-reach store once this exists.
 
@@ -3300,7 +3300,7 @@ Personas: ciso, cfo, ceo, caio. From wishes: CISO-06, CFO-15, CAIO-09, CEO-12. D
 
 ### SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports
 
-P2 · value 5 · effort M · safeguard · status picked
+P2 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** Ethnicity, disability, health and leave-reason data can leak through an embedding, a prompt, an application log or a report with a cell of two people, even when RLS on the base table is correct.
 
