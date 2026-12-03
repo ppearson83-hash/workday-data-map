@@ -1,0 +1,5 @@
+{
+  "id": "digest",
+  "_comment": "Invented sample app (MAP-025): a weekly digest of customer invoices and journals.",
+  "soap": ["Revenue_Management.Get_Customer_Invoices", "Financial_Management.Get_Journals"]
+}

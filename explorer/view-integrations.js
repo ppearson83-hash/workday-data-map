@@ -3,7 +3,7 @@
 // system, and what it maps to. Data: integrations/families.json (our own catalogue). Public page (SEC-003): types
 // only. A customer's own integrations are listed by integrations/build.py in the private store, never here.
 // #integrations/<family id> opens one type.
-import { $, esc, registerView } from './core.js';
+import { $, esc, dataTable, registerView, loadApps } from './core.js';
 import { insight } from '../design/dist/charts.mjs';
 
 let F = null, loading = null;
@@ -32,8 +32,36 @@ function card(f, open) {
     </dl></article>`;
 }
 
+async function openApps(el) {
+  el.innerHTML = '<p class="desc">Loading apps…</p>';
+  let A;
+  try { A = await loadApps(); } catch (e) { el.innerHTML = `<p class="desc">Could not load the apps (${esc(e.message)}).</p>`; return; }
+  const byApp = a => A.links.filter(l => l.app_id === a.app_id);
+  const tbl = t => `<a class="pill" href="#tables/${encodeURIComponent(t)}">${esc(t)}</a>`;
+  const rows = A.apps.map(a => {
+    const ls = byApp(a), tables = [...new Set(ls.flatMap(l => l.tables))].sort();
+    const un = A.unresolved.filter(u => u.app_id === a.app_id);
+    return `<article class="ds-card int-card" id="app-${esc(a.app_id)}">
+      <span class="ds-eyebrow">${esc(a.kind)} · version ${esc(a.version || '?')} · built ${esc(a.build_date || '?')}</span>
+      <h3>${esc(a.name)}</h3>
+      <div class="tablewrap">${dataTable([
+        ...ls.map(l => ({ call: l.call, operation: l.op, confidence: l.confidence, where: `${l.file}:${l.line}` })),
+        ...un.map(u => ({ call: u.call, operation: 'not in the catalog', confidence: '', where: `${u.file}:${u.line}` }))],
+        { call: v => `<span class="mono">${esc(v)}</span>`, operation: v => `<span class="mono">${esc(v)}</span>`, where: v => `<span class="mono">${esc(v)}</span>` })}</div>
+      <p><b>Tables it reads or writes.</b> ${tables.map(tbl).join(' ') || 'none mapped'}</p></article>`;
+  }).join('');
+  el.innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Integration types · Apps</span><h1 class="ds-title">Apps built on Workday</h1></section>
+    ${insight({ status: A.private ? 'warn' : 'info', title: A.private ? 'Your own apps (private, this computer only)' : 'Invented sample apps',
+      found: `${A.apps.length} apps call ${new Set(A.links.map(l => l.op)).size} operations that reach ${A.tables.length} tables; ${A.unresolved.length} calls name no operation in the catalog.`,
+      why: 'When a table or operation changes, these are the apps to retest.',
+      todo: A.private ? 'This list comes from the private store and never reaches the public site.'
+        : 'A customer\'s own Extend and integration apps are its own configuration, so they stay private. Run appmap/apps.py capture and scan against a signed-in Workday Developer CLI, then npm run local with APPS_LINKS set to see yours here.' })}
+    <p><a href="#integrations">All integration types</a></p><div class="int-grid">${rows}</div>`;
+}
+
 async function open(arg) {
   const el = $('#v-integrations');
+  if (arg === 'apps') return openApps(el);
   if (!F) {
     el.innerHTML = '<p class="desc">Loading integration types…</p>';
     try { F = (await load()).families; } catch (e) { el.innerHTML = `<p class="desc">Could not load the integration types (${esc(e.message)}).</p>`; return; }

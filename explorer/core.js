@@ -145,3 +145,19 @@ export function startRouting() {
   route(); // show the linked view and section now; its data fills in once loaded
 }
 const currentView = () => decodeURIComponent(location.hash.slice(1)).split('/')[0] || 'overview';
+
+// MAP-025: apps built on Workday (#integrations/apps). The public site shows invented sample apps
+// (appmap/sample_apps.json); the local viewer shows the owner's own apps from the private store (APPS_LINKS).
+let appsP = null;
+const APPS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export function loadApps() {
+  return appsP ||= (async () => {
+    if (APPS_LOCAL) {
+      try { const r = await fetch('private/apps.json'); if (r.ok) return { ...(await r.json()), private: true }; } catch {}
+    }
+    const r = await fetch(new URL('../appmap/sample_apps.json', import.meta.url));
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return { ...(await r.json()), private: false };
+  })().catch(e => { appsP = null; throw e; });
+}
+
