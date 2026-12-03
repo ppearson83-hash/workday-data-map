@@ -1,0 +1,219 @@
+name: refresh
+# Refresh bot (CI-004): data pull requests labelled `automerge` reach main one at a time, oldest first, without a
+# person merging main in. Parallel data pull requests used to knock each other out: each landing turns `fresh` red
+# on the rest (main-moved.yml), and their CI takes about 15 minutes.
+#
+# After every main-moved, ci or automerge run, or by hand (all run main's copy of this file):
+#   pick     - main's ci_plan.py queue: if a labelled data pull request is fresh (being checked or merging), wait;
+#              otherwise choose the oldest stale one. A labelled one whose ci-gate went red leaves the queue.
+#   token    - in the environment `automerge`: is AUTOMERGE_TOKEN set? Without it nothing can be pushed, so the
+#              rebuild is skipped and data pull requests keep the backlog thread's manual order.
+#   refresh  - NO SECRETS. Main's refresh_merge.sh against a checkout of the pull request: merge the main commit pick
+#              saw, take main's copy of conflicting generated files, rebuild, and hand the commits over as a bundle.
+#   push     - main's code only, in the environment `automerge`: the bundle must sit on the pull request's head and
+#              on that main commit, and differ from a plain merge of the two only in generated files; then it is
+#              pushed with AUTOMERGE_TOKEN, CI runs on it, and auto-merge (automerge.yml) lands it when green.
+#   report   - a conflict outside generated files, a failed rebuild or a rejected bundle: the pull request leaves
+#              the queue with a comment. A branch that moved meanwhile stays queued and is picked again.
+# PR code runs only in `refresh`, which has a read-only token and no secrets (it can still reach the runner's cache
+# service, so caches here are off and every install is hash-checked).
+on:
+  workflow_run:
+    workflows: [main-moved, ci, automerge]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  pick:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write   # take a red pull request out of the queue (label and auto-merge off)
+      issues: write          # and say why
+      statuses: read
+      checks: read
+    outputs:
+      number: ${{ steps.queue.outputs.number }}
+      head_sha: ${{ steps.queue.outputs.head_sha }}
+      head_ref: ${{ steps.queue.outputs.head_ref }}
+      node_id: ${{ steps.queue.outputs.node_id }}
+      main_sha: ${{ steps.main.outputs.sha }}
+      go: ${{ steps.queue.outputs.number && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+      - id: main
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 .github/scripts/ci_plan.py queue >> "$GITHUB_OUTPUT"
+
+  token:
+    needs: pick
+    if: github.ref == 'refs/heads/main' && needs.pick.outputs.go == 'true'
+    environment: automerge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      set: ${{ steps.check.outputs.set }}
+    steps:
+      - id: check
+        env:
+          TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo set=yes >> "$GITHUB_OUTPUT"
+          else echo "::notice title=refresh::AUTOMERGE_TOKEN is not set in the environment automerge, so the queue is idle and data pull requests keep the manual order."; echo set=no >> "$GITHUB_OUTPUT"; fi
+
+  refresh:
+    needs: [pick, token]
+    if: needs.token.outputs.set == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      conflicts: ${{ steps.merge.outputs.conflicts }}
+      empty: ${{ steps.bundle.outputs.empty }}
+    steps:
+      - name: Main's tools
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.pick.outputs.main_sha }}
+          path: tools
+          persist-credentials: false
+      - name: The pull request
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.pick.outputs.head_sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - name: Merge main and rebuild generated files
+        id: merge
+        env:
+          MAIN_SHA: ${{ needs.pick.outputs.main_sha }}
+        run: bash tools/.github/scripts/refresh_merge.sh pr "$MAIN_SHA"
+      - name: Bundle the new commits
+        id: bundle
+        working-directory: pr
+        env:
+          HEAD_SHA: ${{ needs.pick.outputs.head_sha }}
+          MAIN_SHA: ${{ needs.pick.outputs.main_sha }}
+        run: |
+          git branch -f refreshed HEAD
+          if [ -z "$(git rev-list -n1 refreshed "^$HEAD_SHA")" ]; then echo empty=yes >> "$GITHUB_OUTPUT"; exit 0; fi
+          git bundle create "$RUNNER_TEMP/refresh.bundle" refreshed "^$HEAD_SHA" "^$MAIN_SHA"
+      - if: steps.bundle.outputs.empty != 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: refresh-bundle
+          path: ${{ runner.temp }}/refresh.bundle
+          retention-days: 1
+
+  push:
+    needs: [pick, refresh]
+    if: github.ref == 'refs/heads/main' && needs.refresh.result == 'success' && needs.refresh.outputs.empty == ''
+    environment: automerge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      reason: ${{ steps.push.outputs.reason }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.pick.outputs.main_sha }}
+          path: tools
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: refresh-bundle
+          path: ${{ runner.temp }}/bundle
+      - name: Check the bundle and push the refreshed branch
+        id: push
+        env:
+          TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.pick.outputs.number }}
+          HEAD_SHA: ${{ needs.pick.outputs.head_sha }}
+          HEAD_REF: ${{ needs.pick.outputs.head_ref }}
+          MAIN_SHA: ${{ needs.pick.outputs.main_sha }}
+        run: |
+          reject() { echo "reason=guard" >> "$GITHUB_OUTPUT"; echo "::error title=refresh::$1"; exit 1; }
+          git check-ref-format --branch "$HEAD_REF" >/dev/null || reject "bad branch name"
+          git init -q repo && cd repo
+          git remote add origin "https://github.com/$REPO.git"
+          git fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "$HEAD_SHA"
+          # MAIN_SHA comes from pick (main's code), never from the job that ran the branch's code.
+          git merge-base --is-ancestor "$MAIN_SHA" origin/main || reject "$MAIN_SHA is not on main"
+          git bundle verify -q "$RUNNER_TEMP/bundle/refresh.bundle" || reject "bundle does not verify"
+          git fetch -q "$RUNNER_TEMP/bundle/refresh.bundle" refreshed:refs/heads/refreshed || reject "bundle has no refreshed branch"
+          git merge-base --is-ancestor "$HEAD_SHA" refreshed || reject "bundle is not on the pull request's head"
+          git merge-base --is-ancestor "$MAIN_SHA" refreshed || reject "bundle does not contain main"
+          # Beyond a plain merge of the two, only generated files may differ (fail closed).
+          rc=0; git merge-tree --write-tree --no-messages "$MAIN_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/plain" || rc=$?
+          [ "$rc" -le 1 ] || reject "merge-tree failed ($rc)"
+          plain=$(head -1 "$RUNNER_TEMP/plain")
+          [[ "$plain" =~ ^[0-9a-f]{40}$ ]] || reject "merge-tree gave no tree"
+          git diff --name-only --no-renames "$plain" refreshed > "$RUNNER_TEMP/changed"
+          extra=$(python3 ../tools/.github/scripts/ci_plan.py outside-generated < "$RUNNER_TEMP/changed") \
+            || reject "the refreshed branch changes more than generated files beyond merging main: $(echo $extra)"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+                 push -q origin "refreshed:refs/heads/$HEAD_REF"; then
+            if [ "$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)" = "$HEAD_SHA" ]; then
+              reject "push to $HEAD_REF was refused although the branch has not moved (token expired, or lacks a permission?)"
+            fi
+            echo "reason=push" >> "$GITHUB_OUTPUT"
+            echo "::warning title=refresh::Push to $HEAD_REF was refused because the branch moved; #$NUMBER stays queued."
+            exit 1
+          fi
+          echo "#$NUMBER ($HEAD_REF) now contains main; CI runs on it and auto-merge lands it when green."
+
+  report:
+    needs: [pick, refresh, push]
+    if: >-
+      always() && (needs.refresh.result == 'failure' || needs.refresh.outputs.empty == 'yes' ||
+      (needs.push.result == 'failure' && needs.push.outputs.reason == 'guard'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Take the pull request out of the queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.pick.outputs.number }}
+          NODE_ID: ${{ needs.pick.outputs.node_id }}
+          CONFLICTED: ${{ needs.refresh.outputs.conflicts != '' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CONFLICTED" = true ]; then why="merging main conflicts in files that are not generated (see the [run]($RUN))."
+          else why="merging main, rebuilding the generated files or checking the result failed (see the [run]($RUN))."; fi
+          gh api graphql -f query='mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }' -f id="$NODE_ID" >/dev/null \
+            || echo "::warning title=refresh::Could not turn auto-merge off on #$NUMBER; turn it off by hand."
+          gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/automerge" >/dev/null 2>&1 || true
+          gh api "repos/$REPO/issues/$NUMBER/comments" -f body="Refresh bot (CI-004): $why This pull request has left the merge queue: the \`automerge\` label and auto-merge are off, and the next data pull request goes ahead. Merge main in by hand (CI_GATE.md, Behind main), push, and add the label again after review." >/dev/null
