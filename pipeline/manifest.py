@@ -41,12 +41,13 @@ def blueprint_inputs():
         p = os.path.join(d, name)
         if name in BLUEPRINT_SKIP: continue
         if os.path.isdir(p):
-            out[f'blueprint/{name}/'] = dict(sha256=tree_sha(p), note=f'Rendered into data/blueprint/{name}.json (pipeline/blueprint.py)')
+            pane = f'data/blueprint/{name}.json' if os.path.exists(os.path.join(root, 'data', 'blueprint', f'{name}.json')) else 'no pane of its own'
+            out[f'blueprint/{name}/'] = dict(sha256=tree_sha(p), note=f'Rendered into {pane} (pipeline/blueprint.py)')
         else:
             out[f'blueprint/{name}'] = dict(sha256=sha(p), note='Rendered into data/blueprint/overview.json (pipeline/blueprint.py)')
     return out
 
-BLUEPRINT_SKIP = ('check',)  # blueprint/check/ is generated from the schemas, not rendered
+BLUEPRINT_SKIP = ('check', '__pycache__')  # blueprint/check/ is generated from the schemas, not rendered
 
 def sha(path):
     h = hashlib.sha256()
