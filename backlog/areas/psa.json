@@ -218,7 +218,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "PSA-007",

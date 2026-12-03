@@ -112,7 +112,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | picked | yes |
+| 1 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | in_progress | yes |
 | 2 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | picked | yes |
 | 3 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
 | 4 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
