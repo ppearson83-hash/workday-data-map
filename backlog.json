@@ -3340,7 +3340,7 @@
     "FIN-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -4334,7 +4334,7 @@
     "PSA-003"
    ],
    "evidence": "psa-kb/README key finding 3; data_model.md chains customer_contract_line -> billing_schedule -> billing_installment and -> revenue_recognition_schedule -> revenue_recognition_installment; postgres_schema.sql billing_schedule, revenue_schedule",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },

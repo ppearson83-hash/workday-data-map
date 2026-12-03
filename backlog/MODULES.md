@@ -116,8 +116,8 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | picked | yes |
-| 2 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | picked | waits on PSA-007 |
+| 1 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | in_progress | yes |
+| 2 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | in_progress | waits on PSA-007 |
 | 3 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | yes |
 | 4 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
 | 5 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | yes |
