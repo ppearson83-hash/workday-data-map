@@ -1780,7 +1780,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Eviden
 
 ### AI-044 Keep the free AI allowance from running out: see who spends it and cap each use
 
-P1 · value 3 · effort M · hardening · status in_progress
+P1 · value 3 · effort M · hardening · status done
 
 **Problem.** The free Workers AI allowance (10,000 neurons a day) is spent by morning, so the daily evals score nothing and the public plain-English SQL box fails with errors later in the day. Nobody can see what is spending it: the public site, tests from build threads, or something else on the same account.
 
@@ -1799,7 +1799,7 @@ Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence:
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
-P2 · value 5 · effort L · build · status picked
+P2 · value 5 · effort L · build · status in_progress
 
 **Problem.** Map questions are only one of the agent behaviours. Drafted writes and generated queries can be wrong in ways that cost money or leak rows, and nothing blocks a release when they regress.
 
@@ -3491,7 +3491,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup
 
-P2 · value 2 · effort 1 · hardening · status picked
+P2 · value 2 · effort 1 · hardening · status in_progress
 
 **Problem.** The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.
 

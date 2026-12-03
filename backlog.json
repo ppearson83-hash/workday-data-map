@@ -7921,7 +7921,7 @@
    "depends_on": [
     "AI-043"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8104,7 +8104,7 @@
     "SEC-012"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention",
-   "status": "picked",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -11616,7 +11616,7 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

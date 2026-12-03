@@ -1547,7 +1547,7 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }
