@@ -162,8 +162,8 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-027 Finish the event checks and count business days | P2 | picked | yes |
-| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | picked | yes |
+| 1 | ASM-027 Finish the event checks and count business days | P2 | in_progress | yes |
+| 2 | ASM-030 Scenario outputs hold back the parts when the total is held back | P1 | picked | yes |
 
 ## Integration engine
 

@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-353 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+354 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -5324,6 +5324,377 @@ P1 · value 4 · effort S · build · status done
 
 Personas: ciso, chro, employee. From wishes: . Depends on: ASM-003, ASM-015. Evidence: Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)
 
+### ASM-030 Scenario outputs hold back the parts when the total is held back
+
+P1 · value 4 · effort S · build · status picked
+
+**Problem.** In assessment/scenarios/scenario.py, when the small-group guard holds back a range or remediation total, the per-grade or per-category costs are still released and add up to it. A held span layer keeps its average line span, and range rows can show below-floor or above-ceiling counts of 1 to 4 within a grade. The what-if page hides the first two, but the JSON and markdown outputs still carry them, so a small group can be worked out.
+
+**Outcome.** When the guard holds back a total, every figure that would let a reader rebuild it is held back too, in all three outputs. Counts under the threshold never appear.
+
+**Acceptance criteria**
+
+- [ ] H
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] t
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] a
+- [ ] n
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] m
+- [ ] p
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] J
+- [ ] S
+- [ ] O
+- [ ] N
+- [ ] ,
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] r
+- [ ] k
+- [ ] d
+- [ ] o
+- [ ] w
+- [ ] n
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] h
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] p
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] l
+- [ ] a
+- [ ] y
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] v
+- [ ] g
+- [ ] _
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] e
+- [ ] _
+- [ ] s
+- [ ] p
+- [ ] a
+- [ ] n
+- [ ] ;
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] r
+- [ ] o
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ] l
+- [ ] o
+- [ ] w
+- [ ] -
+- [ ] f
+- [ ] l
+- [ ] o
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] b
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] -
+- [ ] c
+- [ ] e
+- [ ] i
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] u
+- [ ] n
+- [ ] d
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] h
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] v
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] e
+- [ ] a
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] s
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ] c
+- [ ] l
+- [ ] u
+- [ ] d
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] m
+- [ ] p
+- [ ] l
+- [ ] e
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] a
+- [ ] r
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] u
+- [ ] p
+- [ ] p
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] s
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] (
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] h
+- [ ] e
+- [ ] l
+- [ ] d
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] r
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] n
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] u
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] b
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] u
+- [ ] b
+- [ ] t
+- [ ] r
+- [ ] a
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] o
+- [ ] m
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] s
+- [ ] h
+- [ ] o
+- [ ] w
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] t
+- [ ] a
+- [ ] l
+- [ ] )
+- [ ] ;
+- [ ]  
+- [ ] S
+- [ ] e
+- [ ] c
+- [ ] u
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] y
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ] s
+- [ ] .
+
+Personas: ciso, chro, manager. From wishes: . Depends on: ASM-028. Evidence: 
+
 ### ASM-008 Generate a fix plan for each finding from the map chain
 
 P1 · value 4 · effort M · build · status done
@@ -5395,7 +5766,7 @@ Personas: manager, chro, ceo. From wishes: MGR-18, MGR-19. Depends on: ASM-002, 
 
 ### ASM-028 Show scenarios and rerun differences as charts with insights
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status done
 
 **Problem.** The what-if scenarios and rerun differences come out as text only, and the owner wants strong visuals and insights on everything.
 
@@ -5462,7 +5833,7 @@ Personas: cio, ceo. From wishes: CISO-20. Depends on: ASM-002, ASM-005, ASM-003.
 
 ### ASM-027 Finish the event checks and count business days
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Four Finance and PSA event checks read the same layer but are not built, and the business process wait check counts calendar days.
 
