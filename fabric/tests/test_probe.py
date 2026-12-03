@@ -1,0 +1,98 @@
+"""Offline tests for the reader leak probe (FAB-009). Live runs happen in the fabric workflow after deploy."""
+import importlib.util
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'fabric'))
+spec = importlib.util.spec_from_file_location('probe', ROOT / 'fabric/probe.py')
+probe = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(probe)
+deploy = probe.deploy
+
+WS, LH = '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222'
+
+
+class Resp:
+    def __init__(self, status, body):
+        self.status_code, self._b = status, body
+
+    def json(self):
+        return self._b
+
+
+class Fake(deploy.Api):
+    def __init__(self, status_for):
+        self.status_for = status_for
+
+    def call(self, method, url, scope=None, ok=(200, 201, 202), **kw):
+        status, body = self.status_for(url)
+        return deploy.check_status(method, url, Resp(status, body), ok)
+
+
+TABLES = [f'{LH}/Tables/dbo/gold_headcount', f'{LH}/Tables/dbo/core_person']
+
+
+def test_onelake_denied_everywhere_passes():
+    assert probe.probe_onelake(Fake(lambda u: (403, {})), WS, LH, TABLES) == []
+
+
+def test_onelake_listing_or_table_open_is_a_leak():
+    leaks = probe.probe_onelake(Fake(lambda u: (200, {'paths': [{'name': 'x'}]})), WS, LH, TABLES)
+    assert any('lists' in x for x in leaks) and any('table folder' in x for x in leaks)
+
+
+def test_sql_refused_login_passes(monkeypatch):
+    def boom(host, token):
+        raise RuntimeError('Login failed')
+    monkeypatch.setattr(probe, 'sql_connect', boom)
+    assert probe.probe_sql('h', 't', TABLES) == []
+
+
+class Cur:
+    def __init__(self, counts, select_ok):
+        self.counts, self.select_ok, self.last = list(counts), select_ok, None
+
+    def execute(self, q):
+        self.last = q
+        if q.startswith('SELECT TOP') and not self.select_ok:
+            raise RuntimeError('The SELECT permission was denied')
+
+    def fetchone(self):
+        return (self.counts.pop(0),)
+
+    def fetchall(self):
+        return [(1,)]
+
+
+class Conn:
+    def __init__(self, cur):
+        self.cur = cur
+
+    def cursor(self):
+        return self.cur
+
+    def close(self):
+        pass
+
+
+@pytest.mark.parametrize('counts, select_ok, leaky', [((0, 0), False, False), ((3, 0), False, True),
+                                                      ((0, 5), False, True), ((0, 0), True, True)])
+def test_sql_sees_nothing(monkeypatch, counts, select_ok, leaky):
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Cur(counts, select_ok)))
+    assert bool(probe.probe_sql('h', 't', TABLES)) is leaky
+
+
+def test_no_tables_to_try_fails_closed():
+    with pytest.raises(SystemExit, match='nothing to try'):
+        probe.table_folders(Fake(lambda u: (200, {'paths': []})), WS, LH)
+
+
+def test_missing_reader_never_passes(monkeypatch):
+    for k in ('FABRIC_READER_CLIENT_ID', 'FABRIC_READER_CLIENT_SECRET'):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(SystemExit, match='real reader'):
+        probe.main()
