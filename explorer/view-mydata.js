@@ -17,44 +17,55 @@ const GLOSSARY = `<dl class="mydata-glossary">
 const said = s => `<span class="prov" data-source="${esc(s.source)}" title="${esc(s.says)}">${esc(s.says)}</span>`;
 const sens = c => `<span class="ds-tag ds-tag--plain mydata-sens" data-class="${esc(c)}">${esc(c.replace(/_/g, ' '))}</span>`;
 
+function shouldHtml(t) {
+  const s = t.locks.find(l => l.should)?.should;
+  if (!s) return '';
+  const list = xs => xs.length ? xs.map(esc).join(', ') : '<span class="desc">nobody listed</span>';
+  return `<h2>Who should see it and who should change it</h2>
+    <dl class="mydata-should"><dt>Should see it</dt><dd data-kind="view">${list(t.should.view)}</dd>
+      <dt>Should change it</dt><dd data-kind="change">${list(t.should.change)}</dd></dl>
+    <p class="desc">This is the rule this map recommends for data this sensitive, not your company's setup and not what Workday enforces. ${said(s)} <span class="inferred-mark" data-kind="inferred">inferred</span></p>`;
+}
+
 function topicHtml(t) {
   const others = t.groups.filter(g => !g.self_only);
-  const self = t.groups.filter(g => g.self_only);
   return `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Data about you</span>
       <h1 class="ds-title">${esc(t.question)}</h1><p class="ds-lede">${esc(t.what)}</p></section>
+    ${GLOSSARY}
     ${insight({ status: others.length ? 'info' : 'warning', title: `${t.title}: who holds the keys`, found: t.insight.found, why: t.insight.why, todo: t.insight.todo })}
     <p class="note">${esc(book.basis)}</p>
-    <h2>Who can see it</h2>
+    ${shouldHtml(t)}
+    <h2>Which groups usually hold the keys</h2>
     ${others.length ? `<ul class="mydata-groups">${others.map(g => `<li data-group="${esc(g.group)}"><b>${esc(g.group)}</b>
         <span class="desc">${esc(g.type)}</span><div class="desc">Because it typically holds: ${g.via.map(esc).join('; ')}</div>
         ${said(g)} <span class="inferred-mark" data-kind="inferred">inferred</span></li>`).join('')}</ul>`
       : '<p class="desc">This map knows no delivered group that typically holds these locks. Your company decides who does.</p>'}
-    ${self.length ? `<p>You can usually see your own: ${self.map(g => `<b>${esc(g.group)}</b> ${said(g)}`).join(', ')}.</p>` : ''}
+    ${t.self_service ? '<p class="mydata-self">You can usually see your own, through the Self-Service locks below.</p>' : ''}
     <h2>The locks on it</h2>
-    <table class="mydata-locks"><thead><tr><th>Security domain</th><th>How sensitive</th><th>Guards</th><th>Groups that typically hold it</th></tr></thead><tbody>
+    <table class="mydata-locks"><thead><tr><th>Security domain</th><th>How sensitive</th><th>Guards</th><th>Groups that typically hold it</th><th>Source</th></tr></thead><tbody>
       ${t.locks.map(l => `<tr data-domain="${esc(l.domain)}"><td>${esc(l.domain)}${l.self_service ? ' <span class="desc">(your own record)</span>' : ''}</td>
         <td>${sens(l.sensitivity)}</td><td>${l.guards.map(esc).join(', ')}</td>
-        <td>${l.groups.length ? l.groups.map(esc).join(', ') : '<span class="desc">none in this map</span>'}</td></tr>`).join('')}
+        <td>${l.groups.length ? l.groups.map(esc).join(', ') : '<span class="desc">none in this map</span>'}</td><td>${said(l)}</td></tr>`).join('')}
     </tbody></table>
-    <p class="desc">Each lock is ${said(t.locks[0] || { source: 'catalog', says: "from Workday's data catalog" })}.${t.open_domains ? ` ${t.open_domains} more are open to everyone signed in and guard only harmless fields, so they are not listed.` : ''}</p>
+    ${t.open_domains ? `<p class="desc">${t.open_domains} more ${t.open_domains === 1 ? 'is' : 'are'} open to everyone signed in and ${t.open_domains === 1 ? 'guards' : 'guard'} only harmless fields, so ${t.open_domains === 1 ? 'it is' : 'they are'} not listed.</p>` : ''}
+    ${t.left_out.length ? `<p class="desc">Left out because they are about other people or other data (students, suppliers, payslips, test setups): ${t.left_out.map(esc).join('; ')}.</p>` : ''}
     <h2>Where it is kept</h2>
     <ul>${t.kept_in.map(o => `<li><a href="#tables/${encodeURIComponent(o.table)}">${esc(o.name)}</a></li>`).join('')}
       ${t.fields ? `<li>${t.fields} ${t.fields === 1 ? 'field' : 'fields'} on the ${t.fields_on.map(esc).join(' and ')} record</li>` : ''}</ul>
     <h2>Sent to suppliers</h2>
-    <p class="mydata-sent" data-published="${t.sent_out.published}">${esc(t.sent_out.text)}</p>
-    ${GLOSSARY}`;
+    <p class="mydata-sent" data-published="${t.sent_out.published}">${esc(t.sent_out.text)}</p>`;
 }
 
 function renderIndex() {
   $('#v-mydata').innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Data about you</span>
       <h1 class="ds-title">Who can see the data Workday keeps about you</h1>
       <p class="ds-lede">Pick a kind of data to see where Workday keeps it, which locks guard it and which groups usually hold the keys.</p></section>
+    ${GLOSSARY}
     ${insight({ status: 'info', title: 'The answer depends on your company\'s setup',
       found: `${book.topics.length} kinds of personal data, each traced from where Workday keeps it to the groups that typically have access.`,
       why: 'Workday decides which locks exist; your company decides who gets the keys. This shows the first half, so you know what to ask about the second.',
       todo: 'Open a topic, then ask your HR or Workday security team who is in the groups it lists.' })}
-    <div class="card-index">${book.topics.map(t => `<a class="card-link" href="#mydata/${encodeURIComponent(t.id)}" data-topic="${esc(t.id)}"><b>${esc(t.title)}</b><span class="desc">${esc(t.question)}</span></a>`).join('')}</div>
-    ${GLOSSARY}`;
+    <div class="card-index">${book.topics.map(t => `<a class="card-link" href="#mydata/${encodeURIComponent(t.id)}" data-topic="${esc(t.id)}"><b>${esc(t.title)}</b><span class="desc">${esc(t.question)}</span></a>`).join('')}</div>`;
 }
 
 async function initMydata() {

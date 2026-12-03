@@ -6,8 +6,12 @@ data/ (tables, columns, domains via tables.domains and columns.column_domains, s
 Per topic:
   where it is kept    the catalog tables (business objects) and the number of matching fields on other tables
   locks on it         the security domains that guard those tables and fields, with their sensitivity class
-  who holds the keys  the security groups that, as Workday delivers them, typically hold one of those domains; every
-                      line says it is inferred or from Workday's documentation, never read from a tenant (SEC-003)
+  who holds the keys  the security groups that, as Workday delivers them, typically hold one of those domains (or a
+                      parent domain, from the topic file); every line says it is inferred or from Workday's
+                      documentation, never read from a tenant (SEC-003). Example groups are left out.
+  who should see it   per lock, who may view and who may change it, from the security crosswalk's recommended policy
+                      (sensitivity class -> roles), so every page answers the question even where no delivered group
+                      is documented
   sent to suppliers   'no integrations published yet' until an engine mapping is published; never a person's data
 
 The three catalog domains every signed-in person can read (Public Reporting Items and two others) are left out of the
@@ -28,7 +32,10 @@ SOURCE_SAYS = {'workday_docs': "from Workday's documentation, not read from your
                'course manual': "from Workday training material, not read from your company's setup"}
 ALLOWED_SOURCES = set(SOURCE_SAYS)
 NOT_SENT = 'No integrations published yet. When an integration mapping is published, this lists which ones send this data out.'
-MAX_FIELDS = 12
+ROLE = {'employee_self': 'You, on your own record', 'manager': 'Your manager', 'hr_partner': 'HR partners',
+        'hr_admin': 'HR administrators', 'payroll_admin': 'Payroll administrators', 'all_staff': 'Everyone at the company',
+        'project_manager': 'Project managers', 'finance_admin': 'Finance administrators', 'it_admin': 'IT administrators'}
+ROLE_ORDER = list(ROLE)
 
 
 def clean(v):
@@ -39,9 +46,16 @@ def split(s):
     return [x.strip() for x in clean(s).split(';') if x.strip()]
 
 
-def covers(held, domain):
-    """A group's domain covers its sub-domains: 'Process: Requisition' covers 'Process: Requisition - View'."""
-    return domain == held or domain.startswith(held + ' - ')
+def covers(held, domain, parents=None):
+    """A group's domain covers its sub-domains ('Process: Requisition' covers 'Process: Requisition - View') and, from the
+    topic file, the domains it is the parent of ('Person Data: Home Contact Information' holds 'Person Data: Home Address')."""
+    return domain == held or domain.startswith(held + ' - ') or (parents or {}).get(domain) == held
+
+
+def role(r):
+    """'hr_admin (as assigned)' -> ('hr_admin', 'HR administrators (as assigned)')."""
+    rid, _, note = clean(r).partition(' ')
+    return rid, ROLE.get(rid, rid.replace('_', ' ').capitalize()) + (f' {note}' if note and rid not in ('employee_self', 'all_staff') else '')
 
 
 def build():
@@ -52,13 +66,19 @@ def build():
     cw = CW.sort_values(['domain', 'kb']).copy()
     cw['rank'] = (cw.kb != 'hr').astype(int)
     sens = cw.sort_values(['domain', 'rank', 'kb']).drop_duplicates('domain').set_index('domain').sensitivity_class.to_dict()
+    spec = json.load(open(TOPICS))
+    parents = spec.get('domain_parents', {})
+    # Example groups ('Job-based example: VP and above') illustrate a pattern; they are not delivered groups.
     groups = [(clean(g.area), clean(g.group_name), clean(g.group_type), clean(g.source), split(g.typical_domains))
-              for g in SG.sort_values(['area', 'group_name']).itertuples()]
+              for g in SG.sort_values(['area', 'group_name']).itertuples()
+              if 'example' not in clean(g.group_name).lower() and 'example' not in clean(g.group_type).lower()]
+    xw = {r.domain: r for r in cw.sort_values(['domain', 'rank', 'kb']).drop_duplicates('domain').itertuples()}
     canon = {}   # one spelling per group name, whichever area lists it first (HR 'Employee As Self', PSA 'Employee as Self')
     for _, n, *_ in groups:
         canon.setdefault(n.lower(), n)
     topics = []
-    for t in json.load(open(TOPICS))['topics']:
+    for t in spec['topics']:
+        drop = re.compile('|'.join(x for x in (spec.get('exclude_all'), t.get('exclude')) if x) or r'(?!)')
         objs, doms = [], {}
         for tb in t['tables']:
             if tb not in tables.index:
@@ -69,28 +89,37 @@ def build():
                 doms.setdefault(d, set()).add(clean(r.business_object) or tb)
         n_fields = 0
         field_tables = set()
-        for spec in t['columns']:
-            rx = re.compile(spec['pattern'])
-            hit = CO[(CO.table_name == spec['table']) & CO.column_name.map(lambda c: bool(rx.search(c)))]
+        for col in t['columns']:
+            rx = re.compile(col['pattern'])
+            hit = CO[(CO.table_name == col['table']) & CO.column_name.map(lambda c: bool(rx.search(c)))]
             if hit.empty:
-                raise SystemExit(f"worker_topics: {t['id']}: no column of {spec['table']} matches {spec['pattern']!r}")
+                raise SystemExit(f"worker_topics: {t['id']}: no column of {col['table']} matches {col['pattern']!r}")
             n_fields += len(hit)
-            bo = clean(tables.loc[spec['table']].business_object) if spec['table'] in tables.index else spec['table']
+            bo = clean(tables.loc[col['table']].business_object) if col['table'] in tables.index else col['table']
             field_tables.add(bo)
             for v in hit.column_domains:
                 for d in (list(v) if v is not None else []):
                     doms.setdefault(d, set()).add(f'fields on {bo}')
+        dropped = sorted(d for d in doms if d not in OPEN_DOMAINS and drop.search(d))
+        for d in dropped:
+            del doms[d]
         open_n = len([d for d in doms if d in OPEN_DOMAINS])
         locks = []
         for d in sorted(x for x in doms if x not in OPEN_DOMAINS):
-            holders = sorted({canon[n.lower()] for a, n, _, _, held in groups if any(covers(h, d) for h in held)}, key=str.lower)
+            holders = sorted({canon[n.lower()] for a, n, _, _, held in groups if any(covers(h, d, parents) for h in held)}, key=str.lower)
+            x = xw.get(d)
+            view = sorted({role(r) for r in (list(x.target_readers) if x is not None else [])}, key=lambda r: (ROLE_ORDER.index(r[0]) if r[0] in ROLE_ORDER else 99, r[1]))
+            change = sorted({role(r) for r in (list(x.target_writers) if x is not None else [])}, key=lambda r: (ROLE_ORDER.index(r[0]) if r[0] in ROLE_ORDER else 99, r[1]))
             locks.append({'domain': d, 'kind': d.split(':', 1)[0] if ':' in d else '', 'self_service': d.startswith('Self-Service'), 'sensitivity': clean(sens.get(d)) or 'not classified',
                           'guards': sorted(doms[d]), 'groups': holders, 'source': 'catalog',
-                          'says': SOURCE_SAYS['catalog']})
+                          'says': SOURCE_SAYS['catalog'],
+                          'should': ({'view': [r[1] for r in view], 'change': [r[1] for r in change],
+                                      'source': clean(x.source) or 'inferred', 'says': SOURCE_SAYS.get(clean(x.source) or 'inferred'),
+                                      'basis': clean(x.basis)} if x is not None else None)})
         # One line per group name: HR and PSA both list 'Manager' and 'Employee As Self'.
         byname = {}
         for a, n, typ, src, held in groups:
-            via = {d for d in doms if d not in OPEN_DOMAINS and any(covers(h, d) for h in held)}
+            via = {d for d in doms if d not in OPEN_DOMAINS and any(covers(h, d, parents) for h in held)}
             if via:
                 g = byname.setdefault(n.lower(), {'group': canon[n.lower()], 'areas': set(), 'types': set(), 'via': set(), 'sources': set()})
                 g['areas'].add(a); g['types'].add(typ); g['via'] |= via; g['sources'].add(src or 'inferred')
@@ -102,6 +131,11 @@ def build():
                                'source': src, 'inferred': True, 'says': SOURCE_SAYS[src]})
         unheld = [l['domain'] for l in locks if not l['groups']]
         others = [k for k in keyholders if not k['self_only']]
+        # The whole topic's recommended readers and writers: anyone a lock lets view or change, in role order.
+        order = lambda xs: sorted(set(xs), key=lambda v: next((i for i, k in enumerate(ROLE_ORDER) if v.startswith(ROLE[k])), 99))
+        should = {'view': order(v for l in locks if l['should'] for v in l['should']['view']),
+                  'change': order(v for l in locks if l['should'] for v in l['should']['change'])}
+        self_service = any(l['self_service'] for l in locks)
         pl = lambda n, one, many: f'{n} {one if n == 1 else many}'
         where = pl(len(objs), 'kind of record', 'kinds of record') + (
             f" and {pl(n_fields, 'field', 'fields')} on the {' and '.join(sorted(field_tables))} record" if n_fields else '')
@@ -113,12 +147,13 @@ def build():
             'why': 'A security group can see this data only if it holds one of these domains. Who is in each group is '
                    "your company's choice, so the people who can see it depend on your company's setup.",
             'todo': 'To find out exactly who can see it at your company, ask your HR or Workday security team who is in '
-                    'the groups listed here.' + (f" {len(unheld)} of the domains have no group in this map's list of "
-                                                 'delivered groups; your company may have its own.' if unheld else ''),
+                    'the groups listed here.' + (f" {pl(len(unheld), 'of the domains has', 'of the domains have')} no group in "
+                                                 "this map's list of delivered groups; your company may have its own." if unheld else ''),
         }
         topics.append({'id': t['id'], 'title': t['title'], 'question': t['question'], 'what': t['what'],
                        'kept_in': objs, 'fields': n_fields, 'fields_on': sorted(field_tables),
-                       'locks': locks, 'open_domains': open_n, 'groups': keyholders,
+                       'locks': locks, 'open_domains': open_n, 'left_out': dropped, 'groups': keyholders,
+                       'should': should, 'self_service': self_service,
                        'sent_out': {'published': False, 'text': NOT_SENT}, 'insight': insight})
     return {'topics': topics,
             'basis': "Workday as delivered: the data catalog and Workday's documentation. Nothing here is read from "

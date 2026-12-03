@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "8452cf9e4e70b24dba29ddd569e09125ffb088577b43e3041bd6117b28239615",
+    "code_sha256": "0fcb1e41eb94e58487c684b69c4e05d3a956186dc976d56f045b9e2553d29f2f",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -298,7 +298,7 @@
       "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
     },
     "worker_topics.json": {
-      "sha256": "48ccd98f94a52997d9c9920b813b5cf374fec2736f9b39900ed6c5218ec2e71e"
+      "sha256": "86e1103a3c3d18f4a9284181218e5043d79f9b404dc7e99553f0a2256b59964b"
     }
   }
 }

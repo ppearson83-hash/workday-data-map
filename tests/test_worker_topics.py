@@ -71,3 +71,43 @@ def test_plain_words_every_term_is_explained():
     assert 'business objects' in glossary  # the Workday term appears only inside its explanation
     # Both the index and every topic page render the glossary.
     assert VIEW.count('${GLOSSARY}') == 2
+
+
+SPEC = json.load(open(os.path.join(ROOT, 'pipeline', 'worker_topics.json')))
+
+
+def test_every_topic_says_who_should_see_and_change_it():
+    # Even where no delivered group is documented (bank, performance), the page answers the question.
+    for t in BOOK['topics']:
+        assert t['should']['view'], t['id']
+        assert 'You, on your own record' in t['should']['view'], t['id']
+        for lock in t['locks']:
+            if lock['should']:
+                assert lock['should']['source'] in ('workday_docs', 'inferred', 'catalog', 'course manual')
+                assert "not read from your company's setup" in lock['should']['says']
+
+
+def test_excluded_domains_are_not_locks():
+    for t, spec in zip(BOOK['topics'], SPEC['topics']):
+        rx = re.compile('|'.join(x for x in (SPEC['exclude_all'], spec.get('exclude')) if x))
+        assert not [l['domain'] for l in t['locks'] if rx.search(l['domain'])], t['id']
+        assert all(rx.search(d) for d in t['left_out'])
+
+
+def test_covers_handles_sub_and_parent_domains():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('worker_topics_mod', os.path.join(ROOT, 'pipeline', 'worker_topics.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # importing only defines functions; main() runs under __main__
+    covers = mod.covers
+    assert covers('Process: Requisition', 'Process: Requisition - View')
+    assert not covers('Process: Requisition', 'Process: Requisitions')
+    parents = SPEC['domain_parents']
+    assert covers('Person Data: Home Contact Information', 'Person Data: Home Address', parents)
+    assert not covers('Person Data: Home Contact Information', 'Person Data: Home Address')
+
+
+def test_example_groups_are_not_shown():
+    for t in BOOK['topics']:
+        for g in t['groups']:
+            assert 'example' not in (g['group'] + g['type']).lower(), g

@@ -13,6 +13,9 @@ test('each topic page has its own URL, locks, groups with sources and a glossary
     const v = page.locator('#v-mydata');
     await expect(v.locator('h1')).toBeVisible();
     await expect(v.locator('.mydata-locks tbody tr').first()).toBeVisible();
+    // Every topic answers who should see and change it, even where no delivered group is documented.
+    await expect(v.locator('.mydata-should dd[data-kind=view]')).toContainText('You, on your own record');
+    await expect(v.locator('.mydata-locks tbody tr').first().locator('.prov')).toBeVisible();
     await expect(v.locator('.ds-insight')).toBeVisible();
     for (const g of await v.locator('.mydata-groups li').all()) await expect(g.locator('.prov')).toContainText('not read from');
     await expect(v.locator('.mydata-sent')).toHaveText(/^No integrations published yet/);

@@ -1,37 +1,139 @@
 {
-  "_comment": "MAP-021: the topics on the 'Data about you' pages. Each topic names the catalog tables that hold it and, as {table, pattern}, the columns on other tables (mostly worker) whose names match the regex pattern. pipeline/worker_topics.py turns this and data/ into data/worker_topics.json; nothing on the pages is written by hand except the question and the one-line 'what it is'.",
+  "_comment": "MAP-021: the topics on the 'Data about you' pages. Each topic names the catalog tables that hold it and, as {table, pattern}, the columns on other tables (mostly worker) whose names match the regex pattern. pipeline/worker_topics.py turns this and data/ into data/worker_topics.json; nothing on the pages is written by hand except the question and the one-line 'what it is'. 'exclude' drops locks whose name matches it (fields shared with payslips or staffing); 'exclude_all' does that for every topic. 'domain_parents' lists parent domains that hold their children, inferred from Workday's domain names.",
+  "exclude_all": "(Supplier|Student|Candidate|Development$)",
+  "domain_parents": {
+    "Person Data: Home Address": "Person Data: Home Contact Information",
+    "Person Data: Home Email": "Person Data: Home Contact Information",
+    "Person Data: Home Phone": "Person Data: Home Contact Information"
+  },
   "topics": [
-    {"id": "pay", "title": "Your pay", "question": "Who can see what I am paid?",
-     "what": "Your salary or hourly rate, how often you are paid, and the results of each payroll run.",
-     "tables": ["payroll_result", "compensation_package", "compensation_basis"],
-     "columns": [{"table": "worker", "pattern": "^(total_base_pay|contract_pay_rate|frequency_payroll|variable_compensation)"}]},
-    {"id": "bank", "title": "Your bank details", "question": "Who can see my bank account details?",
-     "what": "The bank account your pay goes into (your payment elections).",
-     "tables": ["account"],
-     "columns": [{"table": "account", "pattern": "^(iban|iban_masked|settlement_bank_account_number)$"}]},
-    {"id": "absence", "title": "Your time off and leave", "question": "Who can see my time off and leave?",
-     "what": "Days off you request or take, your balances, and any leave of absence.",
-     "tables": ["time_off_entry", "time_off_event", "time_off_plan_balance", "absence_input"],
-     "columns": [{"table": "worker", "pattern": "(time_off|leave)"}]},
-    {"id": "address", "title": "Your home address", "question": "Who can see where I live?",
-     "what": "Your home address, home phone and home email.",
-     "tables": ["address"],
-     "columns": [{"table": "worker", "pattern": "^(primary_home_address|all_home_addresses|phone_primary_home|email_primary_home)"}]},
-    {"id": "national_id", "title": "Your national id and passport", "question": "Who can see my national insurance or social security number?",
-     "what": "Government ids such as a national insurance or social security number, and your passport.",
-     "tables": ["national_identifier_interface", "government_identifier", "passport_identifier"],
-     "columns": [{"table": "worker", "pattern": "^(national_identifiers|social_security_number|ssn|government_id|passports)"}]},
-    {"id": "performance", "title": "Your performance reviews", "question": "Who can see my performance reviews and ratings?",
-     "what": "Your reviews, ratings, calibration results and goals.",
-     "tables": ["performance_review", "goal"],
-     "columns": [{"table": "worker", "pattern": "(rating|performance_review|calibration)"}]},
-    {"id": "time", "title": "Your time entries", "question": "Who can see the hours I record?",
-     "what": "The hours you enter or clock in and out.",
-     "tables": ["time_block", "time_clock_event"],
-     "columns": []},
-    {"id": "emergency", "title": "Your emergency contacts and dependants", "question": "Who can see my emergency contacts and family?",
-     "what": "The people you name as emergency contacts, and your dependants and beneficiaries.",
-     "tables": ["emergency_contact", "dependent"],
-     "columns": [{"table": "worker", "pattern": "^emergency_contacts$"}]}
+    {
+      "id": "pay",
+      "title": "Your pay",
+      "question": "Who can see what I am paid?",
+      "what": "Your salary or hourly rate, how often you are paid, and the results of each payroll run.",
+      "tables": [
+        "payroll_result",
+        "compensation_package",
+        "compensation_basis"
+      ],
+      "columns": [
+        {
+          "table": "worker",
+          "pattern": "^(total_base_pay|contract_pay_rate|frequency_payroll|variable_compensation)"
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "title": "Your bank details",
+      "question": "Who can see my bank account details?",
+      "what": "The bank account your pay goes into (your payment elections).",
+      "tables": [
+        "account"
+      ],
+      "columns": [
+        {
+          "table": "account",
+          "pattern": "^(iban|iban_masked|settlement_bank_account_number)$"
+        }
+      ]
+    },
+    {
+      "id": "absence",
+      "title": "Your time off and leave",
+      "question": "Who can see my time off and leave?",
+      "what": "Days off you request or take, your balances, and any leave of absence.",
+      "tables": [
+        "time_off_entry",
+        "time_off_event",
+        "time_off_plan_balance",
+        "absence_input"
+      ],
+      "columns": [
+        {
+          "table": "worker",
+          "pattern": "(time_off|leave)"
+        }
+      ],
+      "exclude": "(Current Staffing)"
+    },
+    {
+      "id": "address",
+      "title": "Your home address",
+      "question": "Who can see where I live?",
+      "what": "Your home address, home phone and home email.",
+      "tables": [
+        "address"
+      ],
+      "columns": [
+        {
+          "table": "worker",
+          "pattern": "^(primary_home_address|all_home_addresses|phone_primary_home|email_primary_home)"
+        }
+      ],
+      "exclude": "(Work Address)"
+    },
+    {
+      "id": "national_id",
+      "title": "Your national id and passport",
+      "question": "Who can see my national insurance or social security number?",
+      "what": "Government ids such as a national insurance or social security number, and your passport.",
+      "tables": [
+        "national_identifier_interface",
+        "government_identifier",
+        "passport_identifier"
+      ],
+      "columns": [
+        {
+          "table": "worker",
+          "pattern": "^(national_identifiers|social_security_number|ssn|government_id|passports)"
+        }
+      ],
+      "exclude": "(Payroll Settlement|Payslips)"
+    },
+    {
+      "id": "performance",
+      "title": "Your performance reviews",
+      "question": "Who can see my performance reviews and ratings?",
+      "what": "Your reviews, ratings, calibration results and goals.",
+      "tables": [
+        "performance_review",
+        "goal"
+      ],
+      "columns": [
+        {
+          "table": "worker",
+          "pattern": "(rating|performance_review|calibration)"
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "title": "Your time entries",
+      "question": "Who can see the hours I record?",
+      "what": "The hours you enter or clock in and out.",
+      "tables": [
+        "time_block",
+        "time_clock_event"
+      ],
+      "columns": []
+    },
+    {
+      "id": "emergency",
+      "title": "Your emergency contacts and dependants",
+      "question": "Who can see my emergency contacts and family?",
+      "what": "The people you name as emergency contacts, and your dependants and beneficiaries.",
+      "tables": [
+        "emergency_contact",
+        "dependent"
+      ],
+      "columns": [
+        {
+          "table": "worker",
+          "pattern": "^emergency_contacts$"
+        }
+      ]
+    }
   ]
 }

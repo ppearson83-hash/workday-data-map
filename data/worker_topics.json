@@ -39,20 +39,6 @@
      "areas": [
       "HR"
      ],
-     "group": "Job-based example: VP and above",
-     "inferred": true,
-     "says": "from Workday's documentation, not read from your company's setup",
-     "self_only": false,
-     "source": "workday_docs",
-     "type": "Job-based (constrained or unconstrained) on job profile / management level",
-     "via": [
-      "Worker Data: Compensation by Organization"
-     ]
-    },
-    {
-     "areas": [
-      "HR"
-     ],
      "group": "Payroll Partner",
      "inferred": true,
      "says": "from Workday's documentation, not read from your company's setup",
@@ -66,7 +52,7 @@
    ],
    "id": "pay",
    "insight": {
-    "found": "3 kinds of record and 10 fields on the Worker record hold this. 7 security domains guard it, and 4 delivered groups besides you typically hold at least one of them.",
+    "found": "3 kinds of record and 10 fields on the Worker record hold this. 7 security domains guard it, and 3 delivered groups besides you typically hold at least one of them.",
     "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 4 of the domains have no group in this map's list of delivered groups; your company may have its own.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
@@ -87,6 +73,7 @@
      "table": "compensation_basis"
     }
    ],
+   "left_out": [],
    "locks": [
     {
      "domain": "Reports: Pay Calculation Results for Worker (Results)",
@@ -100,6 +87,23 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -112,6 +116,7 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "not classified",
+     "should": null,
      "source": "catalog"
     },
     {
@@ -126,6 +131,23 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -138,6 +160,23 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -150,13 +189,29 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
      "domain": "Worker Data: Compensation by Organization",
      "groups": [
-      "Compensation Partner",
-      "Job-based example: VP and above"
+      "Compensation Partner"
      ],
      "guards": [
       "fields on Worker"
@@ -165,6 +220,23 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -177,14 +249,45 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"internal-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see what I am paid?",
+   "self_service": false,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "Your manager (as assigned)",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ]
    },
    "title": "Your pay",
    "what": "Your salary or hourly rate, how often you are paid, and the results of each payroll run."
@@ -197,8 +300,8 @@
    "groups": [],
    "id": "bank",
    "insight": {
-    "found": "1 kind of record and 3 fields on the Account record hold this. 12 security domains guard it, and this map knows no delivered group, other than you, that typically holds one of them.",
-    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 12 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "found": "1 kind of record and 3 fields on the Account record hold this. 7 security domains guard it, and this map knows no delivered group, other than you, that typically holds one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 7 of the domains have no group in this map's list of delivered groups; your company may have its own.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
    "kept_in": [
@@ -207,6 +310,13 @@
      "source": "catalog",
      "table": "account"
     }
+   ],
+   "left_out": [
+    "Manage: Student Payment Elections",
+    "Self-Service: Student Payment Elections",
+    "Self-Service: Student Proxy",
+    "Self-Service: Supplier External Site User Access",
+    "Set Up: Supplier Sites"
    ],
    "locks": [
     {
@@ -219,18 +329,20 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "bank",
-     "source": "catalog"
-    },
-    {
-     "domain": "Manage: Student Payment Elections",
-     "groups": [],
-     "guards": [
-      "Account"
-     ],
-     "kind": "Manage",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "bank",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -244,6 +356,20 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "bank",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -257,6 +383,20 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "bank",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -270,56 +410,20 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "bank",
-     "source": "catalog"
-    },
-    {
-     "domain": "Self-Service: Student Payment Elections",
-     "groups": [],
-     "guards": [
-      "Account",
-      "fields on Account"
-     ],
-     "kind": "Self-Service",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": true,
-     "sensitivity": "bank",
-     "source": "catalog"
-    },
-    {
-     "domain": "Self-Service: Student Proxy",
-     "groups": [],
-     "guards": [
-      "Account",
-      "fields on Account"
-     ],
-     "kind": "Self-Service",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": true,
-     "sensitivity": "internal",
-     "source": "catalog"
-    },
-    {
-     "domain": "Self-Service: Supplier External Site User Access",
-     "groups": [],
-     "guards": [
-      "fields on Account"
-     ],
-     "kind": "Self-Service",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": true,
-     "sensitivity": "internal",
-     "source": "catalog"
-    },
-    {
-     "domain": "Set Up: Supplier Sites",
-     "groups": [],
-     "guards": [
-      "fields on Account"
-     ],
-     "kind": "Set Up",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "internal",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -332,6 +436,20 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "bank",
+     "should": {
+      "basis": "Domain name and functional area; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -344,6 +462,20 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "bank",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -356,14 +488,40 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "bank",
+     "should": {
+      "basis": "HR KB sensitivity \"compensation/financial\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see my bank account details?",
+   "self_service": true,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "You, on your own record",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ]
    },
    "title": "Your bank details",
    "what": "The bank account your pay goes into (your payment elections)."
@@ -410,17 +568,15 @@
     },
     {
      "areas": [
-      "HR",
-      "PSA"
+      "HR"
      ],
      "group": "HR Partner",
      "inferred": true,
-     "says": "inferred, not read from your company's setup",
+     "says": "from Workday's documentation, not read from your company's setup",
      "self_only": false,
-     "source": "inferred",
-     "type": "Role-based (constrained), supervisory org or location hierarchy; role-based (constrained)",
+     "source": "workday_docs",
+     "type": "Role-based (constrained), supervisory org or location hierarchy",
      "via": [
-      "Worker Data: Current Staffing Information",
       "Worker Data: Leave of Absence"
      ]
     },
@@ -436,15 +592,14 @@
      "source": "inferred",
      "type": "Role-based (constrained), supervisory org; role-based (constrained)",
      "via": [
-      "Worker Data: Current Staffing Information",
       "Worker Data: Time Off (Time Off Manager View)"
      ]
     }
    ],
    "id": "absence",
    "insight": {
-    "found": "4 kinds of record and 13 fields on the Worker record hold this. 9 security domains guard it, and 3 delivered groups besides you typically hold at least one of them.",
-    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "found": "4 kinds of record and 13 fields on the Worker record hold this. 7 security domains guard it, and 3 delivered groups besides you typically hold at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
    "kept_in": [
@@ -469,19 +624,11 @@
      "table": "absence_input"
     }
    ],
+   "left_out": [
+    "Payroll Development",
+    "Worker Data: Current Staffing Information"
+   ],
    "locks": [
-    {
-     "domain": "Payroll Development",
-     "groups": [],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "compensation",
-     "source": "catalog"
-    },
     {
      "domain": "Self-Service: Leave of Absence",
      "groups": [
@@ -494,6 +641,19 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "special_category",
+     "should": {
+      "basis": "HR KB sensitivity \"medical/special-category\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -509,21 +669,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "employment",
-     "source": "catalog"
-    },
-    {
-     "domain": "Worker Data: Current Staffing Information",
-     "groups": [
-      "HR Partner",
-      "Manager"
-     ],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "Worker Data",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -539,6 +700,19 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "special_category",
+     "should": {
+      "basis": "HR KB sensitivity \"medical/special-category\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -553,6 +727,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -568,6 +758,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -583,6 +789,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -599,14 +821,45 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see my time off and leave?",
+   "self_service": true,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "You, on your own record",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "Your manager (as assigned)",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ]
    },
    "title": "Your time off and leave",
    "what": "Days off you request or take, your balances, and any leave of absence."
@@ -621,21 +874,23 @@
      "areas": [
       "HR"
      ],
-     "group": "Benefits Administrator",
+     "group": "HR Partner",
      "inferred": true,
      "says": "from Workday's documentation, not read from your company's setup",
      "self_only": false,
      "source": "workday_docs",
-     "type": "User-based (unconstrained)",
+     "type": "Role-based (constrained), supervisory org or location hierarchy",
      "via": [
-      "Benefits Development"
+      "Person Data: Home Address",
+      "Person Data: Home Email",
+      "Person Data: Home Phone"
      ]
     }
    ],
    "id": "address",
    "insight": {
-    "found": "1 kind of record and 8 fields on the Worker record hold this. 6 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
-    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 5 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "found": "1 kind of record and 8 fields on the Worker record hold this. 4 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains has no group in this map's list of delivered groups; your company may have its own.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
    "kept_in": [
@@ -645,24 +900,16 @@
      "table": "address"
     }
    ],
+   "left_out": [
+    "Benefits Development",
+    "Person Data: Work Address"
+   ],
    "locks": [
     {
-     "domain": "Benefits Development",
-     "groups": [
-      "Benefits Administrator"
-     ],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "compensation",
-     "source": "catalog"
-    },
-    {
      "domain": "Person Data: Home Address",
-     "groups": [],
+     "groups": [
+      "HR Partner"
+     ],
      "guards": [
       "Address",
       "fields on Worker"
@@ -671,11 +918,29 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "contact",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
      "domain": "Person Data: Home Email",
-     "groups": [],
+     "groups": [
+      "HR Partner"
+     ],
      "guards": [
       "fields on Worker"
      ],
@@ -683,11 +948,29 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "contact",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
      "domain": "Person Data: Home Phone",
-     "groups": [],
+     "groups": [
+      "HR Partner"
+     ],
      "guards": [
       "fields on Worker"
      ],
@@ -695,18 +978,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "contact",
-     "source": "catalog"
-    },
-    {
-     "domain": "Person Data: Work Address",
-     "groups": [],
-     "guards": [
-      "Address"
-     ],
-     "kind": "Person Data",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "contact",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -719,14 +1006,44 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "contact",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-contact\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see where I live?",
+   "self_service": true,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "You, on your own record",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "Your manager (as assigned)",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ]
    },
    "title": "Your home address",
    "what": "Your home address, home phone and home email."
@@ -736,41 +1053,11 @@
    "fields_on": [
     "Worker"
    ],
-   "groups": [
-    {
-     "areas": [
-      "HR"
-     ],
-     "group": "Employee As Self",
-     "inferred": true,
-     "says": "from Workday's documentation, not read from your company's setup",
-     "self_only": true,
-     "source": "workday_docs",
-     "type": "Self-service (delivered, constrained to own record)",
-     "via": [
-      "Self-Service: Payroll (My Payslips)"
-     ]
-    },
-    {
-     "areas": [
-      "HR"
-     ],
-     "group": "Payroll Administrator",
-     "inferred": true,
-     "says": "from Workday's documentation, not read from your company's setup",
-     "self_only": false,
-     "source": "workday_docs",
-     "type": "User-based (unconstrained)",
-     "via": [
-      "Process: Payroll Settlement",
-      "Reports: Pay Calculation Results for Worker (Payslips)"
-     ]
-    }
-   ],
+   "groups": [],
    "id": "national_id",
    "insight": {
-    "found": "3 kinds of record and 10 fields on the Worker record hold this. 11 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
-    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 8 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "found": "3 kinds of record and 10 fields on the Worker record hold this. 7 security domains guard it, and this map knows no delivered group, other than you, that typically holds one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 7 of the domains have no group in this map's list of delivered groups; your company may have its own.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
    "kept_in": [
@@ -790,19 +1077,13 @@
      "table": "passport_identifier"
     }
    ],
+   "left_out": [
+    "Candidate Data: National and Government IDs",
+    "Process: Payroll Settlement",
+    "Reports: Pay Calculation Results for Worker (Payslips)",
+    "Self-Service: Payroll (My Payslips)"
+   ],
    "locks": [
-    {
-     "domain": "Candidate Data: National and Government IDs",
-     "groups": [],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "Candidate Data",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "gov_id",
-     "source": "catalog"
-    },
     {
      "domain": "Person Data: Government IDs",
      "groups": [],
@@ -813,6 +1094,21 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "gov_id",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -827,6 +1123,21 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "gov_id",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -839,34 +1150,21 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "gov_id",
-     "source": "catalog"
-    },
-    {
-     "domain": "Process: Payroll Settlement",
-     "groups": [
-      "Payroll Administrator"
-     ],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "Process",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "bank",
-     "source": "catalog"
-    },
-    {
-     "domain": "Reports: Pay Calculation Results for Worker (Payslips)",
-     "groups": [
-      "Payroll Administrator"
-     ],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "Reports",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": false,
-     "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -879,6 +1177,21 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "gov_id",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -891,6 +1204,21 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "gov_id",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -903,20 +1231,21 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "gov_id",
-     "source": "catalog"
-    },
-    {
-     "domain": "Self-Service: Payroll (My Payslips)",
-     "groups": [
-      "Employee As Self"
-     ],
-     "guards": [
-      "fields on Worker"
-     ],
-     "kind": "Self-Service",
-     "says": "from Workday's data catalog, not read from your company's setup",
-     "self_service": true,
-     "sensitivity": "compensation",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -929,14 +1258,42 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "gov_id",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see my national insurance or social security number?",
+   "self_service": true,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ]
    },
    "title": "Your national id and passport",
    "what": "Government ids such as a national insurance or social security number, and your passport."
@@ -965,6 +1322,7 @@
      "table": "goal"
     }
    ],
+   "left_out": [],
    "locks": [
     {
      "domain": "Facilitate Calibration",
@@ -976,6 +1334,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -988,6 +1362,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1000,6 +1390,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": true,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1012,6 +1418,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1024,6 +1446,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1036,6 +1474,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1049,6 +1503,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1061,14 +1531,44 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"confidential-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see my performance reviews and ratings?",
+   "self_service": true,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "Your manager (as assigned)",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ]
    },
    "title": "Your performance reviews",
    "what": "Your reviews, ratings, calibration results and goals."
@@ -1126,7 +1626,7 @@
    "id": "time",
    "insight": {
     "found": "2 kinds of record hold this. 4 security domains guard it, and 3 delivered groups besides you typically hold at least one of them.",
-    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains has no group in this map's list of delivered groups; your company may have its own.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
    "kept_in": [
@@ -1141,6 +1641,7 @@
      "table": "time_clock_event"
     }
    ],
+   "left_out": [],
    "locks": [
     {
      "domain": "Reports: Time Tracking",
@@ -1156,6 +1657,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"internal-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1168,6 +1685,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"internal-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1184,6 +1717,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"internal-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1198,14 +1747,44 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "employment",
+     "should": {
+      "basis": "HR KB sensitivity \"internal-HR\" and domain name; not read from tenant",
+      "change": [
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)",
+       "Payroll administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see the hours I record?",
+   "self_service": false,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "Your manager (as assigned)",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)",
+     "Payroll administrators (as assigned)"
+    ]
    },
    "title": "Your time entries",
    "what": "The hours you enter or clock in and out."
@@ -1234,7 +1813,7 @@
    "id": "emergency",
    "insight": {
     "found": "2 kinds of record and 1 field on the Worker record hold this. 2 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
-    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains has no group in this map's list of delivered groups; your company may have its own.",
     "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
    },
    "kept_in": [
@@ -1249,6 +1828,7 @@
      "table": "dependent"
     }
    ],
+   "left_out": [],
    "locks": [
     {
      "domain": "Person Data: Emergency Contacts",
@@ -1261,6 +1841,22 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "contact",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "Your manager (as assigned)",
+       "HR partners (as assigned)",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     },
     {
@@ -1275,14 +1871,41 @@
      "says": "from Workday's data catalog, not read from your company's setup",
      "self_service": false,
      "sensitivity": "special_category",
+     "should": {
+      "basis": "HR KB sensitivity \"PII-sensitive\" and domain name; not read from tenant",
+      "change": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ],
+      "says": "inferred, not read from your company's setup",
+      "source": "inferred",
+      "view": [
+       "You, on your own record",
+       "HR administrators (as assigned)"
+      ]
+     },
      "source": "catalog"
     }
    ],
    "open_domains": 0,
    "question": "Who can see my emergency contacts and family?",
+   "self_service": false,
    "sent_out": {
     "published": false,
     "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "should": {
+    "change": [
+     "You, on your own record",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ],
+    "view": [
+     "You, on your own record",
+     "Your manager (as assigned)",
+     "HR partners (as assigned)",
+     "HR administrators (as assigned)"
+    ]
    },
    "title": "Your emergency contacts and dependants",
    "what": "The people you name as emergency contacts, and your dependants and beneficiaries."
