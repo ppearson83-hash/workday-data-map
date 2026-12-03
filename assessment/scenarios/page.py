@@ -185,7 +185,11 @@ def span_section(s: dict) -> str:
     parts = []
     for d in rows:
         below, lifted, n = d.get("below_target"), d.get("lifted_by_project_span"), d.get("n")
-        if None in (below, lifted, n):
+        if None in (below, n):
+            continue
+        if lifted is None:      # a small count is held back (ASM-030): lifted and at-or-above are drawn together
+            parts.append((f"Layer {d['layer']}", [("Below the target", below, "warning"),
+                                                  ("At or above the target, or lifted (held back)", max(n - below, 0), "muted")]))
             continue
         parts.append((f"Layer {d['layer']}", [("Below the target", below, "warning"), ("Lifted by project span", lifted, "info"),
                                               ("At or above the target", max(n - below - lifted, 0), "s1")]))
@@ -207,7 +211,9 @@ def span_section(s: dict) -> str:
                  body, table([("layer", "Layer", False), ("n", "Teams", True), ("below_target", "Below the target", True),
                               ("lifted_by_project_span", "Lifted by project span", True), ("avg_line_span", "Average line span", True)],
                              rows, "Teams by layer against the target span"),
-                 keys=[("Below the target", "warning"), ("Lifted by project span", "info"), ("At or above the target", "s1")])]
+                 keys=[("Below the target", "warning"), ("Lifted by project span", "info"), ("At or above the target", "s1")]
+                 + ([("Not split: a small count is held back", "muted")] if any(d.get("lifted_by_project_span") is None
+                                                                               and d.get("below_target") is not None for d in rows) else []))]
     if avg:
         out.append(chart("Average line span by layer", f"Direct reports per manager; the target is {t}",
                          f"The narrowest layer averages {min(v for _, v, _ in avg):.1f} direct reports against a target of {t}.",
@@ -412,6 +418,21 @@ def render(scenarios: list[dict], diff: dict | None = None, sample: bool = False
 
 # ---------------------------------------------------------------- the sample (synthetic tenant only)
 
+def _four_times(rows):
+    """The synthetic tenant four times over, under new ids: invented people with the same shape. Two of the copies
+    sit under one more manager, so the company has two layers of line managers to compare."""
+    out = []
+    for k in range(4):
+        top = None
+        if k >= 2:
+            top = dict(rows[0], id=f"T{k}", manager=None, is_manager=1, combined_span=None, project_span=None)
+            out.append(top)
+        for r in rows:
+            boss = f"{r['manager']}-{k}" if r.get("manager") else (top["id"] if top else None)
+            out.append(dict(r, id=f"{r['id']}-{k}", manager=boss, combined_span=None))
+    return out
+
+
 def _six_months_on(rows):
     """The synthetic tenant six months later: missing fields filled, manager flags matched to the reporting line,
     and one team merged into the largest, so the rerun has new, resolved and withheld findings to draw."""
@@ -440,7 +461,8 @@ def sample():
     import scenario
     import synthetic
     rows, _ = synthetic.build()
-    runs = [scenario.span(rows, 6), scenario.pay_range(rows, 0.9, 1.1), scenario.remediation(rows, 0.02)]
+    big = _four_times(rows)   # scenarios hold back counts of 1 to 4 (ASM-030): a larger invented company shows the charts
+    runs = [scenario.span(big, 8), scenario.pay_range(big, 0.9, 1.1), scenario.remediation(big, 0.02)]
     pack = json.loads((HERE.parent / "packs" / "people.json").read_text())
     last = engine.run_pack(pack, rows, "2026-06-01", "s")
     fixed = _six_months_on(rows)

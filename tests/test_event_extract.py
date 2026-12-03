@@ -213,7 +213,7 @@ def _run(tables, workers, observed=None):
 # ---------------------------------------------------------------- mappings ---------------------------------------
 
 def test_a_mapping_outside_the_shape_is_refused(tmp_path):
-    assert set(MAPPINGS) == {'bp_step', 'period_close', 'journal'} and set(evx.GAPS) == {'time_block'}
+    assert set(MAPPINGS) == {'bp_step', 'period_close', 'journal'} and set(evx.GAPS) == {'time_block', 'account_reconciliation', 'project_plan', 'holiday'}
     assert set(evx.ROLES) | set(evx.GAPS) == set(engine.EXTRA)
     every = evx.load_all()
     assert sorted((m['table'], m.get('shape') or '', bool(m.get('secondary'))) for m in every) == [
@@ -837,7 +837,7 @@ def test_the_runner_writes_only_under_the_store_and_prints_names_not_numbers(tmp
     assert run_events.main([str(s), str(s2)]) == 0
     out = capsys.readouterr().out
     lines = out.strip().split('\n')
-    assert all(re.fullmatch(r'wrote [A-Za-z0-9_./-]+|[a-z_]+: (shaped|not shaped|not read)|events pack: ok', x) for x in lines), lines
+    assert all(re.fullmatch(r'wrote [A-Za-z0-9_./-]+|[a-z_]+: (shaped|not shaped|not read|supplied|not supplied)|events pack: ok', x) for x in lines), lines
     assert {'bp_step: shaped', 'period_close: shaped', 'journal: not read', 'time_block: not shaped'} <= set(lines)
     assert not re.search(r'\d{2,}', re.sub(r'snapshot/\S+', '', out)), 'no count in the log'
     new = set(tmp_path.rglob('*')) - before
@@ -1230,7 +1230,8 @@ def test_the_period_closes_template_reads_the_lookups_then_once_per_company_and_
                     "periodCloses reads done, one for each id of the lookup (how many, and each read's status, are in the sealed artifact)",
                     'wrote events/period_close.tsv', 'wrote events_limits.md', 'wrote events_limits.json', 'wrote events_detail.json',
                     'wrote results/events.json', 'wrote results/events_report.md', 'wrote events_summary.json',
-                    'bp_step: not read', 'period_close: shaped', 'journal: not read', 'time_block: not shaped', 'events pack: ok']
+                    'bp_step: not read', 'period_close: shaped', 'journal: not read', 'time_block: not shaped',
+                    'account_reconciliation: not shaped', 'project_plan: not shaped', 'holiday: not supplied', 'events pack: ok']
     text = '\n'.join(said)
     for c in companies + ['GMS_USA']:
         assert wid(c) not in text and c.upper() not in text
