@@ -1,0 +1,160 @@
+name: audit-anchor
+# SEC-007: once a day, verify the hosted core's audit chain (event_log + sod_audit, core 0046), export the links since
+# the last export as gzipped JSONL segments, seal them (timeline/seal.sh) into a 90-day artifact, and publish only the
+# head hash: in the run summary and in a small unsealed anchor artifact. A head published here is out of the app's
+# reach, so a later rewrite of the chain, even by the database owner, no longer contains it
+# (security/audit/verify_chain.py --anchor). The same run records the live write ledger's head (SEC-025), read from
+# the Worker's GET /api/ledger-head with this job's GitHub OIDC token: no secret, and nothing the app holds can mint
+# that token. See security/audit/README.md.
+# Until the export login is stored as the secret AUDIT_DB_URL in the environment audit, the run says so and stops.
+on:
+  schedule:
+    - cron: '41 3 * * *'      # 03:41 UTC daily
+  workflow_dispatch:
+    inputs:
+      accept_no_anchor:
+        description: 'First run, or every earlier anchor has expired: verify without an earlier head (recorded in the summary)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: audit-anchor
+  cancel-in-progress: false
+jobs:
+  anchor:
+    # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secret.
+    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The export login comes from this environment, limited to main by its branch rule.
+    environment: audit
+    permissions:
+      contents: read
+      actions: read        # the earlier runs' anchor.json, whose head this run's chain must still contain
+      id-token: write      # the OIDC token the Worker checks before it returns the ledger head
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check the export login
+        id: cfg
+        env:
+          AUDIT_DB_URL: ${{ secrets.AUDIT_DB_URL }}
+        run: |
+          if [ -z "$AUDIT_DB_URL" ]; then
+            echo "::notice::No hosted core yet: AUDIT_DB_URL is not set in the audit environment, so nothing was anchored (security/audit/README.md)."
+            echo "AUDIT_DB_URL is not set in the audit environment: nothing was anchored." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+      # The ledger head is fetched even when the core is not set up yet: the Worker may already be live.
+      - name: Fetch the write ledger head
+        id: ledger
+        run: |
+          mkdir -p "$RUNNER_TEMP/anchor"
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then echo "head=unavailable" >> "$GITHUB_OUTPUT"; exit 0; fi
+          oidc=$(curl -sS --fail -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=tenant-atlas-audit-anchor" | python3 -c 'import json,sys; print(json.load(sys.stdin)["value"])')
+          echo "::add-mask::$oidc"
+          code=$(curl -sS -o "$RUNNER_TEMP/ledger.json" -w '%{http_code}' -H "Authorization: Bearer $oidc" \
+            https://workday-data-map.wdmap.workers.dev/api/ledger-head || echo 000)
+          if [ "$code" = 200 ]; then
+            head=$(python3 -c 'import json,sys; h=json.load(open(sys.argv[1]))["head"]; assert h == "genesis" or (len(h) == 64 and int(h, 16) >= 0); print(h)' "$RUNNER_TEMP/ledger.json")
+          else
+            # 501: the Worker has no tenant or ledger configured. Anything else is reported, not fatal.
+            head="unavailable (HTTP $code)"
+          fi
+          rm -f "$RUNNER_TEMP/ledger.json"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+      # The head published by the last run that exported one. Today's chain must still contain it: that is what
+      # catches the owner rewriting rows and links together. With none found the run fails, unless it was dispatched
+      # by hand with accept_no_anchor (the first run, or after every earlier anchor expired), which the summary records.
+      - name: Fetch the last published head
+        id: prev
+        if: steps.cfg.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPT_NO_ANCHOR: ${{ github.event_name == 'workflow_dispatch' && inputs.accept_no_anchor }}
+        run: |
+          prev=$(python3 - <<'PY'
+          import io, json, os, re, subprocess, zipfile
+          repo, me = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_RUN_ID']
+          def api(path, raw=False):
+              out = subprocess.run(['gh', 'api', path], capture_output=True, check=True).stdout
+              return out if raw else json.loads(out)
+          runs = api(f'repos/{repo}/actions/workflows/audit-anchor.yml/runs?branch=main&status=completed&per_page=30')
+          for run in runs['workflow_runs']:
+              if str(run['id']) == me:
+                  continue
+              for art in api(f"repos/{repo}/actions/runs/{run['id']}/artifacts")['artifacts']:
+                  if art['name'] != f"audit-anchor-{run['id']}" or art['expired']:
+                      continue
+                  with zipfile.ZipFile(io.BytesIO(api(f"repos/{repo}/actions/artifacts/{art['id']}/zip", raw=True))) as z:
+                      head = json.loads(z.read('anchor.json')).get('db_head', '')
+                  if re.fullmatch(r'[0-9a-f]{64}', head):
+                      print(head)
+                      raise SystemExit
+          PY
+          )
+          if [ -n "$prev" ]; then
+            echo "head=$prev" >> "$GITHUB_OUTPUT"
+          elif [ "$ACCEPT_NO_ANCHOR" = "true" ]; then
+            echo "::warning::No earlier published head found; accepted by hand (accept_no_anchor): this run checks the chain against itself only."
+            echo "No earlier anchor: verified against itself only, accepted by hand (accept_no_anchor)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::No earlier published head in the last 30 runs: a rewrite could not be caught. Dispatch by hand with accept_no_anchor if this is the first run or every anchor has expired (security/audit/README.md)."
+            exit 1
+          fi
+      - name: Verify the chain
+        if: steps.cfg.outputs.skip != '1'
+        env:
+          AUDIT_DB_URL: ${{ secrets.AUDIT_DB_URL }}
+          PREV_HEAD: ${{ steps.prev.outputs.head }}
+        run: python3 security/audit/verify_chain.py --db "$AUDIT_DB_URL" ${PREV_HEAD:+--anchor "$PREV_HEAD"}
+      - name: Export the new links and record the export
+        if: steps.cfg.outputs.skip != '1'
+        env:
+          AUDIT_DB_URL: ${{ secrets.AUDIT_DB_URL }}
+        run: |
+          python3 security/audit/export_log.py --db "$AUDIT_DB_URL" --out "$RUNNER_TEMP/audit-export" --mark
+          mkdir -p "$RUNNER_TEMP/anchor"
+          cp "$RUNNER_TEMP/audit-export/manifest.json" "$RUNNER_TEMP/db-manifest.json"
+      # Both heads go in the summary and anchor.json, and nothing else: no seq, no row count (they would tell how
+      # much the tenant does).
+      - name: Publish the heads
+        if: always()
+        env:
+          LEDGER_HEAD: ${{ steps.ledger.outputs.head }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/anchor"
+          python3 - "$RUNNER_TEMP/db-manifest.json" "$RUNNER_TEMP/anchor/anchor.json" <<'PY'
+          import json, sys, datetime, os
+          try:
+              db_head = json.load(open(sys.argv[1]))['head_hash']
+          except OSError:
+              db_head = 'not exported in this run'
+          anchor = {'db_head': db_head, 'ledger_head': os.environ.get('LEDGER_HEAD') or 'not fetched',
+                    'at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+                    'run': os.environ['GITHUB_RUN_ID'], 'commit': os.environ['GITHUB_SHA']}
+          json.dump(anchor, open(sys.argv[2], 'w'), indent=1)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('### Audit anchor\n\n| chain | head hash |\n|---|---|\n')
+              f.write(f"| core event_log + sod_audit | `{anchor['db_head']}` |\n| live write ledger (SEC-025) | `{anchor['ledger_head']}` |\n")
+          PY
+      # The repository is public: the segments hold tenant data, so they are sealed before upload and the plain
+      # folder is deleted. Only the private key in the private store opens them (python3 timeline/tl.py unseal).
+      - name: Seal the segments
+        if: steps.cfg.outputs.skip != '1'
+        run: mkdir -p sealed && timeline/seal.sh "$RUNNER_TEMP/audit-export" sealed/audit-export.cms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.cfg.outputs.skip != '1'
+        with:
+          name: audit-export-${{ github.run_id }}
+          path: sealed/audit-export.cms
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: audit-anchor-${{ github.run_id }}
+          path: ${{ runner.temp }}/anchor/anchor.json
+          retention-days: 90
