@@ -3075,6 +3075,7 @@ P1 · value 5 · effort L · safeguard · status proposed
 - [ ] A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).
 - [ ] Workspace roles for readers are capped at Viewer.
 - [ ] Security has reviewed each piece before it is switched on.
+- [ ] Decision A (Security ruling, 3 Dec 2026): readers reach data only through the model, with no SQL or OneLake access, enforced by a per-item permission check and a real reader probe on every deploy. Analyst SQL comes back only as decision B, with its own Security review, a generated T-SQL policy with a drift check, grants on views only, and a leak test equal to the model's. The endpoint is never switched to Delegated mode by hand
 
 Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009, FAB-010, FAB-011, FAB-007. Evidence: 
 
@@ -8179,7 +8180,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model
 
-P1 · value 4 · effort M · safeguard · status picked
+P1 · value 4 · effort M · safeguard · status in_progress
 
 **Problem.** The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.
 

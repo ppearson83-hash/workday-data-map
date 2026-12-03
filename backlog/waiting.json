@@ -1,5 +1,10 @@
 [
  {
+  "title": "Set up the Fabric reader probe: a reader app, a read-only lakehouse share, three secrets and the read-only admin API setting",
+  "note": "Every Fabric deploy will now sign in as a plain reader and prove it cannot reach data outside the model (pull request 380, in Security review). Once that merges, deploys stop on purpose until the probe exists. The steps are in fabric/README.md. The secrets have to come from you.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
+ },
+ {
   "title": "Sign in to the demo tenant in Chrome so the report packs can be built, and add a WORKDAY_REPORT_OWNER key to the MIGRATE_SETTINGS secret",
   "note": "You said go for building the 13 proof reports in the demo tenant. That work is waiting on you being signed in to the tenant in Chrome. The read-back check (pull request 359) also needs the secret to name the report owner.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"

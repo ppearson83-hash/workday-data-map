@@ -1339,7 +1339,8 @@
     "Default deny: bronze and silver are admin-only (FAB-008).",
     "A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).",
     "Workspace roles for readers are capped at Viewer.",
-    "Security has reviewed each piece before it is switched on."
+    "Security has reviewed each piece before it is switched on.",
+    "Decision A (Security ruling, 3 Dec 2026): readers reach data only through the model, with no SQL or OneLake access, enforced by a per-item permission check and a real reader probe on every deploy. Analyst SQL comes back only as decision B, with its own Security review, a generated T-SQL policy with a drift check, grants on views only, and a leak test equal to the model's. The endpoint is never switched to Delegated mode by hand"
    ],
    "depends_on": [
     "FAB-008",

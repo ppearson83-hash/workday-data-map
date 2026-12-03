@@ -185,8 +185,8 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 2 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | picked | yes |
+| 1 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | in_progress | yes |
+| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
 | 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | waits on FAB-009 |
 | 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | picked | waits on FAB-004, FAB-005 |
 | 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
