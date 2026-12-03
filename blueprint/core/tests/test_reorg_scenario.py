@@ -227,6 +227,9 @@ def test_submit_freezes_it_and_approval_commits_everything_on_the_date(w):
     assert w.ok(42, f"select count(*) from org_tree_as_of('{D}');") == '0'
     assert w.ok(42, f"select count(*) from hr_reorg_pending('{D}');") == '0'
     assert w.ok(7, f"select count(*) from hr_reorg_pending('{D}');") == '3'
+    # A core_app login with no claims is not the owner: it gets nothing after today either.
+    r = run('psql', '-X', '-q', '-A', '-t', '-U', w.login, '-d', w.name, '-c', f"select count(*) from hr_reorg_pending('{D}')")
+    assert r.stdout.strip() == '0'
     assert int(w.ok(7, "select count(*) from org_parent_dated where lower(valid_during) > current_date;")) >= 2
     assert team_and_manager(w, 44, DAY_BEFORE) == before_44
     after = {t['code']: t for t in json.loads(tree(w, D))}

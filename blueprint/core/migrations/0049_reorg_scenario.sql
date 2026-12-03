@@ -126,8 +126,8 @@ begin
     values (new.id, new.parent_id, daterange(current_date, upper(r.valid_during)));
   end if;
   -- The edit must not make a loop with a change scheduled for another unit, on any date it takes effect.
-  if exists (select 1 from org_parent_dated x where lower(x.valid_during) > current_date
-             and hr_reorg_cycle_on(lower(x.valid_during))) then
+  if exists (select 1 from (select distinct lower(x.valid_during) d from org_parent_dated x
+                            where lower(x.valid_during) > current_date) f where hr_reorg_cycle_on(f.d)) then
     raise exception 'org_unit: moving % under that parent would make a loop with a scheduled reorganisation', new.code
       using errcode = 'check_violation';
   end if;
@@ -232,13 +232,19 @@ language sql stable security definer as $$
   from org_parent_dated op join org_unit o on o.id = op.org_unit_id
   where op.valid_during @> p_on and o.parent_id is distinct from op.parent_id
     and (core_person_id() is not null or not core_in_session() or core_service_account() is not null)
-    and (p_on <= current_date or not core_in_session() or core_service_account() is not null or hr_reorg_can(null))
+    and (p_on <= current_date or core_service_account() is not null or hr_reorg_can(null)
+         -- the owner or a maintenance login, not a core_app login that carries no claims
+         or (not core_in_session() and (not pg_has_role(session_user, 'core_app', 'member')
+                                        or (select r.rolsuper from pg_roles r where r.rolname = session_user))))
   union all
   select 'position_org', p.id, lower(po.valid_during), p.supervisory_org_id, po.supervisory_org_id
   from position_org po join "position" p on p.id = po.position_id
   where po.valid_during @> p_on and p.supervisory_org_id is distinct from po.supervisory_org_id
     and (core_person_id() is not null or not core_in_session() or core_service_account() is not null)
-    and (p_on <= current_date or not core_in_session() or core_service_account() is not null or hr_reorg_can(null))
+    and (p_on <= current_date or core_service_account() is not null or hr_reorg_can(null)
+         -- the owner or a maintenance login, not a core_app login that carries no claims
+         or (not core_in_session() and (not pg_has_role(session_user, 'core_app', 'member')
+                                        or (select r.rolsuper from pg_roles r where r.rolname = session_user))))
 $$;
 
 -- The health check: how many dated changes are due today and not applied, and the oldest one's start.
