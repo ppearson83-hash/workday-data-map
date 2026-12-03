@@ -16,9 +16,23 @@ Build artifact linked from the project status page. Backlog: `backlog/areas/tena
 | Runner | `tb/runner.py` | Plan, then (apply only) write once, read back, compare every owned field, ledger. |
 | Write list | `ops.json` | The only write operations Tenant Build may send, each with its SEC-002 tier. Each must be a `security/autonomy/workday_write_ops.csv` row with the same tier, never `human_only`. A `draft_only` operation (one with Business_Process_Parameters, such as Submit_Job_Profile) is refused unless it sends Auto_Complete false. |
 
+## Build order (TB-013)
+
+Packages and steps follow Workday's own build sequence. Each step in `packages/catalogue.json` names the Workday
+implementation types it loads (`implementation_types`, names only), and `tb/sequence.py` checks the menu against two
+private inputs read from the tenant: the implementation types' precedence rules (read by API with
+`capture/requests/0032-tb013-implementation-types.json`; a rule that loops binds neither way) and the implementation
+suites' task order (the source of the Tenant Build Sequence report). A precedence rule is hard; a suite order counts
+only when every suite holding both types disagrees. Where the menu differs on purpose, `sequence_exceptions` says why.
+Neither input is committed: both stay in the private store.
+
+```
+python3 -m tb.sequence --types <capture run dir> --suite <implementation tasks csv>   # from tenantbuild/
+```
+
 ## Run against the demo tenant
 
-Ready today: `foundation` (locations, location hierarchy, cost centres, supervisory organisations) and `jobs` (job families, job family groups, job profiles) through the API;
+Ready today: `foundation` (locations, cost centres, location hierarchy, supervisory organisations) and `jobs` (job families, job family groups, job profiles) through the API;
 `hr_core` workers as an EIB file and `security` as a guided checklist, both read back (see below).
 
 The integration user needs Get and Put on the domain behind each operation (locations: Location; organisations: Organization Update Integration; jobs: Job
@@ -59,6 +73,9 @@ One template, `organization`, loads the location hierarchy, cost centres and sup
   manager, and never moved under a new superior: those are reorganisations people make in Workday. Each step loads one
   type (`fixed` on the catalogue step). The live MCP server refuses this operation (`tenant_build_only`): only this
   fixed builder sends it, never free-form XML.
+- Workday needs a staffing model (job or position management) to create a supervisory organisation and never lets
+  it change. The `Staffing model` column (default Job management) is sent only when a supervisory organisation is
+  created; an existing one whose model differs is refused.
 - Companies (`Put_Company_Organization`) stay planned.
 
 ## Steps a person does: EIB files and guided checklists (TB-008)

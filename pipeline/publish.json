@@ -11,7 +11,8 @@
     "architecture/modules.json",
     "opmodel/operating_model.json",
     "integrations/families.json",
-    "underground/routes.json"
+    "underground/routes.json",
+    "industry/frameworks.json"
   ],
   "dirs": {
     "data": [
@@ -19,7 +20,8 @@
       "*.arrow",
       "blueprint.json",
       "manifest.json",
-      "process_model.json"
+      "process_model.json",
+      "task_cards.json"
     ],
     "design/dist": [
       "design.css",
@@ -29,11 +31,13 @@
       "design.mjs",
       "ui.js",
       "example.html",
-      "example.mjs"
+      "example.mjs",
+      "chrome.json"
     ],
     "explorer": [
       "core.js",
       "views.js",
+      "nav.js",
       "view-*.js"
     ],
     "vendor/duckdb": [

@@ -1,0 +1,1837 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tenant Atlas target system API",
+    "version": "1.0.0",
+    "description": "Generated from the command registry (mcp/act/registry) by mcp/act/registry/build.mjs; do not edit. Writes are commands that follow the act/1 contract (dry-run, then submit with the token and an idempotency key); every change is an event, read back in order from GET /events. The reference engine (mcp/act/engine.mjs) returns every answer as a body with contract act/1; an error is {contract, error: {code, message, detail}}, and the HTTP statuses here are the mapping an HTTP adapter applies to those codes. Decision record: docs/decisions/AI-005-api-and-events.md.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.tenant-atlas.invalid/v1",
+      "description": "Placeholder: each deployment serves the API at its own address."
+    }
+  ],
+  "tags": [
+    {
+      "name": "finance",
+      "description": "FINANCE commands."
+    },
+    {
+      "name": "hr",
+      "description": "HR commands."
+    },
+    {
+      "name": "psa",
+      "description": "PSA commands."
+    },
+    {
+      "name": "act",
+      "description": "The act/1 write contract."
+    },
+    {
+      "name": "events",
+      "description": "The event stream."
+    },
+    {
+      "name": "catalog",
+      "description": "The system describes itself (AI-010)."
+    }
+  ],
+  "paths": {
+    "/commands/finance/accounting_journal_event/dry-run": {
+      "post": {
+        "operationId": "finance_accounting_journal_event_dry_run",
+        "tags": [
+          "finance"
+        ],
+        "summary": "Preview: Draft a manual journal",
+        "description": "Prepares a journal with at least two lines in an open fiscal period. Nothing reaches the ledger until an accountant approves and posts it.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier human_only. An agent may prepare the journal and submit it once the person says go ahead; an accountant decides and posts it. Approver: An accountant of the company.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/FinanceAccountingJournalEventInput"
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Why an agent proposes this, for the person."
+                  }
+                }
+              },
+              "examples": {
+                "valid_1": {
+                  "summary": "Accrue travel",
+                  "value": {
+                    "input": {
+                      "company_code": "DEMO-UK",
+                      "accounting_date": "2026-11-30",
+                      "memo": "Accrue November travel",
+                      "lines": [
+                        {
+                          "account_code": "6100",
+                          "debit": 120
+                        },
+                        {
+                          "account_code": "2100",
+                          "credit": 120
+                        }
+                      ]
+                    }
+                  }
+                },
+                "variant_2": {
+                  "summary": "Accrue taxis",
+                  "value": {
+                    "input": {
+                      "company_code": "DEMO-UK",
+                      "accounting_date": "2026-11-30",
+                      "memo": "Accrue November taxis",
+                      "lines": [
+                        {
+                          "account_code": "6100",
+                          "debit": 80
+                        },
+                        {
+                          "account_code": "2100",
+                          "credit": 80
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED or CEILING_EXCEEDED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/finance/accounting_journal_event/submit": {
+      "post": {
+        "operationId": "finance_accounting_journal_event_submit",
+        "tags": [
+          "finance"
+        ],
+        "summary": "Submit: Draft a manual journal",
+        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier human_only. An agent may prepare the journal and submit it once the person says go ahead; an accountant decides and posts it. Approver: An accountant of the company.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input",
+                  "dry_run_token",
+                  "idempotency_key"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/FinanceAccountingJournalEventInput"
+                  },
+                  "dry_run_token": {
+                    "type": "string",
+                    "description": "From the dry-run of this input."
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200,
+                    "description": "8 to 200 characters, unique per intended change. A retry with the same key returns the first answer."
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed, waiting for approval, or saved as a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED, CEILING_EXCEEDED, TOKEN_MISSING, TOKEN_INPUT_MISMATCH or IDEMPOTENCY_KEY_MISSING.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, TOKEN_INVALID, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_DIFF, TOKEN_USED, TOKEN_EXPIRED, IDEMPOTENCY_CONFLICT or NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/hr/hire/dry-run": {
+      "post": {
+        "operationId": "hr_hire_dry_run",
+        "tags": [
+          "hr"
+        ],
+        "summary": "Preview: Hire",
+        "description": "Creates the person, their employment and their first assignment. Nothing is written until the hiring manager approves: the preview shows the worker number and person id the hire would take and the manager who will decide.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier human_only. An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. Approver: The manager most members of the supervisory organisation report to.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/HrHireInput"
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Why an agent proposes this, for the person."
+                  }
+                }
+              },
+              "examples": {
+                "valid_1": {
+                  "summary": "Hire an engineer",
+                  "value": {
+                    "input": {
+                      "given_name": "Ada",
+                      "family_name": "Example",
+                      "work_email": "ada.example@demo.invalid",
+                      "job_profile_code": "ENG",
+                      "supervisory_org_code": "SUP-018",
+                      "hire_date": "2027-01-04",
+                      "worker_type": "employee"
+                    }
+                  }
+                },
+                "variant_2": {
+                  "summary": "Hire a contingent consultant",
+                  "value": {
+                    "input": {
+                      "given_name": "Ben",
+                      "family_name": "Example",
+                      "work_email": "ben.example@demo.invalid",
+                      "job_profile_code": "CON",
+                      "supervisory_org_code": "SUP-018",
+                      "hire_date": "2027-02-01",
+                      "worker_type": "contingent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED or CEILING_EXCEEDED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/hr/hire/submit": {
+      "post": {
+        "operationId": "hr_hire_submit",
+        "tags": [
+          "hr"
+        ],
+        "summary": "Submit: Hire",
+        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier human_only. An agent may prepare the hire and submit it once the person says go ahead; the manager decides, and nothing is written until then. Approver: The manager most members of the supervisory organisation report to.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input",
+                  "dry_run_token",
+                  "idempotency_key"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/HrHireInput"
+                  },
+                  "dry_run_token": {
+                    "type": "string",
+                    "description": "From the dry-run of this input."
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200,
+                    "description": "8 to 200 characters, unique per intended change. A retry with the same key returns the first answer."
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed, waiting for approval, or saved as a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED, CEILING_EXCEEDED, TOKEN_MISSING, TOKEN_INPUT_MISMATCH or IDEMPOTENCY_KEY_MISSING.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, TOKEN_INVALID, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_DIFF, TOKEN_USED, TOKEN_EXPIRED, IDEMPOTENCY_CONFLICT or NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/hr/request_time_off/dry-run": {
+      "post": {
+        "operationId": "hr_request_time_off_dry_run",
+        "tags": [
+          "hr"
+        ],
+        "summary": "Preview: Request time off",
+        "description": "Requests time off for the signed-in worker between two dates, counted in working days against the plan's balance. Rule R-TOFF-001 approves a request inside the balance, of at most 5 working days, that overlaps no other time off; anything else goes to the worker's manager with the rule's reasons. The rule never refuses.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier rule_completed (rule R-TOFF-001). An agent may submit after the person says go ahead; the rule or the manager completes it. Approver: The worker's manager, for a request the rule does not approve.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/HrRequestTimeOffInput"
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Why an agent proposes this, for the person."
+                  }
+                }
+              },
+              "examples": {
+                "valid_1": {
+                  "summary": "Three days off",
+                  "value": {
+                    "input": {
+                      "plan_code": "PTO",
+                      "start_date": "2026-03-02",
+                      "end_date": "2026-03-04"
+                    }
+                  }
+                },
+                "variant_2": {
+                  "summary": "Two days off",
+                  "value": {
+                    "input": {
+                      "plan_code": "PTO",
+                      "start_date": "2026-05-11",
+                      "end_date": "2026-05-12"
+                    }
+                  }
+                },
+                "out_of_policy_3": {
+                  "summary": "Eight working days, more than the rule allows",
+                  "value": {
+                    "input": {
+                      "plan_code": "PTO",
+                      "start_date": "2026-04-06",
+                      "end_date": "2026-04-15"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED or CEILING_EXCEEDED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/hr/request_time_off/submit": {
+      "post": {
+        "operationId": "hr_request_time_off_submit",
+        "tags": [
+          "hr"
+        ],
+        "summary": "Submit: Request time off",
+        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier rule_completed (rule R-TOFF-001). An agent may submit after the person says go ahead; the rule or the manager completes it. Approver: The worker's manager, for a request the rule does not approve.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input",
+                  "dry_run_token",
+                  "idempotency_key"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/HrRequestTimeOffInput"
+                  },
+                  "dry_run_token": {
+                    "type": "string",
+                    "description": "From the dry-run of this input."
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200,
+                    "description": "8 to 200 characters, unique per intended change. A retry with the same key returns the first answer."
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed, waiting for approval, or saved as a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED, CEILING_EXCEEDED, TOKEN_MISSING, TOKEN_INPUT_MISMATCH or IDEMPOTENCY_KEY_MISSING.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, TOKEN_INVALID, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_DIFF, TOKEN_USED, TOKEN_EXPIRED, IDEMPOTENCY_CONFLICT or NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/psa/enter_time/dry-run": {
+      "post": {
+        "operationId": "psa_enter_time_dry_run",
+        "tags": [
+          "psa"
+        ],
+        "summary": "Preview: Enter time",
+        "description": "Records a time entry for the signed-in worker. Rule R-TIME-001 completes an entry inside the worker's schedule on a project they are assigned to; anything else goes to the project manager with the rule's reasons.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier rule_completed (rule R-TIME-001). An agent may submit after the person says go ahead; the rule or the project manager completes it. Approver: The project manager, for an entry outside the rule.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/PsaEnterTimeInput"
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Why an agent proposes this, for the person."
+                  }
+                }
+              },
+              "examples": {
+                "valid_1": {
+                  "summary": "A normal day on a project",
+                  "value": {
+                    "input": {
+                      "project_code": "PRJ-001",
+                      "work_date": "2026-11-30",
+                      "hours": 7,
+                      "comment": "Data migration workshop"
+                    }
+                  }
+                },
+                "variant_2": {
+                  "summary": "Another day",
+                  "value": {
+                    "input": {
+                      "project_code": "PRJ-001",
+                      "work_date": "2026-11-24",
+                      "hours": 6
+                    }
+                  }
+                },
+                "out_of_policy_3": {
+                  "summary": "More hours than the schedule (goes to the project manager)",
+                  "value": {
+                    "input": {
+                      "project_code": "PRJ-001",
+                      "work_date": "2026-11-25",
+                      "hours": 10
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The preview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED or CEILING_EXCEEDED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/psa/enter_time/submit": {
+      "post": {
+        "operationId": "psa_enter_time_submit",
+        "tags": [
+          "psa"
+        ],
+        "summary": "Submit: Enter time",
+        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier rule_completed (rule R-TIME-001). An agent may submit after the person says go ahead; the rule or the project manager completes it. Approver: The project manager, for an entry outside the rule.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input",
+                  "dry_run_token",
+                  "idempotency_key"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "$ref": "#/components/schemas/PsaEnterTimeInput"
+                  },
+                  "dry_run_token": {
+                    "type": "string",
+                    "description": "From the dry-run of this input."
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200,
+                    "description": "8 to 200 characters, unique per intended change. A retry with the same key returns the first answer."
+                  },
+                  "rationale": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed, waiting for approval, or saved as a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID, WRITE_NOT_DECLARED, CEILING_EXCEEDED, TOKEN_MISSING, TOKEN_INPUT_MISMATCH or IDEMPOTENCY_KEY_MISSING.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_AUTHORIZED, TOKEN_INVALID, AUTONOMY_OFF or an agent limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UNKNOWN_COMMAND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_DIFF, TOKEN_USED, TOKEN_EXPIRED, IDEMPOTENCY_CONFLICT or NO_OTHER_APPROVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/commands/request-human": {
+      "post": {
+        "operationId": "act_request_human",
+        "tags": [
+          "act"
+        ],
+        "summary": "Ask a person to review a rule decision",
+        "description": "The person a rule completed a step for asks a named person to look at it again. Opens a review task.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "event_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "event_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The review task.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "awaiting_review"
+                    },
+                    "task_id": {
+                      "type": "string"
+                    },
+                    "event_id": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "NOT_REQUESTER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "EVENT_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_RULE_DECISION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "list_events",
+        "tags": [
+          "events"
+        ],
+        "summary": "Read events after a cursor",
+        "description": "Events the signed-in person may see, after the cursor, from transactions that have finished: a late commit always comes after the cursor, never behind it. Reading the same cursor again returns the same events in the same order. Start with after=0; pass next_cursor to continue.",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The cursor: next_cursor from the last page (0 for the start). Opaque.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[0-9]{1,20}-[0-9]{1,18})$",
+              "default": "0"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "At most this many events (1 to 500).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Only events of these types (comma-separated).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INPUT_INVALID: a cursor or limit out of range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/tables": {
+      "get": {
+        "operationId": "list_catalog",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the tables and write commands",
+        "description": "Every table of the target system with how many of its columns the caller may see, and every write command with its routing (AI-010).",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/tables/{table}": {
+      "get": {
+        "operationId": "describe_table",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Describe one table",
+        "description": "Comments, the columns the caller may see with their classes, keys, effective dating, Workday source and the commands that write it (AI-010).",
+        "security": [
+          {
+            "signIn": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "description": "Table name, optionally schema-qualified.",
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-z_][a-z0-9_]*\\.)?[a-z_][a-z0-9_]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The table.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NOT_SIGNED_IN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "signIn": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "The signed-in person's token. An agent acting for the person sends the same token; the tool layer adds the via_agent claim (SEC-001)."
+      }
+    },
+    "schemas": {
+      "FinanceAccountingJournalEventInput": {
+        "type": "object",
+        "properties": {
+          "company_code": {
+            "type": "string",
+            "description": "Code of the company, such as DEMO-UK.",
+            "maxLength": 40
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The date the journal is accounted on (YYYY-MM-DD); it must fall in a fiscal period."
+          },
+          "memo": {
+            "type": "string",
+            "description": "What the journal is for.",
+            "maxLength": 500
+          },
+          "lines": {
+            "type": "array",
+            "description": "The journal lines; debits must equal credits. At most 100 (the SEC-006 row ceiling in security/autonomy/ceilings.csv is the database backstop).",
+            "minItems": 2,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "account_code": {
+                  "type": "string",
+                  "description": "Ledger account code, such as 6100.",
+                  "maxLength": 40
+                },
+                "debit": {
+                  "type": "number",
+                  "description": "Debit amount in the company currency.",
+                  "minimum": 0
+                },
+                "credit": {
+                  "type": "number",
+                  "description": "Credit amount in the company currency.",
+                  "minimum": 0
+                },
+                "memo": {
+                  "type": "string",
+                  "description": "Line description.",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "account_code"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "company_code",
+          "accounting_date",
+          "lines"
+        ],
+        "additionalProperties": false,
+        "description": "Input of finance/accounting_journal_event: Draft a balanced manual journal for an accountant to post."
+      },
+      "HrHireInput": {
+        "type": "object",
+        "properties": {
+          "given_name": {
+            "type": "string",
+            "description": "The worker's legal given name.",
+            "maxLength": 100
+          },
+          "family_name": {
+            "type": "string",
+            "description": "The worker's legal family name.",
+            "maxLength": 100
+          },
+          "preferred_name": {
+            "type": "string",
+            "description": "The name the worker goes by. Defaults to the given and family names.",
+            "maxLength": 200
+          },
+          "work_email": {
+            "type": "string",
+            "description": "Work email address; must not belong to an existing person.",
+            "format": "email",
+            "maxLength": 254
+          },
+          "job_profile_code": {
+            "type": "string",
+            "description": "Code of the job profile, such as ENG.",
+            "maxLength": 40
+          },
+          "supervisory_org_code": {
+            "type": "string",
+            "description": "Code of the supervisory organisation the worker joins, such as SUP-018.",
+            "maxLength": 40
+          },
+          "hire_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "First day of employment (YYYY-MM-DD)."
+          },
+          "worker_type": {
+            "type": "string",
+            "description": "Employee or contingent worker.",
+            "enum": [
+              "employee",
+              "contingent"
+            ]
+          },
+          "fte": {
+            "type": "number",
+            "description": "Full-time equivalent from 0.1 to 1. Defaults to 1.",
+            "minimum": 0.1,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "given_name",
+          "family_name",
+          "work_email",
+          "job_profile_code",
+          "supervisory_org_code",
+          "hire_date",
+          "worker_type"
+        ],
+        "additionalProperties": false,
+        "description": "Input of hr/hire: Hire a new worker into a supervisory organisation with a job profile."
+      },
+      "HrRequestTimeOffInput": {
+        "type": "object",
+        "properties": {
+          "plan_code": {
+            "type": "string",
+            "description": "Code of the time off plan, such as PTO.",
+            "maxLength": 40
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "First day off (YYYY-MM-DD)."
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Last day off (YYYY-MM-DD), on or after the start date."
+          },
+          "employment_id": {
+            "type": "string",
+            "description": "Your employment, when you hold more than one. Only your own is accepted.",
+            "maxLength": 36
+          },
+          "comment": {
+            "type": "string",
+            "description": "A note for the approver.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "plan_code",
+          "start_date",
+          "end_date"
+        ],
+        "additionalProperties": false,
+        "description": "Input of hr/request_time_off: Ask for paid time off from one of your time off plans."
+      },
+      "PsaEnterTimeInput": {
+        "type": "object",
+        "properties": {
+          "project_code": {
+            "type": "string",
+            "description": "Code of the project, such as PRJ-001.",
+            "maxLength": 40
+          },
+          "work_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day worked (YYYY-MM-DD)."
+          },
+          "hours": {
+            "type": "number",
+            "description": "Hours worked that day, from 0.25 to 24.",
+            "minimum": 0.25,
+            "maximum": 24
+          },
+          "is_billable": {
+            "type": "boolean",
+            "description": "Whether the time is billable to the client. Defaults to true."
+          },
+          "comment": {
+            "type": "string",
+            "description": "What the time was spent on.",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "project_code",
+          "work_date",
+          "hours"
+        ],
+        "additionalProperties": false,
+        "description": "Input of psa/enter_time: Log hours worked on a project for one day."
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "One of the act/1 error codes (mcp/act/CONTRACT.md section 5)."
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Routing": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "completed",
+              "awaiting_approval",
+              "draft_saved"
+            ]
+          },
+          "requires_approval": {
+            "type": "boolean"
+          },
+          "rule": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "approver": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      },
+      "DryRunResponse": {
+        "type": "object",
+        "required": [
+          "contract",
+          "mode",
+          "command",
+          "tier",
+          "diff",
+          "routing",
+          "dry_run_token"
+        ],
+        "properties": {
+          "contract": {
+            "const": "act/1"
+          },
+          "mode": {
+            "const": "dry_run"
+          },
+          "command": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "diff": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "routing": {
+            "$ref": "#/components/schemas/Routing"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "actor": {
+            "type": "object"
+          },
+          "dry_run_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next": {
+            "type": "string",
+            "description": "What to do next, in words for the person."
+          }
+        }
+      },
+      "SubmitResponse": {
+        "type": "object",
+        "required": [
+          "contract",
+          "mode",
+          "command",
+          "status",
+          "requires_approval",
+          "event_id"
+        ],
+        "properties": {
+          "contract": {
+            "const": "act/1"
+          },
+          "mode": {
+            "const": "submit"
+          },
+          "command": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "awaiting_approval",
+              "draft_saved"
+            ]
+          },
+          "requires_approval": {
+            "type": "boolean"
+          },
+          "event_id": {
+            "type": "integer",
+            "description": "The event this submit wrote; it appears in GET /events with this id."
+          },
+          "bp_instance_id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor": {
+            "type": "object"
+          },
+          "completed_by": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "next_step": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CloudEvent": {
+        "type": "object",
+        "description": "CloudEvents 1.0, structured JSON mode. Extension attributes carry the business date, the actor and the causal chain.",
+        "required": [
+          "specversion",
+          "id",
+          "source",
+          "type",
+          "time",
+          "datacontenttype",
+          "data"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "specversion": {
+            "const": "1.0"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "The event_log id. To read on, use the page's next_cursor, not this id."
+          },
+          "source": {
+            "const": "urn:tenant-atlas:core"
+          },
+          "type": {
+            "type": "string",
+            "description": "The event type from the catalogue, such as time_entry.completed."
+          },
+          "subject": {
+            "type": "string",
+            "description": "What the event is about: <subject_type>/<subject_id>, such as employment/<uuid>."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the database recorded the event (transaction time)."
+          },
+          "datacontenttype": {
+            "const": "application/json"
+          },
+          "dataschema": {
+            "type": "string",
+            "description": "urn:tenant-atlas:events:<type>:v<version>: the catalogue entry for the data. Absent for a type the catalogue does not list."
+          },
+          "effectivedate": {
+            "type": "string",
+            "format": "date",
+            "description": "The business date the change takes effect (event_log.effective_date)."
+          },
+          "actortype": {
+            "enum": [
+              "person",
+              "agent",
+              "service",
+              "system"
+            ],
+            "description": "agent when an agent acted for the person (SEC-001), service for an unattended job, system for a migration or seed with no actor."
+          },
+          "actorid": {
+            "type": "string",
+            "description": "The person id, or the service account name."
+          },
+          "viaagent": {
+            "type": "string",
+            "description": "The agent that acted for the person, when actortype is agent."
+          },
+          "causationid": {
+            "type": "string",
+            "description": "The event that caused this one (event_log.parent_event_id)."
+          },
+          "correctsid": {
+            "type": "string",
+            "description": "The event this one corrects."
+          },
+          "rescindsid": {
+            "type": "string",
+            "description": "The event this one rescinds."
+          },
+          "bpinstanceid": {
+            "type": "string",
+            "description": "The business process instance, when the event belongs to one."
+          },
+          "ruleid": {
+            "type": "string",
+            "description": "The rule that completed the step, when a rule did (event_log.rule_id). Only the act engine can set it."
+          },
+          "ruleversion": {
+            "type": "string",
+            "description": "The version of that rule."
+          },
+          "data": {
+            "type": "object",
+            "description": "The event data; its shape is the catalogue entry named by dataschema."
+          }
+        }
+      },
+      "EventPage": {
+        "type": "object",
+        "required": [
+          "events",
+          "next_cursor"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloudEvent"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "pattern": "^(0|[0-9]{1,20}-[0-9]{1,18})$",
+            "description": "Pass as after= to read on; the same as after when there are no newer events."
+          }
+        }
+      }
+    }
+  }
+}

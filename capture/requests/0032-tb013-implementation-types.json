@@ -1,0 +1,8 @@
+{
+ "note": "TB-013: how the tenant orders its own build (implementation types and their hierarchy, the source behind the Tenant Build Sequence report). Read only; the rows stay in the private store.",
+ "items": [
+  {"name": "tb013_describe", "describe": ["implementationTypes", "implementationCatalogs", "tenantBuildProxyInstanceIndex"]},
+  {"name": "tb013_implementation_types", "source": "implementationTypes", "fields": "*"},
+  {"name": "tb013_implementation_catalogs", "source": "implementationCatalogs", "fields": "*"}
+ ]
+}

@@ -373,11 +373,27 @@ def catalogue():
         return json.load(f)["checks"]
 
 
+SETTINGS_FILE = "tenant_settings.json"
+
+
+def tenant_settings(store=None):
+    """The tenant's own ids and names the packs refer to as {{tenant:<key>}} (TH-034): <store>/tenant_settings.json,
+    else the file HEALTH_TENANT_SETTINGS_FILE names. Private, like the store: never in the repository. {} when none."""
+    for p in ([os.path.join(store, SETTINGS_FILE)] if store else []) + [os.environ.get("HEALTH_TENANT_SETTINGS_FILE") or ""]:
+        if p and os.path.isfile(p):
+            with open(p) as f:
+                d = json.load(f)
+            d = d.get("settings", d) if isinstance(d, dict) else {}
+            return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(d, dict) else {}
+    return {}
+
+
 def plan(store, as_of):
     missing = {}
     call = store_call(store, missing, bulk=False)  # a bulk read answers a replay, but the live call is still to record
+    settings = tenant_settings(store)
     for pk in packs():
-        runner.run_pack(pk, call, as_of)
+        runner.run_pack(pk, call, as_of, settings)
     return sorted(missing.values(), key=lambda m: m["key"])
 
 
@@ -393,9 +409,10 @@ def replay(store, as_of, reasons=None):
     """Run every pack from the store, then give every catalogue check a status. Deterministic: no clock reads."""
     import score as scoring
     call = store_call(store)
+    settings = tenant_settings(store)
     results, pack_of = {}, {}
     for pk in packs():
-        for r in runner.run_pack(pk, call, as_of)["results"]:
+        for r in runner.run_pack(pk, call, as_of, settings)["results"]:
             results[r["id"]] = r
             pack_of[r["id"]] = pk["pack"]
     reasons = reasons or {}

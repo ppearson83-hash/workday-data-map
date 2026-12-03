@@ -1013,7 +1013,7 @@
     "SEC-028"
    ],
    "evidence": "backlog/decisions/SEC-001-agent-identity.md 'Still open' point 2; blueprint/core/migrations/0005_events_and_processes.sql (actor_service text); FIN-012, FIN-013, FIN-019, TH-015; open pull request 22",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-030",
@@ -1048,7 +1048,7 @@
     "PSA-001"
    ],
    "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "SEC-031",
@@ -1217,7 +1217,11 @@
    "depends_on": [
     "MAP-032",
     "MAP-033",
-    "SEC-035"
+    "SEC-035",
+    "SEC-044",
+    "TB-012",
+    "INT-035",
+    "TH-034"
    ],
    "evidence": "Owner chose 'Also purge history, at a quiet time' on a decision card, 2026-12-02 12:37 UTC; rate-card commits noted by the coordinator, 2026-12-02",
    "status": "proposed"
@@ -1267,7 +1271,7 @@
    "depends_on": [
     "SEC-009"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "SEC-039",
@@ -1291,7 +1295,7 @@
     "SEC-035",
     "SEC-019"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-040",
@@ -1368,6 +1372,116 @@
    "depends_on": [
     "SEC-006"
    ],
+   "status": "done"
+  },
+  {
+   "id": "SEC-043",
+   "title": "Decide whether gated pulls may read the security group each process step was routed to",
+   "type": "decision",
+   "problem": "The pull plan for business process step history names step and step type but not the security group a step was routed to, and a gated read selects only plan fields. So a customer pull cannot show who really does each step, and the operating model overlay (OPM-002) reports the who columns as not read.",
+   "outcome": "Security decides, with a recommended option, whether the routed security group joins the pull plan and the staff notice. If yes, the plan, the notice and the sensitivity entry are updated and the overlay shows teams from a gated pull.",
+   "personas": [
+    "ciso",
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The decision and its reasons are recorded, including whether a group name routed to one person can identify that person",
+    "If the field is added, it is in the pull plan, the staff notice and the sensitivity register before any pull reads it",
+    "Group names stay tenant data: private store only, never the repository or the public site (SEC-003)",
+    "The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not"
+   ],
+   "depends_on": [
+    "OPM-002"
+   ],
+   "evidence": "opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02",
+   "status": "done"
+  },
+  {
+   "id": "SEC-044",
+   "title": "Carry out the owner's four rights decisions and close the pending rows in the rights register",
+   "type": "build",
+   "problem": "The rights register still shows four pending decisions on Workday-derived content. The owner decided all four on 2 December 2026, so the register, the repository and the public site need to match.",
+   "outcome": "The register records the four decisions and no row is pending: catalog wording rewritten in our own words, copied API schema slices replaced by links and our own field lists with the copies private, only invented sample data published with tenant-derived files private, and only openly licensed third-party repositories kept, with credit.",
+   "personas": [
+    "ciso",
+    "ceo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "security/rights/register.csv records each decision with the owner decision date, and no row is left pending",
+    "Catalog wording: MAP-032 and MAP-033 are the rewrite; table, field and operation names stay because they are facts",
+    "Copied Workday schema slices are replaced by links and our own field lists; the copies move to the private store and join the SEC-036 history purge list",
+    "Published samples are invented data only; tenant-derived files and samples are private and out of the repository",
+    "Third-party schema repositories without a clear open licence are dropped; those kept are credited in NOTICE",
+    "The project is not being sold, so Workday-derived parts stay marked not cleared for commercial use and no legal sign-off is needed for now; README and NOTICE keep saying so",
+    "check_rights.py passes and fails if a pending row returns",
+    "Split by Security: schema files in tenant build (TB-012), the engine (INT-035) and tenant values in health packs (TH-034) land in their own modules; kb/samples moves to the private store; api_fields lists count as our own field lists"
+   ],
+   "depends_on": [
+    "SEC-019",
+    "MAP-032"
+   ],
+   "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
+   "status": "done"
+  },
+  {
+   "id": "SEC-045",
+   "title": "Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts",
+   "type": "build",
+   "problem": "The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.",
+   "outcome": "Sealed results are padded to fixed size bands and the seal step no longer prints the exact size, so a watcher learns only the band. The remaining timing signal is written down with a decision on whether to pad it.",
+   "personas": [
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": "S",
+   "priority": "P3",
+   "acceptance_criteria": [
+    "The sealed archive is padded to one of a small set of fixed sizes before upload, and unsealing strips the padding",
+    "seal.sh prints the band, not the byte count",
+    "The same padding applies to every workflow that seals tenant results (assessment pull, capture, migrate, tenant build)",
+    "The timing signal is recorded with a decision: accept it, or add a fixed minimum run time"
+   ],
+   "depends_on": [
+    "ASM-004"
+   ],
+   "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
+   "status": "proposed"
+  },
+  {
+   "id": "SEC-046",
+   "title": "Bank account changes: erasure path and a change notice for payroll",
+   "type": "build",
+   "problem": "Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.",
+   "outcome": "Bank history has an erasure path that removes the account number but keeps the fact of the change, and each bank change raises a notice payroll can act on before the next run.",
+   "personas": [
+    "ciso",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "An erasure removes the account number from history and keeps who, when and that a change happened",
+    "Erasure itself writes an event and needs a role separate from the one that changes bank details",
+    "Each bank change raises a notice for payroll, with a hold window before the new account is used",
+    "The new columns are in the sensitivity register"
+   ],
+   "depends_on": [
+    "SEC-030"
+   ],
+   "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
    "status": "proposed"
   }
  ]

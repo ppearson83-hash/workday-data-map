@@ -11,16 +11,20 @@ security/rights/register.csv:
   copied verbatim;
 - the knowledge base snapshots (kb/snapshot/) where they restate Workday's public web service schemas, documentation
   or course material;
-- Workday web service schema slices copied as published or flattened field by field (tenantbuild/schemas/,
-  engine/knowledge/wsdl/ and the field lists in api_fields/);
-- reads of a Workday demo tenant: kb/samples/, health/packs/ ids observed in the tenant, and the request and run
-  records in capture/requests/, migrate/requests/ and tenantbuild/requests/.
+- our own field lists for Workday web services (api_fields/, tenantbuild/schemas.json): field names, types and
+  cardinality taken from Workday's published schemas, which are linked rather than copied (owner decision 2026-12-02);
 - our own files that record facts taken from those sources (the F-WORKDAY-DERIVED row, such as kb/library/ and
   kb/reports/), until the legal review confirms they are facts in our own words.
 Those parts remain under Workday's own terms. Workday is a trademark of Workday, Inc.
 
 Not cleared for commercial use: until a named person with legal authority records a sign-off in
-security/rights/signoff.json, the parts listed above are not cleared for commercial use. The Apache License grants
+security/rights/signoff.json, the parts listed above are not cleared for commercial use. The project is not being
+sold, so no sign-off is sought for now (owner, 2026-12-02). The Apache License grants
 the rights it states for the project's own work.
 
 Third-party open source keeps its own licence: vendor/duckdb/ is DuckDB-Wasm (MIT licence).
+Operation names were cross-checked against github.com/AnmolPanchal/Workday.WebServices (MIT licence, copyright 2018
+Matteo Fabbri); only links to it are kept.
+
+Reads of the Workday demo tenant (samples, tenant ids and names) are kept in a private store and are not in this
+repository (owner decision 2026-12-02); the sample data the project publishes is invented.

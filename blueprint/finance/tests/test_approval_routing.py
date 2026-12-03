@@ -90,7 +90,7 @@ def db():
                 values ('{p}', '{p}', 'W-AR-{i}', 'employee', 'active', '2020-01-01');
               insert into position (id, public_id, status) values ('{p}', 'POS-AR-{i}', 'filled');
               with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                         values ('worker.hired', 'employment', '{p}', 'fin_test') returning id)
+                         values ('worker.hired', 'employment', '{p}', 'seed') returning id)
               insert into assignment (employment_id, position_id, valid_during, event_id)
                 select '{p}', '{p}', daterange('2020-01-01', null), id from e;""")
         d.run(f"""
@@ -250,7 +250,7 @@ def test_the_person_a_document_is_for_never_approves_it(db, doc_type):
             assert set(tasks(db, claim3)) == {'ctrl'}
             # The claimant is the process's subject: even as ctrl's delegate they cannot decide it.
             db.run(f"""with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                                  values ('task.delegated', 'person', '{pid('ctrl')}', 'fin_test') returning id)
+                                  values ('task.delegated', 'person', '{pid('ctrl')}', 'seed') returning id)
                        insert into task_delegation (delegator_person_id, delegate_person_id, valid_during, event_id)
                        select '{pid('ctrl')}', '{pid('claimant')}', daterange(current_date, current_date + 5), id from e""")
             r = db.decide('claimant', tasks(db, claim3)['ctrl']['id'], check=False)
@@ -378,7 +378,7 @@ def test_an_agent_learns_nothing_from_fin_decide(db):
 
 def delegate(db, delegator, to):
     db.run(f"""with e as (insert into event_log (event_type, subject_type, subject_id, actor_service)
-                          values ('task.delegated', 'person', '{pid(delegator)}', 'fin_test') returning id)
+                          values ('task.delegated', 'person', '{pid(delegator)}', 'seed') returning id)
                insert into task_delegation (delegator_person_id, delegate_person_id, valid_during, event_id)
                select '{pid(delegator)}', '{pid(to)}', daterange(current_date, current_date + 5), id from e""")
 
@@ -393,11 +393,14 @@ def test_the_creator_cannot_approve_as_a_delegate_when_someone_else_is_the_subje
     try:
         r = db.decide('m200', task, check=False)
         assert r.returncode != 0 and 'no open task' in r.stderr
-        # Deciding in the plain inbox does not get round it: the document will not count that approval.
+        # Deciding in the plain inbox does not get round it: the approval does not count, and rather than leave the
+        # document stuck, the process is cancelled and the document goes back to draft (FIN-032).
         db.as_person('m200', f"select inbox_decide('{task}', 'approved')")
-        r = db.as_person('m200', f"select fin_sync_document_approval('{doc}')", check=False)
-        assert r.returncode != 0 and 'approved by a person it is for' in r.stderr
-        assert db.state(doc) == 'submitted'
+        assert db.as_person('m200', f"select fin_sync_document_approval('{doc}')").stdout.strip() == 'draft'
+        detail = json.loads(db.run(f"select detail from workflow_event where document_id = '{doc}' and action = 'void_approval'"))
+        assert detail['void'][0]['why'] == 'decided by or for a person it is for'
+        assert db.run(f"select i.status from bp_instance i join fin_document_approval b on b.bp_instance_id = i.id "
+                      f"where b.document_id = '{doc}'") == 'cancelled'
     finally:
         db.run(f"update task_delegation set revoked_at = now() where delegate_person_id = '{pid('m200')}'")
 
@@ -451,3 +454,91 @@ def test_state_moves_only_along_the_lifecycle_even_for_the_owner(db):
     approve_all(db, draft)
     assert db.state(draft) == 'approved'
     db.run(f"update document set state = 'posted' where id = '{draft}'")
+
+
+# ---- FIN-032: security review round 3 -------------------------------------------------------------------------------
+
+def end_role(db, name, code):
+    db.run(f"""update role_assignment set valid_during = daterange(lower(valid_during), current_date)
+                where position_id = '{pid(name)}' and segment->>'dimension_value_id' = (select id::text from dimension_value where code = '{code}')""")
+
+
+def test_an_approver_who_lost_the_role_mid_flight_reroutes_instead_of_deciding(db):
+    db.run(f"{cost_center('CC-MOVE')} {holds('m200b', 'cost_center_manager', 'CC-MOVE')}")
+    doc = document(db, [(17, [('cost_center', 'CC-MOVE', 1)])])
+    db.submit('sub', doc)
+    task = tasks(db, doc)['m200b']['id']
+    end_role(db, 'm200b', 'CC-MOVE')
+    db.run(holds('m100', 'cost_center_manager', 'CC-MOVE', "daterange(current_date, null)"))
+    # Any decision, a send-back included, reroutes: no decision is taken and the document goes back to draft.
+    out = json.loads(db.decide('m200b', task, 'sent_back').stdout.strip())
+    assert out['decided'] is False and out['document_state'] == 'draft' and out['process_status'] == 'cancelled'
+    assert db.run(f"select action from workflow_event where document_id = '{doc}' order by id desc limit 1") == 'reroute'
+    db.submit('sub', doc)
+    assert {k for k, v in tasks(db, doc).items() if v['status'] == 'open'} == {'m100'}
+
+
+def test_a_plain_inbox_approval_after_losing_the_role_is_voided(db):
+    db.run(f"{cost_center('CC-MOVE2')} {holds('m200b', 'cost_center_manager', 'CC-MOVE2')}")
+    doc = document(db, [(18, [('cost_center', 'CC-MOVE2', 1)])])
+    db.submit('sub', doc)
+    task = tasks(db, doc)['m200b']['id']
+    end_role(db, 'm200b', 'CC-MOVE2')
+    db.as_person('m200b', f"select inbox_decide('{task}', 'approved')")
+    assert db.as_person('m200b', f"select fin_sync_document_approval('{doc}')").stdout.strip() == 'draft'
+    assert tasks(db, doc)['m200b']['status'] == 'cancelled'   # a voided approval is not left marked approved
+
+
+def test_keeping_one_of_two_values_does_not_cover_the_one_that_moved(db):
+    db.run(f"{cost_center('CC-KEEP')} {cost_center('CC-LOSE')} "
+           f"{holds('m200b', 'cost_center_manager', 'CC-KEEP')} {holds('m200b', 'cost_center_manager', 'CC-LOSE')}")
+    doc = document(db, [(19, [('cost_center', 'CC-KEEP', 1)]), (20, [('cost_center', 'CC-LOSE', 1)])])
+    db.submit('sub', doc)
+    task = tasks(db, doc)['m200b']['id']
+    end_role(db, 'm200b', 'CC-LOSE')
+    db.run(holds('mp2', 'cost_center_manager', 'CC-LOSE', "daterange(current_date, null)"))
+    out = json.loads(db.decide('m200b', task).stdout.strip())
+    assert out['decided'] is False and out['document_state'] == 'draft'
+    db.submit('sub', doc)
+    assert {k for k, v in tasks(db, doc).items() if v['status'] == 'open'} == {'m200b', 'mp2'}
+
+
+def test_a_stranger_learns_nothing_about_a_task(db):
+    doc = document(db, [(21, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    who, task = next(iter(tasks(db, doc).items()))
+    r = db.decide('mp1' if who != 'mp1' else 'mp2', task['id'], check=False)
+    assert r.returncode != 0 and 'no open task' in r.stderr
+
+
+def test_a_new_document_starts_as_a_draft(db):
+    for state in ('approved', 'posted', 'submitted'):
+        r = db.run(f"""insert into document (doc_type, company_id, doc_date, currency, total, created_by_type, state)
+                       values ('supplier_invoice', '{CO}', current_date, 'USD', 1, 'human', '{state}')""", check=False)
+        assert r.returncode != 0 and 'starts as draft' in r.stderr
+
+
+def test_approval_dates_are_utc_days_whatever_the_caller_time_zone(db):
+    unpinned = db.run("""select string_agg(p.proname, ',') from pg_proc p
+                          where p.proname in ('fin_submit_for_approval', 'fin_decide', 'fin_sync_document_approval_core',
+                                              'fin_task_still_routed', 'fin_void_approvals')
+                            and not ('TimeZone=UTC' = any (coalesce(p.proconfig, '{}')))""")
+    assert unpinned == ''
+
+
+# ---- FIN-033 ---------------------------------------------------------------------------------------------------------
+
+def test_a_task_with_no_routed_rows_fails_closed(db):
+    doc = document(db, [(22, [('cost_center', 'CC200', 1)])])
+    db.submit('sub', doc)
+    who, task = next(iter(tasks(db, doc).items()))
+    covered = db.run(f"select jsonb_array_length(routed) from fin_document_approval where document_id = '{doc}'")
+    assert covered == '1'
+    db.run(f"update fin_document_approval set routed = '[]' where document_id = '{doc}'")
+    out = json.loads(db.decide(who, task['id']).stdout.strip())
+    assert out['decided'] is False and out['document_state'] == 'draft'
+
+
+def test_submission_resolves_approvers_once(db):
+    body = db.run("select prosrc from pg_proc where proname = 'fin_submit_for_approval'")
+    assert body.count('fin_resolve_approvers(') == 1

@@ -14,6 +14,7 @@ CORE = os.path.join(ROOT, 'blueprint', 'core')
 pytestmark = pytest.mark.skipif(not os.environ.get('PGHOST'), reason='needs a Postgres server (set PGHOST)')
 
 # class -> (table, person column). One table per class (design 3.2), so the table is the field-class projection.
+# compensation is keyed by employment: the suite looks the target's employments up first (as the owner).
 CLASSES = {
     'internal': ('person', 'id'),
     'contact': ('person_contact', 'person_id'),
@@ -21,15 +22,19 @@ CLASSES = {
     'gov_id': ('person_identity', 'person_id'),
     'statutory': ('person_statutory', 'person_id'),
     'special_category': ('person_special_category', 'person_id'),
+    'compensation': ('compensation', 'employment_id'),
+    'bank': ('person_bank_account', 'person_id'),
 }
 # role -> classes it may read. Implicit roles: employee_self (self) and all_staff (everyone, directory).
+# Pay and bank (SEC-030) follow the minimal role set in blueprint/hr/security-model.md section 5: the worker, the
+# manager (pay only), the HR partner (pay, never bank), the HR administrator and payroll.
 EXPECTED_GRANTS = {
-    'employee_self': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'special_category'},
+    'employee_self': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'special_category', 'compensation', 'bank'},
     'all_staff': {'internal'},
-    'manager': {'internal', 'contact', 'employment'},
-    'hr_partner': {'internal', 'contact', 'employment', 'gov_id', 'statutory'},
-    'hr_admin': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'special_category'},
-    'payroll_admin': {'employment', 'gov_id', 'statutory'},
+    'manager': {'internal', 'contact', 'employment', 'compensation'},
+    'hr_partner': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'compensation'},
+    'hr_admin': {'internal', 'contact', 'employment', 'gov_id', 'statutory', 'special_category', 'compensation', 'bank'},
+    'payroll_admin': {'employment', 'gov_id', 'statutory', 'compensation', 'bank'},
     'project_manager': {'internal'},
     'security_admin': set(),
 }
@@ -69,9 +74,15 @@ class World:
 {q}
 rollback;""", check=False)
 
-    def visible(self, viewer, target, cls, agent=None):
+    def where(self, cls, target):
         table, col = CLASSES[cls]
-        r = self.as_person(self.viewers[viewer]['person'], f"select count(*) from {table} where {col} = '{target}';", agent)
+        if col == 'employment_id':
+            ids = self.db.val(f"select string_agg(quote_literal(id), ',') from employment where person_id = '{target}'")
+            return f"{col} in ({ids or 'null'})"
+        return f"{col} = '{target}'"
+
+    def visible(self, viewer, target, cls, agent=None):
+        r = self.as_person(self.viewers[viewer]['person'], f"select count(*) from {CLASSES[cls][0]} where {self.where(cls, target)};", agent)
         assert r.returncode == 0, r.stderr
         return r.stdout.strip().splitlines()[-1] != '0'
 
@@ -90,7 +101,7 @@ def position_of(db, person):
 
 def new_event(db, subject_employment, kind='test.setup'):
     return db.val(f"""insert into event_log (event_type, subject_type, subject_id, actor_service)
-      values ('{kind}', 'employment', '{subject_employment}', 'leak-suite') returning id""")
+      values ('{kind}', 'employment', '{subject_employment}', 'seed') returning id""")
 
 
 @pytest.fixture(scope='module')
@@ -108,7 +119,13 @@ def world():
           insert into person_statutory (person_id, date_of_birth, legal_sex) select id, date '1990-01-01', 'x' from person;
           insert into person_special_category (person_id, category, value, purpose)
             select id, 'ethnicity', '"x"', 'equality_monitoring' from person;
+          insert into person_bank_account (person_id, iban, valid_during)
+            select id, 'GB00TEST' || public_id, daterange(current_date - 10, null) from person;
           create role {login} login; grant core_app to {login};""")
+        # Every employment gets a pay row of its own (the seed has pay for some), so pay is seen or not per person.
+        ev0 = new_event(db, db.val("select id from employment order by worker_number limit 1"))
+        db.sql(f"""insert into compensation (employment_id, component, amount, currency, frequency, valid_during, event_id)
+          select id, 'leak_suite', 1, 'USD', 'annual', daterange(current_date - 10, null), {ev0} from employment""")
         w = World(db, login)
         # Manager: whoever holds SUP-002's manager position, scope org_subtree on that position's own org.
         mgr_pos = db.val("select manager_position_id from org_unit where org_type = 'supervisory' and code = 'SUP-002'")
@@ -159,6 +176,7 @@ def world():
             w.viewers[f'{role}:expired'] = {'person': person, 'role': role,
                                             'roles': [('employee_self', {person}), ('all_staff', everyone)]}
         w.t_in, w.t_out, w.team_org, w.mgr_pos, w.mgr = t_in, t_out, team_org, mgr_pos, mgr
+        w.spare = outside[14:]          # people holding no role, for tests that add one
         yield w
     finally:
         run('psql', '-X', '-q', '-d', 'postgres', '-c', f'drop database if exists {name} with (force)', check=False)
@@ -238,8 +256,11 @@ def test_project_manager_who_is_not_line_manager_gets_no_sensitive_class(world):
     assert w.visible('project_manager', w.t_in, 'internal')                # the directory row, yes
     for cls in ('contact', 'employment', 'gov_id', 'statutory', 'special_category'):
         assert not w.visible('project_manager', w.t_in, cls), cls
-    # Pay and bank live in HR area tables (HR-002); the class register has no core table for them, so: no grant.
-    for field in ('person_identity.id_value', 'person_statutory.date_of_birth', 'person_special_category.value', 'compensation.base_pay', 'bank.account_number'):
+    # Pay and bank are core tables now (HR-002, SEC-030): the project manager holds no grant on either.
+    for cls in ('compensation', 'bank'):
+        assert not w.visible('project_manager', w.t_in, cls), cls
+    for field in ('person_identity.id_value', 'person_statutory.date_of_birth', 'person_special_category.value',
+                  'compensation.amount', 'person_bank_account.iban'):
         r = w.as_person(pm, f"select explain_access('{w.t_in}', '{field}') ->> 'reason';")
         assert r.stdout.strip().splitlines()[-1] == 'no grant', field
 
@@ -440,3 +461,269 @@ def test_statutory_changes_go_through_hr_and_history_only_grows(world):
         assert r.returncode != 0 and 'append-only' in r.stderr, q
     r = w.as_person(hrp, 'delete from person_special_category;')
     assert r.returncode != 0 and 'permission denied' in r.stderr          # no delete: a withdrawal is an update, kept in history
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# SEC-030: the segment scope and explain_access for people the caller cannot see.
+
+def _job_profile(db, person):
+    return db.val(f"""select jp.code from worker_current wc join job_profile jp on jp.id = wc.job_profile_id
+      where wc.person_id = '{person}' limit 1""")
+
+
+def test_segment_scope_reaches_only_people_in_the_segment(world):
+    w = world
+    holder = w.spare[0]
+    jp = _job_profile(w.db, w.t_in)
+    assert jp, 'the in-scope person needs a job profile'
+    other = w.db.val(f"""select wc.person_id from worker_current wc join job_profile jp on jp.id = wc.job_profile_id
+      where jp.code <> '{jp}' and wc.status = 'active' and wc.person_id <> '{holder}'
+        and wc.person_id not in (select wc2.person_id from worker_current wc2 join job_profile j2 on j2.id = wc2.job_profile_id
+                                 where j2.code = '{jp}') limit 1""")
+    seg = json.dumps({'job_profile': [jp]})
+    w.db.sql(f"""insert into role_assignment (position_id, role_code, scope, segment)
+      values ('{position_of(w.db, holder)}', 'payroll_admin', 'segment', '{seg}')""")
+    w.viewers['payroll_admin:segment'] = {'person': holder, 'role': 'payroll_admin', 'roles': []}
+    try:
+        for agent in (None, AGENT):
+            for cls in ('compensation', 'bank', 'gov_id', 'employment'):
+                assert w.visible('payroll_admin:segment', w.t_in, cls, agent), (cls, agent)     # positive
+                assert not w.visible('payroll_admin:segment', other, cls, agent), (cls, agent)  # negative
+            # Classes payroll is not granted stay closed inside the segment too.
+            for cls in ('contact', 'special_category'):
+                assert not w.visible('payroll_admin:segment', w.t_in, cls, agent), (cls, agent)
+        got = json.loads(w.as_person(holder, f"select explain_access('{w.t_in}', 'compensation.amount');").stdout.strip().splitlines()[-1])
+        assert got['allowed'] and {'role': 'payroll_admin', 'scope': 'segment'}.items() <= got['grants'][0].items()
+        # The matcher is not callable by a session: it would tell anyone any worker's grade, job and location.
+        for viewer in (holder, w.viewers['employee_self']['person']):
+            r = w.as_person(viewer, f"""select core_segment_match('{other}', '{seg}');""")
+            assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
+            r = w.as_person(viewer, "select * from core_my_segment_grants();")
+            assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
+        # A segment role starts and approves no process, and is not the role for core_has_role.
+        r = w.as_person(holder, "select core_has_role('payroll_admin');")
+        assert r.stdout.strip().splitlines()[-1] == 'f'
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{position_of(w.db, holder)}'")
+        w.viewers.pop('payroll_admin:segment', None)
+    # With the role gone, the holder is back to the directory and their own record.
+    r = w.as_person(holder, f"select count(*) from compensation where {w.where('compensation', w.t_in)};")
+    assert r.stdout.strip().splitlines()[-1] == '0'
+
+
+def test_segment_matches_every_key_and_fails_closed(world):
+    w = world
+    holder = w.spare[1]
+    jp = _job_profile(w.db, w.t_in)
+    pos = position_of(w.db, holder)
+
+    def sees(seg):
+        w.db.sql(f"""delete from role_assignment where scope = 'segment' and position_id = '{pos}';
+          insert into role_assignment (position_id, role_code, scope, segment) values ('{pos}', 'hr_admin', 'segment', '{json.dumps(seg)}')""")
+        r = w.as_person(holder, f"select count(*) from person_bank_account where person_id = '{w.t_in}';")
+        return r.stdout.strip().splitlines()[-1] != '0'
+
+    try:
+        assert sees({'job_profile': [jp, 'NO-SUCH-PROFILE']})                   # any value of a key
+        assert not sees({'job_profile': ['NO-SUCH-PROFILE']})
+        assert not sees({'job_profile': [jp], 'worker_type': ['no_such_type']})  # every key must match
+        # A segment hr_admin is not an hr_admin for org and position set-up.
+        r = w.as_person(holder, "insert into org_unit (org_type, code, name) values ('team', 'SEG-NO', 'x');")
+        assert r.returncode != 0 and 'row-level security' in r.stderr
+        # Finance's approval routing segment (FIN-021) is accepted and opens no data.
+        w.db.sql(f"""delete from role_assignment where scope = 'segment' and position_id = '{pos}';
+          insert into role_assignment (position_id, role_code, scope, segment)
+          values ('{pos}', 'hr_admin', 'segment', '{json.dumps({'dimension_value_id': str(uuid.uuid4())})}')""")
+        r = w.as_person(holder, f"select count(*) from person_bank_account where person_id = '{w.t_in}';")
+        assert r.stdout.strip().splitlines()[-1] == '0'
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{pos}'")
+    # Badly shaped segments are refused by the table, and other scopes may not carry one.
+    for scope, seg, org in [('segment', None, 'null'), ('segment', {}, 'null'), ('segment', {'salary': ['x']}, 'null'),
+                            ('segment', {'job_profile': []}, 'null'), ('segment', {'job_profile': 'X'}, 'null'),
+                            ('segment', {'job_profile': [1]}, 'null'), ('all', {'job_profile': [jp]}, 'null'),
+                            ('segment', {'dimension_value_id': 'x', 'job_profile': [jp]}, 'null'),
+                            ('segment', {'dimension_value_id': ['x']}, 'null'), ('segment', ['job_profile'], 'null'),
+                            ('segment', 'x', 'null'), ('segment', {'job_profile': {'a': 1}}, 'null'),
+                            ('segment', {'job_profile': [jp]}, f"'{w.team_org}'")]:
+        segv = 'null' if seg is None else f"'{json.dumps(seg)}'"
+        r = w.db.sql(f"""insert into role_assignment (position_id, role_code, scope, segment, org_unit_id)
+          values ('{pos}', 'hr_admin', '{scope}', {segv}, {org})""", check=False)
+        assert r.returncode != 0 and 'role_assignment_segment_shape' in r.stderr, (scope, seg, org, r.stderr)
+
+
+def test_explain_access_refuses_a_person_the_caller_cannot_see(world):
+    w = world
+    me = w.viewers['manager']['person']
+    for target in (str(uuid.uuid4()), w.team_org):   # not a person at all
+        r = w.as_person(me, f"select explain_access('{target}', 'compensation.amount') ->> 'reason';")
+        assert r.stdout.strip().splitlines()[-1] == 'person not visible', target
+    # No person behind the token: refused for a real person too, with the same answer.
+    for claims in ('', json.dumps({'sub': str(uuid.uuid4())})):
+        setc = f"set local request.jwt.claims = '{claims}';" if claims else ''
+        r = w.db.sql(f"""begin; set local role {w.login}; {setc}
+          select explain_access('{w.t_in}', 'person_contact.phone') ->> 'reason'; rollback;""")
+        assert r.stdout.strip().splitlines()[-1] == 'person not visible'
+    # A real person outside the caller's directory (no all_staff grant in this transaction): the same answer.
+    auth = w.db.val(f"select auth_user_id from person where id = '{me}'")
+    r = w.db.sql(f"""begin; delete from role_class_grant where role_code = 'all_staff';
+      set local role {w.login}; set local request.jwt.claims = '{{"sub":"{auth}"}}';
+      select explain_access('{w.t_out}', 'person.preferred_name') ->> 'reason'; rollback;""")
+    assert r.stdout.strip().splitlines()[-1] == 'person not visible'
+    # A visible person still gets the chain.
+    r = w.as_person(me, f"select explain_access('{w.t_in}', 'compensation.amount') ->> 'allowed';")
+    assert r.stdout.strip().splitlines()[-1] == 'true'
+
+
+def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
+    w = world
+    me = w.viewers['employee_self']['person']
+
+    def set_bank(viewer_person, target, iban, days=0, agent=None, account='null'):
+        # Committed (as_person rolls back), so the event and history can be checked afterwards.
+        auth = w.db.val(f"select auth_user_id from person where id = '{viewer_person}'")
+        claims = json.dumps({'sub': auth, **({'via_agent': agent} if agent else {})})
+        return w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{claims}';
+          select person_set_bank_account('{target}', {iban}, null, {account}, current_date + {days}); commit;""", check=False)
+
+    r = set_bank(me, me, "'GB00OWN'")
+    assert r.returncode == 0, r.stderr                                           # own account
+    ev = r.stdout.strip().splitlines()[-1]
+    got = w.db.val(f"""select subject_type || '|' || (payload ->> 'table') || '|' || (payload::text like '%GB00OWN%')
+      from event_log where id = {ev}""")
+    assert got == 'person_detail|person_bank_account|false', got                 # an event, with no value in it
+    assert w.db.val(f"""select string_agg(change || ':' || coalesce(iban, '-'), ',' order by id)
+      from person_bank_account_history where person_id = '{me}'""").endswith('update:GB00TEST' + w.db.val(
+        f"select public_id from person where id = '{me}'") + ',insert:GB00OWN')
+    assert set_bank(w.viewers['hr_admin']['person'], w.t_out, "'GB00HR'", 5).returncode == 0
+    # A planned change is not overwritten, and the past is not rewritten.
+    r = set_bank(me, me, "'GB00AGAIN'")
+    assert r.returncode != 0 and 'already set' in r.stderr
+    r = set_bank(me, me, "'GB00PAST'", -1)
+    assert r.returncode != 0 and 'today or later' in r.stderr
+    # An agent never changes bank details, even the person's own (SEC-002).
+    r = set_bank(me, me, "'GB00AGENT'", 30, agent=AGENT)
+    assert r.returncode != 0 and 'agent session' in r.stderr
+    # Payroll reads bank details but may not change them (separation of duties, 0021); others have no grant.
+    for viewer in ('payroll_admin', 'manager', 'hr_partner', 'project_manager', 'security_admin', 'employee_self'):
+        r = set_bank(w.viewers[viewer]['person'], w.t_in, "'GB00NO'", 40)
+        assert r.returncode != 0 and 'no write access' in r.stderr, viewer
+    # No direct writes, and an account needs a number.
+    for q in (f"insert into person_bank_account (person_id, iban, valid_during) values ('{me}', 'X', daterange(current_date + 50, null));",
+              f"update person_bank_account set iban = 'X' where person_id = '{me}';"):
+        r = w.as_person(me, q)
+        assert r.returncode != 0 and 'permission denied' in r.stderr, q
+    r = set_bank(w.viewers['hr_admin']['person'], w.t_in, 'null', 60)
+    assert r.returncode != 0 and 'person_bank_account_number' in r.stderr
+    # History only grows, for the owner too.
+    r = w.db.sql(f"update person_bank_account_history set iban = 'X' where person_id = '{me}'", check=False)
+    assert r.returncode != 0 and 'append-only' in r.stderr
+    # Two accounts for one day are refused by the table itself.
+    r = w.db.sql(f"""insert into person_bank_account (person_id, iban, valid_during)
+      values ('{me}', 'GB00TWO', daterange(current_date + 1, current_date + 2))""", check=False)
+    assert r.returncode != 0 and 'person_bank_account_one_at_a_time' in r.stderr
+    # A planned or same-day account (wrong or fraudulent) is taken back, with an event, and the one before runs on.
+    hra = w.viewers['hr_admin']['person']
+    assert set_bank(me, me, "'GB00LATER'", 20).returncode == 0
+    r = w.as_person(me, f"select person_cancel_bank_change('{me}', current_date + 20);", AGENT)
+    assert r.returncode != 0 and 'agent session' in r.stderr
+    r = w.as_person(w.viewers['payroll_admin']['person'], f"select person_cancel_bank_change('{me}', current_date + 20);")
+    assert r.returncode != 0 and 'no write access' in r.stderr
+    before = int(w.db.val("select count(*) from event_log where payload ->> 'table' = 'person_bank_account'"))
+    r = w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{json.dumps({'sub': w.db.val(f"select auth_user_id from person where id = '{hra}'")})}';
+      select person_cancel_bank_change('{me}', current_date); commit;""", check=False)
+    assert r.returncode == 0, r.stderr
+    assert int(w.db.val("select count(*) from event_log where payload ->> 'table' = 'person_bank_account'")) > before
+    assert w.db.val(f"""select string_agg(coalesce(iban, '-') || ':' || upper_inf(valid_during), ',' order by lower(valid_during))
+      from person_bank_account where person_id = '{me}'""") == 'GB00TEST' + w.db.val(f"select public_id from person where id = '{me}'") + ':true'
+    assert w.db.val(f"""select count(*) from person_bank_account_history where person_id = '{me}' and change = 'delete'
+      and event_id is not null""") == '2'
+    r = w.as_person(hra, f"select person_cancel_bank_change('{me}', current_date - 1);")
+    assert r.returncode != 0 and 'today or later' in r.stderr
+    # A cancel from a day no account starts on still leaves an account running (the one before the first removed).
+    other = w.viewers['manager']['person']
+    assert set_bank(hra, other, "'GB00B'", 10).returncode == 0
+    assert set_bank(hra, other, "'GB00C'", 20).returncode == 0
+    for frm in (15, 0):
+        r = w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{json.dumps({'sub': w.db.val(f"select auth_user_id from person where id = '{hra}'")})}';
+          select person_cancel_bank_change('{other}', current_date + {frm}); commit;""", check=False)
+        assert r.returncode == 0, r.stderr
+        assert w.db.val(f"select count(*) from person_bank_account where person_id = '{other}' and upper_inf(valid_during)") == '1', frm
+    assert w.db.val(f"select iban from person_bank_account where person_id = '{other}' and upper_inf(valid_during)").startswith('GB00TEST')
+    # person_detail_restore does not put an old account back, for anyone.
+    bank_ev = w.db.val(f"""select max(id) from event_log where payload ->> 'table' = 'person_bank_account'
+      and subject_id = '{me}' and payload ->> 'change' = 'update'""")
+    for who in (me, hra):
+        r = w.as_person(who, f"select person_detail_restore({bank_ev});")
+        assert r.returncode != 0 and 'no change' in r.stderr, who
+
+
+def test_a_segment_role_reads_but_never_writes_or_acts(world):
+    w = world
+    holder = w.spare[3]
+    jp = _job_profile(w.db, w.t_in)
+    pos = position_of(w.db, holder)
+    w.db.sql(f"""insert into role_assignment (position_id, role_code, scope, segment)
+      values ('{pos}', 'hr_admin', 'segment', '{json.dumps({'job_profile': [jp]})}')""")
+    try:
+        r = w.as_person(holder, f"select count(*) from person_bank_account where person_id = '{w.t_in}';")
+        assert r.stdout.strip().splitlines()[-1] != '0'                           # reads
+        for q in (f"select core_can('{w.t_in}', 'bank');", f"select core_can('{w.t_in}', 'contact', true);",
+                  "select core_has_role('hr_admin');"):
+            assert w.as_person(holder, q).stdout.strip().splitlines()[-1] == 'f', q   # the process checks ignore it
+        r = w.as_person(holder, f"select person_set_bank_account('{w.t_in}', 'GB00SEG', null, null, current_date + 70);")
+        assert r.returncode != 0 and 'no write access' in r.stderr                # never writes
+        r = w.as_person(holder, f"select person_set_contact('{w.t_in}', null, 'x@example.test', null);")
+        assert r.returncode != 0 and 'no write access' in r.stderr
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{pos}'")
+
+
+def test_every_segment_key_has_a_positive_case(world):
+    w = world
+    holder = w.spare[4]
+    pos = position_of(w.db, holder)
+    # The seed leaves some job attributes empty: fill every one on the person's current job and location.
+    w.db.sql(f"""update job_profile set management_level = coalesce(management_level, 'ML-LEAK'),
+        job_level = coalesce(job_level, 'JL-LEAK'), pay_grade = coalesce(pay_grade, (select min(code) from pay_grade))
+      where id in (select a.job_profile_id from employment e join assignment a on a.employment_id = e.id
+                   where e.person_id = '{w.t_in}' and a.valid_during @> current_date and upper_inf(a.recorded_during))""")
+    attrs = json.loads(w.db.val(f"""select json_build_object('worker_type', e.worker_type, 'management_level', jp.management_level,
+        'job_level', jp.job_level, 'pay_grade', jp.pay_grade, 'job_profile', jp.code, 'location', loc.code)
+      from employment e join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+      left join job_profile jp on jp.id = a.job_profile_id left join org_unit loc on loc.id = a.location_id
+      where e.person_id = '{w.t_in}' and e.status = 'active' limit 1"""))
+    checked = []
+    try:
+        for key, value in attrs.items():
+            if value is None:
+                continue
+            for seg, want in (({key: [value]}, True), ({key: ['NO-SUCH-' + key]}, False)):
+                w.db.sql(f"""delete from role_assignment where scope = 'segment' and position_id = '{pos}';
+                  insert into role_assignment (position_id, role_code, scope, segment) values ('{pos}', 'payroll_admin', 'segment', '{json.dumps(seg)}')""")
+                r = w.as_person(holder, f"select count(*) from compensation where {w.where('compensation', w.t_in)};")
+                assert (r.stdout.strip().splitlines()[-1] != '0') == want, (seg, want)
+            checked.append(key)
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{pos}'")
+    assert set(checked) == {'worker_type', 'management_level', 'job_level', 'pay_grade', 'job_profile', 'location'}, checked
+
+
+def test_role_assignment_writes_work_without_the_core_on_the_search_path(world):
+    """pg_restore runs with an empty search_path: the segment shape check must still find its functions."""
+    w = world
+    schema = w.db.val("select nspname from pg_namespace n join pg_proc p on p.pronamespace = n.oid where p.proname = 'core_segment_valid'")
+    pos = position_of(w.db, w.spare[2])
+    r = w.db.sql(f"""begin; set local search_path = '';
+      insert into {schema}.role_assignment (position_id, role_code, scope, segment)
+        values ('{pos}', 'hr_admin', 'segment', '{{"job_profile": ["X"]}}');
+      insert into {schema}.role_assignment (position_id, role_code, scope) values ('{pos}', 'manager', 'org_subtree');
+      rollback;""", check=False)
+    assert r.returncode == 0, r.stderr
+
+
+def test_no_read_policy_skips_the_segment_aware_check(world):
+    """SEC-030: read policies use core_can_read / core_can_employment_read, so segment roles read everywhere alike."""
+    bad = world.db.val("""select string_agg(tablename || '.' || policyname, ', ') from pg_policies
+      where cmd = 'SELECT' and qual ~ '(^|[^_a-z])core_can(_employment)?\\('""")
+    assert not bad, bad

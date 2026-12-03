@@ -1,6 +1,12 @@
 // psa/enter_time: rule_completed by R-TIME-001 (security/autonomy). Time inside the worker's schedule on a project
-// they are assigned to is approved by the rule; anything else goes to the project manager with the rule's reasons.
+// they are assigned to is recorded as submitted at once; anything else goes to the project manager with the rule's
+// reasons. Approving the time is a separate step (PSA-004: psa.time_route, policy row psa/review_project_time), so this
+// command never writes approved time.
 import { ActError } from '../engine.mjs';
+import { REGISTRY } from '../registry/generated/commands.mjs';
+
+// AI-004: the input schema, validator and examples come from the registry entry (registry/commands/*.json).
+const R = REGISTRY['psa/enter_time'];
 
 export default {
   id: 'psa/enter_time',
@@ -10,12 +16,14 @@ export default {
   writes: ['time_entry'],
   // SEC-006: the amount checked against ceilings.csv and the agent's daily ceiling.
   amount: (plan) => Number(plan.reads.billable_value ?? 0),   // NaN is refused by the engine, never read as 0
-  input_schema: {
-    type: 'object', required: ['project_code', 'work_date', 'hours'],
-    properties: {
-      project_code: { type: 'string' }, work_date: { type: 'date' },
-      hours: { type: 'number', minimum: 0.25, maximum: 24 }, is_billable: { type: 'boolean' }, comment: { type: 'string' },
-    },
+  input_schema: R.input_schema,
+  validate: R.validate,
+  // AI-034: R-TIME-001's yes here records the time as submitted. It is not an approval, so the system task, the
+  // statement and the manager's note say that, and point at the step that does approve it.
+  rule_completion: {
+    verb: 'Recorded as submitted',
+    task_status: 'done',
+    after: 'Approval is a separate step: the weekly PSA time rule or the project manager approves it.',
   },
 
   async plan(tx, input, actor) {
@@ -48,7 +56,7 @@ export default {
       warnings: [],
       changes: [{ op: 'insert', table: 'time_entry', row: {
         employment_id: w.id, project_id: p.id, work_date: input.work_date, hours: input.hours, time_type: 'project',
-        is_billable: billable, status: 'approved', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
+        is_billable: billable, status: 'submitted', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
     };
   },
 
@@ -69,9 +77,9 @@ export default {
 
   conformance: {
     session: { person: 42, via_agent: 'act-reference-agent' },
-    valid: { project_code: 'PRJ-001', work_date: '2026-11-30', hours: 7, comment: 'Data migration workshop' },
-    variant: { project_code: 'PRJ-001', work_date: '2026-11-24', hours: 6 },
-    out_of_policy: { project_code: 'PRJ-001', work_date: '2026-11-25', hours: 10 },
+    valid: R.examples.valid,
+    variant: R.examples.variant,
+    out_of_policy: R.examples.out_of_policy,
     // The worker logs an hour on the same day from another device between the preview and the submit.
     async perturb(db, ids) {
       await db.query(`insert into time_entry (employment_id, project_id, work_date, hours, status)

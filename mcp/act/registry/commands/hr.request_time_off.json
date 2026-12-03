@@ -1,0 +1,26 @@
+{
+  "id": "hr/request_time_off",
+  "module": "hr",
+  "title": "Request time off",
+  "summary": "Ask for paid time off from one of your time off plans.",
+  "description": "Requests time off for the signed-in worker between two dates, counted in working days against the plan's balance. Rule R-TOFF-001 approves a request inside the balance, of at most 5 working days, that overlaps no other time off; anything else goes to the worker's manager with the rule's reasons. The rule never refuses.",
+  "implementation": "mcp/act/commands/hr_request_time_off.mjs",
+  "approval": {
+    "tier": "rule_completed",
+    "rule": "R-TOFF-001",
+    "approver": "The worker's manager, for a request the rule does not approve",
+    "agent": "An agent may submit after the person says go ahead; the rule or the manager completes it."
+  },
+  "fields": [
+    { "name": "plan_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the time off plan, such as PTO." },
+    { "name": "start_date", "type": "date", "required": true, "description": "First day off (YYYY-MM-DD)." },
+    { "name": "end_date", "type": "date", "required": true, "description": "Last day off (YYYY-MM-DD), on or after the start date." },
+    { "name": "employment_id", "type": "string", "max_length": 36, "description": "Your employment, when you hold more than one. Only your own is accepted." },
+    { "name": "comment", "type": "string", "max_length": 500, "description": "A note for the approver." }
+  ],
+  "examples": [
+    { "use": "valid", "title": "Three days off", "input": { "plan_code": "PTO", "start_date": "2026-03-02", "end_date": "2026-03-04" } },
+    { "use": "variant", "title": "Two days off", "input": { "plan_code": "PTO", "start_date": "2026-05-11", "end_date": "2026-05-12" } },
+    { "use": "out_of_policy", "title": "Eight working days, more than the rule allows", "input": { "plan_code": "PTO", "start_date": "2026-04-06", "end_date": "2026-04-15" } }
+  ]
+}

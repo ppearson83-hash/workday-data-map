@@ -40,7 +40,7 @@ def last(db, script):
 
 def event(db, n, event_type, effective):
     return last(db, f"insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service) "
-                    f"values ('{event_type}', 'employment', '{emp(n)}', '{effective}', 'hr_test') returning id;")
+                    f"values ('{event_type}', 'employment', '{emp(n)}', '{effective}', 'seed') returning id;")
 
 
 def status_on(db, n, on, known_at='now()'):
@@ -193,7 +193,7 @@ select '{emp(9003)}', person_id, 'W09003', 'employee', 'pre_hire', current_date 
                f"where employment_id = '{emp(9003)}';"
     before = last(db, snapshot)
     q(db, f"""insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service)
-values ('worker.hired', 'employment', '{emp(9003)}', '2001-01-01', '2001-01-01', 'attacker');""")
+values ('worker.hired', 'employment', '{emp(9003)}', '2001-01-01', '2001-01-01', 'seed');""")
     assert last(db, snapshot) == before
     assert last(db, f"select (min(lower(recorded_during)) > now() - interval '1 hour')::text from employment_status "
                     f"where employment_id = '{emp(9003)}';") == 'true'
@@ -223,7 +223,7 @@ update employment set status = 'on_leave', termination_date = current_date + 60 
 update employment set status = 'on_leave', termination_date = '2026-01-31' where id = '{emp(206)}';
 update employment set status = 'terminated', termination_date = current_date + 60 where id = '{emp(207)}';
 insert into event_log (event_type, subject_type, subject_id, effective_date, recorded_at, actor_service)
-values ('worker.hired', 'employment', '{emp(208)}', '2020-01-01', '2099-01-01', 'attacker');""")
+values ('worker.hired', 'employment', '{emp(208)}', '2020-01-01', '2099-01-01', 'seed');""")
         everyone_else = f"select string_agg(status || '|' || coalesce(termination_date::text, '-'), ',' order by id) " \
                         f"from worker_current where id <> '{emp(206)}';"
         before = q(name, everyone_else).stdout.strip()

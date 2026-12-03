@@ -1,0 +1,7 @@
+{
+ "note": "TB-007 preview: location hierarchy, cost centres and supervisory organisations from the demo files. Plan only, no writes.",
+ "command": "plan",
+ "tenant": "7caff83d6888",
+ "package": "foundation",
+ "steps": ["location_hierarchy", "cost_centers", "supervisory_orgs"]
+}

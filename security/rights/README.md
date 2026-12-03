@@ -19,7 +19,8 @@ the decision to publish, rewrite or withdraw it, with its status for commercial 
 - `withdraw`: must not be in the repository or the published output. The raw tenant security and setup exports
   (domain permissions, business process policies, security groups) are in this group and live only in the private
   project store.
-- `pending`: no decision yet. The row names an owner and a review date.
+- `pending`: no decision yet. Refused since SEC-044: the owner decided every row on 2026-12-02 (16:08 UTC), so a
+  pending row fails the check. Record the decision instead.
 - `private`: kept in the private project store and never in the repository (SEC-039). Unlike a withdrawn file, its
   name and hash may be recorded (pipeline/source/SOURCES.json, data/manifest.json) so a build can prove what it read.
   The raw Workday catalog and operations exports are in this group since SEC-035.
@@ -50,7 +51,8 @@ warning, not a failure, so CI does not go red on a calendar day.
 - a CSV or JSON file anywhere whose source column names a Workday source but that only `F-OURS` covers (add it to
   `F-WORKDAY-DERIVED`, `F-WORKDAY-SCHEMAS` or a row of its own);
 - a row whose patterns do not compile, or a missing duckdb (needed to scan the published parquet files);
-- an open row (pending, unknown, or terms not confirmed) without an owner and a review date;
+- a `pending` row (SEC-044);
+- an open row (commercial use unknown, or terms not confirmed) without an owner and a review date;
 - a row cleared for commercial use, or a README or NOTICE that drops "not cleared for commercial use", before the
   sign-off.
 
@@ -69,8 +71,25 @@ warning, not a failure, so CI does not go red on a calendar day.
   (`pipeline/summaries.py`); `pipeline/catalog_text.py` and `tests/test_catalog_text.py` fail CI if a catalog sentence
   reaches a published file (checked against `pipeline/catalog_text_hashes.txt`, digests only). Workday's text stays in
   the private store. The KB snapshots in the repository (`F-KB-SNAPSHOT`) still copy those descriptions (MAP-033).
-- Pending rights decisions: catalog descriptions in the KB snapshots (`F-KB-SNAPSHOT`), Workday schema slices
-  (`F-WORKDAY-SCHEMAS`), demo tenant data and its derived files (`S-TENANT`, `F-TENANT-DERIVED`, `F-TENANT-SAMPLES`;
-  the 2026-12-02 public decision settled privacy, not redistribution), and the third-party schema repositories
-  (`S-GH-3P`).
-- The sign-off itself.
+- No rights decision is pending: the owner decided them on 2026-12-02 (below). MAP-033 rewrites the KB snapshots'
+  catalog descriptions; until then F-KB-SNAPSHOT still holds them.
+- The sign-off itself, not sought while the project is not sold (owner, 2026-12-02).
+
+## Owner decisions, 2026-12-02 16:08 UTC (SEC-044)
+
+The owner approved the four recommendations and said the project is not being sold, so no legal sign-off is sought
+for now and the Workday-derived parts stay marked "not cleared for commercial use".
+
+1. Catalog wording: rewritten in our own words (MAP-032, MAP-033); table, field and operation names stay as facts.
+   S-CATALOG, S-MCP-TOOLS, F-DATA, F-MAP, F-KB-SNAPSHOT and F-WORKDAY-DERIVED are `rewrite`.
+2. Copied Workday schema slices: replaced by links and our own field lists (F-API-FIELDS, `publish`); the copies
+   are `private` (F-WORKDAY-SCHEMAS) and on the history purge list. Tenant Build fetches slices from the public
+   directory at run time (TB-012); the engine checks against our field lists (INT-035).
+3. Samples: only invented sample data is published. Demo-tenant samples (F-TENANT-SAMPLES) and tenant-derived ids
+   (F-TENANT-DERIVED, TH-034) are `private`; S-TENANT is `private`. Run requests (F-RUN-REQUESTS) are our own
+   instructions and must hold no tenant values.
+4. Third-party schema repositories: only openly licensed ones are kept, with credit in NOTICE.
+   github.com/AnmolPanchal/Workday.WebServices (MIT) is kept as links; github.com/rofidganteng/workday-wsdl (no
+   licence) is dropped.
+
+`purge_list.txt` lists what the SEC-036 history rewrite removes.

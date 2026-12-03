@@ -25,7 +25,9 @@
     { "name": "MCP_RATE_ALL", "namespace_id": "1702", "simple": { "limit": 1200, "period": 60 } },
     // AI-032: each /api/nl2sql call runs a model, so 6 a minute per address and 120 a minute overall
     { "name": "NL2SQL_RATE_CLIENT", "namespace_id": "1703", "simple": { "limit": 6, "period": 60 } },
-    { "name": "NL2SQL_RATE_ALL", "namespace_id": "1704", "simple": { "limit": 120, "period": 60 } }
+    { "name": "NL2SQL_RATE_ALL", "namespace_id": "1704", "simple": { "limit": 120, "period": 60 } },
+    // AI-039: /api/eval-model, 60 calls a minute overall (the evals workflow is its only legitimate caller)
+    { "name": "EVAL_RATE_ALL", "namespace_id": "1705", "simple": { "limit": 60, "period": 60 } }
   ],
   // AI-032: Workers AI (free daily allowance) writes SQL for the explorer's "Ask in plain English" box unless an
   // ANTHROPIC_API_KEY Worker secret is set, which switches it to Claude (nl2sql/server.mjs).

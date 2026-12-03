@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wd:Report_Data xmlns:wd="urn:com.workday.report/INT_BLUEPRINT_CORE_PERSON_Outbound">
+  <wd:Report_Entry>
+    <wd:id>f3f0db46-2545-8cd9-e9f5-c93ca5dd0c5f</wd:id>
+    <wd:public_id>Sample public_id 0</wd:public_id>
+    <wd:preferred_name>Aisha O'Neill</wd:preferred_name>
+    <wd:legal_name__given>Sample legal_name__given 0</wd:legal_name__given>
+    <wd:legal_name__family>Sample legal_name__family 0</wd:legal_name__family>
+    <wd:work_email>person0@example.com</wd:work_email>
+    <wd:preferred_given_name>Sample preferred_given_name 0</wd:preferred_given_name>
+    <wd:preferred_family_name>Sample preferred_family_name 0</wd:preferred_family_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>afb346a1-7e79-bced-e0e0-0b6816d96673</wd:id>
+    <wd:public_id>Sample public_id 1</wd:public_id>
+    <wd:preferred_name>Tom Patel</wd:preferred_name>
+    <wd:legal_name__given>Sample legal_name__given 1</wd:legal_name__given>
+    <wd:legal_name__family>Sample legal_name__family 1</wd:legal_name__family>
+    <wd:work_email>person1@example.com</wd:work_email>
+    <wd:preferred_given_name>Sample preferred_given_name 1</wd:preferred_given_name>
+    <wd:preferred_family_name>Sample preferred_family_name 1</wd:preferred_family_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>1c817e6f-dc58-2a03-1582-521ea3449469</wd:id>
+    <wd:public_id>Sample public_id 2</wd:public_id>
+    <wd:preferred_name>Siobhán Smith-Jones</wd:preferred_name>
+    <wd:legal_name__given>Sample legal_name__given 2</wd:legal_name__given>
+    <wd:legal_name__family>Sample legal_name__family 2</wd:legal_name__family>
+    <wd:work_email>person2@example.com</wd:work_email>
+    <wd:preferred_given_name>Sample preferred_given_name 2</wd:preferred_given_name>
+    <wd:preferred_family_name>Sample preferred_family_name 2</wd:preferred_family_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>220ce047-73ce-5e7d-32bc-0fdf745c08af</wd:id>
+    <wd:public_id>Sample public_id 3</wd:public_id>
+    <wd:preferred_name>Raj Nowak</wd:preferred_name>
+    <wd:legal_name__given>Sample legal_name__given 3</wd:legal_name__given>
+    <wd:legal_name__family>Sample legal_name__family 3</wd:legal_name__family>
+    <wd:work_email>person3@example.com</wd:work_email>
+    <wd:preferred_given_name>Sample preferred_given_name 3</wd:preferred_given_name>
+    <wd:preferred_family_name>Sample preferred_family_name 3</wd:preferred_family_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>4254a4ee-96c2-4900-d077-389872ae2366</wd:id>
+    <wd:public_id>Sample public_id 4 with deliberately long padding text to exceed limits</wd:public_id>
+    <wd:preferred_name>Emma MacDonald</wd:preferred_name>
+    <wd:legal_name__given>Sample legal_name__given 4 with deliberately long padding text to exceed limits</wd:legal_name__given>
+    <wd:legal_name__family>Sample legal_name__family 4 with deliberately long padding text to exceed limits</wd:legal_name__family>
+    <wd:work_email>person4@example.com</wd:work_email>
+    <wd:preferred_given_name>Sample preferred_given_name 4 with deliberately long padding text to exceed limits</wd:preferred_given_name>
+    <wd:preferred_family_name>Sample preferred_family_name 4 with deliberately long padding text to exceed limits</wd:preferred_family_name>
+  </wd:Report_Entry>
+  <wd:Report_Entry>
+    <wd:id>c3ab096d-9215-e75a-9f7c-fcff77f1ccbe</wd:id>
+    <wd:public_id>Sample public_id 5</wd:public_id>
+    <wd:preferred_name>Kwame Okafor</wd:preferred_name>
+    <wd:legal_name__given>Sample legal_name__given 5</wd:legal_name__given>
+    <wd:legal_name__family>Sample legal_name__family 5</wd:legal_name__family>
+    <wd:work_email>person5@example.com</wd:work_email>
+    <wd:preferred_given_name>Sample preferred_given_name 5</wd:preferred_given_name>
+    <wd:preferred_family_name>Sample preferred_family_name 5</wd:preferred_family_name>
+  </wd:Report_Entry>
+</wd:Report_Data>

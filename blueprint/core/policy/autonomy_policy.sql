@@ -2776,6 +2776,14 @@ select core_load_autonomy_policy($policy${
 "max_rows": "",
 "rule_id": "",
 "tier": "draft_only"
+},
+{
+"command_id": "job/accrue_time_off",
+"family": "",
+"max_amount": "0",
+"max_rows": "12000",
+"rule_id": "R-ACCRUE-001",
+"tier": "rule_completed"
 }
 ],
 "rules": [
@@ -2817,6 +2825,14 @@ select core_load_autonomy_policy($policy${
 "kill_switch": "AUTONOMY_OFF_R_SETUP_002",
 "review_sample_rate": "1.00",
 "rule_id": "R-SETUP-002",
+"version": "1"
+},
+{
+"accountable_role": "HR Partner",
+"amount_limit": "0",
+"kill_switch": "AUTONOMY_OFF_R-ACCRUE-001",
+"review_sample_rate": "0.05",
+"rule_id": "R-ACCRUE-001",
 "version": "1"
 }
 ]

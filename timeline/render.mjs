@@ -116,7 +116,7 @@ export function timelineBody(t, { sample = false } = {}) {
 export function page(t, { title = 'Tenant timeline', sample = false } = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><style>${css}</style></head><body class="ds"><main class="ds-page">
-<section class="ds-hero"><span class="ds-eyebrow">Private · local only</span><h1 class="ds-title">${title}</h1>
+<section class="ds-hero"><span class="ds-eyebrow">Check · Private · local only</span><h1 class="ds-title">${title}</h1>
 <p class="ds-lede">What changed in the tenant, run by run, from read-only daily snapshots.</p>
 <p class="ds-meta">${t.snapshots.length} snapshots · built ${t.built_at} ${badge('info', 'Never published')}</p></section>
 ${timelineBody(t, { sample })}

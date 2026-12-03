@@ -6,14 +6,16 @@ findings that cite their source rows (file and line). Each check also states its
 cannot show. A check whose coverage is partial or not answerable is never reported as green.
 
 usage: engine.py packs/controls.json <capture_dir> > results.json
-Stdlib only. Capture files: domain_permissions, bp_policies, bp_definition_steps, security_groups (a `tenant_`
+Stdlib only. Capture files: domain_permissions, bp_policies, bp_definition_steps, security_groups, approval_events
+(own_events.py exports this one from this system; a `tenant_`
 prefix on file names is ignored).
 """
 import csv, json, pathlib, re, sqlite3, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "benchmarks"))
 import library  # noqa: E402
 
-TABLES = {"domain_permissions", "bp_policies", "bp_definition_steps", "bp_definitions", "security_groups"}
+TABLES = {"domain_permissions", "bp_policies", "bp_definition_steps", "bp_definitions", "security_groups",
+          "approval_events"}
 POLICY_ROLES = {"initiating_groups": "initiate", "approve_groups": "approve",
                 "approval_or_action_groups": "act", "view_all_groups": "view"}
 TRUNCATED = re.compile(r"more groups not shown", re.I)

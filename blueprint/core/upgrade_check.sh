@@ -6,6 +6,10 @@
 #    Any table that lost or gained rows fails the check, as does a base migration edited since (migrate.sh's checksum).
 #    The one exception: a NEW migration may add rows to a table it names in blueprint/core/upgrade_growth.csv
 #    (a backfill or registration, with its reason). Losing rows always fails.
+#    Policy tables may change without failing (tagged 'policy'; blueprint/core/upgrade_compare.sh, shared with
+#    supabase/check.sh): migrate.sh reloads them from repo files on every run (blueprint/core/policy:
+#    the autonomy policy from security/autonomy, the column classes from security/sensitivity/register.csv), so
+#    they follow those files, not the migrations. A new register row or command must not need a core migration.
 # 3. Compares the upgraded schema with a core built fresh from this branch: they must be the same.
 # 4. Runs the core and area database tests with CORE_UPGRADE_FROM set, so every test database is built by the
 #    released core and then upgraded by this branch.
@@ -31,16 +35,11 @@ counts > "$TMP/before"
 blueprint/core/migrate.sh -d "$DB"
 counts > "$TMP/after"
 echo "table before after"
-grow=""
-for m in $new_migs; do
-  grow="$grow $(awk -F, -v m="$m" 'NR > 1 && $1 == m {print $2}' blueprint/core/upgrade_growth.csv 2>/dev/null | tr '\n' ' ')"
-done
-join -a1 -a2 -e0 -o 0,1.2,2.2 "$TMP/before" "$TMP/after" | awk -v grow="$grow" '
-  BEGIN { n = split(grow, g, " "); for (i = 1; i <= n; i++) ok[g[i]] = 1 }
-  { tag = ""
-    if ($2 != $3 && $2 != 0) tag = ($3 > $2 && ($1 in ok)) ? "   grew (upgrade_growth.csv)" : "   CHANGED"
-    print $0 tag }' | tee "$TMP/table"
-if grep -q CHANGED "$TMP/table"; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
+# The comparison (growth exceptions, policy tables) lives in upgrade_compare.sh, shared with supabase/check.sh.
+status=0
+blueprint/core/upgrade_compare.sh "$TMP/before" "$TMP/after" "$new_migs" || status=$?
+if [ "$status" = 1 ]; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
+if [ "$status" != 0 ]; then echo "upgrade_compare.sh failed ($status)" >&2; exit "$status"; fi
 blueprint/core/seed.sh -d "$DB" | tail -1
 FRESH="${DB}_fresh"
 psql -X -q -d postgres -c "create database $FRESH"

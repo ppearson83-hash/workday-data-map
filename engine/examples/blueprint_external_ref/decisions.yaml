@@ -1,0 +1,26 @@
+# INT-034: the Workday key of every person, in the blueprint table core.external_ref, so the Business Central
+# employee load (and any later load) can match a migrated person back to the Workday worker. spec.yaml is generated
+# from the table (python3 -m ie target core external_ref).
+fields:
+  system:
+    source: {kind: constant, value: workday}
+    note: "The system the key comes from"
+  object:
+    source: {kind: constant, value: worker}
+    note: "The Workday object the key identifies"
+  external_id:
+    source: {kind: workday, table: worker, column: workday_id}
+    transform: [{op: lower}, {op: trim}]
+    note: "The worker's WID as the report prints it, lowercased (Workday prints 32 hex digits)."
+  internal_id:
+    source: {kind: workday, table: worker, column: workday_id}
+    target_class: derived
+    note: "Derived key: the same WID written as a uuid, which is core.person.id from the person extract."
+security:
+  group: {type: unconstrained, reason: "The whole company leaves Workday, so every worker record is in the migration scope"}
+  transport: {credential_owner: "Migration lead (holds the run's Workday API client)", key_owner: "Migration lead"}
+  owners: {integration_owner: "Migration lead", data_owner: "HR data owner (client)"}
+  exceptions: []
+  no_exceptions_reason: "Runs once per migration, started by a person through OAuth; no stored ISU password to exempt"
+test_parameters:
+  as_of: "2026-12-01"

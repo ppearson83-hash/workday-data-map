@@ -39,7 +39,7 @@ async function open(arg) {
     try { F = (await load()).families; } catch (e) { el.innerHTML = `<p class="desc">Could not load the integration types (${esc(e.message)}).</p>`; return; }
   }
   const groups = [...new Set(F.map(f => f.group))];
-  el.innerHTML = `<h1>Integration types</h1>
+  el.innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Integration types</span><h1 class="ds-title">Integration types</h1></section>
     ${insight({ status: 'info', title: 'What each kind of Workday integration maps to',
       found: `${F.length} integration types in ${groups.length} groups: the tools you build with (EIB, Studio, Document Transformation), delivered connectors and Cloud Connect packages.`,
       why: 'The type tells you where the data comes from (a custom report, web service operations or a delivered connector) and so which tables, business processes and security domains an integration touches.',

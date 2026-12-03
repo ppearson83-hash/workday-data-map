@@ -183,13 +183,13 @@ def test_only_a_loader_can_open_a_batch(db):
 
 def test_a_loader_without_an_open_batch_writes_nothing(db):
     r = db.as_login(db.loader, """insert into event_log (event_type, subject_type, actor_service, recorded_at)
-      values ('hire.loaded', 'person', 'migration', '2019-03-01');""")
+      values ('hire.loaded', 'person', 'load', '2019-03-01');""")
     assert r.returncode != 0 and 'needs an open load batch' in r.stderr
 
 
 LOAD = """select set_config('t.batch', core_open_load_batch('Data migration lead', 'legacy_hr.csv')::text, false);
 with e as (insert into event_log (event_type, subject_type, actor_service, recorded_at)
-  values ('hire.loaded', 'person', 'migration', '2019-03-01') returning id) select set_config('t.ev', id::text, false) from e;
+  values ('hire.loaded', 'person', 'load', '2019-03-01') returning id) select set_config('t.ev', id::text, false) from e;
 insert into assignment (employment_id, valid_during, recorded_during, event_id)
   values ('{emp}', daterange('1990-01-01', '1990-02-01'), tstzrange('2019-03-01', null), current_setting('t.ev')::bigint);
 """
@@ -221,7 +221,7 @@ def test_a_loader_sees_only_its_open_batch(db):
         assert db.last(r) == 'none'
         r = db.as_login(db.loader2, f"""select set_config('core.load_batch', '{batch}', false);
           insert into event_log (event_type, subject_type, actor_service, recorded_at)
-          values ('hire.loaded', 'person', 'migration', '2019-03-01');""")
+          values ('hire.loaded', 'person', 'load', '2019-03-01');""")
         assert r.returncode != 0 and 'needs an open load batch' in r.stderr
     finally:
         db.sql(f'delete from load_batch where id = {batch}')

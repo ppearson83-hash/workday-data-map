@@ -308,7 +308,7 @@ def render_html(pack):
 <title>Owner decision pack</title>
 <link rel="stylesheet" href="../../design/dist/design.css"><script src="../../design/dist/ui.js" defer></script></head>
 <body class="ds"><main class="ds-page">
-<section class="ds-hero"><span class="ds-eyebrow">Owner decision pack · generated, do not edit</span>
+<section class="ds-hero"><span class="ds-eyebrow">Platform · Owner decision pack · generated, do not edit</span>
 <h1 class="ds-title">{c['needs_owner']} decisions need you</h1>
 <p class="ds-lede">They hold up {c['items_blocked_by_open']} unfinished items. The other {c['taken']} were taken under your standing approval or by you, each with its default and what it costs to reverse.</p>
 <p class="ds-meta">{e(pack['standing_approval'])}</p></section>

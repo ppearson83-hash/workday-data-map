@@ -41,3 +41,13 @@ IMPLEMENTATION_CATALOG_DIR=/path/to/implementation-catalog/ npm run local
 ```
 
 Then open http://localhost:4000/#map/underground. The public site never requests or serves this file.
+
+## Your tenant's integrations, local only
+
+`integrations/build.py` writes a private `overlay.json` of the tenant's own integrations (type, operations, tables,
+field count, last run). Point the local viewer at it and each station shows a blue badge with how many of the
+tenant's integrations use it, the operations they call are outlined, and a station's panel lists them:
+
+```
+INTEGRATION_INVENTORY=/path/to/store/integrations/overlay.json npm run local
+```

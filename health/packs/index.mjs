@@ -505,6 +505,44 @@ export default [
     "amber_max": 2,
     "evidence_field": "workdayID",
     "notes": "Same rule as HC-I-008. Unverified assumption: an agent's activity records a sign-on on its agent system user; if agents authenticate without one, use the agent session sources of P-AIA-08 instead."
+   },
+   {
+    "id": "HC-I-010",
+    "title": "OAuth refresh tokens on customer API clients that never expire or are over a year old",
+    "population": {
+     "tool": "tenant_wql_query",
+     "args": {
+      "query": "SELECT workdayID, oAuth20RefreshToken, createdMoment, non_ExpiringRefreshToken FROM oAuth20RefreshTokenDataSource"
+     }
+    },
+    "fail_when": {
+     "all": [
+      {
+       "field": "oAuth20RefreshToken",
+       "op": "text_not_contains",
+       "value": "Internal Client"
+      },
+      {
+       "any": [
+        {
+         "field": "non_ExpiringRefreshToken",
+         "op": "eq",
+         "value": true
+        },
+        {
+         "field": "createdMoment",
+         "op": "older_than_days",
+         "value": 365
+        }
+       ]
+      }
+     ]
+    },
+    "metric": "count",
+    "green_max": 0,
+    "amber_max": 2,
+    "evidence_field": "workdayID",
+    "notes": "P-AIA-06 (agents and activity thread, source verified live 2026-12-02). The token's descriptor reads 'Refresh Token belonging to <account> for <API client>'; tokens whose descriptor contains 'Internal Client' anywhere are left out, as Workday's own clients end in that and hold most tokens on the demo tenant (a customer client or account named with that text would be left out too); a token with no descriptor is not counted. Count, not rate: the population is every token. Fails when the token never expires or was created over 365 days ago (RFC 9700 rotation). The catalogue's other parts are not read here: a token tied to a disabled account (no account reference outside the descriptor), clients unused for 90 days and all-scope clients. Not in the demo capture store yet (the agents thread's read is a transcript, not a recorded call), so it is skipped offline until the next capture records it."
    }
   ]
  },
@@ -1345,7 +1383,7 @@ export default [
        "field": "sys_integrationTemplateCategory",
        "op": "has_id",
        "value": [
-        "dc76530a446c11de98360015c5e6daf6"
+        "{{tenant:integration_category.payroll}}"
        ]
       },
       {
@@ -1851,20 +1889,20 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in ('37205bda7a8944c4913c124d0dbe036b','48b49c6d25a74247b7b9d0d6f6593d72') AND complete = true AND dateAndTimeCompleted >= '{{as_of-365d}}'"
+      "query": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in ('{{tenant:bp_type.accounting_journal_event}}','{{tenant:bp_type.supplier_invoice_event}}') AND complete = true AND dateAndTimeCompleted >= '{{as_of-365d}}'"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in ('37205bda7a8944c4913c124d0dbe036b','48b49c6d25a74247b7b9d0d6f6593d72') AND complete = true AND dateAndTimeCompleted >= '{{as_of-365d}}' AND approvedByWorkers is empty"
+      "query": "SELECT workdayID FROM businessProcessTransactions WHERE businessProcessType in ('{{tenant:bp_type.accounting_journal_event}}','{{tenant:bp_type.supplier_invoice_event}}') AND complete = true AND dateAndTimeCompleted >= '{{as_of-365d}}' AND approvedByWorkers is empty"
      }
     },
     "metric": "rate",
     "green_max": 0,
     "amber_max": 0.005,
     "evidence_field": "workdayID",
-    "notes": "Data source businessProcessTransactions (no filter needed). Types: Accounting Journal Event and Supplier Invoice Event (tenant BP type WIDs). Proxy for self-approval: WQL cannot compare initiator to approvedByWorkers (field-to-field WHERE is a WQL error) and the runner cannot either, so this flags completed events with no approver recorded at all, i.e. the poster's own submission completed the event. Window: completed in the last 365 days. Confirmed live 2026-12-01."
+    "notes": "Data source businessProcessTransactions (no filter needed). Types: Accounting Journal Event and Supplier Invoice Event (ids from the tenant settings). Proxy for self-approval: WQL cannot compare initiator to approvedByWorkers (field-to-field WHERE is a WQL error) and the runner cannot either, so this flags completed events with no approver recorded at all, i.e. the poster's own submission completed the event. Window: completed in the last 365 days. Confirmed live 2026-12-01."
    },
    {
     "id": "HC-D-002",
@@ -1920,13 +1958,13 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('7bdf00f3289f4b65893e9897426273ad','25c2eb8a85fc486087401947c8b92214')"
+      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('{{tenant:journal_status.created}}','{{tenant:journal_status.in_progress}}')"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('7bdf00f3289f4b65893e9897426273ad','25c2eb8a85fc486087401947c8b92214') AND accountingDate <= '{{as_of-30d}}'"
+      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('{{tenant:journal_status.created}}','{{tenant:journal_status.in_progress}}') AND accountingDate <= '{{as_of-30d}}'"
      }
     },
     "metric": "count",
@@ -1941,13 +1979,13 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false AND ledgerAccountType in ('d0d656fd92ac10020d8c4f3a16360000','d0d656fd92ac10020d8c4fd4c5dc0000')"
+      "query": "SELECT workdayID FROM ledgerAccounts WHERE retired = false AND ledgerAccountType in ('{{tenant:ledger_account_type.asset}}','{{tenant:ledger_account_type.liability}}')"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM ledgerAccounts WHERE accountCertificationDefinitionforLedgerAccount is empty AND retired = false AND ledgerAccountType in ('d0d656fd92ac10020d8c4f3a16360000','d0d656fd92ac10020d8c4fd4c5dc0000')"
+      "query": "SELECT workdayID FROM ledgerAccounts WHERE accountCertificationDefinitionforLedgerAccount is empty AND retired = false AND ledgerAccountType in ('{{tenant:ledger_account_type.asset}}','{{tenant:ledger_account_type.liability}}')"
      }
     },
     "metric": "rate",
@@ -1962,20 +2000,20 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccount in ('693618e08cc110011bf2f415a2830001','693618e08cc110011bf2e640b8f10001','693618e08cc110011bf2eb10e1980000') AND accountingDate >= '{{as_of-365d}}'"
+      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('{{tenant:journal_status.posted}}') AND ledgerAccount in ('{{tenant:ledger_account.suspense}}','{{tenant:ledger_account.undeposited_receipts}}','{{tenant:ledger_account.unapplied_payments}}') AND accountingDate >= '{{as_of-365d}}'"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccount in ('693618e08cc110011bf2f415a2830001') AND accountingDate >= '{{as_of-365d}}'"
+      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('{{tenant:journal_status.posted}}') AND ledgerAccount in ('{{tenant:ledger_account.suspense}}') AND accountingDate >= '{{as_of-365d}}'"
      }
     },
     "metric": "count",
     "green_max": 0,
     "amber_max": 5,
     "evidence_field": "workdayID",
-    "notes": "Data source journalLines (journalLinesForBusinessView). Population = posted lines in the last 365 days on suspense/clearing accounts 1100 Suspense, 1050 Undeposited Receipts, 2450 Unapplied Recorded Payments (ledger account WIDs); failing = lines on 1100 Suspense. Balances and ageing need a sum per account (ledgerAccounts.endingBalance gives a WQL error without company/period prompts; the runner does not sum), so this is a posting count, not the balance test."
+    "notes": "Data source journalLines (journalLinesForBusinessView). Population = posted lines in the last 365 days on the suspense and clearing accounts named in the tenant settings (suspense, undeposited receipts, unapplied payments); failing = lines on the suspense account. Balances and ageing need a sum per account (ledgerAccounts.endingBalance gives a WQL error without company/period prompts; the runner does not sum), so this is a posting count, not the balance test."
    },
    {
     "id": "HC-D-008",
@@ -2002,7 +2040,7 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID, dueDate1 FROM supplierInvoices(dataSourceFilter = openSupplierInvoicesForSettlementFilter, company = '693618e08cc11000c75840eb21d50000')"
+      "query": "SELECT workdayID, dueDate1 FROM supplierInvoices(dataSourceFilter = openSupplierInvoicesForSettlementFilter, company = '{{tenant:company.primary}}')"
      }
     },
     "fail_when": {
@@ -2014,7 +2052,7 @@ export default [
     "green_max": 0.02,
     "amber_max": 0.05,
     "evidence_field": "workdayID",
-    "notes": "Data source supplierInvoices with dataSourceFilter openSupplierInvoicesForSettlementFilter; its company prompt is single-instance, so this runs for one company (the US operating company, ~70% of supplier payments). Rate by invoice count, not value (amounts are not used). AR ageing not built: customerInvoices aging filter needs organization, report mode and reporting date prompts."
+    "notes": "Data source supplierInvoices with dataSourceFilter openSupplierInvoicesForSettlementFilter; its company prompt is single-instance, so this runs for one company (tenant setting company.primary: choose the company with most supplier payments). Rate by invoice count, not value (amounts are not used). AR ageing not built: customerInvoices aging filter needs organization, report mode and reporting date prompts."
    },
    {
     "id": "HC-D-010",
@@ -2022,13 +2060,13 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccountType in ('d0d656fd92ac10020d84f3d453a00000') AND accountingDate >= '{{as_of-365d}}'"
+      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('{{tenant:journal_status.posted}}') AND ledgerAccountType in ('{{tenant:ledger_account_type.expense}}') AND accountingDate >= '{{as_of-365d}}'"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('6f8e52d2376e4c899463020db034c87c') AND ledgerAccountType in ('d0d656fd92ac10020d84f3d453a00000') AND accountingDate >= '{{as_of-365d}}' AND costCenter is empty"
+      "query": "SELECT workdayID FROM journalLines(dataSourceFilter = journalLinesForBusinessView) WHERE journalStatus in ('{{tenant:journal_status.posted}}') AND ledgerAccountType in ('{{tenant:ledger_account_type.expense}}') AND accountingDate >= '{{as_of-365d}}' AND costCenter is empty"
      }
     },
     "metric": "rate",
@@ -2051,20 +2089,20 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"4cd3e06502df10000e07a9b11c0a000e\")"
+      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"{{tenant:integration_system.bulk_status_poller}}\")"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"4cd3e06502df10000e07a9b11c0a000e\") AND integrationEventStatus in (\"d8b0bdbe446c11de98360015c5e6daf6\", \"d8b0c264446c11de98360015c5e6daf6\")"
+      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"{{tenant:integration_system.bulk_status_poller}}\") AND integrationEventStatus in (\"{{tenant:integration_event_status.failed}}\", \"{{tenant:integration_event_status.completed_with_errors}}\")"
      }
     },
     "metric": "rate",
     "green_max": 0.02,
     "amber_max": 0.05,
     "evidence_field": "workdayID",
-    "notes": "Confirmed on tenant 2026-12-01: WQL data source allIntegrationEvents (fields workdayID, sentOn, integrationSystem, integrationEventStatus). Status WIDs are the delivered Integration Event Status values Failed (d8b0bdbe...) and Completed With Errors (d8b0c264...). Excludes the delivered 'Bulk Integration Event Status' poller (533 of 574 events in the window), which would otherwise dilute the rate; that system WID is tenant-observed. Tenant-wide rate only: the runner cannot group by integration system, so per-system rates and consecutive-failure streaks from the catalogue are not computed."
+    "notes": "Confirmed on tenant 2026-12-01: WQL data source allIntegrationEvents (fields workdayID, sentOn, integrationSystem, integrationEventStatus). Status WIDs are the delivered Integration Event Status values Failed and Completed With Errors (ids from the tenant settings). Excludes the delivered 'Bulk Integration Event Status' poller (most events in the demo tenant's window), which would otherwise dilute the rate; its id is a tenant setting. Tenant-wide rate only: the runner cannot group by integration system, so per-system rates and consecutive-failure streaks from the catalogue are not computed."
    },
    {
     "id": "HC-I-011",
@@ -2072,13 +2110,13 @@ export default [
     "population": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"4cd3e06502df10000e07a9b11c0a000e\")"
+      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"{{tenant:integration_system.bulk_status_poller}}\")"
      }
     },
     "failing": {
      "tool": "tenant_wql_query",
      "args": {
-      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"4cd3e06502df10000e07a9b11c0a000e\") AND backgroundProcessCompletedWithWarnings = true"
+      "query": "SELECT workdayID FROM allIntegrationEvents WHERE sentOn >= \"{{as_of-30d}}\" AND integrationSystem not in (\"{{tenant:integration_system.bulk_status_poller}}\") AND backgroundProcessCompletedWithWarnings = true"
      }
     },
     "metric": "rate",
@@ -2205,8 +2243,8 @@ export default [
     "population": {
      "tool": "tenant_run_report",
      "args": {
-      "owner": "wd-implementer01",
-      "report": "TH_Integration_Messages_RaaS",
+      "owner": "{{tenant:report_owner.integration_messages}}",
+      "report": "{{tenant:report.integration_messages}}",
       "params": {
        "Received_After": "{{as_of-30d}}"
       }
@@ -2224,7 +2262,7 @@ export default [
     "green_max": 0,
     "amber_max": 2,
     "evidence_field": "Integration_Event",
-    "notes": "Stands in for the delivered Integration Exception Audit, which is a task-based report that cannot be copied. Uses a web-service copy of the delivered Integration Messages report (data source Integration Message in Date Range with Query; prompt Received_After; Received_Before is left empty because a date-only value means midnight at the start of that day, which would drop messages received on the run date), shared with all authorized users. Owner and report name are specific to the demo tenant."
+    "notes": "Stands in for the delivered Integration Exception Audit, which is a task-based report that cannot be copied. Uses a web-service copy of the delivered Integration Messages report (data source Integration Message in Date Range with Query; prompt Received_After; Received_Before is left empty because a date-only value means midnight at the start of that day, which would drop messages received on the run date), shared with all authorized users. Owner and report name come from the tenant settings."
    },
    {
     "id": "HC-I-018",

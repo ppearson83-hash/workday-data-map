@@ -57,9 +57,12 @@ jobs:
         with:
           name: core-access-leak-report
           path: ${{ runner.temp }}/leak-report/
-          if-no-files-found: error
+          # SEC-030: a missing report is an error only when the tests ran; a job that failed earlier reports one error.
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'ignore' }}
       - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
         run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
+      - name: Running-cost model up to date, model calls per process (FIN-004, AI-012)
+        run: python3 -m pytest blueprint/finance/cost_model -q -p no:cacheprovider
       - name: Load schemas and check collisions against the baseline
         run: blueprint/check/run.sh
       - name: PSA table ownership (PSA-017) - ownership.csv matches schema.sql and PSA loads beside HR and Finance
@@ -133,7 +136,12 @@ jobs:
         run: |
           pip install --require-hashes -r requirements.lock
           base="$BASE_SHA"
-          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # A dispatched run on a branch has no base: upgrade from where the branch left main, not from the branch's
+            # own previous commit (an unmerged migration may change between commits).
+            base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+            if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          fi
           blueprint/core/upgrade_check.sh "$base"
 
   supabase:
@@ -165,5 +173,10 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           base="$BASE_SHA"
-          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base=HEAD~1; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            # A dispatched run on a branch has no base: upgrade from where the branch left main, not from the branch's
+            # own previous commit (an unmerged migration may change between commits).
+            base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+            if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then base=HEAD~1; fi
+          fi
           blueprint/core/supabase/check.sh "$base"
