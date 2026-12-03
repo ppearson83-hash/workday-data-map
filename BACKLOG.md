@@ -4811,7 +4811,7 @@ Personas: cfo. From wishes: CFO-02, MGR-22. Depends on: FIN-002, MAP-017. Eviden
 
 ### FIN-007 Add account posting rules so sub-ledger events post to the ledger
 
-P2 · value 4 · effort M · build · status in_progress
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Invoices, revenue installments, supplier invoices, payments and payroll cost each need to reach the ledger the same way, or each module will hard-code its own accounts. The CFO wants no sub-ledger able to drift from the general ledger.
 
