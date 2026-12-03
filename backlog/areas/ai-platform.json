@@ -1256,6 +1256,34 @@
     "AI-043"
    ],
    "status": "done"
+  },
+  {
+   "id": "AI-045",
+   "title": "Make row-secured reads fast: work out a person's access once per query, not once per row",
+   "type": "hardening",
+   "problem": "Reading a report as an HR partner on the 500-person demo company takes about 3 seconds for a simple headcount count and 8 seconds for a year of movements, which timed out in CI. The time goes on working out the reader's grants and access chain again for every row. At 10,000 people this becomes minutes, and every report page and the question tool will hit it.",
+   "outcome": "A reader's grants and access chain are worked out once per statement, so report reads stay well under a second at demo size and scale roughly with the rows returned.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Row-security policies use the once-per-statement pattern for the caller's grants and access chain",
+    "The grant lookup has an index that the plan uses",
+    "The headcount count as an HR partner on the 500-person demo runs in under 300 ms, and the year of movements in under 1 second",
+    "The leak suite has a timing guard that fails if a policy goes back to per-row evaluation",
+    "Every existing leak and access test still passes with no change in what each role can see",
+    "Security reviews the policy change",
+    "Core migration number comes from the Platform register"
+   ],
+   "depends_on": [
+    "SEC-005"
+   ],
+   "status": "picked"
   }
  ]
 }

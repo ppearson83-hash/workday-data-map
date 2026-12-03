@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-364 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+365 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1796,6 +1796,26 @@ P1 · value 3 · effort M · hardening · status done
 - [ ] A status line shows today's use by caller
 
 Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
+
+### AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row
+
+P1 · value 3 · effort M · hardening · status picked
+
+**Problem.** Reading a report as an HR partner on the 500-person demo company takes about 3 seconds for a simple headcount count and 8 seconds for a year of movements, which timed out in CI. The time goes on working out the reader's grants and access chain again for every row. At 10,000 people this becomes minutes, and every report page and the question tool will hit it.
+
+**Outcome.** A reader's grants and access chain are worked out once per statement, so report reads stay well under a second at demo size and scale roughly with the rows returned.
+
+**Acceptance criteria**
+
+- [ ] Row-security policies use the once-per-statement pattern for the caller's grants and access chain
+- [ ] The grant lookup has an index that the plan uses
+- [ ] The headcount count as an HR partner on the 500-person demo runs in under 300 ms, and the year of movements in under 1 second
+- [ ] The leak suite has a timing guard that fails if a policy goes back to per-row evaluation
+- [ ] Every existing leak and access test still passes with no change in what each role can see
+- [ ] Security reviews the policy change
+- [ ] Core migration number comes from the Platform register
+
+Personas: caio, cio. From wishes: . Depends on: SEC-005. Evidence: 
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
