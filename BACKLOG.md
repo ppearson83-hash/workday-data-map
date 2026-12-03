@@ -6432,7 +6432,7 @@ Personas: cfo, cio. From wishes: . Depends on: TH-024. Evidence: timeline/README
 
 ### TH-010 Ship the data quality and configuration integrity pack
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status done
 
 **Problem.** Duplicate workers, missing attributes and broken configuration objects degrade every other check, and Workday's own configuration audits already list them.
 
@@ -6448,7 +6448,7 @@ Personas: cio, chro. From wishes: HC-D-019, HC-D-020, HC-C-023, HC-C-024, HC-C-0
 
 ### TH-022 Add a staff-side pack: is this tenant healthy for the people in it?
 
-P2 · value 3 · effort S · build · status picked
+P2 · value 3 · effort S · build · status in_progress
 
 **Problem.** The catalogue came from six personas and none from staff, so a tenant can be rated 'Very good' while a leave request waits three weeks. HC-D-021 ages only Hire, Termination, Propose Compensation and Change Job events.
 
