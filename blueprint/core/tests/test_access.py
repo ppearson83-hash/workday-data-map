@@ -919,3 +919,94 @@ def test_rpt_absence_movements_and_task_views_leak_nothing(world):
     # The ledger itself stays closed.
     r = w.as_person(w.viewers['employee_self']['person'], 'select count(*) from leave_ledger;')
     assert r.returncode and 'permission denied' in r.stderr
+
+
+def test_the_set_form_reaches_exactly_the_people_the_row_form_does(world):
+    """AI-045 (0050): read policies ask core_reads_all / core_readable_people / core_readable_employments once per
+    statement. For every viewer, class, and read or write, they answer as core_can_read / core_can_employment_read do
+    for every person and employment there is."""
+    w = world
+    bad = w.db.val("""select string_agg(tablename || '.' || policyname, ', ') from pg_policies
+      where cmd = 'SELECT' and qual ~ 'core_can(_employment)?_read\\(\\w+, ''\\w+''::text'""")
+    assert not bad, f'read policies that check row by row (use the set form of 0050): {bad}'
+    people = w.db.val("select string_agg(quote_literal(id), ',') from person")
+    emps = w.db.val("select string_agg(quote_literal(id), ',') from employment")
+    classes = w.db.val("select string_agg(quote_literal(code), ',') from sensitivity_class")
+    # A segment holder too (the other viewers cover self, org, org_subtree, all and expired roles).
+    holder, seg = w.spare[1], json.dumps({'job_profile': [_job_profile(w.db, w.t_in)]})
+    w.db.sql(f"""insert into role_assignment (position_id, role_code, scope, segment)
+      values ('{position_of(w.db, holder)}', 'payroll_admin', 'segment', '{seg}')""")
+    try:
+        viewers = [v['person'] for v in w.viewers.values()] + [holder]
+        reached = 0
+        for person in viewers:
+            for agent in (None, AGENT):
+                r = w.as_person(person, f"""
+                  select coalesce(sum(x.differ), 0) || '|' || coalesce(sum(x.reached), 0)
+                  from unnest(array[{classes}]) c, unnest(array[false, true]) wr, lateral (
+                    select (select count(*) from unnest(array[{people}]::uuid[]) p
+                             where core_can_read(p, c, wr) is distinct from
+                                   coalesce(core_reads_all(c, wr) or p in (select core_readable_people(c, wr)), false))
+                         + (select count(*) from unnest(array[{emps}]::uuid[]) e
+                             where core_can_employment_read(e, c, wr) is distinct from
+                                   coalesce(e in (select core_readable_employments(c, wr)), false)) as differ,
+                           (select count(*) from core_readable_people(c, wr)) as reached) x;""", agent)
+                assert r.returncode == 0, r.stderr
+                differ, n = r.stdout.strip().splitlines()[-1].split('|')
+                assert differ == '0', (person, agent, differ)
+                reached += int(n)
+        assert reached > 0
+        # The segment holder reaches people through the segment alone, for reading and never for writing.
+        r = w.as_person(holder, """select (select count(*) from core_readable_people('bank'))
+                                   || '|' || (select count(*) from core_readable_people('bank', true));""")
+        seg_read, seg_write = (int(x) for x in r.stdout.strip().splitlines()[-1].split('|'))
+        assert seg_read > 1 and seg_write == 1          # writing: their own account (employee_self) and no more
+    finally:
+        w.db.sql(f"delete from role_assignment where scope = 'segment' and position_id = '{position_of(w.db, holder)}'")
+    # Nobody signed in: no set, no scope all.
+    r = w.db.sql(f"""begin; set local role {w.login};
+      select core_reads_all('internal') || '|' || (select count(*) from core_readable_people('internal'))
+             || '|' || (select count(*) from core_readable_employments('employment'));
+      rollback;""")
+    assert r.stdout.strip().splitlines()[-1] == 'false|0|0'
+
+
+# AI-045: the time allowed for one read on this suite's organisation (234 people). The targets are for the 500-person
+# demo company (headcount under 300 ms, a year of movements under 1 s); the same limits on a smaller company leave
+# room for a slow CI runner (about 20 ms and 15 ms measured). Before 0050 these took about 1.5 s and 3.5 s here.
+RPT_LIMIT_MS = {'select count(*) from rpt_headcount': 300,
+                "select movement, count(*) from rpt_movements_between(date '2026-01-01', date '2026-12-31') group by movement": 1000}
+
+
+def test_rpt_reads_are_fast_and_work_out_access_once_per_statement(world):
+    w = world
+    scale = float(os.environ.get('RPT_TIMING_SCALE', '1'))      # a very slow machine can widen the limits
+    slow = []
+    for viewer in ('hr_admin', 'manager', 'employee_self'):
+        for agent in (None, AGENT):
+            auth = w.db.val(f"select auth_user_id from person where id = '{w.viewers[viewer]['person']}'")
+            claims = json.dumps({'sub': auth, **({'via_agent': agent} if agent else {})})
+            timed = ''.join(f"""select extract(epoch from clock_timestamp()) as t0 \\gset
+{q};
+select 'ms|' || round((extract(epoch from clock_timestamp()) - :t0) * 1000);
+""" for q in RPT_LIMIT_MS for _ in range(3))
+            # track_functions is set before the role changes (the owner's setting); the counts are this transaction's.
+            r = w.db.sql(f"""begin; set local track_functions = 'all'; set local role {w.login};
+set local request.jwt.claims = '{claims}';
+{timed}
+select 'calls|' || coalesce(sum(calls) filter (where funcname in ('core_can', 'core_can_read', 'core_can_employment_read',
+                                                                 'core_access_chain', 'core_person_orgs')), 0)
+       || '|' || coalesce(sum(calls) filter (where funcname = 'core_my_grants'), 0) from pg_stat_xact_user_functions;
+rollback;""")
+            lines = r.stdout.strip().splitlines()
+            ms = [int(x.split('|')[1]) for x in lines if x.startswith('ms|')]
+            assert len(ms) == 3 * len(RPT_LIMIT_MS), r.stdout
+            for n, (q, limit) in enumerate(RPT_LIMIT_MS.items()):
+                best = min(ms[3 * n:3 * n + 3])
+                if best > limit * scale:
+                    slow.append((viewer, agent, q, best, limit))
+            # Not one row-by-row check, and the grants read a few times per statement (six statements here), not per row.
+            per_row, grants = (int(x) for x in [x for x in lines if x.startswith('calls|')][0].split('|')[1:])
+            assert per_row == 0, (viewer, agent, per_row)
+            assert 0 < grants < 300, (viewer, agent, grants)
+    assert not slow, slow

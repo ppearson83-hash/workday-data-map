@@ -1,51 +1,9 @@
 [
  {
-  "number": 351,
-  "title": "FIN-010: AR cash application and aging, first slice",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/351"
- },
- {
-  "number": 354,
-  "title": "HR-019: people-side check rules as live warnings in every HR dry run",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
- },
- {
-  "number": 356,
-  "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
- },
- {
-  "number": 364,
-  "title": "INT-020 cost: count generated integration runs in the running-cost model",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
- },
- {
   "number": 373,
   "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
- },
- {
-  "number": 376,
-  "title": "CI-002: start scheduled workflows from the Worker's free cron",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/376"
- },
- {
-  "number": 378,
-  "title": "SEC-007: tamper-evident event log, auditor role, verifier and anchored heads (core 0046)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
- },
- {
-  "number": 379,
-  "title": "SEC-049: Supabase setup takes TEMPORARY from PUBLIC and the API roles",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
  },
  {
   "number": 381,
@@ -54,15 +12,33 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
  },
  {
-  "number": 382,
-  "title": "HR-008: load current-state HR data from a Workday staging run and reconcile it",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/382"
+  "number": 388,
+  "title": "HR-028: least-privilege login for HR loads (core 0047)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/388"
  },
  {
-  "number": 383,
-  "title": "Live/Atlas: trim pasted whitespace from Workday client settings",
+  "number": 389,
+  "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/389"
+ },
+ {
+  "number": 390,
+  "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
+ },
+ {
+  "number": 395,
+  "title": "CI-003: label bot without pull_request_target",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/383"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/395"
+ },
+ {
+  "number": 396,
+  "title": "SEC-010: wall AI off from special-category, bank and ID data; suppress small cells",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/396"
  }
 ]
