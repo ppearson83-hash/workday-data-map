@@ -338,7 +338,7 @@
     "SEC-013"
    ],
    "evidence": "app.js line 1 (jsdelivr import), init() Arrow fallback; LESSONS.md DuckDB section; vercel.json; data/columns.arrow 5.2 MB vs columns.parquet 0.44 MB",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "MAP-011",
@@ -463,7 +463,7 @@
     "AI-003"
    ],
    "evidence": "pipeline/source/ (two exports), LESSONS.md Workday MCP paging notes; psa-kb/index.json generated date and counts; hr-kb/docs/web-services.md read date",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-015",
@@ -652,7 +652,7 @@
     "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-022",
@@ -917,7 +917,7 @@
     "MAP-019"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-031",
@@ -942,7 +942,7 @@
     "MAP-009"
    ],
    "evidence": "Proposed by the Finance KB thread after landing MAP-009, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-032",
@@ -1021,7 +1021,7 @@
     "SEC-044"
    ],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-035",
@@ -1046,6 +1046,25 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
+   "status": "in_progress"
+  },
+  {
+   "id": "MAP-036",
+   "title": "Fold the Map section back to nine views",
+   "type": "build",
+   "problem": "The Map section menu has ten views, one more than the nine the brand rules allow, and new pages keep wanting a tab. A crowded menu makes the main views harder to find.",
+   "outcome": "The Map menu shows at most nine views. Related views are grouped under one entry, and every folded page stays reachable from its parent view, Find a page and All pages.",
+   "personas": [
+    "ceo",
+    "manager",
+    "employee"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": "Map menu has nine or fewer entries; a test fails if any section menu exceeds nine; each folded page is linked from its parent view and listed in Find a page and All pages; no page URL changes; docs/BRAND.md records which views were grouped and why.",
+   "depends_on": [],
    "status": "proposed"
   }
  ]

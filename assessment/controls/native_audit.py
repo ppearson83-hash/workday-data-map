@@ -2,7 +2,8 @@
 """NativeAudit rule type: import Workday's delivered exception audits as findings (TH-002).
 
 One rule for every delivered audit. A pack entry (assessment/controls/native_audits.json) names the health check, the
-delivered reports behind it and, where a report can be fetched, the read call. Each report row becomes one finding
+delivered reports behind it and, where a report can be fetched, the read call. A report may name the ASM-006 setup
+object its rows are about (`setup_object`, an id of kb/library/assessment/setup_objects.csv); each finding carries it. Each report row becomes one finding
 (object id, severity, hash of the problem text) with Workday's solution text as its first fix line. The status comes
 from the threshold of the same check in backlog/health/checks.json ("0 Critical and at most N Warning rows").
 
@@ -26,8 +27,9 @@ MAX_ROWS = 5000
 WID = re.compile(r"^[0-9a-f]{32}$")
 # The only keys a stored record may hold (see stored()). Everything else in a result is for display in the session.
 STORED_KEYS = {"id", "rule_type", "status", "reason", "detail", "metric", "threshold", "counts", "reports", "findings"}
-STORED_REPORT_KEYS = {"report", "source", "status", "reason", "rows", "counts"}
-STORED_FINDING_KEYS = {"report", "object_id", "severity", "problem_hash", "solution_hash", "source_row"}
+STORED_REPORT_KEYS = {"report", "source", "status", "reason", "rows", "counts", "setup_object"}
+STORED_FINDING_KEYS = {"report", "object_id", "severity", "problem_hash", "solution_hash", "source_row", "setup_object"}
+SETUP_OBJECTS = ROOT / "kb/library/assessment/setup_objects.csv"
 FORBIDDEN_KEY = re.compile(r"name|bank|iban|account_number|amount|salary|pay_?rate|tax|descriptor|problem$|solution$|text", re.I)
 
 
@@ -169,7 +171,8 @@ def _findings(report, rows, columns, severity_map, salt):
         out.append({"report": report["name"], "object_id": _object_id(row, columns, salt), "severity": sev,
                     "problem_hash": _h(problem, salt) if problem is not None else None,
                     "solution_hash": _h(solution, salt) if solution is not None else None,
-                    "source_row": src, "fix": [str(solution).strip()] if solution is not None else []})
+                    "source_row": src, "setup_object": report.get("setup_object"),
+                    "fix": [str(solution).strip()] if solution is not None else []})
     if unmapped:
         raise Unreadable(f"{unmapped} rows have a severity that is not Critical, Warning or Information")
     return out
@@ -192,6 +195,8 @@ def run_check(entry, check, pack, export_dir=None, call=None, rows=None, salt=No
     failed = []
     for report in entry["reports"]:
         rep = {"report": report["name"], "source": None, "status": "read", "rows": 0}
+        if report.get("setup_object"):
+            rep["setup_object"] = report["setup_object"]
         try:
             if rows is not None and report["file"] in rows:
                 rep["source"], got = "rows", [(r, f"{report['file']}#{i + 1}") for i, r in enumerate(rows[report["file"]])]
@@ -264,6 +269,16 @@ MESSAGE = re.compile("|".join([
     r"read \d+ of \d+ rows", r"(?:tenant_run_report|tenant_wql_query) failed: [A-Za-z_]+", r"no severity column",
     r"\d+ rows have a severity that is not Critical, Warning or Information", r"no rows, export folder or read call given"]))
 _names = None
+_setup = None
+
+
+def setup_ids():
+    """The setup object ids of the ASM-006 setup layer (kb/library/assessment/setup_objects.csv)."""
+    global _setup
+    if _setup is None:
+        with open(SETUP_OBJECTS, newline="", encoding="utf-8") as fh:
+            _setup = {r["setup_id"] for r in csv.DictReader(fh)}
+    return _setup
 
 
 def _report_names():
@@ -314,6 +329,8 @@ def check_stored(rec, report_names=None):
         if "reason" in r and not MESSAGE.fullmatch(str(r["reason"])):
             bad("report reason")
         counts(r.get("counts"), "report counts")
+        if r.get("setup_object") is not None and not (isinstance(r["setup_object"], str) and r["setup_object"] in setup_ids()):
+            bad("setup object")
     for f in rec.get("findings", []):
         keys(f, STORED_FINDING_KEYS, "finding")
         if f.get("report") not in names:
@@ -322,6 +339,8 @@ def check_stored(rec, report_names=None):
             bad("severity")
         if not SOURCE_ROW.fullmatch(str(f.get("source_row"))):
             bad("source row")
+        if f.get("setup_object") is not None and not (isinstance(f["setup_object"], str) and f["setup_object"] in setup_ids()):
+            bad("setup object")
         oid = f.get("object_id")
         if oid is not None and not (isinstance(oid, str) and (WID.match(oid) or re.fullmatch(r"hmac:[0-9a-f]{16}", oid))):
             raise ValueError("stored object id must be a Workday ID or a hash")

@@ -1,50 +1,44 @@
 [
  {
-  "number": 220,
-  "title": "PSA-004: approve time by rule, route exceptions with the reason",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/220"
- },
- {
-  "number": 284,
-  "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
- },
- {
-  "number": 303,
-  "title": "MAP-030: Finance migration hand map, every Finance table 50%+ covered",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/303"
- },
- {
-  "number": 305,
-  "title": "MAP-031: HR migration coverage column by column",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
- },
- {
-  "number": 319,
-  "title": "SEC-030: bank accounts in the core, the segment scope, pay and bank leak cases",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/319"
- },
- {
-  "number": 320,
-  "title": "HR-017: categories of work of equal value and a job profile activation gate (core 0038)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/320"
- },
- {
-  "number": 321,
-  "title": "AI-010, AI-005, AI-012: describe tool (core 0036), OpenAPI and event feed, model-call costs",
+  "number": 333,
+  "title": "Data about you: who can see a worker's pay, bank details and other personal data",
   "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/321"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
  },
  {
-  "number": 322,
-  "title": "Name each module page's section in its eyebrow",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/322"
+  "number": 336,
+  "title": "MAP-035: implementation tooling flags per operation",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/336"
+ },
+ {
+  "number": 339,
+  "title": "SEC-048: public migrate log prints count bands, not exact counts",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
+ },
+ {
+  "number": 342,
+  "title": "FIN-007 follow-up: exception retry order and credit-note note",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/342"
+ },
+ {
+  "number": 345,
+  "title": "PSA-007 schedule engine and PSA-005 draft invoices",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/345"
+ },
+ {
+  "number": 347,
+  "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/347"
+ },
+ {
+  "number": 348,
+  "title": "TH-010: data quality and configuration integrity pack",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/348"
  }
 ]

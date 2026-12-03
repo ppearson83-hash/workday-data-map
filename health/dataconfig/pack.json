@@ -1,0 +1,19 @@
+{
+ "pack": "data_config",
+ "title": "Data quality and configuration integrity",
+ "version": "1",
+ "notes": "TH-010. Joins rules that already exist and adds no rule of its own: assessment engine rules (assessment/packs, ASM-002), Workday's delivered audits through the NativeAudit importer (assessment/controls/native_audits.json, TH-002) and runner checks of the health packs (health/packs). A check's status is its worst rule. setup_object is the ASM-006 setup object (kb/library/assessment/setup_objects.csv) a finding is about; a native audit finding takes its own report's.",
+ "checks": [
+  {"id": "HC-D-019", "source": "assessment", "rules": [["data_config", "ASM-DQ-02"], ["data_config", "ASM-DQ-03"]],
+   "setup_object": null},
+  {"id": "HC-D-020", "source": "assessment", "rules": [["people", "ASM-DQ-01"], ["data_config", "ASM-DQ-04"]],
+   "setup_object": "worktags"},
+  {"id": "HC-C-023", "source": "assessment", "rules": [["data_config", "ASM-CFG-01"], ["data_config", "ASM-CFG-02"]],
+   "setup_object": "custom_reports"},
+  {"id": "HC-C-024", "source": "health_pack", "pack": "area_reporting", "setup_object": "custom_reports"},
+  {"id": "HC-C-027", "source": "native_audit"},
+  {"id": "HC-C-028", "source": "native_audit"},
+  {"id": "HC-C-029", "source": "native_audit"},
+  {"id": "HC-C-030", "source": "native_audit"}
+ ]
+}
