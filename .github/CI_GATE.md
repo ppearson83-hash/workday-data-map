@@ -72,12 +72,13 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main gains a change to those paths that it lacks, so a pull
   request that was green before another one merged cannot auto-merge stale.
   **The refresh bot (`refresh.yml`, CI-004) sends labelled data pull requests to main one at a time, oldest
-  first.** Whenever main moves or a `ci` or `automerge` run ends, it waits while one labelled data pull request is
-  fresh (being checked or merging); otherwise it merges main into the oldest stale one in a job with no secrets,
-  takes main's copy of conflicting generated files (`data/`, `mcp/data/`, `mcp/test/expected_counts.json`,
-  `kb/reports/`), reruns the pipeline and kb checks, and pushes the result with `AUTOMERGE_TOKEN` after checking it
-  changes nothing but generated files beyond the merge. CI then runs and auto-merge lands it. A conflict in any
-  other file, a failed rebuild or a red `ci-gate` takes the label off with a comment, and the queue moves on.
+  first.** After every `main-moved`, `ci` or `automerge` run it waits while one labelled data pull request is
+  fresh (being checked or merging); otherwise it merges main into the oldest stale one in a job with no secrets
+  (main's `refresh_merge.sh` against the pull request's checkout), takes main's copy of conflicting generated files
+  (`generated` in `suites.json`), reruns the pipeline and kb checks, and pushes the result with `AUTOMERGE_TOKEN`
+  from a job that runs only main's code, after checking it differs from a plain merge of the two only in generated
+  files. CI then runs and auto-merge lands it. A conflict in any other file, a failed rebuild, a rejected result or
+  a red `ci-gate` takes the pull request out of the queue (label and auto-merge off) with a comment.
   Until `AUTOMERGE_TOKEN` is set the bot cannot push, so data pull requests keep the backlog thread's one-at-a-time
   order and its go. Code-only and docs pull requests never need a go. Behind main: merge main in (for
   `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
