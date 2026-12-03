@@ -1,11 +1,5 @@
 [
  {
-  "number": 350,
-  "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0043)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/350"
- },
- {
   "number": 351,
   "title": "FIN-010: AR cash application and aging, first slice",
   "state": "Draft",
@@ -44,7 +38,19 @@
  {
   "number": 366,
   "title": "INT-037..041: backlog rows for prebuilt connectors (Salesforce first)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/366"
+ },
+ {
+  "number": 368,
+  "title": "Fabric deploy: publish the Workforce report, check shares on every model",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/368"
+ },
+ {
+  "number": 369,
+  "title": "CI-001: one always-on PR gate (ci-gate) with path-filtered suites",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/369"
  }
 ]
