@@ -64,9 +64,11 @@ bindings:
     columns: [person_statutory.legal_sex]
     confidence: high
     note: >-
-      Legal sex (female, male, x, not_known), kept apart from gender identity, which is special category and never
-      sent (SEC-031). Rendered like Workday's reference ids (Female, Male, X); not_known sends nothing. The decision
-      register (DEC-001) still governs values outside a supplier's code set.
+      Legal sex (female, male, x, not_known, prefer_not_to_say), kept apart from gender identity, which is special
+      category and never sent (SEC-031, HR-025). Rendered like Workday's reference ids (Female, Male, X,
+      Prefer_Not_To_Say); not_known sends nothing. A supplier code set without X or a declined value leaves the field
+      blank under the decision register (DEC-001), which counts the people affected; nothing is recoded from gender
+      identity.
   person.national_insurance_number:
     expr: pi_nino.id_value
     columns: [person_identity.id_value, person_identity.id_type]
