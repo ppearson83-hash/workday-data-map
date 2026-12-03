@@ -878,7 +878,7 @@ psa,resource_request,end_date,internal,Business data with no personal detail bey
 psa,resource_request,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,cost_rate,internal,"Role rate on a request, not a person's pay.",blueprint/psa/schema.sql
+psa,resource_request,cost_rate,compensation,"A request for a named person can carry that person's own cost rate (SEC-030).",blueprint/psa/schema.sql
 psa,resource_request,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,to_be_hired,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,requirements,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql

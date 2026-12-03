@@ -326,7 +326,7 @@ do $catalog$ begin
 ["psa", "resource_pool_member", "updated_at", "internal"],
 ["psa", "resource_request", "attributes", "internal"],
 ["psa", "resource_request", "bill_rate", "internal"],
-["psa", "resource_request", "cost_rate", "internal"],
+["psa", "resource_request", "cost_rate", "compensation"],
 ["psa", "resource_request", "created_at", "internal"],
 ["psa", "resource_request", "currency", "internal"],
 ["psa", "resource_request", "end_date", "internal"],
