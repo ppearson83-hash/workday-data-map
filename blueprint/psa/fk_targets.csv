@@ -107,3 +107,6 @@ worker_skill,changed_by_person_id,core.person,core.person.id (unchanged),PSA-001
 worker_skill,employment_id,core.employment,core.employment.id (unchanged),PSA-001
 worker_skill,skill_id,psa.skill,psa.skill.id (unchanged),PSA-017
 worker_unavailability,employment_id,core.employment,core.employment.id (unchanged),PSA-001
+billable_transaction,rate_card_line_id,psa.rate_card_line,psa.rate_card_line.id (unchanged),PSA-003
+billable_action,billable_transaction_id,psa.billable_transaction,psa.billable_transaction.id (unchanged),PSA-003
+billable_action,decided_by,core.person,core.person.id (unchanged),PSA-003

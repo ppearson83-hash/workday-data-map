@@ -102,8 +102,14 @@ def w():
       ('{pos(payroll)}', 'payroll_admin', 'all', null), ('{pos(core_pm)}', 'project_manager', 'org', '{org}'),
       ('{pos(core_pm_sub)}', 'project_manager', 'org_subtree', '{above}'), ('{pos(core_pm_all)}', 'project_manager', 'all', null);
       insert into staffing_role (person_id, role) values ('{rm}', 'resource_manager');""")
+    # Start the project with no booked time: PSA-003 turns the seed's approved time into transactions, so clear those
+    # (and their append-only billable rows, guard off for this throwaway database only) to count exactly what follows.
+    owner(f"""alter table billable_transaction disable trigger trg_billable_transaction_guard;
+      delete from billable_transaction where project_transaction_id in (select id from project_transaction where project_id = '{proj}');
+      alter table billable_transaction enable trigger trg_billable_transaction_guard;
+      delete from project_transaction where project_id = '{proj}';""")
     # Time booked to the project: three workers on one role, one on another (so the role costs must stay hidden).
-    roles = owner("select string_agg(id::text, ' ' order by name) from project_role").split()
+    roles =owner("select string_agg(id::text, ' ' order by name) from project_role").split()
     emp = lambda person: owner(f"""select ra.employment_id from resource_assignment ra join employment e on e.id = ra.employment_id
       where ra.project_id = '{proj}' and e.person_id = '{person}' limit 1""")
     for i, person in enumerate(workers[:3]):
