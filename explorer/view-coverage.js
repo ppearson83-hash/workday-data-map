@@ -170,7 +170,7 @@ async function renderSetupLayer() {
       rows: ev.map(e => ({ label: e.evidence, value: e.n })), color: 's2' }) + `</div>` +
     `<details class="card"><summary>The ${objs.length} setup objects, their read paths and limits</summary><div class="tablewrap">${dataTable(objs)}</div></details>`;
 }
-// MAP-009: what would feed each target column of the new HR, Finance and PSA schemas in a migration from Workday.
+// MAP-009, MAP-031: what would feed each target column of the new HR, Finance and PSA schemas in a migration from Workday.
 const MIG_FEED = {web_service: 'Web service field', data_lake: 'Data Lake column', raas_report: 'Custom report (RaaS)', defaulted: 'Set by the new system', none: 'Nothing found'};
 // MAP-030: 'defaulted' columns are not read from Workday (configuration, audit streams, loader constants). They are shown
 // apart from the unmapped ones and left out of the per-table percentage.
@@ -196,7 +196,7 @@ async function renderMigration() {
   $('#covmig').innerHTML =
     insight({ status: none > total / 2 ? 'warning' : 'info',
       title: `Migration feeds: ${src} of ${total} target columns have a Workday source, ${nd} are set by the new system`,
-      found: `Of the ${total} columns the new HR, Finance and PSA schemas need (ids and timestamps the new system makes are left out), ${parts.join(', ')}, and ${none} have nothing found. HR is mapped table by table, not column by column. Every match is a guess from names and hand maps, so its confidence is medium or low.`,
+      found: `Of the ${total} columns the new HR, Finance and PSA schemas need (ids and timestamps the new system makes are left out), ${parts.join(', ')}, and ${none} have nothing found. Every match is a guess from names and hand maps, so its confidence is medium or low.`,
       why: 'A migration that cannot say where each column comes from fails late, at load time. Knowing the gaps now shows which columns need a custom report, a default value or a person to fill them in.',
       todo: none ? `Work the ${none} columns with no source${worst ? `, starting with the worst covered tables (${worst})` : ''}. For each, find an operation field or catalog column, or record that the new system will default it.` : 'Every column has a source or a default. Check the medium and low confidence rows against a tenant.',
       evidence: { href: REPO_FILE('pipeline/migration_coverage.py'), label: 'How the feeds are matched' } }) +
