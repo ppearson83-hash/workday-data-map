@@ -163,7 +163,7 @@ def test_a_fresh_request_waits_for_the_code_and_tells_the_old_contacts(t):
     notices = t.val(f"""select string_agg(payload ->> 'to', ',' order by payload ->> 'to') from outbox
                         where topic = 'notify.bank_change.notice' and payload ->> 'request_id' = '{out['request_id']}'""")
     work = t.val(f"select work_email from person where id = '{pid(OTHER)}'")
-    assert notices == ','.join(sorted(['+44 7700 900043', 'p043@home.example', work, pid(OTHER)]))
+    assert sorted(notices.split(',')) == sorted(['+44 7700 900043', 'p043@home.example', work, pid(OTHER)])
     # The work email and the in-app message always get it: the person cannot change those themselves.
     assert t.val(f"""select string_agg(payload ->> 'channel', ',' order by payload ->> 'channel') from outbox
                      where topic = 'notify.bank_change.notice' and payload ->> 'request_id' = '{out['request_id']}'""") \
@@ -304,9 +304,9 @@ def test_an_hr_admin_change_for_someone_else_still_works_and_notifies_them(t):
     assert r.returncode == 0, r.stderr
     ev = r.stdout.strip().splitlines()[-1]
     # Every contact from the last 30 days: the phone this person replaced earlier in this module too.
-    assert t.val(f"""select string_agg(payload ->> 'to', ',' order by payload ->> 'to') from outbox
-                     where topic = 'notify.bank_change.notice' and payload ->> 'event_id' = '{ev}'""") \
-        == ','.join(sorted(['+44 7700 111222', '+44 7700 900042', 'p042@home.example', pid(ME),
+    assert sorted(t.val(f"""select string_agg(payload ->> 'to', ',') from outbox
+                     where topic = 'notify.bank_change.notice' and payload ->> 'event_id' = '{ev}'""").split(',')) \
+        == sorted((['+44 7700 111222', '+44 7700 900042', 'p042@home.example', pid(ME),
                             t.val(f"select work_email from person where id = '{pid(ME)}'")]))
     o = t.js(ME, 'select me_overview();')
     assert o['pay_account_changes'][-1]['from'] == str(TODAY + datetime.timedelta(days=60))
