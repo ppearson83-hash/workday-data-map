@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 351,
+  "items": 352,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5970,6 +5970,26 @@
    "recommended": false
   },
   {
+   "id": "AI-042",
+   "title": "Stop every data pull request colliding on the one manifest file",
+   "type": "build",
+   "problem": "data/manifest.json holds one hash per input tree in a single file, so any two pull requests that touch data/, blueprint/ or api_fields/ conflict on it even when their real changes are unrelated. Merges have to go one at a time through a queue, each needing a fresh merge of main and a full rebuild, and eight pull requests can wait over two hours.",
+   "outcome": "Pull requests that change different input trees no longer conflict, so unrelated data changes can merge without waiting for each other. The drift check stays as strict as today.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": "Tree hashes live one per file (or the manifest is rebuilt deterministically by a merge driver or CI step) so two branches changing different trees merge cleanly; CI still fails on drift between inputs and published data; two test branches changing data/ and blueprint/ respectively merge without a manual rebuild; backlog/OPERATING_MODEL.md says which changes still need the queue (same tree, core migrations).",
+   "depends_on": [],
+   "status": "picked",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-008",
    "title": "Generate a fix plan for each finding from the map chain",
    "type": "build",
@@ -7040,7 +7060,7 @@
     "SEC-044"
    ],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -8205,7 +8225,7 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "picked",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },

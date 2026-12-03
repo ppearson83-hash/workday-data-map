@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-351 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+352 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -463,7 +463,7 @@ Personas: ceo, ciso, cio. From wishes: . Depends on: MAP-032. Evidence:
 
 ### MAP-034 Capture our own field lists for the public load and export operations
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.
 
@@ -498,7 +498,7 @@ Personas: cio. From wishes: CIO-05, CHRO-11. Depends on: nothing. Evidence: app.
 
 ### MAP-035 Show per operation whether Workday's implementation tooling loads with it
 
-P2 · value 4 · effort S · build · status picked
+P2 · value 4 · effort S · build · status in_progress
 
 **Problem.** People planning a load or a migration cannot see which operations Workday's own implementation tooling uses, or which objects can only be loaded by that tooling and have no public operation.
 
@@ -1322,6 +1322,429 @@ P1 · value 4 · effort M · build · status in_progress
 - [ ] evals/README.md says how to add a paid model later, and SEC-040's main-only gating still holds
 
 Personas: caio, cio. From wishes: . Depends on: AI-027, AI-032, SEC-040. Evidence: Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml
+
+### AI-042 Stop every data pull request colliding on the one manifest file
+
+P1 · value 4 · effort M · build · status picked
+
+**Problem.** data/manifest.json holds one hash per input tree in a single file, so any two pull requests that touch data/, blueprint/ or api_fields/ conflict on it even when their real changes are unrelated. Merges have to go one at a time through a queue, each needing a fresh merge of main and a full rebuild, and eight pull requests can wait over two hours.
+
+**Outcome.** Pull requests that change different input trees no longer conflict, so unrelated data changes can merge without waiting for each other. The drift check stays as strict as today.
+
+**Acceptance criteria**
+
+- [ ] T
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] s
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ]  
+- [ ] o
+- [ ] n
+- [ ] e
+- [ ]  
+- [ ] p
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] f
+- [ ] i
+- [ ] l
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] n
+- [ ] i
+- [ ] f
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] b
+- [ ] u
+- [ ] i
+- [ ] l
+- [ ] t
+- [ ]  
+- [ ] d
+- [ ] e
+- [ ] t
+- [ ] e
+- [ ] r
+- [ ] m
+- [ ] i
+- [ ] n
+- [ ] i
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] c
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ] y
+- [ ]  
+- [ ] b
+- [ ] y
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] r
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] d
+- [ ] r
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] C
+- [ ] I
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] e
+- [ ] p
+- [ ] )
+- [ ]  
+- [ ] s
+- [ ] o
+- [ ]  
+- [ ] t
+- [ ] w
+- [ ] o
+- [ ]  
+- [ ] b
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] d
+- [ ] i
+- [ ] f
+- [ ] f
+- [ ] e
+- [ ] r
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] t
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] r
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] c
+- [ ] l
+- [ ] e
+- [ ] a
+- [ ] n
+- [ ] l
+- [ ] y
+- [ ] ;
+- [ ]  
+- [ ] C
+- [ ] I
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] f
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] s
+- [ ]  
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] d
+- [ ] r
+- [ ] i
+- [ ] f
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ] t
+- [ ] w
+- [ ] e
+- [ ] e
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ] p
+- [ ] u
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] p
+- [ ] u
+- [ ] b
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] h
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] d
+- [ ] a
+- [ ] t
+- [ ] a
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] w
+- [ ] o
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] i
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] d
+- [ ] a
+- [ ] t
+- [ ] a
+- [ ] /
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] b
+- [ ] l
+- [ ] u
+- [ ] e
+- [ ] p
+- [ ] r
+- [ ] i
+- [ ] n
+- [ ] t
+- [ ] /
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ] p
+- [ ] e
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ] l
+- [ ] y
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] r
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] o
+- [ ] u
+- [ ] t
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] n
+- [ ] u
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] b
+- [ ] u
+- [ ] i
+- [ ] l
+- [ ] d
+- [ ] ;
+- [ ]  
+- [ ] b
+- [ ] a
+- [ ] c
+- [ ] k
+- [ ] l
+- [ ] o
+- [ ] g
+- [ ] /
+- [ ] O
+- [ ] P
+- [ ] E
+- [ ] R
+- [ ] A
+- [ ] T
+- [ ] I
+- [ ] N
+- [ ] G
+- [ ] _
+- [ ] M
+- [ ] O
+- [ ] D
+- [ ] E
+- [ ] L
+- [ ] .
+- [ ] m
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] i
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] n
+- [ ] e
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] q
+- [ ] u
+- [ ] e
+- [ ] u
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] s
+- [ ] a
+- [ ] m
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ] ,
+- [ ]  
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] i
+- [ ] g
+- [ ] r
+- [ ] a
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] s
+- [ ] )
+- [ ] .
+
+Personas: cio, caio. From wishes: . Depends on: nothing. Evidence: 
 
 ### AI-033 One kill switch covers time approval by rule in both the act engine and PSA
 
