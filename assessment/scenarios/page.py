@@ -38,6 +38,9 @@ STATES = [("new", "New", "critical"), ("worse", "Worse", "serious"), ("withheld"
           ("dropped", "Dropped", "muted")]
 
 
+MIN_COHORT = 5   # engine.MIN_COHORT; a scenario output carries its own min_cohort
+
+
 class MissingInsight(ValueError):
     pass
 
@@ -160,6 +163,16 @@ def gap(v) -> str:
     return "held back" if v is None else f"{v * 100:+.1f} pts"
 
 
+def level(v) -> str:
+    """A gap's level is a percentage; only a change between two levels is in points."""
+    return "held back" if v is None else f"{v * 100:+.1f}%"
+
+
+def plural(n, word) -> str:
+    many = word[:-1] + "ies" if word.endswith("y") else word + "s"
+    return f"{n} {word if n == 1 else many}"
+
+
 def money(v) -> str:
     return "held back" if v is None else f"{v:,.0f}"
 
@@ -182,8 +195,9 @@ def span_section(s: dict) -> str:
                 f"below the narrow-span line today"
                 + (f"; layer {worst['layer']} has the largest share below ({worst['below_target']} of {worst['n']} teams)." if worst else "."))
     avg = [(f"Layer {d['layer']}", d["avg_line_span"], f"Layer {d['layer']}: average line span {d['avg_line_span']}")
-           for d in rows if d.get("avg_line_span") is not None]
-    body = stacked(parts) if parts else '<p class="ds-chart__sub">Every layer was held back by the minimum cohort.</p>'
+           for d in rows if d.get("avg_line_span") is not None and d.get("below_target") is not None]   # a held layer stays held
+    body = stacked(parts) if parts else ('<p class="ds-chart__sub">Every layer was held back to protect people.</p>' if rows else
+                                         '<p class="ds-chart__sub">No layer has teams to compare.</p>')
     out = [chart(f"Teams below a span of {t}, by layer", "Teams per layer, split by where they sit against the target",
                  takeaway,
                  "Narrow spans add layers, slow decisions and cost manager time that could go to the work. A layer with many "
@@ -203,7 +217,8 @@ def span_section(s: dict) -> str:
     if s.get("note"):
         out.append(f'<p class="ds-chart__sub">{e(s["note"])}</p>')
     return section("Span of control", f"What a target span of {t} would mean", out,
-                   [stat("Below the target", pct(scen.get("metric")), f"of {scen.get('population')} managers"),
+                   [stat("Below the target", pct(scen.get("metric")),
+                         f"of {scen['population']} managers" if scen.get("population") is not None else ""),
                     stat("Below the narrow-span line today", pct(base.get("metric")))])
 
 
@@ -214,12 +229,14 @@ def range_section(s: dict) -> str:
                                       ("Inside the range", max(d["n"] - d["below_floor"] - d["above_ceiling"], 0), "s1"),
                                       ("Above the ceiling", d["above_ceiling"], "warning")])
              for d in rows if None not in (d.get("n"), d.get("below_floor"), d.get("above_ceiling"))]
-    costs = [(f"Grade {d['grade']}", d["cost_to_floor"], f"Grade {d['grade']}: {money(d['cost_to_floor'])} a year")
-             for d in rows if d.get("cost_to_floor")]
+    total_shown = b.get("cost_to_floor") is not None      # a held total holds its grades too, or they would add up to it
+    costs = [(f"Grade {d['grade']}", d["cost_to_floor"], f"Grade {d['grade']}: {money(d['cost_to_floor'])} a year", d["grade"])
+             for d in rows if d.get("cost_to_floor") and total_shown]
     top = max(costs, key=lambda x: x[1], default=None)
+    held = b.get("grades_held_back") or 0
     out = [chart(f"Pay against a {lo:.2f} to {hi:.2f} range, by grade", "People per grade below, inside and above the range",
                  f"{pct(scen.get('metric'))} of people with a compa-ratio sit outside the new range, against {pct(base.get('metric'))} "
-                 "outside today's wider bands.",
+                 "outside the 0.80 to 1.20 line the pay check uses today.",
                  "People paid below the floor are a retention and equal pay risk; people above the ceiling stop progressing and "
                  "become hard to move. A tighter range shows both sooner.",
                  "Bring people below the floor up in the next pay review, starting with the grade with the most below; hold "
@@ -227,40 +244,57 @@ def range_section(s: dict) -> str:
                  stacked(parts) if parts else '<p class="ds-chart__sub">Every grade was held back by the minimum cohort.</p>',
                  table([("grade", "Grade", False), ("n", "People", True), ("below_floor", "Below the floor", True),
                         ("above_ceiling", "Above the ceiling", True), ("cost_to_floor", "Yearly cost to the floor", True)],
-                       rows, "People by grade against the range"),
+                       rows if total_shown else [dict(d, cost_to_floor=None) for d in rows], "People by grade against the range"),
                  keys=[("Below the floor", "critical"), ("Inside the range", "s1"), ("Above the ceiling", "warning")])]
     if costs:
         out.append(chart("Yearly cost of lifting everyone to the floor, by grade", "Rounded to the nearest thousand; shown grades only",
                          f"Lifting everyone to the floor costs {money(b.get('cost_to_floor'))} a year "
-                         f"({pct(b.get('share_of_base_pay_bill'))} of the base pay bill); grade {top[0].split()[-1]} carries the most.",
+                         + (f"({pct(b['share_of_base_pay_bill'])} of the base pay bill) " if b.get("share_of_base_pay_bill") is not None else "")
+                         + f"for the shown grades; grade {top[3]} carries the most"
+                         + (f"; {plural(held, 'grade')} held back to protect people are not in the total." if held else "."),
                          "The cost tells leaders whether the range is affordable this year or needs phasing, and where the money goes.",
                          "Budget the shown cost in the next review; if it is too high, phase it over two cycles starting with the "
                          "people furthest below the floor.",
-                         bars(costs, fmt=money, color="s3")))
+                         bars([c[:3] for c in costs], fmt=money, color="s3")))
     return section("Pay ranges", f"What a {lo:.2f} to {hi:.2f} compa-ratio range would mean", out,
                    [stat("Outside the range", pct(scen.get("metric")), f"of {scen.get('population')} people"),
-                    stat("Yearly cost to the floor", money(b.get("cost_to_floor")), pct(b.get("share_of_base_pay_bill")) + " of base pay")])
+                    stat("Yearly cost to the floor", money(b.get("cost_to_floor")),
+                         f"{pct(b['share_of_base_pay_bill'])} of base pay" if b.get("share_of_base_pay_bill") is not None
+                         else (b.get("note") or ""))])
 
 
 def remediation_section(s: dict) -> str:
     h, rows = s.get("headline_median_gap") or {}, s.get("by_category") or []
     before, after = h.get("before"), h.get("after")
-    gaps = [(lbl, v, "s4" if v is not None and v >= 0 else "s5") for lbl, v in (("Before", before), ("After", after)) if v is not None]
+    applied = s.get("budget") is not None                 # no budget shown: no raise was modelled, so there is no after
+    if not applied:
+        after = None
+    gaps = [(lbl, v, "s4" if v >= 0 else "s5") for lbl, v in (("Before", before), ("After", after)) if v is not None]
     costs = [(d["category"], d["cost"], f"{d['category']}: {money(d['cost'])} a year, {d['women_raised']} women raised")
-             for d in rows if d.get("cost")]
+             for d in rows if d.get("cost") and applied]
     moved = None if None in (before, after) else after - before
+    held, small, k = s.get("categories_held_back") or 0, s.get("categories_not_assessed") or 0, s.get("min_cohort", 5)
+    if applied:
+        gap_take = (f"Raising women to the target gap of {s['target_gap'] * 100:.0f}% in each shown category moves the headline gap "
+                    f"from {level(before)} to {level(after)}" + (f" ({moved * 100:+.1f} pts)." if moved is not None else "."))
+    else:
+        gap_take = (f"The headline gap is {level(before)}. No category raise could be shown ({s.get('note') or 'held back'}), so the "
+                    "gap after remediation is not modelled.")
     out = [chart("Headline median pay gap, before and after", "Women's median pay against men's; positive means women are paid less",
-                 f"Raising women to the target gap of {s['target_gap'] * 100:.0f}% in each category moves the headline gap from "
-                 f"{gap(before)} to {gap(after)}" + (f" ({moved * 100:+.1f} pts)." if moved is not None else "."),
+                 gap_take,
                  "Fixing pay inside each grade and family closes like-for-like gaps; a headline gap that barely moves comes from "
                  "who sits in which grade, which pay alone cannot fix.",
                  "Fund the category raises below; for the part of the gap that does not move, look at progression and hiring "
                  "into the higher grades.",
-                 diverging(gaps, fmt=gap) if gaps else '<p class="ds-chart__sub">The headline gap was held back.</p>')]
+                 diverging(gaps, fmt=level) if gaps else '<p class="ds-chart__sub">The headline gap was held back.</p>')]
     if costs:
-        out.append(chart("Yearly budget to reach the target, by grade and family", "Categories with at least 5 women and 5 men; rounded",
-                         f"The budget is {money(s.get('budget'))} a year ({pct(s.get('share_of_base_pay_bill'))} of the base pay bill) "
-                         f"across {s.get('categories_adjusted')} categories; {s.get('categories_not_assessed')} were too small to assess.",
+        out.append(chart("Yearly budget to reach the target, by grade and family",
+                         f"Categories with at least {k} women and {k} men; rounded",
+                         f"The budget is {money(s.get('budget'))} a year"
+                         + (f" ({pct(s['share_of_base_pay_bill'])} of the base pay bill)" if s.get("share_of_base_pay_bill") is not None else "")
+                         + f" across the {plural(len(costs), 'category')} shown"
+                         + (f"; {plural(held, 'category')} held back to protect people are not in it" if held else "")
+                         + (f"; {plural(small, 'category')} too small to assess." if small else "."),
                          "The budget shows what equal pay for like work costs and where it lands, so it can be planned instead of "
                          "found in a claim.",
                          "Approve the budget for the next pay review and record the reason for any gap left above the target.",
@@ -268,8 +302,9 @@ def remediation_section(s: dict) -> str:
                          table([("category", "Grade / family", False), ("n", "People", True), ("women_raised", "Women raised", True),
                                 ("cost", "Yearly cost", True)], rows, "Remediation budget by category")))
     return section("Pay equity remediation", f"What closing gaps to {s['target_gap'] * 100:.0f}% would cost", out,
-                   [stat("Budget", money(s.get("budget")), pct(s.get("share_of_base_pay_bill")) + " of base pay"),
-                    stat("Headline gap after", gap(after), f"from {gap(before)}")])
+                   [stat("Budget", money(s.get("budget")),
+                         f"{pct(s['share_of_base_pay_bill'])} of base pay" if s.get("share_of_base_pay_bill") is not None else ""),
+                    stat("Headline gap after", level(after) if applied else "not modelled", f"from {level(before)}")])
 
 
 def _share(r) -> bool:
@@ -310,8 +345,13 @@ def diff_section(d: dict) -> str:
     def rel(r):
         return r["metric_change"] / (max(abs(r["last_metric"] or 0), abs(r["new_metric"] or 0)) or 1)
 
-    def biggest(rs):
-        return max(rs, key=lambda r: abs(rel(r)))
+    def move_take(rs):
+        up = [r for r in rs if _direction(r) == "critical"]
+        down = [r for r in rs if _direction(r) == "good"]
+        name = lambda r: f"{r['title'].split(' (')[0].lower()} ({_move(r)})"
+        return (f"{plural(len(rs), 'check')} with a figure in both runs moved: "
+                + (f"towards risk, {', '.join(map(name, up))}" if up else "none towards risk")
+                + (f"; away from risk, {', '.join(map(name, down))}." if down else "."))
     out = [chart(f"What changed between {d['last_as_of']} and {d['new_as_of']}", "Every check of the pack, by how its finding moved",
                  f"{c.get('new', 0)} new and {c.get('worse', 0)} worse findings, {c.get('resolved', 0)} resolved and "
                  f"{c.get('better', 0)} better; {c.get('withheld', 0)} withheld so the two runs cannot be subtracted.",
@@ -325,8 +365,7 @@ def diff_section(d: dict) -> str:
     if moved:
         out.append(chart("How far each measured finding moved",
                          "Bar length is the move against the larger of the two figures, so shares and counts compare",
-                         f"{len(moved)} checks have a figure in both runs that moved; the biggest move is "
-                         f"{biggest(moved)['title'].split(' (')[0].lower()} ({_move(biggest(moved))}).",
+                         move_take(moved),
                          "The size of a move says whether a change is noise or a trend worth a decision; red bars moved towards "
                          "risk, green ones away from it.",
                          "Look at the largest red moves first, and check what changed in the organisation between the two runs "
@@ -340,7 +379,8 @@ def diff_section(d: dict) -> str:
     cards = [insight("critical" if r.get("new_status") == "red" else "warning", r["title"],
                      f"{label[r['state']][0]} since {d['last_as_of']}" + (f": {_figure(r, r['last_metric'])} then {_figure(r, r['new_metric'])}."
                                                                          if r.get("new_metric") is not None and r.get("last_metric") is not None else "."),
-                     r.get("why_it_matters") or "", r.get("fix_hint") or "") for r in acts]
+                     r.get("why_it_matters") or "This check moved towards risk since the last run.",
+                     r.get("fix_hint") or "Open the check's own report for the fix and its owner.") for r in acts]
     return section("Rerun differences", "What changed since the last run", out + cards,
                    [stat("New or worse", str(c.get("new", 0) + c.get("worse", 0))),
                     stat("Resolved or better", str(c.get("resolved", 0) + c.get("better", 0))),
@@ -366,7 +406,7 @@ def render(scenarios: list[dict], diff: dict | None = None, sample: bool = False
             f'{site_header("check", "What-if and what changed", base=SITE)}<main class="ds-page">'
             '<header class="ds-section"><h1>What-if scenarios and what changed</h1>'
             f'<p class="ds-chart__sub">{e(note)} Organisation level only: no person, manager or team is named, and groups '
-            'under 5 people are held back.</p></header>'
+            f'under {min((x.get("min_cohort") or MIN_COHORT) for x in scenarios) if scenarios else MIN_COHORT} people are held back.</p></header>'
             + "".join(parts) + f'</main>{site_footer(base=SITE, local=True)}<script>{UI_JS}</script></body></html>')
 
 

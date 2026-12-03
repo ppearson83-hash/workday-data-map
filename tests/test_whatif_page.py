@@ -73,3 +73,33 @@ def test_a_customer_page_says_it_is_private_and_the_cli_draws_files(tmp_path, bu
     assert "keep it in the private store" in out and "Synthetic sample tenant" not in out
     r = subprocess.run([sys.executable, str(ROOT / "assessment/scenarios/page.py")], capture_output=True, text=True)
     assert r.returncode != 0
+
+
+def _range(**budget):
+    return {"scenario": "range", "low": 0.9, "high": 1.1, "baseline": {"metric": 0.07}, "scenario_finding": {"metric": 0.13, "population": 40},
+            "by_grade": [{"grade": "Band 7 Senior", "n": 20, "below_floor": 6, "above_ceiling": 2, "cost_to_floor": 30000},
+                         {"grade": "Band 8", "n": 20, "below_floor": 5, "above_ceiling": 1, "cost_to_floor": 20000}],
+            "budget": budget}
+
+
+def test_a_held_range_total_holds_its_grade_costs_too():
+    html = page.render([_range(note="the total is held back", grades_held_back=2)])
+    assert "Yearly cost of lifting everyone" not in html and "30,000" not in html and "20,000" not in html
+    assert "held back held back" not in html
+
+
+def test_the_range_names_the_whole_grade_and_the_held_grades():
+    html = page.render([_range(cost_to_floor=50000, share_of_base_pay_bill=0.01, grades_held_back=1)])
+    assert "grade Band 7 Senior carries the most" in html and "1 grade held back" in html
+
+
+def test_remediation_without_a_budget_does_not_claim_an_after_gap():
+    s = {"scenario": "remediation", "target_gap": 0.02, "headline_median_gap": {"before": 0.06, "after": 0.06},
+         "categories_adjusted": 2, "categories_not_assessed": 0, "min_cohort": 5, "categories_held_back": 2,
+         "by_category": [{"category": "G1 / X", "n": 12, "women_raised": None, "cost": None}], "note": "held back"}
+    html = page.render([s])
+    assert "not modelled" in html and "to +6.0%" not in html and "+6.0%" in html and "pts" not in html
+
+
+def test_rerun_takeaway_lists_moves_by_direction(built):
+    assert "towards risk, managers with narrow spans (+4.5 pts), managers with wide spans (+1)" in built[2]
