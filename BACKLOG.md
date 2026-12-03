@@ -4870,7 +4870,7 @@ Personas: cfo, manager. From wishes: . Depends on: FIN-005, PSA-001. Evidence: b
 
 ### PSA-009 Forecast estimate at completion with what-if and drift alerts
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Project managers and the CFO hear about a failing project at invoice or quarter end; nobody sees estimate at completion drift while there is time to act.
 
