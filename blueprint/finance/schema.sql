@@ -2454,6 +2454,13 @@ begin
             order by (x.status = 'exception'), x.last_attempt_at nulls first, x.received_at, x.id
             limit greatest(least(p_limit, 1000), 1)
             for update skip locked loop
+    -- FIN-020: a shared lock per tax code the event uses, so fin_tax_set_rate (exclusive) cannot add a rate between
+    -- its posted-use check and its insert while this event posts. Shared locks never block each other.
+    if not p_dry_run then
+      perform pg_advisory_xact_lock_shared(hashtext('fin_tax_rate:' || c))
+         from (select distinct l ->> 'tax_code' as c from jsonb_array_elements(e.data -> 'lines') l
+                where l ? 'tax_code' order by 1) t;
+    end if;
     plan := fin_subledger_plan(e, rules);
     if jsonb_array_length(plan -> 'errors') > 0 then
       if not p_dry_run then
@@ -3607,6 +3614,11 @@ begin
   if p_from is null or p_rate is null or coalesce(trim(p_reason), '') = '' then
     raise exception 'tax rates: a rate, a start date and a reason are needed' using errcode = 'check_violation';
   end if;
+  if p_rate < 0 or p_rate > 100 then
+    raise exception 'tax rates: a rate is a percentage from 0 to 100' using errcode = 'check_violation';
+  end if;
+  -- The same lock as the poster takes per code, so no invoice posts between this check and the insert.
+  perform pg_advisory_xact_lock(hashtext('fin_tax_rate:' || p_code));
   if exists (select 1 from fin_subledger_event e, jsonb_array_elements(e.data -> 'lines') l
               where l ->> 'tax_code' = p_code and e.accounting_date >= p_from and e.status = 'posted') then
     raise exception 'tax rates: invoices on or after % already posted with %; start the new rate later', p_from, p_code
@@ -3636,12 +3648,23 @@ end $$;
 create function fin_relay_psa_invoices(p_limit int default 500) returns jsonb language plpgsql volatile security definer as $$
 declare o record; n int := 0; refused jsonb := '[]';
 begin
-  for o in select x.id, x.topic, x.payload from outbox x
+  -- Trust: a row counts only when it carries the event PSA's invoice command wrote with it in the same transaction:
+  -- same type and subject, same envelope, written for a signed-in person and not by a service account. A job that can
+  -- queue outbox rows (0028) cannot put an invoice into the ledger.
+  for o in select x.id, x.topic, x.payload,
+                  exists (select 1 from event_log v
+                           where v.id = x.event_id and v.event_type = x.topic and v.subject_type = 'invoice'
+                             and v.subject_id = x.subject_id and v.payload = x.payload
+                             and v.actor_service is null and v.actor_person_id is not null) as trusted
+             from outbox x
             where x.topic in ('customer_invoice.approved', 'customer_invoice.voided')
               and not exists (select 1 from fin_relay_refusal f where f.outbox_id = x.id)
               and not exists (select 1 from fin_subledger_event e where e.source = x.payload ->> 'source' and e.ce_id = x.payload ->> 'id')
             order by x.id limit greatest(least(p_limit, 2000), 1) loop
     begin
+      if not o.trusted then
+        raise exception 'relay: not from PSA''s invoice command (no matching event written for a person)' using errcode = 'insufficient_privilege';
+      end if;
       if o.payload ->> 'type' is distinct from o.topic then
         raise exception 'relay: the envelope type % does not match the topic', left(o.payload ->> 'type', 60) using errcode = 'check_violation';
       end if;

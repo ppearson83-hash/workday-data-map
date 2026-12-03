@@ -52,11 +52,11 @@ class DB:
 PSA_SEND = """
 create function psa_invoice_event(p_invoice uuid, p_number text, p_company_code text, p_date date, p_customer_code text,
                                   p_lines jsonb, p_type text default 'customer_invoice.approved', p_reverses uuid default null,
-                                  p_raise boolean default true)
+                                  p_raise boolean default true, p_service text default null, p_event boolean default true)
 returns uuid language plpgsql as $$
-declare ob bigint; ev uuid; err text;
+declare ob bigint; ev uuid; err text; env jsonb; le bigint;
 begin
-  insert into outbox (topic, subject_id, payload) values (p_type, p_invoice, jsonb_build_object(
+  env := jsonb_build_object(
     'specversion', '1.0', 'id', p_invoice::text, 'source', '/psa/billing', 'type', p_type, 'subject', 'invoice/' || p_invoice,
     'time', now(), 'datacontenttype', 'application/json',
     'data', jsonb_build_object('company_code', p_company_code, 'accounting_date', p_date,
@@ -65,7 +65,18 @@ begin
                                'document', jsonb_strip_nulls(jsonb_build_object('kind', 'customer_invoice', 'id', p_invoice,
                                                                                 'number', p_number, 'reverses', p_reverses)),
                                'party', jsonb_build_object('kind', 'customer', 'code', p_customer_code, 'name', 'Customer'),
-                               'lines', p_lines))) returning id into ob;
+                               'lines', p_lines));
+  -- As PSA's invoice command does: the event (for a person, or for p_service to forge one) and its outbox row.
+  if p_service is not null then
+    insert into service_account (name, purpose, tables, expires_on, owner_person_id) values (p_service, 'Test job that can queue outbox rows', '{outbox}', current_date + 30, (select id from person order by id limit 1))
+    on conflict do nothing;
+  end if;
+  if p_event then
+    insert into event_log (event_type, subject_type, subject_id, payload, actor_person_id, actor_service)
+    values (p_type, 'invoice', p_invoice, env, case when p_service is null then (select id from person order by id limit 1) end, p_service)
+    returning id into le;
+  end if;
+  insert into outbox (topic, event_id, subject_id, payload) values (p_type, le, p_invoice, env) returning id into ob;
   perform fin_relay_psa_invoices();
   select id into ev from fin_subledger_event where source = '/psa/billing' and ce_id = p_invoice::text;
   if ev is null and p_raise then

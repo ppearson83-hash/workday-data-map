@@ -131,6 +131,24 @@ def test_only_a_controller_for_all_companies_sets_a_rate_and_never_under_posted_
         ap.run("update fin_tax_rate set rate_pct = 99 where code = 'STD20'")
 
 
+def test_a_rate_is_a_percentage_from_0_to_100(ap):
+    for rate in (-1, 101):
+        r = ap.as_person('ctrl', f"select fin_tax_set_rate('ZERO', {rate}, '2027-01-01', 'x')", check=False)
+        assert r.returncode != 0 and '0 to 100' in r.stderr
+
+
+def test_the_relay_refuses_an_invoice_a_service_account_or_a_bare_outbox_row_queued(ap):
+    for kw in ({'p_service': "'billing-job'"}, {'p_event': 'false'}):
+        r, inv = psa(ap, [sales_line(100)], check=False, p_raise='false', **kw)
+        assert r.returncode == 0, r.stderr
+        assert ap.run(f"select count(*) from fin_subledger_event where ce_id = '{inv}'") == '0'
+        err = ap.run(f"select f.error from fin_relay_refusal f join outbox o on o.id = f.outbox_id where o.subject_id = '{inv}'")
+        assert "not from PSA's invoice command" in err
+    # The same invoice from PSA's command (an event for a person) is accepted.
+    _, inv = psa(ap, [sales_line(100)])
+    assert ap.run(f"select count(*) from fin_subledger_event where ce_id = '{inv}'") == '1'
+
+
 def test_unknown_tax_codes_and_wrong_totals_are_refused_at_the_intake(ap):
     for lines, kw, msg in (([sales_line(10, 'NOPE')], {}, 'known tax_code'),
                            ([{**sales_line(10), 'tax_amount': -1}], {}, 'known tax_code'),

@@ -5,10 +5,11 @@
 ## In version 1
 
 - Tax codes with a treatment (standard, reduced, zero, exempt, outside the scope) and a reclaimable share for purchases (`fin_tax_code`).
-- Rates with effective dates (`fin_tax_rate`). An invoice uses the rate in force on its date, so a rate change needs no code change. A controller for all companies adds a rate (`fin_tax_set_rate`); a rate cannot start on or before a date that already has posted invoices with that code.
+- Rates with effective dates (`fin_tax_rate`). An invoice uses the rate in force on its date, so a rate change needs no code change. A controller for all companies adds a rate (`fin_tax_set_rate`); a rate cannot start on or before a date that already has posted invoices with that code. Invoices on or after the new rate's start date that were received but not yet posted are checked against the new rate when they post, so a customer invoice PSA taxed at the old rate goes on the posting exception list for a person to void and reissue.
 - Tax on supplier invoice lines, worked out by Finance on the invoice date. The reclaimable part goes to the input VAT account (2210). The rest is added to the line's cost, for example business entertainment (`STD20NR`).
 - Tax on customer invoice lines, worked out by PSA (PSA-005) and checked by Finance against the dated rate. A line taxed at the wrong rate goes on the posting exception list and nothing posts.
 - Output VAT to 2200 and input VAT to 2210, through posting rules held as data (basis `tax`).
+- Only PSA's own invoice command can send an invoice: a relayed outbox row must carry the matching event written for a signed-in person. A row queued any other way, for example by a service account, is refused and listed (`fin_relay_refusals`).
 - PSA invoice voids (`customer_invoice.voided`) reverse the whole invoice: revenue, VAT and the receivable.
 - The VAT return for a date range (`fin_tax_return`): boxes 1 to 7 from posted invoices, beside the movements on the tax control accounts, with each box drilling to its invoice lines (`fin_tax_return_lines`).
 
