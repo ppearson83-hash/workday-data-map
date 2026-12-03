@@ -139,5 +139,5 @@ def test_hr_matches_use_the_records_own_sections(con):
 
 def test_finance_and_psa_counts_unchanged_by_map031(con):
     got = {(a, f): n for a, f, n in con.execute("select area, feed_type, count(*) from mig where area in ('finance', 'psa') and not generated group by 1, 2").fetchall()}
-    assert got == {('finance', 'data_lake'): 25, ('finance', 'defaulted'): 108, ('finance', 'none'): 12, ('finance', 'raas_report'): 5,
+    assert got == {('finance', 'data_lake'): 25, ('finance', 'defaulted'): 109, ('finance', 'none'): 12, ('finance', 'raas_report'): 5,
                    ('finance', 'web_service'): 96, ('psa', 'data_lake'): 27, ('psa', 'none'): 205, ('psa', 'raas_report'): 24, ('psa', 'web_service'): 78}

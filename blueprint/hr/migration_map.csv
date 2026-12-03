@@ -132,3 +132,6 @@ person_statutory_history,*,defaulted,,,,,Written by trigger when the current row
 person_special_category_history,*,defaulted,,,,,Written by trigger when the current rows load
 pay_grade,currency,none,,,,,Checked: no compensation grade read in the essential operations; a name match to a requisition pay plan is wrong
 pay_grade,frequency,none,,,,,Checked: no compensation grade read in the essential operations; a name match to a requisition pay plan is wrong
+person_bank_account_history,*,defaulted,,,,,Written by trigger when the current rows load
+worker_category,*,defaulted,,,,,New pay transparency configuration (HR-017): categories of equal value are set up and approved in the new system
+job_profile_category,*,defaulted,,,,,New pay transparency configuration (HR-017): assigned in the new system after job profiles load
