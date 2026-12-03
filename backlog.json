@@ -6592,7 +6592,7 @@
     "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
-   "status": "picked",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -9972,7 +9972,7 @@
     "TB-002"
    ],
    "evidence": "timeline/seal.sh",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
