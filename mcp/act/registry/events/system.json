@@ -35,6 +35,48 @@
     }
   },
   {
+    "type": "billable_item.held",
+    "version": 1,
+    "emitted_by": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+    "subject_type": "billable_transaction",
+    "description": "A billable row was put on hold, with the reason in rationale (PSA-003). The priced amount is unchanged.",
+    "example": {
+      "project_id": "…",
+      "from_status": "unbilled",
+      "to_status": "on_hold",
+      "amount": 1200.0,
+      "currency": "GBP"
+    }
+  },
+  {
+    "type": "billable_item.released",
+    "version": 1,
+    "emitted_by": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+    "subject_type": "billable_transaction",
+    "description": "A held billable row went back to unbilled, with the reason in rationale (PSA-003).",
+    "example": {
+      "project_id": "…",
+      "from_status": "on_hold",
+      "to_status": "unbilled",
+      "amount": 1200.0,
+      "currency": "GBP"
+    }
+  },
+  {
+    "type": "billable_item.written_off",
+    "version": 1,
+    "emitted_by": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+    "subject_type": "billable_transaction",
+    "description": "A billable row was written off in full by a billing admin or invoice approver, with the reason in rationale (PSA-003). The priced amount is unchanged.",
+    "example": {
+      "project_id": "…",
+      "from_status": "unbilled",
+      "to_status": "written_off",
+      "amount": 1200.0,
+      "currency": "GBP"
+    }
+  },
+  {
     "type": "bp_task.decided",
     "version": 1,
     "emitted_by": "core 0012 core_decide_task, core 0020 inbox_decide",
@@ -183,6 +225,30 @@
     "example": {
       "job_profile": "SPC",
       "category": "OPER"
+    }
+  },
+  {
+    "type": "person.bank_change_requested",
+    "version": 1,
+    "emitted_by": "core 0042 me_bank_change (the person, after a fresh sign-in)",
+    "subject_type": "person",
+    "description": "A person asked to change their own pay account; it waits for the code sent to their second channel (HR-011). The account is masked.",
+    "example": {
+      "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+      "effective_from": "2026-12-06",
+      "first_pay_period": "[2026-12-01,2027-01-01)",
+      "new_account": "•••• 5555",
+      "code_channel": "phone"
+    }
+  },
+  {
+    "type": "person.bank_change_cancelled",
+    "version": 1,
+    "emitted_by": "core 0042 me_bank_change_cancel (the person)",
+    "subject_type": "person",
+    "description": "A person withdrew their own pay account change before confirming it (HR-011).",
+    "example": {
+      "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11"
     }
   },
   {

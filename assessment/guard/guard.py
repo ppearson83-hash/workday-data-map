@@ -138,6 +138,15 @@ class QueryLog:
                     held.add(fam)
         return held
 
+    def ever_held(self):
+        """Every family held back by an earlier run of this snapshot (ASM-030: a held part stays held)."""
+        return {f for e in self.entries for f in e.get("held", [])}
+
+    def published_before(self, family, ids):
+        """True when this family was published before with exactly these people: its value is already known."""
+        h = frozenset(self._h(i) for i in ids)
+        return any(family in e["published"] and frozenset(e["published"][family]) == h for e in self.entries)
+
     def record(self, kind, params, cells, held):
         h = self._hashed(cells)
         entry = {"kind": kind, "params": params,

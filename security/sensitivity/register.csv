@@ -1494,3 +1494,34 @@ finance,fin_subledger_event,journal_id,internal,"FIN-007 sub-ledger events for p
 finance,fin_subledger_event,outbox_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
 finance,fin_subledger_event,posted_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
 finance,fin_subledger_event,last_attempt_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+psa,billable_transaction,rate_card_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,priced_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_action,id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,billable_transaction_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,action,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,from_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,to_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,reason,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,amount,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,decided_by,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,event_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,created_at,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+core,bank_change_request,id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,person_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,iban,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,sort_code,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,account_no,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,effective_from,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,first_pay_period,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,channel,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,code_hash,bank,Hash of the one-time confirmation code; never readable by the app.,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,attempts,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,expires_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,status,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,requested_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql

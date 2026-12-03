@@ -152,6 +152,63 @@
       }
     },
     {
+      "type": "billable_item.held",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "billable_transaction",
+      "description": "A billable row was put on hold, with the reason in rationale (PSA-003). The priced amount is unchanged.",
+      "example": {
+        "project_id": "…",
+        "from_status": "unbilled",
+        "to_status": "on_hold",
+        "amount": 1200,
+        "currency": "GBP"
+      },
+      "system": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+      "dataschema": "urn:tenant-atlas:events:billable_item.held:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "billable_item.released",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "billable_transaction",
+      "description": "A held billable row went back to unbilled, with the reason in rationale (PSA-003).",
+      "example": {
+        "project_id": "…",
+        "from_status": "on_hold",
+        "to_status": "unbilled",
+        "amount": 1200,
+        "currency": "GBP"
+      },
+      "system": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+      "dataschema": "urn:tenant-atlas:events:billable_item.released:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "billable_item.written_off",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "billable_transaction",
+      "description": "A billable row was written off in full by a billing admin or invoice approver, with the reason in rationale (PSA-003). The priced amount is unchanged.",
+      "example": {
+        "project_id": "…",
+        "from_status": "unbilled",
+        "to_status": "written_off",
+        "amount": 1200,
+        "currency": "GBP"
+      },
+      "system": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+      "dataschema": "urn:tenant-atlas:events:billable_item.written_off:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "bp_task.decided",
       "version": 1,
       "emitted_by": "system",
@@ -525,6 +582,40 @@
       },
       "system": "core 0010 leave_request_submit",
       "dataschema": "urn:tenant-atlas:events:leave.requested:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.bank_change_cancelled",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person withdrew their own pay account change before confirming it (HR-011).",
+      "example": {
+        "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11"
+      },
+      "system": "core 0042 me_bank_change_cancel (the person)",
+      "dataschema": "urn:tenant-atlas:events:person.bank_change_cancelled:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "person.bank_change_requested",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "person",
+      "description": "A person asked to change their own pay account; it waits for the code sent to their second channel (HR-011). The account is masked.",
+      "example": {
+        "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+        "effective_from": "2026-12-06",
+        "first_pay_period": "[2026-12-01,2027-01-01)",
+        "new_account": "•••• 5555",
+        "code_channel": "phone"
+      },
+      "system": "core 0042 me_bank_change (the person, after a fresh sign-in)",
+      "dataschema": "urn:tenant-atlas:events:person.bank_change_requested:v1",
       "data_schema": {
         "type": "object"
       }

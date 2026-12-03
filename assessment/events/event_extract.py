@@ -16,7 +16,8 @@ names a table, a role or an output column outside the shape is refused.
                   one is never made up: without the fiscal period read nothing is shaped, and what the source holds
                   is counted as context in the private detail file only.
     journal       one row per posted journal. Not shaped until a mapping names a posting date and a period field.
-    time_block    no mapping yet (GAPS).
+    time_block    no mapping yet (GAPS); nor account_reconciliation and project_plan (ASM-027).
+    holiday       supplied by the customer as holidays.csv, never read from the tenant (ASM-027).
 
 People: the only person reference that leaves this module is bp_step.approver, a key made with a private salt
 (HMAC-SHA256, never the id). Every other person field is used to tell who a step waited on and then dropped, and
@@ -97,7 +98,14 @@ VARIANTS = {
 }
 GAPS = {'time_block': 'no mapping: the field list of a time block WQL source has not been read, and the map holds the '
                       'time block table as a stub. Its worker column is the worker id the engine joins on, so it '
-                      'needs its own review before it is shaped'}
+                      'needs its own review before it is shaped',
+        'account_reconciliation': 'no mapping: reconciliation certification status and due dates come from a report '
+                                  '(account reconciliation status) whose field list has not been read; the catalogue '
+                                  'has no table for them',
+        'project_plan': 'no mapping: project revenue, cost, budget and estimate at completion come from project costing '
+                        'reports whose field list has not been read; the catalogue tables are stubs',
+        'holiday': 'not read from the tenant: the customer supplies their holiday calendar as holidays.csv in the store '
+                   '(one date a line); without it waits count calendar days'}
 LIMITS = {
     'bp_step': [
         'Instance level, not step level: the source returns one row per business process instance, so a finished '

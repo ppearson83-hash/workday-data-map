@@ -1,7 +1,7 @@
 # The event and transaction layer (ASM-011)
 
 Process, close and services checks need history, not only the current state: how long a step waited and on whom,
-when a period closed, when a journal was posted, which hours were billed. The engine loads four more tables beside the
+when a period closed, when a journal was posted, which hours were billed. The engine loads more tables beside the
 people extract (`engine.EXTRA`) and runs `packs/events.json` over them with the same privacy rules as every pack.
 
 | Table | One row per | Columns | Read source in Workday |
@@ -10,6 +10,9 @@ people extract (`engine.EXTRA`) and runs `packs/events.json` over them with the 
 | `period_close` | ledger period | period, period_end, closed | `Financial_Management.Get_Ledger_Year_and_Ledger_Periods` with the period status activity (FIN-03) |
 | `journal` | journal entry | journal, period, posted, source (manual or system) | `Financial_Management.Get_Journals` (FIN-04, FIN-15) |
 | `time_block` | worker, day and project | worker, project, work_date, hours, billable (1/0), billed (1/0) | WQL on time blocks, or `Resource_Management` time and billing reads (PSA-01, PSA-03) |
+| `account_reconciliation` | account and period | account (a chart of accounts code, never a person), period, due, certified (blank if not certified) | `Financial_Management.Get_Account_Reconciliation_Definitions` and the account reconciliation status report (FIN-05); no mapping yet |
+| `project_plan` | project | project, revenue, cost, budget_cost, estimate_at_completion | project costing and plan-versus-actual reports (PSA-02, PSA-04); no mapping yet |
+| `holiday` | public holiday | holiday_date | not read from Workday: the customer's own calendar, `holidays.csv` in the store (ASM-027) |
 
 The connector (ASM-004) reads these through the pull gate like any other source; turning its raw pages into these rows
 is the extract step (below). Columns outside the shape are refused, so nothing extra (amounts, comments, names) is loaded.
@@ -21,15 +24,25 @@ approver key that matches a worker id is refused.
 
 | Check | Catalogue | Metric | Green / amber up to | Basis |
 |---|---|---|---|---|
-| ASM-EV-BP-02 | BP-02 | share of step instances waiting more than 7 days, split by process, step and owner, with the days waited on an absent approver with no delegate; each row's `n` is the people it waited on, so a step one person handles is suppressed | 10% / 20% | heuristic |
+| ASM-EV-BP-02 | BP-02 | share of step instances waiting more than a working week (more than 5 business days with a holiday calendar, otherwise more than 7 calendar days; each row says which in `days_counted`), split by process, step and owner, with the days waited on an absent approver with no delegate; each row's `n` is the people it waited on, so a step one person handles is suppressed | 10% / 20% | heuristic |
 | ASM-EV-BP-06 | BP-06 | share of instances sent back, rescinded or corrected | 5% / 10% | heuristic |
 | ASM-EV-FIN-03 | FIN-03 | average days from period end to close | 4.8 / 6.4 days | APQC (top quartile 4.8, median about 6.4) |
+| ASM-EV-FIN-04 | FIN-04 | share of journals whose source is manual, by period | 5% / 15% | Hackett 2025 (peers about 15% manual, leaders about 1%) |
+| ASM-EV-FIN-05 | FIN-05 | share of reconciliations due before the run date that were certified late or not at all, by period | 0 / 5% | practice (PwC) |
 | ASM-EV-FIN-15 | FIN-15 | share of manual journals posted after their period had closed; journals posted during close are shown for context only (they are normal accrual work) | 0 / 2% | heuristic |
 | ASM-EV-PSA-01 | PSA-01 | non-billable share of hours, by organisation | 30% / 34% | SPI 2025-26 |
+| ASM-EV-PSA-02 | PSA-02 | share of projects with revenue whose margin is below 35%; per-project margin only for projects with enough people booking time | 10% / 25% | SPI (35% margin norm) |
 | ASM-EV-PSA-03 | PSA-03 | share of billable hours more than 30 days old that are still not billed, by project | 3% / 5% | the catalogue's SPI and vendor band, measured in hours not revenue |
+| ASM-EV-PSA-04 | PSA-04 | share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost | 5% / 10% | SPI (more than 10% of projects over plan) |
 
 Every row is at process, step, organisation or project level, never a person; a project or organisation with fewer
 than the minimum cohort of people is suppressed. Open steps age to the run date (`run_date.as_of`).
+
+Business days (ASM-027): with a `holiday` table, a wait counts the weekdays after it started, up to and including the
+day it ended, that are not holidays (`engine.wait_days`); a wait of more than 5 such days is over a working week.
+Without one it counts calendar days and more than 7, as before. The weekend is Saturday and Sunday. Project rows carry margins and overrun shares, never
+amounts, and `n` is the people who booked time to the project, so a project fewer people work on is suppressed, as is one where a single person books more than half the hours (its margin would stand for that person's cost). A project with no cost or estimate is left out, not counted as healthy.
+
 
 ## Synthetic history
 

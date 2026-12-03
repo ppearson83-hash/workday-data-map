@@ -13,6 +13,10 @@ $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/hr/schema.sq
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/finance/schema.sql
 psql:blueprint/finance/schema.sql:6: NOTICE:  extension "pgcrypto" already exists, skipping
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_ownership_check -f blueprint/psa/schema.sql
+count 
+-------
+     0
+(1 row)
 ```
 
 ## 2. Migrations and the demo practice
@@ -36,9 +40,15 @@ applied 0007_customer_party
 applied 0008_customer_account
 applied 0009_time_approval
 applied 0010_access_policies
-psa migrations: 10 applied, 10 in total
+ count 
+-------
+     0
+(1 row)
+
+applied 0011_billable_hub
+psa migrations: 11 applied, 11 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 10 in total
+psa migrations: 0 applied, 11 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -75,6 +85,9 @@ time_rule 7
 time_period 0
 time_approval_policy 1
 time_approval 270
+billable_transaction 1890
+project_transaction 1890
+billable_action 0
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -112,19 +125,22 @@ time_rule 7
 time_period 0
 time_approval_policy 1
 time_approval 270
+billable_transaction 1890
+project_transaction 1890
+billable_action 0
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-44 passed
+49 passed
 ```
 
 ```
-psa schema: 47 tables, 8 views; PSA tables outside psa: 0
-foreign keys on psa tables: 108 (42 to the shared core)
-columns with a sensitivity class: 530 of 530
+psa schema: 48 tables, 9 views; PSA tables outside psa: 0
+foreign keys on psa tables: 111 (43 to the shared core)
+columns with a sensitivity class: 545 of 545
 definitions of shared names (table count): company 1, event_log 1, org_unit 1
 result: pass
 ```

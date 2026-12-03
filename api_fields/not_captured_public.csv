@@ -1,0 +1,14 @@
+area,op_id,reason
+finance,Financial_Management.Get_Disabled_Currencies,Not an operation of the published v45.2 service schema
+finance,Financial_Management.Put_Disabled_Currencies,Not an operation of the published v45.2 service schema
+hr,Human_Resources.Get_Aboriginal/Indigenous_Identification_Details,Not an operation of the published v45.2 service schema
+hr,Human_Resources.Get_Race/Ethnicity_Details,Not an operation of the published v45.2 service schema
+hr,Human_Resources.Put_Aboriginal/Indigenous_Identification_Details,Not an operation of the published v45.2 service schema
+hr,Human_Resources.Put_Job_Level,Not an operation of the published v45.2 service schema
+hr,Human_Resources.Put_Management_Level,Not an operation of the published v45.2 service schema
+hr,Human_Resources.Put_Race/Ethnicity_Details,Not an operation of the published v45.2 service schema
+platform,Integrations.Get_Custom_Sequence_Generator_Locales,Not an operation of the published v45.2 service schema
+platform,Integrations.Put_Custom_Sequence_Generator_Locale,Not an operation of the published v45.2 service schema
+hr,Staffing.Get_Agencies,Not an operation of the published v45.2 service schema
+hr,Staffing.Put_Agency,Not an operation of the published v45.2 service schema
+hr,Talent.Get_Succession_Plans,Not an operation of the published v45.2 service schema

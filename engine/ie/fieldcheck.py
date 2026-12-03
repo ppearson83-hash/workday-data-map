@@ -24,17 +24,23 @@ from lxml import etree
 ENGINE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ROOT = os.path.dirname(ENGINE)
 FIELDS = os.path.join(ROOT, 'data', 'api_fields.parquet')
+# MAP-034: our own field lists for the public load and export operations (api_fields/capture.py --public)
+PUBLIC_FIELDS = os.path.join(ROOT, 'api_fields', 'fields_public.parquet')
 WD = 'urn:com.workday/bsvc'
-SOURCE = 'data/api_fields.parquet'
+SOURCE = 'data/api_fields.parquet or api_fields/fields_public.parquet'
 
 
 @functools.lru_cache(maxsize=None)
 def fields(op_id):
-    """{path: row} for the request side of one operation, from the public field list."""
+    """{path: row} for the request side of one operation, from the public field lists: the essential migration
+    operations first, then the public load and export operations (MAP-034)."""
     import duckdb
     con = duckdb.connect()
-    rows = con.execute(f"select field_path, kind, xsd_type, min_occurs, max_occurs, required, in_choice "
-                       f"from read_parquet(?) where op_id = ? and direction = 'request'", [FIELDS, op_id]).fetchall()
+    rows = []
+    for path in (FIELDS, PUBLIC_FIELDS):
+        if os.path.exists(path) and not rows:
+            rows = con.execute(f"select field_path, kind, xsd_type, min_occurs, max_occurs, required, in_choice "
+                               f"from read_parquet(?) where op_id = ? and direction = 'request'", [path, op_id]).fetchall()
     con.close()
     if not rows:
         raise ValueError(f'{op_id} has no request fields in {SOURCE}')
