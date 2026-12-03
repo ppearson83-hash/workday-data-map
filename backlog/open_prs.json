@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
  },
  {
-  "number": 356,
-  "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
- },
- {
   "number": 364,
   "title": "INT-020 cost: count generated integration runs in the running-cost model",
   "state": "Ready for review",
@@ -40,5 +34,17 @@
   "title": "CI-004: refresh bot sends labelled data PRs to main one at a time",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/387"
+ },
+ {
+  "number": 388,
+  "title": "HR-028: least-privilege login for HR loads (core 0047)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/388"
+ },
+ {
+  "number": 389,
+  "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/389"
  }
 ]
