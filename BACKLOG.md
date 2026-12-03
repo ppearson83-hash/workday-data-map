@@ -3347,7 +3347,7 @@ Personas: ciso, cfo. From wishes: . Depends on: SEC-009. Evidence:
 
 ### SEC-046 Bank account changes: erasure path and a change notice for payroll
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.
 
@@ -3469,7 +3469,7 @@ Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel
 
 ### SEC-047 Decision hook dispatcher re-checks handler rights before each call
 
-P3 · value 3 · effort S · build · status proposed
+P3 · value 3 · effort S · build · status done
 
 **Problem.** core.bp_decision_hook (core 0039) checks that a handler is SECURITY DEFINER only when it is registered. If someone later alters the function to SECURITY INVOKER, it would run with the core owner's rights. The hook also does not fire on the 'done' state, which core 0023 treats as decided, and that is not written down.
 

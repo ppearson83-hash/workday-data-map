@@ -8303,7 +8303,7 @@
     "SEC-030"
    ],
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -11506,7 +11506,7 @@
    "depends_on": [
     "PSA-004"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
