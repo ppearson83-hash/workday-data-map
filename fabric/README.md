@@ -60,6 +60,21 @@ staging run (Parquet + manifest)
   - OneLake security is on for WorkdayLakehouse (Manage OneLake security shows the roles page). Checked 2026-12-02.
   - Item-level shares on the lakehouse or endpoint: none. Fabric has no non-admin API to list them, so this is a
     portal audit (Lakehouse > Manage permissions) until FAB-007 adds one.
+- **Readers get no SQL or OneLake access (FAB-009, SEC-041 decision A, Security ruling 2026-12-03)**: the model's
+  generated RLS and OLS are the only way a reader reaches data. The SQL analytics endpoint stays in User identity
+  mode with no OneLake roles, so a reader who holds item Read sees no table, column or file. Every deploy:
+  - reads every item's permissions through the Fabric admin API and fails on a group, on anyone without a checked
+    workspace role, or on the probe reader holding more than Read (ReadData, ReadAll, Reshare, Build) or holding
+    anything beyond the lakehouse and its endpoint (`check_item_access`);
+  - runs `fabric/probe.py` as a real reader app: it must see the lakehouse item (positive control), then every table
+    folder over OneLake and every table over the endpoint (`INFORMATION_SCHEMA` and `SELECT TOP 1`) must give
+    nothing. Any row, column name or file fails the run.
+  The endpoint's identity mode has no API, so the probe's outcome is the check: if someone switches it, the probe
+  catches any access that results.
+- **Analyst SQL is a later, separate change (decision B), never a portal switch.** Do not switch the endpoint to
+  Delegated mode by hand. SQL access for analysts comes back only with its own Security review, a generated T-SQL
+  security policy (views only, predicate on the signed-in user joined to `sec_scope`) with a drift check, grants on
+  views only, and a leak test equal to the model's.
 - **Paths the share check can't see** (tenant settings, set once by a Fabric admin; no API reads them for us):
   - *Publish to web*: an embed code makes a report public without adding a dataset user. Keep the tenant setting
     "Publish to web" off, or limited to an empty group.
@@ -91,6 +106,16 @@ the people in their tree today. HR admin sees the full history. A history-aware 
 `gold/09_sec_scope.sql`, not a report change. Time axes use `dim_date[month_start]`, sorted oldest first, and
 Headcount and FTE are blank for months after today. The deploy publishes it with the model: add `Report` to the item types
 after `SemanticModel` (the model must exist first, because fabric-cicd resolves the report's relative path to it).
+
+## Reader probe setup (one time, by the Fabric admin)
+
+1. Register a second app, "Workday Fabric Reader", with a client secret. It gets no API permissions and no
+   workspace role.
+2. Share **WorkdayLakehouse** with that app with no boxes ticked (Read only).
+3. Add three secrets to the GitHub environment `fabric`: `FABRIC_READER_CLIENT_ID`, `FABRIC_READER_CLIENT_SECRET`,
+   and `FABRIC_READER_OBJECT_ID` (the app's service principal object id, from Enterprise applications).
+4. Tenant settings, Admin API settings: allow service principals to use read-only admin APIs, for the deploy app.
+   `check_item_access` refuses to pass without it.
 
 ## Build and check
 
