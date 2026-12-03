@@ -1779,3 +1779,10 @@ core,read_query,person_id,internal,An employee's question about a read of their 
 core,read_query,note,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
 core,read_query,asked_at,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
 core,read_query,event_id,internal,An employee's question about a read of their own record (SEC-008); read only by the auditor.,blueprint/core/migrations/0053_read_log.sql
+core,may_read,backend,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,class,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,kind,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,txid,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,statement_at,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,reads_all,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql
+core,may_read,ids,internal,"SEC-008 logger cache: who the current statement's caller may read, per backend and class; ids only. Owner only.",blueprint/core/migrations/0053_read_log.sql

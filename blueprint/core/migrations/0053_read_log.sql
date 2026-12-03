@@ -7,28 +7,35 @@
 -- After:
 -- * read_log: one row per statement, reader, person read and class (compensation, bank, gov_id, special_category),
 --   with the agent (via_agent) or service, the purpose and channel the token states, and the task an agent works on.
---   Append-only; the auditor (SEC-007) reads it all, nobody else reads it directly.
+--   Append-only but for a two-year retention purge; the auditor (SEC-007) reads it all, nobody else reads it directly.
 -- * The read policies of every table the sensitivity register puts in those classes are wrapped once, generated from
---   the policy's own text: case when (<the policy as it was>) then core_note_read(person, class) else false end. The
---   case runs the logger only for a row the reader may see, and leaves AI-045's set form inside it untouched (so its
---   InitPlan stays). A table added to those classes later must be wrapped the same way (a test checks every one).
--- * core_note_read logs nothing for the reader's own record, a session with no person (the owner, a load) or an
---   agent read the wall already refused (the wall runs inside the policy, before the logger). A read without a stated
---   purpose is logged and flagged, not refused (the rule in design.md). In a read-only transaction a read that must be
---   logged is refused: the row cannot be logged, so it is not shown. Text-to-SQL and the eval reader therefore run
---   read-write (the SQL guard and the schema card keep them to reads), and a read replica serves none of these
---   classes.
--- * read_review(from, to): the weekly review for security_admin, privacy_officer and the auditor. It flags a reader
---   with 200 or more statements reading compensation in a day, an hr_admin reading special-category data, an agent
---   reading with no task, and reads with no purpose.
--- * me_read_log() lists the reads of the signed-in person's own record; me_read_query(id, note) asks about one,
---   which writes a person.read_queried event the privacy officer works from.
+--   the policy's own text: case when (<the policy as it was>) then core_log.core_note_read(person, class) else false
+--   end. The case runs the logger only for a row the reader may see, and leaves AI-045's set form inside it untouched
+--   (so its InitPlan stays). event_detail is wrapped for its rows of those classes. A table added to those classes
+--   later must be wrapped the same way (a test checks every one). person_pronouns_shown (HR-025) is allowed unwrapped.
+-- * The definer functions that show these classes for someone else (hr_timeline, person_detail_history, hr_correct)
+--   call the logger themselves; a test lists every other definer function open to core_app that touches them.
+-- * The loggers sit in schema core_log, which the API does not expose, and log only what the caller may read: a direct
+--   call cannot write a false row. They log nothing for the reader's own record, a session with no person (the
+--   owner, a load) or an agent read the wall already refused (the wall runs inside the policy, before the logger). A
+--   read without a stated purpose is logged and flagged, not refused (the rule in design.md). In a read-only
+--   transaction a read that must be logged is refused: the row cannot be logged, so it is not shown. So the API reads
+--   these classes by POST (a PostgREST GET is read-only), and text-to-SQL and the eval reader run read-write.
+-- * read_review(from, to): the weekly review for security_admin, privacy_officer and the auditor. It flags 200 or
+--   more statements reading compensation in a day, one statement over 50 or more people, an hr_admin reading
+--   special-category data, an agent reading with no task, and reads with no purpose. read_queries(from, to) is the
+--   privacy officer's queue of questions.
+-- * me_read_log() lists the reads of the signed-in person's own record, with how many people each statement read;
+--   me_read_query(id, note) asks about one (a person.read_queried event with subject read_query, so the reader's
+--   manager feed does not show it). Neither runs through an agent.
 --
--- Residuals, accepted (design.md): a transaction that rolls back takes its log rows with it (the hash chain of SEC-007
--- covers events, not reads); a security definer function reading for someone else with the owner's rights does not
--- pass through these policies; service accounts read through their own policy and are logged as jobs (SEC-029); and
--- a filter the planner cannot run before the policy (a range, a join, a function) logs every row the reader could see
--- in the scanned table, which is why the burst flag counts statements, not rows.
+-- Residuals, accepted (design.md): a transaction or savepoint that rolls back takes its log rows with it (the hash
+-- chain of SEC-007 covers events, not reads); service accounts read through their own policy and are logged as jobs
+-- (SEC-029); a filter the planner cannot run before the policy (a range, a join, a function) logs every person the
+-- reader could see in the scanned table, which is why me_read_log shows the people per statement and the review
+-- flags wide statements; several statements sent in one query string share a start time, so they log once; and
+-- columns of a logged class inside tables of another class (leave_request.reason, bp_instance.input,
+-- psa.worker_profile.cost_rate, hr.benefit_election) are not logged yet.
 
 create table read_log (
   id bigint generated by default as identity primary key,
@@ -47,7 +54,7 @@ create table read_log (
 create unique index read_log_once on read_log (txid, statement_at, subject_person_id, class);
 create index read_log_subject on read_log (subject_person_id, at);
 create index read_log_reader on read_log (reader_person_id, at);
-comment on table read_log is 'SEC-008: who read which person''s compensation, bank, ID or special-category data, once per statement, with agent, purpose and channel. Append-only (owner: Security). Sensitivity class: internal.';
+comment on table read_log is 'SEC-008: who read which person''s compensation, bank, ID or special-category data, once per statement, with agent, purpose and channel. Append-only, kept two years (owner: Security). Sensitivity class: internal.';
 comment on column read_log.id is 'Row id.';
 comment on column read_log.at is 'When the read was logged.';
 comment on column read_log.reader_person_id is 'The signed-in person who read it (an agent reads for this person).';
@@ -80,9 +87,14 @@ insert into sensitivity_register (table_name, class, person_column) values
   ('read_log', 'internal', 'subject_person_id'),
   ('read_query', 'internal', 'person_id');
 
--- Append-only: rows come only from core_note_read and me_read_query (owner's rights); nothing is changed or removed.
+-- Append-only: rows come only from the loggers and me_read_query (owner's rights); nothing is changed or removed,
+-- but for read_log_purge removing read_log rows past retention.
 create function core_read_log_append_only() returns trigger language plpgsql security invoker as $$
 begin
+  if tg_op = 'DELETE' and tg_table_name = 'read_log' and current_setting('core.read_log_purge', true) = 'on'
+     and old.at < now() - interval '2 years' then
+    return old;
+  end if;
   raise exception '%: append-only (SEC-008)', tg_table_name using errcode = 'insufficient_privilege';
 end $$;
 create trigger read_log_append_only before update or delete on read_log
@@ -104,20 +116,78 @@ create policy read_log_auditor_read on read_log for select to core_auditor using
 create policy read_query_auditor_read on read_query for select to core_auditor using (true);
 
 -- ---------------------------------------------------------------------------------------------------------------
--- The logger. Called from the read policies for each row the reader may see; returns true or refuses.
-create function core_note_read(p_subject uuid, p_class text) returns boolean language plpgsql volatile security definer as $$
+-- The loggers live in their own schema, core_log, which the API does not expose (PostgREST serves public only), so
+-- nobody calls them as /rpc. The policies call them with the reader's rights, so core_app may still execute them; to
+-- stop a direct call writing a false row ("X read your bank data"), each logs only a read the caller may make.
+create schema core_log;
+revoke all on schema core_log from public;
+grant usage on schema core_log to core_app;
+
+-- Who the caller may read, per backend and class, for the statement running now (note_read's cache). Unlogged: it
+-- is rebuilt by the next statement. Only the owner reads or writes it.
+create unlogged table core_log.may_read (
+  backend int not null,
+  class text not null,
+  kind text not null check (kind in ('p', 'e')),
+  txid bigint not null,
+  statement_at timestamptz not null,
+  reads_all boolean not null,
+  ids uuid[] not null,
+  primary key (backend, class, kind));
+revoke all on core_log.may_read from public;
+comment on column core_log.may_read.backend is 'The backend (pg_backend_pid).';
+comment on column core_log.may_read.class is 'The class checked.';
+comment on column core_log.may_read.kind is 'p: people; e: employments.';
+comment on column core_log.may_read.txid is 'The transaction the entry is for.';
+comment on column core_log.may_read.statement_at is 'The statement the entry is for.';
+comment on column core_log.may_read.reads_all is 'The caller reads everyone for this class.';
+comment on column core_log.may_read.ids is 'Otherwise, the people or employments the caller reads.';
+comment on table core_log.may_read is 'SEC-008: per backend and class, the people (p) or employments (e) the current statement''s caller may read, so the logger checks access once per statement. Owner only. Sensitivity class: internal.';
+
+-- core_log.note_read does the work for both loggers below; it is not granted to anyone, so only they call it.
+-- Returns true (logged, or nothing to log), false (the caller may not read it: nothing logged, row not shown) or
+-- refuses (a read-only transaction).
+create function core_log.note_read(p_subject uuid, p_class text, p_employment uuid) returns boolean
+language plpgsql volatile security definer as $$
 declare
   me uuid := core_person_id();
   c jsonb := coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}');
   agent text;
   f text[] := '{}';
+  k text;
+  ra boolean;
+  ids uuid[];
 begin
   if p_subject is null or me is null or p_subject = me then
     return true;                                   -- nothing to log: no row, no person (owner, load), one's own record
   end if;
+  -- Already logged for this statement: the common case when a policy runs for many rows of one person.
+  perform 1 from read_log l where l.txid = txid_current() and l.statement_at = statement_timestamp()
+                               and l.subject_person_id = p_subject and l.class = p_class;
+  if found then
+    return true;
+  end if;
   if current_setting('transaction_read_only') = 'on' then
     raise exception 'SEC-008: a read of % data is logged, and this transaction is read-only; read it in a read-write transaction', p_class
       using errcode = 'insufficient_privilege';
+  end if;
+  -- A caller who may not read it logs nothing (a forged call) and sees nothing. Who the caller reaches is worked out
+  -- once per statement and class (AI-045's set form), kept in core_log.may_read for this backend, not per row.
+  k := case when p_employment is null then 'p' else 'e' end;
+  select m.reads_all, m.ids into ra, ids from core_log.may_read m
+   where m.backend = pg_backend_pid() and m.class = p_class and m.kind = k
+     and m.txid = txid_current() and m.statement_at = statement_timestamp();
+  if not found then
+    ra := core_reads_all(p_class);
+    ids := case when ra then '{}'::uuid[] when k = 'p' then array(select core_readable_people(p_class))
+                else array(select core_readable_employments(p_class)) end;
+    insert into core_log.may_read (backend, class, kind, txid, statement_at, reads_all, ids)
+    values (pg_backend_pid(), p_class, k, txid_current(), statement_timestamp(), ra, ids)
+    on conflict (backend, class, kind) do update
+      set txid = excluded.txid, statement_at = excluded.statement_at, reads_all = excluded.reads_all, ids = excluded.ids;
+  end if;
+  if not (ra or coalesce(case k when 'p' then p_subject else p_employment end = any (ids), false)) then
+    return false;
   end if;
   agent := core_via_agent();
   if nullif(btrim(c ->> 'purpose'), '') is null then f := f || 'no_purpose'::text; end if;
@@ -128,42 +198,109 @@ begin
   on conflict do nothing;
   return true;
 end $$;
-comment on function core_note_read(uuid, text) is
-  'SEC-008: logs that the signed-in person (or their agent) read p_subject''s p_class data in this statement, once. Called by the read policies of the logged classes; refuses in a read-only transaction.';
+comment on function core_log.note_read(uuid, text, uuid) is
+  'SEC-008: logs that the signed-in person (or their agent) read p_subject''s p_class data in this statement, once, if they may read it (false if not); refuses in a read-only transaction. Called only by core_note_read and core_note_read_employment.';
 
-create function core_note_read_employment(p_employment uuid, p_class text) returns boolean
-language plpgsql volatile security definer as $$
-begin
-  return core_note_read((select e.person_id from employment e where e.id = p_employment), p_class);
-end $$;
-comment on function core_note_read_employment(uuid, text) is 'SEC-008: core_note_read for a table keyed by employment (compensation).';
+-- Called from the read policies for each row the reader may see, and from the definer functions that read these
+-- classes for someone else.
+create function core_log.core_note_read(p_subject uuid, p_class text) returns boolean
+language sql volatile security definer as $$ select core_log.note_read(p_subject, p_class, null) $$;
+comment on function core_log.core_note_read(uuid, text) is
+  'SEC-008: logs a read of p_subject''s p_class data by the caller in this statement (core_log.note_read). Called by the read policies of the logged classes and by the definer functions that read them.';
+
+create function core_log.core_note_read_employment(p_employment uuid, p_class text) returns boolean
+language sql volatile security definer as $$
+  select core_log.note_read((select e.person_id from employment e where e.id = p_employment), p_class, p_employment)
+$$;
+comment on function core_log.core_note_read_employment(uuid, text) is 'SEC-008: core_note_read for a table keyed by employment (compensation, event_detail).';
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Wrap the read policies, from their own text.
+-- Wrap the read policies, from their own text. Not wrapped (ALLOWED): person_pronouns_shown, the pronouns a person
+-- chose to show colleagues (HR-025): a colleague reading them is not a special-category read, and HR's read of the
+-- same row goes through person_pronouns_read, which is wrapped.
 do $$
 declare p record; fn text; q text; n int;
+  allowed text[] := array['person_pronouns.person_pronouns_shown'];
 begin
   for p in select pol.policyname, pol.tablename, pol.qual, r.class, r.person_column
            from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
            where pol.schemaname = current_schema() and pol.cmd = 'SELECT' and 'core_app' = any (pol.roles)
              and r.class in ('compensation', 'bank', 'gov_id', 'special_category')
+             and pol.tablename || '.' || pol.policyname <> all (allowed)
            order by pol.tablename, pol.policyname loop
     if p.qual like '%core_note_read%' then
       raise exception 'SEC-008: policy % on % is already wrapped', p.policyname, p.tablename;
     end if;
-    fn := case when p.person_column = 'employment_id' then 'core_note_read_employment' else 'core_note_read' end;
+    fn := case when p.person_column = 'employment_id' then 'core_log.core_note_read_employment' else 'core_log.core_note_read' end;
     q := format('CASE WHEN (%s) THEN %s(%I, %L::text) ELSE false END', p.qual, fn, p.person_column, p.class);
     execute format('alter policy %I on %I using (%s)', p.policyname, p.tablename, q);
   end loop;
-  -- Each policy of those classes now calls the logger exactly once.
+  -- event_detail keeps each change's before and after, classed per row: a compensation row holds pay.
+  select pol.qual into q from pg_policies pol
+   where pol.schemaname = current_schema() and pol.tablename = 'event_detail' and pol.policyname = 'event_detail_read';
+  if q is null or q like '%core_note_read%' then
+    raise exception 'SEC-008: event_detail_read is missing or already wrapped';
+  end if;
+  execute format($f$alter policy event_detail_read on event_detail using (CASE WHEN (%s) THEN
+    (class <> ALL (ARRAY['compensation', 'bank', 'gov_id', 'special_category']) OR core_log.core_note_read_employment(employment_id, class))
+    ELSE false END)$f$, q);
+  -- Each policy of those classes (but the allowed ones) now calls the logger exactly once.
   select count(*) into n from pg_policies pol join sensitivity_register r on r.table_name = pol.tablename
    where pol.schemaname = current_schema() and pol.cmd = 'SELECT' and 'core_app' = any (pol.roles)
      and r.class in ('compensation', 'bank', 'gov_id', 'special_category')
+     and pol.tablename || '.' || pol.policyname <> all (allowed)
      and (length(pol.qual) - length(replace(pol.qual, 'core_note_read', ''))) / length('core_note_read') <> 1;
   if n > 0 then
     raise exception 'SEC-008: % read policies do not call the logger exactly once', n;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- The definer functions that show these classes for someone else run with the owner's rights, past the policies, so
+-- they call the logger themselves. Each keeps its name and grant; the body before 0053 is kept as *_unlogged, which
+-- core_app may not call. The other definer functions open to core_app that touch these tables write, or show only the
+-- caller's own record (test_read_log.py lists each with its reason).
+alter function hr_timeline(uuid, timestamptz) rename to core_hr_timeline_unlogged;
+revoke all on function core_hr_timeline_unlogged(uuid, timestamptz) from public, core_app;
+create function hr_timeline(p_employment uuid, p_known_at timestamptz default now())
+returns table (kind text, table_name text, row_key text, valid_during daterange, data jsonb, event_id bigint,
+               event_type text, effective_date date, status text, recorded_at timestamptz)
+language sql volatile security definer as $$
+  select t.* from core_hr_timeline_unlogged(p_employment, p_known_at) t
+  where t.table_name is distinct from 'compensation' or core_log.core_note_read_employment(p_employment, 'compensation')
+  order by 1 desc, 2, 3, 4, 7
+$$;
+comment on function hr_timeline(uuid, timestamptz) is
+  'HR-004: one worker''s job, org and pay versions as known at p_known_at, with the events behind them. A version of their pay is a logged read (SEC-008).';
+
+alter function person_detail_history(uuid) rename to core_person_detail_history_unlogged;
+revoke all on function core_person_detail_history_unlogged(uuid) from public, core_app;
+create function person_detail_history(p_person uuid)
+returns table (table_name text, row_key jsonb, change text, data jsonb, valid_during daterange, recorded_during tstzrange,
+               event_id bigint, reverses_event_id bigint, actor_person_id uuid, actor_service text, via_agent text)
+language sql volatile security definer as $$
+  select h.* from core_person_detail_history_unlogged(p_person) h
+  where h.table_name not in ('person_identity', 'person_pronouns')
+     or core_log.core_note_read(p_person, case h.table_name when 'person_identity' then 'gov_id' else 'special_category' end)
+$$;
+comment on function person_detail_history(uuid) is
+  'HR-024: every version of a person''s details with the event behind it, for what the caller may read. ID numbers and pronouns of someone else are logged reads (SEC-008).';
+
+alter function hr_correct(bigint, jsonb, boolean) rename to core_hr_correct_unlogged;
+revoke all on function core_hr_correct_unlogged(bigint, jsonb, boolean) from public, core_app;
+create function hr_correct(p_event bigint, p_changes jsonb, p_dry_run boolean default true) returns jsonb
+language plpgsql volatile security definer as $$
+declare r jsonb := core_hr_correct_unlogged(p_event, p_changes, p_dry_run);
+begin
+  -- A correction of pay shows the pay before it: a logged read of compensation.
+  if exists (select 1 from jsonb_array_elements(coalesce(r -> 'changes', '[]')) x where x ->> 'field' = 'pay')
+     and not core_log.core_note_read_employment((select e.subject_id from event_log e where e.id = p_event), 'compensation') then
+    raise exception 'hr_correct: no access to this worker''s pay' using errcode = 'insufficient_privilege';
+  end if;
+  return r;
+end $$;
+comment on function hr_correct(bigint, jsonb, boolean) is
+  'HR-004: corrects a recorded Hire or Change Job (dry run first). A change of pay shows the pay before it, which is a logged read (SEC-008).';
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The weekly review.
@@ -184,6 +321,14 @@ begin
    group by l.reader_person_id, l.via_agent, l.at::date
   having count(distinct (l.txid, l.statement_at)) >= 200
   union all
+  -- One statement over 50 or more people: a bulk read (or a filter the policy ran before, design.md), one row each.
+  select 'wide_statement', s.reader_person_id, s.via_agent, s.d, count(*), jsonb_build_object('most_people', max(s.people), 'classes', array_agg(distinct s.class))
+    from (select l.reader_person_id, l.via_agent, l.at::date as d, l.class, count(*) as people
+            from read_log l where l.at >= p_from and l.at < p_to + 1
+           group by l.reader_person_id, l.via_agent, l.at::date, l.class, l.txid, l.statement_at
+          having count(*) >= 50) s
+   group by s.reader_person_id, s.via_agent, s.d
+  union all
   -- An HR administrator reading special-category data (allowed, and always reviewed: security-model s5.6).
   select 'hr_admin_special_category', l.reader_person_id, l.via_agent, l.at::date, count(*),
          jsonb_build_object('people', count(distinct l.subject_person_id))
@@ -203,18 +348,48 @@ begin
   order by 1, 4, 2;
 end $$;
 comment on function read_review(date, date) is
-  'SEC-008: the weekly read review: compensation bursts (200+ statements a day), hr_admin reads of special-category data, agent reads without a task and reads without a purpose. security_admin, privacy_officer or the auditor.';
+  'SEC-008: the weekly read review: compensation bursts (200+ statements a day), statements over 50+ people, hr_admin reads of special-category data, agent reads without a task and reads without a purpose. security_admin, privacy_officer or the auditor.';
 
--- The employee's view of reads of their own record.
+-- The privacy officer's queue: what employees asked about, with the read each asks about.
+create function read_queries(p_from date default current_date - 30, p_to date default current_date)
+returns table (query_id bigint, asked_at timestamptz, person_id uuid, note text, read_log_id bigint, read_at timestamptz,
+               reader_person_id uuid, via_agent text, class text, purpose text, channel text)
+language plpgsql stable security definer as $$
+begin
+  if not (core_has_role('security_admin') or core_has_role('privacy_officer')
+          or pg_catalog.pg_has_role(session_user, 'core_auditor', 'MEMBER')) or core_agent_session() then
+    raise exception 'read_queries: security_admin, privacy_officer or the auditor, never an agent' using errcode = 'insufficient_privilege';
+  end if;
+  return query
+  select q.id, q.asked_at, q.person_id, q.note, l.id, l.at, l.reader_person_id, l.via_agent, l.class, l.purpose, l.channel
+    from read_query q join read_log l on l.id = q.read_log_id
+   where q.asked_at >= p_from and q.asked_at < p_to + 1
+   order by q.asked_at, q.id;
+end $$;
+comment on function read_queries(date, date) is
+  'SEC-008: employees'' questions about reads of their record, with the read, for security_admin, privacy_officer or the auditor (never an agent).';
+
+-- The employee's view of reads of their own record. people: how many people the same statement read, so the page can
+-- say "in a report over 414 people" rather than "read your pay".
 create function me_read_log(p_from date default current_date - 90)
-returns table (id bigint, at timestamptz, reader text, via_agent text, class text, purpose text, channel text)
-language sql stable security definer as $$
-  select l.id, l.at, p.preferred_name, l.via_agent, l.class, l.purpose, l.channel
+returns table (id bigint, at timestamptz, reader text, via_agent text, class text, purpose text, channel text, people bigint)
+language plpgsql stable security definer as $$
+declare me uuid := core_person_id();
+begin
+  if me is null then
+    return;
+  end if;
+  if core_agent_session() then
+    raise exception 'me_read_log: the person reads this themselves, not through an agent' using errcode = 'insufficient_privilege';
+  end if;
+  return query
+  select l.id, l.at, p.preferred_name, l.via_agent, l.class, l.purpose, l.channel,
+         (select count(*) from read_log s where s.txid = l.txid and s.statement_at = l.statement_at and s.class = l.class)
   from read_log l left join person p on p.id = l.reader_person_id
-  where core_person_id() is not null and l.subject_person_id = core_person_id() and l.at >= p_from
-  order by l.at desc, l.id desc
-$$;
-comment on function me_read_log(date) is 'SEC-008: who read the signed-in person''s pay, bank, ID or special-category data, when, through which agent and why. Only one''s own record.';
+  where l.subject_person_id = me and l.at >= p_from
+  order by l.at desc, l.id desc;
+end $$;
+comment on function me_read_log(date) is 'SEC-008: who read the signed-in person''s pay, bank, ID or special-category data, when, through which agent, why, and how many people the same statement read. Only one''s own record; never through an agent.';
 
 create function me_read_query(p_read_log_id bigint, p_note text) returns bigint
 language plpgsql volatile security definer as $$
@@ -229,24 +404,43 @@ begin
   if not exists (select 1 from read_log l where l.id = p_read_log_id and l.subject_person_id = me) then
     raise exception 'me_read_query: no read % of your record', p_read_log_id using errcode = 'insufficient_privilege';
   end if;
+  -- Subject read_query, not the person: event_log_read shows person events to their manager and HR, and the reader
+  -- asked about must not learn of the question from the event feed. The person sees it as its actor.
   insert into event_log (event_type, subject_type, subject_id, payload)
-  values ('person.read_queried', 'person', me, jsonb_build_object('read_log_id', p_read_log_id))
+  values ('person.read_queried', 'read_query', null, jsonb_build_object('read_log_id', p_read_log_id))
   returning id into ev;
   insert into read_query (read_log_id, person_id, note, event_id)
   values (p_read_log_id, me, btrim(p_note), ev) returning id into qid;
   return qid;
 end $$;
-comment on function me_read_query(bigint, text) is 'SEC-008: the signed-in person asks the privacy officer about one read of their own record. Writes a person.read_queried event (no note in it) and the question.';
+comment on function me_read_query(bigint, text) is 'SEC-008: the signed-in person asks the privacy officer about one read of their own record. Writes a person.read_queried event (subject read_query, no note in it) and the question.';
+
+-- Retention: read_log rows are kept two years, then removed by read_log_purge(), which only the owner runs (a
+-- scheduled job); a row someone asked about stays with its question. It is the only way a row leaves the log.
+create function read_log_purge() returns bigint language plpgsql volatile security definer as $$
+declare n bigint;
+begin
+  perform set_config('core.read_log_purge', 'on', true);
+  delete from read_log l where l.at < now() - interval '2 years'
+     and not exists (select 1 from read_query q where q.read_log_id = l.id);
+  get diagnostics n = row_count;
+  perform set_config('core.read_log_purge', 'off', true);
+  return n;
+end $$;
+comment on function read_log_purge() is 'SEC-008: removes read_log rows older than two years that nobody queried. Owner only (not granted).';
 
 do $$ declare f text; begin
-  foreach f in array array['core_read_log_append_only()', 'core_note_read(uuid, text)',
-                           'core_note_read_employment(uuid, text)', 'read_review(date, date)',
-                           'me_read_log(date)', 'me_read_query(bigint, text)'] loop
+  foreach f in array array['core_read_log_append_only()', 'core_log.note_read(uuid, text, uuid)', 'core_log.core_note_read(uuid, text)',
+                           'core_log.core_note_read_employment(uuid, text)', 'hr_timeline(uuid, timestamptz)',
+                           'person_detail_history(uuid)', 'hr_correct(bigint, jsonb, boolean)', 'read_review(date, date)',
+                           'read_queries(date, date)', 'me_read_log(date)', 'me_read_query(bigint, text)',
+                           'read_log_purge()'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
   end loop;
 end $$;
--- The policies run as the caller, so core_app calls the loggers; each logs only the caller's own reads.
-grant execute on function core_note_read(uuid, text), core_note_read_employment(uuid, text), read_review(date, date),
-  me_read_log(date), me_read_query(bigint, text) to core_app;
-grant execute on function read_review(date, date) to core_auditor;
+-- The policies run as the caller, so core_app calls the loggers; each logs only what the caller may read.
+grant execute on function core_log.core_note_read(uuid, text), core_log.core_note_read_employment(uuid, text),
+  hr_timeline(uuid, timestamptz), person_detail_history(uuid), hr_correct(bigint, jsonb, boolean),
+  read_review(date, date), read_queries(date, date), me_read_log(date), me_read_query(bigint, text) to core_app;
+grant execute on function read_review(date, date), read_queries(date, date) to core_auditor;

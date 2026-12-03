@@ -8,8 +8,9 @@
 //   1. guardReaderSql: one SELECT, no $, no settings, only listed functions (set_config could swap the signed-in person)
 //   2. relationsOf:    Postgres' own parser must name only relations and functions on the schema card (CARD). No
 //                      table holding a special-category, bank or government-ID column is on the card (SEC-010).
-//   3. runAsReader:    a read-only transaction as the app role core_app with the reader's token claims, so row
-//                      security decides the rows, with a statement timeout.
+//   3. runAsReader:    a read-write transaction (SEC-008 logs reads of pay, bank, ID and special-category data, and
+//                      refuses them read-only) as the app role core_app with the reader's token claims, so row
+//                      security decides the rows, with a statement timeout. Step 1 keeps it to reads.
 // Needs psql and a Postgres server (PGHOST...); the runner builds the demo company into a scratch database.
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
