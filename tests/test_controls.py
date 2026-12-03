@@ -39,6 +39,15 @@ def test_planted_cases_are_found_with_source_rows():
     assert r["CTL-BP-04b"]["metric"] == 1 and r["CTL-BP-04b"]["unit"].startswith("money process lets")
 
 
+def test_rule_completed_events_are_controlled_and_bare_ones_are_findings():
+    _, r = run()
+    x = r["CTL-BP-04d"]
+    assert x["metric"] == 1 and x["population"] == 3 and x["status"] == "red"
+    assert [e["event_ref"] for e in x["evidence"]] == ["TE-3"]  # a rule step with no rule id is no control
+    assert {d["control"] for d in x["detail"]} == {"controlled step: completed by rule R-TIME-001 v1",
+                                                   "controlled step: approved by a named person", "no rule and no approver"}
+
+
 def test_integration_put_rights_count_as_record_and_pay(tmp_path):
     import shutil
     for f in FIX.glob("*.csv"):

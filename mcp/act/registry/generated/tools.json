@@ -230,6 +230,95 @@
       }
     },
     {
+      "name": "hr_request_time_off",
+      "title": "Request time off",
+      "description": "Ask for paid time off from one of your time off plans. Requests time off for the signed-in worker between two dates, counted in working days against the plan's balance. Rule R-TOFF-001 approves a request inside the balance, of at most 5 working days, that overlaps no other time off; anything else goes to the worker's manager with the rule's reasons. The rule never refuses. Approval: An agent may submit after the person says go ahead; the rule or the manager completes it. A submit is completed by rule R-TOFF-001 when it is in policy; anything else goes to a person to decide. Call with mode \"dry_run\" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "dry_run",
+              "submit"
+            ],
+            "description": "dry_run previews the change; submit makes it."
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "plan_code": {
+                "type": "string",
+                "description": "Code of the time off plan, such as PTO.",
+                "maxLength": 40
+              },
+              "start_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "First day off (YYYY-MM-DD)."
+              },
+              "end_date": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Last day off (YYYY-MM-DD), on or after the start date."
+              },
+              "employment_id": {
+                "type": "string",
+                "description": "Your employment, when you hold more than one. Only your own is accepted.",
+                "maxLength": 36
+              },
+              "comment": {
+                "type": "string",
+                "description": "A note for the approver.",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "plan_code",
+              "start_date",
+              "end_date"
+            ],
+            "additionalProperties": false
+          },
+          "dry_run_token": {
+            "type": "string",
+            "description": "From the dry run; required to submit."
+          },
+          "idempotency_key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200,
+            "description": "A new key per intended change; required to submit."
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why, for the human reviewer."
+          }
+        },
+        "required": [
+          "mode",
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "command": "hr/request_time_off",
+        "module": "hr",
+        "tier": "rule_completed",
+        "rule": "R-TOFF-001"
+      }
+    },
+    {
       "name": "psa_enter_time",
       "title": "Enter time",
       "description": "Log hours worked on a project for one day. Records a time entry for the signed-in worker. Rule R-TIME-001 completes an entry inside the worker's schedule on a project they are assigned to; anything else goes to the project manager with the rule's reasons. Approval: An agent may submit after the person says go ahead; the rule or the project manager completes it. A submit is completed by rule R-TIME-001 when it is in policy; anything else goes to a person to decide. Call with mode \"dry_run\" first and show the person the preview; submit only after they say go ahead, with the dry_run_token and a fresh idempotency_key.",

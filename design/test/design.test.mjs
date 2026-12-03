@@ -170,8 +170,27 @@ test('site header and footer are CSP-safe and list every section once (BRAND-001
   for (const s of ds.SECTIONS) assert.equal(html.split(`ds-sec--${s.id}"`).length - 1, 1, s.id);
   assert.match(html, /aria-current="true">Check</);
   assert.match(html, /not affiliated with or endorsed by Workday/);
+  // AI-041: public pages promise no tenant data; a signed-in or generated page says it can show it
+  assert.match(ds.siteFooter(), /never a customer&#39;s tenant data|never a customer's tenant data/);
+  const local = ds.siteFooter({ local: true });
+  assert.match(local, /can show a customer(&#39;|')s tenant data/);
+  assert.doesNotMatch(local, /never a customer/);
   const views = ds.SECTIONS.flatMap((s) => s.views);
   assert.equal(new Set(views).size, views.length, 'a view sits in two sections');
   assert.equal(ds.sectionOf('arch'), 'platform');
   assert.equal(ds.sectionOf('nope'), '');
+});
+
+test('signed-in pages that show tenant data use the local footer (AI-041)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const root = new URL('../../', import.meta.url);
+  for (const p of ['health/page.mjs', 'connections/page.mjs']) {
+    const src = readFileSync(new URL(p, root), 'utf8');
+    assert.ok(src.includes('siteFooter({ local: true })'), `${p} must pass local: true`);
+    assert.ok(!src.includes('siteFooter()'), `${p} still uses the public footer`);
+  }
+  const { pageHtml } = await import(new URL('health/page.mjs', root).href);
+  const page = pageHtml('n0nce');
+  assert.match(page, /can show a customer(&#39;|')s tenant data/);
+  assert.doesNotMatch(page, /never a customer/);
 });

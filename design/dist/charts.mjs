@@ -422,7 +422,7 @@ export function checkRowNode(doc, opts) {
 // "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
 export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
 export const SECTIONS = [
-  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'security', 'integrations', 'coverage', 'sql'] },
+  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'security', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
   { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
@@ -440,6 +440,7 @@ export const PAGES = {
   tables: { label: 'Tables', blurb: 'All 1,250 tables and their columns, relationships and APIs.', keys: 'columns fields schema catalogue' },
   processes: { label: 'Processes', blurb: 'Business processes by lifecycle stage, with the tables they touch.', keys: 'business process bp lifecycle steps approvals' },
   flows: { label: 'Process map', blurb: 'One process drawn end to end: steps, approvals and data.', keys: 'flow diagram swimlane' },
+  cards: { label: 'Task cards', blurb: 'One printable card per everyday manager task: steps, who approves and what you are asked for.', keys: 'manager task card print approve move team pay timesheet requisition staff' },
   security: { label: 'Security', blurb: 'Security domains and groups, and who can see which tables.', keys: 'domains groups access permissions sod' },
   integrations: { label: 'Integration types', blurb: 'Each kind of Workday integration, how to spot it and what it maps to.', keys: 'eib core connector cloud connect studio interfaces' },
   coverage: { label: 'Coverage', blurb: 'How much of the catalogue the knowledge bases explain, and the gaps.', keys: 'gaps knowledge base completeness' },
@@ -506,8 +507,16 @@ export function siteHeader({ section = '', page = '', base = '', toggle = true }
     + `</div></header>`;
 }
 
-/** The footer every page ends with: what this is, and that it is independent of Workday. */
-export function siteFooter({ base = '' } = {}) {
+// AI-041: what a page says about its data. Public pages promise catalogue metadata or sample data only; a signed-in
+// page (Tenant health, Tenant connections) or a report generated from data it was given passes local: true.
+export const FOOTER_DATA_NOTE = {
+  public: "Every page shows catalogue metadata or sample data, never a customer's tenant data.",
+  local: "This page can show a customer's tenant data. Only people signed in to it, or the person who generated it, see it, and it is not part of the public site.",
+};
+
+/** The footer every page ends with: what this is, that it is independent of Workday, and what data the page holds.
+ *  local: true for a page that shows tenant data (signed in, or generated from a capture). */
+export function siteFooter({ base = '', local = false } = {}) {
   return `<footer class="ds-site-footer"><p><b>${esc(BRAND.name)}</b>. ${esc(BRAND.tagline)} <a href="${esc(base + '/#sitemap')}">All pages</a></p>`
-    + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. Every page shows catalogue metadata or sample data, never a customer's tenant data.</p></footer>`;
+    + `<p>An independent open-source project, not affiliated with or endorsed by Workday, Inc. Workday is a trademark of Workday, Inc. ${esc(FOOTER_DATA_NOTE[local ? 'local' : 'public'])}</p></footer>`;
 }

@@ -1,5 +1,7 @@
 // psa/enter_time: rule_completed by R-TIME-001 (security/autonomy). Time inside the worker's schedule on a project
-// they are assigned to is approved by the rule; anything else goes to the project manager with the rule's reasons.
+// they are assigned to is recorded as submitted at once; anything else goes to the project manager with the rule's
+// reasons. Approving the time is a separate step (PSA-004: psa.time_route, policy row psa/review_project_time), so this
+// command never writes approved time.
 import { ActError } from '../engine.mjs';
 import { REGISTRY } from '../registry/generated/commands.mjs';
 
@@ -16,6 +18,13 @@ export default {
   amount: (plan) => Number(plan.reads.billable_value ?? 0),   // NaN is refused by the engine, never read as 0
   input_schema: R.input_schema,
   validate: R.validate,
+  // AI-034: R-TIME-001's yes here records the time as submitted. It is not an approval, so the system task, the
+  // statement and the manager's note say that, and point at the step that does approve it.
+  rule_completion: {
+    verb: 'Recorded as submitted',
+    task_status: 'done',
+    after: 'Approval is a separate step: the weekly PSA time rule or the project manager approves it.',
+  },
 
   async plan(tx, input, actor) {
     // PSA-001: a worker is the person's active core employment, with PSA facts in worker_profile.
@@ -47,7 +56,7 @@ export default {
       warnings: [],
       changes: [{ op: 'insert', table: 'time_entry', row: {
         employment_id: w.id, project_id: p.id, work_date: input.work_date, hours: input.hours, time_type: 'project',
-        is_billable: billable, status: 'approved', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
+        is_billable: billable, status: 'submitted', comment: input.comment ?? null, source: actor.via_agent ? 'ai_drafted' : 'manual' } }],
     };
   },
 

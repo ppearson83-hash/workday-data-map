@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 344,
+  "items": 348,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -1865,7 +1865,7 @@
     "ASM-009"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv PE-03, JA-01, JA-02, RW-06; Directive (EU) 2023/970 Art 4 (stated in the wish, not in the knowledge base); blueprint/hr/schema.sql job_profile (lines 45 to 48)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -4572,6 +4572,34 @@
    "recommended": false
   },
   {
+   "id": "AI-040",
+   "title": "Set the model budget to zero so only free models can run",
+   "type": "build",
+   "problem": "The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.",
+   "outcome": "A shipped policy sets the tenant model budget to 0, which means free models only. The gateway refuses a paid model before making the call, and the free Workers AI runs still pass.",
+   "personas": [
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A budget of 0 means free models only, and that is the shipped default",
+    "A call to a paid model is refused before any request is sent, with a plain reason",
+    "The free-model eval runs still pass",
+    "Raising the budget needs an owner decision recorded in the repository"
+   ],
+   "depends_on": [
+    "AI-011"
+   ],
+   "evidence": "Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035",
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "ASM-007",
    "title": "Version the benchmark library with a source tag on every threshold",
    "type": "build",
@@ -5502,7 +5530,7 @@
     "SEC-044"
    ],
    "evidence": "Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -6603,7 +6631,7 @@
    "depends_on": [
     "INT-019"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -6805,7 +6833,7 @@
     "MAP-023"
    ],
    "evidence": "data/processes.parquet, process_steps.parquet (166 HR steps), security_groups.parquet; hr-kb business processes Change Job and Request Compensation Change; psa-kb enter_time / review_project_time; mcp/README.md tools trace_chain, who_can_see",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -7147,7 +7175,7 @@
     "MAP-032"
    ],
    "evidence": "Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -7500,6 +7528,36 @@
    "recommended": false
   },
   {
+   "id": "FIN-032",
+   "title": "Harden finance approvals: void approvals that do not count, re-route when a role moves mid-flight, and start every document as a draft",
+   "type": "build",
+   "problem": "The FIN-021 security review (round 3, PR #217) left three gaps. An approval made in the plain inbox by a person the document is for was refused but left the document stuck in submitted. An approver who lost the role after submission kept the task and could still approve. The lifecycle check ran only on update, so the table owner could insert a document that was already approved.",
+   "outcome": "An approval that does not count (decided by or for a person the document is for, or by someone who no longer held the role on the day) cancels the process and returns the document to draft for fresh routing, with the reason on the workflow event. fin_decide refuses an approver who no longer holds the role. A new document starts as a draft unless a history load (core_loader) brings it in.",
+   "personas": [
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CFO-22"
+   ],
+   "value": 3,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A creator who approves as a delegate through the plain inbox does not leave the document stuck: it returns to draft and the void reason is on the workflow event.",
+    "An approver whose role ended after submission is refused by fin_decide, and an approval made by them in the plain inbox returns the document to draft; resubmitting routes it to the new holder.",
+    "Inserting a document in any state but draft is refused, except for a history load as core_loader."
+   ],
+   "depends_on": [
+    "FIN-021",
+    "SEC-009"
+   ],
+   "evidence": "/mnt/project-files/security-reviews/pr217-fin021.md round 3 findings R3-L1, R3-L2, R3-L3",
+   "status": "done",
+   "area": "finance",
+   "recommended": false
+  },
+  {
    "id": "HR-027",
    "title": "Add the three fields the integration engine needs from the HR blueprint: preferred name, fixed home address keys and fixed pay frequency codes",
    "type": "build",
@@ -7700,6 +7758,35 @@
    ],
    "status": "done",
    "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "FIN-033",
+   "title": "Finance approvals: fail closed without routed rows, one resolver pass at submit, server-set document creator",
+   "type": "build",
+   "problem": "The FIN-032 security review (PR #276) found that a task with no recorded coverage counted as still routed, that submission resolved approvers several times so a role change could land between the tasks and the recorded coverage, and that document.created_by was taken from the caller.",
+   "outcome": "A task with no routed rows is treated as moved on and the document is rerouted. Submission resolves approvers once and builds tasks, fallbacks and coverage from the same rows. For an app session the server sets created_by and created_by_type on insert and refuses to change them.",
+   "personas": [
+    "cfo",
+    "ciso"
+   ],
+   "source_wishes": [
+    "CFO-22"
+   ],
+   "value": 2,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Deciding a task whose routed coverage is empty takes no decision and returns the document to draft.",
+    "fin_submit_for_approval calls the resolver once.",
+    "An app session cannot choose or change a document's created_by or created_by_type."
+   ],
+   "depends_on": [
+    "FIN-032"
+   ],
+   "evidence": "/mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3",
+   "status": "done",
+   "area": "finance",
    "recommended": false
   },
   {
@@ -8056,7 +8143,7 @@
     "AI-011"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8145,6 +8232,35 @@
     "SEC-009"
    ],
    "status": "done",
+   "area": "security",
+   "recommended": false
+  },
+  {
+   "id": "SEC-046",
+   "title": "Bank account changes: erasure path and a change notice for payroll",
+   "type": "build",
+   "problem": "Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.",
+   "outcome": "Bank history has an erasure path that removes the account number but keeps the fact of the change, and each bank change raises a notice payroll can act on before the next run.",
+   "personas": [
+    "ciso",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "An erasure removes the account number from history and keeps who, when and that a change happened",
+    "Erasure itself writes an event and needs a role separate from the one that changes bank details",
+    "Each bank change raises a notice for payroll, with a hold window before the new account is used",
+    "The new columns are in the sensitivity register"
+   ],
+   "depends_on": [
+    "SEC-030"
+   ],
+   "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
+   "status": "proposed",
    "area": "security",
    "recommended": false
   },
@@ -8253,7 +8369,7 @@
     "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8288,7 +8404,7 @@
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8327,7 +8443,7 @@
     "AI-028"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -8789,7 +8905,7 @@
     "SEC-005"
    ],
    "evidence": "data/domains.parquet; hr-kb/data/security_domains_hr.csv, table_security_domains.csv, docs/security-model.md; psa-kb/security/domains.csv, table_domain_map.csv (1,023 rows)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -9946,7 +10062,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },

@@ -60,7 +60,7 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
   // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below
   for (const id of ids.filter(v => v !== 'sitemap')) {
     await openExplorer(page, id);
@@ -177,7 +177,10 @@ test('navigation: section menus, find a page and all pages', async ({ page }) =>
   await expect(page).toHaveURL(/#opmodel$/);
   await expect(page.locator('#sections button[data-s="build"]')).toHaveClass(/\bon\b/);
   // Find a page: "/" opens it, typing narrows it, Enter opens the first hit
-  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  // Leave the menu link without a click: on the live site the page is scrolled under the sticky header, where a
+  // click at main's corner lands on the header or <html> instead.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(0, 400);
   await page.keyboard.press('/');
   await expect(page.locator('#find')).toBeVisible();
   await page.keyboard.type('underground');

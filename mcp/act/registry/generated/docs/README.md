@@ -8,4 +8,5 @@ Every write command an agent or a person can call, generated from the registry (
 |---|---|---|---|---|
 | [Draft a manual journal](finance.accounting_journal_event.md) (`finance/accounting_journal_event`) | finance | human_only | `finance_accounting_journal_event` | 8 |
 | [Hire](hr.hire.md) (`hr/hire`) | hr | human_only | `hr_hire` | 9 |
+| [Request time off](hr.request_time_off.md) (`hr/request_time_off`) | hr | rule_completed | `hr_request_time_off` | 5 |
 | [Enter time](psa.enter_time.md) (`psa/enter_time`) | psa | rule_completed | `psa_enter_time` | 5 |

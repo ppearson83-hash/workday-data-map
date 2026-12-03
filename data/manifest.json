@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "1933d3fe8e641088289bb3ce15760e6d491c6d12d77413849448cbcc5d416073",
+      "sha256": "da315956bf464f596d49e2f636cb2aef2341c4fe36a0fdb385219a21b68fff6e",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "8a2010b9d74bd7cbc75b78672bb9f6ffbd8bc1e4509b52dc12d4859ad07fa3dd",
+    "code_sha256": "4250d84986d8d97764ddc2c317dc5eb9de1c58823728234026bf309286fdbef0",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -75,6 +75,8 @@
       "pipeline/processes.py",
       "pipeline/process_model.py",
       "pipeline/targets.py",
+      "pipeline/task_cards.py",
+      "pipeline/manager_tasks.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -173,12 +175,12 @@
       "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
     },
     "migration_coverage.parquet": {
-      "rows": 795,
-      "sha256": "a6a0021180c2a6ad7695ea8924a3ab4acb35174a137095f9f125a253367f9d18"
+      "rows": 796,
+      "sha256": "0243d0ebdee0e5e2b3a8a860fe8be609a63546621c66e997229d149a86f44b29"
     },
     "migration_coverage.arrow": {
-      "rows": 795,
-      "sha256": "88c370376809868818b5e5333218f53242627da0ba0b376506dd35eb4271c0c4"
+      "rows": 796,
+      "sha256": "639b58737b9f2048eac9a084339075452caf50ddd8e1585e1a9f316c6c00d3b5"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -285,10 +287,13 @@
       "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
     },
     "blueprint.json": {
-      "sha256": "2d873d4373a7c0c48d46fb3243fc42a917f5986aa6c240d01e680585a038e9d2"
+      "sha256": "d75a06c9a5d04cc78e70ffdfc9767a56f2b3c52ddcd170b816a890bcf2177e5b"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"
+    },
+    "task_cards.json": {
+      "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
     }
   }
 }

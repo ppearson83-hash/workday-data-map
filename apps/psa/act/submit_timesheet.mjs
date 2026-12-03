@@ -17,6 +17,8 @@ export default {
   // the ceilings when log_time or prefill_week wrote it, so it is not counted a second time here.
   amount: () => 0,
   policy_id: 'psa/enter_time',            // the Enter Time process: security/autonomy/commands.csv row psa/enter_time
+  // AI-034: R-TIME-001's yes here records time; it does not approve it (PSA-004 approves separately).
+  rule_completion: { verb: 'Recorded as submitted', task_status: 'done', after: 'Approval is a separate step: the weekly PSA time rule or the project manager approves it.' },
   title: 'Submit timesheet',
   bp_type: 'enter_time',
   event_prefix: 'timesheet',

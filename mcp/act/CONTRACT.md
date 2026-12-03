@@ -101,6 +101,11 @@ The transaction first takes an advisory lock on (person, command, key), so a ret
 A rule-completed step also does these things:
 - It writes a closed `system` task, "approved by rule R v1", with no deciding person. The database refuses that task
   unless the rule is in the loaded policy at that version and no kill switch is on (SEC-006).
+- A command whose rule only records something, not approves it, sets `rule_completion` (AI-034). `psa/enter_time`
+  records time as submitted, so its task is `done`, "recorded as submitted by rule R-TIME-001 v1", and the statement
+  reads "Recorded as submitted by rule R-TIME-001, not by a person ... Approval is a separate step: the weekly PSA
+  time rule or the project manager approves it." The log_time, prefill_week and submit_timesheet steps say the same
+  for drafts and submitted weeks. The kit checks the statement against the command's own wording.
 - It sends a `notify` outbox row to the accountable person, so the manager is told at once.
 - At the rule's `review_sample_rate`, it opens a `sample_review` task, chosen deterministically from the event id.
 
@@ -180,7 +185,7 @@ Dry-run:
     "rule": { "id": "R-TIME-001", "version": 1, "verdict": "route", "reasons": ["10 hours that day is more than the scheduled 7.5."], "accountable_role": "Project Manager" },
     "approver": { "role": "Project Manager", "person_id": "<person 18>" },
     "next_step": { "type": "approval", "assignee_person_id": "<person 18>", "role": "Project Manager",
-      "text": "Rule R-TIME-001 did not approve this: 10 hours that day is more than the scheduled 7.5. Project time approval step: the Project Manager approves anything outside the threshold" } } }
+      "text": "Outside rule R-TIME-001: 10 hours that day is more than the scheduled 7.5. Project time approval step: the Project Manager approves anything outside the threshold" } } }
 ```
 
 Submit:
@@ -264,7 +269,7 @@ An 8-day request, or one beyond the balance, goes to person 18 as `awaiting_appr
 | K04 | A submit with no token, a made-up token, another input's token, another person's token or another agent's token is not refused with its code, or it writes anything. Row checksums must be identical before and after. |
 | K05 | A submit after `perturb()` changed the data the dry-run read is not refused as `STALE_DIFF`, or it writes anything. |
 | K06 | One key, submitted twice or twice at the same moment, does not give one event and the same event id. Also fails if a spent token is accepted with a new key (`TOKEN_USED`), or a reused key with a different request is accepted (`IDEMPOTENCY_CONFLICT`). |
-| K07 | A submit response lacks `requires_approval`, the actor fields or `event_id`. For a rule completion, it also fails without `rule_id`, the "approved by rule R, not by a person" statement, or a working `ask_for_human`. For a pending step, it fails without an open task for a named person. A `draft_only` or `human_only` command that completes without approval also fails. |
+| K07 | A submit response lacks `requires_approval`, the actor fields or `event_id`. For a rule completion, it also fails without `rule_id`, the statement "<verb> by rule R, not by a person", where the verb is the command's own (`rule_completion`, default "Approved"), or a working `ask_for_human`. For a pending step, it fails without an open task for a named person. A `draft_only` or `human_only` command that completes without approval also fails. |
 | K08 | A caller-supplied `via_agent`, `actor_person_id`, `recorded_at` or `recorded_during` reaches any new row (the spoofed person id included). The kit checks this both via an agent and by the person directly. |
 | K09 | For `rule_completed`: a rule writes an adverse status or event, an out-of-policy request is not routed to a named person other than the requester with the rule's reasons on the task, domain rows are written before a person decides, or the kill switch does not stop the rule. For `draft_only` and `human_only`: an agent's submit writes domain rows, or closes or decides a task. |
 
@@ -286,3 +291,16 @@ The tool layer opens a traced run through the model gateway ([trace.mjs](trace.m
 on the event, so cost per accepted draft can be read from the trace and the event log. When the model budget is used
 up the gateway refuses model calls with `MODEL_BUDGET_EXCEEDED`; every command here still works when the person calls
 it directly.
+
+## The HTTP surface and the event stream (AI-005)
+
+The registry generates one OpenAPI 3.1 document ([registry/generated/openapi.json](registry/generated/openapi.json)).
+Each command has `POST /commands/{module}/{name}/dry-run` and `/submit`, with the idempotency key in
+the body (`idempotency_key`), as the engine takes it. The registry also generates one event catalogue
+([registry/generated/events.json](registry/generated/events.json)), with every event type, its schema version and
+an example. [events.mjs](events.mjs) reads `event_log` from a cursor as CloudEvents (`GET /events?after=<cursor>`).
+The choices, and how they settle the differences between the HR and PSA designs, are in
+[docs/decisions/AI-005-api-and-events.md](../../docs/decisions/AI-005-api-and-events.md).
+A new system-emitted event type needs a line in [registry/events/system.json](registry/events/system.json). The
+events test fails on any event the reference stack writes, or any blueprint SQL file or act command can write, that
+the catalogue does not list. Only the engine writes command events (core 0036 refuses them from a session).
