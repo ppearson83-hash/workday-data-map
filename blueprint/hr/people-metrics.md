@@ -1,7 +1,7 @@
 # People metrics
 
 The written definitions of the people measures (HR-007). Each one comes from an `rpt_*` view or function in the core
-(`blueprint/core/migrations/0043_people_analytics.sql`). The same text is in the `rpt_metric` table, so the headcount
+(`blueprint/core/migrations/0044_people_analytics.sql`). The same text is in the `rpt_metric` table, so the headcount
 page and the question tool (AI-009) show it beside every figure. Every view runs with the reader's own rights: a
 manager's figures cover their part of the organisation, and pay is empty for a reader without the pay grant.
 

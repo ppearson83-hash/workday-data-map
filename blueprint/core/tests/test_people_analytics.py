@@ -1,4 +1,4 @@
-"""HR-007 (migration 0043): governed people analytics views. Every rpt view column has a comment, headcount answers
+"""HR-007 (migration 0044): governed people analytics views. Every rpt view column has a comment, headcount answers
 as of any date and as known at any moment (the expected figures below are worked out by hand from the fixture), and
 movements, absence, pay bands, span of control and cycle time come out of the views.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_people_analytics.py -q
