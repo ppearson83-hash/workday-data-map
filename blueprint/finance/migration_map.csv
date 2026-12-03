@@ -89,3 +89,10 @@ fin_supplier_origin,*,defaulted,,,,,Written in the new system (FIN-011); supplie
 fin_ap_tolerance,*,defaulted,,,,,Set in the new system (FIN-011); defaults apply until a controller sets them (Workday match tolerances are reviewed by hand)
 fin_ap_capture,*,defaulted,,,,,Written in the new system (FIN-011) when an invoice is read from a supplier document
 fin_ap_match,*,defaulted,,,,,Written in the new system (FIN-011); invoices approved before cut-over are not matched again
+fin_tax_code,*,defaulted,,,,,Set up in the new system (FIN-020); Workday transaction tax codes are reviewed and re-keyed by hand (the catalog tax tables are stubs)
+fin_tax_rate,*,defaulted,,,,,Set up in the new system (FIN-020) from the current published rates; posted Workday invoices keep their tax in history
+fin_relay_refusal,*,defaulted,,,,,Written in the new system (FIN-020) when a PSA invoice event is refused
+fin_payroll_import,*,defaulted,,,,,Written in the new system (FIN-013) when a payroll results file is imported; Workday payroll history stays in the posted journals
+fin_payroll_line,*,defaulted,,,,,Written in the new system (FIN-013) from each payroll results file; Workday pay results are not migrated line by line
+fin_payroll_exception,*,defaulted,,,,,Written in the new system (FIN-013) when an import is checked against HR
+fin_payroll_allocation,*,defaulted,,,,,Written in the new system (FIN-013) when labour cost is charged to projects

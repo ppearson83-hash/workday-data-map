@@ -904,5 +904,59 @@
       "bp_task_id": "00000000-0000-0000-0000-000000000002",
       "billable_held": true
     }
+  },
+  {
+    "type": "resource_request.opened",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (open_resource_request)",
+    "subject_type": "resource_request",
+    "description": "A project manager asked for someone on a project: skills, dates and hours a week (PSA-011).",
+    "example": {
+      "from": "2027-01-04",
+      "to": "2027-01-29",
+      "hours_per_week": 22.5,
+      "skills": [
+        {
+          "skill": "Data migration",
+          "min": 3
+        }
+      ]
+    }
+  },
+  {
+    "type": "assignment.changed",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (assign_resource, confirm_booking)",
+    "subject_type": "resource_assignment",
+    "description": "A worker was booked on a project, soft by the project manager or hard by a resource manager, or a soft booking was made hard (PSA-011).",
+    "example": {
+      "booking": "hard",
+      "hours_per_week": 22.5,
+      "from": "2027-01-04",
+      "to": "2027-01-29"
+    }
+  },
+  {
+    "type": "resource_request.filled",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (assign_resource, confirm_booking)",
+    "subject_type": "resource_request",
+    "description": "A resource manager confirmed a hard booking against a request, so it is filled (PSA-011).",
+    "example": {
+      "resource_assignment_id": "00000000-0000-0000-0000-000000000000"
+    }
+  },
+  {
+    "type": "capacity.alert",
+    "version": 1,
+    "emitted_by": "psa 0016 staffing (assign_resource)",
+    "subject_type": "employment",
+    "description": "A booking was committed that puts the worker over their weekly capacity, counting approved leave, in the weeks listed (PSA-011).",
+    "example": {
+      "weeks": [
+        "2027-01-04",
+        "2027-01-11"
+      ]
+    }
   }
 ]

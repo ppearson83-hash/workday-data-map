@@ -1,7 +1,7 @@
 """FIN-007: sub-ledger events post to the ledger through posting rules held as data.
 
-PSA-005 does not publish invoices yet, so customer invoices come from the clearly marked stub
-blueprint/finance/stubs/psa_invoice_events.sql, which only calls Finance's one intake (fin_accept_subledger_event).
+Customer invoices arrive the way PSA-005 sends them: a CloudEvents envelope in core.outbox, which the poster's relay
+(fin_relay_psa_invoices, FIN-020) hands to Finance's one intake. PSA_SEND below writes such an outbox row in a test.
 Supplier invoices are Finance's own: approved through FIN-021, then fin_emit_document_event. Needs PGHOST.
 """
 import json
@@ -47,6 +47,47 @@ class DB:
         return json.loads(r.stdout.strip()) if r.returncode == 0 else r
 
 
+# Test-only stand-in for PSA's billing service: writes the PSA-005 envelope (invoice_event_envelope) to core.outbox, runs
+# Finance's relay, and returns the event Finance accepted, or raises the refusal Finance recorded.
+PSA_SEND = """
+create function psa_invoice_event(p_invoice uuid, p_number text, p_company_code text, p_date date, p_customer_code text,
+                                  p_lines jsonb, p_type text default 'customer_invoice.approved', p_reverses uuid default null,
+                                  p_raise boolean default true, p_service text default null, p_event boolean default true)
+returns uuid language plpgsql as $$
+declare ob bigint; ev uuid; err text; env jsonb; le bigint;
+begin
+  env := jsonb_build_object(
+    'specversion', '1.0', 'id', p_invoice::text, 'source', '/psa/billing', 'type', p_type, 'subject', 'invoice/' || p_invoice,
+    'time', now(), 'datacontenttype', 'application/json',
+    'data', jsonb_build_object('company_code', p_company_code, 'accounting_date', p_date,
+                               'currency', (select base_currency from company where code = p_company_code),
+                               'memo', 'Customer invoice ' || p_number,
+                               'document', jsonb_strip_nulls(jsonb_build_object('kind', 'customer_invoice', 'id', p_invoice,
+                                                                                'number', p_number, 'reverses', p_reverses)),
+                               'party', jsonb_build_object('kind', 'customer', 'code', p_customer_code, 'name', 'Customer'),
+                               'lines', p_lines));
+  -- As PSA's invoice command does: the event (for a person, or for p_service to forge one) and its outbox row.
+  if p_service is not null then
+    insert into service_account (name, purpose, tables, expires_on, owner_person_id) values (p_service, 'Test job that can queue outbox rows', '{outbox}', current_date + 30, (select id from person order by id limit 1))
+    on conflict do nothing;
+  end if;
+  if p_event then
+    insert into event_log (event_type, subject_type, subject_id, payload, actor_person_id, actor_service)
+    values (p_type, 'invoice', p_invoice, env, case when p_service is null then (select id from person order by id limit 1) end, p_service)
+    returning id into le;
+  end if;
+  insert into outbox (topic, event_id, subject_id, payload) values (p_type, le, p_invoice, env) returning id into ob;
+  perform fin_relay_psa_invoices();
+  select id into ev from fin_subledger_event where source = '/psa/billing' and ce_id = p_invoice::text;
+  if ev is null and p_raise then
+    select error into err from fin_relay_refusal where outbox_id = ob;
+    raise exception '%', coalesce(err, 'not relayed');
+  end if;
+  return ev;
+end $$;
+"""
+
+
 @pytest.fixture(scope='module')
 def db():
     if not os.environ.get('PGHOST'):
@@ -55,9 +96,10 @@ def db():
     subprocess.run(['psql', '-X', '-q', '-d', 'postgres', '-c', f'create database {name}'], check=True)
     try:
         subprocess.run([str(ROOT / 'blueprint' / 'core' / 'migrate.sh'), '-d', name], check=True, capture_output=True)
-        for f in (FIN / 'schema.sql', FIN / 'seed' / 'seed.sql', FIN / 'stubs' / 'psa_invoice_events.sql'):
+        for f in (FIN / 'schema.sql', FIN / 'seed' / 'seed.sql'):
             subprocess.run(['psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', name, '-f', str(f)], check=True, capture_output=True)
         d = DB(name)
+        d.run(PSA_SEND)
         for i, n in enumerate(NAMES):
             p, uid = PEOPLE[n]
             d.run(f"""
@@ -96,7 +138,7 @@ def customer_invoice(db, lines=None, number=None, company='DEMO-US', day='curren
                        'dimensions': {'project': 'PRJ-001', 'cost_center': 'CC100'}},
                       {'amount': 300.5, 'category': 'consulting', 'description': 'Training',
                        'dimensions': {'project': 'PRJ-001', 'cost_center': 'CC300'}}]
-    return db.run(f"""select fin_stub_psa_invoice_event('{inv}', '{number or 'INV-' + inv[:6]}', '{company}', {day},
+    return db.run(f"""select psa_invoice_event('{inv}', '{number or 'INV-' + inv[:6]}', '{company}', {day},
                                                          'C-0042', '{json.dumps(lines)}')""")
 
 
@@ -254,21 +296,18 @@ def test_people_cannot_inject_events_or_post_invoices_around_the_rules(db):
 def test_the_intake_checks_the_event_and_accepts_it_once(db):
     inv = str(uuid.uuid4())
     args = lambda lines: f"'{inv}', 'INV-DUP', 'DEMO-US', current_date, 'C-0042', '{json.dumps(lines)}'"
-    first = db.run(f"select fin_stub_psa_invoice_event({args([{'amount': 7, 'category': 'consulting'}])})")
-    assert db.run(f"select fin_stub_psa_invoice_event({args([{'amount': 7, 'category': 'consulting'}])})") == first
+    first = db.run(f"select psa_invoice_event({args([{'amount': 7, 'category': 'consulting'}])})")
+    assert db.run(f"select psa_invoice_event({args([{'amount': 7, 'category': 'consulting'}])})") == first
     for bad, msg in (([{'amount': -1}], 'amount must be positive'), ([{'amount': 1.234}], 'at most 2 decimals'),
                      ([{'amount': 1, 'dimensions': {'project': 'NOPE'}}], 'no project value NOPE')):
-        r = db.run(f"select fin_stub_psa_invoice_event('{uuid.uuid4()}', 'B', 'DEMO-US', current_date, 'C-0042', '{json.dumps(bad)}')",
+        r = db.run(f"select psa_invoice_event('{uuid.uuid4()}', 'B', 'DEMO-US', current_date, 'C-0042', '{json.dumps(bad)}')",
                    check=False)
         assert r.returncode != 0 and msg in r.stderr
 
 
-def test_the_stub_is_only_a_caller_of_the_intake():
-    stub = (FIN / 'stubs' / 'psa_invoice_events.sql').read_text()
-    assert stub.startswith('-- STUB (FIN-007)')
-    code = '\n'.join(l for l in stub.splitlines() if not l.lstrip().startswith('--')).lower()
-    assert 'create table' not in code and 'insert into' not in code and 'fin_accept_subledger_event(' in code
-    assert 'psa_invoice_events' not in (FIN / 'schema.sql').read_text()
+def test_the_psa_stub_is_gone_and_the_relay_reads_the_outbox():
+    assert not (FIN / 'stubs' / 'psa_invoice_events.sql').exists()
+    assert 'fin_stub_psa_invoice_event' not in (FIN / 'schema.sql').read_text()
 
 
 # ---- security review round 1 -----------------------------------------------------------------------------------------
@@ -329,11 +368,12 @@ def test_a_role_scoped_to_one_company_sees_and_posts_only_that_company(db):
 
 def test_the_subledger_path_and_intake_core_are_not_reachable_by_the_app(db):
     for f in ('fin_post_journal_core(jsonb, boolean, uuid, uuid, boolean)', 'fin_accept_subledger_event_core(jsonb)',
-              'fin_accept_subledger_event(jsonb)', 'fin_emit_document_event(uuid)', 'fin_subledger_plan(fin_subledger_event, jsonb)'):
+              'fin_accept_subledger_event(jsonb)', 'fin_emit_document_event(uuid)', 'fin_subledger_plan(fin_subledger_event, jsonb)',
+              'fin_payroll_journal(fin_payroll_import, int, text, text, jsonb, text, boolean, uuid)'):
         assert db.run(f"select has_function_privilege('core_app', '{f}', 'execute')") == 'f', f
     callers = db.run("""select string_agg(p.proname, ',' order by p.proname) from pg_proc p
                          where p.prosrc ~ 'fin_post_journal_core\\([^;]*, *true\\)'""")
-    assert callers == 'fin_post_subledger_events'
+    assert callers == 'fin_payroll_journal,fin_post_subledger_events'   # FIN-013: payroll imports post their own journals
 
 
 def test_a_subledger_journal_is_not_reversed_around_its_event(db):
@@ -345,7 +385,7 @@ def test_a_subledger_journal_is_not_reversed_around_its_event(db):
 def test_an_expired_dimension_value_is_refused(db):
     db.run("""insert into dimension_value (dimension_type, code, name, project_id, valid_from, valid_to)
               values ('project', 'PRJ-OLD', 'Old project', gen_random_uuid(), '2020-01-01', '2021-01-01')""")
-    r = db.run(f"""select fin_stub_psa_invoice_event('{uuid.uuid4()}', 'OLD', 'DEMO-US', current_date, 'C-0042',
+    r = db.run(f"""select psa_invoice_event('{uuid.uuid4()}', 'OLD', 'DEMO-US', current_date, 'C-0042',
                    '[{{"amount": 1, "dimensions": {{"project": "PRJ-OLD"}}}}]')""", check=False)
     assert r.returncode != 0 and 'no project value PRJ-OLD' in r.stderr
 
