@@ -10,12 +10,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Finance approvers in the published map (ai-platform#1)
-- **Blocks 27** (2 directly: AI-017, MAP-024)
-- **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
-
 ### Ledger of record or beside an existing one (finance#2)
 - **Blocks 27** (1 directly: FIN-016)
 - **Default**: Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.
@@ -33,6 +27,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.
 - **Taken 2026-12-02 by you**, see INT-022-business-central-route.md
 - **Cost to reverse**: Low. Charging for it later is a pricing change.
+
+### Finance approvers in the published map (ai-platform#1)
+- **Blocks 7** (2 directly: AI-017, MAP-024)
+- **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)
