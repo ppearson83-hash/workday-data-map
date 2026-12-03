@@ -1544,3 +1544,22 @@ psa,schedule_installment,created_at,internal,"Contract line billing and revenue 
 psa,schedule_installment,updated_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
 psa,project_task,completed_on,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,billable_transaction,schedule_installment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,tax_code,code,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,tax_code,name,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,tax_code,rate_pct,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,tax_code,created_at,internal,"Sales tax codes and rates, no personal data.",blueprint/psa/schema.sql
+psa,invoice,scope_project_id,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,through_date,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,drafted_by,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,approved_by,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,approved_at,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,reverses_invoice_id,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,status_reason,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice,event_id,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line,tax_amount,internal,"Customer invoice workflow: dates, amounts and the deciding people, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,id,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,invoice_line_id,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,billable_transaction_id,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,amount,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,released_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,invoice_line_source,created_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql

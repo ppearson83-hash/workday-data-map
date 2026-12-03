@@ -113,6 +113,30 @@ The empty 0002 tables `billing_schedule`, `billing_installment`, `revenue_schedu
 superseded and stay until the migration map moves. Not yet: cancelling a schedule, recurring and percent-complete
 billing, and revenue recognition itself. Tests: `blueprint/psa/tests/test_schedule_engine.py`.
 
+## Draft invoices and days from work to invoice (PSA-005)
+
+Migration `0013_draft_invoices.sql`.
+
+- **Draft** (`draft_invoice(project, contract, through)`): the unbilled billable rows in scope, time and due
+  installments alike, become one draft invoice for one customer, company and currency. Time is one line per project,
+  contract line, worker and rate, and each installment is a line of its own. Tax per line comes from the contract's
+  `attributes.tax_code` (`tax_code` table; `NONE` when it names none). The narrative is plain words. A draft reserves
+  its rows (`invoice_line_source`) but marks none invoiced, so `get_unbilled` still shows them. Drafting is for the
+  project's manager or a `billing_admin`, and an agent may draft for them. `discard_invoice` releases a draft.
+- **Approve** (`approve_invoice`): a signed-in `invoice_approver` (the SEC-009 approve_invoice duty), never an agent,
+  never the person who drafted it and never someone whose own time is on it. Rows become `invoiced`. The invoice is
+  dated and due after the contract's (or customer's) payment terms. One `customer_invoice.approved` event and one
+  outbox message carry the FIN-007 envelope with tax per line, so Finance's intake or an accounting package the
+  customer already runs can post it ("keep your ledger"). No payment or dunning here.
+- **Void** (`void_invoice`): the approved invoice never changes. A reversal invoice (`CR-`) points at it with the
+  amounts negated, the original is marked `credited`, its rows return to `unbilled` and `customer_invoice.voided` goes
+  out through the outbox.
+- **Days from work to invoice**: `v_work_to_invoice` (owner reports) and `work_to_invoice_days()` give the median and
+  90th percentile per project and customer over approved invoices that were not voided.
+
+Not yet: sending, credit notes for part of an invoice, more than one tax rate per code, and multi-currency invoices.
+Tests: `blueprint/psa/tests/test_draft_invoices.py`.
+
 ## Project span (PSA-018)
 
 Who approves time and staffing for whom on the project side, next to the line view. The definition is written once in [project_span/definition.txt](project_span/definition.txt), and migration [0005](migrations/0005_project_span.sql) puts the same text on `psa.project_span(as_of date)` and on the view `psa.v_project_span` (today) as their COMMENT. Each row gives a person's `projects_managed`, `direct_reports` (Worker's Manager), `project_members` and `combined_span` (the distinct union).

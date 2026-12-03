@@ -114,3 +114,5 @@ schedule_template,billing_schedule_template,merged,PSA-007 generic engine; reven
 schedule_template_line,,gap,GAP - template shares as rows; Workday holds them inside the template.
 schedule,billing_schedule,merged,PSA-007 generic engine (kind billing or revenue).
 schedule_installment,billing_installment,merged,PSA-007 generic engine (kind billing or revenue).
+tax_code,tax_code,primary,PSA-005 first slice: one rate per code.
+invoice_line_source,customer_contract_line_invoice_application,merged,PSA-005: billable rows behind each invoice line.

@@ -57,3 +57,5 @@ schedule_template,psa-owned,psa,,yes,,,PSA-007
 schedule_template_line,psa-owned,psa,,yes,,,PSA-007
 schedule,psa-owned,psa,,yes,,,PSA-007
 schedule_installment,psa-owned,psa,,yes,,,PSA-007
+tax_code,psa-owned,psa,,yes,,,PSA-005
+invoice_line_source,psa-owned,psa,,yes,,,PSA-005
