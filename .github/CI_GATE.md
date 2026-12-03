@@ -60,7 +60,9 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
 
 - After its fresh review (and Security's READY where Security reviews) a thread adds the label **`automerge`**:
   `gh api -X POST repos/ppearson83-hash/workday-data-map/issues/<n>/labels -f 'labels[]=automerge'`.
-  `automerge.yml` (the label bot, CI-003) then turns on GitHub auto-merge with the secret `AUTOMERGE_TOKEN`
+  The label bot (CI-003) then turns on GitHub auto-merge: `automerge-signal.yml` runs on the pull request with no
+  secrets, and `automerge.yml`, a workflow_run that runs main's copy (GitHub blocks `pull_request_target` on public
+  repositories by default), reads the pull request from the API and acts with the secret `AUTOMERGE_TOKEN`
   in the environment `automerge` (main only), or merges at once if the pull request is already green, and GitHub merges the moment
   `ci-gate` and `fresh` are green. Removing the label turns auto-merge off. Never before the review: green alone
   is not a review. Auto-merge stays on when more commits are pushed (merging main in, say), so a thread that pushes
