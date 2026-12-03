@@ -164,7 +164,7 @@ def test_snapshot_gives_every_check_one_result_and_scores_the_whole_catalogue(tm
     doc = snapshot.build(store, AS_OF)
     snap, res = doc["snapshot"], doc["snapshot"]["results"]
     cat = [c["id"] for c in capture.catalogue()]
-    assert list(res) == cat and len(cat) == 140
+    assert list(res) == cat and len(cat) == 144
     assert list(snap)[:7] == META and snap["mode"] == "offline" and snap["run_id"] == "offline-" + AS_OF
     assert {i: res[i]["status"] for i in NEW} == FX["expected"]
     assert all(s["file"].startswith("bulk/1001/") for i in NEW for s in res[i]["sources"]) and snap["extracted_at"] == "2026-12-02T07:00:00Z"
@@ -179,7 +179,7 @@ def test_snapshot_gives_every_check_one_result_and_scores_the_whole_catalogue(tm
     assert s["band"] == "Not scored" and s["score"] is None and 0 < s["coverage"] < 0.6
     assert "HC-C-003" in s["not_tested_cap_by"] and {x["check"] for x in s["not_tested"]} == {i for i in cat if res[i]["status"] in ("error", "skipped")}
     ran = [i for i in cat if "pack" in res[i]]
-    assert sr["catalogue_reach"] == {"runnable": len(ran), "total": 140, "top_severity_not_runnable": [i for i in s["not_tested_cap_by"] if i not in ran]}
+    assert sr["catalogue_reach"] == {"runnable": len(ran), "total": 144, "top_severity_not_runnable": [i for i in s["not_tested_cap_by"] if i not in ran]}
     assert doc["moved"] is None and doc["trend"] == [{"run_id": snap["run_id"], "extracted_at": snap["extracted_at"], "score": None, "uncapped": None,
                                                       "cap": s["cap"], "coverage": s["coverage"], "band": "Not scored",
                                                       "pillars": {"config": None, "data": None, "integration": None}, "restated": False}]
@@ -230,7 +230,7 @@ def test_score_command_writes_private_files_offline_and_no_row_text_gets_out(tmp
     first = {k: open(p).read() for k, p in paths.items()}
     assert run().returncode == 0 and {k: open(p).read() for k, p in paths.items()} == first  # deterministic
     doc = json.loads(first["json"])
-    assert list(doc) == ["moved", "score", "score_runnable", "snapshot", "trend"] and len(doc["snapshot"]["results"]) == 140
+    assert list(doc) == ["moved", "score", "score_runnable", "snapshot", "trend"] and len(doc["snapshot"]["results"]) == 144
     for text in first.values():  # descriptors, problem and solution text of the synthetic rows never reach the output
         for planted in ("Zed Person", "Synthetic problem", "Sample Group", "Activate pending", "untrusted", "descriptor"):
             assert planted not in text, planted
@@ -315,7 +315,7 @@ def test_private_store_gives_a_full_snapshot_with_no_row_text():
     doc = snapshot.build(store, os.path.basename(store), salt="test-only")  # its own key: the test writes nothing to the store
     assert sorted(os.listdir(store)) == before
     res = doc["snapshot"]["results"]
-    assert len(res) == 140 and all(set(r) <= snapshot.RESULT_KEYS for r in res.values())
+    assert len(res) == 144 and all(set(r) <= snapshot.RESULT_KEYS for r in res.values())
     assert all(r["status"] != "skipped" or r["detail"] for r in res.values())
     assert doc["score"]["band"] == "Not scored" or isinstance(doc["score"]["score"], int)
     text = json.dumps(doc) + snapshot.markdown(doc)
