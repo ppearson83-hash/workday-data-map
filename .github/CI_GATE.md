@@ -54,7 +54,8 @@ branches are `main` only. Pull request workflows never reference it, and every w
 changes. Its job `plan` reads `.github/ci/suites.json` and starts only the suites (the workflows below, as reusable
 workflows) whose paths changed; its job `checks` runs on every pull request (unique migration numbers; shared or
 generated files must come with the latest main); its last job **`ci-gate`** passes only when `plan` and `checks`
-passed and every suite passed or was skipped by `plan`. A ruleset on `main` requires `ci-gate` alone, not strict
+passed and every suite passed or was skipped by `plan`. A ruleset on `main` requires `ci-gate` and the commit status
+`fresh` (below), not strict
 (a pull request does not have to catch up with main unless `checks` says so), so:
 
 - A thread turns on auto-merge after its fresh review (and Security's READY where Security reviews) with
@@ -62,13 +63,16 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   GitHub merges the moment `ci-gate` is green. Never before the review: green alone is not a review.
 - A pull request that changes `data/`, migrations, a `schema.sql`, a `migration_map.csv`, a lock file, the
   pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain the latest main when the gate
-  runs, so it is built and tested on what it lands on. Behind main: merge main in (for `data/`, take main's
-  generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
+  runs, so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
+  `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main moves past it, so a pull
+  request that was green before another one merged cannot auto-merge stale. Behind main: merge main in (for
+  `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
   workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
   a gate on the commit.
 - On `main` nothing is filtered: the deploy gate runs pipeline, engine, blueprint-schemas and e2e, and act,
-  psa-act, evals, fabric, leave and backlog-light run on every push.
+  psa-act, evals, fabric, leave and backlog-light run on every push (migrate keeps its path filter, because its
+  push trigger also hands request files over on branches).
 - Adding a suite: give the workflow `on: workflow_call`, add its paths to `suites.json` and a job and output to
   `ci.yml` (the gate fails a suite that `plan` did not name).
 

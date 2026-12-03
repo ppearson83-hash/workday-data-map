@@ -54,23 +54,28 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write   # the `fresh` commit status below
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Migration numbers are unique
         run: python3 .github/scripts/check_migrations.py
-      - name: Shared or generated files come with the latest main
+      - name: Shared or generated files come with the latest main (commit status `fresh`)
         # Non-strict merging lets most pull requests merge without catching up with main. Ones that change data/,
         # migrations, schema.sql, the lock files or the pipeline must contain main, so they are built and tested on
-        # what they will land on. origin/main is fetched now, not when the event fired.
-        if: github.event_name == 'pull_request'
+        # what they will land on. The answer is the required commit status `fresh` on the head commit;
+        # main-moved.yml sets it to failure on such pull requests whenever main moves past them.
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           git fetch --no-tags origin main
-          python3 .github/scripts/ci_plan.py fresh "$BASE" "$HEAD"
+          BASE=$(git merge-base origin/main "$HEAD")
+          python3 .github/scripts/ci_plan.py fresh "$BASE" "$HEAD" --status
 
   architecture:
     needs: plan
@@ -107,6 +112,12 @@ jobs:
   evals:
     needs: plan
     if: needs.plan.outputs.evals == 'true'
+    # evals.yml's main-only model jobs ask for an OIDC token; GitHub checks nested permissions before their `if:`
+    # skips them, so the caller must allow it. On a pull request those jobs never run, and the eval endpoint only
+    # accepts tokens from evals.yml on main (AI-039).
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/evals.yml
   fabric:
     needs: plan

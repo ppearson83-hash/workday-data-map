@@ -2,13 +2,16 @@
 
     python3 .github/scripts/ci_plan.py plan BASE HEAD     # writes suite=true|false lines (GITHUB_OUTPUT format)
     python3 .github/scripts/ci_plan.py plan --all         # every suite (manual runs, merge queue)
-    python3 .github/scripts/ci_plan.py fresh BASE HEAD    # exit 1 when HEAD touches a fresh path and lacks origin/main
+    python3 .github/scripts/ci_plan.py fresh BASE HEAD [--status]
+                                     # exit 1 when HEAD touches a fresh path and lacks origin/main; --status also
+                                     # posts the result as commit status `fresh` on HEAD (GH_TOKEN, REPO)
+    python3 .github/scripts/ci_plan.py moved MAIN_SHA     # main-moved.yml: mark open PRs that fell behind
     python3 .github/scripts/ci_plan.py test               # self-test of the pattern matcher
 
 Standard library only. Pattern rules match GitHub's on.<event>.paths filter: ** crosses folders, * and ? do not,
 a leading ! excludes, and the last pattern that matches a file decides.
 """
-import functools, json, os, re, subprocess, sys
+import functools, json, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CFG = json.load(open(os.path.join(ROOT, '.github', 'ci', 'suites.json'), encoding='utf-8'))
@@ -51,6 +54,24 @@ def plan(files):
     return {s: run_all or any(matches(p, f) for f in files) for s, p in CFG['suites'].items()}
 
 
+BEHIND = 'Changes shared or generated files and is behind main: merge main in and push'
+
+
+def api(path, body=None):
+    req = urllib.request.Request('https://api.github.com' + path, method='POST' if body else 'GET',
+                                 data=json.dumps(body).encode() if body else None,
+                                 headers={'Authorization': f'Bearer {os.environ["GH_TOKEN"]}',
+                                          'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def post_status(sha, state, description):
+    api(f'/repos/{os.environ["REPO"]}/statuses/{sha}',
+        dict(state=state, context='fresh', description=description[:140],
+             target_url=f'https://github.com/{os.environ["REPO"]}/blob/main/.github/CI_GATE.md#branch-protection'))
+
+
 def git_ok(*args):
     return subprocess.run(['git', *args], cwd=ROOT, capture_output=True).returncode == 0
 
@@ -71,16 +92,33 @@ def main(argv):
         print('\n'.join(f'{s}={str(on).lower()}' for s, on in result.items()))
         return 0
     if argv[:1] == ['fresh']:
-        files = changed(argv[1], argv[2])
-        shared = sorted(f for f in files if matches(CFG['fresh_paths'], f))
+        base, head = argv[1], argv[2]
+        shared = sorted(f for f in changed(base, head) if matches(CFG['fresh_paths'], f))
         if not shared:
-            print('No shared or generated paths changed: no need to contain the latest main.'); return 0
-        if git_ok('merge-base', '--is-ancestor', 'origin/main', argv[2]):
-            print(f'{len(shared)} shared or generated file(s) changed, and the branch contains the latest main.'); return 0
-        print(f'::error title=Branch is behind main::This pull request changes shared or generated files '
-              f'({", ".join(shared[:6])}{" ..." if len(shared) > 6 else ""}) and does not contain the latest main. '
-              f'Merge main into the branch (rebuild with pipeline/run.sh if data/ conflicts) and push; the gate reruns.')
-        return 1
+            ok, msg = True, 'No shared or generated files changed'
+        elif git_ok('merge-base', '--is-ancestor', 'origin/main', head):
+            ok, msg = True, f'{len(shared)} shared or generated file(s), branch contains the latest main'
+        else:
+            ok, msg = False, BEHIND
+            print(f'::error title=Branch is behind main::This pull request changes shared or generated files '
+                  f'({", ".join(shared[:6])}{" ..." if len(shared) > 6 else ""}) and does not contain the latest main. '
+                  f'Merge main into the branch (rebuild with pipeline/run.sh if data/ conflicts) and push; the gate reruns.')
+        print(msg)
+        if '--status' in argv:
+            post_status(head, 'success' if ok else 'failure', msg)
+        return 0 if ok else 1
+    if argv[:1] == ['moved']:
+        main_sha, marked = argv[1], 0
+        for pr in api(f'/repos/{os.environ["REPO"]}/pulls?state=open&base=main&per_page=100'):
+            files = [f['filename'] for f in api(f'/repos/{os.environ["REPO"]}/pulls/{pr["number"]}/files?per_page=100')]
+            if not any(matches(CFG['fresh_paths'], f) for f in files):
+                continue
+            cmp = api(f'/repos/{os.environ["REPO"]}/compare/{main_sha}...{pr["head"]["sha"]}')
+            if cmp['behind_by'] > 0:   # the head lacks some of main
+                post_status(pr['head']['sha'], 'failure', BEHIND); marked += 1
+                print(f'#{pr["number"]}: behind main, fresh set to failure')
+        print(f'{marked} pull request(s) marked behind main.')
+        return 0
     print(__doc__); return 2
 
 
