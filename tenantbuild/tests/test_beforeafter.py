@@ -43,7 +43,7 @@ def test_an_apply_captures_before_and_after_and_reports_counts_only(tmp_path, ca
     assert loc["added"] == ["FX_NEW"] and loc["after"] == loc["before"] + 1 and doc["clean"]
     assert doc["records"]["location"]["FX_NEW"]["before"] is None and doc["records"]["location"]["FX_NEW"]["after"]
     assert doc["run"]["page_reads"] == 2 and doc["run"]["before_read_at"] <= doc["run"]["after_read_at"]
-    assert set(doc["kinds"]) == {"added", "changed", "outside", "removed"}
+    assert set(doc["kinds"]) == {"added", "changed", "knock_on", "outside", "removed"}
     assert all(k["why_it_matters"] and k["next_step"] for k in doc["kinds"].values())
     rep = json.load(open(tmp_path / "report.json"))["before_after"]
     assert rep["objects"]["location"]["added"] == 1 and rep["file"] == "before_after.json"
@@ -148,7 +148,7 @@ def test_a_change_to_fields_the_run_does_not_own_is_a_change():
     before = {"location": {"A": {"name": "a", "_unowned": {"phone": "1"}}}}
     after = {"location": {"A": {"name": "a", "_unowned": {"phone": "2"}}}}
     assert BA.diff(before, after, {})["location"]["outside"] == ["A"]
-    assert BA.diff(before, after, {"location": {"A"}})["location"]["changed"] == [{"key": "A", "fields": ["_unowned"]}]
+    assert BA.diff(before, after, {"location": {"A"}})["location"]["changed"] == [{"key": "A", "fields": ["_unowned.phone"]}]
 
 
 def test_the_comparison_counts_its_reads_and_stops_itself_not_the_apply(tmp_path):
@@ -178,3 +178,21 @@ def test_stores_captured_on_the_wrong_side_of_the_run_are_flagged():
     late = {"after_read_at": "2026-12-01T09:40:00Z"}
     assert [t["store"] for t in BA.timing(late, {"captured_from": "2026-12-01T10:30:00+01:00"})] == ["after"]
     assert BA.timing(run, {"captured_from": "2026-12-01T09:05:00.5Z"}) == []
+
+
+def test_a_count_that_follows_from_the_packages_own_profiles_is_a_knock_on():
+    before = {"job_family": {"F": {"name": "f", "_unowned": {"job profiles in the family": 1}},
+                             "G": {"name": "g", "_unowned": {"job profiles in the family": 1}}},
+              "job_profile": {}}
+    after = {"job_family": {"F": {"name": "f", "_unowned": {"job profiles in the family": 2}},
+                            "G": {"name": "g2", "_unowned": {"job profiles in the family": 2}}},
+             "job_profile": {"P": {"title": "p"}}}
+    from tb.objects import job_family
+    derived = {"job_family": job_family.DERIVED_UNOWNED}
+    d = BA.diff(before, after, {"job_profile": {"P"}}, derived)
+    # F only gained a profile: the package's knock-on. G was also renamed: someone else's change.
+    assert d["job_family"]["knock_on"] == [{"key": "F", "fields": ["_unowned.job profiles in the family"]}]
+    assert d["job_family"]["outside"] == ["G"] and d["job_profile"]["added"] == ["P"]
+    assert BA.summary(d)["kinds"]["knock_on"]["why_it_matters"]
+    # A run that wrote nothing has no knock-on: the count changed for another reason.
+    assert BA.diff(before, after, {}, derived)["job_family"]["outside"] == ["F", "G"]

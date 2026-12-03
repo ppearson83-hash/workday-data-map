@@ -36,6 +36,10 @@ KINDS = {
                 "Someone or something else changed these records while the package ran, so the before and after are not "
                 "only this package's doing.",
                 "Find who changed them in Workday's audit trail before relying on this comparison."),
+    "knock_on": ("Changed as a knock-on of this package's writes",
+                 "Only a figure that follows from other records changed, such as the number of job profiles in a family "
+                 "after the package added profiles to it, so the record itself was not rewritten.",
+                 "Nothing to undo; check the count matches the records the package wrote."),
     "removed": ("Records gone after the run",
                 "Tenant Build never deletes, so a record that is gone means a change outside the run or a read that came "
                 "back short.",
@@ -93,6 +97,7 @@ def capture(client, req, pkg, state):
             recs.update(r)
             page += 1
         out[tmpl["object"]] = recs
+        state.setdefault("derived", {})[tmpl["object"]] = sorted(getattr(adapter, "DERIVED_UNOWNED", ()))
     return out
 
 
@@ -118,19 +123,40 @@ def sent_keys(out_dir, pkg):
     return out
 
 
-def diff(before, after, owned):
-    """{object: {before, after, added, changed, outside, removed, unchanged}}; keys sorted, changes by field name."""
+def _changed_fields(b, a):
+    """Fields that differ; inside _unowned, the names of the unowned children that differ, as '_unowned.<name>'."""
+    out = []
+    for f in sorted(set(a) | set(b)):
+        if a.get(f) == b.get(f):
+            continue
+        if f == "_unowned" and isinstance(a.get(f) or {}, dict) and isinstance(b.get(f) or {}, dict):
+            ua, ub = a.get(f) or {}, b.get(f) or {}
+            out += [f"_unowned.{k}" for k in sorted(set(ua) | set(ub)) if ua.get(k) != ub.get(k)]
+        else:
+            out.append(f)
+    return out
+
+
+def diff(before, after, owned, derived=None):
+    """{object: {before, after, added, changed, knock_on, outside, removed, unchanged}}; keys sorted, changes by field.
+
+    derived names, per object, the unowned fields that follow from other records (DERIVED_UNOWNED on the adapter): a
+    record the run did not write whose only change is in those is a knock-on of the run's writes when it wrote
+    anything, not someone else's change."""
+    derived, wrote = derived or {}, any(owned.values())
     out = {}
     for obj in sorted(set(before) | set(after)):
         b, a, mine = before.get(obj, {}), after.get(obj, {}), owned.get(obj, set())
+        knock = {f"_unowned.{k}" for k in derived.get(obj, ())}
         added = sorted(k for k in a if k not in b)
-        changed = {k: sorted(f for f in set(a[k]) | set(b[k]) if a[k].get(f) != b[k].get(f))
-                   for k in sorted(set(a) & set(b)) if a[k] != b[k]}
+        changed = {k: _changed_fields(b[k], a[k]) for k in sorted(set(a) & set(b)) if a[k] != b[k]}
+        follows = {k for k, f in changed.items() if k not in mine and wrote and f and set(f) <= knock}
         out[obj] = {
             "before": len(b), "after": len(a),
             "added": [k for k in added if k in mine],
             "changed": [{"key": k, "fields": f} for k, f in changed.items() if k in mine],
-            "outside": sorted([k for k in added if k not in mine] + [k for k in changed if k not in mine]),
+            "knock_on": [{"key": k, "fields": changed[k]} for k in sorted(follows)],
+            "outside": sorted([k for k in added if k not in mine] + [k for k in changed if k not in mine and k not in follows]),
             "removed": sorted(k for k in b if k not in a),
             "unchanged": sum(1 for k in set(a) & set(b) if a[k] == b[k]),
         }
@@ -160,12 +186,12 @@ def record(out_dir, client, req, pkg, phase, state, report=None):
                   open(os.path.join(out_dir, f"capture_{phase}.json"), "w", encoding="utf-8"), indent=1, sort_keys=True)
         state[phase] = snap
         if phase == "after" and "before" in state:
-            d = diff(state["before"], snap, sent_keys(out_dir, pkg))
+            d = diff(state["before"], snap, sent_keys(out_dir, pkg), state.get("derived"))
             doc = summary(d)
             doc["run"] = {"before_read_at": state["before_read_at"], "after_read_at": state["after_read_at"],
                           "page_reads": state.get("reads", 0)}
             doc["records"] = {o: {k: {"before": state["before"].get(o, {}).get(k), "after": snap.get(o, {}).get(k)}
-                                  for k in [x if isinstance(x, str) else x["key"] for kind in ("added", "changed", "outside", "removed")
+                                  for k in [x if isinstance(x, str) else x["key"] for kind in ("added", "changed", "knock_on", "outside", "removed")
                                             for x in v[kind]]} for o, v in d.items()}
             json.dump(doc, open(os.path.join(out_dir, "before_after.json"), "w", encoding="utf-8"), indent=1, sort_keys=True,
                       default=sorted)
@@ -273,24 +299,26 @@ def page(doc, sample=False):
     if h.get("after"):
         stats.append(stat("Health after", str(h["after"]["score"]) if h["after"]["score"] is not None else "Not scored",
                           h["after"].get("band") or "", ))
-    rows = [(o.capitalize().replace("_", " "), [("Unchanged", v["unchanged"], "s1"), ("Updated", len(v["changed"]), "info"),
+    rows = [(o.capitalize().replace("_", " "), [("Unchanged", v["unchanged"] + len(v.get("knock_on", [])), "s1"), ("Updated", len(v["changed"]), "info"),
                                                 ("Added", len(v["added"]), "good"),
                                                 ("Outside the package", len(v["outside"]), "warning")]) for o, v in objs.items()]
     take = (f"The package added {plural(added, 'record')} and updated {plural(changed, 'record')}"
             + (f"; {plural(odd, 'record')} changed outside it or went missing, so check those first." if odd else
                ", and nothing else in these objects changed during the run."))
     flat = [{"object": o, "before": v["before"], "after": v["after"], "added": len(v["added"]), "changed": len(v["changed"]),
-             "outside": len(v["outside"]), "removed": len(v["removed"])} for o, v in objs.items()]
+             "knock_on": len(v.get("knock_on", [])), "outside": len(v["outside"]), "removed": len(v["removed"])} for o, v in objs.items()]
     charts = [chart("What the package changed", "Records per object after the run, by what happened to them (removed "
                     "records are in the table, not the bars)", take,
                     kinds["added"]["why_it_matters"], kinds["added"]["next_step"], stacked(rows),
                     table([("object", "Object", False), ("before", "Before", True), ("after", "After", True),
-                           ("added", "Added", True), ("changed", "Updated", True), ("outside", "Outside", True),
+                           ("added", "Added", True), ("changed", "Updated", True), ("knock_on", "Knock-on", True),
+                           ("outside", "Outside", True),
                            ("removed", "Removed", True)], flat, "Before and after per object"),
-                    keys=[("Unchanged", "s1"), ("Updated", "info"), ("Added", "good"), ("Outside the package", "warning")])]
+                    keys=[("Unchanged (knock-on counts included)", "s1"), ("Updated", "info"), ("Added", "good"), ("Outside the package", "warning")])]
     lists = []
-    for kind in ("outside", "removed", "changed", "added"):
-        items = [(o, x if isinstance(x, str) else f"{x['key']} ({', '.join(x['fields'])})") for o, v in objs.items() for x in v[kind]]
+    for kind in ("outside", "removed", "changed", "knock_on", "added"):
+        items = [(o, x if isinstance(x, str) else f"{x['key']} ({', '.join(x['fields'])})") for o, v in objs.items()
+                 for x in v.get(kind, [])]
         if items:
             k = kinds[kind]
             lists.append(f'<div class="ds-card"><h3>{e(k["title"])} ({len(items)})</h3><p>{e(k["why_it_matters"])}</p>'
@@ -326,7 +354,10 @@ def sample_doc():
     after["job_profile"]["TB_JP_6"] = {"title": "Role 6", "grade": "G2"}
     after["job_profile"]["TB_JP_5"]["title"] = "Role 5 (renamed elsewhere)"
     del after["location"]["TB_LOC_3"]
-    doc = summary(diff(before, after, {"location": {"TB_LOC_4", "TB_LOC_5"}, "job_profile": {"TB_JP_2", "TB_JP_6"}}))
+    before["job_family"] = {"TB_JF_1": {"name": "Family 1", "_unowned": {"job profiles in the family": 5}}}
+    after["job_family"] = {"TB_JF_1": {"name": "Family 1", "_unowned": {"job profiles in the family": 6}}}
+    doc = summary(diff(before, after, {"location": {"TB_LOC_4", "TB_LOC_5"}, "job_profile": {"TB_JP_2", "TB_JP_6"}},
+                       {"job_family": {"job profiles in the family"}}))
     doc["run"] = {"before_read_at": "2026-12-01T09:00:05Z", "after_read_at": "2026-12-01T09:02:40Z", "page_reads": 4}
     doc["health"] = {"after": {"score": 71, "band": "Fair", "coverage": 0.62, "cap": None},
                      "before": {"score": 74, "band": "Fair", "coverage": 0.62, "cap": None},

@@ -225,6 +225,8 @@ and `capture_after.json` (one hash per record, not the records) and `before_afte
 - the count before and after;
 - the keys the run added (only keys it actually sent and Workday accepted, not every key in the file);
 - the keys it changed, with the fields that changed, including fields the run does not own (`_unowned`);
+- the keys whose only change is a figure that follows from the package's own writes (a knock-on, such as the
+  number of job profiles in a family);
 - the keys changed during the run by anything else, including rows of the file that were rejected, blocked or
   never sent;
 - the keys that are gone;
