@@ -22,7 +22,7 @@ def test_the_committed_sample_is_current(built):
 
 def test_the_page_shows_all_four_views(built):
     html = built[2]
-    for title in ("Teams below a span of 6, by layer", "Yearly cost of lifting everyone to the floor, by grade",
+    for title in ("Teams below a span of 8, by layer", "Yearly cost of lifting everyone to the floor, by grade",
                   "Headline median pay gap, before and after", "What changed between"):
         assert title in html, title
     for state in ("New 2", "Resolved 2", "Withheld 9"):
