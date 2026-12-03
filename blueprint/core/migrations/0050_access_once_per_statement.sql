@@ -20,8 +20,11 @@
 --    commands). core_my_roles, core_my_grants, core_person_orgs, core_access_chain, core_my_segment_grants and
 --    core_segment_match keep their queries word for word and become PL/pgSQL, which keeps their plans for the session.
 --
--- Agent sessions: these functions never looked at via_agent and still do not. What an agent may not do is refused by
--- the commands and the autonomy guard (0024, 0031), which this migration does not touch.
+-- Agent sessions: from 0048 (SEC-010) the read path walls special-category, bank and ID data off from an agent
+-- session. core_reads_all and core_readable_people put the same wall in front (core_walled_class(class) and
+-- core_agent_session(), as in 0048's core_can_read), so the set form answers exactly what the row form does for an
+-- agent too; core_readable_employments inherits it. What else an agent may not do is refused by the commands and the
+-- autonomy guard (0024, 0031), which this migration does not touch.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 2 first: the same queries as 0009 and 0040, with their plans kept. (create or replace drops the search_path
@@ -129,6 +132,9 @@ create index org_assignment_org_unit_current on org_assignment (org_unit_id) whe
 create function core_reads_all(p_class text, p_write boolean default false) returns boolean
 language plpgsql stable security definer as $$
 begin
+  if core_walled_class(p_class) and core_agent_session() then
+    return false;                                   -- SEC-010 wall (0048)
+  end if;
   return exists (select 1 from core_my_grants() g
                  where g.class = p_class and g.scope = 'all' and (not p_write or g.access = 'write'));
 end $$;
@@ -140,6 +146,9 @@ comment on function core_reads_all(text, boolean) is
 create function core_readable_people(p_class text, p_write boolean default false) returns setof uuid
 language plpgsql stable security definer as $$
 begin
+  if core_walled_class(p_class) and core_agent_session() then
+    return;                                         -- SEC-010 wall (0048): nobody, segment roles included
+  end if;
   return query
   with g as materialized (
     select m.scope, m.org_unit_id from core_my_grants() m

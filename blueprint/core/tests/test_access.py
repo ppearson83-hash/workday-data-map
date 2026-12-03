@@ -39,6 +39,7 @@ EXPECTED_GRANTS = {
     'security_admin': set(),
 }
 AGENT = 'leak-suite-agent'
+WALLED = ('special_category', 'bank', 'gov_id')     # SEC-010: never read by an agent session
 
 
 def run(*cmd, check=True, stdin=None):
@@ -194,8 +195,9 @@ def test_leak_suite(world):
         targets = {'self': v['person'], 'in_scope': w.t_in, 'out_of_scope': w.t_out}
         for cls in CLASSES:
             for kind, target in targets.items():
-                exp = expected(w, viewer, target, cls)
                 for agent in (None, AGENT):
+                    # SEC-010 (0048): an agent session never reads a walled class, whatever its person may.
+                    exp = expected(w, viewer, target, cls) and not (agent and cls in WALLED)
                     got = w.visible(viewer, target, cls, agent)
                     explain = json.loads(w.as_person(v['person'], f"select explain_access('{target}', '{CLASSES[cls][0]}.x');", agent)
                                          .stdout.strip().splitlines()[-1])
@@ -487,7 +489,8 @@ def test_segment_scope_reaches_only_people_in_the_segment(world):
     try:
         for agent in (None, AGENT):
             for cls in ('compensation', 'bank', 'gov_id', 'employment'):
-                assert w.visible('payroll_admin:segment', w.t_in, cls, agent), (cls, agent)     # positive
+                # SEC-010: an agent session never reads bank or gov_id, segment roles included.
+                assert w.visible('payroll_admin:segment', w.t_in, cls, agent) == (not (agent and cls in WALLED)), (cls, agent)
                 assert not w.visible('payroll_admin:segment', other, cls, agent), (cls, agent)  # negative
             # Classes payroll is not granted stay closed inside the segment too.
             for cls in ('contact', 'special_category'):
@@ -751,8 +754,8 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
         for viewer, v in w.viewers.items():
             for kind, target in targets.items():
                 target = target or v['person']
-                exp = expected(w, viewer, target, 'bank')
                 for agent in (None, AGENT):
+                    exp = expected(w, viewer, target, 'bank') and not agent      # SEC-010: bank is walled from agents
                     r = w.as_person(v['person'], f"select count(*) from bank_change_request where person_id = '{target}';", agent)
                     assert r.returncode == 0, r.stderr
                     if (r.stdout.strip().splitlines()[-1] != '0') != exp:
