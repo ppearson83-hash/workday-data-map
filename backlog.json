@@ -11063,7 +11063,7 @@
     "TB-001"
    ],
    "evidence": "engine/ (report_definition.yaml); health TH RaaS reports",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-build",
    "recommended": false
   },

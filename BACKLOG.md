@@ -7780,7 +7780,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004, TB-002. Evidence: t
 
 ### TB-009 Report library: report packs that a package can call in, built and checked in the tenant
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** Each package needs a few reports to prove it was built, and custom reports cannot be created by web service.
 

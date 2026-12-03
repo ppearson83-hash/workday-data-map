@@ -211,9 +211,9 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
-| 2 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | picked | yes |
-| 3 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | yes |
-| 4 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | proposed | yes |
+| 2 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | picked | yes |
+| 3 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | picked | yes |
+| 4 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | yes |
 
 ## Module usage and API forecast
 
