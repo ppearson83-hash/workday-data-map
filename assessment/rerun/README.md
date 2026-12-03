@@ -24,3 +24,5 @@ extracts live. Nothing here reaches the tenant or the network, so a schedule nee
 | Diffs pass through the ASM-003 suppression and differencing rule | `diff` refuses two runs unless the new one was run with exactly the last one as `prior` (the engine records a digest of the prior's privacy record, so another run of the same date, or one two releases back, is refused) and both use the same minimum cohort. A figure withheld in the new run, or one whose groups the guard hid, is reported as withheld, never as a change, and its group rows are not compared. Group rows labelled by a special-category field are counted, not named. |
 
 `tests/test_rerun.py` covers each row. Keep each run's JSON beside its snapshot: it is the `prior` of the next run.
+
+To see a diff as charts with insights (new, resolved and withheld findings, and how far each figure moved), pass its JSON to `assessment/scenarios/page.py --diff` ([ASM-028](../scenarios/README.md#charts-asm-028)).
