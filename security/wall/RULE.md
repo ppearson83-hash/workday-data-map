@@ -21,6 +21,7 @@ where you, or your manager, could read them yourselves. If you want an assistant
 - An assistant's connection is walled however it is set up: `test_a_core_agent_login_stays_walled_whatever_its_claims_say`
 - The rule covers the history of past values too: `test_the_wall_reaches_the_definer_functions_and_history`
 - Every way into these details goes through the rule: `test_no_open_definer_function_reads_a_walled_table_around_the_wall`
+- The faster way of checking who may see what keeps the rule too: `test_the_set_form_keeps_the_wall_for_every_kind_of_agent_session`
 
 ## 2. Your reason for time off stays between you and your approver
 

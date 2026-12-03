@@ -985,6 +985,33 @@
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
    "status": "in_progress"
+  },
+  {
+   "id": "HR-029",
+   "title": "HR admins set up only the teams and positions in their own org scope",
+   "type": "hardening",
+   "problem": "Core 0009 let any HR admin insert or update any org unit and any position whatever the scope on their role, so a branch-scoped admin could restructure outside HR-014's rule that a structure change needs rights over every team it touches (found in Platform's review of #398).",
+   "outcome": "A scoped HR admin changes only supervisory teams and positions inside their branch; anything wider needs scope all, and agents set up no structure directly.",
+   "personas": [
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Org unit and position write policies follow the admin's org or branch scope; scope all is unchanged",
+    "Moving a unit needs every unit below it in scope; HR-014's scope check counts them too",
+    "Manager seats, company and org type cannot be used to reach outside scope",
+    "An agent session cannot insert or change org units or positions",
+    "Tests cover each case; core migration number comes from the Platform register"
+   ],
+   "depends_on": [
+    "HR-014"
+   ],
+   "evidence": "Platform core review of PR #398 (2026-12-03)",
+   "status": "in_progress"
   }
  ]
 }

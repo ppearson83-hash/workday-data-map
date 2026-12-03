@@ -2,7 +2,8 @@
 
 Seed people as in test_hire_and_change_job.py: SUP-018 and SUP-019 sit under SUP-006, SUP-020 under SUP-007, and
 SUP-006 and SUP-007 under SUP-002. Person 2 is an HR admin with scope all, person 22 an HR admin for SUP-018 and
-below, person 23 an HR admin for SUP-002 and below, and person 24 an HR admin for SUP-018 itself (scope org).
+below, person 23 an HR admin for SUP-002 and below, person 24 an HR admin for SUP-018 itself (scope org), and person 25
+an HR admin for SUP-018 itself and for SUP-007 and below.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_scoped_org_admin.py -q
 """
 import os, uuid
@@ -28,7 +29,7 @@ def w():
         run(os.path.join(CORE, 'seed.sh'), '-d', name)
         w = Hr(name, login)
         roles = [(2, 'all', 'null'), (22, 'org_subtree', f"'{sup(18)}'"), (23, 'org_subtree', f"'{sup(2)}'"),
-                 (24, 'org', f"'{sup(18)}'")]
+                 (24, 'org', f"'{sup(18)}'"), (25, 'org', f"'{sup(18)}'"), (25, 'org_subtree', f"'{sup(7)}'")]
         w.sql(f"update person set auth_user_id = gen_random_uuid(); create role {login} login; grant core_app to {login};"
               + ''.join(f"""
           insert into role_assignment (position_id, role_code, scope, org_unit_id)
@@ -134,7 +135,7 @@ def test_a_scoped_admin_writes_teams_only(w):
     assert r.returncode and 'row-level security' in r.stderr
     # Scope all still sets up companies and locations.
     done(w, 2, "insert into org_unit (org_type, code, name) values ('location', 'HR029-LOC', 'A site');")
-    # A position gets no location, its own, or a location unit, not another team.
+    # A position gets no location or a location unit, not another team.
     done(w, 22, f"insert into position (public_id, supervisory_org_id) values ('POS-HR029-L', '{sup(18)}');")
     r = w.as_(22, f"update position set location_id = '{sup(19)}' where public_id = 'POS-HR029-L';")
     assert r.returncode and 'row-level security' in r.stderr
@@ -153,3 +154,37 @@ def test_an_org_scoped_admin_adds_a_team_under_their_unit(w):
     # The branch admin adds a parent and then its child, in two statements.
     done(w, 22, f"insert into org_unit (org_type, code, name, parent_id) values ('supervisory', 'HR029-P', 'Parent', '{sup(18)}');")
     done(w, 22, "insert into org_unit (org_type, code, name, parent_id) select 'supervisory', 'HR029-C', 'Child', id from org_unit where code = 'HR029-P';")
+
+
+def test_moving_a_unit_needs_every_unit_below_it(w):
+    # Person 25 covers SUP-018 (not its children) and the SUP-007 branch: moving SUP-018 there would hand them its child.
+    w.sql(f"insert into org_unit (org_type, code, name, parent_id) values ('supervisory', 'HR029-KID', 'Kid', '{sup(18)}')")
+    r = w.as_(25, f"update org_unit set parent_id = '{sup(20)}' where id = '{sup(18)}';")
+    assert r.returncode and 'row-level security' in r.stderr
+    assert parent_of(w, sup(18)) == sup(6)
+    # HR-014's check counts the units below a moved one as touched too.
+    sc = w.val(f"""select hr_reorg_create('HR029', current_date + 40) from (select set_config('request.jwt.claims',
+                   json_build_object('sub', (select auth_user_id from person where id = '{pid(2)}'))::text, true)) x""")
+    w.sql(f"""insert into hr_reorg_step (scenario_id, seq, kind, payload)
+              values ('{sc}', 1, 'change_parent', '{{"org_unit_id": "{sup(6)}", "parent_id": "{sup(7)}"}}')""")
+    assert w.val(f"select '{sup(18)}' = any(hr_reorg_orgs('{sc}'))") == 't'
+
+
+def test_an_agent_writes_no_structure(w):
+    r = w.session(pid(2), "insert into org_unit (org_type, code, name) values ('team', 'HR029-AG', 'x');", agent='hr-assistant')
+    assert r.returncode and 'row-level security' in r.stderr
+    r = w.session(pid(2), f"insert into position (public_id, supervisory_org_id) values ('POS-HR029-AG', '{sup(18)}');", agent='hr-assistant')
+    assert r.returncode and 'row-level security' in r.stderr
+    w.session(pid(2), "update position set status = 'closed' where public_id = 'POS-HR029-L';", agent='hr-assistant')
+    assert w.val("select status from position where public_id = 'POS-HR029-L'") != 'closed'
+
+
+def test_a_scoped_admin_keeps_a_teams_company(w):
+    co = w.val("select id from org_unit where org_type = 'company' order by code limit 1")
+    other = w.val(f"select id from org_unit where org_type = 'company' and id <> '{co}' order by code limit 1") or co
+    cur = w.val(f"select company_id from org_unit where id = '{sup(18)}'")
+    target = other if cur == co else co
+    r = w.as_(22, f"update org_unit set company_id = '{target}' where id = '{sup(18)}';")
+    assert r.returncode and 'row-level security' in r.stderr
+    r = w.as_(22, f"insert into org_unit (org_type, code, name, parent_id, company_id) values ('supervisory', 'HR029-CO', 'x', '{sup(18)}', '{co}');")
+    assert r.returncode and 'row-level security' in r.stderr
