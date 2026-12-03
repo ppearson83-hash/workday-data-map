@@ -140,6 +140,23 @@ read as missing, and the Get and Put on Job Information granted (and activated) 
 Real customer files for the offline commands go in `tenantbuild/local/`, which git ignores. Data paths must stay
 inside `tenantbuild/`, and nothing customer-specific may be committed.
 
+## Customer data, batches and the menu page (TB-011)
+
+Demo files in `demo/` are fictional. A customer's file is sealed to the input key and only the ciphertext is
+committed, under `inputs/` (`python3 -m tb.cli seal-input`, see `inputs/README.md`). A request names it per step
+(`"data": {"locations": "inputs/0012-locations.csv.cms"}`) and the run opens it in memory with the `TB_INPUT_KEY`
+secret, then plans and applies it exactly as a demo file. Plain data files are accepted only from `demo/`,
+`tests/fixtures/` (both fictional) and `local/` (git ignores it). For a sealed input the public log says only how
+each step went, never a count.
+
+A large file loads over several runs: `"batch": {"size": 200, "number": 1}` plans only that slice of the rows,
+taken after parents are ordered first, so a parent never waits for a later batch. Each run reads what the tenant
+holds, so rows an earlier batch loaded show as `same`.
+
+`python3 -m tb.cli menu <runs dir> <out.html>` writes the package menu page from the unsealed runs in the private
+store: every package and step with its method and status, the last run per step and its counts, and a form that
+builds request files for the steps a person ticks. It describes the tenant, so it is written outside the repository.
+
 ## Report library (TB-009)
 
 Each package names a report pack in `packages/catalogue.json`. A pack lists its report definition files,
