@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
  },
  {
-  "number": 387,
-  "title": "CI-004/005: refresh bot queues data PRs; faster upgrade job",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/387"
- },
- {
   "number": 388,
   "title": "HR-028: least-privilege login for HR loads (core 0047)",
   "state": "Draft",
@@ -42,15 +36,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
  },
  {
-  "number": 391,
-  "title": "Live/Atlas: say why Workday refused the sign-in token",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/391"
- },
- {
   "number": 393,
   "title": "AI-008: act-tool and text-to-SQL evals with a release gate",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/393"
  }
 ]
