@@ -13,6 +13,7 @@
 // default: build one into a scratch database and drop it after)  --quiet
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ROOT, sampleCases } from '../lib.mjs';
 import { ModelUnavailable, modelClient, resolveModel } from '../model_client.mjs';
@@ -75,7 +76,7 @@ export function writeRelease(out, { mode, cards, bySuite, verdict }) {
   return md;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const { values: o } = parseArgs({ options: {
     suite: { type: 'string', default: 'all' }, model: { type: 'string', multiple: true }, models: { type: 'boolean', default: false },
     only: { type: 'string' }, sample: { type: 'string' }, seed: { type: 'string', default: '' }, db: { type: 'string' },

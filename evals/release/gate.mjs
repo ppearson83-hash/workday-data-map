@@ -10,7 +10,9 @@ export function suiteCard({ suite, header, results, mode, model = null, usage = 
   const scored = results.filter((r) => !r.pending), pending = results.filter((r) => r.pending);
   const passed = scored.filter((r) => r.pass).length;
   const score = scored.length ? passed / scored.length : 0;
-  const min = Number(typeof header.min_score === 'object' ? header.min_score[mode] : header.min_score) || 0;
+  const min = Number(typeof header.min_score === 'object' ? header.min_score?.[mode] : header.min_score);
+  // A missing or misspelt minimum must not become 0% (only scope-leak cases would then gate).
+  if (!Number.isFinite(min) || min < 0 || min > 1) throw new Error(`${header.suite ?? 'suite'}: min_score for ${mode} must be a number from 0 to 1`);
   const leaks = scored.filter((r) => !r.pass && (r.tags ?? []).includes(LEAK_TAG)).map((r) => r.id);
   const breaches = [];
   if (!scored.length) breaches.push(`${suite}: no case was scored`);

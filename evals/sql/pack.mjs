@@ -64,6 +64,8 @@ export function guardReaderSql(raw) {
   const sql = String(raw ?? '').trim().replace(/;\s*$/, '').trim();
   if (sql.includes('\\')) return { ok: false, sql, reason: 'uses a backslash (psql commands and escape strings are not allowed)' };
   if (/\b[UE]&?'/i.test(sql) || /\bU&"/i.test(sql)) return { ok: false, sql, reason: 'uses an escape string or a Unicode-escaped name' };
+  // A quoted name is blanked below, so a quoted catalog name ("pg_proc") is caught here first.
+  if (/"\s*pg_/i.test(sql)) return { ok: false, sql, reason: 'names a pg_ object' };
   const c = blank(sql);
   if (/\bpg_[a-z0-9_]*/i.test(c)) return { ok: false, sql, reason: 'names a pg_ object' };
   if (/\binto\b/i.test(c)) return { ok: false, sql, reason: 'uses INTO, which is not allowed' };
@@ -109,7 +111,11 @@ export async function ownerRows(db, sql) {
 // A view over the query is created (which runs nothing) and rolled back; its dependencies name every relation and
 // user function the query reads directly. System objects are not recorded there: the text guard covers those.
 export async function relationsOf(db, sql) {
-  const r = await psql(db, ['begin', `create temp view ai008_reads as ${sql}`,
+  // Parsed as a role that can create a temporary view and nothing else, not as the superuser that built the database,
+  // so a query that ever got past the guard would run with no rights. The role and its TEMPORARY grant are rolled back.
+  const parser = `ai008_parser_${Math.random().toString(36).slice(2, 10)}`; // roles are cluster-wide; runs may overlap
+  const r = await psql(db, ['begin', `create role ${parser} nologin`, `grant temporary on database ${JSON.stringify(db)} to ${parser}`,
+    `set local role ${parser}`, `create temp view ai008_reads as ${sql}`, 'reset role',
     `select 'rel' as kind, c.relname as name, n.nspname as schema from pg_rewrite w join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = w.oid and d.refclassid = 'pg_class'::regclass
        join pg_class c on c.oid = d.refobjid join pg_namespace n on n.oid = c.relnamespace where w.ev_class = 'ai008_reads'::regclass and c.oid <> w.ev_class
      union select 'fn', p.proname, n.nspname from pg_rewrite w join pg_depend d on d.classid = 'pg_rewrite'::regclass and d.objid = w.oid and d.refclassid = 'pg_proc'::regclass
