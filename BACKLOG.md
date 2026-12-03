@@ -5326,7 +5326,7 @@ Personas: ciso, chro, employee. From wishes: . Depends on: ASM-003, ASM-015. Evi
 
 ### ASM-030 Scenario outputs hold back the parts when the total is held back
 
-P1 · value 4 · effort S · build · status in_progress
+P1 · value 4 · effort S · build · status done
 
 **Problem.** In assessment/scenarios/scenario.py, when the small-group guard holds back a range or remediation total, the per-grade or per-category costs are still released and add up to it. A held span layer keeps its average line span, and range rows can show below-floor or above-ceiling counts of 1 to 4 within a grade. The what-if page hides the first two, but the JSON and markdown outputs still carry them, so a small group can be worked out.
 
@@ -6432,7 +6432,7 @@ Personas: cfo, cio. From wishes: . Depends on: TH-024. Evidence: timeline/README
 
 ### TH-010 Ship the data quality and configuration integrity pack
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status picked
 
 **Problem.** Duplicate workers, missing attributes and broken configuration objects degrade every other check, and Workday's own configuration audits already list them.
 
@@ -6448,7 +6448,7 @@ Personas: cio, chro. From wishes: HC-D-019, HC-D-020, HC-C-023, HC-C-024, HC-C-0
 
 ### TH-022 Add a staff-side pack: is this tenant healthy for the people in it?
 
-P2 · value 3 · effort S · build · status proposed
+P2 · value 3 · effort S · build · status picked
 
 **Problem.** The catalogue came from six personas and none from staff, so a tenant can be rated 'Very good' while a leave request waits three weeks. HC-D-021 ages only Hire, Termination, Propose Compensation and Change Job events.
 

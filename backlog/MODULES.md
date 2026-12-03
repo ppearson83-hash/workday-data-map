@@ -136,14 +136,14 @@ Owns: `health/`, `backlog/health/`.
 | 2 | TH-024 Snapshot the tenant every day and keep a change ledger (tenant timeline, first slice) | P1 | in_progress | yes |
 | 3 | TH-025 Seal every tenant artifact that leaves GitHub Actions now the repository is public | P1 | in_progress | yes |
 | 4 | TH-020 Build one tenant access layer and make the health checks read through it | P1 | in_progress | yes |
-| 5 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
-| 6 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
-| 7 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
-| 8 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
-| 9 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
-| 10 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
-| 11 | TH-010 Ship the data quality and configuration integrity pack | P2 | proposed | yes |
-| 12 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | proposed | yes |
+| 5 | TH-010 Ship the data quality and configuration integrity pack | P2 | picked | yes |
+| 6 | TH-022 Add a staff-side pack: is this tenant healthy for the people in it? | P2 | picked | yes |
+| 7 | TH-011 Store snapshots as a time series in an append-only, hash-chained evidence ledger | P1 | proposed | waits on SEC-007 |
+| 8 | TH-017 Keep evidence to ids, counts and hashes, and restrict person-level findings | P1 | proposed | waits on SEC-010, TH-011 |
+| 9 | TH-027 Show who-can-see drift: which people gained or lost access to which domains, day by day | P1 | proposed | waits on TH-024 |
+| 10 | TH-030 Give the agent usage and per-user audit timeline its daily feed (sign-ons, tokens, agents, BP events) | P1 | proposed | waits on TH-024 |
+| 11 | TH-019 Bring forward a thin HR compliance slice so the score has an honest people pillar | P1 | proposed | waits on TH-017, TH-021 |
+| 12 | TH-021 Give person-level checks a legitimate reasons list and a fair route for the worker found | P1 | proposed | waits on TH-017 |
 | 13 | TH-008 Ship the HR compliance pack (right to work, retention, DSRs, pay transparency) | P2 | proposed | waits on TH-019, TH-021 |
 | 14 | TH-009 Ship the payroll pack | P2 | proposed | waits on SEC-010, TH-021 |
 | 15 | TH-013 Trend view and board one-pager | P2 | proposed | waits on TH-011 |
@@ -160,7 +160,6 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-030 Scenario outputs hold back the parts when the total is held back | P1 | in_progress | yes |
 
 ## Integration engine
 

@@ -4782,7 +4782,7 @@
    "depends_on": [
     "ASM-028"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "assessment",
    "recommended": false
   },
@@ -10575,7 +10575,7 @@
     "ASM-006"
    ],
    "evidence": "tenant-native-audits.md (configuration exception audits list); check_catalogue DQ-01..04, PLT-01, PLT-02",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10612,7 +10612,7 @@
     "ASM-011"
    ],
    "evidence": "backlog/health/README.md (six source personas); backlog/health/checks.json HC-D-021, HC-D-016, HC-D-035, HC-D-012; SCORE.md pillar weights",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-health",
    "recommended": false
   },
