@@ -1695,3 +1695,11 @@ psa,budget_version,effective_from,internal,"Budget versions of a project: amount
 psa,budget_version,reason,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
 psa,budget_version,created_by,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
 psa,budget_version,created_at,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+core,compensation,load_batch_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0047_hr_loader.sql
+core,employment_status,load_batch_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,id,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,load_batch_id,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,table_name,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,row_key,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,op,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,at,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql

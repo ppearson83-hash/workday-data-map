@@ -1548,6 +1548,33 @@
     "SEC-047"
    ],
    "status": "in_progress"
+  },
+  {
+   "id": "SEC-050",
+   "title": "Hide small groups in free plain-English SQL answers, not only in the built reports",
+   "type": "hardening",
+   "problem": "The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.",
+   "outcome": "Any aggregate a model-written query returns over people data hides groups of fewer than five, the same way the built reports do.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": 1,
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Model-written SQL over people data is run through a layer that suppresses any group of fewer than five",
+    "The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers",
+    "The eval wall case WALL-P04 passes and is no longer pending",
+    "The built reports keep their current behaviour",
+    "Security signs off the approach before build"
+   ],
+   "depends_on": [
+    "SEC-010",
+    "AI-008"
+   ],
+   "status": "proposed"
   }
  ]
 }

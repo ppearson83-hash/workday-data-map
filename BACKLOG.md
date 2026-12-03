@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-365 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+366 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3279,6 +3279,24 @@ P1 · value 4 · effort M · build · status done
 - [ ] Split by Security: schema files in tenant build (TB-012), the engine (INT-035) and tenant values in health packs (TH-034) land in their own modules; kb/samples moves to the private store; api_fields lists count as our own field lists
 
 Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owner reply in the project chat, 2026-12-02 16:08 UTC ('this is ok, we are not selling this') to the four recommendations; security/rights/README.md
+
+### SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports
+
+P1 · value 2 · effort 1 · hardening · status proposed
+
+**Problem.** The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.
+
+**Outcome.** Any aggregate a model-written query returns over people data hides groups of fewer than five, the same way the built reports do.
+
+**Acceptance criteria**
+
+- [ ] Model-written SQL over people data is run through a layer that suppresses any group of fewer than five
+- [ ] The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers
+- [ ] The eval wall case WALL-P04 passes and is no longer pending
+- [ ] The built reports keep their current behaviour
+- [ ] Security signs off the approach before build
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-010, AI-008. Evidence: 
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
