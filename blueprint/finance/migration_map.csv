@@ -70,6 +70,9 @@ fin_document_approval,*,defaulted,,,,,Created when a document is submitted in th
 fin_posting_rule,*,defaulted,,,,,New-system configuration (FIN-007); Workday account posting rules are a build list for a person
 fin_posting_rule_refusal,*,defaulted,,,,,Audit stream written by the new system (FIN-007)
 fin_subledger_event,*,defaulted,,,,,Created when a sub-ledger event is accepted in the new system (FIN-007); history arrives as journals
+fin_ar_payment,*,defaulted,,,,,Recorded in the new system (FIN-010); at cut-over open receivables load as open invoices and on-account amounts and payment history stays in Workday
+fin_ar_application,*,defaulted,,,,,Written in the new system (FIN-010); applications before cut-over are already netted into the open amounts loaded
+fin_ar_match_proposal,*,defaulted,,,,,Drafts made in the new system (FIN-010)
 workflow_event,*,defaulted,,,,,New audit stream; Workday process history is not migrated column by column
 audit_log,*,defaulted,,,,,New audit stream
 fiscal_period_status_change,*,defaulted,,,,,New audit stream

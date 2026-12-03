@@ -1,0 +1,23 @@
+/// The twelve health areas (backlog/health/areas.json).
+table dim_area
+	lineageTag: 3c1ae8c0-4f3b-5f71-8fda-e736557507d5
+
+	/// Area code.
+	column area
+		dataType: string
+		lineageTag: cbe85f2d-fc44-537e-8c18-7a4cf2bd306d
+		summarizeBy: none
+		sourceColumn: area
+
+	/// Area name.
+	column title
+		dataType: string
+		lineageTag: 509e38d2-3fe6-581a-a50a-1aae02be9ac6
+		summarizeBy: none
+		sourceColumn: title
+
+	partition dim_area = entity
+		mode: directLake
+		source
+			entityName: dim_area
+			expressionSource: 'DirectLake - HealthLakehouse'

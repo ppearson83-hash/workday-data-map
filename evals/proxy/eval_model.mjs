@@ -10,6 +10,8 @@
 // overall cap; past it the model call fails and the eval reports the run as skipped.
 // Logs: model, outcome and time only. Never the prompt, the answer or the token.
 
+import { budgetFrom, underBudget } from '../../nl2sql/budget.mjs';
+
 export const EVAL_AUDIENCE = 'tenant-atlas-evals';
 export const EVAL_REPOSITORY = 'ppearson83-hash/workday-data-map';
 // GitHub's numeric ids for the repository and its owner: a renamed or re-registered name does not carry them.
@@ -18,6 +20,8 @@ export const EVAL_OWNER_ID = '244404155';
 export const EVAL_WORKFLOW = '.github/workflows/evals.yml';
 export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // add a model here and in architecture/modules.json
 export const DEFAULT_EVAL_MODEL = EVAL_MODELS[0];
+// Workers AI price per model in neurons per million tokens [input, output], for the evals' allowance share (AI-044).
+export const EVAL_RATES = { [EVAL_MODELS[0]]: [26_668, 204_805] };
 export const BODY_MAX = 400_000;
 const MAX_TOKENS = 2048;
 const ISSUER = 'https://token.actions.githubusercontent.com';
@@ -126,7 +130,12 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   const max_tokens = Math.min(Math.max(Number(req.max_tokens) || 1024, 16), MAX_TOKENS);
   const t0 = now;
   try {
-    const out = await env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 });
+    // AI-044: the 'eval' share of the free daily allowance (nl2sql/budget.mjs); a spent share is a skip (503).
+    const r = await underBudget(budgetFrom(env), 'eval', EVAL_RATES[model], { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens },
+      () => env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 }), now);
+    if (r.refused) return reply(503, { error: 'model_unavailable', detail: `eval share of the daily free allowance used (${r.refused.used} of ${r.refused.share} neurons); resets in ${r.refused.resets}` },
+      { eval_model: 'budget', model, ms: Date.now() - t0 });
+    const out = r.out;
     const choice = out?.choices?.[0]?.message;
     const response = typeof out?.response === 'string' ? out.response : (choice?.content ?? '');
     const calls = out?.tool_calls ?? choice?.tool_calls ?? [];
@@ -142,7 +151,7 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
     const msg = String(e?.message || '');
     const capacity = /neuron|allowance|quota|capacity|rate.?limit|too many requests|429|overloaded|unavailable/i.test(msg);
     return capacity
-      ? reply(503, { error: 'model_unavailable' }, { eval_model: 'capacity', model, ms: Date.now() - t0 })
+      ? reply(503, { error: 'model_unavailable', detail: msg.slice(0, 200) }, { eval_model: 'capacity', model, ms: Date.now() - t0 })
       : reply(502, { error: 'model_error', detail: msg.slice(0, 200) }, { eval_model: 'model_error', model, ms: Date.now() - t0 });
   }
 }

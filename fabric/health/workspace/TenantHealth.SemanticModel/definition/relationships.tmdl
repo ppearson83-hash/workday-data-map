@@ -1,0 +1,19 @@
+relationship 7d359b70-b994-5e67-a63b-4fde60134334
+	fromColumn: fact_area_score.run_id
+	toColumn: dim_run.run_id
+
+relationship e5935e44-b784-5e6d-8809-e8a7f049fe9b
+	fromColumn: fact_area_score.area
+	toColumn: dim_area.area
+
+relationship c457d9ff-1e5b-59a4-8e9c-26284018d107
+	fromColumn: fact_check_result.run_id
+	toColumn: dim_run.run_id
+
+relationship cd4ad522-7fda-5b18-8cfa-79cbfa66c3a8
+	fromColumn: fact_check_result.check_id
+	toColumn: dim_check.check_id
+
+relationship e35d8b64-3515-55da-91f7-095e4ec2c36d
+	fromColumn: dim_check.area
+	toColumn: dim_area.area

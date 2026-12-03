@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "HealthLakehouse",
+    "description": "Private tenant health and usage tables (FAB-006)."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "e3c369d9-e844-5bbf-83a6-0450f8c1ce87"
+  }
+}

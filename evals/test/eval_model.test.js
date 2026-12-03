@@ -100,6 +100,7 @@ test('the endpoint refuses without a valid token, another model, or bad input', 
   // The free allowance used up: 503, which the runners report as skipped. Any other model error is 502 and fails the run.
   const out = await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), { AI: fakeAi(new Error('4006: you have used up your daily free allocation of 10,000 neurons')) }, jwksFetch, NOW);
   assert.equal(out.status, 503);
+  assert.match(JSON.stringify(out.body ?? out), /4006: you have used up your daily free allocation/); // AI-043: the reason travels to the scorecard
   const bad = await handleEvalModel(req({ messages: [{ role: 'user', content: 'x' }] }), { AI: fakeAi(new Error('5021: The input exceeds the context window')) }, jwksFetch, NOW);
   assert.equal(bad.status, 502);
   assert.equal((await handleEvalModel({ ...req({ messages: [{ role: 'user', content: 'x' }] }), limited: true }, { AI }, jwksFetch, NOW)).status, 429);
@@ -141,6 +142,8 @@ test('the client sends the OIDC token and treats 503 as skipped', async () => {
     assert.equal(JSON.parse(seen[1].init.body).max_tokens, 2048);
     const down = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{"error":"model_unavailable"}', { status: 503 }) });
     await assert.rejects(down.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] }), ModelUnavailable);
+    const why = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{"error":"model_unavailable","detail":"4006: daily free allocation used"}', { status: 503 }) });
+    await assert.rejects(why.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] }), (e) => e instanceof ModelUnavailable && /4006: daily free allocation used/.test(e.message));
     const broken = workersAiClient({ url: 'https://site.example/api/eval-model', token: 't', fetchImpl: async () => new Response('{"error":"model_error"}', { status: 502 }) });
     await assert.rejects(broken.messages.create({ model: 'workers-ai', messages: [{ role: 'user', content: 'q' }] }), (e) => !(e instanceof ModelUnavailable) && /502/.test(e.message));
   } finally {

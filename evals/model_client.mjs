@@ -70,7 +70,14 @@ export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL
         headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer}` },
         body: JSON.stringify({ model: m, max_tokens: Math.min(max_tokens || 1024, 2048), ...toWorkersAi({ system, messages, tools }) }),
       });
-      if (r.status === 503 && /model_unavailable/.test(await r.clone().text())) throw new ModelUnavailable('The free Workers AI model is unavailable (daily allowance used, or the model is down).');
+      if (r.status === 503) {
+        const body = await r.clone().text();
+        if (/model_unavailable/.test(body)) {
+          // AI-043: say which (the allowance, a rate limit or the model being down), so a skipped day can be explained
+          let detail = ''; try { detail = String(JSON.parse(body).detail ?? ''); } catch { /* older Worker: no detail */ }
+          throw new ModelUnavailable(`The free Workers AI model is unavailable (daily allowance used, or the model is down)${detail ? `: ${detail}` : '.'}`);
+        }
+      }
       if (r.status === 429 && attempt < 3) { await new Promise((res) => setTimeout(res, 5000 * (attempt + 1))); continue; }
       const text = await r.text();
       if (!r.ok) throw new Error(`eval-model: HTTP ${r.status} ${text.slice(0, 200)}`);

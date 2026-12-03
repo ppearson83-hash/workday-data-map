@@ -48,6 +48,9 @@ try {
     : await runScripted(client, cases);
 } catch (e) {
   if (!(e instanceof ModelUnavailable) && e?.code !== 'MODEL_BUDGET_EXCEEDED') throw e;
+  // AI-043: leave a note in the scorecards, so the job summary says the suite was skipped and why
+  mkdirSync(o.out, { recursive: true });
+  writeFileSync(path.join(o.out, `skipped-map.md`), `# Map eval: skipped\n\n${e.message}\n`);
   console.log(`Skipped: ${e.message}`); process.exit(0);
 }
 if (mode === 'scripted') results.forEach(log);
