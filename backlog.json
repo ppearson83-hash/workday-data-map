@@ -3663,7 +3663,7 @@
     "PSA-001"
    ],
    "evidence": "Pull request 58 (SEC-005 first slice) and its Platform review notes, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -8280,7 +8280,7 @@
     "SEC-030"
    ],
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },
@@ -11659,7 +11659,7 @@
     "ASM-004"
    ],
    "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
-   "status": "proposed",
+   "status": "picked",
    "area": "security",
    "recommended": false
   },

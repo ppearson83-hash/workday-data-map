@@ -2607,7 +2607,7 @@ Personas: caio, ciso, employee. From wishes: CAIO-25, CISO-27, EMP-27. Depends o
 
 ### SEC-030 Extend the access rules and leak suite to pay, bank, PSA project tables, the segment scope and the REST and MCP paths
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** SEC-005's first slice (pull request 58) proves row rules on the shared core only. Compensation and bank tables did not exist yet, PSA project tables and blended or banded cost rates are not covered, the segment scope is not built, and there is no leak check through REST or MCP because no API sits over the core yet. Platform's review also noted that explain_access accepts any person id, and that the artefact upload adds a second error when the job fails before the tests run.
 
@@ -2946,7 +2946,7 @@ Personas: ciso, cfo. From wishes: . Depends on: SEC-009. Evidence:
 
 ### SEC-046 Bank account changes: erasure path and a change notice for payroll
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status picked
 
 **Problem.** Bank changes now write an event and keep a history version, and a wrong account can be cancelled (SEC-030 slice 1). Two gaps remain: old account numbers in history cannot be erased when the law requires it, and payroll is not told when bank details change before a pay run.
 
@@ -3375,7 +3375,7 @@ Personas: ciso. From wishes: . Depends on: SEC-006. Evidence:
 
 ### SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts
 
-P3 · value 2 · effort S · build · status proposed
+P3 · value 2 · effort S · build · status picked
 
 **Problem.** The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.
 
