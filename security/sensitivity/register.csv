@@ -1508,3 +1508,39 @@ psa,billable_action,amount,internal,"Hold, release and write-off of billable row
 psa,billable_action,decided_by,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
 psa,billable_action,event_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
 psa,billable_action,created_at,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_template,id,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,code,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,name,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,description,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template,created_at,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,template_id,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,seq,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,share,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,offset_months,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,by_milestone,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule_template_line,label,internal,"Schedule patterns (shares and offsets), no personal data.",blueprint/psa/schema.sql
+psa,schedule,id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,kind,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,contract_line_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,template_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,total_amount,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,currency,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,start_date,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,status,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,created_by,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,created_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule,updated_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,schedule_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,seq,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,share,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,label,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,planned_date,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,milestone_task_id,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,amount,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,status,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,due_date,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,created_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,schedule_installment,updated_at,internal,"Contract line billing and revenue schedules: amounts and the generating person, no pay or cost.",blueprint/psa/schema.sql
+psa,project_task,completed_on,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,schedule_installment_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql

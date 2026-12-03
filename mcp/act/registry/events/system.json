@@ -593,5 +593,46 @@
       "from": "SUP-048",
       "to": "SUP-047"
     }
+  },
+  {
+    "type": "schedule.generated",
+    "version": 1,
+    "emitted_by": "psa 0012 schedule engine (generate_schedule)",
+    "subject_type": "schedule",
+    "description": "A billing or revenue schedule was generated for a contract line from a template (PSA-007). The installments sum exactly to the line amount.",
+    "example": {
+      "kind": "billing",
+      "contract_line_id": "…",
+      "project_id": "…",
+      "template": "FOUR_QUARTERLY",
+      "total_amount": 1000.01,
+      "currency": "USD",
+      "installments": 4
+    }
+  },
+  {
+    "type": "project_milestone.marked_complete",
+    "version": 1,
+    "emitted_by": "psa 0012 schedule engine (complete_milestone)",
+    "subject_type": "project_task",
+    "description": "A person marked a milestone task complete (PSA-007); installments waiting on it fell due, billing ones as billable rows.",
+    "example": {
+      "project_id": "…",
+      "name": "Design sign-off",
+      "installments_due": 2
+    }
+  },
+  {
+    "type": "schedule.amended",
+    "version": 1,
+    "emitted_by": "psa 0012 schedule engine (amend_line_amount)",
+    "subject_type": "contract_line",
+    "description": "A contract line amount changed and its schedules re-projected the installments still scheduled (PSA-007), with the reason in rationale and the before and after per schedule.",
+    "example": {
+      "project_id": "…",
+      "from_amount": 5000.0,
+      "to_amount": 6000.01,
+      "schedules": []
+    }
   }
 ]

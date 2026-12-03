@@ -84,6 +84,35 @@ Not yet: expenses and ad hoc costs into the hub, re-pricing a held no-rate row o
 it shows in WIP), partial write-offs, and invoicing (the `invoiced` status is reserved for it). Tests:
 `blueprint/psa/tests/test_billable_hub.py`.
 
+## Schedule engine: fixed-fee and milestone billing (PSA-007)
+
+Migration `0012_schedule_engine.sql`. One engine (template, schedule, installment, status) serves billing first and
+revenue recognition next, as Workday drives both from the same template-to-installment pattern.
+
+- **Templates** (`schedule_template`, `schedule_template_line`): shares, each due a number of months after the start or
+  on a milestone. Two ship: `FOUR_QUARTERLY` and `MILESTONE_30_40_30`.
+- **Generating** (`generate_schedule(kind, contract_line, template, start, milestones)`): for a fixed-fee, milestone or
+  subscription line with an amount. The amount is split by the shares to the cent and the last installment takes the
+  rounding, so the installments always sum exactly to the line. One active schedule per line and kind.
+- **Falling due**: `complete_milestone(task, on, reason)` marks a milestone complete and makes every installment
+  waiting on it due (event `project_milestone.marked_complete`); `release_due_installments(project, through)` does the
+  same for date-based ones. A due billing installment becomes one billable row in the PSA-003 hub (rate rule
+  `schedule`), so `get_unbilled` shows it (its new `source` column says `installment`) and PSA-005 invoices it like
+  time. A unique key on the billable row means an installment is billed once at most. A due revenue installment waits
+  for recognition, a later slice.
+- **Amending** (`amend_line_amount(line, new_amount, reason, apply)`): re-projects only the installments still
+  scheduled, keeping their proportions; what is due never moves and the line cannot go below it. Without `apply` it
+  only returns the before and after per schedule; with it, it records a `contract_amendment` and a `schedule.amended`
+  event.
+- **Kind-neutral**: the engine tables carry `kind` (billing or revenue) and no billing-specific column; the only
+  kind-specific step is what a due installment is handed to.
+- **Who**: the project's manager or a `billing_admin`, as a signed-in person, never an agent. The engine tables are read
+  through `get_schedule(line)`; nobody selects them directly.
+
+The empty 0002 tables `billing_schedule`, `billing_installment`, `revenue_schedule` and `revenue_installment` are
+superseded and stay until the migration map moves. Not yet: cancelling a schedule, recurring and percent-complete
+billing, and revenue recognition itself. Tests: `blueprint/psa/tests/test_schedule_engine.py`.
+
 ## Project span (PSA-018)
 
 Who approves time and staffing for whom on the project side, next to the line view. The definition is written once in [project_span/definition.txt](project_span/definition.txt), and migration [0005](migrations/0005_project_span.sql) puts the same text on `psa.project_span(as_of date)` and on the view `psa.v_project_span` (today) as their COMMENT. Each row gives a person's `projects_managed`, `direct_reports` (Worker's Manager), `project_members` and `combined_span` (the distinct union).
