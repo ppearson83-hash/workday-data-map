@@ -1,22 +1,66 @@
 {
- "about": "ASM-025: what the WQL period close source holds for the engine's period_close table (assessment/events/event_extract.py, the close shape). NOTHING IS SHAPED FROM IT: the source has no period end date, FIN-03 is the days from period end to close, and a period end is never made up from the label of the fiscal period or from the expected completion date. period_end stays null until a fiscal period source with an end date is read and joined on the fiscal period. Until then the reader only counts, in the private detail file, the period close events read, how many are complete and the days from the expected completion date to completion: context, not a check. Field aliases are Workday's WQL names, each taken from the source's field list; no row has been read yet. The source answers only when prompted with a company, which is a tenant's own instance id: a run supplies it and it is never in this file, so there is no gated pull template for this mapping. Field names only: no tenant value belongs in this file.",
+ "about": "ASM-025, ASM-029: what the WQL period close source holds for the engine's period_close table (assessment/events/event_extract.py, the close shape). The source has no period end date, and FIN-03 is the days from period end to close, so period_end is JOINED from the fiscal period lookup (mappings/lookups/fiscal_period_end.json) on the id of the close event's fiscal period. It is never made up from the label of the fiscal period or from the expected completion date; without the fiscal period read nothing is shaped. The source answers only when prompted with a company, which is a tenant's own instance id: the company lookup (mappings/lookups/company.json) reads every company's id inside the run and the source is read once per company, so no id is in this file, a request or a log. In a gated pull only the fields that stand for a field of the FIN-03 plan are selected: the fiscal period, the status and the completion date stand for the ledger period status fields the catalogue names for FIN-03 (this source's close of a period is that status change), plus the row key. Field names only: no tenant value belongs in this file.",
  "table": "period_close",
  "shape": "close",
  "secondary": true,
  "grain": "period close event (one company and fiscal period)",
- "scope": "one row per period close event of the company the run is prompted with",
+ "scope": "one row per period close event of the company the read is prompted with",
  "data_source": "periodCloses",
  "read_source": "wql:any",
- "prompts": [["company", "run_value"]],
- "fields": {
-  "period": {"field": "fiscalPeriod", "stands_for": null, "note": "the fiscal period instance: closes are kept apart by its id and named by its label"},
-  "status": {"field": "status", "stands_for": null},
-  "period_end": {"field": null, "stands_for": "fiscal_period.fiscal_period_end_date",
-                 "note": "the source has no such field. It must come from a fiscal period source, joined on the fiscal period; never from a label or from expectedCompletionDate"},
-  "completed": {"field": "dateAndTimeCompleted", "stands_for": null, "note": "the close date of a complete period close"},
-  "expected": {"field": "expectedCompletionDate", "stands_for": null, "note": "context only: the organisation's own target for the close, not the period end"},
-  "company": {"field": "company", "stands_for": null},
-  "close_type": {"field": "periodCloseType", "stands_for": null}
+ "prompts": [
+  [
+   "company",
+   "run_value"
+  ]
+ ],
+ "prompt_lookups": {
+  "company": "company"
  },
- "closed_statuses": ["successfully completed", "completed", "complete", "closed"]
+ "fields": {
+  "id": {
+   "field": "workdayID",
+   "row_key": true,
+   "stands_for": null,
+   "note": "the row key: keeps two close events of one period apart (two companies, or two close types)"
+  },
+  "period": {
+   "field": "fiscalPeriod",
+   "stands_for": "ledger_period_status_activity.ledger_period",
+   "note": "the fiscal period instance: closes are kept apart by its id and named by its label"
+  },
+  "status": {
+   "field": "status",
+   "stands_for": "ledger_period_status_activity.ledger_period_status"
+  },
+  "period_end": {
+   "field": null,
+   "join": "fiscal_period_end",
+   "stands_for": "fiscal_period.fiscal_period_end_date",
+   "note": "the source has no such field: joined from the fiscal period lookup on the fiscal period id; never from a label or from expectedCompletionDate"
+  },
+  "completed": {
+   "field": "dateAndTimeCompleted",
+   "stands_for": "ledger_period_status_activity.last_update_date",
+   "note": "the close date of a complete period close"
+  },
+  "expected": {
+   "field": "expectedCompletionDate",
+   "stands_for": null,
+   "note": "context only: the organisation's own target for the close, not the period end"
+  },
+  "company": {
+   "field": "company",
+   "stands_for": null
+  },
+  "close_type": {
+   "field": "periodCloseType",
+   "stands_for": null
+  }
+ },
+ "closed_statuses": [
+  "successfully completed",
+  "completed",
+  "complete",
+  "closed"
+ ]
 }
