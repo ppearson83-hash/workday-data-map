@@ -4,7 +4,7 @@ name: architecture
 # anywhere is exactly what it looks for.
 # On main the same check runs inside the deploy gate (pipeline.yml runs tests/test_architecture.py), so no push trigger.
 on:
-  pull_request:
+  workflow_call:   # from ci.yml, the pull request gate
   workflow_dispatch:
 
 concurrency:

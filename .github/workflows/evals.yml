@@ -11,13 +11,11 @@ name: evals
 # dated sample of the map questions, the live-tool pack and the plain-English SQL box, sized for the free allowance;
 # its scores are reported, not gating, because they measure the free model rather than a change.
 on:
+  workflow_call:   # from ci.yml, the pull request gate
   schedule:
     - cron: '23 5 * * *'
   push:
     branches: [main]
-    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', 'security/redteam/**', '.github/workflows/evals.yml']
-  pull_request:
-    paths: ['mcp/**', 'api/**', 'kb/**', 'data/**', 'evals/**', 'security/redteam/**', '.github/workflows/evals.yml']
   workflow_dispatch:
     inputs:
       endpoint:
@@ -30,6 +28,11 @@ on:
         description: 'Effort for the model run'
         required: false
         default: medium
+      daily:
+        description: 'Run the daily free-model job now (AI-043: use when the schedule has not fired)'
+        type: boolean
+        required: false
+        default: false
 
 # AI-031: a new push to a pull request cancels that PR's older run. Push and manual runs
 # get a group unique to their run, so they never cancel each other or a deploy.
@@ -42,7 +45,7 @@ permissions:
 
 jobs:
   golden-questions:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'schedule' && !inputs.daily
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -123,7 +126,7 @@ jobs:
 
   # AI-003 model run, by hand from main only (SEC-040): scores a deployed endpoint, or a model with the tools.
   model-run:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.daily == false
     environment: model-evals
     permissions:
       contents: read
@@ -172,8 +175,12 @@ jobs:
   # daily allowance (every case is covered over a few days). No secret: the endpoint checks this job's OIDC token.
   # Scores are reported in the job summary and artifacts, not gating. A run past the allowance is reported as skipped.
   # AI-011: each map case is traced as an agent run; the job fails if a case has no complete trace.
+  # AI-043: the cheapest suites go first (plain-English SQL, then the live-tool pack, then the map questions, which use
+  # about 11k input tokens a case), so one suite running into the allowance no longer leaves the others unscored, and
+  # one suite failing does not stop the next. Samples are stratified by module. Dispatch with daily=true to run it by
+  # hand; deploy-cloudflare's eval-freshness job warns when no daily run has succeeded in 36 hours.
   free-model:
-    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.daily))
     permissions:
       contents: read
       id-token: write
@@ -187,15 +194,34 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
-      - name: Map questions, live-tool pack and plain-English SQL on the free model (dated samples)
+      - name: Install
         run: |
           pip install -q --require-hashes -r requirements.lock
           npm ci --prefix mcp/act     # AI-011: the trace store (PGlite with the shared core)
-          day="$(date -u +%F)"
-          node evals/run.mjs --quiet --model workers-ai --sample 8 --seed "$day" --report-only --trace
-          node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$day" --report-only
-          python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$day" --report-only
-          cat evals/scorecards/out/*.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - name: Plain-English SQL on the free model (dated sample of 5)
+        id: nl2sql
+        continue-on-error: true
+        run: python3 evals/nl2sql/run.py --endpoint https://workday-data-map.wdmap.workers.dev/api/nl2sql --sample 5 --seed "$(date -u +%F)" --report-only
+      - name: Live-tool pack on the free model (dated sample of 6)
+        id: live
+        continue-on-error: true
+        run: node evals/live/run.mjs --quiet --model workers-ai --sample 6 --seed "$(date -u +%F)" --report-only
+      - name: Map questions on the free model (dated sample of 8, one or more per module)
+        id: map
+        continue-on-error: true
+        run: node evals/run.mjs --quiet --model workers-ai --sample 8 --seed "$(date -u +%F)" --report-only --trace
+      - name: Scorecards
+        if: always()
+        env:
+          NL2SQL: ${{ steps.nl2sql.outcome }}
+          LIVE: ${{ steps.live.outcome }}
+          MAP: ${{ steps.map.outcome }}
+        run: |
+          { echo "## Daily free-model run"; echo; echo "| Suite | Step |"; echo "|---|---|"
+            echo "| Plain-English SQL | $NL2SQL |"; echo "| Live-tool pack | $LIVE |"; echo "| Map questions | $MAP |"; echo
+            cat evals/scorecards/out/*.md 2>/dev/null || true; } >> "$GITHUB_STEP_SUMMARY"
+          # Scores are reported, not gating; a step that crashed (not one that scored low) still fails the job.
+          [ "$NL2SQL" = success ] && [ "$LIVE" = success ] && [ "$MAP" = success ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
