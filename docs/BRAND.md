@@ -42,8 +42,11 @@ Rules:
    keeps its URL and section, drops out of the drop-down and row two, stays in Find a page and All pages ("in
    <parent>"), and its parent view links to it. `tests/test_menu_limits.py` fails when a drop-down is over the limit.
    Folded so far (MAP-036): `#flows` (Process map) and `#cards` (Task cards) under `#processes`, because the first
-   draws one process from that list end to end and the second prints a manager's steps for one; `#mydata` (Data about you) under `#security`, because it answers the Security view's question for one
-   person's own data.
+   draws one process from that list end to end and the second prints a manager's steps for one; `#mydata` (Data about
+   you) under `#security`, because it answers the Security view's question for one person's own data; `#coverage`
+   under `#overview` (the map in numbers), because it is one more number about the map: how much of the catalogue the
+   knowledge bases explain. Map's drop-down also lists two `EXTRAS` deep links (Underground and Apps built on
+   Workday), and they count towards its nine entries.
 7. **Every page can be found three ways** (NAV-001): the section's drop-down (hover or focus a section; each page
    with one line on what it is for), **Find a page** (press `/` or Ctrl+K; on phones it is the **Menu** button) and
    **All pages** (`#sitemap`, linked from every footer). All three read `SECTIONS`, `PAGES` and `EXTRAS` in

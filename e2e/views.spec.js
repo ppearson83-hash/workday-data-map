@@ -117,12 +117,12 @@ test('section overviews render without waiting for the data', async ({ page }) =
 
 test('MAP-036: the Map menu and row two show nine pages; folded pages are reached from their parent', async ({ page }) => {
   await openExplorer(page);
-  // Eight pages in row two; the drop-down adds the Underground layer for nine entries
-  await expect(page.locator('#nav button[data-v]:visible')).toHaveCount(8);
+  // Seven pages in row two; the drop-down adds two deep links (Underground, Apps built on Workday) for nine entries
+  await expect(page.locator('#nav button[data-v]:visible')).toHaveCount(7);
   await expect(page.locator('.ds-menu[data-menu="map"] li')).toHaveCount(9);
   await expect(page.locator('.ds-menu[data-menu="map"] a[data-v="flows"], .ds-menu[data-menu="map"] a[data-v="cards"], .ds-menu[data-menu="map"] a[data-v="mydata"]')).toHaveCount(0);
   // Each folded page: a link on its parent view opens it, and the parent's tab stays lit
-  for (const [child, parent] of [['flows', 'processes'], ['cards', 'processes'], ['mydata', 'security']]) {
+  for (const [child, parent] of [['flows', 'processes'], ['cards', 'processes'], ['mydata', 'security'], ['coverage', 'overview']]) {
     await openExplorer(page, parent);
     await page.locator(`#v-${parent} a[href="#${child}"]`).first().click();
     await expect(page).toHaveURL(new RegExp(`#${child}$`));

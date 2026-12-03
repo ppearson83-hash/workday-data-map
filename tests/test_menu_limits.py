@@ -1,6 +1,7 @@
 """MAP-036 / docs/BRAND.md rule 6: no section drop-down lists more pages than the brand allows (nine for Map, six for the
 others), and every folded page keeps its section, its PAGES line and a link from its parent view."""
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -39,7 +40,7 @@ def test_folded_pages_keep_section_page_line_and_parent_link():
     # The parent view's own section in index.html links to each folded page
     html = (ROOT / 'index.html').read_text()
     for child, parent in M['folded'].items():
-        start = html.index(f'<section class="view" id="v-{parent}">')
+        start = re.search(rf'<section class="view(?: on)?" id="v-{parent}">', html).start()
         body = html[start:html.index('</section>', start)]
         assert f'href="#{child}"' in body, f'#v-{parent} has no link to #{child}'
 
