@@ -246,6 +246,7 @@
    "columns": {
     "date_key": "public",
     "month_number": "public",
+    "month_start": "public",
     "year_month": "public",
     "year_number": "public"
    },

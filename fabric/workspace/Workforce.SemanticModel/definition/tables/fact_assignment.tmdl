@@ -2,11 +2,11 @@
 table fact_assignment
 	lineageTag: 46692a56-4432-53b1-9739-74aaf4902ccf
 
-	measure Headcount = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( DISTINCTCOUNT ( fact_assignment[employment_id] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )
+	measure Headcount = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN IF ( MIN ( dim_date[date_key] ) > TODAY (), BLANK (), CALCULATE ( DISTINCTCOUNT ( fact_assignment[employment_id] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d ) )
 		formatString: 0
 		lineageTag: 078e428b-3a8c-5d2b-a226-be0ca750e897
 
-	measure 'Total FTE' = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d )
+	measure 'Total FTE' = VAR d = MIN ( MAX ( dim_date[date_key] ), TODAY () ) RETURN IF ( MIN ( dim_date[date_key] ) > TODAY (), BLANK (), CALCULATE ( SUM ( fact_assignment[fte] ), fact_assignment[valid_from] <= d, ISBLANK ( fact_assignment[valid_to] ) || fact_assignment[valid_to] > d ) )
 		formatString: 0.00
 		lineageTag: fb3b94de-7d23-5a2b-824d-84775edc87d8
 
