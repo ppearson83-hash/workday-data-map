@@ -53,7 +53,8 @@ def test_two_runs_over_changed_data_send_only_the_changes_and_the_leaver(tmp_pat
     second = copy.deepcopy(base)
     left = second.pop(0)                                     # a leaver
     second[0]['title'] = 'Senior ' + second[0]['title']      # a change
-    new = dict(second[1], external_id='E99999', user_name='new.starter@example.com', email_work='new.starter@example.com')
+    starter = second[1]['user_name'].replace('@', '.starter@')         # a made-up address on the sample's own domain
+    new = dict(second[1], external_id='E99999', user_name=starter, email_work=starter)
     second.append(new)                                       # an add
     code, e, sent = run(tmp_path, second, monkeypatch, 'second')
     assert code == 0 and (e['adds'], e['changes'], e['unchanged'], e['leavers']) == (1, 1, len(base) - 2, 1)
