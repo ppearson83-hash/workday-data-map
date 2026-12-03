@@ -1535,6 +1535,34 @@ core,hr_people_rule,title,internal,"HR-019 dry-run rules: which people-side chec
 core,hr_people_rule,why_it_matters,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
 core,hr_people_rule,next_step,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
 core,hr_people_rule,enabled,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,org_parent_dated,id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,org_unit_id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,parent_id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,valid_during,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,event_id,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,org_parent_dated,recorded_at,internal,HR-014 dated org tree: which unit sits under which over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,position_id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,supervisory_org_id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,valid_during,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,event_id,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,position_org,recorded_at,internal,HR-014 dated position teams: which team a position sits in over time; no personal data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_applying,xact,internal,Transaction marker while dated tree changes are applied; holds no data.,blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,id,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,name,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,effective_date,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,status,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,created_by,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,created_at,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,reason,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,steps_hash,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,bp_instance_id,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,committed_at,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_scenario,event_id,internal,"HR-014 reorganisation scenario: its name, date, status, author and business reason; no pay or personal detail.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,scenario_id,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,seq,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,kind,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
+core,hr_reorg_step,payload,internal,"HR-014 reorganisation steps: unit, position and employment ids, codes and names only.",blueprint/core/migrations/0049_reorg_scenario.sql
 finance,fin_ar_payment,id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,company_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,customer_code,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql

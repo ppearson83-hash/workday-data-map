@@ -863,5 +863,22 @@
       "version": 2,
       "lines": 3
     }
+  },
+  {
+    "type": "org.restructured",
+    "version": 1,
+    "emitted_by": "core 0049 hr_reorg_commit (hr/reorganization process)",
+    "subject_type": "reorganization",
+    "description": "A reorganisation scenario was approved and committed: new units, dated parents and position teams from its effective date. Each person whose team or manager changes gets a job.changed with this event as parent (HR-014).",
+    "example": {
+      "scenario_id": "00000000-0000-4000-8000-000000000014",
+      "name": "Platform split",
+      "summary": {
+        "people_moving_team": 2,
+        "people_changing_manager": 3,
+        "units_created": 1,
+        "units_closed": 0
+      }
+    }
   }
 ]
