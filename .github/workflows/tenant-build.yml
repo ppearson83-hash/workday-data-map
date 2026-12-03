@@ -70,6 +70,7 @@ jobs:
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
           AUTONOMY_OFF_R_SETUP_002: ${{ vars.AUTONOMY_OFF_R_SETUP_002 }}  # kill switch for rule R-SETUP-002
+          TB_INPUT_KEY: ${{ secrets.TB_INPUT_KEY }}  # TB-011: opens sealed customer inputs in memory; a separate key from the output seal
           REQ: ${{ steps.req.outputs.file }}
         run: python3 -m tb "../$REQ" ../out
       - name: Seal

@@ -43,6 +43,7 @@ async function openTable(t) {
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
     <div class="meta"><span class="mono">${esc(t)}</span> · <span class="area-dot" style="background:${AREA_COLOR[m.area]}"></span>${esc(m.area)} / ${esc(m.subarea)} · ${m.n_columns} columns · referenced by ${m.inbound} tables · points to ${m.outbound}</div>
     <div>${m.domains.map(d=>`<a class="pill" href="#security/${encodeURIComponent(d)}">${esc(d)}</a>`).join('')}</div>
+    ${t === 'worker' ? '<a class="card-link mydata-entry" href="#mydata"><b>Data about you</b><span class="desc">Who can see a worker\'s pay, bank details, address and other personal data, in plain words.</span></a>' : ''}
     <div class="tabs2" id="ttabs">
       <button data-k="columns">Columns</button><button data-k="graph">Relationship map</button>
       <button data-k="out">Points to</button><button data-k="in">Referenced by</button>

@@ -4,6 +4,8 @@
   python3 -m tb.cli eib <object> <file.csv> <out.xlsx>     EIB spreadsheet for an eib step (a person loads it)
   python3 -m tb.cli guided <package> <out_dir> [step=file.csv ...]          checklist + read-back capture request
   python3 -m tb.cli verify-guided <package> <capture_run_dir> [step=file.csv ...]   compare the capture with the files
+  python3 -m tb.cli seal-input <file.csv> inputs/<name>.csv.cms   seal a customer file to the input key (TB-011)
+  python3 -m tb.cli menu <runs_dir> <out.html>             package menu with the last run per step (TB-011)
   python3 -m tb.cli reports <pack> <out_dir>               report pack build checklist + RaaS capture request (TB-009)
   python3 -m tb.cli verify-reports <pack> <capture_run_dir> <out.json>   row counts per report, written outside the repo
 Data files for guided steps default to the step's demo file and must sit inside tenantbuild/."""
@@ -38,6 +40,12 @@ def main(argv):
             return 1 if rejects else 0
         rep = guided.verify(argv[2], guided.load_capture(argv[3]), data)
         print(json.dumps(rep, indent=1)); return 0 if rep["ok"] else 1
+    if len(argv) >= 4 and argv[1] == "seal-input":
+        from . import inputs
+        print(json.dumps(inputs.seal(argv[2], argv[3]), indent=1)); return 0
+    if len(argv) >= 4 and argv[1] == "menu":
+        from . import menu
+        menu.write(argv[2], argv[3]); print(argv[3]); return 0
     if len(argv) >= 4 and argv[1] == "reports":
         from . import reports as R
         os.makedirs(argv[3], exist_ok=True)

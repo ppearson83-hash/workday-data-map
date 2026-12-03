@@ -422,7 +422,7 @@ export function checkRowNode(doc, opts) {
 // "Overview" view, then lists its pages. `views` are explorer hash ids in nav order.
 export const BRAND = { name: 'Tenant Atlas', tagline: 'The open map of Workday, and the tools to check it, rebuild it and move off it.' };
 export const SECTIONS = [
-  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'security', 'integrations', 'coverage', 'sql'] },
+  { id: 'map', label: 'Map', job: 'Understand Workday', href: '/#overview', views: ['overview', 'map', 'tables', 'processes', 'flows', 'cards', 'security', 'mydata', 'integrations', 'coverage', 'sql'] },
   { id: 'check', label: 'Check', job: 'Assess a tenant', href: '/#check', views: ['check', 'health'] },
   { id: 'build', label: 'Build', job: 'Blueprint a replacement', href: '/#build', views: ['build', 'blueprint', 'opmodel', 'industry'] },
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
@@ -442,6 +442,7 @@ export const PAGES = {
   flows: { label: 'Process map', blurb: 'One process drawn end to end: steps, approvals and data.', keys: 'flow diagram swimlane' },
   cards: { label: 'Task cards', blurb: 'One printable card per everyday manager task: steps, who approves and what you are asked for.', keys: 'manager task card print approve move team pay timesheet requisition staff' },
   security: { label: 'Security', blurb: 'Security domains and groups, and who can see which tables.', keys: 'domains groups access permissions sod' },
+  mydata: { label: 'Data about you', blurb: 'Who can see your pay, bank details, address and other personal data, in plain words.', keys: 'employee personal data privacy who can see my pay bank address national id passport performance emergency contact gdpr' },
   integrations: { label: 'Integration types', blurb: 'Each kind of Workday integration, how to spot it and what it maps to.', keys: 'eib core connector cloud connect studio interfaces' },
   coverage: { label: 'Coverage', blurb: 'How much of the catalogue the knowledge bases explain, and the gaps.', keys: 'gaps knowledge base completeness' },
   sql: { label: 'SQL', blurb: 'Query the map in SQL, or ask in plain English.', keys: 'query duckdb ask question plain english nl2sql' },
