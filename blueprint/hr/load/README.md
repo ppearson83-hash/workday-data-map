@@ -20,8 +20,9 @@ supplier interfaces share one mapping tool.
 # 1. a staging run: the synthetic one below, or a Workday extract kept under /mnt/project-files/ (never the repo)
 blueprint/hr/load/fixture/build.sh /tmp/hr-load/run -d <empty scratch db>
 # 2. load: a dry run first (everything runs and is counted, then rolled back), then --apply
-python3 blueprint/hr/load/load.py --run /tmp/hr-load/run --out /tmp/hr-load/out -d <core db>
-python3 blueprint/hr/load/load.py --run /tmp/hr-load/run --out /tmp/hr-load/out --apply --run-by "<your name>" -d <core db>
+#    as a login granted core_hr_loader (HR-028); the owner may load synthetic runs only
+python3 blueprint/hr/load/load.py --run /tmp/hr-load/run --out /tmp/hr-load/out --run-by "<your name>" -U <loader login> -d <core db>
+python3 blueprint/hr/load/load.py --run /tmp/hr-load/run --out /tmp/hr-load/out --apply --run-by "<your name>" -U <loader login> -d <core db>
 # 3. reconcile against the Workday totals for the same as-of date
 python3 blueprint/hr/load/reconcile.py --run /tmp/hr-load/run --controls /tmp/hr-load/run/controls.csv \
     --out /tmp/hr-load/out [--explained explained.csv] -d <core db>
@@ -40,10 +41,30 @@ python3 blueprint/hr/load/reconcile.py --run /tmp/hr-load/run --controls /tmp/hr
 | Keys | `external_ref` gets a row for every loaded entity: `worker` (person), `employment`, `position`, `organization` (org unit), `job_profile`, `company`. |
 
 Order: currency, pay grade, company, org unit, job profile, position, person, employment, assignment, org assignment,
-compensation, external_ref. The loader connects as the core's owner (as `migrate.sh` and `seed.sh` do), takes a lock
-so two loads never run at once, and opens and closes a `load_batch` that records who ran it (`--run-by`, required,
+compensation, external_ref. The loader connects as a login granted `core_hr_loader` (below), takes a lock so two
+loads never run at once, and opens and closes a `load_batch` that records who ran it (`--run-by`, required,
 and `--run-by-person` when the person is in the core) and from what. The run id and as-of date are checked before
 they reach SQL and are passed as settings, never pasted into it.
+
+## The loader login (HR-028)
+
+`core_hr_loader` (migration 0047) holds no table rights. It reads and writes the core only through the `hr_load_*`
+functions: `hr_load_refs`, `hr_load_taken`, `hr_load_codes` and `hr_load_open_versions` to see what is there, and
+`hr_load_put`, `hr_load_replace` and `hr_load_ref` to write. Each one needs an open load batch the login owns. The
+tables and columns they touch are a constant in the database; anything else is refused (no `auth_user_id`, no
+contact, identity, special category or bank tables). A batch may insert rows, but may only change or read the
+versions of a row that carries a Workday id or that the batch itself inserted, so rows the application created are out
+of its reach, and so does every id it writes into a reference (a position, person, org unit). Reference codes
+(currency, pay grade) it may add, and change only when a load added them. Its errors carry the SQLSTATE, message and
+constraint only, never the failing row. The open versions it reads include compensation amounts, which the load needs to tell whether pay
+changed.
+
+Every row a load writes names its batch: `assignment`, `org_assignment`, `compensation` and `employment_status`
+(including versions the employment trigger writes) carry `load_batch_id`; the `migration.snapshot` and
+`person.detail.changed` events carry it in `event_log`; and every insert, in-place update, closed version and new
+Workday id is listed in `load_batch_row`. `load.py` refuses a run whose manifest `source` is not `synthetic:` unless
+the login is a `core_hr_loader` login (not the owner, not an application login). To set one up, as the owner:
+`create role <login> login password '...'; grant core_loader, core_hr_loader to <login>;`.
 
 ## The reconciliation
 
@@ -68,8 +89,8 @@ committed.
 - A staging run, rejects file or report built from tenant data stays under `/mnt/project-files/`, never in this
   repository (SEC-003). The rejects file holds keys and reasons only.
 - Reading from Workday is the engine's job, as the signed-in person (SEC-001). The loader never talks to Workday.
-- Until the least-privilege loader role exists (HR-028), `load.py` refuses any run whose manifest `source` is not
-  `synthetic:` (the fixture and demo runs). No tenant load runs as the owner.
+- A tenant run loads only as a `core_hr_loader` login. The owner may load synthetic runs (the fixture and demo
+  runs); `person.detail.changed` events from an owner run carry no batch.
 - Reasons the database gives are masked: quoted values (single or double quotes) and `(column)=(value)` details
   never reach `rejects.csv` or the log. Each table and key appears once in `rejects.csv`, with the first reason.
 
@@ -77,11 +98,6 @@ committed.
 
 - Personal details beyond names (contact, identity, special category, bank), time-off balances and leave, history
   (`migration.history` events from staffing events) and worker or job profile categories.
-- A dedicated least-privilege login for loads (HR-028). Today it runs as the owner, like `migrate.sh`, on synthetic
-  runs only. Running as the owner leaves gaps a loader role closes: `person.detail.changed`
-  events from the person trigger, `employment_status` versions written by the employment trigger, and in-place
-  updates to company, org unit, position and job profile carry no `load_batch`, and `compensation` has no
-  `load_batch_id` column (its rows reach the batch through their snapshot event).
 - Workers with more than one employment, which need the position WID as the employment key (see the engine example).
 - Running it against a real extract: that needs the engine's Workday extracts for org unit, position, job profile,
   assignment and compensation, beside the three worked examples.

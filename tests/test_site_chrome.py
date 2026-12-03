@@ -3,6 +3,7 @@
 design/build.mjs renders siteHeader and siteFooter (design/src/charts.mjs) into design/dist/chrome.json, and
 design/chrome.py hands them to Python pages. No Python page copies the header or footer markup itself.
 """
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 from design.chrome import chrome_css, site_footer, site_header  # noqa: E402
 
 PAGES = ['usage/page.py', 'activity/page.py', 'assessment/report_html.py', 'assessment/scenarios/page.py',
-         'health/dataconfig/pack_page.py', 'health/staffside/staff_page.py']
+         'health/dataconfig/pack_page.py', 'health/staffside/staff_page.py', 'tenantbuild/tb/beforeafter.py']
 
 
 def test_each_report_uses_the_shared_header_and_footer():
@@ -20,7 +21,7 @@ def test_each_report_uses_the_shared_header_and_footer():
         src = (ROOT / p).read_text()
         assert 'from design.chrome import SITE, ' in src and 'site_footer, site_header' in src, p
         # opened from a file or a private route: absolute links, and no promise that the page holds no tenant data
-        assert 'site_header("check"' in src and 'base=SITE' in src and 'site_footer(base=SITE, local=True)' in src, p
+        assert re.search(r'site_header\("(map|check|build|move|platform)"', src) and 'base=SITE' in src and 'site_footer(base=SITE, local=True)' in src, p
 
 
 def test_no_python_page_hand_copies_the_chrome():

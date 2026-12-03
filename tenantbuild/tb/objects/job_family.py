@@ -29,6 +29,11 @@ def read_body(ids=None, page=1, count=100):
     return get_body("Get_Job_Families", "Job_Family_Reference", "Job_Family_ID", ids, page, count)
 
 
+# Unowned fields that follow from other objects a package loads (a profile written into the family raises the count):
+# the before-and-after comparison (TB-010) counts a change to these alone as a knock-on, not someone else's change.
+DERIVED_UNOWNED = {"job profiles in the family"}
+
+
 def parse(xml_bytes):
     root = ET.fromstring(xml_bytes)
     out = {}

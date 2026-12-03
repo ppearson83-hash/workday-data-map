@@ -1525,6 +1525,16 @@ core,bank_change_request,requested_event_id,bank,Pending self-service change to 
 core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,hr_people_rule,rule_id,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,check_ref,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,assessment_check,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,applies_to,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,severity,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,params,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,title,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,why_it_matters,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,next_step,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,enabled,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
 finance,fin_ar_payment,id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,company_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,customer_code,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
@@ -1625,6 +1635,21 @@ psa,invoice_line_source,billable_transaction_id,internal,"Which billable rows an
 psa,invoice_line_source,amount,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,released_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,created_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+core,audit_chain,seq,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,log,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,row_id,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,text_version,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,prev_hash,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,row_hash,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,chained_at,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,id,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,through_seq,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,head_hash,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,rows_exported,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,manifest_sha256,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,exported_at,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,exported_by,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain_lock,id,internal,"Audit chain lock (SEC-007): one fixed row the chain trigger locks; no data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,rpt_metric,code,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,name,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,definition,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
@@ -1670,3 +1695,11 @@ psa,budget_version,effective_from,internal,"Budget versions of a project: amount
 psa,budget_version,reason,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
 psa,budget_version,created_by,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
 psa,budget_version,created_at,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+core,compensation,load_batch_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0047_hr_loader.sql
+core,employment_status,load_batch_id,employment,"Employment status and dates of a person over time (hire, leave, termination).",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,id,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,load_batch_id,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,table_name,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,row_key,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,op,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+core,load_batch_row,at,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql

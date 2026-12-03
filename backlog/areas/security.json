@@ -272,7 +272,7 @@
     "FIN-016"
    ],
    "evidence": "psa-kb/security/security.md s2 principle 5 (append-only audit_log: actor, actor_type, on_behalf_of, action, before/after, reason); hr-kb/docs/ai-native-design.md event_log",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-008",
@@ -380,7 +380,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "SEC-011",
@@ -1547,7 +1547,34 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "picked"
+   "status": "in_progress"
+  },
+  {
+   "id": "SEC-050",
+   "title": "Hide small groups in free plain-English SQL answers, not only in the built reports",
+   "type": "hardening",
+   "problem": "The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.",
+   "outcome": "Any aggregate a model-written query returns over people data hides groups of fewer than five, the same way the built reports do.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": 1,
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Model-written SQL over people data is run through a layer that suppresses any group of fewer than five",
+    "The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers",
+    "The eval wall case WALL-P04 passes and is no longer pending",
+    "The built reports keep their current behaviour",
+    "Security signs off the approach before build"
+   ],
+   "depends_on": [
+    "SEC-010",
+    "AI-008"
+   ],
+   "status": "proposed"
   }
  ]
 }
