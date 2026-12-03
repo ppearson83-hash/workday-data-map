@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 390,
-  "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
- },
- {
   "number": 399,
   "title": "AI-045: row-secured reads work out access once per statement (core 0050)",
   "state": "Draft",
