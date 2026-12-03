@@ -150,3 +150,46 @@ def test_a_count_worked_out_within_a_row_is_held():
     everyone = _grade("a", "G1", 6, **{"0_8": 6}) + _grade("b", "G2", 30, **{"0_8": 10, "1_2": 10})
     g1 = next(d for d in scenario.pay_range(everyone, 0.9, 1.1)["by_grade"] if d["grade"] == "G1")
     assert g1["below_floor"] is None, "everyone in a grade below the floor is said of each of them"
+
+
+def _inside_ranges(s):
+    """A reader's brute force: every held part is 0..n, each row's parts fit in n, and the parts add up to the total.
+    Returns each row's possible inside-the-range counts."""
+    import itertools
+    f = s["scenario_finding"]
+    rows = s["by_grade"]
+    total = round(f["metric"] * f["population"])
+    hidden = f["population"] - sum(d["n"] for d in rows)
+    opts = []
+    for d in rows:
+        b = [d["below_floor"]] if d["below_floor"] is not None else range(d["n"] + 1)
+        a = [d["above_ceiling"]] if d["above_ceiling"] is not None else range(d["n"] + 1)
+        opts.append(sorted({x + y for x in b for y in a if x + y <= d["n"]}))
+    out = [set() for _ in rows]
+    for combo in itertools.product(*opts):
+        rest = total - sum(combo)
+        if 0 <= rest <= hidden:
+            for i, o in enumerate(combo):
+                out[i].add(rows[i]["n"] - o)
+    return out
+
+
+def test_the_row_limit_cannot_narrow_an_implied_count():
+    """Security review P3: G1 n=7 (6 below), G2 n=6 (all below), G3 shown 0/0, total 12 left inside at most 1."""
+    rows = _grade("a", "G1", 7, **{"0_8": 6}) + _grade("b", "G2", 6, **{"0_8": 6}) + _grade("c", "G3", 20)
+    s = scenario.pay_range(rows, 0.9, 1.1)
+    if s["scenario_finding"].get("metric") is None:
+        return
+    for d, inside in zip(s["by_grade"], _inside_ranges(s)):
+        if d["below_floor"] is None or d["above_ceiling"] is None:
+            assert max(inside) - min(inside) >= K - 1, (d["grade"], sorted(inside))
+
+
+def test_no_held_row_on_the_sample_tenant_is_narrowed():
+    for lo, hi in ((0.8, 1.2), (0.85, 1.15), (0.9, 1.1), (0.95, 1.05)):
+        s = scenario.pay_range(ROWS, lo, hi)
+        if s["scenario_finding"].get("metric") is None:
+            continue
+        for d, inside in zip(s["by_grade"], _inside_ranges(s)):
+            if d["below_floor"] is None or d["above_ceiling"] is None:
+                assert max(inside) - min(inside) >= K - 1, (lo, hi, d["grade"], sorted(inside))

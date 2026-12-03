@@ -132,6 +132,58 @@ def _feasible(sets, total):
     return out
 
 
+def _safe(f, prior, k, exact=False):
+    """A held value is safe when the reader can't narrow it: small ones keep all of 1 to k-1, others keep their
+    whole range or a spread of at least k-1."""
+    if exact:
+        return f == prior
+    return f == prior or (len(f) > 1 and max(f) - min(f) >= k - 1)
+
+
+def _protected(rows, parts, residual, hidden, population, k, small, fam):
+    """Work through what a reader knows, row by row: each held part's own range, that a row's parts fit inside its n,
+    and the shown total. Every held part, and every count the row implies (n less its parts), must stay safe."""
+    if residual < 0:
+        return False
+    units = []        # (row or None, held columns, prior set per held column, cap on the held sum)
+    for d in rows:
+        cols = [c for c in parts if d.get(c) is None]
+        if not cols:
+            continue
+        shown_sum = sum(d[c] for c in parts if d.get(c) is not None)
+        n = d.get("n")
+        cap = (n - shown_sum) if n is not None else (population or residual)
+        priors = [set(range(1, k)) if fam(d, c) in small else ({0} | set(range(k, max(cap, 0) + 1))) for c in cols]
+        priors = [{v for v in pr if v <= cap} for pr in priors]
+        units.append((d, cols, priors, cap))
+    sets = []
+    for d, cols, priors, cap in units:
+        sums = {0}
+        for pr in priors:
+            sums = {a + v for a in sums for v in pr if a + v <= cap}
+        sets.append(sums)
+    if hidden:
+        sets.append(set(range(0, hidden + 1)))
+    feas = _feasible(sets, residual)
+    if hidden and not _safe(feas[-1], sets[-1], k):
+        return False
+    for (d, cols, priors, cap), f_sum, prior_sum in zip(units, feas, sets):
+        if not f_sum:
+            return False
+        for i, c in enumerate(cols):     # a part's values that fit some value of the row's other held parts
+            others = {0}
+            for j, pr in enumerate(priors):
+                if j != i:
+                    others = {a + v for a in others for v in pr}
+            f = {v for v in priors[i] if any(v + o in f_sum for o in others)}
+            if not _safe(f, priors[i], k, exact=fam(d, c) in small):
+                return False
+        if d.get("n") is not None:      # the count the row implies: n less everything in it
+            if not _safe({cap - x for x in f_sum}, {cap - x for x in prior_sum}, k):
+                return False
+    return True
+
+
 def _complement(rows, key, parts, ties, total, population, k, held, small, log, check, guard=None, cells=None):
     """ASM-030: a shown total must not narrow down what is held back. Everyone who reads the output knows the total,
     the shown parts, that a part held as small is 1 to k-1, that any other part is 0 or k and over (a smaller one
@@ -167,23 +219,7 @@ def _complement(rows, key, parts, ties, total, population, k, held, small, log, 
         if not held_cells and not hidden:
             break
         residual = total - sum(d[c] for d in rows for c in parts if d.get(c) is not None)
-        sets, need = [], []
-        for d, c in held_cells:
-            top = d.get("n") if d.get("n") is not None else (population or residual)
-            if fam(d, c) in small:
-                sets.append(set(range(1, k))), need.append(set(range(1, k)))
-            else:
-                sets.append({0} | set(range(k, top + 1)))
-                need.append(None)
-        if hidden:
-            sets.append(set(range(0, hidden + 1))), need.append(None)
-        feas = _feasible(sets, residual) if residual >= 0 else [set() for _ in sets]
-
-        def safe(f, s, want):
-            if want is not None:
-                return f == want
-            return len(f) == len(s) or (len(f) > 1 and max(f) - min(f) >= k - 1)
-        if all(safe(f, s, w) for f, s, w in zip(feas, sets, need)):
+        if _protected(rows, parts, residual, hidden, population, k, small, fam):
             break
         cands = [(key(d), c, i) for i, d in enumerate(rows) for c in parts
                  if d.get(c) is not None and not known(d, c)]
