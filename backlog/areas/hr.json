@@ -1014,6 +1014,32 @@
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
    "status": "proposed"
+  },
+  {
+   "id": "HR-030",
+   "title": "Hires sent through the act engine can be approved",
+   "type": "bug",
+   "problem": "A hire submitted through the act engine (hr/hire example) fails when approved: core raises \"hr_event: hire_date is required\" in hr_event_plan_base, so act hires cannot complete. Found by the AI-013 test, which stops at submission.",
+   "outcome": "A hire submitted through the act engine carries its hire date into the event plan and completes on approval.",
+   "personas": [
+    "ceo",
+    "chro",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": "high",
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The hr/hire valid example, once submitted and approved with core_decide_task, creates the hire with the right hire date",
+    "A test covers submit then approve end to end",
+    "The AI-013 test is extended to run through approval"
+   ],
+   "depends_on": [
+    "AI-013"
+   ],
+   "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
+   "status": "proposed"
   }
  ]
 }
