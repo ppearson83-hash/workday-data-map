@@ -155,7 +155,7 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
-| 2 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | yes |
+| 2 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | picked | yes |
 | 3 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 4 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
 | 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
@@ -190,10 +190,9 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 | 2 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | picked | yes |
 | 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | waits on FAB-009 |
 | 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | picked | waits on FAB-004, FAB-005 |
-| 5 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
-| 6 | FAB-006 Tenant health score and usage models in a private workspace | P3 | picked | yes |
-| 7 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
-| 8 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
+| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
+| 7 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 

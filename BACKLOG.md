@@ -7247,7 +7247,7 @@ Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-001. Evidence: engine/R
 
 ### INT-005 Add snapshot diffing to the runtime for true deltas
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Report-pull integrations resend everything because the runtime has no memory of the last run.
 
@@ -8260,7 +8260,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002, FAB-010. Evidence:
 
 ### FAB-007 Map each Power BI role to an Entra group at deploy
 
-P2 · value 3 · effort S · safeguard · status proposed
+P2 · value 3 · effort S · safeguard · status picked
 
 **Problem.** Roles without members show nothing, and members added by hand are invisible to review.
 
@@ -8308,7 +8308,7 @@ Personas: ceo, cfo. From wishes: . Depends on: FAB-004. Evidence:
 
 ### FAB-006 Tenant health score and usage models in a private workspace
 
-P3 · value 3 · effort M · build · status picked
+P3 · value 3 · effort M · build · status done
 
 **Problem.** Health scores and usage come from tenant captures, which must never pass through the public repository.
 

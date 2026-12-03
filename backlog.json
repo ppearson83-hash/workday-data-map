@@ -6551,7 +6551,7 @@
     "INT-020"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "proposed",
+   "status": "picked",
    "area": "integration",
    "recommended": false
   },
@@ -10328,7 +10328,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },
@@ -11751,7 +11751,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "picked",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
