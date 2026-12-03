@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
  },
  {
-  "number": 339,
-  "title": "SEC-048: public migrate log prints count bands, not exact counts",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
- },
- {
   "number": 347,
   "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
   "state": "Draft",
@@ -46,5 +40,17 @@
   "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
+ },
+ {
+  "number": 358,
+  "title": "AI-014: walk-through from hire to an approved first invoice as signed-in people",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/358"
+ },
+ {
+  "number": 359,
+  "title": "TB-009: report library, report packs built from a checklist and checked through RaaS",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"
  }
 ]
