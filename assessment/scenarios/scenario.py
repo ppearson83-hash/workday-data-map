@@ -153,11 +153,14 @@ def _protected(rows, parts, residual, hidden, population, k, small, fam):
         shown_sum = sum(d[c] for c in parts if d.get(c) is not None)
         n = d.get("n")
         cap = (n - shown_sum) if n is not None else (population or residual)
-        priors = [set(range(1, k)) if fam(d, c) in small else ({0} | set(range(k, max(cap, 0) + 1))) for c in cols]
-        priors = [{v for v in pr if v <= cap} for pr in priors]
-        units.append((d, cols, priors, cap))
+        top = n if n is not None else (population or residual)
+        # what the reader starts from, before anything in the row narrows it: a part held as small is 1 to k-1, any
+        # other part 0 or k up to the row's n. The row's shown parts then cap it: that cap is itself a narrowing.
+        full = [set(range(1, k)) if fam(d, c) in small else ({0} | set(range(k, top + 1))) for c in cols]
+        priors = [{v for v in pr if v <= cap} for pr in full]
+        units.append((d, cols, priors, cap, full))
     sets = []
-    for d, cols, priors, cap in units:
+    for d, cols, priors, cap, _ in units:
         sums = {0}
         for pr in priors:
             sums = {a + v for a in sums for v in pr if a + v <= cap}
@@ -167,7 +170,7 @@ def _protected(rows, parts, residual, hidden, population, k, small, fam):
     feas = _feasible(sets, residual)
     if hidden and not _safe(feas[-1], sets[-1], k):
         return False
-    for (d, cols, priors, cap), f_sum, prior_sum in zip(units, feas, sets):
+    for (d, cols, priors, cap, full), f_sum, prior_sum in zip(units, feas, sets):
         if not f_sum:
             return False
         for i, c in enumerate(cols):     # a part's values that fit some value of the row's other held parts
@@ -176,10 +179,10 @@ def _protected(rows, parts, residual, hidden, population, k, small, fam):
                 if j != i:
                     others = {a + v for a in others for v in pr}
             f = {v for v in priors[i] if any(v + o in f_sum for o in others)}
-            if not _safe(f, priors[i], k, exact=fam(d, c) in small):
+            if not _safe(f, full[i], k, exact=fam(d, c) in small):
                 return False
-        if d.get("n") is not None:      # the count the row implies: n less everything in it
-            if not _safe({cap - x for x in f_sum}, {cap - x for x in prior_sum}, k):
+        if d.get("n") is not None:      # the count the row implies: n less everything in it, from 0 to n
+            if not _safe({cap - x for x in f_sum}, set(range(0, d["n"] + 1)), k):
                 return False
     return True
 
@@ -376,6 +379,9 @@ def _pay_range(rows, low, high, as_of, min_cohort, guard):
     inside = lambda d: None if None in (d.get("n"), d.get("below_floor"), d.get("above_ceiling")) else d["n"] - d["below_floor"] - d["above_ceiling"]
     whole = ("below_floor", "above_ceiling", "cost_to_floor")
     rderived = {"inside": (inside, whole),
+                # with one part shown, n less it is exact: not below the floor, not above the ceiling
+                "not_below": (lambda d: None if None in (d.get("n"), d.get("below_floor")) else d["n"] - d["below_floor"], whole),
+                "not_above": (lambda d: None if None in (d.get("n"), d.get("above_ceiling")) else d["n"] - d["above_ceiling"], whole),
                 # everyone in a grade below the floor, or everyone above the ceiling, says it of each of them
                 "all_one_side": (lambda d: (None if None in (d.get("n"), d.get("below_floor"), d.get("above_ceiling")) else
                                             1 if d["n"] and (d["below_floor"] == d["n"] or d["above_ceiling"] == d["n"]) else 0), whole)}

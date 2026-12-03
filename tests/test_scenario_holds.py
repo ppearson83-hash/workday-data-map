@@ -193,3 +193,49 @@ def test_no_held_row_on_the_sample_tenant_is_narrowed():
         for d, inside in zip(s["by_grade"], _inside_ranges(s)):
             if d["below_floor"] is None or d["above_ceiling"] is None:
                 assert max(inside) - min(inside) >= K - 1, (lo, hi, d["grade"], sorted(inside))
+
+
+def _reader(s):
+    """A reader who knows the total, the shown parts, each held part is 0..n, and a row's parts fit in its n.
+    For each row with a hold: the possible below, above and inside counts."""
+    f = s["scenario_finding"]
+    rows = s["by_grade"]
+    total = round(f["metric"] * f["population"])
+    hidden = f["population"] - sum(d["n"] for d in rows)
+    pairs = []
+    for d in rows:
+        b = [d["below_floor"]] if d["below_floor"] is not None else range(d["n"] + 1)
+        a = [d["above_ceiling"]] if d["above_ceiling"] is not None else range(d["n"] + 1)
+        pairs.append([(x, y) for x in b for y in a if x + y <= d["n"]])
+    sums = [{x + y for x, y in p} for p in pairs]
+    out = []
+    for i, d in enumerate(rows):
+        reach = set(range(hidden + 1))
+        for j, sj in enumerate(sums):
+            if j != i:
+                reach = {r + v for r in reach for v in sj if r + v <= total}
+        ok = [(x, y) for x, y in pairs[i] if total - x - y in reach]
+        out.append((d, {x for x, _ in ok}, {y for _, y in ok}, {d["n"] - x - y for x, y in ok}))
+    return out
+
+
+def test_random_small_tenants_never_narrow_a_held_row():
+    """Security review: random tenants of 3 grades of 5 to 9 people at 0.90 to 1.10."""
+    import random
+    rnd = random.Random(30)
+    for t in range(150):
+        rows = []
+        for g in range(3):
+            for i in range(rnd.randint(5, 9)):
+                rows.append(_row(f"t{t}g{g}p{i}", grade=f"G{g}", compa_ratio=rnd.choice([0.8, 1.0, 1.0, 1.2])))
+        s = scenario.pay_range(rows, 0.9, 1.1)
+        if s["scenario_finding"].get("metric") is None:
+            continue
+        for d, below, above, inside in _reader(s):
+            if d["below_floor"] is not None and d["above_ceiling"] is not None:
+                continue
+            full = set(range(d["n"] + 1))
+            for name, got in (("below", below), ("above", above), ("inside", inside)):
+                if (name == "below" and d["below_floor"] is not None) or (name == "above" and d["above_ceiling"] is not None):
+                    continue
+                assert got == full or max(got) - min(got) >= K - 1, (t, d["grade"], name, sorted(got))
