@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
  },
  {
-  "number": 305,
-  "title": "MAP-031: HR migration coverage column by column",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
- },
- {
   "number": 324,
   "title": "FIN-007: posting rules turn sub-ledger events into journals",
   "state": "Draft",
