@@ -46,5 +46,11 @@
   "title": "SEC-007: tamper-evident event log, auditor role, verifier and anchored heads (core 0046)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
+ },
+ {
+  "number": 379,
+  "title": "SEC-049: Supabase setup takes TEMPORARY from PUBLIC and the API roles",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
  }
 ]
