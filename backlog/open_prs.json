@@ -34,5 +34,23 @@
   "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0043)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/350"
+ },
+ {
+  "number": 351,
+  "title": "FIN-010: AR cash application and aging, first slice",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/351"
+ },
+ {
+  "number": 352,
+  "title": "TH-022: staff-side health pack",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/352"
+ },
+ {
+  "number": 353,
+  "title": "HR-007: governed people analytics views (core 0044) and the headcount page",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/353"
  }
 ]
