@@ -71,9 +71,15 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   to those paths since the branch point (main's docs, backlog or code-only commits don't count), so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
   `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main gains a change to those paths that it lacks, so a pull
   request that was green before another one merged cannot auto-merge stale.
-  **Until the refresh job (CI-004) is live, pull requests that touch `fresh_paths` merge one at a time in the
-  backlog thread's order: get its go before adding `automerge`.** Each landing stales the others and their CI takes
-  about 15 minutes, so without an order they knock each other out. Code-only and docs pull requests need no go. Behind main: merge main in (for
+  **The refresh bot (`refresh.yml`, CI-004) sends labelled data pull requests to main one at a time, oldest
+  first.** Whenever main moves or a `ci` or `automerge` run ends, it waits while one labelled data pull request is
+  fresh (being checked or merging); otherwise it merges main into the oldest stale one in a job with no secrets,
+  takes main's copy of conflicting generated files (`data/`, `mcp/data/`, `mcp/test/expected_counts.json`,
+  `kb/reports/`), reruns the pipeline and kb checks, and pushes the result with `AUTOMERGE_TOKEN` after checking it
+  changes nothing but generated files beyond the merge. CI then runs and auto-merge lands it. A conflict in any
+  other file, a failed rebuild or a red `ci-gate` takes the label off with a comment, and the queue moves on.
+  Until `AUTOMERGE_TOKEN` is set the bot cannot push, so data pull requests keep the backlog thread's one-at-a-time
+  order and its go. Code-only and docs pull requests never need a go. Behind main: merge main in (for
   `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
   workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
