@@ -1522,7 +1522,7 @@
    "depends_on": [
     "SEC-045"
    ],
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }
