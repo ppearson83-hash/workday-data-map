@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
  },
  {
-  "number": 345,
-  "title": "PSA-007 schedule engine and PSA-005 draft invoices",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/345"
- },
- {
   "number": 347,
   "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
   "state": "Draft",
@@ -46,5 +40,11 @@
   "title": "HR-007: governed people analytics views (core 0044) and the headcount page",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/353"
+ },
+ {
+  "number": 354,
+  "title": "HR-019: people-side check rules as live warnings in every HR dry run",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
  }
 ]
