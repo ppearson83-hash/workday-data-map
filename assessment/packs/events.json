@@ -1,7 +1,7 @@
 {
  "pack": "events",
  "title": "Process, close and services: the event and transaction layer (ASM-011)",
- "version": "2026.1",
+ "version": "2026.2",
  "notes": "Runs on the people extract plus the event and transaction tables (engine.EXTRA): business process steps, period close, journals and time blocks. Every figure is at organisation, process or project level; groups under the minimum cohort are suppressed as in every pack.",
  "checks": [
   {
@@ -11,16 +11,16 @@
    "output_level": "organisation",
    "title": "Process steps waiting more than a week",
    "question": "Where do processes wait, and on whom?",
-   "metric_sql": "SELECT 1.0 * SUM((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started)) > 7) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM bp_step",
-   "detail_sql": "SELECT process, step, waiting_on, COUNT(DISTINCT approver) AS n, COUNT(*) AS steps, ROUND(AVG((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started))), 1) AS avg_days, SUM((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started)) > 7) AS over_a_week, ROUND(SUM((julianday(COALESCE(completed, (SELECT as_of FROM run_date))) - julianday(started)) * absent_no_delegate), 1) AS days_absent_no_delegate FROM bp_step GROUP BY process, step, waiting_on ORDER BY over_a_week DESC",
+   "metric_sql": "SELECT 1.0 * SUM(wait_days(started, COALESCE(completed, (SELECT as_of FROM run_date))) > CASE (SELECT business FROM wait_unit) WHEN 1 THEN 5 ELSE 7 END) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM bp_step",
+   "detail_sql": "SELECT process, step, waiting_on, COUNT(DISTINCT approver) AS n, COUNT(*) AS steps, ROUND(AVG(wait_days(started, COALESCE(completed, (SELECT as_of FROM run_date)))), 1) AS avg_days, SUM(wait_days(started, COALESCE(completed, (SELECT as_of FROM run_date))) > CASE (SELECT business FROM wait_unit) WHEN 1 THEN 5 ELSE 7 END) AS over_a_week, ROUND(SUM(wait_days(started, COALESCE(completed, (SELECT as_of FROM run_date))) * absent_no_delegate), 1) AS days_absent_no_delegate, (SELECT unit FROM wait_unit) AS days_counted FROM bp_step GROUP BY process, step, waiting_on ORDER BY over_a_week DESC",
    "green_max": 0.1,
    "amber_max": 0.2,
    "basis": {
     "type": "heuristic",
     "source": "Inbox items aged more than 5 business days (7 calendar days) are stuck (process mining practice)",
-    "threshold_note": "share of step instances open or completed after more than 7 calendar days"
+    "threshold_note": "share of step instances open or completed after more than a working week: more than 5 business days when a holiday calendar is supplied, otherwise more than 7 calendar days"
    },
-   "why_it_matters": "Every stuck step is a person waiting: a new hire without access, a promotion not yet paid, an expense not repaid. Splitting the wait by owner shows whether the fix is a reminder to managers, more HR or finance partner capacity, or a delegate rule for absences. Each row counts the people it waited on (n), so a step one person handles is never shown on its own.",
+   "why_it_matters": "Every stuck step is a person waiting: a new hire without access, a promotion not yet paid, an expense not repaid. Splitting the wait by owner shows whether the fix is a reminder to managers, more HR or finance partner capacity, or a delegate rule for absences. Each row says whether its days are business or calendar days, and counts the people it waited on (n), so a step one person handles is never shown on its own.",
    "fix_hint": "Start with the step and owner holding most items over a week. Where approvers are on leave with no delegate, require a delegate before approved absence starts; otherwise add escalation after 5 business days.",
    "who_can_fix": "The business process owner for each slow step, with HR operations for HR steps and the finance operations lead for finance steps; the Workday business process administrator changes routing, delegation and escalation.",
    "basis_ref": "BM-EV-BP-02"
@@ -68,6 +68,48 @@
    "basis_ref": "BM-EV-FIN-03"
   },
   {
+   "id": "ASM-EV-FIN-04",
+   "pack": "events",
+   "catalogue_ref": "FIN-04",
+   "output_level": "organisation",
+   "title": "Manual journal share",
+   "question": "How much of the ledger is typed by hand?",
+   "metric_sql": "SELECT 1.0 * SUM(source = 'manual') / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM journal",
+   "detail_sql": "SELECT period AS measure, COUNT(*) AS journals, SUM(source = 'manual') AS manual, 1.0 * SUM(source = 'manual') / COUNT(*) AS manual_share FROM journal GROUP BY period ORDER BY measure",
+   "green_max": 0.05,
+   "amber_max": 0.15,
+   "basis": {
+    "type": "benchmark",
+    "source": "Hackett 2025: peers post about 85% of journals automatically and leaders about 99%, so more than 15% manual is behind peers; 5% or less is the team's own green line on the way to leaders",
+    "threshold_note": "share of journals whose source is manual"
+   },
+   "why_it_matters": "Every manual journal is a person typing an entry that a rule could post: it slows the close, needs its own review and is where most posting errors and override risk sit. A high share usually means recurring entries (accruals, allocations, recharges) were never automated.",
+   "fix_hint": "Sort manual journals by how often the same entry recurs; turn the recurring ones into posting rules, recurring journals or allocations, and keep manual entry for true one-offs with a reviewer.",
+   "who_can_fix": "The financial controller, with the general ledger team and the Workday finance administrator for posting rules, recurring journals and allocations.",
+   "basis_ref": "BM-EV-FIN-04"
+  },
+  {
+   "id": "ASM-EV-FIN-05",
+   "pack": "events",
+   "catalogue_ref": "FIN-05",
+   "output_level": "organisation",
+   "title": "Account reconciliations not certified by their deadline",
+   "question": "Which balances lack a control?",
+   "metric_sql": "SELECT 1.0 * SUM(certified IS NULL OR certified > due) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM account_reconciliation WHERE due <= (SELECT as_of FROM run_date)",
+   "detail_sql": "SELECT period AS measure, COUNT(*) AS reconciliations, SUM(certified IS NULL) AS not_certified, SUM(certified > due) AS certified_late FROM account_reconciliation WHERE due <= (SELECT as_of FROM run_date) GROUP BY period ORDER BY measure",
+   "green_max": 0,
+   "amber_max": 0.05,
+   "basis": {
+    "type": "practice",
+    "source": "Every balance sheet account reconciliation is certified by its deadline (PwC account reconciliation practice); up to 5% late is amber while the backlog is cleared",
+    "threshold_note": "share of reconciliations due by the run date that were certified late or not at all"
+   },
+   "why_it_matters": "An uncertified reconciliation is a balance nobody has signed for: errors and misstatements in it go unnoticed into the reported numbers, and auditors treat it as a control failure.",
+   "fix_hint": "Clear the uncertified reconciliations first, then set a reminder and escalation before each deadline, and give every reconciliation a named preparer and reviewer role.",
+   "who_can_fix": "The financial controller, with the account owners who prepare and review reconciliations and the Workday finance administrator for reconciliation definitions and deadlines.",
+   "basis_ref": "BM-EV-FIN-05"
+  },
+  {
    "id": "ASM-EV-FIN-15",
    "pack": "events",
    "catalogue_ref": "FIN-15",
@@ -110,6 +152,27 @@
    "basis_ref": "BM-EV-PSA-01"
   },
   {
+   "id": "ASM-EV-PSA-02",
+   "pack": "events",
+   "catalogue_ref": "PSA-02",
+   "output_level": "organisation",
+   "title": "Projects below a 35% margin",
+   "question": "Which projects lose money?",
+   "metric_sql": "SELECT 1.0 * SUM(revenue - cost < 0.35 * revenue) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM project_plan WHERE revenue > 0",
+   "detail_sql": "SELECT p.project, (SELECT COUNT(DISTINCT t.worker) FROM time_block t WHERE t.project = p.project) AS n, (p.revenue - p.cost) / p.revenue AS margin FROM project_plan p WHERE p.revenue > 0 ORDER BY margin",
+   "green_max": 0.1,
+   "amber_max": 0.25,
+   "basis": {
+    "type": "benchmark",
+    "source": "SPI professional services benchmark: project margins below 35% fall short of the services industry norm; the share of projects allowed below it (10% green, 25% amber) is the team's own",
+    "threshold_note": "share of projects with revenue whose margin is below 35%"
+   },
+   "why_it_matters": "A project below the margin norm consumes delivery capacity that profitable work could use; a growing share usually points to pricing, scope control or the wrong mix of grades on the work, not to one bad project.",
+   "fix_hint": "Review the lowest-margin projects for where the cost went (unbilled change requests, senior staff on junior work, fixed-price overruns), then tighten pricing and change control for new work.",
+   "who_can_fix": "The head of professional services, with the project finance lead and engagement managers; the Workday PSA administrator for rate cards and billing rules.",
+   "basis_ref": "BM-EV-PSA-02"
+  },
+  {
    "id": "ASM-EV-PSA-03",
    "pack": "events",
    "catalogue_ref": "PSA-03",
@@ -129,6 +192,27 @@
    "fix_hint": "Review the projects with the most unbilled hours: fix the billing schedule or contract set-up, and make unbilled time over 30 days part of the monthly project review.",
    "who_can_fix": "The head of project finance or billing, with project managers who approve time and the Workday PSA administrator for billing rules.",
    "basis_ref": "BM-EV-PSA-03"
+  },
+  {
+   "id": "ASM-EV-PSA-04",
+   "pack": "events",
+   "catalogue_ref": "PSA-04",
+   "output_level": "organisation",
+   "title": "Projects forecast to overrun their budget",
+   "question": "Is estimation broken?",
+   "metric_sql": "SELECT 1.0 * SUM(estimate_at_completion > budget_cost) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM project_plan WHERE budget_cost > 0",
+   "detail_sql": "SELECT p.project, (SELECT COUNT(DISTINCT t.worker) FROM time_block t WHERE t.project = p.project) AS n, (p.estimate_at_completion - p.budget_cost) / p.budget_cost AS over_plan FROM project_plan p WHERE p.budget_cost > 0 ORDER BY over_plan DESC",
+   "green_max": 0.05,
+   "amber_max": 0.1,
+   "basis": {
+    "type": "benchmark",
+    "source": "SPI professional services benchmark: more than 10% of projects over plan signals estimation trouble; 5% or less is the team's own green line",
+    "threshold_note": "share of budgeted projects whose estimate at completion is above budgeted cost"
+   },
+   "why_it_matters": "Overruns found at the end cannot be priced or staffed for. A share of projects forecasting over budget shows whether estimates are systematically optimistic, which affects every bid priced the same way.",
+   "fix_hint": "Compare the overrunning projects' original estimates with their actuals by phase, feed the gaps into the estimating model, and review estimate at completion monthly with a re-plan trigger.",
+   "who_can_fix": "The head of professional services, with engagement managers who own estimates at completion and the PMO for the estimating model.",
+   "basis_ref": "BM-EV-PSA-04"
   }
  ]
 }

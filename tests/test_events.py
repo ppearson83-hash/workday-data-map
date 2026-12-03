@@ -161,3 +161,74 @@ def test_journals_during_close_are_context_not_findings():
     by = {d["measure"]: d["value"] for d in r["detail"]}
     assert by["manual journals into a period already closed"] == 1
     assert by["manual journals posted during close (after period end, before close)"] > 1
+
+
+# ---------------------------------------------------------------- ASM-027: four Finance/PSA checks and business days
+
+LIB = json.loads((ROOT / "assessment/benchmarks/library.json").read_text())
+
+
+@pytest.mark.parametrize("cid, status", [("ASM-EV-FIN-04", "red"), ("ASM-EV-FIN-05", "amber"),
+                                         ("ASM-EV-PSA-02", "red"), ("ASM-EV-PSA-04", "amber")])
+def test_each_new_check_finds_its_planted_finding_and_has_a_library_basis(cid, status):
+    rows = synthetic.build()[0]
+    extra, expected = synthetic_events.build(rows, AS_OF)
+    assert expected[cid] == status
+    chk = next(c for c in PACK["checks"] if c["id"] == cid)
+    entry = next(e for e in LIB["entries"] if e["id"] == chk["basis_ref"])
+    assert cid in entry["checks"] and entry["citation"] and chk["who_can_fix"] and chk["why_it_matters"]
+    assert _run(extra, rows)[cid]["status"] == status
+    clean = {**extra,
+             "journal": [dict(j, source="system") if j["source"] == "manual" else j for j in extra["journal"]],
+             "account_reconciliation": [dict(r, certified=r["due"]) for r in extra["account_reconciliation"]],
+             "project_plan": [dict(p, cost=p["revenue"] * 0.5, estimate_at_completion=p["budget_cost"]) for p in extra["project_plan"]]}
+    assert _run(clean, rows)[cid]["status"] == "green", "without the planted rows the check is clear"
+
+
+def test_project_rows_are_suppressed_below_the_minimum_cohort():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    res = _run(extra, rows)
+    for cid in ("ASM-EV-PSA-02", "ASM-EV-PSA-04"):
+        shown = {d["project"] for d in res[cid]["detail"]}
+        assert shown and shown <= {"PRJ-A", "PRJ-B", "PRJ-C"}, "a project nobody booked time to is never shown"
+        assert all(d["n"] >= engine.MIN_COHORT for d in res[cid]["detail"])
+
+
+def test_a_holiday_calendar_counts_waits_in_business_days():
+    rows = synthetic.build()[0]
+    # Friday 2026-12-18 to Tuesday 2026-12-29: 11 calendar days; 5 business days once 25 and 28 December are holidays
+    step = {"process": "Hire", "instance": "H", "step": "Manager approval", "step_order": 1, "waiting_on": "manager",
+            "approver": "m", "absent_no_delegate": 0, "started": "2026-12-18", "completed": "2026-12-29", "outcome": "approved"}
+    steps = [dict(step, instance=f"H-{i}", approver=f"m-{i}") for i in range(6)]
+    as_of = "2027-01-15"
+
+    def bp02(extra):
+        return {r["id"]: r for r in engine.run_pack(PACK, rows, as_of, "s", extra=extra)["results"]}["ASM-EV-BP-02"]
+
+    cal = bp02({"bp_step": steps})
+    assert cal["metric"] == 1.0 and cal["detail"][0]["days_counted"] == "calendar days" and cal["detail"][0]["avg_days"] == 11
+    biz = bp02({"bp_step": steps, "holiday": [{"holiday_date": "2026-12-25"}, {"holiday_date": "2026-12-28"}]})
+    assert biz["detail"][0]["days_counted"] == "business days" and biz["detail"][0]["avg_days"] == 5
+    assert biz["metric"] == 0.0, "five business days is a working week, not more"
+    # and on the synthetic history the planted slow steps still show
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    extra["holiday"] = synthetic_events.holidays(AS_OF)
+    assert _run(extra, rows)["ASM-EV-BP-02"]["status"] == "red"
+
+
+def test_the_check_library_validates_clean():
+    import subprocess
+    r = subprocess.run([sys.executable, str(ROOT / "assessment/benchmarks/library.py"), "validate"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_the_runner_reads_the_customers_holiday_file(tmp_path):
+    sys.path.insert(0, str(ROOT / "assessment" / "connector"))
+    import run_events
+    assert run_events.read_holidays(tmp_path) == []
+    (tmp_path / "holidays.csv").write_text("date\n2026-12-25\n\n2026-12-28,Boxing Day observed\n")
+    assert run_events.read_holidays(tmp_path) == [{"holiday_date": "2026-12-25"}, {"holiday_date": "2026-12-28"}]
+    (tmp_path / "holidays.csv").write_text("2026-13-45\n")
+    with pytest.raises(run_events.Refused):
+        run_events.read_holidays(tmp_path)

@@ -30,6 +30,10 @@ close source is joined to) is found as extract/<its data source>.jsonl in any of
 If the first store holds shaped/people.tsv (run_local.py), its workers are loaded beside the tables, and no worker id
 may appear in any table. It makes no network request and prints file names and fixed words, never a number or a
 value. Every store must be outside every git work tree and every public/ folder.
+
+A holiday calendar (ASM-027) is the customer's own file, holidays.csv in the first store, one date a line. With it,
+BP-02 counts a wait in business days (weekdays that are not holidays) and calls more than 5 a working week; without
+it, calendar days and more than 7. The report says which.
 """
 import datetime as dt
 import json
@@ -51,6 +55,28 @@ Refused, storemod = run_local.Refused, run_local.storemod
 PACK = HERE.parent / 'packs' / 'events.json'
 PARTIAL = 'events_partial.json'     # written by demo_pull.pull_with_lookups when a read failed or the lookup was capped
 WHO = {c['id']: c.get('who_can_fix') for c in json.loads(PACK.read_text())['checks']}    # roles, never names
+
+
+HOLIDAYS = 'holidays.csv'
+
+
+def read_holidays(store):
+    """The customer's holiday calendar (ASM-027): holidays.csv in the first store, one YYYY-MM-DD date a line (a
+    header line and blank lines are skipped). With it, waits count business days; without it, calendar days."""
+    path = Path(store) / HOLIDAYS
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text(encoding='utf-8').splitlines():
+        v = line.split(',', 1)[0].strip()
+        if not v or not v[:1].isdigit():
+            continue
+        try:
+            dt.date.fromisoformat(v)
+        except ValueError:
+            raise Refused(f'{HOLIDAYS}: every line must be a date (YYYY-MM-DD)') from None
+        out.append({'holiday_date': v})
+    return out
 
 
 def _base(data_source):
@@ -178,9 +204,13 @@ def run(store_dirs, mappings_dir=None, today=None):
     ends = [d for d in map(finished, stores) if d]
     as_of = max(ends) if ends else (today or dt.date.today()).isoformat()
     status = {'events': 'ok', 'tables': {e['table']: e['state'] for e in entries}}
+    holidays = read_holidays(store)
+    status['tables']['holiday'] = 'supplied' if holidays else 'not supplied'
     try:
         # read back from the files, so the run is on exactly what the store holds
         extra = {t: evx.read_table(store / 'events' / f'{t}.tsv') for t in tables}
+        if holidays:
+            extra['holiday'] = holidays
         res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed,
                           partial={'period_close'} if any((s / PARTIAL).is_file() for s in stores) else ())
         out('results/events.json', json.dumps(res, indent=1) + '\n')
