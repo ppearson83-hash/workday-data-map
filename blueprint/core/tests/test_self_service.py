@@ -222,8 +222,10 @@ def test_three_requests_a_day_at_most_and_a_cancel_withdraws_one(t):
 
 def test_a_session_cannot_queue_messages_to_people(t):
     for topic, why in (('notify.bank_change.code', 'message to a person'), ('notify.sms', 'message to a person'),
+                       ('notify', 'message to a person'),     # bare notify: the act engine queues it as the owner
                        ('NOTIFY.x', 'not in the form'), (' notify.x', 'not in the form')):
-        r = t.as_(ME, f"insert into outbox (topic, subject_id, payload) values ('{topic}', '{pid(ME)}', '{{\"to\": \"x@evil.example\"}}');")
+        r = t.as_(ME, f"insert into outbox (topic, subject_id, payload) values ('{topic}', '{pid(ME)}', "
+                      f"'{{\"to\": \"x@evil.example\", \"to_person_id\": \"{pid(OTHER)}\"}}');")
         assert r.returncode and why in r.stderr, topic
     # An ordinary topic still goes in.
     assert t.as_(ME, f"insert into outbox (topic, subject_id) values ('note.added', '{pid(ME)}');").returncode == 0
@@ -279,3 +281,45 @@ def test_an_hr_admin_change_for_someone_else_still_works_and_notifies_them(t):
         == '+44 7700 111222,+44 7700 900042,p042@home.example'
     o = t.js(ME, 'select me_overview();')
     assert o['pay_account_changes'][-1]['from'] == str(TODAY + datetime.timedelta(days=60))
+
+
+def test_restoring_my_own_contact_details_follows_the_same_rules_and_notices(t):
+    n = 48
+    ev = int(t.as_(n, f"select person_set_contact('{pid(n)}', null, 'p048@home.example', '+44 7700 300048');",
+                   auth_age=5).stdout.strip().splitlines()[-1])
+    restore = f"select person_detail_restore({ev});"
+    r = t.as_(n, restore)
+    assert r.returncode and 'sign in again' in r.stderr
+    r = t.as_(n, restore, agent=AGENT, auth_age=5)
+    assert r.returncode and 'draft_only' in r.stderr
+    notices = f"select count(*) from outbox where topic = 'notify.contact_change.notice' and subject_id = '{pid(n)}'"
+    before = int(t.val(notices))
+    back = t.as_(n, restore, auth_age=5)
+    assert back.returncode == 0, back.stderr
+    assert t.val(f"select phone from person_contact where person_id = '{pid(n)}'") == '+44 7700 900048'
+    assert int(t.val(notices)) == before + 1                                    # to the phone the restore replaced
+    # The restore counted toward the cap: two changes, and the third is the last.
+    assert t.as_(n, f"select person_set_contact('{pid(n)}', null, 'p048@home.example', '+44 7700 400048');", auth_age=5).returncode == 0
+    r = t.as_(n, f"select person_set_contact('{pid(n)}', null, 'p048@home.example', '+44 7700 500048');", auth_age=5)
+    assert r.returncode and 'three times in the last day' in r.stderr
+
+
+def test_two_sessions_at_once_cannot_pass_the_daily_cap_together(t):
+    import subprocess, threading
+    n = 49
+    for i in range(2):
+        assert t.as_(n, f"select person_set_contact('{pid(n)}', null, null, '+44 7700 60004{i}');", auth_age=5).returncode == 0
+    auth = t.val(f"select auth_user_id from person where id = '{pid(n)}'")
+    claims = json.dumps({'sub': auth, 'auth_time': int(time.time()) - 5})
+    def one(i):
+        # Each holds its transaction open for a moment after the change, so both would count 2 without the lock.
+        return subprocess.run(['psql', '-X', '-q', '-A', '-t', '-d', t.name, '-v', 'ON_ERROR_STOP=1', '-c',
+                               f"begin; set local role {t.login}; set local request.jwt.claims = '{claims}'; "
+                               f"select person_set_contact('{pid(n)}', null, null, '+44 7700 70004{i}'); select pg_sleep(1); commit;"],
+                              capture_output=True, text=True)
+    out = [None, None]
+    th = [threading.Thread(target=lambda i=i: out.__setitem__(i, one(i))) for i in range(2)]
+    for x in th: x.start()
+    for x in th: x.join()
+    assert sorted(o.returncode == 0 for o in out) == [False, True], [o.stderr for o in out]
+    assert any('three times in the last day' in o.stderr for o in out)

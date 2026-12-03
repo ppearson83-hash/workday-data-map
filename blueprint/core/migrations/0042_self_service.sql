@@ -36,8 +36,8 @@
 -- * person_cancel_bank_change, like the set, refuses the caller's own account (HR cancels it).
 -- * me_overview lists only processes the person is involved in (core_bp_involved), and an emergency contact's phone
 --   only where the reader may see that person's contact details.
--- * Codes and notices go to the outbox. A security invoker trigger (core_outbox_topic_guard) refuses notify.* and
---   non-canonical topics from anyone but the owner, so only these functions queue messages to people.
+-- * Codes and notices go to the outbox. A security invoker trigger (core_outbox_topic_guard) refuses notify and notify.*
+--   and non-canonical topics from anyone but the owner, so only these functions queue messages to people.
 -- * person_set_contact on one's own record (as me_change_contact uses it) needs a fresh sign-in, refuses an agent
 --   and allows 3 changes a rolling day. core_app cannot read the outbox (0008, row security with no policy), so a
 --   session never sees a code. The sender delivers them; this blueprint has no sender yet.
@@ -136,7 +136,9 @@ begin
     raise exception 'outbox: topic % is not in the form area.event (lower case, dotted)', quote_literal(new.topic)
       using errcode = 'check_violation';
   end if;
-  if new.topic ~ '^notify\.' then          -- the act engine's bare 'notify' (to a person id, no address) stays allowed
+  -- notify and notify.* are messages to people. The act engine queues its bare 'notify' as the owner (it writes
+  -- command events, which a core_app session cannot), so a session never needs either.
+  if new.topic ~ '^notify(\.|$)' then
     raise exception 'outbox: % is a message to a person; only the core''s own functions queue those', new.topic
       using errcode = 'insufficient_privilege';
   end if;
@@ -419,29 +421,49 @@ end $$;
 -- Contact details and preferred name.
 -- 0022's person_set_contact, now telling the old personal email and phone when either is changed or removed, so a
 -- contact swap made with someone else's session reaches the real person before any bank code could.
+-- A person's own phone and email receive bank codes and notices: changing them (directly or by restoring an earlier
+-- value) needs a fresh sign-in, never an agent (hr/change_contact_information is draft_only), and at most 3 changes
+-- a rolling day, so the notices cannot be turned into a stream of messages to a chosen number. The lock makes the
+-- count and the change one step, so concurrent sessions cannot both pass at 2.
+create function core_contact_self_check(p_person uuid, p_what text) returns void language plpgsql volatile security definer as $$
+begin
+  if p_person is distinct from core_person_id() then return; end if;
+  perform pg_advisory_xact_lock(hashtextextended('person_contact:' || p_person::text, 0));
+  if core_via_agent() is not null then
+    raise exception '%: hr/change_contact_information is draft_only; the person saves it themselves (/me)', p_what
+      using errcode = 'insufficient_privilege';
+  end if;
+  if not core_auth_fresh() then
+    raise exception '%: sign in again to change your contact details (a sign-in in the last 10 minutes is needed)', p_what
+      using errcode = 'insufficient_privilege';
+  end if;
+  if (select count(distinct h.event_id) from person_contact_history h join event_log e on e.id = h.event_id
+      where h.person_id = p_person and e.actor_person_id = p_person and lower(h.recorded_during) > now() - interval '1 day') >= 3 then
+    raise exception '%: your contact details were changed three times in the last day; try again tomorrow or ask HR', p_what
+      using errcode = 'insufficient_privilege';
+  end if;
+end $$;
+
+-- A notice to each old personal email or phone that a change replaced or removed.
+create function core_contact_notices(p_person uuid, p_old person_contact, p_event bigint) returns void
+language plpgsql volatile security definer as $$
+declare cur person_contact;
+begin
+  select * into cur from person_contact where person_id = p_person;
+  insert into outbox (topic, subject_id, payload)
+  select 'notify.contact_change.notice', p_person,
+         jsonb_build_object('channel', x.channel, 'to', x.old_value, 'event_id', p_event, 'field', x.channel,
+                            'text', 'Your ' || replace(x.channel, '_', ' ') || ' on record was changed. If this was not you, contact HR now.')
+  from (values ('personal_email', p_old.personal_email, cur.personal_email), ('phone', p_old.phone, cur.phone)) x (channel, old_value, new_value)
+  where nullif(x.old_value, '') is not null and x.old_value is distinct from x.new_value;
+end $$;
+
 create or replace function person_set_contact(p_person uuid, p_home_address jsonb, p_personal_email text, p_phone text)
 returns bigint language plpgsql volatile security definer as $$
 declare old person_contact; ev bigint;
 begin
   perform core_detail_writer(p_person, 'contact', 'person_set_contact');
-  -- A person's own phone and email receive bank codes and notices: changing them needs a fresh sign-in, never an
-  -- agent (hr/change_contact_information is draft_only), and at most 3 changes a rolling day, so the notices cannot
-  -- be turned into a stream of messages to a chosen number.
-  if p_person = core_person_id() then
-    if core_via_agent() is not null then
-      raise exception 'person_set_contact: hr/change_contact_information is draft_only; the person saves it themselves (/me)'
-        using errcode = 'insufficient_privilege';
-    end if;
-    if not core_auth_fresh() then
-      raise exception 'person_set_contact: sign in again to change your contact details (a sign-in in the last 10 minutes is needed)'
-        using errcode = 'insufficient_privilege';
-    end if;
-    if (select count(distinct h.event_id) from person_contact_history h join event_log e on e.id = h.event_id
-        where h.person_id = p_person and e.actor_person_id = p_person and lower(h.recorded_during) > now() - interval '1 day') >= 3 then
-      raise exception 'person_set_contact: your contact details were changed three times in the last day; try again tomorrow or ask HR'
-        using errcode = 'insufficient_privilege';
-    end if;
-  end if;
+  perform core_contact_self_check(p_person, 'person_set_contact');
   select * into old from person_contact where person_id = p_person;
   update person_contact set home_address = p_home_address, personal_email = p_personal_email, phone = p_phone
   where person_id = p_person;
@@ -450,14 +472,30 @@ begin
     values (p_person, p_home_address, p_personal_email, p_phone);
   end if;
   ev := (select event_id from person_contact where person_id = p_person);
-  insert into outbox (topic, subject_id, payload)
-  select 'notify.contact_change.notice', p_person,
-         jsonb_build_object('channel', x.channel, 'to', x.old_value, 'event_id', ev, 'field', x.channel,
-                            'text', 'Your ' || replace(x.channel, '_', ' ') || ' on record was changed. If this was not you, contact HR now.')
-  from (values ('personal_email', old.personal_email, p_personal_email), ('phone', old.phone, p_phone)) x (channel, old_value, new_value)
-  where nullif(x.old_value, '') is not null and x.old_value is distinct from x.new_value;
+  perform core_contact_notices(p_person, old, ev);
   return ev;
 end $$;
+
+-- Restoring an earlier contact value is a contact change too: the same own-record rules and the same notices. The
+-- 0022 function keeps its checks and does the work; it is no longer callable by the app directly.
+alter function person_detail_restore(bigint) rename to core_detail_restore_any;
+revoke execute on function core_detail_restore_any(bigint) from public, core_app;
+create function person_detail_restore(p_event bigint) returns bigint language plpgsql volatile security definer as $$
+declare pid uuid; contact boolean := false; old person_contact; ev bigint;
+begin
+  select e.subject_id, e.payload ->> 'table' = 'person_contact' into pid, contact
+  from event_log e where e.id = p_event and e.event_type = 'person.detail.changed';
+  if coalesce(contact, false) then
+    perform core_contact_self_check(pid, 'person_detail_restore');
+    select * into old from person_contact where person_id = pid;
+  end if;
+  ev := core_detail_restore_any(p_event);
+  if coalesce(contact, false) and ev is not null then
+    perform core_contact_notices(pid, old, ev);
+  end if;
+  return ev;
+end $$;
+comment on function person_detail_restore(bigint) is 'HR-024: put back the values from just before a person_detail event, as a new event that rescinds it (core_detail_restore_any). For contact details, HR-011''s own-record rules and change notices apply as in person_set_contact.';
 
 create function me_change_contact(p_home_address jsonb default null, p_personal_email text default null,
                                   p_phone text default null, p_dry_run boolean default true)
@@ -586,6 +624,8 @@ do $$ declare f text; begin
                            'core_bank_apply(uuid, text, text, text, date, text)', 'person_set_bank_account(uuid, text, text, text, date)',
                            'core_me(text, boolean)', 'core_bank_requests_expire(uuid)', 'core_bank_wrong_codes(uuid)',
                            'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)',
+                           'core_contact_self_check(uuid, text)', 'core_contact_notices(uuid, person_contact, bigint)',
+                           'person_detail_restore(bigint)',
                            'me_bank_change(text, text, text, date, boolean)', 'me_bank_change_confirm(uuid, text)',
                            'me_bank_change_cancel(uuid)', 'me_change_contact(jsonb, text, text, boolean)',
                            'me_change_preferred_name(text, boolean)', 'me_overview(uuid)'] loop
@@ -596,4 +636,4 @@ end $$;
 grant execute on function me_bank_change(text, text, text, date, boolean), me_bank_change_confirm(uuid, text),
   me_bank_change_cancel(uuid), me_change_contact(jsonb, text, text, boolean), me_change_preferred_name(text, boolean),
   me_overview(uuid), person_set_bank_account(uuid, text, text, text, date), core_auth_fresh(interval),
-  core_pay_period_from(date) to core_app;
+  core_pay_period_from(date), person_detail_restore(bigint) to core_app;
