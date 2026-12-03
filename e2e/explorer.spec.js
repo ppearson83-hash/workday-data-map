@@ -28,7 +28,7 @@ test('tables tab searches and opens a table with its columns', async ({ page }) 
   await expect(page).toHaveURL(new RegExp(`#tables/${id}$`));
   await expect(page.locator('#tdetail .meta')).toContainText(id);
   await expect(page.locator('#tdetail .meta')).toContainText('columns');
-  expect(await page.locator('#tdetail tbody tr').count()).toBeGreaterThan(0);
+  await expect(page.locator('#tdetail tbody tr').first()).toBeAttached();  // the column list renders after the meta line
 });
 
 test('processes tab lists HR, Finance and PSA processes and opens one', async ({ page }) => {

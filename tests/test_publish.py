@@ -26,7 +26,7 @@ def repo_copy(tmp_path):
     for rel in ('index.html', 'app.js', 'map.js', 'procmap.js', 'nl2sql/guard.mjs', 'architecture/arch.js', 'architecture/modules.json', 'opmodel/operating_model.json', 'industry/frameworks.json', 'integrations/families.json', 'appmap/sample_apps.json', 'underground/routes.json', 'vercel.json', 'pipeline/publish.mjs', 'pipeline/publish.json'):
         os.makedirs(tmp_path / os.path.dirname(rel), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), tmp_path / rel)
-    for d in ('data', 'api', 'design/dist', 'vendor/duckdb', 'explorer'):
+    for d in ('data', 'api', 'design/dist', 'vendor/duckdb', 'vendor/fonts', 'explorer'):
         shutil.copytree(os.path.join(ROOT, d), tmp_path / d)
     return tmp_path
 
