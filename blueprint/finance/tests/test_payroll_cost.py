@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from test_subledger_posting import CO, db, pid  # noqa: F401  (db is a fixture)
+from test_subledger_posting import CO, CO2, db, pid  # noqa: F401  (db is a fixture)
 
 PAYROLL = Path(__file__).resolve().parents[1] / 'payroll'
 sys.path.insert(0, str(PAYROLL))
@@ -222,6 +222,26 @@ def test_labour_cost_moves_to_projects_from_approved_time_only(pr):
 
 def r_journal(db, i):
     return db.run(f"select allocation_journal_id from fin_payroll_import where id = '{i['import_id']}'")
+
+
+def test_a_worker_of_another_company_is_not_matched(pr):
+    # W-PR-CA works for DEMO-CA. A DEMO-US file naming that number must not attach the line to the Canadian worker.
+    e = str(uuid.uuid4())
+    pr.run(f"""
+      insert into org_unit (id, org_type, code, name, company_id) values ('{e}', 'company', 'DEMO-CA-ORG', 'Demo Canada', '{CO2}');
+      insert into person (id, public_id, preferred_name, legal_name) values ('{e}', 'P-PR-CA', 'W-PR-CA', '{{"given":"CA"}}');
+      insert into employment (id, person_id, worker_number, worker_type, status, hire_date)
+        values ('{e}', '{e}', 'W-PR-CA', 'employee', 'active', '2024-01-01');
+      with ev as (insert into event_log (event_type, subject_type, subject_id, actor_service)
+                  values ('worker.hired', 'employment', '{e}', 'seed') returning id)
+      insert into org_assignment (employment_id, org_unit_id, org_type, valid_during, event_id)
+        select '{e}', '{e}', 'company', daterange('2024-01-01', null), id from ev;""")
+    lines = copy.deepcopy(payload()['lines'])
+    lines[2]['worker_number'] = 'W-PR-CA'
+    i = imp(pr, payload(**period(8), lines=lines))
+    assert pr.run(f"select employment_id is null from fin_payroll_line where import_id = '{i['import_id']}' and worker_number = 'W-PR-CA'") == 't'
+    exc = json.loads(pr.as_person('acct', f"select json_agg(json_build_array(kind, worker_number) order by kind) from fin_payroll_exceptions('{i['import_id']}')").stdout)
+    assert ['not_in_hr', 'W-PR-CA'] in exc
 
 
 def test_individual_pay_is_readable_only_with_the_compensation_grant(pr):

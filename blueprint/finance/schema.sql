@@ -4024,7 +4024,11 @@ begin
   n := 0;
   for l in select value from jsonb_array_elements(p -> 'lines') loop
     n := n + 1;
-    emp := (select e.id from employment e where e.worker_number = trim(l ->> 'worker_number'));
+    -- Only a worker of this company on the pay date: a number that belongs to another company's worker is not_in_hr.
+    emp := (select e.id from employment e where e.worker_number = trim(l ->> 'worker_number')
+              and exists (select 1 from org_assignment oa join org_unit u on u.id = oa.org_unit_id
+                           where oa.employment_id = e.id and u.company_id = co.id and oa.valid_during @> pd
+                             and upper_inf(oa.recorded_during)));
     cc := (select v.code from org_assignment oa join dimension_value v on v.org_unit_id = oa.org_unit_id and v.dimension_type = 'cost_center'
             where oa.employment_id = emp and oa.org_type = 'cost_center' and oa.valid_during @> pd and upper_inf(oa.recorded_during)
               and (v.company_id is null or v.company_id = co.id) limit 1);
