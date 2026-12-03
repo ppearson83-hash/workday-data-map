@@ -94,7 +94,7 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | picked | yes |
+| 1 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | in_progress | yes |
 | 2 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | picked | yes |
 | 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
 | 4 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | yes |

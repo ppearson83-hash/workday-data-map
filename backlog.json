@@ -9326,7 +9326,7 @@
     "PSA-011"
    ],
    "evidence": "psa-kb/api_design_ai_native.md forecast_margin, budget.threshold_crossed, capacity.alert; ai_native_notes.md row plan_event / budget_amendment_event; project_resource_plan_detail.standard_cost_rate vs contract_billing_rate",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
