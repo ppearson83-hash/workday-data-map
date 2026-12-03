@@ -25,7 +25,7 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 |---|---|---|---|---|
 | 1 | SEC-046 Bank account changes: erasure path and a change notice for payroll | P2 | in_progress | yes |
 | 2 | SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts | P3 | in_progress | yes |
-| 3 | SEC-048 Migration run log stops printing exact row counts | P3 | picked | waits on SEC-045 |
+| 3 | SEC-048 Migration run log stops printing exact row counts | P3 | in_progress | waits on SEC-045 |
 | 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 6 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on FIN-016 |
