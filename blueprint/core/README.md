@@ -5,6 +5,7 @@ The shared core schema (HR-001): person, organisation, company, employment, the 
 - `design.md`: every shared table with its owner area, the rules, and what each area does next.
 - `migrations/`: the canonical definition, applied in order by `migrate.sh`.
 - `seed.sh`, `seed/`: a fictional demo organisation (209 people in a clean tree, plus 25 in the awkward cases below) and its expected row counts. On a database seeded before HR-023, `seed.sh` adds only the awkward cases.
+- Deploying: run `migrate.sh`, then on Supabase `supabase/setup.sql` (API role grants, no temporary objects). On any other Postgres, also take the right to create temporary objects from everyone but the owner, as setup.sql does (SEC-049): `revoke temporary on database <db> from public, core_app;`. A role that can create objects in `pg_temp` can try to shadow core objects; PSA's migrations do this too, but a core-only database needs it from the operator.
 - `tests/`: migrations, seed, constraint and as-of tests (`PGHOST=... python -m pytest blueprint/core/tests -q`).
 
 CI: `.github/workflows/blueprint-schemas.yml` migrates twice, seeds and runs the tests in its `core` job; its `check` job, in parallel, runs the collision check with the core as a fourth area.

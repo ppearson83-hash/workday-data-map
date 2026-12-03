@@ -61,6 +61,12 @@ if [ -s "$TMP/auth" ]; then echo "authenticated holds direct grants (it must go 
   || { echo "authenticated is not a member of core_app: run blueprint/core/supabase/setup.sql" >&2; exit 1; }
 echo "anon reaches no core relation; authenticated reaches them only through core_app"
 
+# SEC-049: no API role can create temporary objects (pg_temp shadowing); setup.sql revokes TEMPORARY from PUBLIC.
+temp="$("${PSQL[@]}" -A -t -c "select string_agg(r, ', ') from unnest(array['anon', 'authenticated', 'core_app']) r
+  where has_database_privilege(r, current_database(), 'TEMPORARY')")"
+[ -z "$temp" ] || { echo "these roles can create temporary objects: $temp (run blueprint/core/supabase/setup.sql)" >&2; exit 1; }
+echo "anon, authenticated and core_app cannot create temporary objects"
+
 # A signed-in person, the way PostgREST does it: role authenticated, the token's claims in request.jwt.claims.
 SUB="$("${PSQL[@]}" -A -t -c "update person set auth_user_id = gen_random_uuid()
   where id = (select id from person where auth_user_id is null order by id limit 1) returning auth_user_id")"
