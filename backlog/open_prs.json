@@ -52,5 +52,11 @@
   "title": "CI-001: one always-on PR gate (ci-gate) with path-filtered suites",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/369"
+ },
+ {
+  "number": 370,
+  "title": "AI-043: daily free-model eval scores all three suites, groups failures by cause, warns when it has not run",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/370"
  }
 ]
