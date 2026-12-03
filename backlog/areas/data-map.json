@@ -494,7 +494,7 @@
     "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "MAP-016",

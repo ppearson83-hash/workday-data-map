@@ -549,7 +549,7 @@ Personas: caio, cio. From wishes: CAIO-11, CIO-08, CIO-05. Depends on: MAP-001, 
 
 ### MAP-015 Add an order-to-cash and procure-to-pay lineage view
 
-P2 · value 4 · effort L · explore · status picked
+P2 · value 4 · effort L · explore · status in_progress
 
 **Problem.** A CFO cannot pick an invoice line and see the unbroken path back to its source and forward to payment and ledger. Quote-to-cash exists in the PSA chain and procure-to-pay now exists in the Finance chain (finance_chain.csv), but neither is drawn, and the catalog has no ledger tables to end the path on.
 
