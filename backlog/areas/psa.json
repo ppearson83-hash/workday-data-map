@@ -647,7 +647,7 @@
     "HR-003"
    ],
    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-020",

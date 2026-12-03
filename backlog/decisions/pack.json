@@ -305,48 +305,6 @@
       "blocks_count": 1
     },
     {
-      "key": "integration#2",
-      "area": "integration",
-      "short": "Who runs a generated integration",
-      "question": "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?",
-      "default": "The customer, on their own host. We never hold their SFTP keys or worker snapshots.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "INT-005"
-      ],
-      "blocks": [
-        "INT-005"
-      ],
-      "blocks_count": 1
-    },
-    {
-      "key": "psa#3",
-      "area": "psa",
-      "short": "Who reviews rule-completed time",
-      "question": "Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?",
-      "default": "The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. The reviewer and the share are settings.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "PSA-019"
-      ],
-      "blocks": [
-        "PSA-019"
-      ],
-      "blocks_count": 1
-    },
-    {
       "key": "tenant-health#1",
       "area": "tenant-health",
       "short": "Showing the demo score outside the project",
@@ -515,6 +473,40 @@
       "default": "Migration onto the free system first. Selling it as a stand-alone Workday integration product is revisited after the first migration runs.",
       "take_by": "2026-12-02",
       "reverse": "Low. The engine stays general; only priorities change.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "integration#2",
+      "area": "integration",
+      "short": "Who runs a generated integration",
+      "question": "Who operates a generated integration: the customer on their own host, or us as a hosted service that then holds their SFTP keys and worker snapshots?",
+      "default": "The customer, on their own host. We never hold their SFTP keys or worker snapshots.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium. Offering hosting later needs SEC-029 and a paid plan, but nothing is lost by starting here.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "psa#3",
+      "area": "psa",
+      "short": "Who reviews rule-completed time",
+      "question": "Sampled review under SEC-002: who is the named reviewer of rule-completed time (the line manager, the project manager or a finance controller), and is a weekly digest with pull-back (PSA-019) enough, or must a fixed share of entries be re-approved by a person?",
+      "default": "The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. The reviewer and the share are settings.",
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "standing approval",

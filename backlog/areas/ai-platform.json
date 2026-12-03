@@ -429,7 +429,7 @@
     "AI-004"
    ],
    "evidence": "psa-kb/business_processes/ai_native_notes.md ('LLM calls are optional and can be swapped for a local model'); hr-kb/docs/ai-native-design.md 'Fully offline, zero-cost alternative'",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "AI-014",
@@ -987,7 +987,7 @@
     "PSA-004",
     "SEC-006"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-034",
@@ -1283,7 +1283,7 @@
    "depends_on": [
     "SEC-005"
    ],
-   "status": "in_progress"
+   "status": "done"
   }
  ]
 }

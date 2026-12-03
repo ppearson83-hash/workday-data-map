@@ -17,3 +17,12 @@ alter default privileges for role postgres in schema public revoke all on functi
 -- Signed-in users act as themselves through core_app; PostgREST sets request.jwt.claims from their token, and
 -- core_person_id() maps its sub to person.auth_user_id. anon gets nothing.
 grant core_app to authenticated;
+
+-- SEC-049: no API role may create temporary objects. A temporary table, view or function lives in pg_temp, which
+-- PostgreSQL searches first unless a function's search_path names it last; the core pins pg_temp last in every
+-- security definer function (0003, 0009, 0043), and this removes the ability to plant anything there at all.
+-- Postgres grants TEMPORARY on every database to PUBLIC by default, so it is revoked from PUBLIC and, in case a
+-- platform grants it directly, from each API role. The postgres role (the owner) keeps it for migrations.
+do $$ begin
+  execute format('revoke temporary on database %I from public, anon, authenticated, core_app', current_database());
+end $$;
