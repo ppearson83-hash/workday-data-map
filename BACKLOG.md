@@ -4509,7 +4509,7 @@ Personas: chro, manager. From wishes: CHRO-04, MGR-03, CHRO-18. Depends on: HR-0
 
 ### HR-014 Model a reorganisation as a future-dated scenario before committing it
 
-P2 · value 3 · effort L · build · status proposed
+P2 · value 3 · effort L · build · status picked
 
 **Problem.** Restructures are executed and then patched; nobody sees in advance whose manager, approver or cost center changes. Needs SEC-005 role scope recalculation on org change.
 
@@ -7936,7 +7936,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-001. Evidence: engine/ (
 
 ### TB-010 Before and after: capture the tenant before a package, score it after, and diff the two
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** A build is only trusted if you can see what changed and that health did not fall.
 

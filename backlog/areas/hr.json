@@ -532,7 +532,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 2 stage 3 (Reorganization: Create Subordinate, Assign Superior, Inactivate Organization; Mass Operation Management); ai-native-design.md org_unit.valid_during and org_closure",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "HR-015",
