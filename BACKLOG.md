@@ -4901,7 +4901,7 @@ Personas: cfo. From wishes: CFO-06. Depends on: FIN-006, FIN-007, FIN-008, FIN-0
 
 ### FIN-010 Build AR cash application and aging, first slice
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** The PSA design stops at the invoice: customer payments and their application are outside its core, so there is no way to see what has been collected or how old the debt is.
 
