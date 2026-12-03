@@ -66,14 +66,28 @@ def why_walled(item, cols=None, known=None):
         norm = s.replace(os.sep, '/')
         if any(store in norm for store in TENANT_STORES):
             return f'{s} is in a tenant data store'
-        if os.path.isfile(s):
+        # Fails closed: a pattern or a path that is not there yet cannot be checked, and a folder is checked file by
+        # file (one walled or unreadable file refuses it all).
+        if any(c in s for c in '*?['):
+            return f'{s} is a pattern; name the files'
+        if os.path.isdir(s):
+            for d, _, files in os.walk(s):
+                for name in sorted(files):
+                    if (w := why_walled(os.path.join(d, name), cols, known)):
+                        return f'{s} holds {w}'
+            return None
+        if not os.path.isfile(s):
+            return f'{s} does not exist yet, so it cannot be checked'
+        try:
             with open(s, encoding='utf-8', errors='replace') as f:
                 text = f.read(2_000_000)
-            header = text.split('\n', 1)[0]
-            for n in sorted(VALUE_FIELDS):
-                if re.search(r'["\']\s*(%s)\s*["\']\s*:' % re.escape(n), text, re.I) \
-                        or re.search(r'(^|[,;\t|])\s*"?%s"?\s*([,;\t|]|$)' % re.escape(n), header, re.I):
-                    return f'{s} carries the walled field {n}'
+        except OSError:
+            return f'{s} cannot be read, so it cannot be checked'
+        header = text.split('\n', 1)[0]
+        for n in sorted(VALUE_FIELDS):
+            if re.search(r'["\']\s*(%s)\s*["\']\s*:' % re.escape(n), text, re.I) \
+                    or re.search(r'(^|[,;\t|])\s*"?%s"?\s*([,;\t|]|$)' % re.escape(n), header, re.I):
+                return f'{s} carries the walled field {n}'
         return None
     parts = [_ident(p) for p in s.split('.') if p.strip()]
     if not parts:
