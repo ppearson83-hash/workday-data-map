@@ -70,7 +70,10 @@ only adds, changes and one leaver record (the spec's `delta.leaver`) for each wo
 yet, everyone is an add. The snapshot is saved only after the supplier has the file, so a failed delivery is sent
 again next run; a run with nothing to send delivers nothing and logs `no_changes`. The run log gains `mode`, `adds`,
 `changes`, `unchanged` and `leavers` (counts only). If more than half of the last run would leave, the run is
-refused as a likely short extract (`--allow-mass-leavers` sends them on purpose).
+refused as a likely short extract (`--allow-mass-leavers` sends them on purpose). Before anything is delivered the
+run also checks that the leaver passes the spec (every mandatory extract field is kept or set, set values are allowed
+codes) and that the snapshot can be written. In CSV and fixed-width files the trailer's count and totals include the
+leaver rows, because they are rows of the file.
 
 The snapshot holds, per worker key, a SHA-256 of the record as sent and the leaver's `keep` fields (for SCIM, the
 employee ID and user name). That is worker data, so the run fails if `--state` is inside any git checkout: this

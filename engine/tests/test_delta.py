@@ -140,3 +140,39 @@ def test_a_full_run_is_unchanged_without_a_state_folder(tmp_path, monkeypatch):
     x.write_text(json.dumps({'Report_Entry': clean_entries()}))
     code, e = host.run(SCIM, str(x), f'dir:{tmp_path / "drop"}', str(tmp_path / 'run.jsonl'))
     assert code == 0 and e['mode'] == 'full' and 'adds' not in e
+
+
+def test_a_leaver_that_would_fail_the_spec_is_refused_before_any_run(tmp_path, monkeypatch):
+    bad = copy.deepcopy(SPEC)
+    bad['delta']['leaver']['keep'] = ['external_id']             # userName is mandatory and would be blank
+    with pytest.raises(delta.DeltaError, match='mandatory field blank'):
+        delta.config(bad, MAPPING)
+    bad = copy.deepcopy(SPEC)
+    bad['delta']['leaver']['set'] = {'active': 'no'}              # not one of active's allowed codes
+    with pytest.raises(delta.DeltaError, match='allowed codes'):
+        delta.config(bad, MAPPING)
+
+
+def test_a_snapshot_with_other_leaver_fields_is_refused(tmp_path):
+    p = tmp_path / 's.json'
+    p.write_text(json.dumps({'format': 1, 'spec_id': SPEC['spec_id'], 'key': 'external_id', 'keep': ['external_id'], 'records': {}}))
+    with pytest.raises(delta.DeltaError, match='another spec'):
+        delta.load(str(p), SPEC['spec_id'], 'external_id', ['external_id', 'user_name'])
+
+
+def test_nothing_is_delivered_when_the_snapshot_cannot_be_written(tmp_path, monkeypatch):
+    (tmp_path / 'afile').write_text('x')
+    monkeypatch.setattr(signoff, 'check', lambda *a, **k: [])
+    x = tmp_path / 'x.json'
+    x.write_text(json.dumps({'Report_Entry': clean_entries()}))
+    code, e = host.run(SCIM, str(x), f'dir:{tmp_path / "drop"}', str(tmp_path / 'run.jsonl'), state=str(tmp_path / 'afile' / 'state'))
+    assert code == host.EXIT_REFUSED and 'cannot be written' in e['error'] and not (tmp_path / 'drop').exists()
+    code, e = host.run(SCIM, str(x), f'dir:{tmp_path / "drop"}', str(tmp_path / 'run.jsonl'), state='')
+    assert code == host.EXIT_REFUSED and 'empty' in e['error'] and not (tmp_path / 'drop').exists()
+
+
+def test_one_or_two_leavers_in_a_small_population_are_normal(tmp_path, monkeypatch):
+    base = clean_entries()[:2]
+    run(tmp_path, base, monkeypatch, 'first')
+    code, e, sent = run(tmp_path, [], monkeypatch, 'both_left')
+    assert code == 0 and e['leavers'] == 2 and {r['active'] for r in sent} == {False}

@@ -196,7 +196,7 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
     try:
         if drop_invalid and not synthetic:
             raise RunError('refused', '--drop-invalid-synthetic-rows is only for synthetic runs', EXIT_REFUSED)
-        if drop_invalid and state:
+        if drop_invalid and state is not None:
             raise RunError('refused', '--drop-invalid-synthetic-rows cannot be used with --state: a dropped row would count as sent', EXIT_REFUSED)
         spec, mapping, integ = load(folder)
         entry['map_version'] = (mapping.get('map') or {}).get('map_version')
@@ -214,14 +214,18 @@ def run(folder, extract, target, log_path, params_path=None, synthetic=False, dr
         entries = data.get('Report_Entry', data) if isinstance(data, dict) else data
         entry['extract_entries'] = len(entries)
         params = yaml.safe_load(open(params_path)) if params_path else {}
-        entry['mode'] = 'delta' if state else 'full'
+        entry['mode'] = 'delta' if state is not None else 'full'
         snap_path = new_snap = None
-        if state:
+        if state is not None:
             try:
+                if not str(state).strip():
+                    raise delta.DeltaError('--state is empty: name a folder outside any git checkout')
                 snap_path = delta.state_file(state, integration)
+                cfg = delta.config(spec, mapping)
                 entries, new_snap, counts = delta.plan(spec, mapping, entries, params or {},
-                                                       delta.load(snap_path, spec['spec_id'], (spec.get('delta') or {}).get('key')),
+                                                       delta.load(snap_path, spec['spec_id'], cfg['key'], cfg['keep']),
                                                        allow_mass_leavers=allow_mass_leavers)
+                delta.check_writable(snap_path)
             except delta.DeltaError as e:
                 raise RunError('refused', str(e), EXIT_REFUSED)
             entry.update(counts)

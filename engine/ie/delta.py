@@ -39,6 +39,16 @@ def config(spec, mapping):
             raise DeltaError('the spec delta block names a field that is not in the detail record')
     if d['key'] not in keep:
         keep.insert(0, d['key'])   # a leaver must say who left
+    # the leaver must pass the supplier spec: every mandatory field read from the extract is kept or set
+    rows = runtime.record_rows(mapping, det['id'])
+    if any(r['required'] == 'M' and r['source']['kind'] == 'workday' and r['field_id'] not in keep and r['field_id'] not in setv
+           for r in rows):
+        raise DeltaError('the spec delta.leaver leaves a mandatory field blank: add it to keep or set')
+    fields = {f['id']: f for f in det['fields']}
+    for f, v in setv.items():
+        codes = [str(a.get('code')) for a in fields.get(f, {}).get('allowed') or []]
+        if codes and str(v) not in codes:
+            raise DeltaError('the spec delta.leaver sets a field to a value its allowed codes do not hold')
     return {'key': d['key'], 'keep': keep, 'set': {k: str(v) for k, v in setv.items()}}
 
 
@@ -62,11 +72,12 @@ def state_file(state_dir, integration):
     return os.path.join(state_dir, integration + '.json')
 
 
-def load(path, spec_id, key):
+def load(path, spec_id, key, keep=None):
     if not os.path.exists(path):
         return None
     snap = json.load(open(path))
-    if snap.get('format') != FORMAT or snap.get('spec_id') != spec_id or snap.get('key') != key:
+    if snap.get('format') != FORMAT or snap.get('spec_id') != spec_id or snap.get('key') != key \
+            or (keep is not None and snap.get('keep') != keep):
         raise DeltaError('the snapshot was made for another spec or key: move it aside to start again with a full send')
     return snap
 
@@ -102,15 +113,28 @@ def plan(spec, mapping, entries, params, snap, max_leaver_share=0.5, allow_mass_
         else:
             counts['unchanged'] += 1
     gone = sorted(set(before) - set(now))
-    if before and not allow_mass_leavers and len(gone) > max_leaver_share * len(before):
+    # a short extract would deprovision everyone; a handful of leavers in a small population is normal
+    if before and not allow_mass_leavers and len(gone) > max(2, max_leaver_share * len(before)):
         raise DeltaError(f'{len(gone)} of {len(before)} records would be sent as leavers: refused as a likely short '
                          'extract; check the report, or rerun with --allow-mass-leavers')
     for k in gone:
         send.append({OVERRIDE: {**before[k]['keep'], **cfg['set']}})
         counts['leavers'] += 1
-    keep = {'format': FORMAT, 'spec_id': spec['spec_id'], 'key': cfg['key'],
+    keep = {'format': FORMAT, 'spec_id': spec['spec_id'], 'key': cfg['key'], 'keep': cfg['keep'],
             'saved': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'records': now}
     return send, keep, counts
+
+
+def check_writable(path):
+    """Before anything is delivered: the snapshot can be written, so a delivered file is always remembered."""
+    d = os.path.dirname(os.path.abspath(path))
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=d, prefix='.probe-')
+        os.close(fd)
+        os.unlink(tmp)
+    except OSError:
+        raise DeltaError('the state folder cannot be written: nothing was delivered')
 
 
 def save(path, snap):
