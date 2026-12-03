@@ -16,6 +16,9 @@ On every push to `main` (and on a manual run; on any other branch the checks run
 2. `deploy` has `needs:` on all four and no `always()`, so one failed or cancelled job skips the deploy and
    production keeps the last good version.
 3. After a deploy, `smoke` runs Playwright against the deployed URL.
+4. `not-deployed` (MAP-010) runs on `main` whenever `deploy` did not succeed, names each gate job that failed, was
+   cancelled or timed out, and fails, so the run and the commit go red instead of quietly grey. A run that was
+   still queued when a newer push replaced it has no jobs and stays cancelled; the newer run deploys.
 
 The pipeline, engine and blueprint workflows no longer have their own `push: main` trigger: on `main` they run
 only inside the gate, so a commit is checked once and the result is the one the deploy depends on.

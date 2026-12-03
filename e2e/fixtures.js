@@ -1,25 +1,20 @@
-// Shared fixture: fails a test on any uncaught page error or Content-Security-Policy violation, and (only when
-// E2E_CDN_DIR is set) serves the pinned DuckDB .wasm from a local copy of the npm package, for sandboxes that cannot
-// reach cdn.jsdelivr.net (E2E_CDN_DIR=vendor/duckdb-build after npm ci there).
+// Shared fixture: fails a test on any uncaught page error, any Content-Security-Policy violation, or any request to
+// a host other than the site's own (MAP-010: the explorer is self-hosted, DuckDB-WASM and fonts included). Such a
+// request is aborted, so a test also shows what the page does when another host is unreachable.
 import { test as base, expect } from '@playwright/test';
-import { readFileSync, existsSync } from 'node:fs';
-import path from 'node:path';
-
-const CDN_DIR = process.env.E2E_CDN_DIR;
-const DUCKDB = 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.29.0/';
 
 export const test = base.extend({
-  context: async ({ context }, use) => {
-    if (CDN_DIR) {
-      await context.route(`${DUCKDB}**`, route => {
-        const rel = route.request().url().slice(DUCKDB.length);
-        const file = path.join(CDN_DIR, 'node_modules/@duckdb/duckdb-wasm', rel);
-        if (!existsSync(file)) return route.fulfill({ status: 404 });
-        const type = file.endsWith('.wasm') ? 'application/wasm' : 'text/javascript';
-        return route.fulfill({ status: 200, contentType: type, body: readFileSync(file) });
-      });
-    }
+  offsite: async ({}, use) => { await use([]); },
+  context: async ({ context, baseURL, offsite }, use) => {
+    const own = new URL(baseURL).origin;
+    await context.route('**/*', route => {
+      const u = route.request().url();
+      if (u.startsWith('blob:') || u.startsWith('data:') || new URL(u).origin === own) return route.fallback();
+      offsite.push(u);
+      return route.abort('blockedbyclient');
+    });
     await use(context);
+    expect(offsite, 'requests to another host (MAP-010: everything is served from the site itself)').toEqual([]);
   },
   page: async ({ page }, use) => {
     const errors = [];

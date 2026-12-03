@@ -131,3 +131,11 @@ def test_capture_fills_the_report_owner_from_the_private_setting():
                     ("a/b/c", {}), ("../TB_X", {}), ("o/TB_X?format=xml", {}), ("o/TB_X#x", {}), ("o/..", {})):
         with pytest.raises(RuntimeError):
             bulk.report_path(path, s)
+
+
+def test_every_pack_request_passes_the_capture_handoff_check():
+    """Stage 1 of the capture workflow checks a request's shape before handing it over (.github/scripts/handoff.py)."""
+    spec = importlib.util.spec_from_file_location("handoff", os.path.join(ROOT, ".github", "scripts", "handoff.py"))
+    handoff = importlib.util.module_from_spec(spec); spec.loader.exec_module(handoff)
+    for pack in PACKS:
+        handoff._capture(R.capture_request(pack))
