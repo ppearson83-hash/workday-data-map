@@ -10789,7 +10789,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },

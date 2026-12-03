@@ -8158,7 +8158,7 @@ Personas: ciso, security_admin. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-003 Workforce report pages generated as a Power BI project report
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** A semantic model alone does not show a CHRO anything.
 
