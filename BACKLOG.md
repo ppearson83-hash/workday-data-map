@@ -878,7 +878,7 @@ Personas: cio, cfo. From wishes: . Depends on: MAP-009, MAP-019. Evidence: Propo
 
 ### MAP-031 Measure HR migration coverage column by column
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** HR's target mapping is at table level only, so HR coverage cannot be compared with Finance or PSA.
 
