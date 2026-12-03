@@ -4482,7 +4482,7 @@ Personas: ceo, chro, cio, cfo. From wishes: CEO-07, CHRO-15, CIO-15, CFO-15. Dep
 
 ### HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value
 
-P2 · value 4 · effort S · build · status in_progress
+P2 · value 4 · effort S · build · status done
 
 **Problem.** person_sensitive has one free-text gender column with no source and no way to tell 'declined' from 'empty'. A statutory file such as PAPDIS accepts only M or F, so the code a pension spec demands becomes who the system says a person is, and the open gender decision in the integration engine has no column that can express either answer.
 

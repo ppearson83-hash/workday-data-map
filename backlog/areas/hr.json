@@ -898,7 +898,7 @@
     "INT-013"
    ],
    "evidence": "blueprint/core/migrations/0002_person.sql person_sensitive (date_of_birth date, gender text, ethnicity text, disability jsonb); person.preferred_name and legal_name already split (the pattern to copy); integration engine ENGINE_README.md open decision 'Gender: PAPDIS accepts only M/F'; EMP-18, INT-013.",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "HR-026",
