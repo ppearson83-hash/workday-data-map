@@ -82,11 +82,13 @@ def test_scan_catches_a_planted_person():
     try:
         q(db, "create table person (name text, email text, ni text); "
               "insert into person values ('Margaret Thornbury', 'margaret.thornbury@gmail.com', 'AB123456C'); "
-              "create table note (body text); insert into note values ('see https://wd5.myworkday.com/acme/d/home.htmld')")
+              "create table note (body text); insert into note values ('see https://wd5.myworkday.com/acme/d/home.htmld'); "
+              "create schema fin; create table fin.card (holder text, pan text); insert into fin.card values ('x', '4539148803436467')")
         r = subprocess.run([sys.executable, os.path.join(DEMO, 'scan.py'), '-d', db], capture_output=True, text=True)
         assert r.returncode == 1
         assert 'email: public.person' in r.stdout or 'email:' in r.stdout
         assert 'tenant_identifier: public.note' in r.stdout
+        assert 'card_number: fin.card' in r.stdout  # a schema the demo does not have yet is scanned too
     finally:
         subprocess.run(['dropdb', '--if-exists', db], capture_output=True)
 
