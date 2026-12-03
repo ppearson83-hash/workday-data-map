@@ -10,6 +10,8 @@
 //   node migrate/cli.mjs verify [--entities employee] [--person <name hash>]   (read only: field by field, source against target)
 //   node migrate/cli.mjs name-hash --name "Given Family"                     (local only; prints the hash a verify request takes)
 //   node migrate/cli.mjs approvals [--via direct] [--target business_central]   (plan only: approval workflows and a cannot-map report)
+//   node migrate/cli.mjs inspect --target salesforce            (read only: counts and the custom fields the org still needs)
+//   node migrate/cli.mjs masters --target salesforce [--entities employee,customer] [--apply]   (INT-038, through staging)
 //   node migrate/cli.mjs request migrate/requests/0001.json     (a committed request file)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setup } from './src/setup.js';
@@ -17,6 +19,8 @@ import { loadConfig as readConfig, clients, check, inspect, discover, masters, h
 import { openItems } from './src/openitems.js';
 import { verify, nameHash } from './src/verify.js';
 import { approvals } from './src/approvals.js';
+import { WorkdayClient, workdayConfig } from './src/workday.js';
+import { SalesforceClient, sfConfig, salesforce, salesforceConfig, loadSalesforcePack } from './src/targets/salesforce.js';
 
 function parse(argv) {
   const [command, ...rest] = argv; const args = {};
@@ -42,6 +46,15 @@ export async function run(command, args, env = process.env) {
   }
   // Approvals only plans: creating workflows in a target is a separate step that needs a named go-ahead.
   if (command === 'approvals' && write) { const err = new Error('approvals writes a plan only'); err.code = 'approvals_plan_only'; throw err; }
+  // INT-038: a prebuilt connector. It needs no Business Central settings, and runs through staging only.
+  if (args.target === 'salesforce' && command !== 'approvals') {
+    if (!['inspect', 'masters'].includes(command)) { const err = new Error(`${command} has no Salesforce target`); err.code = 'target_command_unsupported'; throw err; }
+    const pack = loadSalesforcePack();
+    const target = salesforce(new SalesforceClient(sfConfig(env, pack), { readOnly: !write }), pack);
+    if (command === 'inspect') { await target.open(); return target.inspect(); }
+    const { cfg, entities } = salesforceConfig(loadConfig(), pack, args.entities ? String(args.entities).split(',') : undefined);
+    return masters({ bc: null, wd: new WorkdayClient(workdayConfig(env)) }, cfg, { entities, apply: write, via: 'staging', target, runId: env.GITHUB_RUN_ID ? `gh-${env.GITHUB_RUN_ID}` : undefined });
+  }
   const c = clients(env, { write: write && command !== 'verify' && command !== 'approvals' });
   switch (command) {
     case 'check': return check(c);
