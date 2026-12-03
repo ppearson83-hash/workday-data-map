@@ -58,5 +58,11 @@
   "title": "INT-005: true deltas in the engine host (snapshot diffing)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
+ },
+ {
+  "number": 382,
+  "title": "HR-008: load current-state HR data from a Workday staging run and reconcile it",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/382"
  }
 ]
