@@ -131,7 +131,7 @@ jobs:
     # migrations, print every table's row count before and after, require the same schema as a fresh build, and run
     # the database tests on cores built that way.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25  # 8 to 15 minutes on a shared runner; 15 cancelled a pull request run on 2026-12-03
     services:
       postgres:
         image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
