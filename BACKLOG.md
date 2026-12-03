@@ -2275,7 +2275,7 @@ Personas: ciso, cio, manager. From wishes: . Depends on: AI-036. Evidence:
 
 ### AI-043 Make the free-model eval score all three suites and find out why it scores 12.5%
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** The daily eval on the free Workers AI model answered the 16-question map sample and passed 2 of 16, then ran out of the free daily allowance, so the live and plain-English SQL samples were skipped. A score from one suite, at 12.5%, says little, and nobody knows whether the low score is the model, the prompts or the tools. The scheduled run also did not start on its first night.
 
