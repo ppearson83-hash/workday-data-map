@@ -3241,7 +3241,7 @@ Personas: ciso, ceo. From wishes: . Depends on: SEC-019, MAP-032. Evidence: Owne
 
 ### SEC-007 Make the event log and audit log tamper-evident and exported out of reach
 
-P2 · value 5 · effort M · build · status proposed
+P2 · value 5 · effort M · build · status in_progress
 
 **Problem.** An append-only log that an administrator or a leaked service key can alter is not evidence. The CFO needs books an auditor accepts and the CISO needs proof history was not edited. Iteration 3: the live tenant write record (SEC-025) should land in the same out-of-reach store once this exists.
 
@@ -8150,13 +8150,14 @@ P2 · value 4 · effort M · feature · status proposed
 
 **Acceptance criteria**
 
-- [ ] Scope rows carry a from and to month, built from assignment history
-- [ ] A manager's monthly headcount for a past month matches the tree as it was that month
-- [ ] Leavers appear in the months they were in scope and not after
-- [ ] The persona leak test (FAB-010) covers a leaver and a person who moved teams
-- [ ] fabric/README.md limit note is removed
+- [ ] Dated scope: a manager or HR partner sees a person only for the months that person's assignment sat inside their tree or organisation, using the assignment as of each month. A mover appears in the old manager's view up to the move month and in the new manager's view from it, and neither sees the other side's months
+- [ ] For a leaver, in-scope months only, a manager sees identity, job, organisation, location, start date, end date and the monthly facts the role could already see. They do not see the termination reason beyond voluntary or involuntary, rehire eligibility, final pay or settlement, or anything dated after the end date. HR partners keep their current class grants, limited to in-scope months
+- [ ] A leaver stays visible at person level to the manager for 24 months after the end date, then only in aggregate counts, until SEC-011 sets the schedule
+- [ ] Monthly counts in a manager's view keep the fewer-than-5 suppression, and a month whose change in headcount is 1 to 4 shows the change as suppressed when the role cannot see the person, so a leaver cannot be found by differencing two months
+- [ ] The persona leak test (FAB-010) covers a leaver, a mover in both directions and a manager whose own tree changed
+- [ ] The limit note in fabric/README.md is removed
 
-Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence: 
+Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002, FAB-010. Evidence: 
 
 ### FAB-007 Map each Power BI role to an Entra group at deploy
 

@@ -23,9 +23,9 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 2 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 3 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | proposed | waits on FIN-016 |
+| 1 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | in_progress | waits on FIN-016 |
+| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
+| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 4 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
 | 5 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
 | 6 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
@@ -186,8 +186,8 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 | 3 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
 | 4 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-009 |
 | 5 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
-| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | proposed | yes |
-| 7 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 6 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
+| 7 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | proposed | waits on FAB-010 |
 | 8 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
