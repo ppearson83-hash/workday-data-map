@@ -29,7 +29,7 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### Pay transparency: country and what 'pay' means (hr#3)
-- **Blocks 12** (3 directly: HR-012, HR-017, HR-018)
+- **Blocks 9** (2 directly: HR-012, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
