@@ -297,3 +297,42 @@ scope sign-off names its recipient (`target` in the scope, Business Central when
 scope id), so worker data stops with `people_scope_names_another_target` when the sign-off is for a different
 target. Another target is not handed worker rows even on a dry run unless the scope names it. The name is the adapter's own, so an adapter is reviewed code in this repo, never something a run file can choose; the commands pass none. An adapter may also offer `open()`, called before any source read. Ledger history and open invoices still call Business Central directly; they move behind the same
 five calls next.
+
+## Prebuilt connectors: Salesforce (INT-038)
+
+A prebuilt connector is a target adapter (the five calls in `src/adapter.js`) plus a pack in `config/targets/`. The
+pack names the objects the connector writes, maps them from staged blueprint columns (never Workday fields), lists
+what it cannot carry and carries its own people scope. Business Central was the first target; Salesforce is the first
+prebuilt connector: `src/targets/salesforce.js` with `config/targets/salesforce.json`.
+
+- Workers become Contacts and customers become Accounts, through the REST API. Each record is matched on an
+  external-ID field (`Workday_Worker_Number__c`, `Workday_Customer_Number__c`) and written by upsert, so a create sent
+  twice still makes one record and a rerun of the same rows writes nothing. A leaver gets `Workday_Active__c = false`;
+  nothing is ever deleted.
+- It runs through staging only, dry run by default. Writes also need `MIGRATE_WRITE_ENABLED` and the org's host on
+  `SF_ALLOWED_HOSTS`, so an org nobody listed is never written to.
+- Worker rows reach Salesforce only when the pack's own `people_scope` (target `salesforce`) is signed off. The
+  Business Central sign-off does not carry over. Customers load without it.
+
+```bash
+node migrate/cli.mjs inspect --target salesforce            # read only: counts and the custom fields still missing
+node migrate/cli.mjs masters --target salesforce             # dry run: plan per entity
+node migrate/cli.mjs masters --target salesforce --apply     # load, then read back every key
+node --test migrate/test/salesforce.test.js                  # against a fake org, no network
+```
+
+Settings: `SF_LOGIN_URL` (the org's My Domain URL), `SF_CLIENT_ID`, `SF_ALLOWED_HOSTS` (the login host and the org host, as in the
+instance URL), optional `SF_API_VERSION` (default from the pack); secret `SF_CLIENT_SECRET`. Same rules as the other
+settings: secrets and tenant-identifying values never go in a repository variable.
+
+Setting up a free test org (once, by a person):
+1. Sign up for a free Developer Edition at https://developer.salesforce.com/signup.
+2. Setup, Object Manager: add the custom fields listed under `setup` in the pack (two on Contact, one on Account),
+   ticking External ID and Unique on the number fields.
+3. Setup, External Client App Manager: create an app with OAuth, enable the client credentials flow, give it the
+   `api` scope and choose a run-as user whose profile can edit Contacts and Accounts and those fields.
+4. Put the consumer key and secret in the GitHub environment the run uses. Claude never handles the secret.
+
+In GitHub Actions a Salesforce run is a request file like `{"command": "inspect", "args": {"target": "salesforce"}}`.
+It runs in `migrate-run` with the `tenant-write` environment: add `SF_LOGIN_URL`, `SF_CLIENT_ID` and `SF_ALLOWED_HOSTS`
+to the `MIGRATE_SETTINGS` JSON secret and `SF_CLIENT_SECRET` as its own secret.

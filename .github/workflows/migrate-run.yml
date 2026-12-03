@@ -113,6 +113,8 @@ jobs:
           BC_CLIENT_SECRET: ${{ secrets.BC_CLIENT_SECRET }}
           WORKDAY_MIGRATE_CLIENT_SECRET: ${{ secrets.WORKDAY_MIGRATE_CLIENT_SECRET }}
           WORKDAY_REFRESH_TOKEN: ${{ secrets.WORKDAY_REFRESH_TOKEN }}
+          # INT-038: only for --target salesforce requests. SF_LOGIN_URL, SF_CLIENT_ID and SF_ALLOWED_HOSTS go in MIGRATE_SETTINGS.
+          SF_CLIENT_SECRET: ${{ secrets.SF_CLIENT_SECRET }}
         run: cat "$REQUEST_FILE" && node migrate/cli.mjs request "$REQUEST_FILE"
       - name: Seal
         if: always() && steps.req.outputs.file != ''
