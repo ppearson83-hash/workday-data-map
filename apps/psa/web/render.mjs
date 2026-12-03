@@ -94,4 +94,31 @@ export const CSS = `
 .fill.hot{background:var(--bad)}.fill.time{background:var(--mut)}.val{text-align:right;font-variant-numeric:tabular-nums}
 table.cmp{border-collapse:collapse;width:100%;margin:12px 0;font-variant-numeric:tabular-nums}table.cmp caption{text-align:left;font-weight:600;padding:4px 0}
 table.cmp th,table.cmp td{border-top:1px solid var(--line);padding:6px 8px;text-align:right}table.cmp th[scope=row]{text-align:left}
-@media (max-width:420px){.bar{grid-template-columns:1fr 3.5em}.bar .lbl{grid-column:1/-1}}`;
+@media (max-width:420px){.bar{grid-template-columns:1fr 3.5em}.bar .lbl{grid-column:1/-1}}
+.switch.on p{color:var(--bad);font-weight:600}.sr{position:absolute;left:-9999px}form.pb{display:flex;flex-wrap:wrap;gap:4px}form.pb input{width:auto;flex:1 1 10em;padding:4px 6px}form.pb button{margin:0;padding:4px 10px}
+table.near td{text-align:left}`;
+
+// PSA-019: the weekly digest of time approved by rule. A read with one action (pull an entry back); nothing to clear.
+const THRESHOLD_FMT = { amount_limit: (v) => money(v), daily_hours: (v) => hours(v), planned_hours: (v) => hours(v) };
+export function renderDigest(d) {
+  const ks = d.kill_switch || {};
+  const rules = (d.rules || []).map((r) => {
+    const th = (r.thresholds || []).map((t) => {
+      const fmt = THRESHOLD_FMT[t.threshold] || ((v) => String(v));
+      const rows = (t.nearest || []).map((x) => `<tr data-entry="${esc(x.time_entry_id)}"><td>${esc(x.worker)}</td><td>${esc(x.project)}</td><td>${esc(x.date)}</td>
+<td>${esc(fmt(x.observed))} of ${esc(fmt(x.limit))}</td><td>${x.pulled_back ? '<span class="mut">pulled back</span>'
+        : `<form method="post" action="/digest/pull-back" class="pb"><input type="hidden" name="entry" value="${esc(x.time_entry_id)}"><input type="hidden" name="week" value="${esc(d.week)}">
+<label class="sr" for="r-${esc(t.threshold)}-${esc(x.time_entry_id)}">Why</label><input id="r-${esc(t.threshold)}-${esc(x.time_entry_id)}" name="reason" required minlength="3" placeholder="Why a person should look">
+<label class="sr" for="to-${esc(t.threshold)}-${esc(x.time_entry_id)}">Who decides (work email)</label><input id="to-${esc(t.threshold)}-${esc(x.time_entry_id)}" name="to" type="email" placeholder="Who decides (work email)"><button type="submit">Pull back</button></form>`}</td></tr>`).join('');
+      return `<h3>${esc(t.label)}: nearest three</h3><table class="cmp near" data-threshold="${esc(t.threshold)}"><thead><tr><th scope="col">Who</th><th scope="col">Project</th><th scope="col">Date</th><th scope="col">Against the limit</th><th scope="col"></th></tr></thead><tbody>${rows}</tbody></table>`;
+    }).join('');
+    return `<section class="rule" data-rule="${esc(r.rule_id)}"><h2>Rule ${esc(r.rule_id)} v${esc(r.rule_version)}</h2>
+<div class="tiles">${tile('Entries', String(r.entries), r.pulled_back ? `${r.pulled_back} pulled back` : '', 'entries')}${tile('Hours', hours(r.hours), '', 'hours')}${tile('Amount', money(r.amount), 'billable value', 'amount')}</div>${th}</section>`;
+  }).join('');
+  return `<section class="digest" data-week="${esc(d.week)}">
+<h1>Time approved by rule, week of ${esc(d.week)}</h1>
+<p class="mut">For ${esc(d.approver?.name)}. This is a read: nothing here needs clearing. Pull an entry back only if a person should decide it.</p>
+<div class="card lead switch ${ks.on ? 'on' : 'off'}" data-testid="kill-switch"><p>${esc(ks.text)}</p></div>
+${rules || '<p class="mut" data-testid="none">No time was approved by rule this week.</p>'}
+</section>`;
+}

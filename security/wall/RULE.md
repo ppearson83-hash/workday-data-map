@@ -24,6 +24,7 @@ where you, or your manager, could read them yourselves. If you want an assistant
 - Your pronouns are yours to set, and nobody else can set them for you. Colleagues see them only if you turn that on,
   and an assistant never sees them: `test_pronouns_are_the_persons_and_colleagues_see_them_only_when_shown`,
   `test_only_the_person_sets_their_pronouns`
+- The faster way of checking who may see what keeps the rule too: `test_the_set_form_keeps_the_wall_for_every_kind_of_agent_session`
 
 ## 2. Your reason for time off stays between you and your approver
 

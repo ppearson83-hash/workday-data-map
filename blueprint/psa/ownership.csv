@@ -60,3 +60,4 @@ schedule_installment,psa-owned,psa,,yes,,,PSA-007
 tax_code,psa-owned,psa,,yes,,,PSA-005
 invoice_line_source,psa-owned,psa,,yes,,,PSA-005
 budget_version,psa-owned,psa,,yes,,,PSA-006
+time_pull_back,psa-owned,psa,,yes,,,PSA-019

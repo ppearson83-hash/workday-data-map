@@ -130,8 +130,9 @@ create trigger person_pronouns_history_no_truncate before truncate on person_pro
 -- ---------------------------------------------------------------------------------------------------------------
 -- Access. Writes only through person_set_pronouns (core_app has no insert, update or delete). Reads: the person and
 -- special-category readers always; a colleague who sees the person in the directory only while shown_to_colleagues
--- is on, never in an agent session. core_can_read, like every read policy since SEC-030, so segment roles read alike;
--- the agent check is hoisted into an initplan. (Rewritten to AI-045's core_readable_people form once 0050 lands.)
+-- is on, never in an agent session. In AI-045's set form (0050): who the caller reaches is worked out once per
+-- statement, segment roles included, and the SEC-010 wall is inside core_reads_all and core_readable_people; the
+-- agent check on shown pronouns is hoisted too.
 alter table person_pronouns enable row level security;
 alter table person_pronouns force row level security;
 alter table person_pronouns_history enable row level security;
@@ -139,11 +140,15 @@ alter table person_pronouns_history force row level security;
 revoke all on person_pronouns, person_pronouns_history from public;
 grant select on person_pronouns, person_pronouns_history to core_app;
 create policy person_pronouns_read on person_pronouns for select to core_app
-  using (core_can_read(person_id, 'special_category'));
+  using ((person_id is not null and (select core_reads_all('special_category')))
+         or person_id in (select core_readable_people('special_category')));
 create policy person_pronouns_shown on person_pronouns for select to core_app
-  using (shown_to_colleagues and not (select core_agent_session()) and core_can_read(person_id, 'internal'));
+  using (shown_to_colleagues and not (select core_agent_session())
+         and ((person_id is not null and (select core_reads_all('internal')))
+              or person_id in (select core_readable_people('internal'))));
 create policy person_pronouns_history_read on person_pronouns_history for select to core_app
-  using (core_can_read(person_id, 'special_category'));
+  using ((person_id is not null and (select core_reads_all('special_category')))
+         or person_id in (select core_readable_people('special_category')));
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The command. Set (p_pronouns), decline (p_prefer_not_to_say) or change who sees them (p_shown_to_colleagues).
