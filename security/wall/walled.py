@@ -8,8 +8,9 @@ into an embedding, a prompt, a text-to-SQL schema or an application log.
     python3 security/wall/walled.py list                      # area.table.column, one per line
     python3 security/wall/walled.py check INPUTS.json         # exit 1 if an input names a walled column or table
 
-An input list is JSON: a list of strings, each "table.column", "area.table.column" or a file path. A bare table
-name is walled when any of its columns is. A file path is walled when it is one of the tenant data stores (the
+An input list is JSON: a list of strings, each "table.column", "area.table.column", "map.<dataset>" (the published
+map) or a file path. Names match without case, quotes or a schema in front. Every column of a table that holds a
+walled column is walled, and a table the register does not know is refused (fail closed). A file path is walled when it is one of the tenant data stores (the
 private capture store, the pipeline source, a staging run) or holds a walled column name as a JSON key or CSV header.
 AI-007's embedding build passes its input list here before it embeds anything (its acceptance test asserts this).
 """
@@ -41,35 +42,60 @@ VALUE_FIELDS = {'iban', 'sort_code', 'account_no', 'account_number', 'routing', 
                 'gender_identity', 'religion', 'sexual_orientation', 'leave_reason'}
 
 
-def why_walled(item, cols=None):
-    """The reason an input is walled, or None."""
+def register_tables(register=REGISTER):
+    """{table} the sensitivity register knows, in any area."""
+    with open(register, newline='', encoding='utf-8') as f:
+        return {r['table'].lower() for r in csv.DictReader(f)}
+
+
+def _ident(part):
+    return part.strip().strip('"').strip().lower()
+
+
+def why_walled(item, cols=None, known=None):
+    """The reason an input is walled, or None. Fails closed: a name the register does not know is refused too.
+
+    A name is matched without case or quotes and with any schema in front (public.person_identity,
+    "PERSON_IDENTITY"."ID_VALUE"). Every column of a table that holds a walled column is walled, a new one or * too.
+    """
     cols = walled_columns() if cols is None else cols
-    tables = {t for _, t, _ in cols}
-    qualified = {f'{t}.{c}' for _, t, c in cols} | {f'{a}.{t}.{c}' for a, t, c in cols}
+    known = register_tables() if known is None else known
+    walled_tables = {t.lower() for _, t, _ in cols}
     s = str(item).strip()
-    if s in qualified:
-        return f'{s} is a walled column'
-    areas = {a for a, _, _ in cols}
-    parts = s.split('.')
-    if '/' not in s and ((len(parts) == 1 and s in tables) or (len(parts) == 2 and parts[0] in areas and parts[1] in tables)):
-        return f'{s} holds walled columns'
     if '/' in s or os.path.exists(s):
         norm = s.replace(os.sep, '/')
         if any(store in norm for store in TENANT_STORES):
             return f'{s} is in a tenant data store'
         if os.path.isfile(s):
-            names = VALUE_FIELDS
             with open(s, encoding='utf-8', errors='replace') as f:
                 text = f.read(2_000_000)
-            for n in sorted(names):
-                if re.search(r'["\'](%s)["\']\s*:' % re.escape(n), text) or re.search(r'^(?:.*,)?%s(?:,.*)?$' % re.escape(n), text.split('\n', 1)[0]):
+            header = text.split('\n', 1)[0]
+            for n in sorted(VALUE_FIELDS):
+                if re.search(r'["\']\s*(%s)\s*["\']\s*:' % re.escape(n), text, re.I) \
+                        or re.search(r'(^|[,;\t|])\s*"?%s"?\s*([,;\t|]|$)' % re.escape(n), header, re.I):
                     return f'{s} carries the walled field {n}'
+        return None
+    parts = [_ident(p) for p in s.split('.') if p.strip()]
+    if not parts:
+        return None
+    if parts[0] == 'map' and len(parts) == 2 and parts[1] not in walled_tables:
+        return None                                    # the published map's own datasets (data/*.parquet), public
+    # A bare name is a table; otherwise the last two parts are table and column, and anything before is a schema
+    # or an area.
+    table = parts[0] if len(parts) == 1 else parts[-2]
+    if table in walled_tables:
+        return f'{s} is in {table}, which holds walled columns' if len(parts) > 1 else f'{s} holds walled columns'
+    if parts[-1] in VALUE_FIELDS:
+        return f'{s} is named like a walled value ({parts[-1]})'
+    if table not in known:
+        return f'{s} is not in the sensitivity register, so it cannot be cleared'
     return None
 
 
 def check(items, cols=None):
     cols = walled_columns() if cols is None else cols
-    return [(i, w) for i in items if (w := why_walled(i, cols))]
+    known = register_tables()
+    return [(i, w) for i in items if (w := why_walled(i, cols, known))]
 
 
 def main(argv=None):

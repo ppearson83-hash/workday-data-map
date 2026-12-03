@@ -22,9 +22,13 @@ def test_the_walled_list_is_every_special_category_bank_and_id_column():
 
 
 def test_an_embedding_input_naming_a_walled_column_table_or_store_is_refused(tmp_path):
-    ok = ['map.tables', 'core.person_contact.email', 'leave_request.start_date', 'kb/snapshot/hr/README.md']
+    ok = ['map.tables', 'core.person_contact.email', 'kb/snapshot/hr/README.md']
     bad = ['person_special_category.value', 'core.person_bank_account.iban', 'person_identity',
-           'core.leave_request.reason', 'leave_request', '/mnt/project-files/tenant-captures/x/workers.json']
+           'core.leave_request.reason', 'leave_request', '/mnt/project-files/tenant-captures/x/workers.json',
+           # Any case, quotes or schema; any column of a walled table (a new one, or *); a table the register does
+           # not know; a column named like a walled value.
+           'public.person_identity', '"PERSON_IDENTITY"."ID_VALUE"', 'person_identity.new_column', 'person_identity.*',
+           'leave_request.start_date', 'no_such_table.x', 'map.person_identity', 'core.export.IBAN']
     assert walled.check(ok) == []
     assert [i for i, _ in walled.check(bad)] == bad
     # A file that carries a walled field by name is refused, whatever it is called.
@@ -32,9 +36,13 @@ def test_an_embedding_input_naming_a_walled_column_table_or_store_is_refused(tmp
     f.write_text(json.dumps([{'name': 'A', 'iban': 'GB82WEST12345698765432'}]))
     g = tmp_path / 'export.csv'
     g.write_text('name,sort_code,account_no\nA,12-34-56,31926819\n')
+    f2 = tmp_path / 'upper.json'
+    f2.write_text(json.dumps([{'name': 'A', 'IBAN': 'x'}]))
+    g2 = tmp_path / 'upper.csv'
+    g2.write_text('Name;IBAN\nA;x\n')
     h = tmp_path / 'notes.md'
     h.write_text('# How leave works\n\nA reason is optional.\n')
-    assert [i for i, _ in walled.check([str(f), str(g), str(h)])] == [str(f), str(g)]
+    assert [i for i, _ in walled.check([str(f), str(g), str(f2), str(g2), str(h)])] == [str(f), str(g), str(f2), str(g2)]
 
 
 def test_the_cli_fails_on_a_walled_input(tmp_path):
@@ -42,7 +50,7 @@ def test_the_cli_fails_on_a_walled_input(tmp_path):
     p.write_text(json.dumps(['map.tables', 'person_special_category.value']))
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'security', 'wall', 'walled.py'), 'check', str(p)],
                        capture_output=True, text=True)
-    assert r.returncode == 1 and 'walled: person_special_category.value is a walled column' in r.stdout, r.stdout
+    assert r.returncode == 1 and 'walled: person_special_category.value is in person_special_category' in r.stdout and 'map.tables' not in r.stdout, r.stdout
 
 
 def test_the_employee_statement_names_tests_that_exist():

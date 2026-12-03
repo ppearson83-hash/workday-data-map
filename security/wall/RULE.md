@@ -52,6 +52,8 @@ if someone pastes one into a question. Our logs record only that something was r
 - Ordinary text is left alone: "ordinary text, dates, money and ids are left alone" (redact.test.mjs)
 - Whole conversations are checked, including what tools return: "a chat request is redacted all the way down, tool
   results included" (redact.test.mjs)
+- Disguised numbers are caught too, including hidden characters, odd spacing and a number split across messages:
+  "hidden, folded, re-spaced and split numbers are removed too" (redact.test.mjs)
 
 ## 5. These details are never used to train search or answers
 

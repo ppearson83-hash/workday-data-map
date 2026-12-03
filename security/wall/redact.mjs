@@ -21,19 +21,25 @@ const validIban = (raw) => {
 
 // Order matters: an IBAN, an NI number or a card number contains digit runs the later rules would also take.
 export const RULES = [
-  // An IBAN whose check digits pass (spaces allowed in groups of four).
-  ['iban', /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?\b/gi, validIban],
-  // A UK National Insurance number, any prefix (test ranges included: a model should not see those either).
-  ['ni_number', /\b[A-Z]{2}[ ]?\d{2}[ ]?\d{2}[ ]?\d{2}[ ]?[A-D]\b/gi],
+  // An IBAN whose check digits pass (groups split by spaces or hyphens allowed).
+  ['iban', /\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,3})?\b/gi, (m) => validIban(m.replace(/-/g, ''))],
+  // A UK National Insurance number, any prefix (test ranges included: a model should not see those either), with
+  // spaces, dots or hyphens between the pairs.
+  ['ni_number', /\b[A-Z]{2}[ .-]?\d{2}[ .-]?\d{2}[ .-]?\d{2}[ .-]?[A-D]\b/gi],
   // A payment card number: 13 to 19 digits, in groups or not, passing the Luhn check.
   ['card_number', /\b(?:\d[ -]?){12,18}\d\b/g, (m) => luhn(m.replace(/\D/g, ''))],
-  // A US Social Security number written with dashes.
-  ['ssn', /\b\d{3}-\d{2}-\d{4}\b/g],
+  // A US Social Security number with dashes, spaces or dots.
+  ['ssn', /\b\d{3}([-. ])\d{2}\1\d{4}\b/g],
   // A UK sort code written with separators (12-34-56, 12 34 56), or six digits right after the words "sort code".
   ['sort_code', /\b\d{2}[-–]\d{2}[-–]\d{2}\b|\b\d{2} \d{2} \d{2}\b|(?<=sort[ _-]?code\W{0,3})\d{6}\b/gi],
   // An 8-digit account number (UK) or one after the word "account" (6 to 17 digits).
   ['account_number', /\b\d{8}\b|(?<=account(?:[ _-]?(?:number|no))?\W{0,3})\d{6,17}\b/gi],
 ];
+
+// Characters that hide a number from the rules: zero-width and other invisible format characters are dropped, and
+// full-width and other compatibility forms are folded to plain ones (NFKC) before the rules run.
+const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+export const normalise = (text) => text.normalize('NFKC').replace(INVISIBLE, '');
 
 function luhn(d) {
   if (d.length < 13 || d.length > 19) return false;
@@ -46,11 +52,12 @@ function luhn(d) {
   return sum % 10 === 0;
 }
 
-export function redact(text) {
+export function redact(text, only = null) {
   if (typeof text !== 'string' || !text) return { text, found: {} };
   const found = {};
-  let out = text;
+  let out = normalise(text);
   for (const [rule, re, check] of RULES) {
+    if (only && !only.includes(rule)) continue;
     out = out.replace(re, (m) => {
       if (check && !check(m)) return m;
       found[rule] = (found[rule] || 0) + 1;
@@ -67,10 +74,24 @@ export function redactMessages(messages) {
   const walk = (v) => {
     if (typeof v === 'string') { const r = redact(v); add(r.found); return r.text; }
     if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [walk(k), walk(x)]));   // keys too
     return v;
   };
-  return { messages: walk(messages), found };
+  const out = walk(messages);
+  // A number split across messages: the parts are joined with a space and checked again for the checked shapes (IBAN
+  // by its check digits, card by Luhn, NI by its letters), which a space between groups does not break. If the joined
+  // text holds one, every string is replaced with a notice rather than guessing where the pieces were.
+  const parts = [];
+  const collect = (v) => { if (typeof v === 'string') { if (/\d/.test(v)) parts.push(v); } else if (Array.isArray(v)) v.forEach(collect); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { collect(k); collect(x); }); };   // the strings that hold a digit
+  collect(out);
+  const joined = redact(parts.join(' '), ['iban', 'card_number', 'ni_number']);
+  if (redactedCount(joined.found) > 0) {
+    add(joined.found);
+    const blank = (v) => typeof v === 'string' ? '[removed: a bank or ID number was split across the conversation]'
+      : Array.isArray(v) ? v.map(blank) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : v;
+    return { messages: blank(out), found };
+  }
+  return { messages: out, found };
 }
 
 /** Total count of redactions, for a log line. */
