@@ -604,7 +604,7 @@
     "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "INT-021",

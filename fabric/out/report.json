@@ -1,0 +1,122 @@
+{
+ "audience": [
+  "employee_self",
+  "hr_admin",
+  "hr_partner",
+  "manager"
+ ],
+ "name": "Workforce",
+ "not_for": {
+  "all_staff": [
+   "dim_worker[Hires]",
+   "dim_worker[Leavers]",
+   "fact_assignment[Headcount]",
+   "fact_assignment[Total FTE]",
+   "fact_leave_request[Leave days approved]",
+   "fact_leave_request[Leave days]",
+   "fact_leave_request[plan_code]"
+  ],
+  "billing_admin": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]",
+   "dim_worker[Hires]",
+   "dim_worker[Leavers]",
+   "fact_assignment[Headcount]",
+   "fact_assignment[Total FTE]",
+   "fact_leave_request[Leave days approved]",
+   "fact_leave_request[Leave days]",
+   "fact_leave_request[plan_code]"
+  ],
+  "invoice_approver": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]",
+   "dim_worker[Hires]",
+   "dim_worker[Leavers]",
+   "fact_assignment[Headcount]",
+   "fact_assignment[Total FTE]",
+   "fact_leave_request[Leave days approved]",
+   "fact_leave_request[Leave days]",
+   "fact_leave_request[plan_code]"
+  ],
+  "payroll_admin": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]"
+  ],
+  "project_manager": [
+   "dim_worker[Hires]",
+   "dim_worker[Leavers]",
+   "fact_assignment[Headcount]",
+   "fact_assignment[Total FTE]",
+   "fact_leave_request[Leave days approved]",
+   "fact_leave_request[Leave days]",
+   "fact_leave_request[plan_code]"
+  ],
+  "security_admin": [
+   "dim_job_profile[job_family]",
+   "dim_job_profile[management_level]",
+   "dim_location[location_name]",
+   "dim_org_unit[org_name]",
+   "dim_worker[Hires]",
+   "dim_worker[Leavers]",
+   "fact_assignment[Headcount]",
+   "fact_assignment[Total FTE]",
+   "fact_leave_request[Leave days approved]",
+   "fact_leave_request[Leave days]",
+   "fact_leave_request[plan_code]"
+  ]
+ },
+ "pages": [
+  {
+   "fields": [
+    "dim_date[month_start]",
+    "dim_org_unit[org_name]",
+    "fact_assignment[Headcount]",
+    "fact_assignment[Total FTE]"
+   ],
+   "id": "headcount",
+   "title": "Headcount and FTE",
+   "visuals": 4
+  },
+  {
+   "fields": [
+    "dim_date[month_start]",
+    "dim_job_profile[job_family]",
+    "dim_worker[Hires]",
+    "dim_worker[Leavers]"
+   ],
+   "id": "movement",
+   "title": "Hires and leavers",
+   "visuals": 4
+  },
+  {
+   "fields": [
+    "dim_date[month_start]",
+    "dim_org_unit[org_name]",
+    "fact_leave_request[Leave days approved]",
+    "fact_leave_request[Leave days]",
+    "fact_leave_request[plan_code]"
+   ],
+   "id": "leave",
+   "title": "Leave",
+   "visuals": 4
+  },
+  {
+   "fields": [
+    "dim_job_profile[job_family]",
+    "dim_job_profile[management_level]",
+    "dim_location[location_name]",
+    "fact_assignment[Headcount]",
+    "fact_assignment[Total FTE]"
+   ],
+   "id": "where",
+   "title": "By location and job",
+   "visuals": 3
+  }
+ ]
+}

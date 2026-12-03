@@ -338,7 +338,7 @@
     "SEC-013"
    ],
    "evidence": "app.js line 1 (jsdelivr import), init() Arrow fallback; LESSONS.md DuckDB section; vercel.json; data/columns.arrow 5.2 MB vs columns.parquet 0.44 MB",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "MAP-011",
@@ -494,7 +494,7 @@
     "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "MAP-016",
@@ -652,7 +652,7 @@
     "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-022",
@@ -784,7 +784,7 @@
     "SEC-003"
    ],
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "MAP-026",
@@ -1046,7 +1046,7 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-036",
@@ -1065,7 +1065,7 @@
    "priority": "P2",
    "acceptance_criteria": "Map menu has nine or fewer entries; a test fails if any section menu exceeds nine; each folded page is linked from its parent view and listed in Find a page and All pages; no page URL changes; docs/BRAND.md records which views were grouped and why.",
    "depends_on": [],
-   "status": "proposed"
+   "status": "in_progress"
   }
  ]
 }
