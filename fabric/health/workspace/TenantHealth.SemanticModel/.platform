@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "TenantHealth",
+    "description": "Tenant health score by area and Workday usage (FAB-006). Private workspace only."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8c0b6a34-f7d4-54cb-a021-dbe408274f47"
+  }
+}

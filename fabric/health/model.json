@@ -1,0 +1,98 @@
+{
+ "_comment": "FAB-006: the Tenant health model, schema only. fabric/health/build.py fills these tables from a private health store and activity ledger, and writes the TMDL from this file. Types: string, int64, double, date, dateTime (UTC), boolean. No tenant data belongs in this file.",
+ "tables": {
+  "dim_area": {"description": "The twelve health areas (backlog/health/areas.json).", "columns": [
+   ["area", "string", "Area code."],
+   ["title", "string", "Area name."]
+  ]},
+  "dim_check": {"description": "Every catalogue check, with why it matters and what to do (backlog/health/checks.json). Public catalogue text, no tenant data.", "columns": [
+   ["check_id", "string", "Catalogue check id."],
+   ["title", "string", "What the check looks for."],
+   ["area", "string", "The area the check belongs to."],
+   ["pillar", "string", "Catalogue pillar."],
+   ["severity", "int64", "1 to 5, 5 the most severe."],
+   ["why_it_matters", "string", "Why a failure matters."],
+   ["business_risk", "string", "The business risk, when the catalogue gives one."],
+   ["next_step", "string", "What to do when the check fails."]
+  ]},
+  "dim_run": {"description": "One row per scored snapshot, with the 300 to 850 tenant score.", "columns": [
+   ["run_id", "string", "Snapshot run id."],
+   ["as_of", "date", "The day the rules ran for."],
+   ["extracted_at", "dateTime", "When the data was read (UTC)."],
+   ["run_order", "int64", "1 for the oldest run, by as_of, then extracted_at, then run_id. Measures read the run with the highest."],
+   ["mode", "string", "offline or live."],
+   ["tenant_score", "int64", "300 to 850 over all catalogue checks; empty when not scored."],
+   ["tenant_band", "string", "The score's band, or Not scored."],
+   ["tenant_coverage", "double", "Share of the catalogue weight that ran."],
+   ["runnable_score", "int64", "300 to 850 over the checks a pack or audit could run."],
+   ["runnable_band", "string", "The runnable score's band."]
+  ]},
+  "fact_area_score": {"description": "Each area's 300 to 850 sub-score per run (health/areas.py).", "columns": [
+   ["run_id", "string", "Snapshot run id."],
+   ["area", "string", "Area code."],
+   ["score", "int64", "300 to 850; empty when the area is under 60% coverage."],
+   ["band", "string", "The sub-score's band, or Not scored."],
+   ["coverage", "double", "Share of the area's weight that ran."],
+   ["red", "int64", "Red checks."],
+   ["amber", "int64", "Amber checks."],
+   ["not_tested", "int64", "Checks that did not run."],
+   ["new_red", "int64", "Checks red now that were not red in the run before."]
+  ]},
+  "fact_check_result": {"description": "Each check's status per run. Counts and statuses only, never a row of tenant data.", "columns": [
+   ["run_id", "string", "Snapshot run id."],
+   ["check_id", "string", "Catalogue check id."],
+   ["status", "string", "green, amber, red, skipped or error."],
+   ["metric", "double", "The value the threshold rule judged."],
+   ["population", "int64", "Records checked."],
+   ["failing", "int64", "Records that failed."],
+   ["reason", "string", "Why a check did not run."]
+  ]},
+  "dim_agent": {"description": "Workday agents the tenant offers and which are switched on (activity ledger).", "columns": [
+   ["agent", "string", "Agent name."],
+   ["built_by", "string", "Workday or the customer."],
+   ["status", "string", "active, inactive or not registered."],
+   ["skills", "int64", "Skills the agent has."],
+   ["skills_enabled", "int64", "Skills switched on."],
+   ["skills_disabled", "int64", "Skills switched off."],
+   ["registered_on", "date", "When it was registered."]
+  ]},
+  "dim_api_client": {"description": "API clients people have let act as them (OAuth refresh tokens). Counts only, no account names.", "columns": [
+   ["api_client", "string", "API client name."],
+   ["delivered", "boolean", "A Workday internal client."],
+   ["accounts", "int64", "Accounts that delegated to it."],
+   ["tokens", "int64", "Refresh tokens."],
+   ["non_expiring", "int64", "Refresh tokens that never expire."],
+   ["first_grant", "dateTime", "First grant."],
+   ["last_grant", "dateTime", "Latest grant."]
+  ]},
+  "fact_activity_daily": {"description": "Events per day by kind and channel, folded from the per-person timelines. No account names.", "columns": [
+   ["day", "date", "The day of the events (UTC)."],
+   ["kind", "string", "signon, failed, delegated, grant, process, agent_process, change or activity."],
+   ["source", "string", "The Workday source the events came from."],
+   ["channel", "string", "agent when an API client or Workday agent acted, else person."],
+   ["events", "int64", "Events."],
+   ["accounts", "int64", "Distinct accounts with an event."]
+  ]}
+ },
+ "relationships": [
+  ["fact_area_score", "run_id", "dim_run", "run_id"],
+  ["fact_area_score", "area", "dim_area", "area"],
+  ["fact_check_result", "run_id", "dim_run", "run_id"],
+  ["fact_check_result", "check_id", "dim_check", "check_id"],
+  ["dim_check", "area", "dim_area", "area"]
+ ],
+ "measures": [
+  ["dim_run", "Tenant score", "0", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( dim_run[tenant_score] ), dim_run[run_order] = last )"],
+  ["dim_run", "Runnable score", "0", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( dim_run[runnable_score] ), dim_run[run_order] = last )"],
+  ["fact_area_score", "Area score", "0", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( fact_area_score[score] ), dim_run[run_order] = last )"],
+  ["fact_area_score", "Area coverage", "0%", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( AVERAGE ( fact_area_score[coverage] ), dim_run[run_order] = last )"],
+  ["fact_check_result", "Red checks", "0", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = \"red\", dim_run[run_order] = last )"],
+  ["fact_check_result", "Amber checks", "0", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = \"amber\", dim_run[run_order] = last )"],
+  ["fact_check_result", "Failing checks", "0", "[Red checks] + [Amber checks]"],
+  ["fact_check_result", "Checks run", "0", "VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] IN { \"green\", \"amber\", \"red\" }, dim_run[run_order] = last )"],
+  ["fact_activity_daily", "Events", "0", "SUM ( fact_activity_daily[events] )"],
+  ["fact_activity_daily", "Agent events", "0", "CALCULATE ( SUM ( fact_activity_daily[events] ), fact_activity_daily[channel] = \"agent\" )"],
+  ["dim_agent", "Active agents", "0", "CALCULATE ( COUNTROWS ( dim_agent ), dim_agent[status] = \"active\" )"],
+  ["dim_api_client", "Non-expiring tokens", "0", "SUM ( dim_api_client[non_expiring] )"]
+ ]
+}

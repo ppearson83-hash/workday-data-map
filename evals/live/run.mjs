@@ -38,6 +38,9 @@ try {
     log: r => { if (!o.quiet) console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.id}${r.pass ? '' : '  ' + r.notes.join('; ')}`); } });
 } catch (e) {
   if (!(e instanceof ModelUnavailable)) throw e;
+  // AI-043: leave a note in the scorecards, so the job summary says the suite was skipped and why
+  mkdirSync(o.out, { recursive: true });
+  writeFileSync(path.join(o.out, `skipped-live.md`), `# Live-tool pack: skipped\n\n${e.message}\n`);
   console.log(`Skipped: ${e.message}`); process.exit(0);
 }
 const card = scorecard({ header, results, agent, ablation: o.ablation });
