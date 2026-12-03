@@ -1,7 +1,7 @@
 [
  {
-  "title": "Set up the Fabric reader probe: a reader app, a read-only lakehouse share, three secrets and the read-only admin API setting",
-  "note": "Every Fabric deploy will now sign in as a plain reader and prove it cannot reach data outside the model (pull request 380, in Security review). Once that merges, deploys stop on purpose until the probe exists. The steps are in fabric/README.md. The secrets have to come from you.",
+  "title": "Add three secrets to the fabric environment: FABRIC_READER_CLIENT_SECRET, FABRIC_READER_CLIENT_ID and FABRIC_READER_OBJECT_ID",
+  "note": "Every Fabric deploy now signs in as a plain reader and proves it cannot reach data outside the model (pull request 380, merged). The reader app, the read-only share and the admin setting are already set up. Deploys stop on purpose until these three secrets exist, and secrets have to come from you.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
  },
  {
