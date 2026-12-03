@@ -502,3 +502,12 @@ def test_item_access(users, item_type, needle):
 def test_item_access_fails_closed():
     assert 'admin APIs' in run_items([], status=403)
     assert run_items([grant(F_READER, ['Read'])], reader=None) is not None  # no reader configured: any extra grant fails
+
+
+def test_item_access_follows_pages():
+    users = f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'
+    api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': 'Lakehouse'}]}),
+                   ('GET', users): (200, {'accessDetails': [grant(F_ADMIN, ['Read'])], 'continuationToken': 'p2'}),
+                   ('GET', f'{users}?continuationToken=p2'): (200, {'accessDetails': [grant(F_OTHER, ['Read'])]})})
+    with pytest.raises(SystemExit, match='without a workspace role'):
+        deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER)

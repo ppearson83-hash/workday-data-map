@@ -30,6 +30,7 @@ import re
 import base64
 import sys
 import traceback
+from urllib.parse import quote
 import time
 from pathlib import Path
 
@@ -314,15 +315,22 @@ def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
     problems, seen = [], 0
     for it in items:
         url = f'{FABRIC}/admin/workspaces/{ws}/items/{it["id"]}/users'
-        r = api.call('GET', url, ok=(200, 401, 403))
-        if r.status_code != 200:
-            sys.exit(f'GET {what(url)} -> {r.status_code}: the deploy app needs the tenant setting "Service principals '
-                     'can access read-only admin APIs"; refusing to skip the item permission check')
-        try:
-            details = r.json()['accessDetails']
-            assert isinstance(details, list)
-        except (ValueError, KeyError, TypeError, AssertionError):
-            sys.exit('item access details came back without a list; refusing to pass')
+        details, page = [], url
+        while page:
+            r = api.call('GET', page, ok=(200, 401, 403))
+            if r.status_code != 200:
+                sys.exit(f'GET {what(url)} -> {r.status_code}: the deploy app needs the tenant setting "Service '
+                         'principals can access read-only admin APIs"; refusing to skip the item permission check')
+            try:
+                body = r.json()
+                assert isinstance(body.get('accessDetails'), list)
+            except (ValueError, AttributeError, AssertionError):
+                sys.exit('item access details came back without a list; refusing to pass')
+            details += body['accessDetails']
+            nxt, token = body.get('continuationUri'), body.get('continuationToken')
+            if nxt and not nxt.startswith(FABRIC + '/'):
+                sys.exit('item access continuation points outside the Fabric API; refusing to follow it')
+            page = nxt or (f'{url}?continuationToken={quote(str(token), safe="")}' if token else None)
         for d in details:
             seen += 1
             p = d.get('principal') or {}

@@ -62,6 +62,8 @@ class Cur:
             raise RuntimeError('The SELECT permission was denied')
 
     def fetchone(self):
+        if self.last == 'SELECT 1':
+            return (1,)
         return (self.counts.pop(0),)
 
     def fetchall(self):
@@ -96,3 +98,41 @@ def test_missing_reader_never_passes(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(SystemExit, match='real reader'):
         probe.main()
+
+
+def test_sql_driver_or_network_error_fails(monkeypatch):
+    def boom(host, token):
+        raise OSError('libodbc.so: cannot open shared object file')
+    monkeypatch.setattr(probe, 'sql_connect', boom)
+    with pytest.raises(SystemExit, match='could not run'):
+        probe.probe_sql('h', 't', TABLES)
+
+
+def test_sql_unexpected_select_error_fails(monkeypatch):
+    class Odd(Cur):
+        def execute(self, q):
+            self.last = q
+            if q.startswith('SELECT TOP'):
+                raise RuntimeError('Communication link failure')
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Odd((0, 0), False)))
+    with pytest.raises(SystemExit, match='unexpected error'):
+        probe.probe_sql('h', 't', TABLES)
+
+
+def test_sql_dropped_connection_mid_loop_fails(monkeypatch):
+    class Drops(Cur):
+        def execute(self, q):
+            self.last = q
+            if q == 'SELECT 1':
+                raise RuntimeError('connection is closed')
+            super().execute(q)
+    monkeypatch.setattr(probe, 'sql_connect', lambda h, t: Conn(Drops((0, 0), False)))
+    with pytest.raises(SystemExit, match='lost its connection'):
+        probe.probe_sql('h', 't', TABLES)
+
+
+def test_onelake_direct_file_read_is_a_leak():
+    def status(u):
+        return (200, b'{}') if '_delta_log' in u else (403, {})
+    leaks = probe.probe_onelake(Fake(status), WS, LH, TABLES, [f'{TABLES[0]}/_delta_log/00000000000000000000.json'])
+    assert any('read a table file' in x for x in leaks)

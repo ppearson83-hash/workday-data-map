@@ -56,7 +56,29 @@ def endpoint_host(admin, ws, lh):
     return host
 
 
-def probe_onelake(reader, ws, lh, tables):
+def is_login_denied(e):
+    m = str(e).lower()
+    return '18456' in m or 'login failed' in m
+
+
+def is_select_denied(e):
+    m = str(e).lower()
+    return any(k in m for k in ('(229)', ' 229', 'permission was denied', '(208)', ' 208', 'invalid object name'))
+
+
+def first_log_files(admin, ws, tables):
+    """One _delta_log file per table, found by the deploy app, for a direct read attempt by the reader."""
+    files = []
+    for t in tables:
+        _, names = list_paths(admin, ws, f'{t}/_delta_log')
+        logs = sorted(n for n in names if n.endswith('.json'))
+        if not logs:
+            sys.exit('a table has no delta log the deploy app can see; refusing to skip its direct read')
+        files.append(logs[0])
+    return files
+
+
+def probe_onelake(reader, ws, lh, tables, files=()):
     leaks = []
     for top in (f'{lh}/Tables', f'{lh}/Files'):
         status, names = list_paths(reader, ws, top, ok=(200,) + DENIED)
@@ -66,7 +88,11 @@ def probe_onelake(reader, ws, lh, tables):
         status, names = list_paths(reader, ws, t, ok=(200,) + DENIED)
         if status == 200:
             leaks.append('OneLake lets the reader open a table folder')
-    print(f'onelake: {len(tables)} table folder(s) tried as the reader')
+    for f in files:  # a refused list does not prove a refused read
+        r = reader.call('GET', f'{ONELAKE}/{ws}/{f}', STORAGE, ok=(200, 206) + DENIED)
+        if r.status_code in (200, 206):
+            leaks.append('OneLake lets the reader read a table file directly')
+    print(f'onelake: {len(tables)} table folder(s) and {len(files)} file(s) tried as the reader')
     return leaks
 
 
@@ -77,13 +103,25 @@ def sql_connect(host, token):
                    attrs_before={1256: struct.pack(f'<I{len(raw)}s', len(raw), raw)})
 
 
+def alive(cur):
+    try:
+        cur.execute('SELECT 1')
+        return cur.fetchone()[0] == 1
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def probe_sql(host, token, tables):
-    """Login may be refused outright (no CONNECT), which is a pass. If it connects, nothing may be visible."""
+    """A recognised login denial (18456) passes. Any other connect error fails: a missing driver, DNS, a timeout or
+    TLS must never look like a denial. Once connected, nothing may be visible, and every refused SELECT must be a
+    permission or unknown-object refusal on a live connection."""
     try:
         conn = sql_connect(host, token)
     except Exception as e:  # noqa: BLE001
-        print(f'sql: the reader cannot connect ({type(e).__name__}), so no table is reachable')
-        return []
+        if is_login_denied(e):
+            print('sql: login refused for the reader (18456), so no table is reachable')
+            return []
+        sys.exit(f'sql probe could not run ({type(e).__name__}); refusing to count it as a denial')
     leaks = []
     cur = conn.cursor()
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
@@ -93,18 +131,22 @@ def probe_sql(host, token, tables):
     cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS')
     if cur.fetchone()[0]:
         leaks.append('INFORMATION_SCHEMA shows the reader column names')
-    tried = 0
+    outcomes = {'denied': 0}
     for t in tables:
         schema, name = t.split('/')[-2:]
-        tried += 1
         try:
             cur.execute(f'SELECT TOP 1 * FROM [{schema}].[{name}]')
             cur.fetchall()
             leaks.append('a SELECT on a lakehouse table succeeded for the reader')
-        except Exception:  # noqa: BLE001  refused is the expected outcome
-            pass
+            continue
+        except Exception as e:  # noqa: BLE001
+            if not is_select_denied(e):
+                sys.exit(f'sql probe got an unexpected error ({type(e).__name__}); refusing to count it as a denial')
+        if not alive(cur):
+            sys.exit('sql probe lost its connection mid-run; refusing to count the remaining tables as denied')
+        outcomes['denied'] += 1
     conn.close()
-    print(f'sql: {tried} table(s) tried as the reader')
+    print(f'sql: {len(tables)} table(s) tried as the reader, {outcomes["denied"]} refused')
     return leaks
 
 
@@ -129,7 +171,7 @@ def main():
         sys.exit(f'the reader cannot see the lakehouse item ({r.status_code}); share it with the reader app, Read only')
     tables = table_folders(admin, ws, lh)
     host = endpoint_host(admin, ws, lh)
-    leaks = probe_onelake(reader, ws, lh, tables)
+    leaks = probe_onelake(reader, ws, lh, tables, first_log_files(admin, ws, tables))
     leaks += probe_sql(host, reader_cred.get_token(SQL).token, tables)
     if leaks:
         sys.exit('reader probe found access (SEC-041 decision A says readers reach data only through the model):\n  '
