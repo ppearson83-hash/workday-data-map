@@ -16,7 +16,7 @@ export const TICK_MINUTES = 15;
 export const JOBS = [
   { workflow: 'leave-accrue.yml', hour: 4, minute: 23 },
   { workflow: 'tenant-daily.yml', hour: 5, minute: 17 },
-  { workflow: 'evals.yml', hour: 5, minute: 23, inputs: { daily: 'true' } }, // AI-043: the free-model job runs on daily=true
+  { workflow: 'evals.yml', hour: 0, minute: 23, inputs: { daily: 'true' } }, // AI-043/AI-044: free-model job, just after the allowance resets (00:00 UTC)
   { workflow: 'e2e.yml', hour: 6, minute: 17 },
   { workflow: 'integration-run.yml', hour: 6, minute: 41, dow: 1 },
   { workflow: 'actions-usage.yml', hour: 7, minute: 23, dow: 1 },
@@ -33,8 +33,8 @@ export function dueJobs(tick, jobs = JOBS) {
   });
 }
 
-export async function dispatchDue(env, tick, fetchImpl = fetch) {
-  const due = dueJobs(tick);
+export async function dispatchDue(env, tick, fetchImpl = fetch, jobs = JOBS) {
+  const due = dueJobs(tick, jobs);
   if (!due.length) return [];
   if (!env.GH_DISPATCH_TOKEN) {
     console.log(JSON.stringify({ cron: 'skipped', reason: 'GH_DISPATCH_TOKEN not set', due: due.map((j) => j.workflow) }));

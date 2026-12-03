@@ -283,6 +283,17 @@ join event_log e on e.subject_id = pg_temp.uid('employment', c.n) and e.event_ty
 where c.n in (1, 21, 22, 23, 24)
   and not exists (select 1 from assignment a where a.employment_id = pg_temp.uid('employment', c.n));
 
+-- Budgets (PSA-006): each project's header budget is its version 1 baseline from the project start. Rerunnable.
+insert into budget_version (project_id, version_no, effective_from, reason)
+select p.id, 1, p.start_date, 'Baseline from the project header (seed)'
+from project p
+where p.budget_hours is not null and p.start_date is not null
+  and not exists (select 1 from budget_version v where v.project_id = p.id);
+insert into project_budget_line (project_id, version, measure, labor, period_start, amount, budget_version_id)
+select v.project_id, 'baseline', 'hours', true, v.effective_from, p.budget_hours, v.id
+from budget_version v join project p on p.id = v.project_id
+where v.version_no = 1 and not exists (select 1 from project_budget_line b where b.budget_version_id = v.id);
+
 -- Timesheet approval (PSA-004): the week-8 submitted time is routed by the weekly run, one approval task per project
 -- and approver in the core inbox (not one per timesheet). Rerunnable: routed entries are not routed again.
 -- Runs last, after the bookings and their planned hours.

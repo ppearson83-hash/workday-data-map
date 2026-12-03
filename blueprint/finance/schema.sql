@@ -3283,7 +3283,7 @@ end $$;
 -- yet). A line fails when it is over on a percentage AND the amount over is above amount_abs.
 create function fin_ap_match_invoice(p_document uuid) returns jsonb language plpgsql volatile security definer as $$
 declare d document; tol fin_ap_tolerance; r jsonb := '[]'; il record; bad int := 0; k3 int := 0; k2 int := 0; st text; kind text;
-        mid uuid; ordered numeric; received numeric; billed numeric; base_q numeric; over_amt numeric; why text;
+        mid uuid; ordered numeric; received numeric; billed numeric; base_q numeric; over_amt numeric; why text; mispriced boolean;
 begin
   select * into d from document where id = p_document and doc_type = 'supplier_invoice';
   if d.id is null then raise exception 'AP match: no supplier invoice %', p_document using errcode = 'check_violation'; end if;
@@ -3304,20 +3304,20 @@ begin
     select coalesce(sum(bl.quantity), 0) into billed from document_line bl join document bd on bd.id = bl.document_id
      where bl.source_line_id = il.source_line_id and bd.doc_type = 'supplier_invoice' and bd.state not in ('canceled', 'reversed');
     if received > 0 then base_q := least(received, ordered); k3 := k3 + 1; else base_q := ordered; k2 := k2 + 1; end if;
-    why := null; over_amt := 0;
+    why := null; over_amt := 0; mispriced := false;
     if il.quantity is null or il.unit_price is null or il.amount <> round(il.quantity * il.unit_price, 2) then
       why := 'amount_not_quantity_times_price';
-      over_amt := il.amount;
+      over_amt := il.amount; mispriced := true;
     end if;
     if coalesce(il.unit_price, 0) > coalesce(il.po_price, 0) * (1 + tol.price_pct / 100) then
       over_amt := over_amt + round((il.unit_price - il.po_price) * coalesce(il.quantity, 0), 2);
-      why := 'price';
+      why := coalesce(why || '+', '') || 'price';
     end if;
     if billed > base_q * (1 + tol.quantity_pct / 100) then
       over_amt := over_amt + round((billed - base_q) * coalesce(il.unit_price, il.po_price, 0), 2);
       why := coalesce(why || '+', '') || case when received > 0 then 'quantity_over_received' else 'quantity_over_ordered' end;
     end if;
-    if why is not null and why <> 'amount_not_quantity_times_price' and over_amt <= tol.amount_abs then why := null; end if;
+    if why is not null and not mispriced and over_amt <= tol.amount_abs then why := null; end if;   -- a mispriced line is never floored
     if why is not null then bad := bad + 1; end if;
     r := r || jsonb_strip_nulls(jsonb_build_object('line_no', il.line_no, 'po_line_no', il.po_line_no, 'ordered', ordered,
            'received', received, 'billed', billed, 'po_price', il.po_price, 'price', il.unit_price, 'amount', il.amount,

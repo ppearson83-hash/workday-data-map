@@ -840,5 +840,28 @@
       "event_id": 1234,
       "lands_in_open_period": true
     }
+  },
+  {
+    "type": "project_transaction.reversed",
+    "version": 1,
+    "emitted_by": "psa 0014 project financials (reverse_project_transaction)",
+    "subject_type": "project_transaction",
+    "description": "A billing admin corrected the project actuals ledger with a row that reverses an earlier one (PSA-006). Ledger rows are never changed or deleted.",
+    "example": {
+      "project_id": "00000000-0000-0000-0000-000000000001",
+      "reverses": "00000000-0000-0000-0000-000000000002",
+      "quantity": -7.5
+    }
+  },
+  {
+    "type": "project_budget.amended",
+    "version": 1,
+    "emitted_by": "psa 0014 project financials (amend_budget)",
+    "subject_type": "project",
+    "description": "A project's budget gained a new version from a date (PSA-006). Earlier versions stay reportable as of their dates.",
+    "example": {
+      "version": 2,
+      "lines": 3
+    }
   }
 ]
