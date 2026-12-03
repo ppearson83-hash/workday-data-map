@@ -10,12 +10,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Revenue recognition in the first PSA release (psa#1)
-- **Blocks 30** (3 directly: PSA-005, PSA-007, PSA-008)
-- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
-- **Taken 2026-12-02 by you**
-- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
-
 ### Finance approvers in the published map (ai-platform#1)
 - **Blocks 27** (2 directly: AI-017, MAP-024)
 - **Default**: Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.
@@ -69,6 +63,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The five triggers in FIN-025 stay as rules, and each paid plan is bought only with your yes: before T1 to T3 are allowed to happen, and on the same day T4 or T5 is hit. Nothing is bought now. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**, see FIN-025-hosting-end-conditions.md
 - **Cost to reverse**: Low until a plan is bought; after that, dropping it means the trigger has to be undone too.
+
+### Revenue recognition in the first PSA release (psa#1)
+- **Blocks 2** (1 directly: PSA-008)
+- **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
+- **Taken 2026-12-02 by you**
+- **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
 
 ### Real data for assessment proofs (assessment#1)
 - **Blocks 1** (1 directly: TH-003)
