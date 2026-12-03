@@ -1325,7 +1325,7 @@ Personas: caio, cio. From wishes: . Depends on: AI-027, AI-032, SEC-040. Evidenc
 
 ### AI-042 Stop every data pull request colliding on the one manifest file
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** data/manifest.json holds one hash per input tree in a single file, so any two pull requests that touch data/, blueprint/ or api_fields/ conflict on it even when their real changes are unrelated. Merges have to go one at a time through a queue, each needing a fresh merge of main and a full rebuild, and eight pull requests can wait over two hours.
 
