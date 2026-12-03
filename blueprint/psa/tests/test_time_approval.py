@@ -304,9 +304,11 @@ def test_rule_completion_records_its_evidence_and_only_when_the_policy_allows_it
         q("update time_rule set active = true where rule_key = 'TIME-AMOUNT-LIMIT'")
         assert int(q("select count(*) from event_log where event_type = 'time_rule.update'")) >= 2
         # Switched off, the same kind of entry waits for a person.
-        q("update time_approval_policy set switched_off = true")
+        # (AI-033: the one switch is the SEC-006 core switch; the PSA flag can no longer be set.)
+        q("insert into autonomy_switch (scope, key, off, reason) values ('rule', 'R-TIME-001', true, 'PSA-004 test')")
         c = entry('PSA-0001', 'PRJ-001', '2026-12-01', 7)
         q("select count(*) from time_route(date '2026-11-30')")
+        q("delete from autonomy_switch where scope = 'rule' and key = 'R-TIME-001'")
         assert q(f"select outcome from time_approval where time_entry_id = '{c}'") == 'waiting'
         # And with the policy back at draft_only, a rule decision on record no longer approves anything.
         q("update time_approval_policy set tier = 'draft_only', switched_off = false")

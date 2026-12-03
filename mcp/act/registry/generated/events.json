@@ -1153,6 +1153,25 @@
       }
     },
     {
+      "type": "time_approval.pulled_back",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_entry",
+      "description": "A person pulled an entry that rule R-TIME-001 approved back for a named person to decide (PSA-019). The rule's own step and event stay as they were; the entry's billable row is held until the decision.",
+      "example": {
+        "rule_id": "R-TIME-001",
+        "rule_version": 1,
+        "assigned_to": "00000000-0000-0000-0000-000000000001",
+        "bp_task_id": "00000000-0000-0000-0000-000000000002",
+        "billable_held": true
+      },
+      "system": "psa 0015 time rule digest (pull_back_time)",
+      "dataschema": "urn:tenant-atlas:events:time_approval.pulled_back:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "time_entry.completed",
       "version": 1,
       "emitted_by": "command",

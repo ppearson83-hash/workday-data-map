@@ -8,7 +8,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import pg from 'pg';
-import { CSS as PAGE_CSS, esc, renderProject } from './render.mjs';
+import { CSS as PAGE_CSS, esc, renderDigest, renderProject } from './render.mjs';
 
 const PORT = Number(process.env.PSA_WEB_PORT || 4200);
 const HOST = process.env.PSA_WEB_HOST || '127.0.0.1';
@@ -27,6 +27,7 @@ const unsign = (s) => {
 const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CODE = /^[A-Z]{2,5}-\d{3}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function asPerson(personId, fn) {
   const c = await pool.connect();
@@ -54,11 +55,11 @@ header a{color:var(--acc)}main{max-width:820px;margin:0 auto;padding:16px}h1{fon
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}.mut{color:var(--mut)}
 input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);width:100%}
 button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:var(--acc-fg);cursor:pointer;margin-top:12px}
-.msg{padding:10px 12px;border-radius:8px;border:1px solid var(--bad);color:var(--bad)}ul.projects{list-style:none;padding:0}ul.projects li{padding:8px 0;border-top:1px solid var(--line)}`;
+.msg{padding:10px 12px;border-radius:8px;border:1px solid var(--bad);color:var(--bad)}.msg.ok{border-color:var(--ok);color:var(--ok)}h3{font-size:1rem;margin:1em 0 .3em}ul.projects{list-style:none;padding:0}ul.projects li{padding:8px 0;border-top:1px solid var(--line)}`;
 
 const page = (title, body, signedIn) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><style>${BASE_CSS}${PAGE_CSS}</style></head><body><header><strong>Projects</strong>${signedIn
-  ? '<nav><a href="/projects">My projects</a> <form style="display:inline" method="post" action="/sign-out"><button style="margin:0" type="submit">Sign out</button></form></nav>' : ''}</header><main>${body}</main></body></html>`;
+  ? '<nav><a href="/projects">My projects</a> <a href="/digest">Time approved by rule</a> <form style="display:inline" method="post" action="/sign-out"><button style="margin:0" type="submit">Sign out</button></form></nav>' : ''}</header><main>${body}</main></body></html>`;
 
 const signInPage = (err) => page('Sign in', `${err ? `<p class="msg">${esc(err)}</p>` : ''}<form class="card" method="post" action="/sign-in">
 <label for="email">Work email</label><input id="email" name="email" type="email" required placeholder="consultant56@demo-consulting.invalid">
@@ -87,6 +88,32 @@ async function handle(req, res) {
     const rows = await asPerson(me, (c) => c.query('select code, name from my_health_projects()').then((r) => r.rows));
     const list = rows.map((r) => `<li><a href="/projects/${esc(r.code)}">${esc(r.code)} ${esc(r.name)}</a></li>`).join('');
     return send(res, 200, page('My projects', `<h1>Projects you run or bill</h1>${list ? `<ul class="projects">${list}</ul>` : '<p class="mut">None.</p>'}`, true));
+  }
+  if (url.pathname === '/digest' && req.method === 'GET') {
+    const week = url.searchParams.get('week');
+    if (week && !DATE.test(week)) return send(res, 400, page('Bad date', '<p class="msg">Give the week as YYYY-MM-DD.</p>', true));
+    const d = await asPerson(me, (c) => c.query("select time_rule_digest(coalesce($1::date, current_date - 7)) as d", [week]).then((r) => r.rows[0].d));
+    const note = url.searchParams.get('done') ? '<p class="msg ok">Pulled back: it is now in the inbox of the person you named.</p>' : '';
+    return send(res, 200, page('Time approved by rule', note + renderDigest(d), true));
+  }
+  if (url.pathname === '/digest/pull-back' && req.method === 'POST') {
+    const { entry, reason, to, week } = await readBody(req);
+    if (!UUID.test(entry || '') || (week && !DATE.test(week))) return send(res, 400, page('Bad request', '<p class="msg">Bad request.</p>', true));
+    try {
+      await asPerson(me, async (c) => {
+        let toId = null;
+        if (to) {
+          const r = await c.query('select person_id from leave_demo_sign_in($1)', [to]);
+          if (r.rows.length !== 1) { const e = new Error('No seeded person has that work email.'); e.code = '22023'; throw e; }
+          toId = r.rows[0].person_id;
+        }
+        await c.query('select pull_back_time($1, $2, $3)', [entry, reason || '', toId]);
+      });
+      return redirect(res, `/digest?week=${encodeURIComponent(week || '')}&done=1`);
+    } catch (e) {
+      if (e.code && /^(22|42501)/.test(e.code)) return send(res, 400, page('Not pulled back', `<p class="msg">${esc(e.message)}</p><p><a href="/digest?week=${esc(week || '')}">Back to the digest</a></p>`, true));
+      throw e;
+    }
   }
   const m = url.pathname.match(/^\/projects\/([^/]+)$/);
   if (m && CODE.test(m[1])) {
