@@ -52,5 +52,11 @@
   "title": "CI: split blueprint-schemas core tests out, 20-minute limits",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/338"
+ },
+ {
+  "number": 339,
+  "title": "SEC-048: public migrate log prints count bands, not exact counts",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
  }
 ]
