@@ -40,5 +40,11 @@
   "title": "SEC-010 follow-ups: owner logins never agents, bank keys walled from the employee page (core 0052)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/402"
+ },
+ {
+  "number": 403,
+  "title": "FIN-020: indirect tax first slice (UK VAT, dated rates, PSA invoice relay and voids, VAT return)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/403"
  }
 ]
