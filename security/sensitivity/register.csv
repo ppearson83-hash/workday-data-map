@@ -1656,6 +1656,34 @@ core,rpt_metric,definition,public,"Written metric definitions, no personal data 
 core,rpt_metric,formula,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,source,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
 core,rpt_metric,unit,public,"Written metric definitions, no personal data (HR-007).",blueprint/core/migrations/0044_people_analytics.sql
+finance,fin_ap_capture,document_id,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,source_uri,contact,"FIN-011 text read from or written about a supplier document (extracted fields, file location, a reason): can hold names, emails and bank details, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ap_capture,source_sha256,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,extracted,contact,"FIN-011 text read from or written about a supplier document (extracted fields, file location, a reason): can hold names, emails and bank details, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ap_capture,captured_by,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,captured_by_type,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,via_agent,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_capture,captured_at,internal,FIN-011 where a supplier invoice was read from and by whom; the fields read are kept separately.,blueprint/finance/schema.sql
+finance,fin_ap_match,id,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,document_id,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,status,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,kind,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,lines,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,lines_hash,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,matched_at,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,matched_by,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,accepted_by,internal,"FIN-011 invoice-to-PO match results: quantities, prices, amounts and who ran or accepted them.",blueprint/finance/schema.sql
+finance,fin_ap_match,accepted_reason,contact,"FIN-011 text read from or written about a supplier document (extracted fields, file location, a reason): can hold names, emails and bank details, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ap_tolerance,company_id,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,price_pct,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,quantity_pct,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,amount_abs,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,changed_by,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_ap_tolerance,changed_at,internal,FIN-011 match tolerances per company: percentages and an amount.,blueprint/finance/schema.sql
+finance,fin_supplier_origin,party_id,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
+finance,fin_supplier_origin,created_by,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
+finance,fin_supplier_origin,created_by_type,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
+finance,fin_supplier_origin,created_at,internal,"FIN-011 who set up each supplier (a person id), kept for separation of duties.",blueprint/finance/schema.sql
 psa,project_budget_line,budget_version_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,project_transaction,reverses_transaction_id,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
 psa,project_transaction,reason,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
