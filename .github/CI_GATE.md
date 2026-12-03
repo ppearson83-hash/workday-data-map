@@ -58,14 +58,22 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
 `fresh` (below), not strict
 (a pull request does not have to catch up with main unless `checks` says so), so:
 
-- A thread turns on auto-merge after its fresh review (and Security's READY where Security reviews) with
-  `gh api -X PUT repos/ppearson83-hash/workday-data-map/pulls/<n>/ccr/auto_merge -f merge_method=squash`;
-  GitHub merges the moment `ci-gate` is green. Never before the review: green alone is not a review.
+- After its fresh review (and Security's READY where Security reviews) a thread adds the label **`automerge`**:
+  `gh api -X POST repos/ppearson83-hash/workday-data-map/issues/<n>/labels -f 'labels[]=automerge'`.
+  `automerge.yml` (the label bot, CI-003) then turns on GitHub auto-merge with the secret `AUTOMERGE_TOKEN`
+  in the environment `automerge` (main only), or merges at once if the pull request is already green, and GitHub merges the moment
+  `ci-gate` and `fresh` are green. Removing the label turns auto-merge off. Never before the review: green alone
+  is not a review. Auto-merge stays on when more commits are pushed (merging main in, say), so a thread that pushes
+  new code after its review removes the label first and adds it again after the next review. The secret is a fine-grained token Phill creates (Contents, Pull requests and Workflows read and
+  write, this repository); the built-in `GITHUB_TOKEN` cannot be used, because its merges start no workflows on main.
 - A pull request that changes `data/`, migrations, a `schema.sql`, a `migration_map.csv`, a lock file, the
   pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain every change main has made
   to those paths since the branch point (main's docs, backlog or code-only commits don't count), so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
   `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main gains a change to those paths that it lacks, so a pull
-  request that was green before another one merged cannot auto-merge stale. Behind main: merge main in (for
+  request that was green before another one merged cannot auto-merge stale.
+  **Until the refresh job (CI-004) is live, pull requests that touch `fresh_paths` merge one at a time in the
+  backlog thread's order: get its go before adding `automerge`.** Each landing stales the others and their CI takes
+  about 15 minutes, so without an order they knock each other out. Code-only and docs pull requests need no go. Behind main: merge main in (for
   `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
   workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
