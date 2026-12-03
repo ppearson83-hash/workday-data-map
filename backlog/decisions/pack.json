@@ -9,53 +9,6 @@
   },
   "decisions": [
     {
-      "key": "finance#2",
-      "area": "finance",
-      "short": "Ledger of record or beside an existing one",
-      "question": "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
-      "default": "Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium. Becoming the record later needs the close and audit items, which were needed anyway.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "FIN-016"
-      ],
-      "blocks": [
-        "AI-009",
-        "AI-022",
-        "AI-026",
-        "FIN-016",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-013",
-        "HR-015",
-        "HR-018",
-        "INT-024",
-        "INT-032",
-        "SEC-007",
-        "SEC-008",
-        "SEC-011",
-        "SEC-014",
-        "SEC-015",
-        "SEC-016",
-        "TH-008",
-        "TH-009",
-        "TH-011",
-        "TH-013",
-        "TH-015",
-        "TH-017",
-        "TH-019",
-        "TH-021",
-        "TH-023"
-      ],
-      "blocks_count": 27
-    },
-    {
       "key": "hr#3",
       "area": "hr",
       "short": "Pay transparency: country and what 'pay' means",
@@ -197,6 +150,29 @@
         "SEC-016"
       ],
       "blocks_count": 4
+    },
+    {
+      "key": "finance#2",
+      "area": "finance",
+      "short": "Ledger of record or beside an existing one",
+      "question": "Is the new ledger the statutory system of record from day one, or does it first run beside an existing ledger (for example Xero) and export journals to it? This decides whether the first build slice is FIN-006 posting engine or a journal export, and how strict the close and audit items must be before go-live.",
+      "default": "Run beside the existing ledger first (keep-your-ledger mode, FIN-019): journals export to it, and the new ledger is not the statutory record until FIN-016 proves reproducible closes.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium. Becoming the record later needs the close and audit items, which were needed anyway.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "FIN-016"
+      ],
+      "blocks": [
+        "FIN-016",
+        "INT-024",
+        "INT-032"
+      ],
+      "blocks_count": 3
     },
     {
       "key": "psa#2",

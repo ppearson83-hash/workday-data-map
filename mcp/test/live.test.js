@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs';
 import { SessionCore, memoryStore, memorySessionNamespace } from '../sessions.js';
 import ALLOW, { HUMAN_ONLY, TIERS } from '../write_allowlist.js';
 import { loadMap } from '../server.js';
-import { memoryLedgerNamespace, pseudonym, LedgerCore, memoryExec, LEDGER_FIELDS } from '../ledger.js';
+import { memoryLedgerNamespace, pseudonym, LedgerCore, memoryExec, LEDGER_FIELDS, handleLedgerHead, ANCHOR_AUDIENCE, ANCHOR_WORKFLOW } from '../ledger.js';
+import { verifyGithubOidc, resetJwksCache, EVAL_REPOSITORY, EVAL_REPOSITORY_ID, EVAL_OWNER_ID, EVAL_WORKFLOW } from '../../evals/proxy/eval_model.mjs';
+import { generateKeyPairSync, createSign } from 'node:crypto';
 import { TOOLS, _resetRateLimit } from '../server.js';
 import { ATLAS_TOOLS } from '../atlas.js';
 
@@ -1075,6 +1077,59 @@ test('SEC-026: the registry is asked only for tools/call, and the shared per-ses
   await SESSIONS.get('tenant:acme_dev').revoke(sid, 'owner');
   assert.equal((await M({ id: 7, method: 'tools/list' })).status, 200);
   assert.equal((await M({ id: 8, method: 'tools/call', params: { name: 'tenant_info', arguments: {} } })).status, 401);
+});
+
+// SEC-007: the ledger's head hash, for the audit-anchor workflow on main only. A local RSA key stands in for GitHub's.
+test('ledger head: only the anchor workflow on main reads it, and it is the latest hash and nothing else', async () => {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'a1', alg: 'RS256', use: 'sig' };
+  const NOW = Date.UTC(2026, 11, 3, 12), t = Math.floor(NOW / 1000);
+  const b64u = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+  const token = (over = {}) => {
+    const h = b64u({ alg: 'RS256', typ: 'JWT', kid: 'a1' });
+    const p = b64u({ iss: 'https://token.actions.githubusercontent.com', aud: ANCHOR_AUDIENCE, exp: t + 300, nbf: t - 5,
+      repository: EVAL_REPOSITORY, repository_id: EVAL_REPOSITORY_ID, repository_owner_id: EVAL_OWNER_ID, ref: 'refs/heads/main',
+      workflow_ref: `${EVAL_REPOSITORY}/${ANCHOR_WORKFLOW}@refs/heads/main`, ...over });
+    return `${h}.${p}.${createSign('RSA-SHA256').update(`${h}.${p}`).sign(privateKey).toString('base64url')}`;
+  };
+  const fetchImpl = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+  const verify = (tok) => verifyGithubOidc(tok, { fetchImpl, now: NOW, workflow: ANCHOR_WORKFLOW, audience: ANCHOR_AUDIENCE });
+  resetJwksCache();
+  const ns = memoryLedgerNamespace();
+  const ask = (headers, method = 'GET', cfg = { ledger: ns, tenant: 'acme' }) => handleLedgerHead({ method, headers }, cfg, verify);
+  const bearer = (tok) => ({ authorization: `Bearer ${tok}` });
+
+  let r = await ask(bearer(token()));
+  assert.equal(r.status, 200);
+  assert.deepEqual(JSON.parse(r.body), { ok: true, head: 'genesis' });
+  const stub = ns.get(ns.idFromName('tenant:acme'));
+  await stub.append({ event_type: 'tenant_write.previewed', actor_person_id: 'wdp_0123456789abcdef01234567', tenant: 'acme', tool: 'workday_write', operation: 'Put_X', subject_refs: ['Worker Employee_ID=1'] });
+  const last = await stub.append({ event_type: 'tenant_write.sent', actor_person_id: 'wdp_0123456789abcdef01234567', tenant: 'acme', tool: 'workday_write', operation: 'Put_X', subject_refs: ['Worker Employee_ID=1'] });
+  r = await ask(bearer(token()));
+  assert.equal(r.status, 200);
+  const body = JSON.parse(r.body);
+  assert.deepEqual(body, { ok: true, head: last.hash });               // the hash alone: no seq, tenant, time or field
+  assert.ok(!r.body.includes('acme') && !r.body.includes('Employee_ID'));
+  assert.equal((await stub.verify()).ok, true);
+  // Another tenant's store has its own head.
+  assert.equal(JSON.parse((await ask(bearer(token()), 'GET', { ledger: ns, tenant: 'other' })).body).head, 'genesis');
+
+  // Everyone else is refused, before the store is touched.
+  for (const [why, tok] of Object.entries({
+    'the evals workflow': token({ workflow_ref: `${EVAL_REPOSITORY}/${EVAL_WORKFLOW}@refs/heads/main` }),
+    'the evals audience': token({ aud: 'tenant-atlas-evals' }),
+    'a branch': token({ ref: 'refs/heads/feature', workflow_ref: `${EVAL_REPOSITORY}/${ANCHOR_WORKFLOW}@refs/heads/feature` }),
+    'a fork': token({ repository_id: '1' }),
+    'expired': token({ exp: t - 1 }),
+  })) {
+    const out = await ask(bearer(tok));
+    assert.equal(out.status, 401, why);
+    assert.ok(!out.body.includes(last.hash), why);
+  }
+  assert.equal((await ask({})).status, 401);
+  assert.equal((await ask(bearer(token()), 'POST')).status, 405);
+  assert.equal((await ask(bearer(token()), 'GET', { ledger: null, tenant: 'acme' })).status, 501);
+  assert.equal((await ask({}, 'GET', { ledger: null, tenant: 'acme' })).status, 401);   // no hint about setup without a token
 });
 
 test('config trims pasted whitespace from the Workday client settings', async () => {

@@ -59,6 +59,32 @@ Vercel's free plan caps how long a function may run and is for non-commercial us
 Fetching the extract is a step before this one: `capture/bulk.py` with the integration's RaaS report, as a
 read-only service account (SEC-001 amendment: named owner, every use logged).
 
+## Delta runs and where the snapshot lives (INT-005)
+
+A spec with a `delta` block (schemas/interface_spec.md) can run as a true delta:
+
+    python -m ie.host <integration folder> <raas.json> --deliver <target> --log <runlog.jsonl> --state <folder>
+
+The host compares the extract with `<folder>/<integration>.json`, the snapshot of the last delivered run, and sends
+only adds, changes and one leaver record (the spec's `delta.leaver`) for each worker who has gone. With no snapshot
+yet, everyone is an add. The snapshot is saved only after the supplier has the file, so a failed delivery is sent
+again next run; a run with nothing to send delivers nothing and logs `no_changes`. The run log gains `mode`, `adds`,
+`changes`, `unchanged` and `leavers` (counts only). If more than half of the last run would leave, the run is
+refused as a likely short extract (`--allow-mass-leavers` sends them on purpose). Before anything is delivered the
+run also checks that the leaver passes the spec (every mandatory extract field is kept or set, set values are allowed
+codes) and that the snapshot can be written. In CSV and fixed-width files the trailer's count and totals include the
+leaver rows, because they are rows of the file.
+
+The snapshot holds, per worker key, a SHA-256 of the record as sent and the leaver's `keep` fields (for SCIM, the
+employee ID and user name). That is worker data, so the run fails if `--state` is inside any git checkout: this
+repository (and so its public site), or a customer's checked-out repository. Where it lives:
+
+| Host | Snapshot location |
+|---|---|
+| A. Customer's private GitHub repo | `$RUNNER_TEMP/ie-state`, restored before the run and saved after it with `actions/cache` (key `ie-state-<integration>-<run id>`, restore prefix `ie-state-<integration>-`). The cache belongs to their private repo. A cache GitHub evicts (7 days unused) only means one full send with no leavers, never a wrong delta. |
+| B. Customer's own server | A folder only the service account can read, for example `/var/lib/ie-state` (mode 700), in their backups. |
+| This repository | None. The reference run is a full send of synthetic data; `engine/tests/test_delta.py` runs deltas on the synthetic SCIM sample in a temporary folder. |
+
 ## The reference run in this repository
 
 `.github/workflows/integration-run.yml` runs every Monday at 06:41 UTC, and by hand from main. It checks out a clean

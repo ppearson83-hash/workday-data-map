@@ -991,7 +991,11 @@ export async function handleLive(req, env = process.env) {
     if (q.error || !q.code) return back({ error: 'access_denied', error_description: `Workday sign-in did not complete${q.error ? ` (${String(q.error).slice(0, 60)})` : ''}.` });
     let t;
     try { t = await workdayToken(cfg, { grant_type: 'authorization_code', code: q.code, redirect_uri: `${cfg.base}/oauth/workday/callback` }); }
-    catch (e) { return back({ error: 'server_error', error_description: 'Workday did not issue a token. Check the API client redirect URI and scopes.' }); }
+    catch (e) {
+      // Status and OAuth error code only (e.g. "Workday token endpoint said 400 invalid_grant"): no token, code or secret.
+      console.log(`live sign-in: ${String(e?.message || e).slice(0, 120)}`);
+      return back({ error: 'server_error', error_description: `Workday did not issue a token (${String(e?.message || 'no answer').replace(/^Workday token endpoint said /, '').slice(0, 60)}). Check the API client secret, redirect URI and scopes.` });
+    }
     // A session id of its own (also the `session` of write ledger records), and, for the registry, the pseudonym of
     // the account that signed in, so a person can list and end their own sessions. An account Workday can't name
     // (not a worker) is 'unknown': it can still end its own session, and the owner can end it by id.

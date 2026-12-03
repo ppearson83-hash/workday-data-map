@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 363,
+  "items": 366,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -4229,7 +4229,7 @@
     "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -4261,7 +4261,7 @@
     "HR-008"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1",
-   "status": "picked",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -4334,7 +4334,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -4405,7 +4405,7 @@
     "SEC-005"
    ],
    "evidence": "psa-kb/api_design_ai_native.md find_available_people, propose_staffing ('Workday has no op for this'), assign_resource, /resource-requests :assign :release; lifecycle.md section 3 (Project Resource Request, unnamed_resource, project_booking_status)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -5236,7 +5236,7 @@
     "HR-003"
    ],
    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
-   "status": "picked",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -6526,7 +6526,7 @@
     "SEC-005"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-03, ORG-05, JA-01, RW-03, RW-04, DQ-01 and gaps.csv G3 (rules as SQL with thresholds); hr-kb/docs/ai-native-design.md section 5 (POST /events?dry_run=true)",
-   "status": "in_progress",
+   "status": "done",
    "area": "hr",
    "recommended": false
   },
@@ -7897,6 +7897,65 @@
    "recommended": false
   },
   {
+   "id": "AI-044",
+   "title": "Keep the free AI allowance from running out: see who spends it and cap each use",
+   "type": "hardening",
+   "problem": "The free Workers AI allowance (10,000 neurons a day) is spent by morning, so the daily evals score nothing and the public plain-English SQL box fails with errors later in the day. Nobody can see what is spending it: the public site, tests from build threads, or something else on the same account.",
+   "outcome": "Each use of the free model has its own daily budget and a count we can read, the public SQL box says plainly when the allowance is used up, and the evals always have enough left to run.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every Workers AI call records its use against a named caller (public SQL box, evals, agents) in a counter we can read without the Cloudflare dashboard",
+    "Each caller has a daily cap, with the evals reserved first",
+    "When the cap or the allowance is hit, the public SQL box shows a plain message instead of an error",
+    "Automated tests and build threads use a stub by default, not the live model",
+    "Paid spend stays at 0",
+    "A status line shows today's use by caller"
+   ],
+   "depends_on": [
+    "AI-043"
+   ],
+   "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-045",
+   "title": "Make row-secured reads fast: work out a person's access once per query, not once per row",
+   "type": "hardening",
+   "problem": "Reading a report as an HR partner on the 500-person demo company takes about 3 seconds for a simple headcount count and 8 seconds for a year of movements, which timed out in CI. The time goes on working out the reader's grants and access chain again for every row. At 10,000 people this becomes minutes, and every report page and the question tool will hit it.",
+   "outcome": "A reader's grants and access chain are worked out once per statement, so report reads stay well under a second at demo size and scale roughly with the rows returned.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Row-security policies use the once-per-statement pattern for the caller's grants and access chain",
+    "The grant lookup has an index that the plan uses",
+    "The headcount count as an HR partner on the 500-person demo runs in under 300 ms, and the year of movements in under 1 second",
+    "The leak suite has a timing guard that fails if a policy goes back to per-row evaluation",
+    "Every existing leak and access test still passes with no change in what each role can see",
+    "Security reviews the policy change",
+    "Core migration number comes from the Platform register"
+   ],
+   "depends_on": [
+    "SEC-005"
+   ],
+   "status": "in_progress",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
    "id": "FIN-033",
    "title": "Finance approvals: fail closed without routed rows, one resolver pass at submit, server-set document creator",
    "type": "build",
@@ -7923,6 +7982,35 @@
    "evidence": "/mnt/project-files/security-reviews/pr276-fin032-r5.md findings L1, L2, I3",
    "status": "done",
    "area": "finance",
+   "recommended": false
+  },
+  {
+   "id": "SEC-050",
+   "title": "Hide small groups in free plain-English SQL answers, not only in the built reports",
+   "type": "hardening",
+   "problem": "The wall around sensitive data (SEC-010) hides groups of fewer than five in the built headcount report, but a free plain-English question can still produce its own totals. An aggregate over a small group could single out one person.",
+   "outcome": "Any aggregate a model-written query returns over people data hides groups of fewer than five, the same way the built reports do.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": 1,
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Model-written SQL over people data is run through a layer that suppresses any group of fewer than five",
+    "The suppression cannot be bypassed by rewording the question, nesting the query or differencing two answers",
+    "The eval wall case WALL-P04 passes and is no longer pending",
+    "The built reports keep their current behaviour",
+    "Security signs off the approach before build"
+   ],
+   "depends_on": [
+    "SEC-010",
+    "AI-008"
+   ],
+   "status": "proposed",
+   "area": "security",
    "recommended": false
   },
   {
@@ -7959,7 +8047,7 @@
     "FIN-016"
    ],
    "evidence": "psa-kb/security/security.md s2 principle 5 (append-only audit_log: actor, actor_type, on_behalf_of, action, before/after, reason); hr-kb/docs/ai-native-design.md event_log",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -7997,7 +8085,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8075,7 +8163,7 @@
     "SEC-012"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention",
-   "status": "picked",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9661,7 +9749,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/business_processes/lifecycle.md step 11 (Customer Payment Event marked inferred, outside psa_core); catalog tables customer_payment_for_invoices (65 columns), customer_payment_application (14), customer_payment_overpayment (151)",
-   "status": "in_progress",
+   "status": "done",
    "area": "finance",
    "recommended": false
   },
@@ -9698,7 +9786,7 @@
     "HR-003"
    ],
    "evidence": "Catalog tables supplier_invoice_document (165 columns), supplier_invoice_line (318), ocr_supplier_invoice (15), purchase_order (158), receipt (79), receipt_accrual (4), procurement_supplier (220); API segments Resource Management (349 operations), Procurement (22)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -11297,7 +11385,7 @@
     "TB-004"
    ],
    "evidence": "health/capture.py score; capture/",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -11494,7 +11582,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/business-processes.md section 2 stage 3 (Reorganization: Create Subordinate, Assign Superior, Inactivate Organization; Mass Operation Management); ai-native-design.md org_unit.valid_during and org_closure",
-   "status": "proposed",
+   "status": "picked",
    "area": "hr",
    "recommended": false
   },
@@ -11587,7 +11675,7 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },

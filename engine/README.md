@@ -41,6 +41,10 @@ Each example gets an `out/` folder: `FDD.md`, `TDD.md`, `mapping.yaml`, `build/`
 renders, validates, delivers with a credential from the scheduler's secret store and logs counts and hashes only.
 Where it runs, what it costs and the weekly reference run: [host/README.md](host/README.md).
 
+**True deltas (INT-005).** Add `--state <folder>` for a spec with a `delta` block: the host keeps the last delivered
+run's snapshot there and sends only adds, changes and the spec's leaver record for each worker who has gone. The
+folder must be outside any git checkout; [host/README.md](host/README.md) says where it lives on each host.
+
 **Map version.** Every `mapping.yaml` starts with a `map:` block (the `map_version` the MCP server reports for this
 `data/` commit, the catalog export date, and the `data/manifest.json` hashes of the parquet files the engine read).
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column

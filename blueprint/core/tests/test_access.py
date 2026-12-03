@@ -39,6 +39,7 @@ EXPECTED_GRANTS = {
     'security_admin': set(),
 }
 AGENT = 'leak-suite-agent'
+WALLED = ('special_category', 'bank', 'gov_id')     # SEC-010: never read by an agent session
 
 
 def run(*cmd, check=True, stdin=None):
@@ -194,8 +195,9 @@ def test_leak_suite(world):
         targets = {'self': v['person'], 'in_scope': w.t_in, 'out_of_scope': w.t_out}
         for cls in CLASSES:
             for kind, target in targets.items():
-                exp = expected(w, viewer, target, cls)
                 for agent in (None, AGENT):
+                    # SEC-010 (0048): an agent session never reads a walled class, whatever its person may.
+                    exp = expected(w, viewer, target, cls) and not (agent and cls in WALLED)
                     got = w.visible(viewer, target, cls, agent)
                     explain = json.loads(w.as_person(v['person'], f"select explain_access('{target}', '{CLASSES[cls][0]}.x');", agent)
                                          .stdout.strip().splitlines()[-1])
@@ -487,7 +489,8 @@ def test_segment_scope_reaches_only_people_in_the_segment(world):
     try:
         for agent in (None, AGENT):
             for cls in ('compensation', 'bank', 'gov_id', 'employment'):
-                assert w.visible('payroll_admin:segment', w.t_in, cls, agent), (cls, agent)     # positive
+                # SEC-010: an agent session never reads bank or gov_id, segment roles included.
+                assert w.visible('payroll_admin:segment', w.t_in, cls, agent) == (not (agent and cls in WALLED)), (cls, agent)
                 assert not w.visible('payroll_admin:segment', other, cls, agent), (cls, agent)  # negative
             # Classes payroll is not granted stay closed inside the segment too.
             for cls in ('contact', 'special_category'):
@@ -751,8 +754,8 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
         for viewer, v in w.viewers.items():
             for kind, target in targets.items():
                 target = target or v['person']
-                exp = expected(w, viewer, target, 'bank')
                 for agent in (None, AGENT):
+                    exp = expected(w, viewer, target, 'bank') and not agent      # SEC-010: bank is walled from agents
                     r = w.as_person(v['person'], f"select count(*) from bank_change_request where person_id = '{target}';", agent)
                     assert r.returncode == 0, r.stderr
                     if (r.stdout.strip().splitlines()[-1] != '0') != exp:
@@ -766,6 +769,76 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
             assert r.returncode != 0 and 'permission denied' in r.stderr, q
     finally:
         w.db.sql("delete from bank_change_request where iban = 'GB00PENDING'")
+
+
+# SEC-007: the auditor reads every log, the history of the internal and contact classes, the chain and the as-of
+# views; the history of the HR-only classes (bank, gov_id, statutory, special_category: SEC-031) stays closed to it.
+# It writes nothing, runs no command, and nobody signed in through core_app or core_service can become it.
+AUDITOR_HISTORY = {'person_contact_history', 'person_relationship_history'}
+AUDITOR_VIEW_HISTORY = {'person_history'}  # through v_person_history_audit, without auth_user_id
+HR_ONLY_HISTORY = {'person_bank_account_history', 'person_identity_history', 'person_statutory_history',
+                   'person_special_category_history'}
+
+
+def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_gained(world):
+    w = world
+    db = w.db
+    aud = f'core_auditor_login_{uuid.uuid4().hex[:8]}'
+    db.sql(f'create role {aud} nologin; grant core_auditor to {aud};')
+    as_aud = lambda q: db.sql(f'begin; set local role {aud};\n{q}\nrollback;', check=False)
+    try:
+        history = set(db.val("""select string_agg(relname, ' ') from pg_class
+          where relnamespace = current_schema()::regnamespace and relkind = 'r' and relname like '%\\_history'""").split())
+        # Every history table is decided: read by the auditor, or HR-only. A new one must be added to one of the two.
+        decided = AUDITOR_HISTORY | AUDITOR_VIEW_HISTORY | HR_ONLY_HISTORY
+        assert history == decided, history ^ decided
+        for t in sorted(HR_ONLY_HISTORY | AUDITOR_VIEW_HISTORY):
+            r = as_aud(f'select count(*) from {t};')
+            assert r.returncode != 0 and 'permission denied' in r.stderr, t
+            assert db.val(f"select count(*) from pg_policies where tablename = '{t}' and 'core_auditor' = any(roles)") == '0', t
+        tables = ['event_log', 'sod_audit', 'audit_chain', 'employment', 'employment_status', 'assignment', *sorted(AUDITOR_HISTORY)]
+        for t in tables:                                       # every row, as the owner sees them
+            assert last(as_aud(f'select count(*) from {t};')) == db.val(f'select count(*) from {t}'), t
+        assert int(db.val('select count(*) from person_history')) > 0
+        assert last(as_aud('select count(*) from v_person_history_audit;')) == db.val('select count(*) from person_history')
+        assert last(as_aud("select count(*) from v_person_history_audit where data ? 'auth_user_id';")) == '0'
+        assert int(db.val("select count(*) from person_history where data ? 'auth_user_id'")) > 0
+        assert last(as_aud('select count(*) from v_event_audit;')) == db.val('select count(*) from event_log')
+        assert last(as_aud('select count(*) from worker_as_of(current_date, now());')) \
+            == db.val('select count(*) from worker_as_of(current_date, now())')
+        # Nothing it should not: the current personal and pay tables stay closed.
+        for t in ('person_contact', 'person_bank_account', 'compensation', 'role_assignment'):
+            r = as_aud(f'select count(*) from {t};')
+            assert r.returncode != 0 and 'permission denied' in r.stderr, t
+        # No write grant on any table, and every write it tries fails.
+        writable = db.val(f"""select string_agg(relname, ',') from pg_class where relnamespace = current_schema()::regnamespace
+          and relkind in ('r', 'p', 'v') and has_table_privilege('{aud}', oid, 'INSERT, UPDATE, DELETE, TRUNCATE')""")
+        assert writable == '', writable
+        emp = db.val('select id from employment limit 1')
+        for q in (f"insert into event_log (event_type, subject_type, subject_id, actor_service) values ('x', 'employment', '{emp}', 'seed');",
+                  "insert into sod_audit (table_name, op) values ('x', 'INSERT');",
+                  "update person_history set recorded_during = recorded_during;", "delete from person_history;",
+                  "insert into audit_chain (seq, log, row_id, prev_hash, row_hash) values (1e9, 'event_log', 1, '\\x00', '\\x00');",
+                  "select core_audit_export_mark(1, '00', 1, repeat('a', 64));",
+                  f"select core_append_event('note.added', 'employment', '{emp}');",
+                  f"select person_set_contact('{w.t_in}', null, 'x@example.test', null);"):
+            r = as_aud(q)
+            assert r.returncode != 0, q
+        # It cannot be gained: core_app and core_service are not members, and a signed-in session cannot SET ROLE to it
+        # or grant it to itself.
+        for r in ('core_app', 'core_service', w.login):
+            for target in ('core_auditor', 'core_audit_export'):
+                assert db.val(f"select pg_has_role('{r}', '{target}', 'member')") == 'f', (r, target)
+        # SET ROLE is checked against the signed-in login (session_user), so sign in as the core_app login itself.
+        me = w.viewers['employee_self']['person']
+        for q in ('set role core_auditor;', 'set role core_audit_export;', 'grant core_auditor to core_app;',
+                  f'grant core_auditor to {w.login};'):
+            r = db.sql(f'set session authorization {w.login};\n{q}', check=False)
+            assert r.returncode != 0 and 'permission denied' in r.stderr, (q, r.stderr)
+        r = w.as_person(me, 'select count(*) from audit_chain;')
+        assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
+    finally:
+        db.sql(f'drop role if exists {aud};', check=False)
 
 
 def test_rpt_views_follow_the_employment_and_pay_grants(world):

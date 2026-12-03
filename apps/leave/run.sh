@@ -40,6 +40,36 @@ where p.work_email = 'person18@demo.invalid' and w.position_id is not null
   and not exists (select 1 from role_assignment r where r.position_id = w.position_id and r.role_code = 'manager');
 SQL
 
+# Demo reorganisation (HR-014's page): Demo Person 7 is an HR partner and Demo Person 2 an HR admin (the CHRO), both
+# with scope all. Person 7 drafts "Split the platform team" for the first of next month, once: a new team under
+# team 18 led by person 43's seat takes persons 44 and 45, and team 19 moves under team 7.
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
+insert into role_assignment (position_id, role_code, scope)
+select w.position_id, r.role, 'all' from (values ('person7@demo.invalid', 'hr_partner'), ('person2@demo.invalid', 'hr_admin')) r(email, role)
+join person p on p.work_email = r.email join worker_current w on w.person_id = p.id
+where w.position_id is not null
+  and not exists (select 1 from role_assignment x where x.position_id = w.position_id and x.role_code = r.role);
+do $$
+declare me uuid; sc uuid; new uuid; d date := (date_trunc('month', current_date) + interval '1 month')::date;
+  sup18 uuid; sup19 uuid; sup7 uuid; e43 text; e44 text; e45 text; p43 uuid;
+begin
+  if exists (select 1 from hr_reorg_scenario where name = 'Split the platform team') then return; end if;
+  select id into me from person where work_email = 'person7@demo.invalid';
+  perform set_config('request.jwt.claims', json_build_object('sub', me)::text, true);
+  select id into sup18 from org_unit where code = 'SUP-018';
+  select id into sup19 from org_unit where code = 'SUP-019';
+  select id into sup7 from org_unit where code = 'SUP-007';
+  select w.id::text, w.position_id into e43, p43 from worker_current w join person p on p.id = w.person_id where p.work_email = 'person43@demo.invalid';
+  select w.id::text into e44 from worker_current w join person p on p.id = w.person_id where p.work_email = 'person44@demo.invalid';
+  select w.id::text into e45 from worker_current w join person p on p.id = w.person_id where p.work_email = 'person45@demo.invalid';
+  sc := hr_reorg_create('Split the platform team', d);
+  perform hr_reorg_add_step(sc, 'create_unit', jsonb_build_object('code', 'SUP-PLT', 'name', 'Platform Services', 'parent_id', sup18, 'manager_position_id', p43));
+  new := hr_reorg_new_unit_id(sc, 'SUP-PLT');
+  perform hr_reorg_add_step(sc, 'move_people', jsonb_build_object('employment_ids', jsonb_build_array(e44, e45), 'to_org_id', new));
+  perform hr_reorg_add_step(sc, 'change_parent', jsonb_build_object('org_unit_id', sup19, 'parent_id', sup7));
+end $$;
+SQL
+
 # The web server logs in as leave_web, which holds core_app and nothing else.
 WEB_PW="${LEAVE_WEB_PASSWORD:-leave_web_local}"
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -v pw="$WEB_PW" <<'SQL'

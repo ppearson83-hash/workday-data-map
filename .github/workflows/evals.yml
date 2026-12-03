@@ -10,6 +10,11 @@ name: evals
 # Workers AI model through /api/eval-model, authorised by this job's GitHub OIDC token (no secret). A daily run scores a
 # dated sample of the map questions, the live-tool pack and the plain-English SQL box, sized for the free allowance;
 # its scores are reported, not gating, because they measure the free model rather than a change.
+# AI-008: release-gate scores the act-tool scenarios (dry-run diff against the expected diff) and the text-to-SQL
+# cases (result sets on the demo company, as the asking reader) with their reference answers, and fails below the
+# documented minimum or on any failing case tagged scope-leak. It runs on every pull request ci.yml sends here, so
+# ci-gate, the required check, fails with it. release-models scores the same cases on the free models in
+# evals/release/config.json, side by side, by hand from main; reported, not gating.
 on:
   workflow_call:   # from ci.yml, the pull request gate
   schedule:
@@ -33,6 +38,15 @@ on:
         type: boolean
         required: false
         default: false
+      release_models:
+        description: 'AI-008: score the act and text-to-SQL suites on the models in evals/release/config.json, side by side'
+        type: boolean
+        required: false
+        default: false
+      release_sample:
+        description: 'AI-008: cases per suite and model for release_models (free allowance: about 200 neurons a case)'
+        required: false
+        default: '6'
 
 # AI-031: a new push to a pull request cancels that PR's older run. Push and manual runs
 # get a group unique to their run, so they never cancel each other or a deploy.
@@ -72,6 +86,95 @@ jobs:
         if: always()
         with:
           name: map-eval-scorecard
+          path: evals/scorecards/out/
+          if-no-files-found: ignore
+
+  # AI-008: the release gate on the act tools and text-to-SQL. No model and no secret: each case's reference call or
+  # query runs through the real engine (PGlite) and the real demo company (Postgres, as the asking reader under row
+  # security), and the result is compared with the case's expected diff or rows. Fails below the minimum in
+  # evals/act/cases.jsonl and evals/sql/cases.jsonl, or on any failing case tagged scope-leak.
+  release-gate:
+    if: github.event_name != 'schedule' && !inputs.daily
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        # Same image as blueprint-schemas.yml (the demo company builds from the core and PSA migrations).
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install PGlite from the lock file (the act reference database)
+        run: npm ci --prefix mcp/act
+      - name: Suites, scorer and gate (faulty engine, broken row security and stub models must fail; no network)
+        run: node --test evals/test/release_gate.test.js
+      - name: Score the act tools and text-to-SQL with their reference answers; gate on the scorecard
+        if: always()
+        run: |
+          set +e; node evals/release/run.mjs --quiet; code=$?; set -e
+          cat evals/scorecards/out/release-scorecard-scripted.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: release-gate-scorecard
+          path: evals/scorecards/out/
+          if-no-files-found: ignore
+
+  # AI-008: the same two suites answered by models, side by side (evals/release/config.json), by hand from main.
+  # Free Workers AI models through /api/eval-model with this job's OIDC token: no secret, no paid spend. Reported,
+  # not gating: free-model scores move from day to day (AI-043). Not part of the daily run, so it cannot use up the
+  # allowance the daily samples need; a run past the allowance is reported as skipped.
+  release-models:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_models == true
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install PGlite from the lock file
+        run: npm ci --prefix mcp/act
+      - name: Act tools and text-to-SQL on each configured model (dated sample, reported only)
+        env:
+          SAMPLE: ${{ inputs.release_sample }}
+        run: |
+          case "$SAMPLE" in ''|*[!0-9]*) SAMPLE=6 ;; esac
+          node evals/release/run.mjs --quiet --models --sample "$SAMPLE" --seed "$(date -u +%F)" --report-only
+          cat evals/scorecards/out/release-scorecard-model.md evals/scorecards/out/skipped-release.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: release-models-scorecard
           path: evals/scorecards/out/
           if-no-files-found: ignore
 
@@ -126,7 +229,7 @@ jobs:
 
   # AI-003 model run, by hand from main only (SEC-040): scores a deployed endpoint, or a model with the tools.
   model-run:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.daily == false
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.daily == false && inputs.release_models == false
     environment: model-evals
     permissions:
       contents: read
