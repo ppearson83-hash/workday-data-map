@@ -32,12 +32,15 @@
   // AI-032: Workers AI (free daily allowance) writes SQL for the explorer's "Ask in plain English" box unless an
   // ANTHROPIC_API_KEY Worker secret is set, which switches it to Claude (nl2sql/server.mjs).
   "ai": { "binding": "AI" },
+  // CI-002: every 15 minutes the Worker starts the scheduled GitHub workflows that are due (.github/cron/dispatch.mjs),
+  // because GitHub has never fired a `schedule` run in this repository. Needs the GH_DISPATCH_TOKEN Worker secret.
+  "triggers": { "crons": ["*/15 * * * *"] },
   // SEC-025: append-only ledger of live tenant writes, a SQLite Durable Object (free plan). worker/ledger.js.
   // SEC-026: registry of live endpoint sign-ins, so one session can be ended (class LiveSessions in worker/index.js).
   // CONN-001: registry of tenant connections with sealed credentials (class TenantConnections; connections/README.md).
   // AI-040: Tenant Atlas history, daily counts per source (class AtlasHistory; mcp/ATLAS.md).
-  "durable_objects": { "bindings": [{ "name": "WRITE_LEDGER", "class_name": "WriteLedger" }, { "name": "LIVE_SESSIONS", "class_name": "LiveSessions" }, { "name": "TENANT_CONNECTIONS", "class_name": "TenantConnections" }, { "name": "ATLAS_HISTORY", "class_name": "AtlasHistory" }] },
-  "migrations": [{ "tag": "v1-write-ledger", "new_sqlite_classes": ["WriteLedger"] }, { "tag": "v2-live-sessions", "new_sqlite_classes": ["LiveSessions"] }, { "tag": "v3-tenant-connections", "new_sqlite_classes": ["TenantConnections"] }, { "tag": "v4-atlas-history", "new_sqlite_classes": ["AtlasHistory"] }],
+  "durable_objects": { "bindings": [{ "name": "WRITE_LEDGER", "class_name": "WriteLedger" }, { "name": "LIVE_SESSIONS", "class_name": "LiveSessions" }, { "name": "TENANT_CONNECTIONS", "class_name": "TenantConnections" }, { "name": "ATLAS_HISTORY", "class_name": "AtlasHistory" }, { "name": "AI_BUDGET", "class_name": "AiBudget" }] },
+  "migrations": [{ "tag": "v1-write-ledger", "new_sqlite_classes": ["WriteLedger"] }, { "tag": "v2-live-sessions", "new_sqlite_classes": ["LiveSessions"] }, { "tag": "v3-tenant-connections", "new_sqlite_classes": ["TenantConnections"] }, { "tag": "v4-atlas-history", "new_sqlite_classes": ["AtlasHistory"] }, { "tag": "v5-ai-budget", "new_sqlite_classes": ["AiBudget"] }],
   // Invocation logs are off so request metadata (which carries the client address) is not stored; console lines
   // (per-tool counts, live write audit) are kept by Workers Logs for 3 days on the free plan.
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": false } }

@@ -15,10 +15,13 @@
 // Logs carry provider, outcome and time only: no question text, SQL or address (as for /mcp).
 import schema from './schema.mjs';
 import { guardSql, extractSql } from './guard.mjs';
+import { budgetFrom, underBudget } from './budget.mjs';
 
 export const VIEWS = schema.views.map((v) => v.name);
 export const CLAUDE_MODEL = 'claude-opus-5-5';
 export const WORKERS_AI_MODEL = '@cf/qwen/qwen2.5-coder-32b-instruct';
+// Its Workers AI price in neurons per million tokens [input, output], for the allowance share (AI-044).
+export const WORKERS_AI_RATE = [60_000, 90_909];
 const MAX_Q = 500, TIMEOUT_MS = 25_000;
 
 function schemaText() {
@@ -86,13 +89,15 @@ async function askClaude(question, env, fetchImpl) {
   return { text, model: msg.model || model };
 }
 
-async function askWorkersAi(question, env) {
+// AI-044: a Workers AI call runs under the 'nl2sql' share of the free daily allowance (nl2sql/budget.mjs), so the
+// public box cannot spend the evals' share. A spent share answers { budget } and the call is not made.
+async function askWorkersAi(question, env, now = Date.now()) {
   const model = env.NL2SQL_MODEL || WORKERS_AI_MODEL;
-  const out = await env.AI.run(model, {
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }],
-    max_tokens: 800,
-    temperature: 0,
-  });
+  const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }];
+  const r = await underBudget(budgetFrom(env), 'nl2sql', model === WORKERS_AI_MODEL ? WORKERS_AI_RATE : null, { promptText: SYSTEM + question, maxOut: 800 },
+    () => env.AI.run(model, { messages, max_tokens: 800, temperature: 0 }), now);
+  if (r.refused) return { budget: r.refused, model };
+  const out = r.out;
   const text = typeof out?.response === 'string' ? out.response
     : out?.choices?.[0]?.message?.content ?? (typeof out === 'string' ? out : '');
   return { text, model };
@@ -118,6 +123,8 @@ export async function handleNl2Sql({ method, body, limited = false }, env = {}, 
   try {
     const a = provider === 'claude' ? await askClaude(question, env, fetchImpl) : await askWorkersAi(question, env);
     const ms = Date.now() - t0;
+    if (a.budget) return reply(503, { error: 'daily_limit', message: `Plain-English questions have used today's free allowance. It resets in ${a.budget.resets} (midnight UTC). You can still write SQL yourself.` },
+      { nl2sql: provider, ok: false, why: 'budget', ms });
     if (a.refused) return reply(200, { ok: false, sql: '', provider, model: a.model, reason: 'The model declined this question.' }, { nl2sql: provider, ok: false, why: 'refusal', ms });
     const g = guardSql(extractSql(a.text));
     return reply(200, { ok: g.ok, sql: g.sql, provider, model: a.model, ...(g.ok ? {} : { reason: g.reason }) },

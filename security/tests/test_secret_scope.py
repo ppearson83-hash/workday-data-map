@@ -18,7 +18,7 @@ MAIN_ONLY_TRIGGERS = {'schedule', 'workflow_dispatch', 'workflow_run'}
 # Expressions ignore case, so the pattern does too.
 SECRET = re.compile(r'secrets\.(?!GITHUB_TOKEN\b)[A-Za-z_]|secrets\s*\[|secrets\s*:\s*inherit|\(\s*secrets\s*\)', re.I)
 MAIN = "github.ref == 'refs/heads/main'"
-ENVIRONMENTS = {'cloudflare', 'fabric', 'model-evals', 'tenant-write'}   # each limited to main by the owner
+ENVIRONMENTS = {'automerge', 'cloudflare', 'fabric', 'model-evals', 'tenant-write'}   # each limited to main by the owner
 
 
 def sections(text, indent):
