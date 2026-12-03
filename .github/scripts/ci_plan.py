@@ -107,8 +107,10 @@ def pr_state(repo, pr):
 def leave_queue(repo, pr, why):
     """Take a pull request out of the queue: label off, auto-merge off (a label removed with the workflow token starts
     no automerge.yml run, so its auto-merge would stay armed), and a comment."""
-    api('/graphql', {'query': 'mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }',
-                     'variables': {'id': pr['node_id']}})
+    res = api('/graphql', {'query': 'mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }',
+                           'variables': {'id': pr['node_id']}})
+    if res and res.get('errors') and not any('not enabled' in e.get('message', '').lower() for e in res['errors']):
+        print(f'::warning title=refresh::Could not turn auto-merge off on #{pr["number"]}: {res["errors"]}', file=sys.stderr)
     try:
         api(f'/repos/{repo}/issues/{pr["number"]}/labels/{LABEL}', method='DELETE')
     except urllib.error.HTTPError as e:

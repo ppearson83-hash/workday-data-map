@@ -182,8 +182,11 @@ jobs:
           echo "::add-mask::$auth"
           if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
                  push -q origin "refreshed:refs/heads/$HEAD_REF"; then
+            if [ "$(git ls-remote origin "refs/heads/$HEAD_REF" | cut -f1)" = "$HEAD_SHA" ]; then
+              reject "push to $HEAD_REF was refused although the branch has not moved (token expired, or lacks a permission?)"
+            fi
             echo "reason=push" >> "$GITHUB_OUTPUT"
-            echo "::warning title=refresh::Push to $HEAD_REF was refused (the branch probably moved); #$NUMBER stays queued."
+            echo "::warning title=refresh::Push to $HEAD_REF was refused because the branch moved; #$NUMBER stays queued."
             exit 1
           fi
           echo "#$NUMBER ($HEAD_REF) now contains main; CI runs on it and auto-merge lands it when green."
@@ -191,7 +194,7 @@ jobs:
   report:
     needs: [pick, refresh, push]
     if: >-
-      always() && (needs.refresh.result == 'failure' ||
+      always() && (needs.refresh.result == 'failure' || needs.refresh.outputs.empty == 'yes' ||
       (needs.push.result == 'failure' && needs.push.outputs.reason == 'guard'))
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -210,6 +213,7 @@ jobs:
         run: |
           if [ "$CONFLICTED" = true ]; then why="merging main conflicts in files that are not generated (see the [run]($RUN))."
           else why="merging main, rebuilding the generated files or checking the result failed (see the [run]($RUN))."; fi
-          gh api graphql -f query='mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }' -f id="$NODE_ID" >/dev/null || true
+          gh api graphql -f query='mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }' -f id="$NODE_ID" >/dev/null \
+            || echo "::warning title=refresh::Could not turn auto-merge off on #$NUMBER; turn it off by hand."
           gh api -X DELETE "repos/$REPO/issues/$NUMBER/labels/automerge" >/dev/null 2>&1 || true
           gh api "repos/$REPO/issues/$NUMBER/comments" -f body="Refresh bot (CI-004): $why This pull request has left the merge queue: the \`automerge\` label and auto-merge are off, and the next data pull request goes ahead. Merge main in by hand (CI_GATE.md, Behind main), push, and add the label again after review." >/dev/null
