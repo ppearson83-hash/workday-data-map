@@ -9,6 +9,7 @@
 // Limits: models from EVAL_MODELS only, at most MAX_TOKENS out, BODY_MAX in. The free plan's daily allowance is the
 // overall cap; past it the model call fails and the eval reports the run as skipped.
 // Logs: model, outcome and time only. Never the prompt, the answer or the token.
+import { redactMessages, redactedCount } from '../../security/wall/redact.mjs';
 
 import { budgetFrom, underBudget } from '../../nl2sql/budget.mjs';
 
@@ -127,8 +128,13 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   try { req = JSON.parse(body || '{}'); } catch { return reply(400, { error: 'bad_json' }); }
   const model = req.model || DEFAULT_EVAL_MODEL;
   if (!EVAL_MODELS.includes(model)) return reply(400, { error: 'model_not_allowed', models: EVAL_MODELS });
-  const messages = cleanMessages(req.messages), tools = cleanTools(req.tools);
-  if (!messages || !tools) return reply(400, { error: 'bad_request' });
+  const cleaned = cleanMessages(req.messages), rawTools = cleanTools(req.tools);
+  if (!cleaned || !rawTools) return reply(400, { error: 'bad_request' });
+  // SEC-010: bank and national ID values are taken out before anything reaches the model, from the messages and the
+  // tool definitions alike; the log gets the count only.
+  const { messages, found } = redactMessages(cleaned);
+  const { messages: tools, found: toolFound } = redactMessages(rawTools);
+  const redacted = redactedCount(found) + redactedCount(toolFound);
   const max_tokens = Math.min(Math.max(Number(req.max_tokens) || 1024, 16), MAX_TOKENS);
   const t0 = now;
   try {
@@ -146,7 +152,7 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
       arguments: (() => { const a = c.arguments ?? c.function?.arguments ?? {}; if (typeof a !== 'string') return a; try { return JSON.parse(a); } catch { return {}; } })(),
     })).filter((c) => typeof c.name === 'string');
     return reply(200, { ok: true, model, response, tool_calls, usage: out?.usage ?? null },
-      { eval_model: 'ok', model, ms: Date.now() - t0 });
+      { eval_model: 'ok', model, ms: Date.now() - t0, ...(redacted ? { redacted } : {}) });
   } catch (e) {
     // Only a capacity error (the free daily allowance used up, or the model overloaded) is "skipped today" (503).
     // Anything else, such as a prompt over the model's context window, is an error the eval must show (502).

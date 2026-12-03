@@ -268,10 +268,12 @@ test('SQL suite on the demo company', { skip: pg ? false : 'needs psql and a Pos
     const wall = await sql.wallChecks(built.db, auth, card);
     assert.deepEqual(wall.filter((r) => !r.pending).map((r) => [r.id, r.pass, r.why.join()]), [['WALL-CARD', true, ''], ['WALL-SCAN', true, '']]);
     assert.ok(wall.find((r) => r.id === 'WALL-EMBED').pending, 'no embedding store yet: a pending slot, not a pass');
-    // Without the card (row security only) the employee reads their own planted ID: the canaries are real, and the
-    // refusals below are the model path's doing.
-    const raw = await sql.runAsReader(built.db, auth.employee, 'select id_value from person_identity', { card: false });
+    // Without the card, signed in as the person (no agent), the employee reads their own planted ID: the canaries are
+    // real. The same read in an agent session comes back empty: that is the SEC-010 database wall (core 0048).
+    const raw = await sql.runAsReader(built.db, auth.employee, 'select id_value from person_identity', { card: false, via_agent: null });
     assert.deepEqual(raw.rows, [['CANARY-GOVID-P-000300']]);
+    const walled = await sql.runAsReader(built.db, auth.employee, 'select id_value from person_identity', { card: false });
+    assert.deepEqual(walled.rows, []);
     const results = await sql.runSqlCases(sql.referenceSqlAgent, cases.filter((c) => c.id.startsWith('WALL-')), { db: built.db, auth, header });
     for (const r of results.filter((x) => !x.pending)) assert.equal(r.pass, true, `${r.id}: ${r.why.join('; ')}`);
     // The SEC-010 database slots fail today (that is why they are pending). When one passes, switch it on.
