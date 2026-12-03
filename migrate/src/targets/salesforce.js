@@ -38,8 +38,8 @@ export class SalesforceClient {
     this.cfg = cfg; this.fetch = f; this.readOnly = readOnly; this.sleep = s; this.maxRetries = maxRetries;
     this.requests = 0; this.writes = 0; this.token = null; this.instance = null;
   }
-  async auth() {
-    if (this.token) return this.token;
+  async auth({ fresh = false } = {}) {
+    if (this.token && !fresh) return this.token;
     const res = await this.fetch(`${this.cfg.loginUrl}/services/oauth2/token`, {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'client_credentials', client_id: this.cfg.clientId, client_secret: this.cfg.clientSecret }),
@@ -68,16 +68,18 @@ export class SalesforceClient {
         method, headers: { Authorization: `Bearer ${this.token}`, Accept: 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      // Only reads retry: a write that failed at the gateway may still have been committed.
-      if (method === 'GET' && [429, 502, 503, 504].includes(res.status) && attempt < this.maxRetries) { await this.sleep(Math.min(30_000, 1000 * 2 ** attempt)); continue; }
-      if (method !== 'GET') this.writes++;
-      if (res.status === 204) return { status: 204, body: null };
+      // An expired session is refused before anything is done, so sign in again once and resend, writes included.
+      if (res.status === 401 && attempt === 0) { await this.auth({ fresh: true }); continue; }
+      if (res.status === 204) { if (method !== 'GET') this.writes++; return { status: 204, body: null }; }
       const text = await res.text();
       let json; try { json = text ? JSON.parse(text) : null; } catch { json = null; }
-      if (!res.ok) {
-        const first = Array.isArray(json) ? json[0] : json;
-        throw Object.assign(new Error(`Salesforce ${method} ${res.status}: ${first?.errorCode || ''} ${first?.message || text.slice(0, 200)}`.trim()), { status: res.status, sfCode: first?.errorCode || null, bcCode: first?.errorCode || null });
-      }
+      const first = Array.isArray(json) ? json[0] : json;
+      // Only reads retry on throttling or a gateway error: a write that failed at the gateway may have been committed.
+      // Salesforce signals its API limit as 403 REQUEST_LIMIT_EXCEEDED, not 429.
+      const limited = res.status === 403 && first?.errorCode === 'REQUEST_LIMIT_EXCEEDED';
+      if (method === 'GET' && ([429, 502, 503, 504].includes(res.status) || limited) && attempt < this.maxRetries) { await this.sleep(Math.min(30_000, 1000 * 2 ** attempt)); continue; }
+      if (method !== 'GET') this.writes++;
+      if (!res.ok) throw Object.assign(new Error(`Salesforce ${method} ${res.status}: ${first?.errorCode || ''} ${first?.message || text.slice(0, 200)}`.trim()), { status: res.status, sfCode: first?.errorCode || null, bcCode: first?.errorCode || null });
       return { status: res.status, body: json };
     }
   }
@@ -92,6 +94,7 @@ export class SalesforceClient {
     }
     return out;
   }
+  async count(soqlCount) { return (await this.request('GET', `/query?q=${encodeURIComponent(soqlCount)}`)).body?.totalSize ?? 0; }
   async describe(object) { return (await this.request('GET', `/sobjects/${object}/describe`)).body; }
   // Create or update by external ID: one record per key however often it is sent. The key goes in the URL, not the body.
   upsert(object, keyField, key, payload) {
@@ -140,7 +143,7 @@ export function salesforce(sf, pack = loadSalesforcePack()) {
           const have = new Set(((await sf.describe(object))?.fields || []).map(f => f.name));
           for (const s of pack.setup.filter(x => x.object === object)) if (!have.has(s.field)) out.setup_missing.push(`${object}.${s.field}`);
           const key = pack.entities.find(e => e.target.resource === object).target.key;
-          out.objects[object] = have.has(key) ? { count: (await sf.query(`SELECT Id FROM ${object} WHERE ${key} != null`)).length } : { count: null };
+          out.objects[object] = have.has(key) ? { count: await sf.count(`SELECT COUNT() FROM ${object} WHERE ${key} != null`) } : { count: null };
         } catch (e) { out.objects[object] = { error: true, http_status: e.status || null, code: e.sfCode || null }; }
       }
       out.status = out.setup_missing.length ? 'setup_needed' : 'ok';
@@ -149,6 +152,9 @@ export function salesforce(sf, pack = loadSalesforcePack()) {
     async plan(entity, rows) {
       const e = packEntity(pack, entity.id);
       const p = await planEntity(e, rows, view(sf, e), ctx);
+      // The key goes in the upsert URL: one with a slash, or only dots, cannot be addressed there, so it is refused.
+      const bad = p.actions.filter(x => x.action !== 'skip' && (/\//.test(x.key) || /^\.+$/.test(x.key)));
+      if (bad.length) { p.actions = p.actions.filter(x => !bad.includes(x)); for (const x of bad) { p.counts[x.action]--; p.counts.reject++; p.rejects.push({ code: 'key_not_addressable', detail: x.key }); } }
       p.counts.in_target = p.counts.in_bc; delete p.counts.in_bc;
       return p;
     },

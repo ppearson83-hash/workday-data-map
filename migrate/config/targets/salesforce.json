@@ -7,38 +7,163 @@
   "auth": {
     "kind": "oauth2_client_credentials",
     "app": "External Client App with the client credentials flow enabled and a run-as integration user",
-    "settings": ["SF_LOGIN_URL", "SF_CLIENT_ID", "SF_ALLOWED_HOSTS"],
-    "secrets": ["SF_CLIENT_SECRET"]
+    "settings": [
+      "SF_LOGIN_URL",
+      "SF_CLIENT_ID",
+      "SF_ALLOWED_HOSTS"
+    ],
+    "secrets": [
+      "SF_CLIENT_SECRET"
+    ]
   },
   "test_org": "Salesforce Developer Edition (free): https://developer.salesforce.com/signup",
   "setup": [
-    { "object": "Contact", "field": "Workday_Worker_Number__c", "type": "Text(20)", "flags": ["External ID", "Unique"], "why": "Matches each worker to one contact, so a rerun updates instead of duplicating" },
-    { "object": "Contact", "field": "Workday_Active__c", "type": "Checkbox", "flags": [], "why": "A leaver is marked inactive, never deleted" },
-    { "object": "Account", "field": "Workday_Customer_Number__c", "type": "Text(20)", "flags": ["External ID", "Unique"], "why": "Matches each customer to one account" }
+    {
+      "object": "Contact",
+      "field": "Workday_Worker_Number__c",
+      "type": "Text(20)",
+      "flags": [
+        "External ID",
+        "Unique"
+      ],
+      "why": "Matches each worker to one contact, so a rerun updates instead of duplicating"
+    },
+    {
+      "object": "Contact",
+      "field": "Workday_Active__c",
+      "type": "Checkbox",
+      "flags": [],
+      "why": "A leaver is marked inactive, never deleted"
+    },
+    {
+      "object": "Account",
+      "field": "Workday_Customer_Number__c",
+      "type": "Text(20)",
+      "flags": [
+        "External ID",
+        "Unique"
+      ],
+      "why": "Matches each customer to one account"
+    }
   ],
   "crosswalks": {
-    "sf_worker_active": { "active": true, "on_leave": true, "terminated": false, "pre_hire": false }
+    "sf_worker_active": {
+      "active": true,
+      "on_leave": true,
+      "terminated": false,
+      "pre_hire": false
+    }
   },
   "entities": [
     {
       "id": "employee",
       "label": "Workers to Contacts",
-      "target": { "resource": "Contact", "key": "Workday_Worker_Number__c" },
+      "target": {
+        "resource": "Contact",
+        "key": "Workday_Worker_Number__c"
+      },
       "staging_fields": [
-        { "dst": "Workday_Worker_Number__c", "src": "worker_number", "ops": [["code", 20], ["required", "worker number"]] },
-        { "dst": "FirstName", "src": "given", "ops": ["trim", ["truncate", 40]] },
-        { "dst": "LastName", "src": "family", "ops": ["trim", ["truncate", 80], ["required", "family name"]] },
-        { "dst": "Email", "src": "work_email", "ops": ["trim", ["truncate", 80]], "omit_empty": true },
-        { "dst": "Workday_Active__c", "src": "status", "ops": [["map", "sf_worker_active"]] }
+        {
+          "dst": "Workday_Worker_Number__c",
+          "src": "worker_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "worker number"
+            ]
+          ]
+        },
+        {
+          "dst": "FirstName",
+          "src": "given",
+          "ops": [
+            [
+              "truncate",
+              40
+            ],
+            "trim"
+          ]
+        },
+        {
+          "dst": "LastName",
+          "src": "family",
+          "ops": [
+            [
+              "truncate",
+              80
+            ],
+            "trim",
+            [
+              "required",
+              "family name"
+            ]
+          ]
+        },
+        {
+          "dst": "Email",
+          "src": "work_email",
+          "ops": [
+            [
+              "truncate",
+              80
+            ],
+            "trim"
+          ],
+          "omit_empty": true
+        },
+        {
+          "dst": "Workday_Active__c",
+          "src": "status",
+          "ops": [
+            [
+              "map",
+              "sf_worker_active"
+            ]
+          ]
+        }
       ]
     },
     {
       "id": "customer",
       "label": "Customers to Accounts",
-      "target": { "resource": "Account", "key": "Workday_Customer_Number__c" },
+      "target": {
+        "resource": "Account",
+        "key": "Workday_Customer_Number__c"
+      },
       "staging_fields": [
-        { "dst": "Workday_Customer_Number__c", "src": "party_number", "ops": [["code", 20], ["required", "party number"]] },
-        { "dst": "Name", "src": "name", "ops": ["trim", ["truncate", 255], ["required", "party name"]] }
+        {
+          "dst": "Workday_Customer_Number__c",
+          "src": "party_number",
+          "ops": [
+            [
+              "code",
+              20
+            ],
+            [
+              "required",
+              "party number"
+            ]
+          ]
+        },
+        {
+          "dst": "Name",
+          "src": "name",
+          "ops": [
+            [
+              "truncate",
+              255
+            ],
+            "trim",
+            [
+              "required",
+              "party name"
+            ]
+          ]
+        }
       ]
     }
   ],
@@ -46,20 +171,50 @@
     "Salesforce users and licences: workers become contacts, not users",
     "Job title, manager and department: not in the staged worker rows yet",
     "Deleting records: a leaver or a closed customer is updated, never removed",
-    "Opportunities, cases and anything Salesforce owns"
+    "Opportunities, cases and anything Salesforce owns",
+    "Account links for workers: contacts load without an Account, so they are private to their owner and admins until the org shares them or a person assigns an Account"
   ],
   "people_scope": {
     "_about": "INT-025 for this target: the worker fields that may go to Salesforce. A sign-off for Business Central does not carry over; this scope needs its own before any real load.",
     "target": "salesforce",
     "recipient": "Salesforce (the customer's own org)",
     "purpose": "Workers as contacts in the customer's CRM: who the person is at work, their work email and whether they are still employed.",
-    "person_resources": ["Contact"],
-    "worker_sources": ["allWorkers", "allActiveAndTerminatedWorkers", "allActiveEmployees", "allTerminatedEmployees", "allContingentWorkers"],
-    "allowed_classes": ["internal", "employment"],
-    "excluded_classes": ["special_category", "gov_id", "bank", "compensation", "contact", "statutory"],
+    "person_resources": [
+      "Contact"
+    ],
+    "worker_sources": [
+      "allWorkers",
+      "allActiveAndTerminatedWorkers",
+      "allActiveEmployees",
+      "allTerminatedEmployees",
+      "allContingentWorkers"
+    ],
+    "allowed_classes": [
+      "internal",
+      "employment"
+    ],
+    "excluded_classes": [
+      "special_category",
+      "gov_id",
+      "bank",
+      "compensation",
+      "contact",
+      "statutory"
+    ],
     "entities": {
       "employee": {
-        "workday_fields": ["employeeID", "legalName_FirstName", "legalName_LastName", "email_PrimaryWork", "businessTitle", "hireDate", "terminationDate1", "activeStatus", "onLeave", "company"],
+        "workday_fields": [
+          "employeeID",
+          "legalName_FirstName",
+          "legalName_LastName",
+          "email_PrimaryWork",
+          "businessTitle",
+          "hireDate",
+          "terminationDate1",
+          "activeStatus",
+          "onLeave",
+          "company"
+        ],
         "fields": {
           "Workday_Worker_Number__c": "core.employment.worker_number",
           "FirstName": "core.person.legal_name",

@@ -32,6 +32,7 @@ export function fakeSalesforce({ fields = { Contact: ['Id', 'FirstName', 'LastNa
         if (!s) return json(400, [{ errorCode: 'MALFORMED_QUERY', message: q }]);
         const [, cols, obj, key, , list] = s;
         const want = list === undefined ? null : new Set([...list.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(x => x[1].replace(/\\(.)/g, '$1')));
+        if (cols === 'COUNT()') return json(200, { totalSize: db[obj].filter(r => r[key] != null).length, done: true, records: [] });
         for (const c of cols.split(', ')) if (!fields[obj].includes(c)) return json(400, [{ errorCode: 'INVALID_FIELD', message: c }]);
         rows = db[obj].filter(r => r[key] != null && (!want || want.has(String(r[key])))).map(r => Object.fromEntries(cols.split(', ').map(c => [c, r[c] ?? null])));
       }
@@ -203,4 +204,22 @@ test('the CLI runs Salesforce without Business Central settings and refuses comm
   const { salesforceConfig } = await import('../src/targets/salesforce.js');
   assert.throws(() => salesforceConfig(loadConfig(), loadSalesforcePack(), ['vendor']), e => e.code === 'not_in_connector');
   assert.deepEqual(salesforceConfig(loadConfig(), loadSalesforcePack()).entities, ['employee', 'customer']);
+});
+
+test('an expired session signs in again once; a read over the API limit waits and retries; odd keys are refused', async () => {
+  const fake = fakeSalesforce();
+  let expired = 1, limited = 1, tokens = 0;
+  const fetch = async (url, init = {}) => {
+    if (url.includes('/oauth2/')) tokens++;
+    if (url.includes('/sobjects/Contact/Workday_Worker_Number__c/') && expired-- > 0) return { ok: false, status: 401, json: async () => [], text: async () => '[{"errorCode":"INVALID_SESSION_ID","message":"expired"}]' };
+    if (url.includes('/query') && limited-- > 0) return { ok: false, status: 403, json: async () => [], text: async () => '[{"errorCode":"REQUEST_LIMIT_EXCEEDED","message":"limit"}]' };
+    return fake.fetch(url, init);
+  };
+  const slept = [];
+  const a = salesforce(new SalesforceClient(sfConfig(env), { fetch, readOnly: false, sleep: async ms => slept.push(ms) }));
+  const p = await a.plan(employee, [...staged, { worker_number: 'A/B', family: 'Slash', status: 'active' }]);
+  assert.deepEqual([p.counts.create, p.counts.reject, p.rejects.map(r => r.code), slept.length], [3, 1, ['key_not_addressable'], 1]);
+  const d = await a.apply(employee, p);
+  assert.deepEqual([d.create, d.failed, tokens, fake.db.Contact.length], [3, [], 2, 3]);
+  assert.equal((await a.inspect()).objects.Contact.count, 3);
 });
