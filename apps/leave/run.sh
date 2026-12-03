@@ -31,6 +31,14 @@ blueprint/core/seed.sh -d "$DB" | tail -1
 # Demo sign-in (until SEC-005's identity provider): each seeded person's token subject is their own id, and the
 # server sends it as request.jwt.claims, so the core records the signed-in person (SEC-028, FIN-023).
 psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "update person set auth_user_id = id where auth_user_id is null"
+# Demo roles (HR-007's headcount page): Demo Person 18 holds the manager role over their own org subtree, so their
+# page shows their part of the organisation. Without a role, a person sees only their own row.
+psql -X -q -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
+insert into role_assignment (position_id, role_code, scope)
+select w.position_id, 'manager', 'org_subtree' from worker_current w join person p on p.id = w.person_id
+where p.work_email = 'person18@demo.invalid' and w.position_id is not null
+  and not exists (select 1 from role_assignment r where r.position_id = w.position_id and r.role_code = 'manager');
+SQL
 
 # The web server logs in as leave_web, which holds core_app and nothing else.
 WEB_PW="${LEAVE_WEB_PASSWORD:-leave_web_local}"

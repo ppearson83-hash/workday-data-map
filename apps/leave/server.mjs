@@ -73,7 +73,7 @@ ul.diff{margin:6px 0;padding-left:18px}.panel{border:1px solid var(--line);borde
 
 function page(title, me, body) {
   const nav = me
-    ? `<nav><a href="/me">Me</a><a href="/leave">My leave</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
+    ? `<nav><a href="/me">Me</a><a href="/leave">My leave</a><a href="/reports/headcount">Headcount</a><a href="/inbox">Inbox</a><a href="/approvals">Approvals${me.open_approvals ? ` (${me.open_approvals})` : ''}</a>
        <span class="mut">${esc(me.name)}</span><form class="inline" method="post" action="/sign-out"><button class="ghost" type="submit">Sign out</button></form></nav>`
     : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -82,6 +82,38 @@ function page(title, me, body) {
 const fmtDays = (n) => `${Number(n)} day${Number(n) === 1 ? '' : 's'}`;
 const range = (a, b) => (a === b ? esc(a) : `${esc(a)} to ${esc(b)}`);
 const msg = (m, kind = 'err') => (m ? `<div class="msg ${kind}" role="${kind === 'err' ? 'alert' : 'status'}">${esc(m)}</div>` : '');
+
+// HR-007: the headcount page. Every figure comes from an rpt view or function run as the signed-in person (row
+// security applies) and links to /reports/rows.json with the source and filter that produced it.
+const REPORT_BY = { company: 'company_id', cost_center: 'cost_center_id', supervisory_org: 'supervisory_org_id' };
+const REPORT_SQL = {
+  headcount: (col) => `select h.* from rpt_headcount_on($1::date) h where ${col} is not distinct from $2::uuid`,
+  joiners: (col) => `select * from rpt_movements_between(date_trunc('month', $1::date)::date, $1::date)
+    where movement = 'hire' and ${col === 'supervisory_org_id' ? 'to_supervisory_org_id' : col} is not distinct from $2::uuid`,
+  leavers: (col) => `select * from rpt_movements_between(date_trunc('month', $1::date)::date, $1::date)
+    where movement = 'termination' and ${col === 'supervisory_org_id' ? 'from_supervisory_org_id' : col} is not distinct from $2::uuid`,
+  open_positions: (col) => (col === 'supervisory_org_id' ? 'select * from rpt_open_positions where supervisory_org_id is not distinct from $2::uuid and $1::date is not null' : null),
+};
+function headcountPage(me, r) {
+  const link = (metric, key, n) => `<a href="/reports/rows.json?metric=${metric}&amp;on=${esc(r.on)}&amp;by=${esc(r.by)}&amp;key=${esc(key || 'none')}" data-testid="${metric}-${esc(key || 'none')}">${esc(n)}</a>`;
+  const rows = r.groups.map((g) => `<tr><th scope="row">${esc(g.name || '(none)')}</th><td>${link('headcount', g.key, g.headcount)}</td><td>${esc(Number(g.fte))}</td>
+<td>${link('joiners', g.key, g.joiners)}</td><td>${link('leavers', g.key, g.leavers)}</td><td>${g.open_positions === null ? '<span class="mut">n/a</span>' : link('open_positions', g.key, g.open_positions)}</td></tr>`).join('');
+  const by = Object.keys(REPORT_BY).map((b) => (b === r.by ? `<b>${b.replace('_', ' ')}</b>` : `<a href="/reports/headcount?on=${esc(r.on)}&amp;by=${b}">${b.replace('_', ' ')}</a>`)).join(' · ');
+  return page('Headcount', me, `<h1>Headcount</h1>
+<p>As of <b data-testid="as-of">${esc(r.on)}</b>. Data as of <b data-testid="data-date">${esc(r.data_date)}</b>. You see the people you may see.</p>
+<form class="card" method="get" action="/reports/headcount"><label for="on">As of</label><input id="on" name="on" type="date" value="${esc(r.on)}">
+<input type="hidden" name="by" value="${esc(r.by)}"><button type="submit">Show</button></form>
+<p>By ${by}</p>
+<div class="card" style="overflow-x:auto"><table data-testid="headcount-table"><thead><tr><th scope="col">${esc(r.by.replace('_', ' '))}</th><th scope="col">Headcount</th><th scope="col">FTE</th><th scope="col">Joiners (month to date)</th><th scope="col">Leavers (month to date)</th><th scope="col">Open positions</th></tr></thead>
+<tbody>${rows}</tbody><tfoot><tr><th scope="row">Total</th><td data-testid="total-headcount">${esc(r.total.headcount)}</td><td>${esc(Number(r.total.fte))}</td><td>${esc(r.total.joiners)}</td><td>${esc(r.total.leavers)}</td><td>${esc(r.total.open_positions)}</td></tr></tfoot></table></div>
+<p class="mut">Open positions are today's, by supervisory org only (a position has no company or cost center).</p>
+<h2>Definitions</h2><dl>${r.metrics.map((m) => `<dt>${esc(m.name)}</dt><dd>${esc(m.definition)} <code>${esc(m.formula)}</code> from <code>${esc(m.source)}</code></dd>`).join('')}</dl>
+<p><a href="/reports/metrics">All definitions</a></p>`);
+}
+function metricsPage(me, metrics) {
+  return page('Metric definitions', me, `<h1>Metric definitions</h1><div class="card" style="overflow-x:auto"><table><thead><tr><th scope="col">Measure</th><th scope="col">Definition</th><th scope="col">Formula</th><th scope="col">Source</th><th scope="col">Unit</th></tr></thead><tbody>
+${metrics.map((m) => `<tr><th scope="row">${esc(m.name)}</th><td>${esc(m.definition)}</td><td><code>${esc(m.formula)}</code></td><td><code>${esc(m.source)}</code></td><td>${esc(m.unit)}</td></tr>`).join('')}</tbody></table></div>`);
+}
 
 function signInPage(error) {
   return page('Sign in', null, `<h1>Sign in</h1>${msg(error)}
@@ -343,6 +375,47 @@ async function handle(req, res) {
     const [me, proj] = await asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
       (await c.query('select leave_projection($1::date) as r', [on])).rows[0].r]);
     return send(res, 200, linesPage(me, on, proj));
+  }
+
+  // HR-007: headcount page, its figures' rows, and the metric definitions.
+  if ((p === '/reports/headcount' || p === '/reports/headcount.json' || p === '/reports/rows.json' || p === '/reports/metrics') && req.method === 'GET') {
+    const on = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('on') || '') ? url.searchParams.get('on') : new Date().toISOString().slice(0, 10);
+    const by = REPORT_BY[url.searchParams.get('by')] ? url.searchParams.get('by') : 'company';
+    const col = REPORT_BY[by];
+    if (p === '/reports/rows.json') {
+      const metric = url.searchParams.get('metric');
+      const key = url.searchParams.get('key');
+      const sql = REPORT_SQL[metric]?.(col);
+      if (!sql || !(key === 'none' || UUID.test(key || ''))) return sendJson(res, 404, { error: 'not found' });
+      const rows = await asPerson(personId, (c) => c.query(sql, [on, key === 'none' ? null : key]).then((x) => x.rows));
+      return sendJson(res, 200, { metric, on, by, key, source: sql.replace(/\s+/g, ' '), parameters: [on, key === 'none' ? null : key], count: rows.length, rows });
+    }
+    const r = await asPerson(personId, async (c) => {
+      const me = (await c.query('select leave_me() as me')).rows[0].me;
+      const metrics = (await c.query('select * from rpt_metric order by code')).rows;
+      if (p === '/reports/metrics') return { me, metrics };
+      // One call each to the headcount and movement functions (row security makes them the costly part).
+      const hc = (await c.query(`select ${col} as key, fte from rpt_headcount_on($1::date)`, [on])).rows;
+      const mv = (await c.query(`select movement, case when movement = 'hire' and '${col}' = 'supervisory_org_id' then to_supervisory_org_id
+          when '${col}' = 'supervisory_org_id' then from_supervisory_org_id else ${col === 'supervisory_org_id' ? 'null::uuid' : col} end as key
+        from rpt_movements_between(date_trunc('month', $1::date)::date, $1::date) where movement in ('hire', 'termination')`, [on])).rows;
+      const op = (await c.query('select supervisory_org_id as key from rpt_open_positions')).rows;
+      const g = new Map();
+      const at = (key) => { const k = key ?? ''; if (!g.has(k)) g.set(k, { key, headcount: 0, fte: 0, joiners: 0, leavers: 0, open_positions: by === 'supervisory_org' ? 0 : null }); return g.get(k); };
+      for (const r of hc) { const x = at(r.key); x.headcount += 1; x.fte += Number(r.fte); }
+      for (const r of mv) at(r.key)[r.movement === 'hire' ? 'joiners' : 'leavers'] += 1;
+      if (by === 'supervisory_org') for (const r of op) at(r.key).open_positions += 1;
+      const names = new Map((await c.query('select id, name from org_unit where id = any($1::uuid[])', [[...g.values()].map((x) => x.key).filter(Boolean)])).rows.map((r) => [r.id, r.name]));
+      const groups = [...g.values()].map((x) => ({ ...x, fte: Math.round(x.fte * 100) / 100, name: names.get(x.key) }))
+        .sort((a, b) => (a.name ?? '\uffff').localeCompare(b.name ?? '\uffff'));
+      const total = { headcount: hc.length, fte: Math.round(hc.reduce((t, r) => t + Number(r.fte), 0) * 100) / 100,
+        joiners: mv.filter((r) => r.movement === 'hire').length, leavers: mv.filter((r) => r.movement === 'termination').length, open_positions: op.length };
+      const data_date = (await c.query(`select to_char(greatest((select max(recorded_at) from event_log), (select max(lower(recorded_during)) from employment_status)) at time zone 'UTC', 'YYYY-MM-DD HH24:MI "UTC"') as d`)).rows[0].d;
+      return { me, metrics: metrics.filter((x) => ['headcount', 'fte', 'joiners', 'leavers', 'open_positions'].includes(x.code)), groups, total, on, by, data_date };
+    });
+    if (p === '/reports/metrics') return send(res, 200, metricsPage(r.me, r.metrics));
+    if (p === '/reports/headcount.json') { const { me, ...rest } = r; return sendJson(res, 200, rest); }
+    return send(res, 200, headcountPage(r.me, r));
   }
 
   // HR-011: the employee's own page. A re-authentication cookie (signed, 10 minutes) stands in for the identity
