@@ -1,11 +1,5 @@
 [
  {
-  "number": 350,
-  "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0043)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/350"
- },
- {
   "number": 351,
   "title": "FIN-010: AR cash application and aging, first slice",
   "state": "Draft",
@@ -30,21 +24,39 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
  },
  {
-  "number": 362,
-  "title": "MAP-036: fold the Map menu back to nine entries",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/362"
- },
- {
   "number": 364,
   "title": "INT-020 cost: count generated integration runs in the running-cost model",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
  },
  {
-  "number": 366,
-  "title": "INT-037..041: backlog rows for prebuilt connectors (Salesforce first)",
+  "number": 369,
+  "title": "CI-001: one always-on PR gate (ci-gate) with path-filtered suites",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/366"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/369"
+ },
+ {
+  "number": 370,
+  "title": "AI-043: daily free-model eval scores all three suites, groups failures by cause, warns when it has not run",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/370"
+ },
+ {
+  "number": 371,
+  "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
+ },
+ {
+  "number": 372,
+  "title": "Fabric: regenerate report audience for privacy_officer (fixes main)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/372"
+ },
+ {
+  "number": 373,
+  "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  }
 ]
