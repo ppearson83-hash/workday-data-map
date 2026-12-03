@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-361 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+363 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1159,7 +1159,7 @@ P1 · value 4 · effort M · build · status proposed
 - [ ] The embedding build reads only the published map and KB files; a test asserts that no tenant data file and no field tagged special_category, bank or gov_id is in the embedding input list.
 - [ ] The search tool returns the same row identifiers and source tags as AI-001's tools so results can be passed straight to describe_table or trace_chain.
 
-Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP-12. Depends on: AI-001, AI-003, AI-017, AI-019, SEC-004, MAP-002. Evidence: hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6
+Personas: caio, ceo, manager, employee, ciso. From wishes: CAIO-04, CISO-10, EMP-12. Depends on: AI-001, AI-003, AI-017, AI-019, SEC-004, MAP-002, SEC-010. Evidence: hr-kb/docs/ai-native-design.md section 3 (doc_chunk.embedding vector(1536) hard-coded) and 7.4; data/columns.parquet description column; hr-kb/docs/security-model.md section 5.6
 
 ### AI-019 Return typed results and keep an anonymous miss log that feeds the eval set
 
@@ -1780,7 +1780,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Eviden
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 
-P2 · value 5 · effort L · build · status proposed
+P2 · value 5 · effort L · build · status picked
 
 **Problem.** Map questions are only one of the agent behaviours. Drafted writes and generated queries can be wrong in ways that cost money or leak rows, and nothing blocks a release when they regress.
 
@@ -1792,6 +1792,7 @@ P2 · value 5 · effort L · build · status proposed
 - [ ] At least 30 text-to-SQL cases run against the seeded demo company and compare result sets, not SQL text.
 - [ ] A release with a score below the documented threshold, or with any failing case tagged scope-leak, cannot be merged (shown by a failing required check on a test pull request).
 - [ ] Swapping the model in configuration and rerunning produces a side-by-side scorecard for both models.
+- [ ] The eval suite includes the SEC-010 wall cases as a regression: a model or embedding path given a special-category, bank or ID column gets nothing
 
 Personas: caio, ciso, cfo, chro. From wishes: CAIO-08, CISO-12. Depends on: AI-003, AI-002, AI-014, HR-007, SEC-012. Evidence: hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention
 
@@ -3074,6 +3075,7 @@ P1 · value 5 · effort L · safeguard · status proposed
 - [ ] A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).
 - [ ] Workspace roles for readers are capped at Viewer.
 - [ ] Security has reviewed each piece before it is switched on.
+- [ ] Decision A (Security ruling, 3 Dec 2026): readers reach data only through the model, with no SQL or OneLake access, enforced by a per-item permission check and a real reader probe on every deploy. Analyst SQL comes back only as decision B, with its own Security review, a generated T-SQL policy with a drift check, grants on views only, and a leak test equal to the model's. The endpoint is never switched to Delegated mode by hand
 
 Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009, FAB-010, FAB-011, FAB-007. Evidence: 
 
@@ -3259,7 +3261,7 @@ Personas: ciso, cfo, ceo, caio. From wishes: CISO-06, CFO-15, CAIO-09, CEO-12. D
 
 ### SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports
 
-P2 · value 5 · effort M · safeguard · status proposed
+P2 · value 5 · effort M · safeguard · status picked
 
 **Problem.** Ethnicity, disability, health and leave-reason data can leak through an embedding, a prompt, an application log or a report with a cell of two people, even when RLS on the base table is correct.
 
@@ -3272,8 +3274,9 @@ P2 · value 5 · effort M · safeguard · status proposed
 - [ ] A manager's agent asked about a report's sick-leave reason returns a refusal and writes no special_category read
 - [ ] Application and error logs from the seeded run contain no value from the three classes
 - [ ] The employee-facing statement of the rule is published and matches the tests by name
+- [ ] The wall is in place before any embedding index is built: semantic search (AI-007) depends on this row, not the other way round
 
-Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAIO-13. Depends on: SEC-004, SEC-005, AI-007, AI-008. Evidence: hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)
+Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAIO-13. Depends on: SEC-004, SEC-005. Evidence: hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
@@ -3466,6 +3469,23 @@ P2 · value 3 · effort S · decision · status done
 - [ ] The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not
 
 Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02
+
+### SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup
+
+P2 · value 2 · effort 1 · hardening · status picked
+
+**Problem.** The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.
+
+**Outcome.** Only the roles that need temporary tables can create them, and the upgrade and access tests prove it.
+
+**Acceptance criteria**
+
+- [ ] TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it
+- [ ] The leak suite has a test that a signed-in app role cannot create a temporary table
+- [ ] Fresh install and upgrade paths end in the same grants
+- [ ] No change for the migration and pipeline roles that rely on temporary tables
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-047. Evidence: 
 
 ### SEC-047 Decision hook dispatcher re-checks handler rights before each call
 
@@ -4167,7 +4187,7 @@ Personas: employee, manager, chro. From wishes: EMP-04, EMP-05, MGR-05, CHRO-06.
 
 ### HR-007 Publish governed people analytics views with written definitions
 
-P1 · value 5 · effort M · build · status in_progress
+P1 · value 5 · effort M · build · status done
 
 **Problem.** Headcount and people cost come from two spreadsheets that disagree, and board numbers are rebuilt by hand each month. Text-to-SQL and reconciliation both need stable, documented views to read. Needs SEC-005 RLS on rpt views and SEC-010 small-cell suppression. Headcount, turnover and length of service must read employment as-of and as-known (HR-022) and be tested on the awkward cases in the seed (HR-023). AI-009 (plain-language questions over rpt views) and FIN-014 (position and headcount budget versus actual) consume these views.
 
@@ -4203,7 +4223,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Nobody will commit to a cutover date without evidence that nothing was lost, and the migration design has never been run against real extracts. This is the first slice of the 90 day path off Workday. Needs the integration engine as migration extractor (INT-019, CIO-19), the dependency-ordered extraction plan (MAP-016), the migration field-coverage report (MAP-009), the HR knowledge base conforming to the contract (MAP-017, done) and no tenant data in the public explorer or knowledge bases (SEC-003, done).
 
@@ -4218,6 +4238,26 @@ P1 · value 5 · effort L · build · status proposed
 - [ ] The run is demonstrated on a synthetic extract in the repository, and no tenant data is committed (the data-map publish check passes).
 
 Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. Depends on: HR-001, HR-002, HR-007, INT-019, MAP-009, MAP-017, SEC-003. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
+
+### HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch
+
+P1 · value 5 · effort L · hardening · status picked
+
+**Problem.** The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.
+
+**Outcome.** Loads run under a core role that can only do what a load needs, and every row a load writes or changes carries its batch, so a load can be traced and reversed.
+
+**Acceptance criteria**
+
+- [ ] A core loader role replaces the owner run, with rights limited to the load tables and procedures
+- [ ] Trigger-written rows (person detail events, employment status versions) carry the load batch
+- [ ] In-place entity updates record the load batch
+- [ ] Compensation gets a load batch column and it is filled by the loader
+- [ ] The leak suite proves the loader role cannot read or write outside its scope
+- [ ] No tenant load runs before this row is done
+- [ ] Core migration number comes from the Platform register
+
+Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/docs/ai-native-design.md section 8 steps 1 to 4 (Get_Workers with As_Of, stg_ tables, external_ref, reconcile); hr-kb/data/target_schema_mapping.csv and crosswalk.csv; roadmap phase 1
 
 ### HR-023 Seed the awkward people and manager cases, each with a written expected answer and a named test
 
@@ -7230,7 +7270,7 @@ Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-001. Evidence: engine/R
 
 ### INT-005 Add snapshot diffing to the runtime for true deltas
 
-P1 · value 4 · effort M · build · status proposed
+P1 · value 4 · effort M · build · status picked
 
 **Problem.** Report-pull integrations resend everything because the runtime has no memory of the last run.
 
@@ -8160,7 +8200,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status in_progress
 
 **Problem.** The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.
 
@@ -8176,7 +8216,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-010 Run a persona leak test against the deployed Fabric workspace
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status picked
 
 **Problem.** The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.
 
@@ -8192,7 +8232,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009. Evidence:
 
 ### FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status picked
 
 **Problem.** sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.
 
@@ -8224,7 +8264,7 @@ Personas: cfo, auditor. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-012 Managers and HR partners see leavers and past team members in Fabric history
 
-P2 · value 4 · effort M · feature · status proposed
+P2 · value 4 · effort M · feature · status picked
 
 **Problem.** The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.
 
@@ -8243,7 +8283,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002, FAB-010. Evidence:
 
 ### FAB-007 Map each Power BI role to an Entra group at deploy
 
-P2 · value 3 · effort S · safeguard · status proposed
+P2 · value 3 · effort S · safeguard · status picked
 
 **Problem.** Roles without members show nothing, and members added by hand are invisible to review.
 
@@ -8291,7 +8331,7 @@ Personas: ceo, cfo. From wishes: . Depends on: FAB-004. Evidence:
 
 ### FAB-006 Tenant health score and usage models in a private workspace
 
-P3 · value 3 · effort M · build · status picked
+P3 · value 3 · effort M · build · status done
 
 **Problem.** Health scores and usage come from tenant captures, which must never pass through the public repository.
 

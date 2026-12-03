@@ -145,7 +145,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "FAB-007",
@@ -169,7 +169,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "FAB-008",
@@ -219,7 +219,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "FAB-010",
@@ -245,7 +245,7 @@
     "FAB-008",
     "FAB-009"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "FAB-011",
@@ -271,7 +271,7 @@
     "FAB-004",
     "FAB-005"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "FAB-012",
@@ -300,7 +300,7 @@
     "FAB-002",
     "FAB-010"
    ],
-   "status": "proposed"
+   "status": "picked"
   }
  ]
 }
