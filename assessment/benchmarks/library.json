@@ -1,5 +1,5 @@
 {
- "version": "2026.12.5",
+ "version": "2026.12.6",
  "released": "2026-12-03",
  "types": {
   "benchmark": "Measured from a survey or study of real organisations; the population says which.",
@@ -930,6 +930,95 @@
    "thresholds": {
     "green_max": 0,
     "amber_max": 0
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-01",
+   "checks": [
+    "ASM-ST-01"
+   ],
+   "type": "heuristic",
+   "citation": "Common Workday implementation practice (inbox ageing and escalation, as HC-D-021): a request an employee starts is decided within two working weeks; up to 15% slower is amber while escalations are added",
+   "note": "share of leave, expense and personal data requests (open or done) that waited more than 10 days, counted in business days when the holiday calendar is supplied; bands at 5, 10 and 30 days",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15,
+    "sql_literals": [
+     5,
+     10,
+     30
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-02",
+   "checks": [
+    "ASM-ST-02"
+   ],
+   "type": "heuristic",
+   "citation": "Rescind and correction volume practice (as HC-D-012, under 5 per 1,000 for all transactions): self-service requests should rarely need HR to undo them; 2% to 5% is amber",
+   "note": "share of staff requests that were rescinded or corrected after they were submitted",
+   "thresholds": {
+    "green_max": 0.02,
+    "amber_max": 0.05
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-03",
+   "checks": [
+    "ASM-ST-03"
+   ],
+   "type": "heuristic",
+   "citation": "Common Workday implementation practice (business process rework): fewer than 1 in 20 staff requests should come back for rework; up to 15% is amber",
+   "note": "share of staff requests sent back to the employee at least once",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null,
+    "note": "Practitioner rule, not drawn from a measured population."
+   }
+  },
+  {
+   "id": "BM-ST-04",
+   "checks": [
+    "ASM-ST-04"
+   ],
+   "type": "practice",
+   "citation": "Payroll accuracy practice (as HC-D-035: retro under 2% of paid workers is green, 2% to 5% amber)",
+   "note": "share of pay results in the periods read that carried a retro payment or an error",
+   "thresholds": {
+    "green_max": 0.02,
+    "amber_max": 0.05
    },
    "population": {
     "org_size_min": null,
