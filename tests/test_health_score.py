@@ -94,7 +94,7 @@ def test_catalogue_is_well_formed_and_scores():
         assert c["impact_area"] in areas, f"{c['id']} impact_area {c['impact_area']!r}"
     green = {"results": {i: {"status": "green"} for i in ids}}
     r = hs.score(cat, green)
-    assert len(ids) == 140 and (r["score"], r["band"], r["coverage"]) == (850, "Exceptional", 1.0)
+    assert len(ids) == 144 and (r["score"], r["band"], r["coverage"]) == (850, "Exceptional", 1.0)
     assert r["catalogue_version"] == cat["catalogue_version"] and r["scoring_version"] == cfg["scoring_version"]
 
 

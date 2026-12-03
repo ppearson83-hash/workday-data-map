@@ -10,6 +10,8 @@ The pack (pack.json) adds no rule of its own. Each health check in it is run by 
   green.
 - `native_audit`: Workday's delivered audits through the NativeAudit importer (TH-002), with only the config entry
   of assessment/controls/native_audits.json. Each finding carries the setup object of its report.
+- `catalogue`: a catalogue check no pack runs yet, reused as it is: its status comes from `pack_results`, else it is
+  skipped. The staff-side pack (health/staffside, TH-022) reuses HC-D-016 this way.
 - `health_pack`: a runner check of a health pack (health/packs), read through `call` like any pack run, or taken
   from the statuses of a run already scored (`pack_results`).
 
@@ -82,10 +84,10 @@ def _run_rules(entry: dict, rows, extra, as_of, salt) -> list[dict]:
                 continue
             out.append({k: r.get(k) for k in ("id", "title", "status", "metric", "population", "green_max", "amber_max",
                                                 "detail", "suppressed_groups", "note", "unit") if r.get(k) is not None or k in ("metric", "population")})
-            if r["status"] == "not_assessable":
-                out[-1]["reason"] = r.get("note") or "withheld by the privacy guard"
-            elif not r.get("population"):  # nothing in scope (no integrations, no records): no evidence either way
+            if not r.get("population") and r.get("note") is None:  # nothing in scope: no evidence either way
                 out[-1].update(status="skipped", reason="nothing in scope to check")
+            elif r["status"] == "not_assessable":
+                out[-1]["reason"] = r.get("note") or "withheld by the privacy guard"
     order = [ref[1] for ref in entry["rules"]]
     return sorted(out, key=lambda r: order.index(r["id"]))
 
@@ -105,6 +107,10 @@ def _run_pack_check(entry: dict, call, pack_results, as_of, settings) -> dict:
     if got:
         return {k: got[k] for k in ("status", "detail") if k in got}
     return {"status": "skipped", "detail": f"needs a run of the {entry['pack']} pack"}
+
+
+def load_pack(path) -> dict:
+    return json.loads(Path(path).read_text())
 
 
 def run(rows=None, extra=None, as_of="2026-12-01", export_dir=None, call=None, audit_rows=None, pack_results=None,
@@ -131,6 +137,13 @@ def run(rows=None, extra=None, as_of="2026-12-01", export_dir=None, call=None, a
             res["status"], res["metric"] = res["audit"]["status"], res["audit"].get("metric")
             if res["audit"].get("reason"):
                 res["reason"] = res["audit"]["reason"]
+        elif entry["source"] == "catalogue":  # a check no pack runs yet, reused as it is: a status scored elsewhere
+            got = (pack_results or {}).get(entry["id"]) or {"status": "skipped", "detail": "no pack runs this check yet"}
+            if got.get("status") not in ("green", "amber", "red", "error", "skipped"):
+                raise ValueError(f"{entry['id']}: status from pack_results must be a health status, not {got.get('status')!r}")
+            res["status"] = got["status"]
+            if got.get("detail"):
+                res["reason"] = got["detail"]
         elif entry["source"] == "health_pack":
             got = _run_pack_check(entry, call, pack_results, as_of, settings)
             chk = health_check(entry["pack"], entry["id"])
@@ -161,8 +174,10 @@ def main(argv=None):
     ap.add_argument("extra", help="JSON {table: rows} of the extra tables (engine.EXTRA)")
     ap.add_argument("--audits", help="folder of delivered audit exports")
     ap.add_argument("--as-of", default="2026-12-01")
+    ap.add_argument("--pack", help="joined pack to run (default: this folder's pack.json; health/staffside/pack.json for TH-022)")
     a = ap.parse_args(argv)
-    res = run(engine.read_tsv(a.extract), json.loads(Path(a.extra).read_text()), a.as_of, export_dir=a.audits)
+    res = run(engine.read_tsv(a.extract), json.loads(Path(a.extra).read_text()), a.as_of, export_dir=a.audits,
+              pack=load_pack(a.pack) if a.pack else None)
     json.dump(res, sys.stdout, indent=1)
 
 

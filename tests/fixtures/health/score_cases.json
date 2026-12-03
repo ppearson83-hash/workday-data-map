@@ -185,7 +185,7 @@
     "cap": null,
     "capped_by": [],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [],
     "frameworks": [
@@ -254,9 +254,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 49,
-      "passed": 49,
+      "checks": 53,
+      "tested": 53,
+      "passed": 53,
       "amber": 0,
       "failed": 0,
       "not_tested": 0
@@ -288,8 +288,8 @@
      "data": {
       "health": 1.0,
       "coverage": 1.0,
-      "checks": 59,
-      "scored": 59,
+      "checks": 63,
+      "scored": 63,
       "score": 850
      },
      "integration": {
@@ -342,7 +342,7 @@
      "HC-C-001"
     ],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [],
     "frameworks": [
@@ -411,9 +411,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 49,
-      "passed": 49,
+      "checks": 53,
+      "tested": 53,
+      "passed": 53,
       "amber": 0,
       "failed": 0,
       "not_tested": 0
@@ -447,8 +447,8 @@
      "data": {
       "health": 1.0,
       "coverage": 1.0,
-      "checks": 59,
-      "scored": 59,
+      "checks": 63,
+      "scored": 63,
       "score": 850
      },
      "integration": {
@@ -495,7 +495,7 @@
    ],
    "expect": {
     "score": 579,
-    "uncapped": 827,
+    "uncapped": 828,
     "band": "Poor",
     "coverage": 1.0,
     "cap": 579,
@@ -505,7 +505,7 @@
      "HC-D-027"
     ],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [],
     "frameworks": [
@@ -574,9 +574,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 49,
-      "passed": 49,
+      "checks": 53,
+      "tested": 53,
+      "passed": 53,
       "amber": 0,
       "failed": 0,
       "not_tested": 0
@@ -610,11 +610,11 @@
       "score": 827
      },
      "data": {
-      "health": 0.9305555555555556,
+      "health": 0.9328859060402684,
       "coverage": 1.0,
-      "checks": 59,
-      "scored": 59,
-      "score": 812
+      "checks": 63,
+      "scored": 63,
+      "score": 813
      },
      "integration": {
       "health": 1.0,
@@ -660,7 +660,7 @@
     "score": null,
     "uncapped": null,
     "band": "Not scored",
-    "coverage": 0.13,
+    "coverage": 0.128,
     "cap": 669,
     "pillars": {
      "config": {
@@ -672,8 +672,8 @@
      },
      "data": {
       "health": 1.0,
-      "coverage": 0.10416666666666667,
-      "checks": 59,
+      "coverage": 0.10067114093959731,
+      "checks": 63,
       "scored": 3,
       "score": null
      },
@@ -716,6 +716,9 @@
         "HC-D-057",
         "HC-D-058",
         "HC-D-059",
+        "HC-D-060",
+        "HC-D-061",
+        "HC-D-062",
         "HC-I-005"
        ]
       },
@@ -744,11 +747,12 @@
         "HC-D-046",
         "HC-D-047",
         "HC-D-048",
+        "HC-D-063",
         "HC-I-015"
        ]
       }
      ],
-     "line": "People and payroll checks not run: People: HC-C-020, HC-C-031, HC-C-032, HC-C-033, HC-D-014, HC-D-015, HC-D-016, HC-D-017, HC-D-018, HC-D-021, HC-D-022, HC-D-023, HC-D-038, HC-D-039, HC-D-040, HC-D-041, HC-D-042, HC-D-051, HC-D-052, HC-D-053, HC-D-054, HC-D-055, HC-D-056, HC-D-057, HC-D-058, HC-D-059, HC-I-005; Payroll: HC-C-021, HC-C-022, HC-D-024, HC-D-025, HC-D-026, HC-D-027, HC-D-028, HC-D-029, HC-D-030, HC-D-031, HC-D-032, HC-D-033, HC-D-034, HC-D-035, HC-D-036, HC-D-037, HC-D-043, HC-D-044, HC-D-045, HC-D-046, HC-D-047, HC-D-048, HC-I-015."
+     "line": "People and payroll checks not run: People: HC-C-020, HC-C-031, HC-C-032, HC-C-033, HC-D-014, HC-D-015, HC-D-016, HC-D-017, HC-D-018, HC-D-021, HC-D-022, HC-D-023, HC-D-038, HC-D-039, HC-D-040, HC-D-041, HC-D-042, HC-D-051, HC-D-052, HC-D-053, HC-D-054, HC-D-055, HC-D-056, HC-D-057, HC-D-058, HC-D-059, HC-D-060, HC-D-061, HC-D-062, HC-I-005; Payroll: HC-C-021, HC-C-022, HC-D-024, HC-D-025, HC-D-026, HC-D-027, HC-D-028, HC-D-029, HC-D-030, HC-D-031, HC-D-032, HC-D-033, HC-D-034, HC-D-035, HC-D-036, HC-D-037, HC-D-043, HC-D-044, HC-D-045, HC-D-046, HC-D-047, HC-D-048, HC-D-063, HC-I-015."
     }
    }
   },
@@ -792,7 +796,7 @@
     "not_tested_cap_by": [
      "HC-D-014"
     ],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -870,9 +874,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 48,
-      "passed": 48,
+      "checks": 53,
+      "tested": 52,
+      "passed": 52,
       "amber": 0,
       "failed": 0,
       "not_tested": 1
@@ -905,9 +909,9 @@
      },
      "data": {
       "health": 1.0,
-      "coverage": 0.9652777777777778,
-      "checks": 59,
-      "scored": 58,
+      "coverage": 0.9664429530201343,
+      "checks": 63,
+      "scored": 62,
       "score": 850
      },
      "integration": {
@@ -963,7 +967,7 @@
     "not_tested_cap_by": [
      "HC-D-014"
     ],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -1041,9 +1045,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 48,
-      "passed": 48,
+      "checks": 53,
+      "tested": 52,
+      "passed": 52,
       "amber": 0,
       "failed": 0,
       "not_tested": 1
@@ -1076,9 +1080,9 @@
      },
      "data": {
       "health": 1.0,
-      "coverage": 0.9652777777777778,
-      "checks": 59,
-      "scored": 58,
+      "coverage": 0.9664429530201343,
+      "checks": 63,
+      "scored": 62,
       "score": 850
      },
      "integration": {
@@ -1131,7 +1135,7 @@
     "not_tested_cap_by": [
      "HC-D-014"
     ],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -1209,9 +1213,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 48,
-      "passed": 48,
+      "checks": 53,
+      "tested": 52,
+      "passed": 52,
       "amber": 0,
       "failed": 0,
       "not_tested": 1
@@ -1244,9 +1248,9 @@
      },
      "data": {
       "health": 1.0,
-      "coverage": 0.9652777777777778,
-      "checks": 59,
-      "scored": 58,
+      "coverage": 0.9664429530201343,
+      "checks": 63,
+      "scored": 62,
       "score": 850
      },
      "integration": {
@@ -1336,14 +1340,14 @@
     "pillars"
    ],
    "expect": {
-    "score": 832,
-    "uncapped": 832,
+    "score": 833,
+    "uncapped": 833,
     "band": "Exceptional",
-    "coverage": 0.976,
+    "coverage": 0.977,
     "cap": null,
     "capped_by": [],
     "not_tested_cap_by": [],
-    "catalogue_version": "0.3",
+    "catalogue_version": "0.4",
     "scoring_version": "2.0",
     "not_tested": [
      {
@@ -1445,9 +1449,9 @@
      },
      {
       "framework": "Other",
-      "checks": 49,
-      "tested": 47,
-      "passed": 47,
+      "checks": 53,
+      "tested": 51,
+      "passed": 51,
       "amber": 0,
       "failed": 0,
       "not_tested": 2
@@ -1485,11 +1489,11 @@
       "score": 834
      },
      "data": {
-      "health": 0.960820895522388,
-      "coverage": 0.9305555555555556,
-      "checks": 59,
-      "scored": 55,
-      "score": 828
+      "health": 0.9622302158273381,
+      "coverage": 0.9328859060402684,
+      "checks": 63,
+      "scored": 59,
+      "score": 829
      },
      "integration": {
       "health": 0.9746376811594203,

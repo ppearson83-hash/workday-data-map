@@ -1,5 +1,5 @@
 {
- "catalogue_version": "0.3",
+ "catalogue_version": "0.4",
  "scoring_version": "2.0",
  "generated_from": [
   "backlog/health/checks/cfo.json",
@@ -8409,6 +8409,244 @@
    "next_step": "Open Maintain Password Rules, review the human accounts that are exempt from password expiration, and remove any exemption that has no documented reason.",
    "source": "Practitioner judgement: Workday's exemption is meant for integration system users, whose passwords are rotated by process (compare HC-I-008). ISO 27001:2022 A.5.17 Authentication information. NIST SP 800-63B does not ask for periodic expiry, so an organisation fully on SSO with MFA may accept this as amber",
    "impact_area": "Security"
+  },
+  {
+   "pillar": "data",
+   "frequency": "per extract",
+   "existing_ref": "EMP-29 (employee wish); TH-022",
+   "source_checks": [],
+   "personas": [
+    "employee",
+    "manager",
+    "chro"
+   ],
+   "evidence": "Counts, shares, median days and age bands by request type or pay period; groups under 5 are suppressed. No worker, manager or approver id, name, bank, tax or pay values.",
+   "id": "HC-D-060",
+   "title": "Staff requests waiting more than 10 working days",
+   "domain": "hr_compliance",
+   "risk": "Leave, expense and personal data requests that sit in approvers' inboxes leave staff unable to book time off, out of pocket, or paid to a wrong address.",
+   "query": {
+    "type": "WQL",
+    "source": "Business Process Events (event_record)",
+    "fields": [
+     "business_process_type",
+     "started",
+     "completed",
+     "status"
+    ],
+    "logic": "Instances of the staff-started process types (time off and leave, expense reports and spend authorisations, personal, contact, name, emergency contact and government id changes), typed by their first step; working days (weekdays less the customer's holidays when supplied) from the first step to the last decision that was not a later rescind or correction, or to the run date while open. Requests with no start date are counted as not measured. Share over 10 working days; median and bands (0-5, 6-10, 11-30, over 30) by request type.",
+    "confidence": "medium"
+   },
+   "metric": "% of staff requests that waited more than 10 working days; median days and age bands by request type",
+   "threshold": {
+    "green": "5% or fewer",
+    "amber": "over 5% to 15%",
+    "red": "over 15%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Common Workday implementation practice (inbox ageing and escalation, as HC-D-021): a request an employee starts is decided within two working weeks; amber and red cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "frameworks": [
+    "Employee experience (no regulatory source)"
+   ],
+   "tables": [
+    "event_record",
+    "business_process_type"
+   ],
+   "fix_hint": "Add escalation or a delegate to the steps that hold staff requests longest; auto-approve low-risk requests.",
+   "why_it_matters": "This is the part of Workday every employee feels. When a leave request or expense claim waits for weeks, people cannot book holidays or get their money back, whatever the rest of the tenant scores.",
+   "business_risk": "Staff book leave outside the system, expenses are repaid late, and trust in self-service falls so HR handles requests by email.",
+   "affected": "Every employee, their managers and HR operations",
+   "next_step": "List staff requests waiting more than 10 working days by type, chase the approvers, and add an escalation or delegate to the steps that hold them.",
+   "source": "Common Workday implementation practice (inbox ageing and escalation)",
+   "impact_area": "Employee experience"
+  },
+  {
+   "pillar": "data",
+   "frequency": "per extract",
+   "existing_ref": "EMP-29 (employee wish); TH-022",
+   "source_checks": [],
+   "personas": [
+    "employee",
+    "manager",
+    "chro"
+   ],
+   "evidence": "Counts, shares, median days and age bands by request type or pay period; groups under 5 are suppressed. No worker, manager or approver id, name, bank, tax or pay values.",
+   "id": "HC-D-061",
+   "title": "Staff self-service changes reversed or redone by HR",
+   "domain": "hr_compliance",
+   "risk": "Self-service requests that HR has to rescind or correct are work done twice and a sign the form lets mistakes through.",
+   "query": {
+    "type": "WQL",
+    "source": "Business Process Events (event_record)",
+    "fields": [
+     "business_process_type",
+     "status"
+    ],
+    "logic": "Share of staff-started request instances (as HC-D-060) with a step rescinded or corrected after submission, read from the event status; by request type.",
+    "confidence": "medium"
+   },
+   "metric": "% of staff requests rescinded or corrected after submission, by request type",
+   "threshold": {
+    "green": "2% or fewer",
+    "amber": "over 2% to 5%",
+    "red": "over 5%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Rescind and correction volume practice (as HC-D-012, under 5 per 1,000 for all transactions); self-service requests should rarely need HR to undo them; cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "frameworks": [
+    "Employee experience (no regulatory source)"
+   ],
+   "tables": [
+    "event_record",
+    "business_process_type"
+   ],
+   "fix_hint": "Add validation or clearer guidance to the self-service forms reversed most often.",
+   "why_it_matters": "Each request HR reverses is work done twice and teaches staff that self-service does not work, so they go back to emailing HR.",
+   "business_risk": "Higher HR workload and slower service, with errors reaching pay before they are caught.",
+   "affected": "Employees using self-service and HR operations",
+   "next_step": "Find the request types reversed most often, fix the form or its guidance, and tell the employee why when HR reverses one.",
+   "source": "Common Workday implementation practice (rescind and correction volume)",
+   "impact_area": "Employee experience"
+  },
+  {
+   "pillar": "data",
+   "frequency": "per extract",
+   "existing_ref": "EMP-29 (employee wish); TH-022",
+   "source_checks": [],
+   "personas": [
+    "employee",
+    "manager",
+    "chro"
+   ],
+   "evidence": "Counts, shares, median days and age bands by request type or pay period; groups under 5 are suppressed. No worker, manager or approver id, name, bank, tax or pay values.",
+   "id": "HC-D-062",
+   "title": "Staff requests sent back to the employee",
+   "domain": "hr_compliance",
+   "risk": "Requests bounced back for rework add days to the wait and point at forms that ask for things staff cannot know.",
+   "query": {
+    "type": "WQL",
+    "source": "Business Process Events (event_record)",
+    "fields": [
+     "business_process_type",
+     "step",
+     "status"
+    ],
+    "logic": "Share of staff-started request instances (as HC-D-060) sent back to the employee at least once, by request type.",
+    "confidence": "medium"
+   },
+   "metric": "% of staff requests sent back to the employee at least once, by request type",
+   "threshold": {
+    "green": "5% or fewer",
+    "amber": "over 5% to 15%",
+    "red": "over 15%"
+   },
+   "threshold_basis": {
+    "type": "heuristic",
+    "citation": "Common Workday implementation practice (business process rework); cut-offs are practitioner judgement",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 2,
+   "frameworks": [
+    "Employee experience (no regulatory source)"
+   ],
+   "tables": [
+    "event_record",
+    "business_process_type"
+   ],
+   "fix_hint": "Fix the forms sent back most often and let approvers correct small errors.",
+   "why_it_matters": "A request sent back can double the wait. When the same type comes back again and again, the form is asking for something employees cannot know.",
+   "business_risk": "Longer waits, repeated work for staff and approvers, and requests abandoned half-way.",
+   "affected": "Employees, their managers and approvers",
+   "next_step": "Read the send-back reasons for the worst request type, fix the form or guidance, and let approvers correct small errors rather than send them back.",
+   "source": "Common Workday implementation practice (business process rework)",
+   "impact_area": "Employee experience"
+  },
+  {
+   "pillar": "data",
+   "frequency": "per extract",
+   "existing_ref": "EMP-29 (employee wish); TH-022",
+   "source_checks": [],
+   "personas": [
+    "employee",
+    "manager",
+    "chro"
+   ],
+   "evidence": "Counts, shares, median days and age bands by request type or pay period; groups under 5 are suppressed. No worker, manager or approver id, name, bank, tax or pay values.",
+   "id": "HC-D-063",
+   "title": "Pay results with an error or a retro payment",
+   "domain": "payroll",
+   "risk": "Pay that is wrong on the day and fixed later by retro or correction is the payroll failure staff notice most.",
+   "query": {
+    "type": "SOAP",
+    "source": "payroll_get_payroll_results",
+    "fields": [
+     "pay period",
+     "worker (keyed hash)",
+     "retro flag",
+     "reversal or correction flag"
+    ],
+    "logic": "Share of paid workers in the periods read (each counted once per period) whose pay result carried a retro payment or was reversed or corrected, pooled across the periods, with counts by period; never per person.",
+    "confidence": "medium"
+   },
+   "metric": "% of paid workers in the periods read whose pay carried a retro payment or was reversed or corrected; counts by pay period",
+   "threshold": {
+    "green": "2% or fewer",
+    "amber": "over 2% to 5%",
+    "red": "over 5%"
+   },
+   "threshold_basis": {
+    "type": "practice",
+    "citation": "Payroll accuracy practice (as HC-D-035: retro under 2% of paid workers is green, 2% to 5% amber)",
+    "population": {
+     "org_size_min": null,
+     "org_size_max": null,
+     "sector": "all",
+     "region": "global",
+     "year": null
+    }
+   },
+   "severity": 3,
+   "frameworks": [
+    "Payroll accuracy (no regulatory source)"
+   ],
+   "tables": [
+    "payroll_result",
+    "worker",
+    "pay_group"
+   ],
+   "fix_hint": "Find the late changes that drive retros, move their cut-off before payroll, and fix the error types flagged most.",
+   "why_it_matters": "A retro or a corrected payslip is pay someone did not get right on the day. It is when staff stop trusting payroll, and repeated retros usually mean changes are entered after the cut-off.",
+   "business_risk": "Under- and over-payments, recovery effort, and tax and pension filings corrected after the fact.",
+   "affected": "Paid employees, payroll and HR operations",
+   "next_step": "Split retros by what caused them (late hires, late pay changes, late leave), move those cut-offs before payroll, and fix the error types the payroll audit flags most.",
+   "source": "Payroll accuracy practice",
+   "impact_area": "Payroll accuracy"
   }
  ],
  "dropped": [
