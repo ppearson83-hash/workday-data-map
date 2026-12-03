@@ -46,11 +46,5 @@
   "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
- },
- {
-  "number": 357,
-  "title": "AI-014: a 500-person demo company built from empty through the real migrations and seeds",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/357"
  }
 ]
