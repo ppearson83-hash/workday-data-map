@@ -104,6 +104,8 @@ def w():
         W['pm'] = q("select manager_person_id from project where code = 'PRJ-001'")
         W['sec'] = with_role('PSA-0023', 'security_admin')
         W['other'] = q("select manager_person_id from project where code = 'PRJ-002'")
+        # A holder of the project_manager role covering the project: standing to decide a pull-back on it.
+        W['boss'] = with_role('PSA-0024', 'project_manager')
         # A week of in-policy time on PRJ-001 from three of its team, all under every threshold.
         W['entries'] = [entry('PSA-0001', '2026-11-16', 7.5), entry('PSA-0001', '2026-11-17', 6),
                         entry('PSA-0021', '2026-11-16', 7), entry('PSA-0021', '2026-11-18', 4),
@@ -158,7 +160,7 @@ def test_pulling_back_opens_one_task_records_who_and_why_and_keeps_the_rule_even
     e = w['entries'][2]
     ev_before = q(f"select string_agg(id || ':' || payload::text, ',' order by id) from event_log where event_type = 'time.approved_by_rule'")
     appr_before = q(f"select row_to_json(a)::text from time_approval a where time_entry_id = '{e}'")
-    open_before = int(q(f"select count(*) from bp_task where status = 'open' and assignee_person_id = '{w['other']}'"))
+    open_before = int(q(f"select count(*) from bp_task where status = 'open' and assignee_person_id = '{w['boss']}'"))
     worker = person('PSA-0021')
     refused(session(w['pm'], f"select pull_back_time('{e}', 'Looks like a duplicate')", agent='psa-agent'), 'not an agent')
     refused(session(worker, f"select pull_back_time('{e}', 'Mine')"), 'yours to review')
@@ -166,8 +168,14 @@ def test_pulling_back_opens_one_task_records_who_and_why_and_keeps_the_rule_even
     refused(session(w['pm'], f"select pull_back_time('{e}', 'Decide it yourself', '{worker}')"), 'not the worker')
     # The manager here is also the worker's line manager, so with nobody else on hand they must name who decides.
     refused(session(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?')"), 'name the person')
-    task = as_person(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?', '{w['other']}')")
-    assert int(q(f"select count(*) from bp_task where status = 'open' and assignee_person_id = '{w['other']}'")) == open_before + 1
+    # Someone with no standing on this time (another project's manager, outside the worker's chain) is refused.
+    refused(session(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?', '{w['other']}')"),
+            'has no standing on this time')
+    # A delegation from the decider to the puller, made before the pull-back, does not let the puller decide it.
+    as_person(w['boss'], f"select inbox_delegate('{w['pm']}', current_date, current_date + 7)")
+    task = as_person(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?', '{w['boss']}')")
+    assert q(f"select i.initiator_person_id from bp_task t join bp_instance i on i.id = t.bp_instance_id where t.id = '{task}'") == w['pm']
+    assert int(q(f"select count(*) from bp_task where status = 'open' and assignee_person_id = '{w['boss']}'")) == open_before + 1
     assert q(f"select step_type || '|' || status from bp_task where id = '{task}'") == 'approval|open'
     assert q(f"select pulled_by || '|' || reason || '|' || outcome from time_pull_back where time_entry_id = '{e}'") == \
         f"{w['pm']}|Same hours as the day before: a duplicate?|open"
@@ -179,9 +187,17 @@ def test_pulling_back_opens_one_task_records_who_and_why_and_keeps_the_rule_even
     refused(session(w['pm'], f"select pull_back_time('{e}', 'Again')"), 'already pulled back')
     assert digest(w['pm'])['rules'][0]['pulled_back'] == 1
     # The person confirms it: the hold is released and the pull-back is settled.
-    refused(session(w['pm'], f"select core_decide_task('{task}', 'approved', 'Fine')"), 'assigned to you')
-    as_person(w['other'], f"select core_decide_task('{task}', 'approved', 'Checked: two separate workshops')")
-    assert q(f"select outcome || '|' || decided_by from time_pull_back where time_entry_id = '{e}'") == f"confirmed|{w['other']}"
+    r = session(w['pm'], f"select core_decide_task('{task}', 'approved', 'Fine')")
+    assert r.returncode != 0, r.stdout
+    assert q(f"select outcome from time_pull_back where time_entry_id = '{e}'") == 'open'
+    # Nor can a new delegation hand it to the puller while it waits.
+    as_person(w['boss'], "select inbox_revoke_delegation(id) from task_delegation where revoked_at is null")
+    refused(session(w['boss'], f"select inbox_delegate('{w['pm']}', current_date, current_date + 7)"), 'request waiting for you')
+    # Even if a decision reached the hook as the puller, it is refused.
+    refused(psql(f"begin; update bp_task set status = 'approved', decided_by = '{w['pm']}' where id = '{task}'; "
+                 f"select time_pull_back_decided('{task}'); rollback"), 'does not decide it')
+    as_person(w['boss'], f"select core_decide_task('{task}', 'approved', 'Checked: two separate workshops')")
+    assert q(f"select outcome || '|' || decided_by from time_pull_back where time_entry_id = '{e}'") == f"confirmed|{w['boss']}"
     assert q(f"select {b}") == 'unbilled'
 
 

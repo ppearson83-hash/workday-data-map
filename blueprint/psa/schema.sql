@@ -4363,6 +4363,41 @@ INSERT INTO bp_definition (bp_type, version, active, input_schema, steps) VALUES
    '[{"key":"decide","type":"approval","role":"project_manager"}]')
 ON CONFLICT DO NOTHING;
 
+-- Who may decide a pulled-back entry: someone with standing on this time. The entry's approver, the project manager,
+-- a person in the worker's manager chain, or a holder of project_manager whose scope covers the project. Nobody else
+-- sees the worker's hours in their inbox or can release the billable hold.
+CREATE FUNCTION pull_back_decider_ok(p_entry uuid, p_person uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  WITH e AS (SELECT te.employment_id, p.id AS project_id, p.manager_person_id, p.org_unit_id, a.exception_person_id
+               FROM time_entry te JOIN project p ON p.id = te.project_id
+               LEFT JOIN time_approval a ON a.time_entry_id = te.id
+              WHERE te.id = p_entry),
+  chain AS (
+    WITH RECURSIVE c AS (
+      SELECT m.employment_id, m.person_id, 1 AS depth FROM e, LATERAL org_manager_of(e.employment_id) m
+      UNION ALL
+      SELECT m.employment_id, m.person_id, c.depth + 1 FROM c, LATERAL org_manager_of(c.employment_id) m
+       WHERE c.depth < 25 AND m.employment_id IS DISTINCT FROM c.employment_id)
+    SELECT person_id FROM c),
+  held AS (
+    SELECT a.position_id, ps.supervisory_org_id
+      FROM employment em
+      JOIN assignment a ON a.employment_id = em.id AND a.valid_during @> current_date AND upper_inf(a.recorded_during)
+      JOIN position ps ON ps.id = a.position_id
+     WHERE em.person_id = p_person AND em.status IN ('active', 'on_leave'))
+  SELECT p_person IS NOT NULL AND EXISTS (SELECT 1 FROM e) AND (
+       EXISTS (SELECT 1 FROM e WHERE p_person IN (e.exception_person_id, e.manager_person_id))
+    OR EXISTS (SELECT 1 FROM chain WHERE chain.person_id = p_person)
+    OR EXISTS (SELECT 1 FROM e, held h JOIN role_assignment ra ON ra.position_id = h.position_id
+                WHERE ra.role_code = 'project_manager' AND (
+                      ra.scope = 'all'
+                   OR (ra.scope = 'org' AND coalesce(ra.org_unit_id, h.supervisory_org_id) = e.org_unit_id)
+                   OR (ra.scope = 'org_subtree' AND EXISTS (SELECT 1 FROM org_closure oc
+                         WHERE oc.ancestor_id = coalesce(ra.org_unit_id, h.supervisory_org_id) AND oc.descendant_id = e.org_unit_id)))))
+$$;
+REVOKE EXECUTE ON FUNCTION pull_back_decider_ok(uuid, uuid) FROM PUBLIC;
+COMMENT ON FUNCTION pull_back_decider_ok(uuid, uuid) IS 'PSA-019: may this person decide a pull-back of this time entry (approver, project manager, worker''s manager chain, or project_manager role covering the project)?';
+
 -- Pull an entry the rule approved back for a person to decide.
 CREATE FUNCTION pull_back_time(p_entry uuid, p_reason text, p_to uuid DEFAULT NULL) RETURNS uuid
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
@@ -4414,11 +4449,15 @@ BEGIN
   IF who IS NULL OR who IN (me, worker) OR NOT EXISTS (SELECT 1 FROM person WHERE id = who) THEN
     RAISE EXCEPTION 'pull_back_time: name the person who decides it (not the worker and not yourself)' USING ERRCODE = '22023';
   END IF;
+  IF NOT pull_back_decider_ok(p_entry, who) THEN
+    RAISE EXCEPTION 'pull_back_time: % has no standing on this time; name its approver, the project manager, someone in the worker''s manager chain or a project manager for the project', who
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
 
-  INSERT INTO bp_instance (bp_type, bp_version, subject_type, subject_id, input, status, effective_date)
+  INSERT INTO bp_instance (bp_type, bp_version, subject_type, subject_id, input, status, effective_date, initiator_person_id)
   VALUES ('psa_time_pull_back', 1, 'time_entry', p_entry,
           jsonb_build_object('time_entry_id', p_entry, 'rule_id', a.rule_id, 'rule_version', a.rule_version,
-                             'pulled_by', me, 'reason', p_reason), 'in_progress', current_date)
+                             'pulled_by', me, 'reason', p_reason), 'in_progress', current_date, me)
   RETURNING id INTO inst;
   INSERT INTO bp_task (bp_instance_id, step_key, step_type, assignee_person_id, status, summary, comment, owning_role, waiting_on)
   VALUES (inst, 'decide', 'approval', who, 'open',
@@ -4461,6 +4500,9 @@ BEGIN
   IF worker IN (decider, tk.on_behalf_of_person_id) THEN
     RAISE EXCEPTION 'time pull-back: nobody decides their own time' USING ERRCODE = 'insufficient_privilege';
   END IF;
+  IF pb.pulled_by IN (decider, tk.on_behalf_of_person_id) THEN
+    RAISE EXCEPTION 'time pull-back: the person who pulled it back does not decide it' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF tk.status NOT IN ('approved', 'denied', 'sent_back') THEN
     RETURN;
   END IF;
@@ -4469,7 +4511,10 @@ BEGIN
    WHERE id = pb.id;
   IF tk.status = 'approved' AND pb.held_billable_id IS NOT NULL THEN
     SELECT * INTO b FROM billable_transaction WHERE id = pb.held_billable_id FOR UPDATE;
-    IF b.status = 'on_hold' AND b.rate IS NOT NULL THEN
+    -- Release only this pull-back's own hold: if anyone has acted on the row since, leave it to them.
+    IF b.status = 'on_hold' AND b.rate IS NOT NULL AND (
+         SELECT ba.action = 'hold' AND ba.decided_by = pb.pulled_by AND ba.reason = 'Pulled back for review: ' || pb.reason
+           FROM billable_action ba WHERE ba.billable_transaction_id = b.id ORDER BY ba.created_at DESC, ba.id DESC LIMIT 1) THEN
       ev := core_insert_event('billable_item.released', 'billable_transaction', b.id, current_date,
         jsonb_build_object('project_id', b.project_id, 'from_status', b.status, 'to_status', 'unbilled', 'amount', b.amount,
                            'currency', b.currency, 'txn_date', b.txn_date),
