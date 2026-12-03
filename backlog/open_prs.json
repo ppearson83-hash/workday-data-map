@@ -1,11 +1,5 @@
 [
  {
-  "number": 354,
-  "title": "HR-019: people-side check rules as live warnings in every HR dry run",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
- },
- {
   "number": 364,
   "title": "INT-020 cost: count generated integration runs in the running-cost model",
   "state": "Ready for review",
@@ -31,7 +25,7 @@
  },
  {
   "number": 387,
-  "title": "CI-004: refresh bot sends labelled data PRs to main one at a time",
+  "title": "CI-004/005: refresh bot queues data PRs; faster upgrade job",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/387"
  },
