@@ -36,15 +36,15 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
  },
  {
-  "number": 360,
-  "title": "TB-009: capture handoff accepts the report owner placeholder",
+  "number": 362,
+  "title": "MAP-036: fold the Map menu back to nine entries",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/360"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/362"
  },
  {
-  "number": 361,
-  "title": "TB-011: sealed customer inputs, batches and the package menu page",
+  "number": 363,
+  "title": "INT-020: run generated integrations on a schedule, with a synthetic reference run",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/361"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/363"
  }
 ]
