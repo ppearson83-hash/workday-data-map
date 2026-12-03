@@ -1,0 +1,10 @@
+{
+  "_comment": "Source of api_fields/impl_flags.csv (MAP-035). The catalogue stays in the private project store; only operation names from data/apis.parquet and two yes/no flags are published.",
+  "source": "components_vs_map.csv (implementation catalogue, private project store)",
+  "sha256": "a3aa62dc1341d7a5aa9073c9145b9fb51258e36401b43ea758b1b617ec67ae20",
+  "bytes": 819636,
+  "components": 2506,
+  "impl_tooling_operations": 1752,
+  "loader_only_operations": 34,
+  "loader_only_objects_without_operation": 1517
+}

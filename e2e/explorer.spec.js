@@ -412,3 +412,19 @@ test('ASM-006: SQL example lists the setup each unsupported check needs', async 
   await expect(page.locator('#sqlout')).toContainText('bp_definitions_and_steps');
   await expect(page.locator('#sqlout')).toContainText('evidenced');
 });
+
+test('MAP-035: a table\'s APIs filter on implementation tooling and loader-only objects', async ({ page }) => {
+  await openExplorer(page, 'tables/region');
+  await page.locator('#ttabs button[data-k="api"]').click();
+  const rows = page.locator('#tbody tbody tr');
+  await expect(rows.first()).toBeAttached();
+  const all = await rows.count();
+  await expect(page.locator('#tbody')).toContainText('Loader-only means');
+  await page.locator('#api-filters input[data-f="loader_only"]').check();
+  await expect(page.locator('#tbody tbody')).toContainText('financial_management_get_regions');
+  expect(await rows.count()).toBeLessThanOrEqual(all);
+  await page.locator('#api-filters input[data-f="loader_only"]').uncheck();
+  await page.locator('#api-filters input[data-f="impl_tooling"]').check();
+  await expect(page.locator('#api-filters input[data-f="impl_tooling"]')).toBeChecked();
+  expect(await rows.count()).toBeLessThanOrEqual(all);
+});
