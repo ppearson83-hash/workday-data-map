@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
  },
  {
-  "number": 388,
-  "title": "HR-028: least-privilege login for HR loads (core 0047)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/388"
- },
- {
   "number": 389,
   "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
   "state": "Draft",
@@ -40,5 +34,11 @@
   "title": "SEC-010: wall AI off from special-category, bank and ID data; suppress small cells",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/396"
+ },
+ {
+  "number": 398,
+  "title": "HR-014: model a reorganisation as a future-dated scenario before committing it (core 0049)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/398"
  }
 ]
