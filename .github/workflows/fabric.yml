@@ -85,4 +85,14 @@ jobs:
           FABRIC_CLIENT_SECRET: ${{ secrets.FABRIC_CLIENT_SECRET }}
           FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
           FABRIC_ADMIN_OBJECT_IDS: ${{ secrets.FABRIC_ADMIN_OBJECT_IDS }}
+          FABRIC_READER_OBJECT_ID: ${{ secrets.FABRIC_READER_OBJECT_ID }}
         run: python3 fabric/deploy.py --staging staging-run
+      - name: Reader leak probe, SQL endpoint and OneLake (FAB-009)
+        env:
+          FABRIC_TENANT_ID: ${{ secrets.FABRIC_TENANT_ID }}
+          FABRIC_CLIENT_ID: ${{ secrets.FABRIC_CLIENT_ID }}
+          FABRIC_CLIENT_SECRET: ${{ secrets.FABRIC_CLIENT_SECRET }}
+          FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+          FABRIC_READER_CLIENT_ID: ${{ secrets.FABRIC_READER_CLIENT_ID }}
+          FABRIC_READER_CLIENT_SECRET: ${{ secrets.FABRIC_READER_CLIENT_SECRET }}
+        run: python3 fabric/probe.py
