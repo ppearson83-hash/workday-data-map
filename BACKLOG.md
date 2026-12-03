@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-354 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+355 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1306,7 +1306,7 @@ Personas: cio, manager, employee. From wishes: . Depends on: nothing. Evidence:
 
 ### AI-039 Run the live model evals on the free Workers AI model, with no paid key
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.
 
@@ -2272,6 +2272,407 @@ P2 · value 3 · effort S · build · status done
 - [ ] .
 
 Personas: ciso, cio, manager. From wishes: . Depends on: AI-036. Evidence: 
+
+### AI-043 Make the free-model eval score all three suites and find out why it scores 12.5%
+
+P2 · value 3 · effort M · build · status picked
+
+**Problem.** The daily eval on the free Workers AI model answered the 16-question map sample and passed 2 of 16, then ran out of the free daily allowance, so the live and plain-English SQL samples were skipped. A score from one suite, at 12.5%, says little, and nobody knows whether the low score is the model, the prompts or the tools. The scheduled run also did not start on its first night.
+
+**Outcome.** One daily run scores all three suites inside the free allowance, the scorecard says why questions failed, and a missed schedule is noticed.
+
+**Acceptance criteria**
+
+- [ ] D
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] a
+- [ ] m
+- [ ] p
+- [ ] l
+- [ ] e
+- [ ]  
+- [ ] s
+- [ ] i
+- [ ] z
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] e
+- [ ] r
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] o
+- [ ]  
+- [ ] m
+- [ ] a
+- [ ] p
+- [ ] ,
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] v
+- [ ] e
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] S
+- [ ] Q
+- [ ] L
+- [ ]  
+- [ ] s
+- [ ] u
+- [ ] i
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] g
+- [ ] e
+- [ ] t
+- [ ]  
+- [ ] s
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] w
+- [ ] i
+- [ ] t
+- [ ] h
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ]  
+- [ ] a
+- [ ] l
+- [ ] l
+- [ ] o
+- [ ] w
+- [ ] a
+- [ ] n
+- [ ] c
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] r
+- [ ] o
+- [ ] t
+- [ ] a
+- [ ] t
+- [ ] e
+- [ ]  
+- [ ] q
+- [ ] u
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ] c
+- [ ] r
+- [ ] o
+- [ ] s
+- [ ] s
+- [ ]  
+- [ ] d
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ] )
+- [ ] ;
+- [ ]  
+- [ ] s
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] e
+- [ ] c
+- [ ] a
+- [ ] r
+- [ ] d
+- [ ]  
+- [ ] g
+- [ ] r
+- [ ] o
+- [ ] u
+- [ ] p
+- [ ] s
+- [ ]  
+- [ ] f
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] u
+- [ ] r
+- [ ] e
+- [ ] s
+- [ ]  
+- [ ] b
+- [ ] y
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] u
+- [ ] s
+- [ ] e
+- [ ]  
+- [ ] (
+- [ ] w
+- [ ] r
+- [ ] o
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] o
+- [ ] l
+- [ ] ,
+- [ ]  
+- [ ] w
+- [ ] r
+- [ ] o
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] a
+- [ ] r
+- [ ] g
+- [ ] u
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] ,
+- [ ]  
+- [ ] w
+- [ ] r
+- [ ] o
+- [ ] n
+- [ ] g
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] s
+- [ ] w
+- [ ] e
+- [ ] r
+- [ ] ,
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] o
+- [ ] u
+- [ ] t
+- [ ]  
+- [ ] o
+- [ ] f
+- [ ]  
+- [ ] t
+- [ ] u
+- [ ] r
+- [ ] n
+- [ ] s
+- [ ] )
+- [ ] ;
+- [ ]  
+- [ ] t
+- [ ] h
+- [ ] e
+- [ ]  
+- [ ] t
+- [ ] o
+- [ ] p
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] u
+- [ ] s
+- [ ] e
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] s
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] f
+- [ ] i
+- [ ] x
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] w
+- [ ] r
+- [ ] i
+- [ ] t
+- [ ] t
+- [ ] e
+- [ ] n
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] a
+- [ ] s
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ]  
+- [ ] c
+- [ ] a
+- [ ] n
+- [ ] n
+- [ ] o
+- [ ] t
+- [ ]  
+- [ ] b
+- [ ] e
+- [ ]  
+- [ ] f
+- [ ] i
+- [ ] x
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] e
+- [ ] e
+- [ ]  
+- [ ] m
+- [ ] o
+- [ ] d
+- [ ] e
+- [ ] l
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] c
+- [ ] k
+- [ ]  
+- [ ] f
+- [ ] l
+- [ ] a
+- [ ] g
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] e
+- [ ] n
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ]  
+- [ ] s
+- [ ] c
+- [ ] h
+- [ ] e
+- [ ] d
+- [ ] u
+- [ ] l
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] e
+- [ ] v
+- [ ] a
+- [ ] l
+- [ ]  
+- [ ] r
+- [ ] a
+- [ ] n
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] 3
+- [ ] 6
+- [ ]  
+- [ ] h
+- [ ] o
+- [ ] u
+- [ ] r
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] i
+- [ ] d
+- [ ]  
+- [ ] m
+- [ ] o
+- [ ] d
+- [ ] e
+- [ ] l
+- [ ]  
+- [ ] s
+- [ ] p
+- [ ] e
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] s
+- [ ] t
+- [ ] a
+- [ ] y
+- [ ] s
+- [ ]  
+- [ ] 0
+- [ ] .
+
+Personas: caio, cio. From wishes: . Depends on: AI-039. Evidence: 
 
 
 ## Security and trust

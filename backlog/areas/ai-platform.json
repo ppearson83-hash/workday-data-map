@@ -1141,7 +1141,7 @@
     "SEC-040"
    ],
    "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-040",
@@ -1207,6 +1207,26 @@
    "acceptance_criteria": "Tree hashes live one per file (or the manifest is rebuilt deterministically by a merge driver or CI step) so two branches changing different trees merge cleanly; CI still fails on drift between inputs and published data; two test branches changing data/ and blueprint/ respectively merge without a manual rebuild; backlog/OPERATING_MODEL.md says which changes still need the queue (same tree, core migrations).",
    "depends_on": [],
    "status": "done"
+  },
+  {
+   "id": "AI-043",
+   "title": "Make the free-model eval score all three suites and find out why it scores 12.5%",
+   "type": "build",
+   "problem": "The daily eval on the free Workers AI model answered the 16-question map sample and passed 2 of 16, then ran out of the free daily allowance, so the live and plain-English SQL samples were skipped. A score from one suite, at 12.5%, says little, and nobody knows whether the low score is the model, the prompts or the tools. The scheduled run also did not start on its first night.",
+   "outcome": "One daily run scores all three suites inside the free allowance, the scorecard says why questions failed, and a missed schedule is noticed.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": "Daily sample sized and ordered so map, live and SQL suites all get scored within the free allowance (rotate questions across days); scorecard groups failures by cause (wrong tool, wrong argument, wrong answer, ran out of turns); the top cause has a fix or a written reason it cannot be fixed on a free model; a check flags when no scheduled eval ran in 36 hours; paid model spend stays 0.",
+   "depends_on": [
+    "AI-039"
+   ],
+   "status": "picked"
   }
  ]
 }
