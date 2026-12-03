@@ -252,6 +252,16 @@
     }
   },
   {
+    "type": "person.read_queried",
+    "version": 1,
+    "emitted_by": "core 0053 me_read_query (the person)",
+    "subject_type": "person",
+    "description": "A person asked the privacy officer about one read of their own sensitive data (SEC-008). The note stays in read_query, not in the event.",
+    "example": {
+      "read_log_id": 42
+    }
+  },
+  {
     "type": "leave.approved",
     "version": 1,
     "emitted_by": "core 0020 inbox_decide",

@@ -22,7 +22,7 @@
 --   with 200 or more statements reading compensation in a day, an hr_admin reading special-category data, an agent
 --   reading with no task, and reads with no purpose.
 -- * me_read_log() lists the reads of the signed-in person's own record; me_read_query(id, note) asks about one,
---   which writes an person.read_queried event the privacy officer works from.
+--   which writes a person.read_queried event the privacy officer works from.
 --
 -- Residuals, accepted (design.md): a transaction that rolls back takes its log rows with it (the hash chain of SEC-007
 -- covers events, not reads); a security definer function reading for someone else with the owner's rights does not
@@ -236,7 +236,7 @@ begin
   values (p_read_log_id, me, btrim(p_note), ev) returning id into qid;
   return qid;
 end $$;
-comment on function me_read_query(bigint, text) is 'SEC-008: the signed-in person asks the privacy officer about one read of their own record. Writes an person.read_queried event (no note in it) and the question.';
+comment on function me_read_query(bigint, text) is 'SEC-008: the signed-in person asks the privacy officer about one read of their own record. Writes a person.read_queried event (no note in it) and the question.';
 
 do $$ declare f text; begin
   foreach f in array array['core_read_log_append_only()', 'core_note_read(uuid, text)',
