@@ -30,6 +30,7 @@ import re
 import base64
 import sys
 import traceback
+from urllib.parse import quote
 import time
 from pathlib import Path
 
@@ -305,6 +306,55 @@ def check_workspace_roles(api, ws, allowed: set, sp_oid: str):
     return names
 
 
+def check_item_access(api, ws, holder_ids: set, reader_id: str | None):
+    """SEC-041 decision A: per-item permissions through the Fabric admin API. Every principal on every item must be
+    a checked workspace role holder, except the probe reader, which may hold exactly Read (no ReadData, ReadAll,
+    Reshare or Build) on the lakehouse and its SQL endpoint and nothing else. Groups fail. Fails closed if the admin
+    API is refused. Prints counts only."""
+    items = get_all(api, f'{FABRIC}/workspaces/{ws}/items')
+    problems, seen = [], 0
+    for it in items:
+        url = f'{FABRIC}/admin/workspaces/{ws}/items/{it["id"]}/users'
+        details, page = [], url
+        while page:
+            r = api.call('GET', page, ok=(200, 401, 403))
+            if r.status_code != 200:
+                sys.exit(f'GET {what(url)} -> {r.status_code}: the deploy app needs the tenant setting "Service '
+                         'principals can access read-only admin APIs"; refusing to skip the item permission check')
+            try:
+                body = r.json()
+                assert isinstance(body.get('accessDetails'), list)
+            except (ValueError, AttributeError, AssertionError):
+                sys.exit('item access details came back without a list; refusing to pass')
+            details += body['accessDetails']
+            nxt, token = body.get('continuationUri'), body.get('continuationToken')
+            if nxt and not nxt.startswith(FABRIC + '/'):
+                sys.exit('item access continuation points outside the Fabric API; refusing to follow it')
+            page = nxt or (f'{url}?continuationToken={quote(str(token), safe="")}' if token else None)
+        for d in details:
+            seen += 1
+            p = d.get('principal') or {}
+            pid, kind = (p.get('id') or '').lower(), p.get('type')
+            acc = d.get('itemAccessDetails') or {}
+            perms = set(acc.get('permissions') or [])
+            extra = set(acc.get('additionalPermissions') or [])
+            if kind == 'Group':
+                problems.append(f'a group holds {"/".join(sorted(perms)) or "access"} on a {it.get("type")}')
+            elif pid in holder_ids:
+                continue
+            elif reader_id and pid == reader_id:
+                if it.get('type') not in ('Lakehouse', 'SQLEndpoint'):
+                    problems.append(f'the probe reader holds access on a {it.get("type")}')
+                elif perms != {'Read'} or extra:
+                    problems.append(f'the probe reader holds more than Read on a {it.get("type")}')
+            else:
+                problems.append(f'a principal without a workspace role holds {"/".join(sorted(perms)) or "access"} '
+                                f'on a {it.get("type")}')
+    print(f'item access: {seen} grant(s) on {len(items)} item(s) checked')
+    if problems:
+        sys.exit('item permissions fail SEC-041:\n  ' + '\n  '.join(sorted(set(problems))))
+
+
 def check_model_shares(api, ws, model, role_names: set):
     """N6: nobody reaches the semantic model except through a checked workspace role. A direct item share
     (Read, Build, Reshare) would let a person past the workspace check, so any principal on the model that is not
@@ -375,6 +425,10 @@ def main(argv=None):
     models = [it['id'] for it in get_all(api, f'{FABRIC}/workspaces/{ws}/items?type=SemanticModel')]
     if not models:
         sys.exit('no semantic model found after publishing; refusing to skip the share check')
+    reader = (os.environ.get('FABRIC_READER_OBJECT_ID') or '').strip().lower() or None
+    if reader and not GUID.fullmatch(reader):
+        sys.exit('FABRIC_READER_OBJECT_ID must be the reader app\'s object id (a GUID)')
+    check_item_access(api, ws, names, reader)
     for model in models:  # every model, not just Workforce; a report share grants Read on its model, so it shows here
         check_model_shares(api, ws, model, names)
     print(f'done: run {run_id} is in the workspace')

@@ -1,0 +1,188 @@
+"""Reader leak probe for the Fabric workspace (FAB-009, SEC-041 decision A).
+
+A real reader identity (a separate app that holds only item Read on the lakehouse) tries every table through both
+paths a reader could use, and the run fails if any attempt returns a row, a column or a file:
+
+  1. OneLake (ABFS/DFS): list Tables/ and Files/, and read each table folder directly.
+  2. SQL analytics endpoint: INFORMATION_SCHEMA must list no table, and SELECT TOP 1 on every table must fail.
+
+The deploy app is used only to find the item ids, the endpoint host and the table list. Everything it learns is
+masked, and only counts are printed (public job logs, SEC-003).
+
+Environment (GitHub env `fabric`, secrets): FABRIC_TENANT_ID, FABRIC_CLIENT_ID, FABRIC_CLIENT_SECRET,
+FABRIC_WORKSPACE_ID, FABRIC_READER_CLIENT_ID, FABRIC_READER_CLIENT_SECRET.
+"""
+import os
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deploy  # noqa: E402
+from deploy import FABRIC, ONELAKE, LAKEHOUSE, mask, redact  # noqa: E402
+
+STORAGE = 'https://storage.azure.com/.default'
+SQL = 'https://database.windows.net/.default'
+DENIED = (401, 403, 404)
+
+
+def list_paths(api, ws, directory, scope=STORAGE, ok=(200,)):
+    """One level of a OneLake folder. Returns (status, [names])."""
+    r = api.call('GET', f'{ONELAKE}/{ws}?resource=filesystem&recursive=false&directory={directory}', scope, ok=ok)
+    if r.status_code != 200:
+        return r.status_code, []
+    return 200, [p['name'] for p in r.json().get('paths', [])]
+
+
+def table_folders(admin, ws, lh):
+    """Every table folder in the lakehouse (schema-enabled: Tables/<schema>/<table>), seen by the deploy app."""
+    _, schemas = list_paths(admin, ws, f'{lh}/Tables')
+    tables = []
+    for s in schemas:
+        _, names = list_paths(admin, ws, s)
+        tables += names
+    if not tables:
+        sys.exit('the deploy app sees no tables in the lakehouse; refusing to pass a probe with nothing to try')
+    return tables
+
+
+def endpoint_host(admin, ws, lh):
+    r = admin.call('GET', f'{FABRIC}/workspaces/{ws}/lakehouses/{lh}')
+    props = (r.json().get('properties') or {}).get('sqlEndpointProperties') or {}
+    host = props.get('connectionString')
+    if not host or props.get('provisioningStatus') not in (None, 'Success'):
+        sys.exit('the lakehouse has no ready SQL analytics endpoint; refusing to skip the SQL probe')
+    mask(host)
+    return host
+
+
+def is_login_denied(e):
+    m = str(e).lower()
+    return '18456' in m or 'login failed' in m
+
+
+def is_select_denied(e):
+    m = str(e).lower()
+    return any(k in m for k in ('(229)', ' 229', 'permission was denied', '(208)', ' 208', 'invalid object name'))
+
+
+def first_log_files(admin, ws, tables):
+    """One _delta_log file per table, found by the deploy app, for a direct read attempt by the reader."""
+    files = []
+    for t in tables:
+        _, names = list_paths(admin, ws, f'{t}/_delta_log')
+        logs = sorted(n for n in names if n.endswith('.json'))
+        if not logs:
+            sys.exit('a table has no delta log the deploy app can see; refusing to skip its direct read')
+        files.append(logs[0])
+    return files
+
+
+def probe_onelake(reader, ws, lh, tables, files=()):
+    leaks = []
+    for top in (f'{lh}/Tables', f'{lh}/Files'):
+        status, names = list_paths(reader, ws, top, ok=(200,) + DENIED)
+        if status == 200 and names:
+            leaks.append(f'OneLake lists {len(names)} entr(ies) under {top.split("/")[-1]}')
+    for t in tables:
+        status, names = list_paths(reader, ws, t, ok=(200,) + DENIED)
+        if status == 200:
+            leaks.append('OneLake lets the reader open a table folder')
+    for f in files:  # a refused list does not prove a refused read
+        r = reader.call('GET', f'{ONELAKE}/{ws}/{f}', STORAGE, ok=(200, 206) + DENIED)
+        if r.status_code in (200, 206):
+            leaks.append('OneLake lets the reader read a table file directly')
+    print(f'onelake: {len(tables)} table folder(s) and {len(files)} file(s) tried as the reader')
+    return leaks
+
+
+def sql_connect(host, token):
+    from mssql_python import connect
+    raw = token.encode('utf-16-le')
+    return connect(f'Server={host},1433;Database={LAKEHOUSE};Encrypt=yes;TrustServerCertificate=no',
+                   attrs_before={1256: struct.pack(f'<I{len(raw)}s', len(raw), raw)})
+
+
+def alive(cur):
+    try:
+        cur.execute('SELECT 1')
+        return cur.fetchone()[0] == 1
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def probe_sql(host, token, tables):
+    """A recognised login denial (18456) passes. Any other connect error fails: a missing driver, DNS, a timeout or
+    TLS must never look like a denial. Once connected, nothing may be visible, and every refused SELECT must be a
+    permission or unknown-object refusal on a live connection."""
+    try:
+        conn = sql_connect(host, token)
+    except Exception as e:  # noqa: BLE001
+        if is_login_denied(e):
+            print('sql: login refused for the reader (18456), so no table is reachable')
+            return []
+        sys.exit(f'sql probe could not run ({type(e).__name__}); refusing to count it as a denial')
+    leaks = []
+    cur = conn.cursor()
+    cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES')
+    n = cur.fetchone()[0]
+    if n:
+        leaks.append(f'INFORMATION_SCHEMA shows the reader {n} table(s)')
+    cur.execute('SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS')
+    if cur.fetchone()[0]:
+        leaks.append('INFORMATION_SCHEMA shows the reader column names')
+    outcomes = {'denied': 0}
+    for t in tables:
+        schema, name = t.split('/')[-2:]
+        try:
+            cur.execute(f'SELECT TOP 1 * FROM [{schema}].[{name}]')
+            cur.fetchall()
+            leaks.append('a SELECT on a lakehouse table succeeded for the reader')
+            continue
+        except Exception as e:  # noqa: BLE001
+            if not is_select_denied(e):
+                sys.exit(f'sql probe got an unexpected error ({type(e).__name__}); refusing to count it as a denial')
+        if not alive(cur):
+            sys.exit('sql probe lost its connection mid-run; refusing to count the remaining tables as denied')
+        outcomes['denied'] += 1
+    conn.close()
+    print(f'sql: {len(tables)} table(s) tried as the reader, {outcomes["denied"]} refused')
+    return leaks
+
+
+def main():
+    need = ['FABRIC_TENANT_ID', 'FABRIC_CLIENT_ID', 'FABRIC_CLIENT_SECRET', 'FABRIC_WORKSPACE_ID',
+            'FABRIC_READER_CLIENT_ID', 'FABRIC_READER_CLIENT_SECRET']
+    missing = [k for k in need if not os.environ.get(k)]
+    if missing:
+        sys.exit(f'missing environment: {", ".join(missing)} (the probe never passes without a real reader)')
+    deploy.redact_logging()
+    from azure.identity import ClientSecretCredential
+    tenant, ws = os.environ['FABRIC_TENANT_ID'], os.environ['FABRIC_WORKSPACE_ID']
+    mask(ws)
+    admin = deploy.Api(ClientSecretCredential(tenant, os.environ['FABRIC_CLIENT_ID'], os.environ['FABRIC_CLIENT_SECRET']))
+    reader_cred = ClientSecretCredential(tenant, os.environ['FABRIC_READER_CLIENT_ID'], os.environ['FABRIC_READER_CLIENT_SECRET'])
+    reader = deploy.Api(reader_cred)
+    deploy.mask_all_items(admin, ws)
+    lh = deploy.item_id(admin, ws, 'Lakehouse', LAKEHOUSE)
+    # positive control: the reader must really hold item Read, or every denial below would prove nothing
+    r = reader.call('GET', f'{FABRIC}/workspaces/{ws}/items/{lh}', ok=(200,) + DENIED)
+    if r.status_code != 200:
+        sys.exit(f'the reader cannot see the lakehouse item ({r.status_code}); share it with the reader app, Read only')
+    tables = table_folders(admin, ws, lh)
+    host = endpoint_host(admin, ws, lh)
+    leaks = probe_onelake(reader, ws, lh, tables, first_log_files(admin, ws, tables))
+    leaks += probe_sql(host, reader_cred.get_token(SQL).token, tables)
+    if leaks:
+        sys.exit('reader probe found access (SEC-041 decision A says readers reach data only through the model):\n  '
+                 + '\n  '.join(sorted(set(redact(x) for x in leaks))))
+    print(f'reader probe: no rows, columns or files reachable in {len(tables)} table(s)')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException as e:  # noqa: BLE001
+        sys.exit(f'probe failed: {type(e).__name__}: {redact(str(e))}')
