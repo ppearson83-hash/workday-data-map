@@ -29,6 +29,8 @@ export function sfConfig(env = process.env, pack = loadSalesforcePack()) {
   const missing = [['loginUrl', 'SF_LOGIN_URL'], ['clientId', 'SF_CLIENT_ID'], ['clientSecret', 'SF_CLIENT_SECRET']].filter(([k]) => !c[k]).map(([, n]) => n);
   if (missing.length) throw Object.assign(new Error(`Salesforce is not configured (missing ${missing.join(', ')})`), { code: 'salesforce_not_configured' });
   if (!/^https:\/\//.test(c.loginUrl)) throw Object.assign(new Error('SF_LOGIN_URL must be an https URL (the org\'s My Domain)'), { code: 'salesforce_not_configured' });
+  // Every host the token can reach is named: the login host and, after sign-in, the org's instance host.
+  if (!c.allowedHosts.includes(new URL(c.loginUrl).host.toLowerCase())) throw Object.assign(new Error('the SF_LOGIN_URL host is not on SF_ALLOWED_HOSTS'), { code: 'org_not_allowed' });
   if (!/^v\d+\.\d$/.test(c.apiVersion)) throw Object.assign(new Error('SF_API_VERSION must look like v62.0'), { code: 'salesforce_not_configured' });
   return c;
 }
@@ -43,10 +45,15 @@ export class SalesforceClient {
     const res = await this.fetch(`${this.cfg.loginUrl}/services/oauth2/token`, {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'client_credentials', client_id: this.cfg.clientId, client_secret: this.cfg.clientSecret }),
+      // A redirect would resend the client secret to another host: refuse it.
+      redirect: 'error',
     });
+    if (res.status >= 300 && res.status < 400) throw Object.assign(new Error(`Salesforce token request was redirected (${res.status})`), { status: res.status, code: 'salesforce_sign_in_failed' });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.access_token || !j.instance_url) throw Object.assign(new Error(`Salesforce token request failed (${res.status} ${j.error || ''})`), { status: res.status, code: 'salesforce_sign_in_failed' });
     if (!/^https:\/\//.test(j.instance_url)) throw Object.assign(new Error('Salesforce returned an instance URL that is not https'), { code: 'salesforce_sign_in_failed' });
+    // The bearer token only ever goes to a host someone listed, for reads as much as writes.
+    if (!this.cfg.allowedHosts.includes(new URL(j.instance_url).host.toLowerCase())) throw Object.assign(new Error('the org instance host is not on SF_ALLOWED_HOSTS'), { code: 'org_not_allowed' });
     this.token = j.access_token; this.instance = j.instance_url.replace(/\/+$/, '');
     return this.token;
   }
@@ -67,7 +74,9 @@ export class SalesforceClient {
       const res = await this.fetch(url, {
         method, headers: { Authorization: `Bearer ${this.token}`, Accept: 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: 'error',
       });
+      if (res.status >= 300 && res.status < 400) throw Object.assign(new Error(`Salesforce ${method} was redirected (${res.status})`), { status: res.status, sfCode: 'REDIRECTED', bcCode: 'REDIRECTED' });
       // An expired session is refused before anything is done, so sign in again once and resend, writes included.
       if (res.status === 401 && attempt === 0) { await this.auth({ fresh: true }); continue; }
       if (res.status === 204) { if (method !== 'GET') this.writes++; return { status: 204, body: null }; }

@@ -321,7 +321,7 @@ node migrate/cli.mjs masters --target salesforce --apply     # load, then read b
 node --test migrate/test/salesforce.test.js                  # against a fake org, no network
 ```
 
-Settings: `SF_LOGIN_URL` (the org's My Domain URL), `SF_CLIENT_ID`, `SF_ALLOWED_HOSTS` (the org host, as in the
+Settings: `SF_LOGIN_URL` (the org's My Domain URL), `SF_CLIENT_ID`, `SF_ALLOWED_HOSTS` (the login host and the org host, as in the
 instance URL), optional `SF_API_VERSION` (default from the pack); secret `SF_CLIENT_SECRET`. Same rules as the other
 settings: secrets and tenant-identifying values never go in a repository variable.
 

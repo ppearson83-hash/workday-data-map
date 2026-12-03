@@ -6,7 +6,7 @@ import { checkAdapter } from '../src/adapter.js';
 import { scopeHash, scopeProblems, loadRegister, signedOff } from '../src/peoplescope.js';
 
 const INSTANCE = 'https://acme-dev-ed.develop.my.salesforce.com';
-const env = { SF_LOGIN_URL: 'https://login.example', SF_CLIENT_ID: 'id', SF_CLIENT_SECRET: 'secret', SF_ALLOWED_HOSTS: 'acme-dev-ed.develop.my.salesforce.com', MIGRATE_WRITE_ENABLED: 'true' };
+const env = { SF_LOGIN_URL: 'https://login.example', SF_CLIENT_ID: 'id', SF_CLIENT_SECRET: 'secret', SF_ALLOWED_HOSTS: 'login.example,acme-dev-ed.develop.my.salesforce.com', MIGRATE_WRITE_ENABLED: 'true' };
 
 // A Salesforce org in memory: token, describe, SOQL (the shapes the adapter sends) and PATCH by Id or external ID.
 export function fakeSalesforce({ fields = { Contact: ['Id', 'FirstName', 'LastName', 'Email', 'Workday_Worker_Number__c', 'Workday_Active__c'], Account: ['Id', 'Name', 'Workday_Customer_Number__c'] }, pageSize = 2, fail = {} } = {}) {
@@ -157,7 +157,7 @@ test('writes need --apply, MIGRATE_WRITE_ENABLED and an org on SF_ALLOWED_HOSTS'
   };
   await refused(env, true, 'read_only');
   await refused({ ...env, MIGRATE_WRITE_ENABLED: '' }, false, 'writes_disabled');
-  await refused({ ...env, SF_ALLOWED_HOSTS: 'someone-else.my.salesforce.com' }, false, 'org_not_allowed');
+  await refused({ ...env, SF_ALLOWED_HOSTS: 'login.example' }, false, 'org_not_allowed');
   assert.deepEqual(await run(env, false), [3, [], 3]);
 });
 
@@ -222,4 +222,24 @@ test('an expired session signs in again once; a read over the API limit waits an
   const d = await a.apply(employee, p);
   assert.deepEqual([d.create, d.failed, tokens, fake.db.Contact.length], [3, [], 2, 3]);
   assert.equal((await a.inspect()).objects.Contact.count, 3);
+});
+
+test('the secret and the token only go to listed hosts: no redirects, no unlisted login or instance host', async () => {
+  assert.throws(() => sfConfig({ ...env, SF_ALLOWED_HOSTS: 'acme-dev-ed.develop.my.salesforce.com' }), e => e.code === 'org_not_allowed');
+  const seen = [];
+  // A login host that answers with a redirect: the client sends redirect 'error' and refuses any 3xx it is handed.
+  const redirecting = async (url, init = {}) => { seen.push([url, init.redirect]); return { ok: false, status: 307, json: async () => ({}), text: async () => '' }; };
+  await assert.rejects(new SalesforceClient(sfConfig(env), { fetch: redirecting }).auth(), e => e.code === 'salesforce_sign_in_failed' && /redirected/.test(e.message));
+  assert.deepEqual(seen, [['https://login.example/services/oauth2/token', 'error']]);
+  // A token response naming an instance nobody listed: refused before the token is kept or any read is sent.
+  const calls = [];
+  const elsewhere = async (url, init = {}) => { calls.push(url); return { ok: true, status: 200, json: async () => ({ access_token: 'tok', instance_url: 'https://x.example' }), text: async () => '' }; };
+  const sf = new SalesforceClient(sfConfig(env), { fetch: elsewhere });
+  await assert.rejects(salesforce(sf).plan(employee, staged), e => e.code === 'org_not_allowed');
+  assert.deepEqual([calls.length, sf.token, sf.instance], [1, null, null]);
+  // Every API request also refuses redirects.
+  const fake = fakeSalesforce(); const modes = [];
+  const a = salesforce(new SalesforceClient(sfConfig(env), { fetch: (u, i = {}) => { modes.push(i.redirect); return fake.fetch(u, i); } }));
+  await a.inspect();
+  assert.ok(modes.length > 1 && modes.every(m => m === 'error'));
 });
