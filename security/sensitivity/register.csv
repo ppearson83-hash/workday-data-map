@@ -1532,13 +1532,16 @@ finance,fin_ar_payment,received_on,internal,"FIN-010 customer payments: amounts,
 finance,fin_ar_payment,amount,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,currency,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,bank_account_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
-finance,fin_ar_payment,reference,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
-finance,fin_ar_payment,remittance,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,reference,contact,"FIN-010 text a payer writes (remittance, reference, quoted evidence): can hold names, phone numbers and emails, so treated as contact detail.",blueprint/finance/schema.sql
+finance,fin_ar_payment,remittance,contact,"FIN-010 text a payer writes (remittance, reference, quoted evidence): can hold names, phone numbers and emails, so treated as contact detail.",blueprint/finance/schema.sql
 finance,fin_ar_payment,statement_line_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,idempotency_key,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,event_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,created_by,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,created_by_type,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,created_at,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,approved_by,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
+finance,fin_ar_payment,approved_at,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_application,id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
 finance,fin_ar_application,payment_id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
 finance,fin_ar_application,invoice_event_id,internal,"FIN-010 payment applications: amounts and links, no personal detail.",blueprint/finance/schema.sql
@@ -1555,7 +1558,7 @@ finance,fin_ar_match_proposal,id,internal,"FIN-010 draft payment matches: amount
 finance,fin_ar_match_proposal,payment_id,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
 finance,fin_ar_match_proposal,invoice_event_id,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
 finance,fin_ar_match_proposal,amount,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
-finance,fin_ar_match_proposal,evidence,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
+finance,fin_ar_match_proposal,evidence,contact,"FIN-010 text a payer writes (remittance, reference, quoted evidence): can hold names, phone numbers and emails, so treated as contact detail.",blueprint/finance/schema.sql
 finance,fin_ar_match_proposal,proposed_by,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
 finance,fin_ar_match_proposal,proposed_by_type,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
 finance,fin_ar_match_proposal,via_agent,internal,"FIN-010 draft payment matches: amounts, quoted remittance text and who proposed.",blueprint/finance/schema.sql
