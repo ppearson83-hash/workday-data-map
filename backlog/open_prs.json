@@ -1,11 +1,5 @@
 [
  {
-  "number": 333,
-  "title": "Data about you: who can see a worker's pay, bank details and other personal data",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
- },
- {
   "number": 347,
   "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
   "state": "Draft",
@@ -40,5 +34,17 @@
   "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
+ },
+ {
+  "number": 360,
+  "title": "TB-009: capture handoff accepts the report owner placeholder",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/360"
+ },
+ {
+  "number": 361,
+  "title": "TB-011: sealed customer inputs, batches and the package menu page",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/361"
  }
 ]
