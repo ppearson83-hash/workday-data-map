@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  },
  {
-  "number": 401,
-  "title": "HR-025: legal sex and self-described gender kept apart, with pronouns the person controls (core 0051)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/401"
- },
- {
   "number": 402,
   "title": "SEC-010 follow-ups: owner logins never agents, bank keys walled from the employee page (core 0052)",
   "state": "Draft",
