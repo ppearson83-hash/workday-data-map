@@ -211,10 +211,13 @@ def test_a_holiday_calendar_counts_waits_in_business_days():
     biz = bp02({"bp_step": steps, "holiday": [{"holiday_date": "2026-12-25"}, {"holiday_date": "2026-12-28"}]})
     assert biz["detail"][0]["days_counted"] == "business days" and biz["detail"][0]["avg_days"] == 5
     assert biz["metric"] == 0.0, "five business days is a working week, not more"
-    # and on the synthetic history the planted slow steps still show
+    # and on the synthetic history the planted slow steps still show, counted in fewer (business) days
     extra, _ = synthetic_events.build(rows, AS_OF)
+    cal_days = sum(d["avg_days"] for d in _run(extra, rows)["ASM-EV-BP-02"]["detail"])
     extra["holiday"] = synthetic_events.holidays(AS_OF)
-    assert _run(extra, rows)["ASM-EV-BP-02"]["status"] == "red"
+    biz = _run(extra, rows)["ASM-EV-BP-02"]
+    assert biz["status"] == "red" and {d["days_counted"] for d in biz["detail"]} == {"business days"}
+    assert sum(d["avg_days"] for d in biz["detail"]) < cal_days
 
 
 def test_the_check_library_validates_clean():
@@ -229,6 +232,43 @@ def test_the_runner_reads_the_customers_holiday_file(tmp_path):
     assert run_events.read_holidays(tmp_path) == []
     (tmp_path / "holidays.csv").write_text("date\n2026-12-25\n\n2026-12-28,Boxing Day observed\n")
     assert run_events.read_holidays(tmp_path) == [{"holiday_date": "2026-12-25"}, {"holiday_date": "2026-12-28"}]
-    (tmp_path / "holidays.csv").write_text("2026-13-45\n")
-    with pytest.raises(run_events.Refused):
-        run_events.read_holidays(tmp_path)
+    (tmp_path / "holidays.csv").write_text("\ufeff2026-12-25\n2026-12-28\n", encoding="utf-8")
+    assert len(run_events.read_holidays(tmp_path)) == 2, "a byte-order mark does not drop the first date"
+    for bad in ("2026-13-45\n", "20261225\n", "2026-W53-1\n", "2026-12-25\nChristmas,2026-12-25\n"):
+        (tmp_path / "holidays.csv").write_text(bad)
+        with pytest.raises(run_events.Refused):
+            run_events.read_holidays(tmp_path)
+
+
+def _projects(rows):
+    return {"project_plan": rows}
+
+
+def test_fin05_counts_never_certified_and_waits_for_the_deadline():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    r = _run(extra, rows)["ASM-EV-FIN-05"]
+    assert r["metric"] == round(4 / 120, 4) and sum(d["not_certified"] for d in r["detail"]) == 1
+    due_today = [{"account": f"BS-{i}", "period": "2026-11", "due": AS_OF, "certified": ""} for i in range(6)]
+    assert _run({"account_reconciliation": due_today}, rows)["ASM-EV-FIN-05"]["status"] == "not_assessable"
+
+
+def test_project_checks_skip_missing_figures_and_count_cost_already_over_budget():
+    rows = synthetic.build()[0]
+    one = {"project": "P0", "revenue": 100, "cost": 80, "budget_cost": 50, "estimate_at_completion": 60}
+    blank = [{"project": f"P{i}", "revenue": 100, "cost": "", "budget_cost": 50, "estimate_at_completion": ""} for i in range(1, 10)]
+    res = _run(_projects([one] + blank), rows)
+    assert res["ASM-EV-PSA-02"]["metric"] == 1.0 and res["ASM-EV-PSA-04"]["metric"] == 1.0
+    spent = dict(one, cost=300, budget_cost=290, estimate_at_completion=285)   # cost to date already above budget
+    assert _run(_projects([spent]), rows)["ASM-EV-PSA-04"]["metric"] == 1.0
+
+
+def test_a_project_one_person_dominates_is_never_shown():
+    rows = synthetic.build()[0]
+    extra, _ = synthetic_events.build(rows, AS_OF)
+    people = [w for w in rows if w["org"] == "Dept4" and not w.get("is_manager")][:5]
+    assert len(people) == 5
+    extra["time_block"] += [{"worker": w["id"], "project": "PRJ-J", "work_date": "2026-11-02", "hours": 200 if i == 0 else 1,
+                             "billable": 1, "billed": 1} for i, w in enumerate(people)]
+    shown = {d["project"] for d in _run(extra, rows)["ASM-EV-PSA-02"]["detail"]}
+    assert "PRJ-J" not in shown and "PRJ-A" in shown

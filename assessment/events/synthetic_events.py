@@ -106,10 +106,10 @@ def reconciliations(closes, as_of):
     return rows
 
 
-PROJECTS = [  # project, revenue, cost, budget cost, estimate at completion: PRJ-A, PRJ-D and PRJ-F under 35%; PRJ-E over
-    ("PRJ-A", 400000, 300000, 290000, 285000), ("PRJ-B", 500000, 280000, 300000, 290000),
+PROJECTS = [  # project, revenue, cost, budget cost, estimate at completion: PRJ-A, PRJ-D and PRJ-F under 35%; PRJ-E over (cost to date already above budget)
+    ("PRJ-A", 400000, 270000, 290000, 285000), ("PRJ-B", 500000, 280000, 300000, 290000),
     ("PRJ-C", 300000, 165000, 180000, 170000), ("PRJ-D", 250000, 190000, 200000, 195000),
-    ("PRJ-E", 350000, 210000, 200000, 240000), ("PRJ-F", 150000, 110000, 120000, 115000),
+    ("PRJ-E", 350000, 210000, 200000, 190000), ("PRJ-F", 150000, 110000, 120000, 115000),
     ("PRJ-G", 600000, 330000, 350000, 340000), ("PRJ-H", 200000, 110000, 120000, 112000),
     ("PRJ-I", 450000, 250000, 260000, 255000), ("PRJ-J", 320000, 180000, 190000, 185000)]
 

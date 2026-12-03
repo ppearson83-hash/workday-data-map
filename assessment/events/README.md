@@ -28,20 +28,20 @@ approver key that matches a worker id is refused.
 | ASM-EV-BP-06 | BP-06 | share of instances sent back, rescinded or corrected | 5% / 10% | heuristic |
 | ASM-EV-FIN-03 | FIN-03 | average days from period end to close | 4.8 / 6.4 days | APQC (top quartile 4.8, median about 6.4) |
 | ASM-EV-FIN-04 | FIN-04 | share of journals whose source is manual, by period | 5% / 15% | Hackett 2025 (peers about 15% manual, leaders about 1%) |
-| ASM-EV-FIN-05 | FIN-05 | share of reconciliations due by the run date that were certified late or not at all, by period | 0 / 5% | practice (PwC) |
+| ASM-EV-FIN-05 | FIN-05 | share of reconciliations due before the run date that were certified late or not at all, by period | 0 / 5% | practice (PwC) |
 | ASM-EV-FIN-15 | FIN-15 | share of manual journals posted after their period had closed; journals posted during close are shown for context only (they are normal accrual work) | 0 / 2% | heuristic |
 | ASM-EV-PSA-01 | PSA-01 | non-billable share of hours, by organisation | 30% / 34% | SPI 2025-26 |
 | ASM-EV-PSA-02 | PSA-02 | share of projects with revenue whose margin is below 35%; per-project margin only for projects with enough people booking time | 10% / 25% | SPI (35% margin norm) |
 | ASM-EV-PSA-03 | PSA-03 | share of billable hours more than 30 days old that are still not billed, by project | 3% / 5% | the catalogue's SPI and vendor band, measured in hours not revenue |
-| ASM-EV-PSA-04 | PSA-04 | share of budgeted projects whose estimate at completion is above budgeted cost | 5% / 10% | SPI (more than 10% of projects over plan) |
+| ASM-EV-PSA-04 | PSA-04 | share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost | 5% / 10% | SPI (more than 10% of projects over plan) |
 
 Every row is at process, step, organisation or project level, never a person; a project or organisation with fewer
 than the minimum cohort of people is suppressed. Open steps age to the run date (`run_date.as_of`).
 
 Business days (ASM-027): with a `holiday` table, a wait counts the weekdays after it started, up to and including the
 day it ended, that are not holidays (`engine.wait_days`); a wait of more than 5 such days is over a working week.
-Without one it counts calendar days and more than 7, as before. Project rows carry margins and overrun shares, never
-amounts, and `n` is the people who booked time to the project, so a project fewer people work on is suppressed.
+Without one it counts calendar days and more than 7, as before. The weekend is Saturday and Sunday. Project rows carry margins and overrun shares, never
+amounts, and `n` is the people who booked time to the project, so a project fewer people work on is suppressed, as is one where a single person books more than half the hours (its margin would stand for that person's cost). A project with no cost or estimate is left out, not counted as healthy.
 
 
 ## Synthetic history

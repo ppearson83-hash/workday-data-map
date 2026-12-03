@@ -95,14 +95,14 @@
    "output_level": "organisation",
    "title": "Account reconciliations not certified by their deadline",
    "question": "Which balances lack a control?",
-   "metric_sql": "SELECT 1.0 * SUM(certified IS NULL OR certified > due) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM account_reconciliation WHERE due <= (SELECT as_of FROM run_date)",
-   "detail_sql": "SELECT period AS measure, COUNT(*) AS reconciliations, SUM(certified IS NULL) AS not_certified, SUM(certified > due) AS certified_late FROM account_reconciliation WHERE due <= (SELECT as_of FROM run_date) GROUP BY period ORDER BY measure",
+   "metric_sql": "SELECT 1.0 * SUM(certified IS NULL OR certified > due) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM account_reconciliation WHERE due < (SELECT as_of FROM run_date)",
+   "detail_sql": "SELECT period AS measure, COUNT(*) AS reconciliations, SUM(certified IS NULL) AS not_certified, SUM(certified > due) AS certified_late FROM account_reconciliation WHERE due < (SELECT as_of FROM run_date) GROUP BY period ORDER BY measure",
    "green_max": 0,
    "amber_max": 0.05,
    "basis": {
     "type": "practice",
     "source": "Every balance sheet account reconciliation is certified by its deadline (PwC account reconciliation practice); up to 5% late is amber while the backlog is cleared",
-    "threshold_note": "share of reconciliations due by the run date that were certified late or not at all"
+    "threshold_note": "share of reconciliations due before the run date that were certified late or not at all"
    },
    "why_it_matters": "An uncertified reconciliation is a balance nobody has signed for: errors and misstatements in it go unnoticed into the reported numbers, and auditors treat it as a control failure.",
    "fix_hint": "Clear the uncertified reconciliations first, then set a reminder and escalation before each deadline, and give every reconciliation a named preparer and reviewer role.",
@@ -158,8 +158,8 @@
    "output_level": "organisation",
    "title": "Projects below a 35% margin",
    "question": "Which projects lose money?",
-   "metric_sql": "SELECT 1.0 * SUM(revenue - cost < 0.35 * revenue) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM project_plan WHERE revenue > 0",
-   "detail_sql": "SELECT p.project, (SELECT COUNT(DISTINCT t.worker) FROM time_block t WHERE t.project = p.project) AS n, (p.revenue - p.cost) / p.revenue AS margin FROM project_plan p WHERE p.revenue > 0 ORDER BY margin",
+   "metric_sql": "SELECT 1.0 * SUM(revenue - cost < 0.35 * revenue) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM project_plan WHERE revenue > 0 AND cost IS NOT NULL",
+   "detail_sql": "SELECT p.project, (SELECT CASE WHEN MAX(h) > 0.5 * SUM(h) THEN 0 ELSE COUNT(*) END FROM (SELECT SUM(t.hours) AS h FROM time_block t WHERE t.project = p.project GROUP BY t.worker)) AS n, (p.revenue - p.cost) / p.revenue AS margin FROM project_plan p WHERE p.revenue > 0 AND p.cost IS NOT NULL ORDER BY margin",
    "green_max": 0.1,
    "amber_max": 0.25,
    "basis": {
@@ -167,7 +167,7 @@
     "source": "SPI professional services benchmark: project margins below 35% fall short of the services industry norm; the share of projects allowed below it (10% green, 25% amber) is the team's own",
     "threshold_note": "share of projects with revenue whose margin is below 35%"
    },
-   "why_it_matters": "A project below the margin norm consumes delivery capacity that profitable work could use; a growing share usually points to pricing, scope control or the wrong mix of grades on the work, not to one bad project.",
+   "why_it_matters": "A project below the margin norm consumes delivery capacity that profitable work could use; a growing share usually points to pricing, scope control or the wrong mix of grades on the work, not to one bad project. A project's margin is shown only where at least the minimum cohort books time and nobody books more than half its hours, so it never stands for one person's cost.",
    "fix_hint": "Review the lowest-margin projects for where the cost went (unbilled change requests, senior staff on junior work, fixed-price overruns), then tighten pricing and change control for new work.",
    "who_can_fix": "The head of professional services, with the project finance lead and engagement managers; the Workday PSA administrator for rate cards and billing rules.",
    "basis_ref": "BM-EV-PSA-02"
@@ -200,14 +200,14 @@
    "output_level": "organisation",
    "title": "Projects forecast to overrun their budget",
    "question": "Is estimation broken?",
-   "metric_sql": "SELECT 1.0 * SUM(estimate_at_completion > budget_cost) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM project_plan WHERE budget_cost > 0",
-   "detail_sql": "SELECT p.project, (SELECT COUNT(DISTINCT t.worker) FROM time_block t WHERE t.project = p.project) AS n, (p.estimate_at_completion - p.budget_cost) / p.budget_cost AS over_plan FROM project_plan p WHERE p.budget_cost > 0 ORDER BY over_plan DESC",
+   "metric_sql": "SELECT 1.0 * SUM(MAX(estimate_at_completion, COALESCE(cost, 0)) > budget_cost) / NULLIF(COUNT(*), 0) AS metric, COUNT(*) AS population FROM project_plan WHERE budget_cost > 0 AND estimate_at_completion IS NOT NULL",
+   "detail_sql": "SELECT p.project, (SELECT COUNT(DISTINCT t.worker) FROM time_block t WHERE t.project = p.project) AS n, (MAX(p.estimate_at_completion, COALESCE(p.cost, 0)) - p.budget_cost) / p.budget_cost AS over_plan FROM project_plan p WHERE p.budget_cost > 0 AND p.estimate_at_completion IS NOT NULL ORDER BY over_plan DESC",
    "green_max": 0.05,
    "amber_max": 0.1,
    "basis": {
     "type": "benchmark",
     "source": "SPI professional services benchmark: more than 10% of projects over plan signals estimation trouble; 5% or less is the team's own green line",
-    "threshold_note": "share of budgeted projects whose estimate at completion is above budgeted cost"
+    "threshold_note": "share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost"
    },
    "why_it_matters": "Overruns found at the end cannot be priced or staffed for. A share of projects forecasting over budget shows whether estimates are systematically optimistic, which affects every bid priced the same way.",
    "fix_hint": "Compare the overrunning projects' original estimates with their actuals by phase, feed the gaps into the estimating model, and review estimate at completion monthly with a re-plan trigger.",

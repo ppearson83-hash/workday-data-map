@@ -775,7 +775,7 @@
    ],
    "type": "practice",
    "citation": "Every balance sheet account reconciliation is certified by its deadline (PwC account reconciliation practice); up to 5% late is amber while the backlog is cleared",
-   "note": "share of reconciliations due by the run date that were certified late or not at all",
+   "note": "share of reconciliations due before the run date that were certified late or not at all",
    "thresholds": {
     "green_max": 0,
     "amber_max": 0.05
@@ -794,13 +794,14 @@
     "ASM-EV-PSA-02"
    ],
    "type": "benchmark",
-   "citation": "SPI professional services benchmark: project margins below 35% fall short of the services industry norm; the share of projects allowed below it (10% green, 25% amber) is the team's own",
+   "citation": "SPI professional services benchmark: project margins below 35% fall short of the services industry norm; the share of projects allowed below it (10% green, 25% amber) is the team's own; a project is shown only when nobody books more than half its hours (the team's own dominance rule)",
    "note": "share of projects with revenue whose margin is below 35%",
    "thresholds": {
     "green_max": 0.1,
     "amber_max": 0.25,
     "sql_literals": [
-     0.35
+     0.35,
+     0.5
     ]
    },
    "population": {
@@ -818,7 +819,7 @@
    ],
    "type": "benchmark",
    "citation": "SPI professional services benchmark: more than 10% of projects over plan signals estimation trouble; 5% or less is the team's own green line",
-   "note": "share of budgeted projects whose estimate at completion is above budgeted cost",
+   "note": "share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost",
    "thresholds": {
     "green_max": 0.05,
     "amber_max": 0.1
