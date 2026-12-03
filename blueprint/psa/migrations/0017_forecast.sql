@@ -18,6 +18,9 @@
 -- * The alert compares EAC at standard cost (so no one's pay is in it) with the project's threshold, else the default
 --   (90%). It fires when EAC goes from below to at or above the threshold; it re-arms when EAC drops back below or the
 --   threshold changes. Checks run after time, budget lines or planned hours are written, once per statement.
+-- * The event names psa_forecast when no person is signed in (a load, the owner). In a person's session the event log
+--   stamps that person as the actor (core rule), so a crossing caused by their time or threshold change names them;
+--   the payload's detected_by says the drift check wrote it.
 -- * The largest contributing variance is the role whose actual hours to date most exceed its planned hours to date
 --   (allocation weeks that started on or before the as-of date), priced at the role band.
 
@@ -191,8 +194,13 @@ BEGIN
     kind := (SELECT k FROM jsonb_object_keys(c) k); arg := c -> kind;
     IF kind = 'swap' THEN
       e_from := (arg ->> 'from')::uuid; e_to := (arg ->> 'to')::uuid; r_to := (arg ->> 'role')::uuid;
-      IF e_from IS NULL OR e_to IS NULL OR NOT EXISTS (SELECT 1 FROM employment WHERE id = e_to AND status IN ('active', 'on_leave')) THEN
-        RAISE EXCEPTION 'forecast_margin: a swap names the worker planned now (from) and a current worker (to)' USING ERRCODE = '22023';
+      -- One answer for a worker who is missing, gone or not yours to plan, so the check tells nobody who is employed.
+      IF e_from IS NULL OR e_to IS NULL
+         OR NOT (is_resource_manager() OR core_can_employment_read(e_to, 'employment')
+                 OR EXISTS (SELECT 1 FROM resource_assignment ra WHERE ra.employment_id = e_to AND runs_project(ra.project_id)))
+         OR NOT EXISTS (SELECT 1 FROM employment WHERE id = e_to AND status IN ('active', 'on_leave')) THEN
+        RAISE EXCEPTION 'forecast_margin: a swap names the worker planned now (from) and a current worker you may plan (to): someone on one of your projects, or anyone for a resource manager'
+          USING ERRCODE = '22023';
       END IF;
       IF r_to IS NOT NULL AND NOT EXISTS (SELECT 1 FROM project_role WHERE id = r_to) THEN
         RAISE EXCEPTION 'forecast_margin: no project role %', r_to USING ERRCODE = '22023';
@@ -314,7 +322,7 @@ BEGIN
     INSERT INTO event_log (event_type, subject_type, subject_id, effective_date, payload, recorded_at, actor_service)
     VALUES ('budget.threshold_crossed', 'project', p_project, p_as_of, jsonb_build_object(
       'project', jsonb_build_object('id', p.id, 'code', p.code, 'name', p.name),
-      'threshold_pct', thr, 'measure', f ->> 'measure', 'eac_pct_of_budget', pct, 'cost_basis', 'standard',
+      'detected_by', 'psa_forecast drift check', 'threshold_pct', thr, 'measure', f ->> 'measure', 'eac_pct_of_budget', pct, 'cost_basis', 'standard',
       'eac', f -> 'eac', 'budget', f -> 'budget', 'currency', f ->> 'currency',
       'largest_variance', CASE WHEN v.variance_hours IS NOT NULL THEN jsonb_build_object(
         'role', coalesce(v.role, 'no role'), 'project_role_id', v.role_id, 'actual_hours', v.actual_hours,
@@ -340,7 +348,12 @@ CREATE FUNCTION forecast_watch_transactions() RETURNS trigger
 DECLARE pid uuid;
 BEGIN
   FOR pid IN SELECT DISTINCT project_id FROM changed ORDER BY 1 LOOP
-    PERFORM forecast_check(pid, current_date);
+    BEGIN
+      PERFORM forecast_check(pid, current_date);
+    EXCEPTION WHEN OTHERS THEN
+      -- The check never blocks the write that triggered it: a failure is a warning and the next write checks again.
+      RAISE WARNING 'forecast_check(%) failed: %', pid, SQLERRM;
+    END;
   END LOOP;
   RETURN NULL;
 END $$;
@@ -354,7 +367,12 @@ CREATE FUNCTION forecast_watch_allocations() RETURNS trigger
 DECLARE pid uuid;
 BEGIN
   FOR pid IN SELECT DISTINCT ra.project_id FROM changed c JOIN resource_assignment ra ON ra.id = c.resource_assignment_id ORDER BY 1 LOOP
-    PERFORM forecast_check(pid, current_date);
+    BEGIN
+      PERFORM forecast_check(pid, current_date);
+    EXCEPTION WHEN OTHERS THEN
+      -- The check never blocks the write that triggered it: a failure is a warning and the next write checks again.
+      RAISE WARNING 'forecast_check(%) failed: %', pid, SQLERRM;
+    END;
   END LOOP;
   RETURN NULL;
 END $$;

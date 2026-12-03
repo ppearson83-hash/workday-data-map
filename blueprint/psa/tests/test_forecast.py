@@ -127,7 +127,7 @@ def test_eac_for_three_seeded_projects_equals_the_hand_calculation(db):
 def test_a_person_swap_returns_margin_before_and_after_and_writes_nothing(db):
     pm, pid = manager('PRJ-001'), project('PRJ-001')
     senior = q("select id from project_role where name = 'Senior consultant'")
-    change = json.dumps([{'swap': {'from': emp('PSA-0001'), 'to': emp('PSA-0030'), 'role': senior}}])
+    change = json.dumps([{'swap': {'from': emp('PSA-0001'), 'to': emp('PSA-0021'), 'role': senior}}])
     as_person(pm, 'select 1')
     before = snapshot()
     out = json.loads(as_person(pm, f"select forecast_margin('{pid}', '{change}', date '2026-10-31')"))
@@ -137,12 +137,16 @@ def test_a_person_swap_returns_margin_before_and_after_and_writes_nothing(db):
     # 225 planned hours move from Analyst (cost 32, bill 95) to Senior consultant (62, 170): cost +6750, revenue +16875.
     assert float(out['after']['cost']) == 48075.00 + 6750 and float(out['after']['revenue']) == 141375.00 + 16875
     assert float(out['margin_change']) == 10125.00
-    assert out['changes'] == [{'swap': {'from': emp('PSA-0001'), 'to': emp('PSA-0030'), 'role': senior, 'weeks': 6}}]
+    assert out['changes'] == [{'swap': {'from': emp('PSA-0001'), 'to': emp('PSA-0021'), 'role': senior, 'weeks': 6}}]
+    # An id the manager may not plan gets one answer, whether or not anyone holds it: nothing about who is employed.
+    for other in ('00000000-0000-0000-0000-000000000001',):
+        swap = json.dumps([{'swap': {'from': emp('PSA-0001'), 'to': other}}])
+        refused(session(pm, f"select forecast_margin('{pid}', '{swap}', date '2026-10-31')"), 'a current worker you may plan')
     # Extending the plan two weeks repeats each assignment's last week: 2 x 93.75 hours more.
     ext = json.loads(as_person(pm, f"select forecast_margin('{pid}', '[{{\"extend\": {{\"weeks\": 2}}}}]', date '2026-10-31')"))
     assert float(ext['after']['remaining']['hours']) == 562.5 + 187.5 and float(ext['before']['hours']) == 1350
     assert snapshot() == before
-    refused(session(pm, f"select forecast_margin('{pid}', '[{{\"swap\": {{\"from\": \"{emp('PSA-0003')}\", \"to\": \"{emp('PSA-0030')}\"}}}}]', "
+    refused(session(pm, f"select forecast_margin('{pid}', '[{{\"swap\": {{\"from\": \"{emp('PSA-0003')}\", \"to\": \"{emp('PSA-0021')}\"}}}}]', "
                         f"date '2026-10-31')"), 'no planned hours')
     refused(session(pm, f"select forecast_margin('{pid}', '[{{\"rename\": {{}}}}]')"), 'use swap or extend')
 
