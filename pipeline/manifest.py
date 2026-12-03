@@ -32,6 +32,23 @@ def tree_sha(d, skip=()):
         h.update(f.encode() + b'\0' + sha(os.path.join(d, f)).encode() + b'\0')
     return h.hexdigest()
 
+def blueprint_inputs():
+    """AI-042: one hash per part of blueprint/ (README.md, core/, hr/, finance/, psa/; check/ excluded), each its own
+    entry, so pull requests that change different parts change different lines of this file and merge cleanly."""
+    d = os.path.join(root, 'blueprint')
+    out = {}
+    for name in sorted(os.listdir(d)):
+        p = os.path.join(d, name)
+        if name in BLUEPRINT_SKIP: continue
+        if os.path.isdir(p):
+            pane = f'data/blueprint/{name}.json' if os.path.exists(os.path.join(root, 'data', 'blueprint', f'{name}.json')) else 'no pane of its own'
+            out[f'blueprint/{name}/'] = dict(sha256=tree_sha(p), note=f'Rendered into {pane} (pipeline/blueprint.py)')
+        else:
+            out[f'blueprint/{name}'] = dict(sha256=sha(p), note='Rendered into data/blueprint/overview.json (pipeline/blueprint.py)')
+    return out
+
+BLUEPRINT_SKIP = ('check', '__pycache__')  # blueprint/check/ is generated from the schemas, not rendered
+
 def sha(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -71,7 +88,8 @@ for t in sorted(f[:-8] for f in os.listdir(data) if f.endswith('.parquet')):
     pqf, arf = f'{data}/{t}.parquet', f'{data}/{t}.arrow'
     outputs[f'{t}.parquet'] = dict(rows=pq.ParquetFile(pqf).metadata.num_rows, sha256=sha(pqf))
     outputs[f'{t}.arrow'] = dict(rows=arrow_rows(arf), sha256=sha(arf))
-outputs['blueprint.json'] = dict(sha256=sha(f'{data}/blueprint.json'))
+for f in sorted(os.listdir(f'{data}/blueprint')):  # AI-042: one rendered pane per file
+    outputs[f'blueprint/{f}'] = dict(sha256=sha(f'{data}/blueprint/{f}'))
 outputs['process_model.json'] = dict(sha256=sha(f'{data}/process_model.json'))
 outputs['task_cards.json'] = dict(sha256=sha(f'{data}/task_cards.json'))
 
@@ -80,9 +98,9 @@ manifest = dict(
     export_date=max(s['export_date'] for s in sources.values()),
     sources=sources,
     knowledge_bases=knowledge_bases,
-    inputs={'blueprint/': dict(sha256=tree_sha(os.path.join(root, 'blueprint'), skip=('check/',)), note='Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)'),
+    inputs={**blueprint_inputs(),
             'api_fields/': dict(sha256=tree_sha(os.path.join(root, 'api_fields'), skip=('capture.py',)),
-                                note='Operation lists and fields read from Workday published service schemas: HR/PSA fields become data/api_fields.parquet (pipeline/api_fields.py); the public load and export lists (MAP-034) stay in api_fields/fields_public.parquet for the engine and Tenant Build'),
+                                note='Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)'),
             'backlog/health/checks.json': dict(sha256=sha(os.path.join(root, 'backlog', 'health', 'checks.json')),
                                                note='Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)')},
     pipeline=dict(code_sha256=code.hexdigest(), files=CODE,

@@ -76,12 +76,13 @@ jobs:
         if: always() && steps.req.outputs.file != ''
         run: mkdir -p sealed && test -d out && timeline/seal.sh out sealed/capture.cms
       # The cloud sessions that read results can't reach the artifact store, so the sealed file is also printed to the
-      # log between markers (base64; useless without the private key). Capped so a large run stays artifact-only.
+      # log between markers (base64; useless without the private key). Capped so a large run stays artifact-only: the cap
+      # sits just above the 4 MiB seal band (SEC-045), so every result up to that band is printed.
       - name: Print sealed
         if: always() && steps.req.outputs.file != ''
         run: |
           test -f sealed/capture.cms || exit 0
-          if [ "$(wc -c < sealed/capture.cms)" -lt 3000000 ]; then
+          if [ "$(wc -c < sealed/capture.cms)" -lt 4200000 ]; then
             echo "TB-SEALED-BEGIN"; base64 -w 4000 sealed/capture.cms; echo "TB-SEALED-END"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

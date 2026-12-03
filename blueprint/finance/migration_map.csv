@@ -67,6 +67,9 @@ ledger_target_setting,*,defaulted,,,,,New-system setting: which ledger journals 
 approval_policy,*,defaulted,,,,,New-system configuration; Workday approval chains are a build list (approval mapping)
 fin_approval_route,*,defaulted,,,,,New-system configuration
 fin_document_approval,*,defaulted,,,,,Created when a document is submitted in the new system
+fin_posting_rule,*,defaulted,,,,,New-system configuration (FIN-007); Workday account posting rules are a build list for a person
+fin_posting_rule_refusal,*,defaulted,,,,,Audit stream written by the new system (FIN-007)
+fin_subledger_event,*,defaulted,,,,,Created when a sub-ledger event is accepted in the new system (FIN-007); history arrives as journals
 workflow_event,*,defaulted,,,,,New audit stream; Workday process history is not migrated column by column
 audit_log,*,defaulted,,,,,New audit stream
 fiscal_period_status_change,*,defaulted,,,,,New audit stream

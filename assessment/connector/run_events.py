@@ -24,11 +24,17 @@ was read; two extracts for one table are refused. Everything is written under th
 The run date is the day the latest of the named pulls finished (its signed record), so every table is aged to one
 date; with no record, today. What the rows cannot support is written as not assessable, with the reason
 (event_extract.qualify): BP-02 on instance-level business process rows, BP-06 on step-level ones, FIN-03 when the
-source read has no period end.
+source read has no period end. A lookup read beside a source (ASM-029: the fiscal periods whose end dates the period
+close source is joined to) is found as extract/<its data source>.jsonl in any of the stores.
 
 If the first store holds shaped/people.tsv (run_local.py), its workers are loaded beside the tables, and no worker id
 may appear in any table. It makes no network request and prints file names and fixed words, never a number or a
 value. Every store must be outside every git work tree and every public/ folder.
+
+A holiday calendar (ASM-027) is the customer's own file, holidays.csv in the first store, one YYYY-MM-DD date a line (an optional
+first line "date"); anything else is refused before a file is written, and the file goes into the snapshot. With it,
+BP-02 counts a wait in business days (weekdays that are not holidays) and calls more than 5 a working week; without
+it, calendar days and more than 7. The report says which. The weekend is Saturday and Sunday.
 """
 import datetime as dt
 import json
@@ -48,6 +54,33 @@ import run_local  # noqa: E402
 
 Refused, storemod = run_local.Refused, run_local.storemod
 PACK = HERE.parent / 'packs' / 'events.json'
+PARTIAL = 'events_partial.json'     # written by demo_pull.pull_with_lookups when a read failed or the lookup was capped
+WHO = {c['id']: c.get('who_can_fix') for c in json.loads(PACK.read_text())['checks']}    # roles, never names
+
+
+HOLIDAYS = 'holidays.csv'
+
+
+def read_holidays(store):
+    """The customer's holiday calendar (ASM-027): holidays.csv in the first store, one YYYY-MM-DD date a line (a
+    header line and blank lines are skipped). With it, waits count business days; without it, calendar days."""
+    path = Path(store) / HOLIDAYS
+    if not path.is_file():
+        return []
+    out = []
+    lines = path.read_text(encoding='utf-8-sig').splitlines()      # utf-8-sig: a spreadsheet's byte-order mark is not a header
+    for n, line in enumerate(lines):
+        v = line.split(',', 1)[0].strip()
+        if not v or (n == 0 and v.lower() in ('date', 'holiday', 'holiday_date')):
+            continue
+        try:
+            ok = bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}', v)) and dt.date.fromisoformat(v)
+        except ValueError:
+            ok = False
+        if not ok:
+            raise Refused(f'{HOLIDAYS}: every line must start with a date written YYYY-MM-DD (an optional first line "date")')
+        out.append({'holiday_date': v})
+    return out
 
 
 def _base(data_source):
@@ -82,6 +115,16 @@ def find_extracts(store, mappings):
     return found, windowed
 
 
+def find_joins(store, lookups):
+    """{join lookup name: extract file} in one pull store: extract/<the lookup's data source>.jsonl (ASM-029)."""
+    out = {}
+    for name, lk in lookups.items():
+        p = store / 'extract' / f"{lk['data_source']}.jsonl"
+        if lk['kind'] == 'join' and p.is_file():
+            out[name] = p
+    return out
+
+
 def finished(store):
     """The day a pull finished, from its signed record, or None."""
     rec = store / 'pull_record.json'
@@ -104,6 +147,8 @@ def render(res, tables):
             out += ['', f"**Read this figure with care:** {r['note']}."]
         if r['status'] in ('red', 'amber'):
             out += ['', f"**Why it matters:** {r['why_it_matters']}", '', f"**What to do:** {r['fix_hint']}"]
+            if WHO.get(r['id']):
+                out += ['', f"**Who can fix it:** {WHO[r['id']]}"]
             if r.get('detail'):
                 keys = list(r['detail'][0])
                 out += ['', '| ' + ' | '.join(k.replace('_', ' ') for k in keys) + ' |', '|' + '---|' * len(keys)]
@@ -121,7 +166,12 @@ def run(store_dirs, mappings_dir=None, today=None):
     every = evx.load_all(mappings_dir or evx.MAPPINGS)
     mappings = {m['table']: m for m in every if not m.get('secondary')}      # the primary one, unless a pull read another
     files, windowed, origin = {}, set(), {}
+    lookups, join_files = evx.load_lookups(), {}
     for s in stores:
+        for name, p in find_joins(s, lookups).items():
+            if name in join_files:
+                raise Refused(f'two extracts for the {name} lookup: name each pull once')
+            join_files[name] = p
         found, win = find_extracts(s, every)
         windowed |= win
         for table, (p, m) in found.items():
@@ -130,12 +180,14 @@ def run(store_dirs, mappings_dir=None, today=None):
             files[table], origin[table], mappings[table] = p, s, m
     if not files:
         raise Refused('no event extract in the store: the pull read none of the sources the event mappings name')
+    holidays = read_holidays(store)      # refused here, before anything is written
     people = store / 'shaped' / 'people.tsv'
     workers = engine.read_tsv(people) if people.is_file() else []
     try:
         salt = evx.load_salt(store / 'events')
+        joins = {n: evx.read_lookup(evx.read_jsonl(p), lookups[n]) for n, p in join_files.items()}
         tables, observed = evx.shape({t: evx.read_jsonl(p) for t, p in files.items()}, mappings, salt,
-                                     worker_ids={w.get('id') for w in workers})
+                                     worker_ids={w.get('id') for w in workers}, joins=joins)
     except evx.Refused as e:
         raise Refused(str(e)) from None
     written = []
@@ -157,10 +209,14 @@ def run(store_dirs, mappings_dir=None, today=None):
     ends = [d for d in map(finished, stores) if d]
     as_of = max(ends) if ends else (today or dt.date.today()).isoformat()
     status = {'events': 'ok', 'tables': {e['table']: e['state'] for e in entries}}
+    status['tables']['holiday'] = 'supplied' if holidays else 'not supplied'
     try:
         # read back from the files, so the run is on exactly what the store holds
         extra = {t: evx.read_table(store / 'events' / f'{t}.tsv') for t in tables}
-        res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed)
+        if holidays:
+            extra['holiday'] = holidays
+        res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed,
+                          partial={'period_close'} if any((s / PARTIAL).is_file() for s in stores) else ())
         out('results/events.json', json.dumps(res, indent=1) + '\n')
         out('results/events_report.md', render(res, status['tables']))
     except Exception as e:  # noqa: BLE001 - the message may hold a tenant value, so it goes to the store, not the screen
@@ -182,8 +238,10 @@ def run(store_dirs, mappings_dir=None, today=None):
     name = cfg.get('run_id') or store.name
     for n, s in enumerate(stores, 1):
         own = [p for p in (s / 'pull_record.json', s / 'reads.json') if p.is_file()]
-        own += [p for t, p in files.items() if origin[t] == s]
+        own += [p for t, p in files.items() if origin[t] == s] + [p for p in join_files.values() if p.parent.parent == s]
         keep = ([store / w for w in written] if n == 1 else []) + own
+        if n == 1 and holidays:
+            keep.append(store / HOLIDAYS)     # BP-02 counted business days from it: the snapshot must replay the same
         if keep:
             snap = storemod.put(snaps, f'{name}-events' + ('' if n == 1 else f'-pull{n}'), keep, days=max(days, 1),
                                 freeze_now=True, note=f'tenant pull {n} of {len(stores)}, event tables shaped and assessed (ASM-025)')
