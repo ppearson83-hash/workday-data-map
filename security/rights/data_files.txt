@@ -26,3 +26,4 @@ data/tables.*
 opmodel/operating_model.json
 data/target_map.*
 data/task_cards.*
+data/worker_topics.*

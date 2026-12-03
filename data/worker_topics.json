@@ -1,0 +1,1291 @@
+{
+ "basis": "Workday as delivered: the data catalog and Workday's documentation. Nothing here is read from any company's Workday, and no person's data is shown.",
+ "topics": [
+  {
+   "fields": 10,
+   "fields_on": [
+    "Worker"
+   ],
+   "groups": [
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Compensation Administrator",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "User-based (unconstrained)",
+     "via": [
+      "Set Up: Compensation Packages"
+     ]
+    },
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Compensation Partner",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "Role-based (constrained)",
+     "via": [
+      "Worker Data: Compensation by Organization"
+     ]
+    },
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Job-based example: VP and above",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "Job-based (constrained or unconstrained) on job profile / management level",
+     "via": [
+      "Worker Data: Compensation by Organization"
+     ]
+    },
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Payroll Partner",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "Role-based (constrained), pay group",
+     "via": [
+      "Reports: Pay Calculation Results for Worker (Results)"
+     ]
+    }
+   ],
+   "id": "pay",
+   "insight": {
+    "found": "3 kinds of record and 10 fields on the Worker record hold this. 7 security domains guard it, and 4 delivered groups besides you typically hold at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 4 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Payroll Result",
+     "source": "catalog",
+     "table": "payroll_result"
+    },
+    {
+     "name": "Compensation Package",
+     "source": "catalog",
+     "table": "compensation_package"
+    },
+    {
+     "name": "Compensation Basis",
+     "source": "catalog",
+     "table": "compensation_basis"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Reports: Pay Calculation Results for Worker (Results)",
+     "groups": [
+      "Payroll Partner"
+     ],
+     "guards": [
+      "Payroll Result"
+     ],
+     "kind": "Reports",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Set Up: Base and Plan",
+     "groups": [],
+     "guards": [
+      "Compensation Basis"
+     ],
+     "kind": "Set Up",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "not classified",
+     "source": "catalog"
+    },
+    {
+     "domain": "Set Up: Compensation Packages",
+     "groups": [
+      "Compensation Administrator"
+     ],
+     "guards": [
+      "Compensation Package"
+     ],
+     "kind": "Set Up",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Compensation Basis",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Compensation Pay Range",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Compensation by Organization",
+     "groups": [
+      "Compensation Partner",
+      "Job-based example: VP and above"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Contingent Worker Assignment Details",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see what I am paid?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your pay",
+   "what": "Your salary or hourly rate, how often you are paid, and the results of each payroll run."
+  },
+  {
+   "fields": 3,
+   "fields_on": [
+    "Account"
+   ],
+   "groups": [],
+   "id": "bank",
+   "insight": {
+    "found": "1 kind of record and 3 fields on the Account record hold this. 12 security domains guard it, and this map knows no delivered group, other than you, that typically holds one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 12 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Account",
+     "source": "catalog",
+     "table": "account"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Manage: Payment Election",
+     "groups": [],
+     "guards": [
+      "Account"
+     ],
+     "kind": "Manage",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Manage: Student Payment Elections",
+     "groups": [],
+     "guards": [
+      "Account"
+     ],
+     "kind": "Manage",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Payment Election",
+     "groups": [],
+     "guards": [
+      "Account",
+      "fields on Account"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Payroll (My Payment Elections)",
+     "groups": [],
+     "guards": [
+      "Account",
+      "fields on Account"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Payroll Interface (Payment Elections)",
+     "groups": [],
+     "guards": [
+      "Account",
+      "fields on Account"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Student Payment Elections",
+     "groups": [],
+     "guards": [
+      "Account",
+      "fields on Account"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Student Proxy",
+     "groups": [],
+     "guards": [
+      "Account",
+      "fields on Account"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "internal",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Supplier External Site User Access",
+     "groups": [],
+     "guards": [
+      "fields on Account"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "internal",
+     "source": "catalog"
+    },
+    {
+     "domain": "Set Up: Supplier Sites",
+     "groups": [],
+     "guards": [
+      "fields on Account"
+     ],
+     "kind": "Set Up",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "internal",
+     "source": "catalog"
+    },
+    {
+     "domain": "View: Payee Bank Account for Settlement",
+     "groups": [],
+     "guards": [
+      "fields on Account"
+     ],
+     "kind": "View",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Payroll (Payment Elections)",
+     "groups": [],
+     "guards": [
+      "Account"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Payroll Interface (Payment Elections)",
+     "groups": [],
+     "guards": [
+      "Account"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "bank",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see my bank account details?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your bank details",
+   "what": "The bank account your pay goes into (your payment elections)."
+  },
+  {
+   "fields": 13,
+   "fields_on": [
+    "Worker"
+   ],
+   "groups": [
+    {
+     "areas": [
+      "HR",
+      "PSA"
+     ],
+     "group": "Absence Partner",
+     "inferred": true,
+     "says": "inferred, not read from your company's setup",
+     "self_only": false,
+     "source": "inferred",
+     "type": "Role-based (constrained); role-based (constrained)",
+     "via": [
+      "Worker Data: Leave of Absence",
+      "Worker Data: Time Off (Adjustments and Overrides)",
+      "Worker Data: Time Off (Time Off Balances)",
+      "Worker Data: Time Off (Time Off)"
+     ]
+    },
+    {
+     "areas": [
+      "HR",
+      "PSA"
+     ],
+     "group": "Employee As Self",
+     "inferred": true,
+     "says": "inferred, not read from your company's setup",
+     "self_only": true,
+     "source": "inferred",
+     "type": "Self-service (delivered, constrained to own record); role-based (self, delivered)",
+     "via": [
+      "Self-Service: Leave of Absence",
+      "Self-Service: Time Off"
+     ]
+    },
+    {
+     "areas": [
+      "HR",
+      "PSA"
+     ],
+     "group": "HR Partner",
+     "inferred": true,
+     "says": "inferred, not read from your company's setup",
+     "self_only": false,
+     "source": "inferred",
+     "type": "Role-based (constrained), supervisory org or location hierarchy; role-based (constrained)",
+     "via": [
+      "Worker Data: Current Staffing Information",
+      "Worker Data: Leave of Absence"
+     ]
+    },
+    {
+     "areas": [
+      "HR",
+      "PSA"
+     ],
+     "group": "Manager",
+     "inferred": true,
+     "says": "inferred, not read from your company's setup",
+     "self_only": false,
+     "source": "inferred",
+     "type": "Role-based (constrained), supervisory org; role-based (constrained)",
+     "via": [
+      "Worker Data: Current Staffing Information",
+      "Worker Data: Time Off (Time Off Manager View)"
+     ]
+    }
+   ],
+   "id": "absence",
+   "insight": {
+    "found": "4 kinds of record and 13 fields on the Worker record hold this. 9 security domains guard it, and 3 delivered groups besides you typically hold at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Time Off Entry",
+     "source": "catalog",
+     "table": "time_off_entry"
+    },
+    {
+     "name": "Time Off Event",
+     "source": "catalog",
+     "table": "time_off_event"
+    },
+    {
+     "name": "Time Off Plan Balance",
+     "source": "catalog",
+     "table": "time_off_plan_balance"
+    },
+    {
+     "name": "Absence Input",
+     "source": "catalog",
+     "table": "absence_input"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Payroll Development",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Leave of Absence",
+     "groups": [
+      "Employee As Self"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "special_category",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Time Off",
+     "groups": [
+      "Employee As Self"
+     ],
+     "guards": [
+      "Time Off Entry",
+      "Time Off Event"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Current Staffing Information",
+     "groups": [
+      "HR Partner",
+      "Manager"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Leave of Absence",
+     "groups": [
+      "Absence Partner",
+      "HR Partner"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "special_category",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Time Off (Adjustments and Overrides)",
+     "groups": [
+      "Absence Partner"
+     ],
+     "guards": [
+      "Absence Input"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Time Off (Time Off Balances)",
+     "groups": [
+      "Absence Partner"
+     ],
+     "guards": [
+      "Time Off Plan Balance",
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Time Off (Time Off Manager View)",
+     "groups": [
+      "Manager"
+     ],
+     "guards": [
+      "Time Off Entry",
+      "Time Off Event"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Time Off (Time Off)",
+     "groups": [
+      "Absence Partner"
+     ],
+     "guards": [
+      "Time Off Entry",
+      "Time Off Event",
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see my time off and leave?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your time off and leave",
+   "what": "Days off you request or take, your balances, and any leave of absence."
+  },
+  {
+   "fields": 8,
+   "fields_on": [
+    "Worker"
+   ],
+   "groups": [
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Benefits Administrator",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "User-based (unconstrained)",
+     "via": [
+      "Benefits Development"
+     ]
+    }
+   ],
+   "id": "address",
+   "insight": {
+    "found": "1 kind of record and 8 fields on the Worker record hold this. 6 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 5 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Address",
+     "source": "catalog",
+     "table": "address"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Benefits Development",
+     "groups": [
+      "Benefits Administrator"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: Home Address",
+     "groups": [],
+     "guards": [
+      "Address",
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "contact",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: Home Email",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "contact",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: Home Phone",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "contact",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: Work Address",
+     "groups": [],
+     "guards": [
+      "Address"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "contact",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Home Address",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "contact",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see where I live?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your home address",
+   "what": "Your home address, home phone and home email."
+  },
+  {
+   "fields": 10,
+   "fields_on": [
+    "Worker"
+   ],
+   "groups": [
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Employee As Self",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": true,
+     "source": "workday_docs",
+     "type": "Self-service (delivered, constrained to own record)",
+     "via": [
+      "Self-Service: Payroll (My Payslips)"
+     ]
+    },
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Payroll Administrator",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "User-based (unconstrained)",
+     "via": [
+      "Process: Payroll Settlement",
+      "Reports: Pay Calculation Results for Worker (Payslips)"
+     ]
+    }
+   ],
+   "id": "national_id",
+   "insight": {
+    "found": "3 kinds of record and 10 fields on the Worker record hold this. 11 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 8 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "National Identifier Interface",
+     "source": "catalog",
+     "table": "national_identifier_interface"
+    },
+    {
+     "name": "Government Identifier",
+     "source": "catalog",
+     "table": "government_identifier"
+    },
+    {
+     "name": "Passport Identifier",
+     "source": "catalog",
+     "table": "passport_identifier"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Candidate Data: National and Government IDs",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Candidate Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: Government IDs",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: ID Information",
+     "groups": [],
+     "guards": [
+      "Government Identifier",
+      "Passport Identifier",
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Person Data: Passports and Visas",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Process: Payroll Settlement",
+     "groups": [
+      "Payroll Administrator"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Process",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "bank",
+     "source": "catalog"
+    },
+    {
+     "domain": "Reports: Pay Calculation Results for Worker (Payslips)",
+     "groups": [
+      "Payroll Administrator"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Reports",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Government IDs",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: ID Information",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Passports and Visas",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Payroll (My Payslips)",
+     "groups": [
+      "Employee As Self"
+     ],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "compensation",
+     "source": "catalog"
+    },
+    {
+     "domain": "View: National Identifiers - All",
+     "groups": [],
+     "guards": [
+      "National Identifier Interface"
+     ],
+     "kind": "View",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "gov_id",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see my national insurance or social security number?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your national id and passport",
+   "what": "Government ids such as a national insurance or social security number, and your passport."
+  },
+  {
+   "fields": 11,
+   "fields_on": [
+    "Worker"
+   ],
+   "groups": [],
+   "id": "performance",
+   "insight": {
+    "found": "2 kinds of record and 11 fields on the Worker record hold this. 8 security domains guard it, and this map knows no delivered group, other than you, that typically holds one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 8 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Performance Review",
+     "source": "catalog",
+     "table": "performance_review"
+    },
+    {
+     "name": "Goal",
+     "source": "catalog",
+     "table": "goal"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Facilitate Calibration",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Employee Reviews",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Self-Service: Skill Ratings",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Self-Service",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": true,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Calibration",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Employee Goals",
+     "groups": [],
+     "guards": [
+      "Goal"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Employee Reviews",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Performance Reviews",
+     "groups": [],
+     "guards": [
+      "Performance Review",
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Skill Ratings",
+     "groups": [],
+     "guards": [
+      "fields on Worker"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see my performance reviews and ratings?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your performance reviews",
+   "what": "Your reviews, ratings, calibration results and goals."
+  },
+  {
+   "fields": 0,
+   "fields_on": [],
+   "groups": [
+    {
+     "areas": [
+      "PSA"
+     ],
+     "group": "Manager",
+     "inferred": true,
+     "says": "inferred, not read from your company's setup",
+     "self_only": false,
+     "source": "inferred",
+     "type": "role-based (constrained)",
+     "via": [
+      "Reports: Time Tracking",
+      "Worker Data: Time Calendar"
+     ]
+    },
+    {
+     "areas": [
+      "PSA"
+     ],
+     "group": "Time Tracking Partner",
+     "inferred": true,
+     "says": "inferred, not read from your company's setup",
+     "self_only": false,
+     "source": "inferred",
+     "type": "role-based (constrained)",
+     "via": [
+      "Reports: Time Tracking",
+      "Worker Data: Time Calendar",
+      "Worker Data: Time Tracking High Volume Enter Time"
+     ]
+    },
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Time Tracking Partner / Manager",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "Role-based (constrained)",
+     "via": [
+      "Worker Data: Time Calendar"
+     ]
+    }
+   ],
+   "id": "time",
+   "insight": {
+    "found": "2 kinds of record hold this. 4 security domains guard it, and 3 delivered groups besides you typically hold at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Time Block",
+     "source": "catalog",
+     "table": "time_block"
+    },
+    {
+     "name": "Time Clock Event",
+     "source": "catalog",
+     "table": "time_clock_event"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Reports: Time Tracking",
+     "groups": [
+      "Manager",
+      "Time Tracking Partner"
+     ],
+     "guards": [
+      "Time Block",
+      "Time Clock Event"
+     ],
+     "kind": "Reports",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Reports",
+     "groups": [],
+     "guards": [
+      "Time Clock Event"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Time Calendar",
+     "groups": [
+      "Manager",
+      "Time Tracking Partner",
+      "Time Tracking Partner / Manager"
+     ],
+     "guards": [
+      "Time Block"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Time Tracking High Volume Enter Time",
+     "groups": [
+      "Time Tracking Partner"
+     ],
+     "guards": [
+      "Time Block"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "employment",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see the hours I record?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your time entries",
+   "what": "The hours you enter or clock in and out."
+  },
+  {
+   "fields": 1,
+   "fields_on": [
+    "Worker"
+   ],
+   "groups": [
+    {
+     "areas": [
+      "HR"
+     ],
+     "group": "Benefits Partner",
+     "inferred": true,
+     "says": "from Workday's documentation, not read from your company's setup",
+     "self_only": false,
+     "source": "workday_docs",
+     "type": "Role-based (constrained), company/location",
+     "via": [
+      "Worker Data: Beneficiaries and Dependents"
+     ]
+    }
+   ],
+   "id": "emergency",
+   "insight": {
+    "found": "2 kinds of record and 1 field on the Worker record hold this. 2 security domains guard it, and 1 delivered group besides you typically holds at least one of them.",
+    "todo": "To find out exactly who can see it at your company, ask your HR or Workday security team who is in the groups listed here. 1 of the domains have no group in this map's list of delivered groups; your company may have its own.",
+    "why": "A security group can see this data only if it holds one of these domains. Who is in each group is your company's choice, so the people who can see it depend on your company's setup."
+   },
+   "kept_in": [
+    {
+     "name": "Emergency Contact",
+     "source": "catalog",
+     "table": "emergency_contact"
+    },
+    {
+     "name": "Dependent",
+     "source": "catalog",
+     "table": "dependent"
+    }
+   ],
+   "locks": [
+    {
+     "domain": "Person Data: Emergency Contacts",
+     "groups": [],
+     "guards": [
+      "Emergency Contact",
+      "fields on Worker"
+     ],
+     "kind": "Person Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "contact",
+     "source": "catalog"
+    },
+    {
+     "domain": "Worker Data: Beneficiaries and Dependents",
+     "groups": [
+      "Benefits Partner"
+     ],
+     "guards": [
+      "Dependent"
+     ],
+     "kind": "Worker Data",
+     "says": "from Workday's data catalog, not read from your company's setup",
+     "self_service": false,
+     "sensitivity": "special_category",
+     "source": "catalog"
+    }
+   ],
+   "open_domains": 0,
+   "question": "Who can see my emergency contacts and family?",
+   "sent_out": {
+    "published": false,
+    "text": "No integrations published yet. When an integration mapping is published, this lists which ones send this data out."
+   },
+   "title": "Your emergency contacts and dependants",
+   "what": "The people you name as emergency contacts, and your dependants and beneficiaries."
+  }
+ ]
+}

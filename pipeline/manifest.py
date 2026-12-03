@@ -13,7 +13,7 @@ from kb import snapshot  # noqa: E402
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 data = os.path.join(root, 'data')
 src = os.path.join(root, 'pipeline', 'source')
-CODE = ['pipeline/run.sh', 'pipeline/sources.py', 'pipeline/source/SOURCES.json', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/op_table_map.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/targets.py', 'pipeline/task_cards.py', 'pipeline/manager_tasks.json', 'pipeline/blueprint.py',
+CODE = ['pipeline/run.sh', 'pipeline/sources.py', 'pipeline/source/SOURCES.json', 'pipeline/build.py', 'pipeline/apis.py', 'pipeline/op_table_map.py', 'pipeline/processes.py', 'pipeline/process_model.py', 'pipeline/targets.py', 'pipeline/task_cards.py', 'pipeline/manager_tasks.json', 'pipeline/worker_topics.py', 'pipeline/worker_topics.json', 'pipeline/blueprint.py',
         'pipeline/health_checks.py', 'pipeline/health_govern.py', 'pipeline/coverage.py', 'pipeline/checks.py', 'pipeline/api_fields.py', 'pipeline/migration_coverage.py', 'pipeline/security_crosswalk.py', 'security/sensitivity/domain_classes.csv', 'security/sod/build_matrix.py', 'assessment/packs/controls.json', 'kb/library/assessment/checks.csv', 'kb/library/assessment/setup_objects.csv', 'kb/libraries.py', 'kb/keys.py', 'pipeline/to_arrow.py', 'pipeline/manifest.py', 'mcp/build_bundle.py', 'mcp/test/duckdb_counts.py', 'kb/snapshot.py',
         'requirements.lock']
 
@@ -74,6 +74,7 @@ for t in sorted(f[:-8] for f in os.listdir(data) if f.endswith('.parquet')):
 outputs['blueprint.json'] = dict(sha256=sha(f'{data}/blueprint.json'))
 outputs['process_model.json'] = dict(sha256=sha(f'{data}/process_model.json'))
 outputs['task_cards.json'] = dict(sha256=sha(f'{data}/task_cards.json'))
+outputs['worker_topics.json'] = dict(sha256=sha(f'{data}/worker_topics.json'))
 
 manifest = dict(
     manifest_version=1,
