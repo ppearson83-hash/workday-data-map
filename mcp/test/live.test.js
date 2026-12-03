@@ -1076,3 +1076,12 @@ test('SEC-026: the registry is asked only for tools/call, and the shared per-ses
   assert.equal((await M({ id: 7, method: 'tools/list' })).status, 200);
   assert.equal((await M({ id: 8, method: 'tools/call', params: { name: 'tenant_info', arguments: {} } })).status, 401);
 });
+
+test('config trims pasted whitespace from the Workday client settings', async () => {
+  const { config } = await import('../live.js');
+  const c = config({ WORKDAY_TENANT_URL: 'https://impl.example.com/acme_dev\n', WORKDAY_SERVICES_HOST: ' svc.example.com ', WORKDAY_CLIENT_ID: 'id\n', WORKDAY_CLIENT_SECRET: ' s3cret\r\n', LIVE_SEALING_KEY: 'k'.repeat(48) + '\n' });
+  assert.equal(c.ok, true);
+  assert.equal(c.clientId, 'id');
+  assert.equal(c.clientSecret, 's3cret');
+  assert.equal(c.sealKey, 'k'.repeat(48));
+});
