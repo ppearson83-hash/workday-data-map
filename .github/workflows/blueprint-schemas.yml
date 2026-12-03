@@ -20,9 +20,11 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # The core tests alone took about 9 minutes on 2026-12-03 and hit the old 10-minute limit, cancelling three deploys.
+  # They run in their own job, in parallel with the schema, finance and collision checks; each job has 20 minutes.
+  core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
         # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
@@ -59,6 +61,30 @@ jobs:
           path: ${{ runner.temp }}/leak-report/
           # SEC-030: a missing report is an error only when the tests ran; a job that failed earlier reports one error.
           if-no-files-found: ${{ job.status == 'success' && 'error' || 'ignore' }}
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Plain Postgres 16 plus the pgvector extension (HR's doc_chunk uses vector). Same image as blueprint/check/run.sh.
+        image: pgvector/pgvector:0.8.0-pg16@sha256:a132765ec351c65111b5b675928a3a0515a466a40f97277329db8b8209ad8bc9
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Install the locked Python packages
+        run: pip install --require-hashes -r requirements.lock
       - name: Finance control tests (FIN-018) - unbalanced, closed-period, edited or unattributed books are refused
         run: python3 -m pytest blueprint/finance/tests -q -p no:cacheprovider
       - name: Running-cost model up to date, model calls per process (FIN-004, AI-012)
