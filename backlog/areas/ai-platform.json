@@ -255,7 +255,7 @@
     "SEC-012"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-009",
@@ -1283,7 +1283,7 @@
    "depends_on": [
     "SEC-005"
    ],
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }
