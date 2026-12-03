@@ -42,12 +42,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/336"
  },
  {
-  "number": 337,
-  "title": "SEC-045: pad sealed tenant results to size bands",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/337"
- },
- {
   "number": 338,
   "title": "CI: split blueprint-schemas core tests out, 20-minute limits",
   "state": "Draft",
