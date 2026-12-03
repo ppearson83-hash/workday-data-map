@@ -862,7 +862,7 @@ Personas: employee, manager, chro. From wishes: EMP-22, EMP-15. Depends on: MAP-
 
 ### MAP-030 Work the Finance migration coverage worklist
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** The migration coverage report shows 163 Finance target columns with no source, and nine Finance tables at 0% covered, including approval policy, posting rules, bank statement lines and payment applications.
 
