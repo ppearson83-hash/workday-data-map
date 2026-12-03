@@ -7248,7 +7248,7 @@ Personas: chro, employee, ciso. From wishes: CHRO-20, EMP-18. Depends on: INT-00
 
 ### INT-020 Decide where generated integrations run, and price it
 
-P1 · value 4 · effort M · research · status proposed
+P1 · value 4 · effort M · research · status picked
 
 **Problem.** integration.yaml runs on a generic runtime outside Workday with no host named; the only compute in the repo is a Vercel function capped at 10 seconds, which cannot produce a payroll-period file. The Workday Developer CLI (wdcli app validate, deploy and promote) is a possible route for Workday-side artefacts if the blueprint ever ships an Extend app (inbox, 2026-12-01).
 
@@ -7765,7 +7765,7 @@ Personas: cio, cfo, chro. From wishes: . Depends on: TB-007. Evidence: Implement
 
 ### TB-011 Customer data loads: private input files, larger batches and a menu page
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status picked
 
 **Problem.** Demo data lives in the public repo; real customer data must never.
 

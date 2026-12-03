@@ -1,8 +1,8 @@
 [
  {
-  "title": "Approve the merge of pull request 333 (\"Data about you\" pages)",
-  "note": "It is green and reviewed, but the automatic merge was blocked, so it needs your tap on the decision card in the task cards thread. Nothing else is waiting behind it.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
+  "title": "Add a WORKDAY_REPORT_OWNER key to the MIGRATE_SETTINGS secret, and say go for building the report packs in the demo tenant",
+  "note": "The report packs now have definition files and a check that reads them back through the tenant (pull request 359). The check cannot run until the secret names the report owner, and building the reports is a change to the demo tenant, so it needs your go-ahead first.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"
  },
  {
   "title": "Request the free demo tenant extension before 8 December 2026",
