@@ -302,6 +302,14 @@ export default {
       "low",
       "medium"
      ]
+    },
+    {
+     "name": "impl_tooling",
+     "type": "BOOLEAN"
+    },
+    {
+     "name": "loader_only",
+     "type": "BOOLEAN"
     }
    ]
   },

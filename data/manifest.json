@@ -55,7 +55,7 @@
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
-      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
+      "sha256": "06b5ec7786f9335fa16410e8be999448ebb0bca78673e1a135b2f273507ddb8a",
       "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "a429865c199647b9de7062eb106259d329e556a523a5b0b5ff182c2c9d71f037",
+    "code_sha256": "59d44005bd500412b032e7bfafcec5a469a3358e1894beed4190a0149b9c4473",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -114,11 +114,11 @@
     },
     "apis.parquet": {
       "rows": 3362,
-      "sha256": "003bb05645390ed07c502d906fd1ef5af41427e74b143c46333afa1ee600ba13"
+      "sha256": "4fbb9ef57716dc859777f04390acff56dc26daaa15441de2c855fab2d11e9c7a"
     },
     "apis.arrow": {
       "rows": 3362,
-      "sha256": "0cc43b41dc1681c0acca3179a993ef96ff04f1fc6f98a93054489e9099156551"
+      "sha256": "4275dfd0627a9dadd8515b727b74dba6ef347dab8b57f96c93e1594417c3268e"
     },
     "assessment_checks.parquet": {
       "rows": 72,

@@ -11,7 +11,8 @@ data/tables.parquet and the knowledge base snapshot (kb/snapshot/), and writes:
       kb (psa | finance | hr | catalog), match_method, score (0..1), source, confidence
   data/op_unmapped.parquet   the worklist: every in-scope operation with no link, with the reason
 
-and rewrites the tables / table_match / source / confidence columns of data/apis.parquet from the map, so the
+and rewrites the tables / table_match / source / confidence columns (plus the MAP-035 impl_tooling and
+loader_only flags from api_fields/impl_flags.csv) of data/apis.parquet from the map, so the
 explorer, the MCP bundle and the coverage scorecard all read the same links.
 
 Order of evidence. An operation that a knowledge base links keeps only its knowledge base links; the name match
@@ -209,6 +210,11 @@ def main(out):
     best = {n: provenance.best(a['prov']) for n, a in agg.items()}
     A['source'] = [best[n][0] if n in best else 'inferred' for n in A.name]
     A['confidence'] = [best[n][1] if n in best else 'low' for n in A.name]
+    # MAP-035: two yes/no flags from the private implementation catalogue (api_fields/impl_flags.py writes the
+    # names-only list and records the source by hash): named by Workday's implementation tooling, and loader-only object
+    flags = {r['name']: r for r in csv.DictReader(open(os.path.join(REPO, 'api_fields', 'impl_flags.csv')))}
+    A['impl_tooling'] = [flags.get(n, {}).get('impl_tooling') == 'true' for n in A.name]
+    A['loader_only'] = [flags.get(n, {}).get('loader_only') == 'true' for n in A.name]
     A.to_parquet(out / 'apis.parquet', index=False, compression='zstd')
 
     print(f'op_table_map: {len(M)} links over {M.name.nunique()} operations; worklist {len(U)}; '
