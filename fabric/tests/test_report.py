@@ -71,30 +71,68 @@ def test_every_field_in_every_visual_is_in_the_model_with_the_right_kind():
     assert n == sum(len(fs) for pg in SPEC['pages'] for v in pg['visuals'] for fs in v['roles'].values())
 
 
+def tables_cols_measures():
+    import csv
+    tables = {t: {'columns': [{'name': c, 'hidden': c.endswith('_id')} for c in tb['columns']]}
+              for t, tb in MODEL['tables'].items()}
+    measures = list(csv.DictReader((ROOT / 'fabric/model/measures.csv').open()))
+    return tables, measures
+
+
 def test_no_visual_uses_a_field_its_audience_cannot_see():
-    """The report is shared with the audience only; each audience role sees every column a visual shows or reads."""
+    """The report is shared with the audience only; each audience role sees every table and column a visual shows or
+    its measure reads (following measures it calls)."""
     roles = {r['code']: r for r in MODEL['roles']}
-    measures = {}
-    for f in SM.glob('tables/*.tmdl'):
-        for m in re.finditer(r"^\tmeasure '?([^'=]+?)'? = (.*)$", f.read_text(), re.M):
-            measures[(f.stem, m.group(1))] = m.group(2)
+    tables, measures = tables_cols_measures()
+    cols = {(t, c['name']) for t, tb in tables.items() for c in tb['columns']}
+    meas = {(m['table'], m['name']): m for m in measures}
     for path, v in visuals():
         for state in v['visual']['query']['queryState'].values():
             for p in state['projections']:
                 kind, body = next(iter(p['field'].items()))
-                t, name = body['Expression']['SourceRef']['Entity'], body['Property']
-                reads = re.findall(r'(\w+)\[([^\]]+)\]', measures[(t, name)]) if kind == 'Measure' else [(t, name)]
+                key = (body['Expression']['SourceRef']['Entity'], body['Property'])
+                errors = []
+                ts, cs = build.measure_reads(key, meas, cols, tables, errors) if kind == 'Measure' else ({key[0]}, {key})
+                assert not errors
                 for code in OUT['audience']:
                     r = roles[code]
-                    for rt, rc in reads:
-                        assert rt not in r['hidden_tables'] and rc not in r['hidden_columns'].get(rt, []), (code, path, rt, rc)
+                    assert not set(ts) & set(r['hidden_tables']), (code, path, ts)
+                    for rt, rc in cs:
+                        assert rc not in r['hidden_columns'].get(rt, []), (code, path, rt, rc)
     # managers and HR use it; the directory role and roles with no worker access never get it
     assert {'manager', 'hr_partner', 'hr_admin'} <= set(OUT['audience'])
     assert {'all_staff', 'billing_admin', 'invoice_approver', 'security_admin'} <= set(OUT['not_for'])
     assert set(OUT['audience']) | set(OUT['not_for']) == set(roles) and not set(OUT['audience']) & set(OUT['not_for'])
-    # every audience role is filtered to rows it may see, or sees everyone by its scope
+    # every audience role is filtered to rows it may see, unless its scope is everyone
     for code in OUT['audience']:
-        assert roles[code]['row_filter'] or code == 'hr_admin', code
+        assert roles[code]['row_filter'] or roles[code]['viewers_in_run'] is None or code == 'hr_admin', code
+
+
+@pytest.mark.parametrize('expr', [
+    "DISTINCTCOUNT ( 'fact_leave_request'[leave_reason] )",            # quoted table name
+    "SUMX ( fact_leave_request, [leave_reason] )",                     # bare column of the home table
+    "dim_worker[Secret] + 0",                                          # a measure that calls a measure
+])
+def test_the_audience_follows_every_kind_of_dax_reference(expr):
+    """A manager may not see leave_reason or date_of_birth, so any measure reading them takes manager out."""
+    tables, measures = tables_cols_measures()
+    measures = measures + [{'table': 'fact_leave_request', 'name': 'Probe', 'format': '0', 'expression': expr},
+                           {'table': 'dim_worker', 'name': 'Secret', 'format': '0', 'expression': 'MAX ( dim_worker[date_of_birth] )'}]
+    spec = {'name': 'x', 'description': 'x', 'pages': [{'id': 'p', 'title': 'p', 'visuals': [
+        {'id': 'v', 'type': 'card', 'title': 't', 'pos': [0, 0, 10, 10], 'roles': {'Values': ['fact_leave_request[Probe]']}}]}]}
+    errors = []
+    out = build.plan_report(spec, tables, measures, MODEL['roles'], errors)
+    assert not errors and 'manager' in out['not_for'], (errors, out['audience'])
+
+
+def test_a_measure_on_a_hidden_table_keeps_that_role_out():
+    tables, measures = tables_cols_measures()
+    measures = measures + [{'table': 'dim_date', 'name': 'Requests', 'format': '0', 'expression': 'COUNTROWS ( fact_leave_request )'}]
+    spec = {'name': 'x', 'description': 'x', 'pages': [{'id': 'p', 'title': 'p', 'visuals': [
+        {'id': 'v', 'type': 'card', 'title': 't', 'pos': [0, 0, 10, 10], 'roles': {'Values': ['dim_date[Requests]']}}]}]}
+    errors = []
+    out = build.plan_report(spec, tables, measures, MODEL['roles'], errors)
+    assert not errors and 'all_staff' in out['not_for'] and 'manager' in out['audience']
 
 
 @pytest.mark.parametrize('change,needle', [
@@ -104,14 +142,13 @@ def test_no_visual_uses_a_field_its_audience_cannot_see():
     (lambda s: s['pages'][0]['visuals'][0].update(pos=[1200, 0, 200, 100]), 'does not fit'),
     (lambda s: s['pages'][1].update(id=s['pages'][0]['id']), 'must be unique'),
     (lambda s: s['pages'][0]['visuals'][0]['roles'].update(Values=['Headcount']), 'must be table[column]'),
+    (lambda s: s['pages'][0]['visuals'][0]['roles'].update(Values=['dim_org_unit[org_name]']), 'use a measure'),
+    (lambda s: s['pages'][0]['visuals'][2]['roles'].pop('Y'), 'each filled'),
 ])
 def test_the_build_refuses_a_bad_report_spec(change, needle):
     bad = copy.deepcopy(SPEC)
     change(bad)
-    tables = {t: {'columns': [{'name': c, 'hidden': c.endswith('_id')} for c in tb['columns']]}
-              for t, tb in MODEL['tables'].items()}
-    import csv
-    measures = list(csv.DictReader((ROOT / 'fabric/model/measures.csv').open()))
+    tables, measures = tables_cols_measures()
     errors = []
     build.plan_report(bad, tables, measures, MODEL['roles'], errors)
     assert any(needle in e for e in errors), errors
@@ -119,8 +156,8 @@ def test_the_build_refuses_a_bad_report_spec(change, needle):
 
 @needs_run
 def test_a_manager_sees_only_their_own_org_tree():
-    """The report's org visuals, worked out under one manager's row filter: every org with a number is in that
-    manager's tree. Power BI applies the same filter (the manager role's dim_worker filter on sec_scope)."""
+    """The report's org visuals, worked out under one manager's row filter: every org with a headcount is in that
+    manager's tree. (The fixture has no leave requests, so leave is covered by the same dim_worker filter only.)"""
     con = duckdb.connect()
     build.load_run(con, RUN)
     for name, sql in build.gold_specs():
@@ -141,9 +178,13 @@ def test_a_manager_sees_only_their_own_org_tree():
         join dim_worker w using (employment_id)
         where {visible.replace('employment_id', 'a.employment_id', 1)}
           and a.valid_from <= date '2026-12-01' and (a.valid_to is null or a.valid_to > date '2026-12-01')""", [viewer]).fetchall()}
-    leave_orgs = {r[0] for r in con.execute(f"""select w.supervisory_org_id from fact_leave_request l
-        join dim_worker w using (employment_id) where {visible.replace('employment_id', 'l.employment_id', 1)}""", [viewer]).fetchall()}
     assert headcount_orgs and headcount_orgs <= tree
-    assert leave_orgs <= tree
+    # Power BI applies exactly this: the manager role filters dim_worker by sec_scope for the signed-in person, and
+    # the report adds no filter of its own that could widen or narrow it
+    role = (SM / 'roles/manager.tmdl').read_text()
+    assert 'tablePermission dim_worker = [employment_id] IN CALCULATETABLE ( VALUES ( sec_scope[employment_id] ), ' \
+           'sec_scope[viewer_email] = LOWER ( USERPRINCIPALNAME () ), sec_scope[role_code] = "manager" )' in role
+    for f in RP.rglob('*.json'):
+        assert 'filterConfig' not in json.loads(f.read_text()), f
     everyone = {r[0] for r in con.execute('select distinct supervisory_org_id from dim_worker where supervisory_org_id is not null').fetchall()}
     assert everyone - tree   # the check means something: there are orgs this manager must not see

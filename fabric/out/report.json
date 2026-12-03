@@ -74,7 +74,7 @@
  "pages": [
   {
    "fields": [
-    "dim_date[year_month]",
+    "dim_date[month_start]",
     "dim_org_unit[org_name]",
     "fact_assignment[Headcount]",
     "fact_assignment[Total FTE]"
@@ -85,7 +85,7 @@
   },
   {
    "fields": [
-    "dim_date[year_month]",
+    "dim_date[month_start]",
     "dim_job_profile[job_family]",
     "dim_worker[Hires]",
     "dim_worker[Leavers]"
@@ -96,7 +96,7 @@
   },
   {
    "fields": [
-    "dim_date[year_month]",
+    "dim_date[month_start]",
     "dim_org_unit[org_name]",
     "fact_leave_request[Leave days approved]",
     "fact_leave_request[Leave days]",

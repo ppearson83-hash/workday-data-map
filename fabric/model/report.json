@@ -9,7 +9,7 @@
    {"id": "fte_card", "type": "card", "title": "FTE", "pos": [344, 24, 296, 120],
     "roles": {"Values": ["fact_assignment[Total FTE]"]}},
    {"id": "headcount_trend", "type": "lineChart", "title": "Headcount and FTE by month", "pos": [24, 168, 616, 528],
-    "roles": {"Category": ["dim_date[year_month]"], "Y": ["fact_assignment[Headcount]", "fact_assignment[Total FTE]"]}},
+    "roles": {"Category": ["dim_date[month_start]"], "Y": ["fact_assignment[Headcount]", "fact_assignment[Total FTE]"]}},
    {"id": "headcount_by_org", "type": "clusteredBarChart", "title": "Headcount by organization", "pos": [664, 24, 592, 672],
     "roles": {"Category": ["dim_org_unit[org_name]"], "Y": ["fact_assignment[Headcount]"]}}
   ]},
@@ -19,19 +19,19 @@
    {"id": "leavers_card", "type": "card", "title": "Leavers", "pos": [344, 24, 296, 120],
     "roles": {"Values": ["dim_worker[Leavers]"]}},
    {"id": "movement_trend", "type": "clusteredColumnChart", "title": "Hires and leavers by month", "pos": [24, 168, 616, 528],
-    "roles": {"Category": ["dim_date[year_month]"], "Y": ["dim_worker[Hires]", "dim_worker[Leavers]"]}},
+    "roles": {"Category": ["dim_date[month_start]"], "Y": ["dim_worker[Hires]", "dim_worker[Leavers]"]}},
    {"id": "hires_by_job", "type": "clusteredBarChart", "title": "Hires by job family", "pos": [664, 24, 592, 672],
     "roles": {"Category": ["dim_job_profile[job_family]"], "Y": ["dim_worker[Hires]"]}}
   ]},
   {"id": "leave", "title": "Leave", "visuals": [
    {"id": "leave_card", "type": "card", "title": "Leave days approved", "pos": [24, 24, 296, 120],
     "roles": {"Values": ["fact_leave_request[Leave days approved]"]}},
-   {"id": "leave_trend", "type": "clusteredColumnChart", "title": "Leave days by month", "pos": [24, 168, 616, 528],
-    "roles": {"Category": ["dim_date[year_month]"], "Y": ["fact_leave_request[Leave days]", "fact_leave_request[Leave days approved]"]}},
-   {"id": "leave_by_plan", "type": "clusteredBarChart", "title": "Leave days by plan", "pos": [664, 24, 592, 320],
-    "roles": {"Category": ["fact_leave_request[plan_code]"], "Y": ["fact_leave_request[Leave days]"]}},
-   {"id": "leave_by_org", "type": "clusteredBarChart", "title": "Leave days by organization", "pos": [664, 368, 592, 328],
-    "roles": {"Category": ["dim_org_unit[org_name]"], "Y": ["fact_leave_request[Leave days]"]}}
+   {"id": "leave_trend", "type": "clusteredColumnChart", "title": "Leave days requested and approved by month", "pos": [24, 168, 616, 528],
+    "roles": {"Category": ["dim_date[month_start]"], "Y": ["fact_leave_request[Leave days]", "fact_leave_request[Leave days approved]"]}},
+   {"id": "leave_by_plan", "type": "clusteredBarChart", "title": "Approved leave days by plan", "pos": [664, 24, 592, 320],
+    "roles": {"Category": ["fact_leave_request[plan_code]"], "Y": ["fact_leave_request[Leave days approved]"]}},
+   {"id": "leave_by_org", "type": "clusteredBarChart", "title": "Approved leave days by organization", "pos": [664, 368, 592, 328],
+    "roles": {"Category": ["dim_org_unit[org_name]"], "Y": ["fact_leave_request[Leave days approved]"]}}
   ]},
   {"id": "where", "title": "By location and job", "visuals": [
    {"id": "headcount_by_location", "type": "clusteredBarChart", "title": "Headcount by location", "pos": [24, 24, 616, 672],

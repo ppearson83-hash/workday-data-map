@@ -74,7 +74,14 @@ tree (the manager role's `dim_worker` filter flows to both facts; `tests/test_re
 Columns: Power BI hides a measure that reads a column the role cannot see, and a visual built on it shows an error,
 so the report's **audience** is the roles that see every field it uses (today `employee_self`, `hr_admin`,
 `hr_partner` and `manager`). `out/report.json` lists them and what every other role is missing. Share the report
-only with the audience's groups (FAB-007). The deploy publishes it with the model: add `Report` to the item types
+only with the audience's groups (FAB-007). Note that `employee_self` holds every worker, so it is a group of its own:
+give a manager one role in this model, never `manager` and `employee_self` together.
+
+Known limits, on purpose for now: the manager and HR partner scope (`sec_scope`) follows current assignments, so a
+manager sees nobody who has left (Leavers stays blank for them) and the monthly trend counts, for past months, only
+the people in their tree today. HR admin sees the full history. A history-aware manager scope is a Security change to
+`gold/09_sec_scope.sql`, not a report change. Time axes use `dim_date[month_start]`, sorted oldest first, and
+Headcount and FTE are blank for months after today. The deploy publishes it with the model: add `Report` to the item types
 after `SemanticModel` (the model must exist first, because fabric-cicd resolves the report's relative path to it).
 
 ## Build and check

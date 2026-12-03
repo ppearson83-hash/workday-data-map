@@ -41,11 +41,11 @@
                       "Entity": "fact_leave_request"
                     }
                   },
-                  "Property": "Leave days"
+                  "Property": "Leave days approved"
                 }
               },
-              "queryRef": "fact_leave_request.Leave days",
-              "nativeQueryRef": "Leave days"
+              "queryRef": "fact_leave_request.Leave days approved",
+              "nativeQueryRef": "Leave days approved"
             }
           ]
         }
@@ -65,7 +65,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Leave days by organization'"
+                  "Value": "'Approved leave days by organization'"
                 }
               }
             }

@@ -39,6 +39,16 @@ table dim_date
 
 		annotation SensitivityClass = public
 
+	/// First day of the month: the report's time axis. Class: public. Source: derived.
+	column month_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 729e9b8e-11a0-5536-96c9-9a7647c092bf
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SensitivityClass = public
+
 	partition dim_date = entity
 		mode: directLake
 		source
