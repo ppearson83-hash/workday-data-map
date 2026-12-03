@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/330"
  },
  {
-  "number": 332,
-  "title": "Upgrade checks share one row-count comparison (Supabase check exempts policy tables)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/332"
- },
- {
   "number": 333,
   "title": "Data about you: who can see a worker's pay, bank details and other personal data",
   "state": "Ready for review",
