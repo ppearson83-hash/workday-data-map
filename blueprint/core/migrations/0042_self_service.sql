@@ -19,12 +19,15 @@
 --   with someone else's session reaches the real person.
 -- * A person's own bank account changes only through the self-service flow:
 --   1. me_bank_change previews the change by default: the effective date, the first pay period it applies to
---      (core_pay_period_from), and the old and new account, masked.
+--      (core_pay_period_from), and the old and new account, masked. The change starts 5 days from today at the
+--      earliest and never inside a pay period already sent to payroll (core_bank_self_hold), so HR and the person can
+--      act on the notices before pay moves.
 --   2. Submitting needs a fresh sign-in. The token's auth_time (or its newest amr timestamp) must be under 10
 --      minutes old (core_auth_fresh). These are claims the API layer verified, never something the caller sends.
 --      Submitting stores a bank_change_request awaiting confirmation. It queues a one-time code to a second channel,
---      the person's phone or personal email (the first not changed in the last 7 days), and a notice to every
---      contact detail the person had in the last 30 days, the replaced ones too. Only the code's hash is kept; it
+--      the person's phone or else personal email, and a notice to every contact detail the person had in the last
+--      30 days, the replaced ones too, and always to the work email and the person's in-app messages. If the phone
+--      or personal email changed in the last 30 days, self-service refuses and the person asks HR. Only the code's hash is kept; it
 --      expires after 30 minutes. Per person and rolling day there are at most 3 requests and 5 wrong codes across
 --      them, so a new request never buys new guesses.
 --   3. me_bank_change_confirm with the code applies the change. The account before it is closed the day before
@@ -108,7 +111,8 @@ language sql stable security definer as $$
                                                    order by h0.id desc limit 1))
 $$;
 
--- Queue a notice that the person's pay account changed, or is about to, to every recent contact.
+-- Queue a notice that the person's pay account changed, or is about to, to every recent personal contact and
+-- always also to the work email and the person's in-app messages, which the person cannot change themselves.
 create function core_bank_notice(p_person uuid, p_what text, p_payload jsonb) returns int
 language plpgsql volatile security definer as $$
 declare n int;
@@ -117,7 +121,9 @@ begin
   select 'notify.bank_change.notice', p_person,
          p_payload || jsonb_build_object('what', p_what, 'channel', r.channel, 'to', r.address,
                                          'text', 'Your pay account ' || p_what || '. If this was not you, contact HR now.')
-  from core_recent_contacts(p_person) r;
+  from (select c.channel, c.address from core_recent_contacts(p_person) c
+        union all select 'work_email', p.work_email from person p where p.id = p_person and nullif(p.work_email, '') is not null
+        union all select 'app', p_person::text) r;
   get diagnostics n = row_count;
   return n;
 end $$;
@@ -292,7 +298,27 @@ create function core_bank_requests_expire(p_person uuid) returns void language s
   where person_id = p_person and status = 'awaiting_code' and expires_at <= now()
 $$;
 
-create function me_bank_change(p_iban text, p_sort_code text, p_account_no text, p_from date default current_date,
+-- Why a pay account change the person makes themselves cannot start on p_from, or null. It starts no earlier than
+-- 5 days from today, so HR and the person have time to act on the notices before pay moves, and never inside a pay
+-- period already sent to payroll. (SEC-046 adds the same hold to the HR path.)
+create function core_bank_self_hold(p_from date) returns text language sql stable security definer as $$
+  select case
+    when p_from < current_date + 5 then
+      'a change you make yourself starts 5 days from today at the earliest (' || (current_date + 5) || ')'
+    when exists (select 1 from payroll_export pe
+                 where pe.period && daterange(date_trunc('month', p_from)::date, (date_trunc('month', p_from) + interval '1 month')::date)) then
+      'the pay period holding ' || p_from || ' was already sent to payroll; choose a date in a later period'
+  end
+$$;
+
+-- Whether the person's own phone or personal email changed in the last 30 days. Every message about a self-service
+-- bank change goes to those channels too, so a recent change sends the person to HR instead.
+create function core_contact_recently_changed(p_person uuid) returns boolean language sql stable security definer as $$
+  select core_contact_changed_since(p_person, 'phone', now() - interval '30 days')
+      or core_contact_changed_since(p_person, 'personal_email', now() - interval '30 days')
+$$;
+
+create function me_bank_change(p_iban text, p_sort_code text, p_account_no text, p_from date default null,
                                p_dry_run boolean default true)
 returns jsonb language plpgsql volatile security definer as $$
 declare
@@ -304,8 +330,15 @@ declare
   code text;
   ev bigint;
   exp timestamptz := now() + interval '30 minutes';
+  hold text;
+  recent boolean;
 begin
+  p_from := coalesce(p_from, current_date + 5);
   perform core_bank_writer(me, p_from, 'me_bank_change');
+  hold := core_bank_self_hold(p_from);
+  if hold is not null then
+    raise exception 'me_bank_change: %', hold using errcode = 'invalid_parameter_value';
+  end if;
   p_iban := nullif(btrim(p_iban), ''); p_sort_code := nullif(btrim(p_sort_code), ''); p_account_no := nullif(btrim(p_account_no), '');
   if p_iban is null and p_account_no is null then
     raise exception 'me_bank_change: give an IBAN or an account number' using errcode = 'invalid_parameter_value';
@@ -316,18 +349,22 @@ begin
   end if;
   period := core_pay_period_from(p_from);
   select core_mask_account(iban, account_no) into cur from person_bank_account where person_id = me and valid_during @> p_from;
-  -- The code goes to a channel that has not changed in the last 7 days, so a contact change made with a stolen
-  -- session cannot also receive the code.
+  -- The code goes to the phone, else the personal email. If either changed in the last 30 days (as it would after a
+  -- stolen session swapped them), self-service stops and the person asks HR: the code and the notices would reach
+  -- whoever made that change.
+  recent := core_contact_recently_changed(me);
   select x.channel, x.address into ch
   from (values ('phone', (select phone from person_contact where person_id = me)),
                ('personal_email', (select personal_email from person_contact where person_id = me))) x (channel, address)
-  where nullif(x.address, '') is not null and not core_contact_changed_since(me, x.channel, now() - interval '7 days')
+  where nullif(x.address, '') is not null and not recent
   order by x.channel = 'phone' desc limit 1;
   if p_dry_run then
-    return jsonb_build_object('dry_run', true, 'effective_from', p_from, 'first_pay_period', period::text,
-      'first_pay_period_start', lower(period), 'first_pay_period_end', upper(period) - 1,
+    return jsonb_build_object('dry_run', true, 'effective_from', p_from, 'earliest_from', current_date + 5,
+      'first_pay_period', period::text, 'first_pay_period_start', lower(period), 'first_pay_period_end', upper(period) - 1,
       'current_account', cur, 'new_account', core_mask_account(p_iban, p_account_no),
-      'code_channel', ch.channel, 'needs', jsonb_build_array('a sign-in in the last 10 minutes', 'the code we send to your ' || coalesce(replace(ch.channel, '_', ' '), 'phone or personal email')));
+      'code_channel', ch.channel, 'contact_recently_changed', recent,
+      'needs', case when ch.channel is null then jsonb_build_array('HR to make this change: your phone or personal email changed in the last 30 days, or we have neither')
+                    else jsonb_build_array('a sign-in in the last 10 minutes', 'the code we send to your ' || replace(ch.channel, '_', ' ')) end);
   end if;
   if not core_auth_fresh() then
     raise exception 'me_bank_change: sign in again to change your pay account (a sign-in in the last 10 minutes is needed)'
@@ -343,8 +380,12 @@ begin
     raise exception 'me_bank_change: too many wrong codes in the last day; try again tomorrow or ask HR'
       using errcode = 'insufficient_privilege';
   end if;
+  if recent then
+    raise exception 'me_bank_change: your phone or personal email changed in the last 30 days; ask HR to change your pay account'
+      using errcode = 'insufficient_privilege';
+  end if;
   if ch.channel is null then
-    raise exception 'me_bank_change: we have no phone or personal email unchanged for 7 days to send your code to; ask HR to change your pay account'
+    raise exception 'me_bank_change: we have no phone or personal email to send your code to; ask HR to change your pay account'
       using errcode = 'invalid_parameter_value';
   end if;
   perform core_bank_requests_expire(me);
@@ -367,11 +408,11 @@ begin
     'first_pay_period', period::text, 'first_pay_period_start', lower(period), 'first_pay_period_end', upper(period) - 1,
     'code_channel', ch.channel, 'expires_at', exp, 'event_id', ev);
 end $$;
-comment on function me_bank_change(text, text, text, date, boolean) is 'HR-011: the signed-in person asks to change their own pay account. Dry run (default) shows the date, first pay period and masked accounts. Submit needs a sign-in in the last 10 minutes, stores the request, queues a code to an unchanged second channel and a notice to recent contacts. Never an agent.';
+comment on function me_bank_change(text, text, text, date, boolean) is 'HR-011: the signed-in person asks to change their own pay account. Dry run (default) shows the date, first pay period and masked accounts. Submit needs a sign-in in the last 10 minutes, stores the request, starts 5 days from today at the earliest and outside exported pay periods; refused if the phone or personal email changed in 30 days; queues a code to the phone or personal email and a notice to recent contacts, the work email and in-app messages. Never an agent.';
 
 create function me_bank_change_confirm(p_request uuid, p_code text) returns jsonb
 language plpgsql volatile security definer as $$
-declare me uuid := core_me('me_bank_change_confirm', false); r bank_change_request; ev bigint; wrong int;
+declare me uuid := core_me('me_bank_change_confirm', false); r bank_change_request; ev bigint; wrong int; hold text; period daterange;
 begin
   perform core_bank_requests_expire(me);
   select * into r from bank_change_request where id = p_request and person_id = me for update;
@@ -394,14 +435,20 @@ begin
       'reason', case when wrong >= 5 then 'Too many wrong codes. The change is locked; try again tomorrow or ask HR.'
                      else 'That code is not right.' end);
   end if;
-  if r.effective_from < current_date then
+  -- The hold and the contact rule are checked again: a day may have passed, a period been exported, or a contact
+  -- changed since the request.
+  hold := core_bank_self_hold(r.effective_from);
+  if hold is not null or core_contact_recently_changed(me) then
     update bank_change_request set status = 'expired', closed_at = now() where id = r.id;
-    return jsonb_build_object('ok', false, 'request_id', r.id, 'status', 'expired', 'reason', 'The start date has passed; ask for the change again.');
+    return jsonb_build_object('ok', false, 'request_id', r.id, 'status', 'expired',
+      'reason', coalesce('This change can no longer start then: ' || hold || '. Ask for it again.',
+                         'Your phone or personal email changed since you asked; ask HR to change your pay account.'));
   end if;
+  period := core_pay_period_from(r.effective_from);
   ev := core_bank_apply(me, r.iban, r.sort_code, r.account_no, r.effective_from, 'me_bank_change_confirm');
-  update bank_change_request set status = 'confirmed', applied_event_id = ev, closed_at = now() where id = r.id;
+  update bank_change_request set status = 'confirmed', applied_event_id = ev, closed_at = now(), first_pay_period = period where id = r.id;
   return jsonb_build_object('ok', true, 'request_id', r.id, 'status', 'confirmed', 'event_id', ev,
-    'effective_from', r.effective_from, 'first_pay_period', r.first_pay_period::text);
+    'effective_from', r.effective_from, 'first_pay_period', period::text);
 end $$;
 comment on function me_bank_change_confirm(uuid, text) is 'HR-011: apply the signed-in person''s own bank change with the code sent to their second channel. A wrong code is counted (5 lock the request); the right one closes the old account the day before and writes the person_detail event. Never an agent.';
 
@@ -622,7 +669,7 @@ do $$ declare f text; begin
   foreach f in array array['core_pay_period_from(date)', 'core_recent_contacts(uuid)', 'core_contact_changed_since(uuid, text, timestamptz)',
                            'core_bank_notice(uuid, text, jsonb)', 'core_bank_writer(uuid, date, text)',
                            'core_bank_apply(uuid, text, text, text, date, text)', 'person_set_bank_account(uuid, text, text, text, date)',
-                           'core_me(text, boolean)', 'core_bank_requests_expire(uuid)', 'core_bank_wrong_codes(uuid)',
+                           'core_me(text, boolean)', 'core_bank_self_hold(date)', 'core_contact_recently_changed(uuid)', 'core_bank_requests_expire(uuid)', 'core_bank_wrong_codes(uuid)',
                            'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)',
                            'core_contact_self_check(uuid, text)', 'core_contact_notices(uuid, person_contact, bigint)',
                            'person_detail_restore(bigint)',

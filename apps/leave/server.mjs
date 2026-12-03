@@ -156,7 +156,7 @@ function bankPage(me, o, flash, step = {}) {
   const preview = p ? `<div class="card" data-testid="bank-preview"><h2>Check the change</h2>
 <p>From <b data-testid="effective-from">${txt(p.effective_from)}</b>, pay goes to <b>${txt(p.new_account)}</b> instead of ${txt(p.current_account || 'no account')}.</p>
 <p>The first pay period it applies to is <b data-testid="first-period">${txt(p.first_pay_period_start)} to ${txt(p.first_pay_period_end)}</b>. Your old account stays on record, ending the day before.</p>
-<p class="mut">To finish you need ${txt((p.needs || []).join(' and '))}. We also tell your recent email and phone, so you know if someone else tries this.</p>
+<p class="mut">To finish you need ${txt((p.needs || []).join(' and '))}. We also tell your recent email and phone, your work email and your messages here, so you know if someone else tries this.</p>
 ${fresh ? `<form method="post" action="/me/bank"><input type="hidden" name="iban" value="${txt(step.form.iban)}"><input type="hidden" name="account_no" value="${txt(step.form.account_no)}">
 <input type="hidden" name="sort_code" value="${txt(step.form.sort_code)}"><input type="hidden" name="from" value="${txt(step.form.from)}"><input type="hidden" name="submit" value="1">
 <button type="submit">Send me the code</button></form>`
@@ -390,6 +390,8 @@ async function handle(req, res) {
     const form = { iban: f.iban || '', sort_code: f.sort_code || '', account_no: f.account_no || '', from: f.from || '' };
     let claims = reauthClaims, setCookie = {};
     if (p === '/me/bank/reauth') {
+      // DEMO ONLY: like /sign-in, this demo takes the typed work email. A real deployment signs in again with the
+      // identity provider (password, passkey or SSO with max_age) and passes the verified token's auth_time instead.
       const who = await asPerson(null, (c) => c.query('select person_id from leave_demo_sign_in($1)', [f.email || '']).then((x) => x.rows));
       if (who.length !== 1 || who[0].person_id !== personId) {
         const [me, o] = await meData();

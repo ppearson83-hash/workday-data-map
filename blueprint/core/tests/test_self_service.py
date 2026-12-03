@@ -30,7 +30,7 @@ commit;""", check=False)
         assert r.returncode == 0, r.stderr
         return json.loads(r.stdout.strip().splitlines()[-1])
 
-    def request(self, n, frm=3, iban=IBAN, **kw):
+    def request(self, n, frm=7, iban=IBAN, **kw):
         return self.as_(n, f"select me_bank_change('{iban}', null, null, current_date + {frm}, false);", **kw)
 
 
@@ -119,22 +119,29 @@ def test_a_bank_change_without_a_fresh_sign_in_is_refused(t):
         assert r.returncode and 'sign in again' in r.stderr, age
     assert t.val(f"select count(*) from bank_change_request where person_id = '{pid(OTHER)}'") == '0'
     # The direct command no longer takes my own account, fresh or not.
-    r = t.as_(OTHER, f"select person_set_bank_account('{pid(OTHER)}', '{IBAN}', null, null, current_date + 3);", auth_age=5)
+    r = t.as_(OTHER, f"select person_set_bank_account('{pid(OTHER)}', '{IBAN}', null, null, current_date + 7);", auth_age=5)
     assert r.returncode and '/me/bank' in r.stderr
 
 
 def test_the_preview_states_the_date_and_first_pay_period(t):
-    p = t.js(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + 3);")
-    eff = TODAY + datetime.timedelta(days=3)
+    p = t.js(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + 7);")
+    eff = TODAY + datetime.timedelta(days=7)
     start = eff.replace(day=1)
     assert p['dry_run'] and p['effective_from'] == str(eff) and p['first_pay_period_start'] == str(start)
     assert p['new_account'] == '•••• 5555' and p['current_account'].startswith('••••') and p['code_channel'] == 'phone'
-    # A period already sent to payroll moves the first period on a month.
+    assert p['earliest_from'] == str(TODAY + datetime.timedelta(days=5))
+    # A change the person makes starts 5 days out at the earliest, so HR and the person can act on the notices first.
+    for d in (0, 4):
+        r = t.as_(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + {d});")
+        assert r.returncode and '5 days from today at the earliest' in r.stderr, d
+    assert t.js(OTHER, f"select me_bank_change('{IBAN}', null, null, null);")['effective_from'] == str(TODAY + datetime.timedelta(days=5))
+    # Never inside a pay period already sent to payroll; a date in the next period is fine.
     t.sql(f"insert into payroll_export (period, reference) values (daterange('{start}', ('{start}'::date + interval '1 month')::date), 'test')")
     try:
-        p = t.js(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + 3);")
+        r = t.as_(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + 7);")
+        assert r.returncode and 'already sent to payroll' in r.stderr
         nxt = (start + datetime.timedelta(days=32)).replace(day=1)
-        assert p['first_pay_period_start'] == str(nxt)
+        assert t.js(OTHER, f"select me_bank_change('{IBAN}', null, null, '{nxt}');")['first_pay_period_start'] == str(nxt)
     finally:
         t.sql("delete from payroll_export where reference = 'test'")
 
@@ -155,35 +162,56 @@ def test_a_fresh_request_waits_for_the_code_and_tells_the_old_contacts(t):
         assert (rr.returncode and 'permission denied' in rr.stderr) or rr.stdout.strip().splitlines()[-1] == '0', q
     notices = t.val(f"""select string_agg(payload ->> 'to', ',' order by payload ->> 'to') from outbox
                         where topic = 'notify.bank_change.notice' and payload ->> 'request_id' = '{out['request_id']}'""")
-    assert notices == '+44 7700 900043,p043@home.example'
+    work = t.val(f"select work_email from person where id = '{pid(OTHER)}'")
+    assert notices == ','.join(sorted(['+44 7700 900043', 'p043@home.example', work, pid(OTHER)]))
+    # The work email and the in-app message always get it: the person cannot change those themselves.
+    assert t.val(f"""select string_agg(payload ->> 'channel', ',' order by payload ->> 'channel') from outbox
+                     where topic = 'notify.bank_change.notice' and payload ->> 'request_id' = '{out['request_id']}'""") \
+        == 'app,personal_email,phone,work_email'
     # Wrong codes are counted (and kept, though the call does not raise); the right one applies the change.
     bad = t.js(OTHER, f"select me_bank_change_confirm('{out['request_id']}', '{(int(code) + 1) % 1000000:06d}');")
     assert not bad['ok'] and bad['tries_left'] == 4
     assert t.val(f"select attempts from bank_change_request where id = '{out['request_id']}'") == '1'
     ok = t.js(OTHER, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
     assert ok['ok'] and ok['status'] == 'confirmed'
-    eff = TODAY + datetime.timedelta(days=3)
+    eff = TODAY + datetime.timedelta(days=7)
     # The old account's range is closed the day before; it is not overwritten.
     assert t.val(f"""select string_agg(iban || ':' || valid_during, ',' order by lower(valid_during)) from person_bank_account
                      where person_id = '{pid(OTHER)}'""") == f'GB00OLD0043:[2020-01-01,{eff}),{IBAN}:[{eff},)'
     assert t.val(f"select actor_person_id || '|' || subject_type from event_log where id = {ok['event_id']}") == f'{pid(OTHER)}|person_detail'
-    assert t.val(f"select count(*) from outbox where topic = 'notify.bank_change.notice' and payload ->> 'event_id' = '{ok['event_id']}'") == '2'
+    assert t.val(f"select count(*) from outbox where topic = 'notify.bank_change.notice' and payload ->> 'event_id' = '{ok['event_id']}'") == '4'
     # A used request cannot be confirmed again.
     again = t.js(OTHER, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
     assert not again['ok'] and again['status'] == 'confirmed'
 
 
-def test_the_code_goes_only_to_a_channel_unchanged_for_seven_days(t):
-    # A phone set by the person today (as someone with their session would) cannot receive the code: the email does.
-    assert t.as_(HRA, "select me_change_contact(null, null, '+44 7700 555555', false);", auth_age=5).returncode == 0
-    p = t.js(HRA, f"select me_bank_change('{IBAN}', null, null, current_date + 3);")
-    assert p['code_channel'] == 'personal_email'
-    assert t.as_(HRA, "select me_change_contact(null, 'swapped@home.example', null, false);", auth_age=5).returncode == 0
-    r = t.request(HRA, auth_age=5)
-    assert r.returncode and 'no phone or personal email unchanged for 7 days' in r.stderr
+def test_a_phone_or_email_changed_in_the_last_30_days_sends_the_person_to_hr(t):
+    # A phone set by the person (as someone with their session would) would receive the code and the notices: the
+    # preview says to ask HR, and the request is refused.
+    n = 51
+    out = json.loads(t.request(n, auth_age=5).stdout.strip().splitlines()[-1])     # asked for before the swap
+    assert t.as_(n, "select me_change_contact(null, null, '+44 7700 555555', false);", auth_age=5).returncode == 0
+    p = t.js(n, f"select me_bank_change('{IBAN}', null, null, current_date + 7);")
+    assert p['code_channel'] is None and p['contact_recently_changed'] and 'HR' in p['needs'][0]
+    r = t.request(n, auth_age=5)
+    assert r.returncode and 'changed in the last 30 days' in r.stderr
+    # A request made before the swap cannot be confirmed after it, even with the right code.
+    code = t.val(f"select payload ->> 'code' from outbox where topic = 'notify.bank_change.code' and event_id = {out['event_id']}")
+    res = t.js(n, f"select me_bank_change_confirm('{out['request_id']}', '{code}');")
+    assert not res['ok'] and res['status'] == 'expired' and 'ask HR' in res['reason']
+    # The same rule holds when the change was made 29 days ago (a history row backdated as a test).
+    m = 52
+    assert t.as_(m, "select me_change_contact(null, 'swap@home.example', null, false);", auth_age=5).returncode == 0
+    t.sql(f"""alter table person_contact_history disable trigger user;
+             update person_contact_history set recorded_during = tstzrange(lower(recorded_during) - interval '29 days', upper(recorded_during))
+             where person_id = '{pid(m)}';
+             alter table person_contact_history enable trigger user;""")
+    r = t.request(m, auth_age=5)
+    assert r.returncode and 'changed in the last 30 days' in r.stderr
 
 
 def test_five_wrong_codes_a_day_lock_the_person_out_however_many_requests(t):
+    ME = 50                                       # the page's own person changed their phone above
     out = json.loads(t.request(ME, frm=10, auth_age=5).stdout.strip().splitlines()[-1])
     code = t.val(f"select payload ->> 'code' from outbox where topic = 'notify.bank_change.code' and event_id = {out['event_id']}")
     wrong = f'{(int(code) + 7) % 1000000:06d}'
@@ -260,17 +288,17 @@ def test_open_requests_show_only_processes_i_am_part_of(t):
 
 
 def test_an_agent_cannot_change_bank_details_and_is_sent_to_the_page(t):
-    for q in (f"select me_bank_change('{IBAN}', null, null, current_date + 3, false);",
-              f"select me_bank_change('{IBAN}', null, null, current_date + 3);",
+    for q in (f"select me_bank_change('{IBAN}', null, null, current_date + 7, false);",
+              f"select me_bank_change('{IBAN}', null, null, current_date + 7);",
               "select me_bank_change_confirm(gen_random_uuid(), '123456');",
-              f"select person_set_bank_account('{pid(OTHER)}', '{IBAN}', null, null, current_date + 30);"):
+              f"select person_set_bank_account('{pid(OTHER)}', '{IBAN}', null, null, current_date + 70);"):
         r = t.as_(ME if 'person_set' not in q else HRA, q, agent=AGENT, auth_age=5)
         assert r.returncode and '/me/bank' in r.stderr, q
 
 
 def test_an_hr_admin_change_for_someone_else_still_works_and_notifies_them(t):
     # HR cancels a person's own planned change; the person cannot, and is told who does.
-    r = t.as_(OTHER, f"select person_cancel_bank_change('{pid(OTHER)}', current_date + 3);")
+    r = t.as_(OTHER, f"select person_cancel_bank_change('{pid(OTHER)}', current_date + 7);")
     assert r.returncode and 'cancelled by HR' in r.stderr
     r = t.as_(HRA, f"select person_set_bank_account('{pid(ME)}', 'GB00HRSET', null, null, current_date + 60);")
     assert r.returncode == 0, r.stderr
@@ -278,7 +306,8 @@ def test_an_hr_admin_change_for_someone_else_still_works_and_notifies_them(t):
     # Every contact from the last 30 days: the phone this person replaced earlier in this module too.
     assert t.val(f"""select string_agg(payload ->> 'to', ',' order by payload ->> 'to') from outbox
                      where topic = 'notify.bank_change.notice' and payload ->> 'event_id' = '{ev}'""") \
-        == '+44 7700 111222,+44 7700 900042,p042@home.example'
+        == ','.join(sorted(['+44 7700 111222', '+44 7700 900042', 'p042@home.example', pid(ME),
+                            t.val(f"select work_email from person where id = '{pid(ME)}'")]))
     o = t.js(ME, 'select me_overview();')
     assert o['pay_account_changes'][-1]['from'] == str(TODAY + datetime.timedelta(days=60))
 

@@ -41,8 +41,8 @@ test('an employee sees their own page, changes their phone and their pay account
   expect((await page.request.get(`/me.json?person=${other}`)).status()).toBe(404);
   expect((await (await page.request.get(`/me.json?person=${me}`)).json()).person_id).toBe(me);
 
-  // Pay account: preview first, then sign in again, then the code.
-  const from = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+  // Pay account: preview first, then sign in again, then the code. A change starts 5 days out at the earliest.
+  const from = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
   await page.getByRole('link', { name: 'Change my pay account' }).click();
   await page.getByLabel('IBAN', { exact: true }).fill('GB33BUKB20201555555555');
   await page.getByLabel('Pay goes to the new account from').fill(from);
