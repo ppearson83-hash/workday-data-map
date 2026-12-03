@@ -367,12 +367,16 @@ def main(argv=None):
         upload(api, ws, lh, args.staging, run_id)
         run_notebook(api, ws, item_id(api, ws, 'Notebook', NOTEBOOK), run_id)
     if not args.skip_publish:
-        publish(cred, ws, ['SemanticModel'])
+        publish(cred, ws, ['SemanticModel', 'Report'])  # one call, so the report's byPath resolves to the model
     if not args.skip_load:
         refresh_model(api, ws, item_id(api, ws, 'SemanticModel', MODEL))
     lock_lakehouse(api, ws, lh, apply=False)         # re-publishing must not have reset it
     names = check_workspace_roles(api, ws, allowed, sp)
-    check_model_shares(api, ws, item_id(api, ws, 'SemanticModel', MODEL), names)
+    models = [it['id'] for it in get_all(api, f'{FABRIC}/workspaces/{ws}/items?type=SemanticModel')]
+    if not models:
+        sys.exit('no semantic model found after publishing; refusing to skip the share check')
+    for model in models:  # every model, not just Workforce; a report share grants Read on its model, so it shows here
+        check_model_shares(api, ws, model, names)
     print(f'done: run {run_id} is in the workspace')
 
 
