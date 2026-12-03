@@ -255,3 +255,12 @@ A manifest says `contract_version` 1.1 only when it declares a 1.1 kind; the HR,
 ## Changing the contract
 
 Bump `contract_version` (in `keys.py`) for any rule change, update this file, `keys.py`, the schema and the tests in one commit, then regenerate the manifests and reports. A new KB conforms when `python3 -m kb.validate` exits 0 on it.
+
+## When Workday releases: the map diff (MAP-014)
+
+`python3 -m kb.map_diff --new <new data dir> --out <dir>` compares a new build of `data/` (from a new catalog export
+or API list) with the committed one. It writes `map_diff.md`, ready to paste as a pull request body, and `map_diff.json`.
+Both list the tables, columns, operations and domains that were added, removed, renamed or changed, and every KB row
+(file and primary key) whose key columns cite a removed or renamed id, using the join keys above. Fix those rows before
+the new build merges, or the KB answers with ids the map no longer has. The command only reads; it refuses to write
+inside `data/` or `kb/`. A scheduled agent that opens the pull request is the next step.
