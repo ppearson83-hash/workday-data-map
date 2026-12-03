@@ -236,6 +236,22 @@
       }
     },
     {
+      "type": "job_profile.category_changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "job_profile",
+      "description": "An HR admin set a job profile's category of work of equal value from a date (HR-017).",
+      "example": {
+        "job_profile": "SPC",
+        "category": "OPER"
+      },
+      "system": "core 0041 hr_job_profile_category_set (an HR admin)",
+      "dataschema": "urn:tenant-atlas:events:job_profile.category_changed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "job.changed",
       "version": 1,
       "emitted_by": "system",
@@ -1125,6 +1141,29 @@
       },
       "system": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
       "dataschema": "urn:tenant-atlas:events:timesheet.submitted:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "worker_category.changed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "worker_category",
+      "description": "An HR admin added a category of work of equal value, or a new dated version of its name and criteria (HR-017).",
+      "example": {
+        "code": "PROF",
+        "name": "Professional knowledge work",
+        "criteria": {
+          "skills": "Degree-level specialist knowledge",
+          "effort": "High mental effort",
+          "responsibility": "Own work products; no reports",
+          "working_conditions": "Office or hybrid",
+          "scoring_note": "Scored 3/3/3/2"
+        }
+      },
+      "system": "core 0041 hr_worker_category_set (an HR admin)",
+      "dataschema": "urn:tenant-atlas:events:worker_category.changed:v1",
       "data_schema": {
         "type": "object"
       }
