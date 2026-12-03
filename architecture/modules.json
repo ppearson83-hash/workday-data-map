@@ -146,7 +146,7 @@
     {
       "id": "migrate", "layer": "products", "section": "move", "name": "Business Central migration", "backlog": "integration",
       "summary": "A reusable tool for leaving Workday: copies a company's finance setup, master data and ledger history into Dynamics 365 Business Central through its API and RapidStart packages. Employees, customers, suppliers, ledger history and open invoices can go through the shared staging run first, so Business Central is loaded from the blueprint tables.",
-      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "After a load, a read-only check compares every record field by field and can confirm a named person by a hash of the name", "Approval processes are mapped, not loaded: each one becomes a planned target workflow or an entry in a cannot-map report, from the tenant's own definitions and step history", "Reports carry counts and statuses only"],
+      "does": ["API only; dry run by default; started by a person, never on a schedule", "Setup and master data first, then ledger history period by period, reconciled", "Staging route: Workday rows become blueprint rows, the ledger's own rules run on them, and the target maps only what the staging run holds", "Target adapter: five calls (capabilities, inspect, plan, apply, reconcile); Business Central is the first, and a second target is written against staged rows only", "Prebuilt connectors: a target adapter plus a pack of objects and field maps from staged columns; Salesforce is the first (workers to Contacts, customers to Accounts)", "After a load, a read-only check compares every record field by field and can confirm a named person by a hash of the name", "Approval processes are mapped, not loaded: each one becomes a planned target workflow or an entry in a cannot-map report, from the tenant's own definitions and step history", "Reports carry counts and statuses only"],
       "paths": ["migrate"],
       "workflows": ["migrate", "migrate-run", "migrate-sync"],
       "ai": [],
@@ -228,6 +228,10 @@
       "summary": "Dynamics 365 Business Central, the first migration target, loaded through its API and RapidStart packages."
     },
     {
+      "id": "salesforce", "layer": "external", "name": "Salesforce", "kind": "external",
+      "summary": "The first prebuilt connector (INT-038): workers become Contacts and customers become Accounts through the Salesforce REST API, matched on Workday id external-ID fields. Tested on a free Developer Edition org."
+    },
+    {
       "id": "msfabric", "layer": "external", "name": "Microsoft Fabric", "kind": "external",
       "summary": "The analytics target workspace, deployed with fabric-cicd."
     },
@@ -297,6 +301,7 @@
     { "from": "activity", "to": "private_store", "label": "reads daily snapshots" },
     { "from": "migrate", "to": "wd_system", "label": "extract, API only" },
     { "from": "migrate", "to": "bc", "label": "API and RapidStart" },
+    { "from": "migrate", "to": "salesforce", "label": "REST upsert by external ID" },
     { "from": "migrate", "to": "staging", "label": "writes and reads a staging run" },
     { "from": "engine", "to": "staging", "label": "writes a staging run from a Workday extract" },
     { "from": "fabric", "to": "staging", "label": "reads a staging run" },
