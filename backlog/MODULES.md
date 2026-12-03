@@ -23,8 +23,8 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup | P2 | in_progress | yes |
-| 2 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | picked | yes |
+| 1 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | in_progress | yes |
+| 2 | SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup | P2 | in_progress | yes |
 | 3 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
 | 4 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
 | 5 | SEC-050 Hide small groups in free plain-English SQL answers, not only in the built reports | P1 | proposed | waits on SEC-008 |

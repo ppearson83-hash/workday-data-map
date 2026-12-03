@@ -9364,7 +9364,7 @@
     "SEC-007"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s6 access_log (person_id, via_agent, action, classes, purpose); hr-kb/docs/security-model.md s5.6 and hr_admin row 'special_category read audited'",
-   "status": "picked",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
