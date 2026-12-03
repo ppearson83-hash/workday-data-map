@@ -586,8 +586,12 @@ def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
         return w.db.sql(f"""begin; set local role {w.login}; set local request.jwt.claims = '{claims}';
           select person_set_bank_account('{target}', {iban}, null, {account}, current_date + {days}); commit;""", check=False)
 
-    r = set_bank(me, me, "'GB00OWN'")
-    assert r.returncode == 0, r.stderr                                           # own account
+    hra = w.viewers['hr_admin']['person']
+    # A person's own account changes only on the self-service page (HR-011, 0042: fresh sign-in and a code).
+    r = set_bank(me, me, "'GB00SELF'")
+    assert r.returncode != 0 and '/me/bank' in r.stderr
+    r = set_bank(hra, me, "'GB00OWN'")
+    assert r.returncode == 0, r.stderr                                           # the HR administrator, for them
     ev = r.stdout.strip().splitlines()[-1]
     got = w.db.val(f"""select subject_type || '|' || (payload ->> 'table') || '|' || (payload::text like '%GB00OWN%')
       from event_log where id = {ev}""")
@@ -597,9 +601,9 @@ def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
         f"select public_id from person where id = '{me}'") + ',insert:GB00OWN')
     assert set_bank(w.viewers['hr_admin']['person'], w.t_out, "'GB00HR'", 5).returncode == 0
     # A planned change is not overwritten, and the past is not rewritten.
-    r = set_bank(me, me, "'GB00AGAIN'")
+    r = set_bank(hra, me, "'GB00AGAIN'")
     assert r.returncode != 0 and 'already set' in r.stderr
-    r = set_bank(me, me, "'GB00PAST'", -1)
+    r = set_bank(hra, me, "'GB00PAST'", -1)
     assert r.returncode != 0 and 'today or later' in r.stderr
     # An agent never changes bank details, even the person's own (SEC-002).
     r = set_bank(me, me, "'GB00AGENT'", 30, agent=AGENT)
@@ -623,8 +627,7 @@ def test_bank_writes_go_through_the_command_with_an_event_and_history(world):
       values ('{me}', 'GB00TWO', daterange(current_date + 1, current_date + 2))""", check=False)
     assert r.returncode != 0 and 'person_bank_account_one_at_a_time' in r.stderr
     # A planned or same-day account (wrong or fraudulent) is taken back, with an event, and the one before runs on.
-    hra = w.viewers['hr_admin']['person']
-    assert set_bank(me, me, "'GB00LATER'", 20).returncode == 0
+    assert set_bank(hra, me, "'GB00LATER'", 20).returncode == 0
     r = w.as_person(me, f"select person_cancel_bank_change('{me}', current_date + 20);", AGENT)
     assert r.returncode != 0 and 'agent session' in r.stderr
     r = w.as_person(w.viewers['payroll_admin']['person'], f"select person_cancel_bank_change('{me}', current_date + 20);")
@@ -727,3 +730,37 @@ def test_no_read_policy_skips_the_segment_aware_check(world):
     bad = world.db.val("""select string_agg(tablename || '.' || policyname, ', ') from pg_policies
       where cmd = 'SELECT' and qual ~ '(^|[^_a-z])core_can(_employment)?\\('""")
     assert not bad, bad
+
+
+def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_hash(world):
+    # HR-011 (0042): a pending self-service bank change holds a new account number, so it reads like bank details.
+    w = world
+    targets = {'self': None, 'in_scope': w.t_in, 'out_of_scope': w.t_out}
+    people = {w.t_in, w.t_out} | {v['person'] for v in w.viewers.values()}
+    for p in people:
+        ev = w.db.val(f"""insert into event_log (event_type, subject_type, subject_id, actor_service)
+          values ('person.bank_change_requested', 'person', '{p}', 'seed') returning id""")
+        w.db.sql(f"""insert into bank_change_request (person_id, iban, effective_from, first_pay_period, channel, code_hash,
+                                                     expires_at, requested_event_id)
+          values ('{p}', 'GB00PENDING', current_date + 5, daterange(date_trunc('month', current_date)::date, null), 'phone',
+                  'hash', now() + interval '30 minutes', {ev})""")
+    try:
+        wrong = []
+        for viewer, v in w.viewers.items():
+            for kind, target in targets.items():
+                target = target or v['person']
+                exp = expected(w, viewer, target, 'bank')
+                for agent in (None, AGENT):
+                    r = w.as_person(v['person'], f"select count(*) from bank_change_request where person_id = '{target}';", agent)
+                    assert r.returncode == 0, r.stderr
+                    if (r.stdout.strip().splitlines()[-1] != '0') != exp:
+                        wrong.append((viewer, kind, agent))
+        assert not wrong, wrong
+        r = w.as_person(w.viewers['hr_admin']['person'], 'select code_hash from bank_change_request limit 1;')
+        assert r.returncode != 0 and 'permission denied' in r.stderr
+        for q in ("insert into bank_change_request (person_id) values (gen_random_uuid());",
+                  "update bank_change_request set status = 'confirmed';", "delete from bank_change_request;"):
+            r = w.as_person(w.viewers['hr_admin']['person'], q)
+            assert r.returncode != 0 and 'permission denied' in r.stderr, q
+    finally:
+        w.db.sql("delete from bank_change_request where iban = 'GB00PENDING'")
