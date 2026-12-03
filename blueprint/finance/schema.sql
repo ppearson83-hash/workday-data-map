@@ -3005,7 +3005,7 @@ end $$;
 -- the fields it extracted side by side, and an agent never submits or approves (FIN-021). Before an invoice that
 -- names a PO goes for approval it is matched: two-way (invoice against PO) or three-way once goods are received
 -- (invoice against PO and receipt), within the company's tolerances. A line outside tolerance is an exception a
--- finance controller must accept, with a reason. The same supplier, number and amount is refused as a duplicate.
+-- finance controller must accept, with a reason. The same supplier and number is refused as a duplicate.
 -- An approved invoice posts through FIN-007 (one balanced journal) and, when it carries project lines, one
 -- project_cost.incurred event in core.outbox for the PSA actuals ledger. Payment runs are FIN-012.
 
@@ -3086,8 +3086,8 @@ create trigger fin_ap_match_no_truncate before truncate on fin_ap_match execute 
 create trigger fin_ap_capture_no_truncate before truncate on fin_ap_capture execute function fin_ap_append_only();
 create trigger fin_supplier_origin_no_truncate before truncate on fin_supplier_origin execute function fin_ap_append_only();
 
--- Duplicate supplier invoices: the same supplier, number (ignoring case, spaces and punctuation) and amount, in any
--- state but canceled, is refused with a pointer to the first.
+-- Duplicate supplier invoices: the same supplier and number (ignoring case, spaces and punctuation), whatever the
+-- amount, in any state but canceled, is refused with a pointer to the first.
 create function fin_ap_number_key(p text) returns text language sql immutable as $$
   select regexp_replace(upper(coalesce(p, '')), '[^A-Z0-9]', '', 'g')
 $$;
@@ -3095,12 +3095,13 @@ create function fin_ap_no_duplicate() returns trigger language plpgsql security 
 declare first document;
 begin
   if new.doc_type = 'supplier_invoice' and new.state <> 'canceled' and new.party_id is not null and new.number is not null then
+    perform pg_advisory_xact_lock(hashtextextended('fin_ap_supplier_invoice:' || new.party_id::text, 0));  -- two inserts cannot race
     select * into first from document x
      where x.doc_type = 'supplier_invoice' and x.id <> new.id and x.state <> 'canceled' and x.party_id = new.party_id
-       and fin_ap_number_key(x.number) = fin_ap_number_key(new.number) and x.total is not distinct from new.total
+       and fin_ap_number_key(x.number) = fin_ap_number_key(new.number)
      order by x.created_at limit 1;
     if first.id is not null then
-      raise exception 'duplicate supplier invoice: % from this supplier for % is already document %', new.number, new.total, first.id
+      raise exception 'duplicate supplier invoice: % from this supplier is already document % (total %)', new.number, first.id, first.total
         using errcode = 'unique_violation';
     end if;
   end if;
@@ -3110,7 +3111,9 @@ create trigger document_no_duplicate_supplier_invoice before insert or update of
   for each row execute function fin_ap_no_duplicate();
 
 create function fin_ap_lines_hash(p_document uuid) returns text language sql stable security definer as $$
-  select md5(coalesce(string_agg(concat_ws('|', l.line_no, l.quantity, l.unit_price, l.amount, l.source_line_id), ';' order by l.line_no), '')
+  select md5(coalesce(string_agg(concat_ws('|', l.line_no, l.quantity, l.unit_price, l.amount, l.source_line_id, l.category_id,
+                                           (select string_agg(ld.dimension_type || '=' || ld.value_id || '@' || ld.share, ',' order by ld.dimension_type, ld.value_id)
+                                              from line_dimension ld where ld.line_id = l.id)), ';' order by l.line_no), '')
              || '#' || coalesce((select party_id::text || total::text from document where id = p_document), ''))
     from document_line l where l.document_id = p_document
 $$;
@@ -3149,9 +3152,18 @@ begin
       raise exception 'AP line %: a positive amount (or quantity and unit price) is needed', n using errcode = 'check_violation';
     end if;
     pol := null;
+    if p_po is not null and not l ? 'po_line_no' then
+      raise exception 'AP line %: every line of an invoice against a PO names its PO line (po_line_no)', n using errcode = 'check_violation';
+    end if;
     if l ? 'po_line_no' then
+      if p_po is null then raise exception 'AP line %: po_line_no needs the invoice''s po', n using errcode = 'check_violation'; end if;
       select id into pol from document_line where document_id = p_po and line_no = (l ->> 'po_line_no')::int;
       if pol is null then raise exception 'AP line %: the PO has no line %', n, l ->> 'po_line_no' using errcode = 'check_violation'; end if;
+      -- A PO-linked line is priced by quantity and unit price, so the amount is what the match checks.
+      if q is null or up is null or amt <> round(q * up, 2) then
+        raise exception 'AP line %: a line against a PO gives quantity and unit price, and its amount is their product', n
+          using errcode = 'check_violation';
+      end if;
     end if;
     insert into document_line (document_id, line_no, category_id, description, quantity, unit_price, amount, source_line_id)
     values (p_doc, n, (select id from category where code = l ->> 'category'), left(l ->> 'description', 200), q, up, amt, pol)
@@ -3217,6 +3229,13 @@ begin
     if pl.id is null or q is null or q <= 0 then
       raise exception 'AP receipt line %: a PO line and a positive quantity are needed', n using errcode = 'check_violation';
     end if;
+    -- Never receive more than ordered (plus the quantity tolerance), counting earlier receipts.
+    perform 1 from document_line where id = pl.id for update;
+    if q + (select coalesce(sum(rl.quantity), 0) from document_line rl join document rd on rd.id = rl.document_id
+             where rl.source_line_id = pl.id and rd.doc_type = 'receipt' and rd.state <> 'canceled')
+       > coalesce(pl.quantity, 0) * (1 + coalesce((select quantity_pct from fin_ap_tolerance where company_id = po.company_id), 0) / 100) then
+      raise exception 'AP receipt line %: more than ordered on PO line % (%)', n, pl.line_no, pl.quantity using errcode = 'check_violation';
+    end if;
     insert into document_line (document_id, line_no, category_id, description, quantity, unit_price, amount, source_line_id)
     values (d, n, pl.category_id, pl.description, q, pl.unit_price, round(q * coalesce(pl.unit_price, 0), 2), pl.id);
     tot := tot + round(q * coalesce(pl.unit_price, 0), 2);
@@ -3275,7 +3294,8 @@ begin
               from document_line l left join document_line pl on pl.id = l.source_line_id
              where l.document_id = d.id order by l.line_no loop
     if il.source_line_id is null then
-      r := r || jsonb_build_object('line_no', il.line_no, 'status', 'no_po_line');
+      bad := bad + 1;
+      r := r || jsonb_build_object('line_no', il.line_no, 'status', 'exception', 'failed', 'no_po_line', 'amount_over', il.amount);
       continue;
     end if;
     ordered := coalesce(il.po_qty, 0);
@@ -3283,8 +3303,12 @@ begin
      where rl.source_line_id = il.source_line_id and rd.doc_type = 'receipt' and rd.state <> 'canceled';
     select coalesce(sum(bl.quantity), 0) into billed from document_line bl join document bd on bd.id = bl.document_id
      where bl.source_line_id = il.source_line_id and bd.doc_type = 'supplier_invoice' and bd.state not in ('canceled', 'reversed');
-    if received > 0 then base_q := received; k3 := k3 + 1; else base_q := ordered; k2 := k2 + 1; end if;
+    if received > 0 then base_q := least(received, ordered); k3 := k3 + 1; else base_q := ordered; k2 := k2 + 1; end if;
     why := null; over_amt := 0;
+    if il.quantity is null or il.unit_price is null or il.amount <> round(il.quantity * il.unit_price, 2) then
+      why := 'amount_not_quantity_times_price';
+      over_amt := il.amount;
+    end if;
     if coalesce(il.unit_price, 0) > coalesce(il.po_price, 0) * (1 + tol.price_pct / 100) then
       over_amt := over_amt + round((il.unit_price - il.po_price) * coalesce(il.quantity, 0), 2);
       why := 'price';
@@ -3293,7 +3317,7 @@ begin
       over_amt := over_amt + round((billed - base_q) * coalesce(il.unit_price, il.po_price, 0), 2);
       why := coalesce(why || '+', '') || case when received > 0 then 'quantity_over_received' else 'quantity_over_ordered' end;
     end if;
-    if why is not null and over_amt <= tol.amount_abs then why := null; end if;
+    if why is not null and why <> 'amount_not_quantity_times_price' and over_amt <= tol.amount_abs then why := null; end if;
     if why is not null then bad := bad + 1; end if;
     r := r || jsonb_strip_nulls(jsonb_build_object('line_no', il.line_no, 'po_line_no', il.po_line_no, 'ordered', ordered,
            'received', received, 'billed', billed, 'po_price', il.po_price, 'price', il.unit_price, 'amount', il.amount,
@@ -3337,7 +3361,8 @@ create function fin_ap_ready_for_approval(p_document uuid) returns void language
 declare d document; m fin_ap_match;
 begin
   select * into d from document where id = p_document;
-  if d.doc_type <> 'supplier_invoice' or not exists (select 1 from document_line where document_id = d.id and source_line_id is not null) then
+  if d.doc_type <> 'supplier_invoice' or (d.source_document_id is null
+     and not exists (select 1 from document_line where document_id = d.id and source_line_id is not null)) then
     return;
   end if;
   select * into m from fin_ap_match where document_id = d.id order by matched_at desc, id desc limit 1;

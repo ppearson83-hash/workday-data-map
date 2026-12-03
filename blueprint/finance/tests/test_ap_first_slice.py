@@ -149,7 +149,8 @@ def test_a_duplicate_invoice_is_blocked_with_a_link_to_the_first(ap):
     first = invoice(ap, sup, [(2, 50)], number='A-1001')
     r = invoice(ap, sup, [(2, 50)], number='a 1001', check=False)
     assert r.returncode != 0 and 'duplicate supplier invoice' in r.stderr and first in r.stderr
-    invoice(ap, sup, [(2, 51)], number='A-1001')                       # same number, different amount: a different invoice
+    r = invoice(ap, sup, [(2, 51)], number='A-1001', check=False)      # same number, different amount: still the same invoice
+    assert r.returncode != 0 and first in r.stderr
     invoice(ap, supplier(ap), [(2, 50)], number='A-1001')             # another supplier: fine
     ap.run(f"update document set state = 'canceled' where id = '{first}'")
     invoice(ap, sup, [(2, 50)], number='A-1001')                       # the first was canceled: a new one is allowed
@@ -258,3 +259,67 @@ def test_match_rows_are_append_only(ap):
         ap.run(f"update fin_ap_match set status = 'accepted' where id = '{m['match_id']}'")
     with pytest.raises(AssertionError, match='not changed'):
         ap.run(f"delete from fin_supplier_origin where party_id = (select id from party where party_number = '{sup}')")
+
+
+# ---- security review of #389: an overbilled invoice must never come back "matched" -------------------------------
+
+def test_a_po_line_amount_must_be_quantity_times_price(ap):
+    sup = supplier(ap)
+    order = po(ap, sup, [(1, 100)])
+    for line in ({'quantity': 1, 'unit_price': 100, 'amount': 10000}, {'amount': 10000}):
+        r = call(ap, 'acct', 'fin_ap_capture_invoice', {'company_code': 'DEMO-US', 'supplier': sup, 'number': 'AM-' + uuid.uuid4().hex[:4],
+                 'po': order, 'lines': [{**LINE, 'po_line_no': 1, **line}]}, check=False)
+        assert r.returncode != 0 and 'quantity and unit price' in r.stderr
+    # Even a line changed behind the functions is caught by the match.
+    inv = invoice(ap, sup, [(1, 100)], order)
+    ap.run(f"update document_line set amount = 10000 where document_id = '{inv}'")
+    m = call(ap, 'acct', 'fin_ap_match_invoice', f"'{inv}'")
+    assert m['status'] == 'exception' and m['lines'][0]['failed'] == 'amount_not_quantity_times_price'
+
+
+def test_every_line_of_a_po_invoice_names_a_po_line(ap):
+    sup = supplier(ap)
+    order = po(ap, sup, [(1, 100)])
+    r = call(ap, 'acct', 'fin_ap_capture_invoice', {'company_code': 'DEMO-US', 'supplier': sup, 'number': 'UL-1', 'po': order,
+             'lines': [{**LINE, 'po_line_no': 1, 'quantity': 1, 'unit_price': 100}, {**LINE, 'amount': 5000}]}, check=False)
+    assert r.returncode != 0 and 'names its PO line' in r.stderr
+    # An extra unlinked line added behind the functions is an exception, and the invoice cannot skip the match.
+    inv = invoice(ap, sup, [(1, 100)], order)
+    ap.run(f"insert into document_line (document_id, line_no, amount) values ('{inv}', 2, 5000)")
+    m = call(ap, 'acct', 'fin_ap_match_invoice', f"'{inv}'")
+    assert m['status'] == 'exception' and [x['failed'] for x in m['lines'] if x['status'] == 'exception'] == ['no_po_line']
+    inv2 = invoice(ap, sup, [(1, 100)], order)
+    ap.run(f"update document_line set source_line_id = null where document_id = '{inv2}'")
+    r = call(ap, 'acct', 'fin_submit_for_approval', f"'{inv2}'", check=False)
+    assert r.returncode != 0 and 'match invoice' in r.stderr
+
+
+def test_receipts_are_capped_at_the_ordered_quantity_and_billing_at_the_lesser(ap):
+    sup = supplier(ap)
+    order = po(ap, sup, [(10, 100)])
+    r = call(ap, 'acct', 'fin_ap_receive', {'po': order, 'lines': [{'po_line_no': 1, 'quantity': 1000}]}, check=False)
+    assert r.returncode != 0 and 'more than ordered' in r.stderr
+    receive(ap, order, [6])
+    r = call(ap, 'acct', 'fin_ap_receive', {'po': order, 'lines': [{'po_line_no': 1, 'quantity': 5}]}, check=False)
+    assert r.returncode != 0 and 'more than ordered' in r.stderr          # 6 + 5 > 10
+    receive(ap, order, [4])
+    ap.run(f"""insert into document (id, doc_type, company_id, party_id, doc_date, currency, source_document_id, created_by_type)
+               select gen_random_uuid(), 'receipt', company_id, party_id, current_date, currency, id, 'integration' from document where id = '{order}'""")
+    rec = ap.run(f"select id from document where doc_type = 'receipt' and source_document_id = '{order}' and total is null")
+    ap.run(f"""insert into document_line (document_id, line_no, quantity, unit_price, amount, source_line_id)
+               select '{rec}', 1, 990, 100, 99000, id from document_line where document_id = '{order}'""")   # behind the functions
+    inv = invoice(ap, sup, [(1000, 100)], order)
+    m = call(ap, 'acct', 'fin_ap_match_invoice', f"'{inv}'")
+    assert m['status'] == 'exception' and m['lines'][0]['failed'] == 'quantity_over_received'
+    assert m['lines'][0]['amount_over'] == 99000                          # billed 1000 against least(1000 received, 10 ordered)
+
+
+def test_recoding_a_line_after_its_match_forces_a_rematch(ap):
+    sup = supplier(ap)
+    order = po(ap, sup, [(1, 100)])
+    inv = invoice(ap, sup, [(1, 100)], order)
+    assert call(ap, 'acct', 'fin_ap_match_invoice', f"'{inv}'")['status'] == 'matched'
+    ap.run(f"""update line_dimension set value_id = (select id from dimension_value where code = 'CC100')
+               where dimension_type = 'cost_center' and line_id = (select id from document_line where document_id = '{inv}')""")
+    r = call(ap, 'acct', 'fin_submit_for_approval', f"'{inv}'", check=False)
+    assert r.returncode != 0 and 'changed since it was matched' in r.stderr
