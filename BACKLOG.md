@@ -4298,7 +4298,7 @@ Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. 
 
 ### HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch
 
-P1 · value 5 · effort L · hardening · status in_progress
+P1 · value 5 · effort L · hardening · status done
 
 **Problem.** The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.
 
@@ -4442,7 +4442,7 @@ Personas: ceo, chro, cio, cfo. From wishes: CEO-07, CHRO-15, CIO-15, CFO-15. Dep
 
 ### HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value
 
-P2 · value 4 · effort S · build · status proposed
+P2 · value 4 · effort S · build · status picked
 
 **Problem.** person_sensitive has one free-text gender column with no source and no way to tell 'declined' from 'empty'. A statutory file such as PAPDIS accepts only M or F, so the code a pension spec demands becomes who the system says a person is, and the open gender decision in the integration engine has no column that can express either answer.
 
