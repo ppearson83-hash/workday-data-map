@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 378,
-  "title": "SEC-007: tamper-evident event log, auditor role, verifier and anchored heads (core 0046)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
- },
- {
   "number": 381,
   "title": "INT-005: true deltas in the engine host (snapshot diffing)",
   "state": "Ready for review",
