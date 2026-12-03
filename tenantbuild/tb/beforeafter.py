@@ -18,7 +18,7 @@ worse. A run directory holds tenant records, so before_after.json and the page s
 """
 from __future__ import annotations
 
-import argparse, html, importlib, json, os, sys
+import argparse, hashlib, html, importlib, json, os, sys
 
 from . import template as T
 
@@ -44,8 +44,14 @@ KINDS = {
 WORSE = {"green": 0, "amber": 1, "red": 2}
 
 
-def _adapter(tmpl):
-    return importlib.import_module(f".objects.{tmpl['object']}", __package__)
+def runner_now():
+    from .runner import now
+    return now()
+
+
+def fault_of(body):
+    from .client import fault
+    return fault(body)
 
 
 def steps_of(req, pkg):
@@ -54,27 +60,51 @@ def steps_of(req, pkg):
             and s["method"] == "api" and s["status"] == "ready"]
 
 
-def capture(client, req, pkg):
-    """Every record of each object the selected steps load, read once per object: {object: {key: fields}}."""
-    from .runner import read_all
+class ReadBudget(Exception):
+    """The comparison's reads would pass the request's max_reads: the comparison is skipped, the apply goes on."""
+
+
+def _rsha(rec):
+    return hashlib.sha256(json.dumps(rec, sort_keys=True, default=sorted).encode()).hexdigest()
+
+
+def capture(client, req, pkg, state):
+    """Every record of each object the selected steps load, read once per object: {object: {key: fields}}.
+
+    Each page read counts against the request's max_reads (default 200), shared by the before and the after reads;
+    when the next page would pass it the capture stops with ReadBudget. Fields the run does not own (_unowned) are
+    kept: a change to them is a change too."""
+    limit = int(req.get("max_reads", 200))
     out = {}
     for step in steps_of(req, pkg):
         tmpl = T.load(step["template"])
         if tmpl["object"] in out:
             continue
-        recs, _ = read_all(client, step["operation"].split(".")[0], _adapter(tmpl))
-        out[tmpl["object"]] = {k: {f: v for f, v in r.items() if f != "_unowned"} for k, r in recs.items()}
+        adapter, svc, recs, page, pages = importlib.import_module(f".objects.{tmpl['object']}", __package__), step["operation"].split(".")[0], {}, 1, 1
+        while page <= pages:
+            if state.get("reads", 0) >= limit:
+                raise ReadBudget(f"the comparison needs more than max_reads ({limit}) page reads; raise max_reads "
+                                 "or set before_after false")
+            state["reads"] = state.get("reads", 0) + 1
+            status, body = client.soap(svc, adapter.read_body(ids=None, page=page))
+            if status != 200:
+                raise RuntimeError(f"read failed: {fault_of(body)}")
+            r, pages, _ = adapter.parse(body)
+            recs.update(r)
+            page += 1
+        out[tmpl["object"]] = recs
     return out
 
 
-def package_keys(req, pkg):
-    """The keys in the package's own files, by object."""
-    from .runner import data_path
+def sent_keys(report, pkg):
+    """The keys this run actually wrote (sent and answered 200), by object: rows rejected, blocked, not sent or
+    refused are not the package's doing, whatever the file says."""
+    obj = {s["id"]: T.load(s["template"])["object"] for s in pkg["steps"] if s.get("template")}
     keys = {}
-    for step in steps_of(req, pkg):
-        tmpl = T.load(step["template"])
-        rows, _ = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"])), encoding="utf-8-sig").read())
-        keys.setdefault(tmpl["object"], set()).update(T.row_key(tmpl, r["values"]) for r in rows)
+    for srep in (report or {}).get("steps", []):
+        for it in srep.get("items") or []:
+            if (it.get("sent") or {}).get("status") == 200 and srep["step"] in obj:
+                keys.setdefault(obj[srep["step"]], set()).add(it["key"])
     return keys
 
 
@@ -98,21 +128,37 @@ def diff(before, after, owned):
 
 
 def summary(d):
-    """What report.json carries: counts per object and the key lists, plus each kind's why and what to do."""
+    """What before_after.json carries: counts per object and the key lists, plus each kind's why and what to do."""
     return {"objects": d, "kinds": {k: {"title": t, "why_it_matters": w, "next_step": n} for k, (t, w, n) in KINDS.items()},
             "clean": not any(o["outside"] or o["removed"] for o in d.values())}
 
 
-def record(out_dir, client, req, pkg, phase, state):
+def record(out_dir, client, req, pkg, phase, state, report=None):
     """Called by the runner on an apply, before ('before') and after ('after') the steps. Never raises: a failure is
-    recorded in state['error'] and the run goes on, because the comparison must never change what is written."""
+    recorded in state['error'] and the run goes on, because the comparison must never change what is written.
+
+    On disk, capture_<phase>.json holds one hash per record (not the records), and before_after.json holds the
+    before and after fields of the records that differ only. request before_after: false switches it off."""
+    if req.get("before_after") is False:
+        state["error"] = "switched off (before_after false)"
+        return None
     try:
-        snap = capture(client, req, pkg)
-        json.dump(snap, open(os.path.join(out_dir, f"capture_{phase}.json"), "w"), indent=1, sort_keys=True)
+        snap = capture(client, req, pkg, state)
+        state[f"{phase}_read_at"] = runner_now()
+        json.dump({"read_at": state[f"{phase}_read_at"], "objects": {o: {k: _rsha(r) for k, r in recs.items()}
+                                                                       for o, recs in snap.items()}},
+                  open(os.path.join(out_dir, f"capture_{phase}.json"), "w", encoding="utf-8"), indent=1, sort_keys=True)
         state[phase] = snap
         if phase == "after" and "before" in state:
-            doc = summary(diff(state["before"], snap, package_keys(req, pkg)))
-            json.dump(doc, open(os.path.join(out_dir, "before_after.json"), "w"), indent=1, sort_keys=True)
+            d = diff(state["before"], snap, sent_keys(report, pkg))
+            doc = summary(d)
+            doc["run"] = {"before_read_at": state["before_read_at"], "after_read_at": state["after_read_at"],
+                          "page_reads": state["reads"]}
+            doc["records"] = {o: {k: {"before": state["before"].get(o, {}).get(k), "after": snap.get(o, {}).get(k)}
+                                  for k in [x if isinstance(x, str) else x["key"] for kind in ("added", "changed", "outside", "removed")
+                                            for x in v[kind]]} for o, v in d.items()}
+            json.dump(doc, open(os.path.join(out_dir, "before_after.json"), "w", encoding="utf-8"), indent=1, sort_keys=True,
+                      default=sorted)
             return doc
     except Exception as e:   # the public log gets nothing: the report is sealed with the run
         state["error"] = f"{phase}: {type(e).__name__}: {e}"[:500]
@@ -131,8 +177,28 @@ def _health():
 def health(store, as_of):
     doc = _health().build(store, as_of, run_id="tenant-build")
     sc = doc["score"]
+    times = sorted(src["captured_at"] for r in doc["snapshot"]["results"].values() for src in r.get("sources", [])
+                   if src.get("captured_at"))
     return {"score": sc["score"], "band": sc["band"], "coverage": sc["coverage"], "cap": sc["cap"],
+            "captured_from": times[0] if times else None, "captured_to": times[-1] if times else None,
             "statuses": {cid: r["status"] for cid, r in doc["snapshot"]["results"].items()}}
+
+
+def timing(run, after=None, before=None):
+    """Problems with when the stores were captured against the run's reads: an after store captured (even partly)
+    before the run's last read does not show the package; a before store captured after its first read may."""
+    out = []
+    if after and run.get("after_read_at") and (after.get("captured_from") is None or after["captured_from"] < run["after_read_at"]):
+        out.append({"store": "after", "problem": "captured before the run finished",
+                    "why_it_matters": "A capture from before the package's writes scores the tenant without them, so the "
+                                      "score after is not the package's result.",
+                    "next_step": "Take a new TH-018 capture now and score again with it as --after."})
+    if before and run.get("before_read_at") and (before.get("captured_to") is None or before["captured_to"] > run["before_read_at"]):
+        out.append({"store": "before", "problem": "captured after the run started",
+                    "why_it_matters": "A before capture that includes some of the package's writes hides part of its "
+                                      "effect, so the difference looks smaller than it is.",
+                    "next_step": "Use a capture taken before the run as --before, or compare against the after score only."})
+    return out
 
 
 def worse(before, after):
@@ -151,14 +217,17 @@ def worse(before, after):
 def score(run_dir, after_store, before_store=None, as_of=None):
     as_of = as_of or __import__("datetime").date.today().isoformat()
     path = os.path.join(run_dir, "before_after.json")
-    doc = json.load(open(path)) if os.path.exists(path) else {}
+    doc = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     a = health(after_store, as_of)
-    doc["health"] = {"as_of": as_of, "after": {k: v for k, v in a.items() if k != "statuses"}}
+    keep = lambda h: {k: v for k, v in h.items() if k != "statuses"}
+    doc["health"] = {"as_of": as_of, "after": keep(a)}
+    b = None
     if before_store:
         b = health(before_store, as_of)
-        doc["health"]["before"] = {k: v for k, v in b.items() if k != "statuses"}
+        doc["health"]["before"] = keep(b)
         doc["health"]["worse"] = worse(b, a)
-    json.dump(doc, open(path, "w"), indent=1, sort_keys=True)
+    doc["health"]["timing"] = timing(doc.get("run") or {}, a, b)
+    json.dump(doc, open(path, "w", encoding="utf-8"), indent=1, sort_keys=True)
     return doc
 
 
@@ -166,6 +235,8 @@ def score(run_dir, after_store, before_store=None, as_of=None):
 # The page.
 
 def page(doc, sample=False):
+    # The page reuses the site's chrome and the scenarios page helpers; this module is run as a CLI, so adding the
+    # repository root and assessment/scenarios to the path here is local to that one process.
     sys.path[:0] = [ROOT, os.path.join(ROOT, "assessment", "scenarios")]
     from design.chrome import SITE, site_footer, site_header
     from page import CSS, UI_JS, chart, plural, section, stacked, stat, table
@@ -184,20 +255,19 @@ def page(doc, sample=False):
                           h["after"].get("band") or "", ))
     rows = [(o.capitalize().replace("_", " "), [("Unchanged", v["unchanged"], "s1"), ("Updated", len(v["changed"]), "info"),
                                                 ("Added", len(v["added"]), "good"),
-                                                ("Outside the package", len(v["outside"]), "warning"),
-                                                ("Removed", len(v["removed"]), "critical")]) for o, v in objs.items()]
+                                                ("Outside the package", len(v["outside"]), "warning")]) for o, v in objs.items()]
     take = (f"The package added {plural(added, 'record')} and updated {plural(changed, 'record')}"
             + (f"; {plural(odd, 'record')} changed outside it or went missing, so check those first." if odd else
                ", and nothing else in these objects changed during the run."))
     flat = [{"object": o, "before": v["before"], "after": v["after"], "added": len(v["added"]), "changed": len(v["changed"]),
              "outside": len(v["outside"]), "removed": len(v["removed"])} for o, v in objs.items()]
-    charts = [chart("What the package changed", "Records per object after the run, by what happened to them", take,
+    charts = [chart("What the package changed", "Records per object after the run, by what happened to them (removed "
+                    "records are in the table, not the bars)", take,
                     kinds["added"]["why_it_matters"], kinds["added"]["next_step"], stacked(rows),
                     table([("object", "Object", False), ("before", "Before", True), ("after", "After", True),
                            ("added", "Added", True), ("changed", "Updated", True), ("outside", "Outside", True),
                            ("removed", "Removed", True)], flat, "Before and after per object"),
-                    keys=[("Unchanged", "s1"), ("Updated", "info"), ("Added", "good"), ("Outside the package", "warning"),
-                          ("Removed", "critical")])]
+                    keys=[("Unchanged", "s1"), ("Updated", "info"), ("Added", "good"), ("Outside the package", "warning")])]
     lists = []
     for kind in ("outside", "removed", "changed", "added"):
         items = [(o, x if isinstance(x, str) else f"{x['key']} ({', '.join(x['fields'])})") for o, v in objs.items() for x in v[kind]]
@@ -206,6 +276,9 @@ def page(doc, sample=False):
             lists.append(f'<div class="ds-card"><h3>{e(k["title"])} ({len(items)})</h3><p>{e(k["why_it_matters"])}</p>'
                          f'<p><strong>What to do:</strong> {e(k["next_step"])}</p><ul>'
                          + "".join(f"<li>{e(o)}: {e(s)}</li>" for o, s in items[:50]) + "</ul></div>")
+    for t in h.get("timing") or []:
+        lists.insert(0, f'<div class="ds-card"><h3>The {e(t["store"])} capture was {e(t["problem"])}</h3>'
+                        f'<p>{e(t["why_it_matters"])}</p><p><strong>What to do:</strong> {e(t["next_step"])}</p></div>')
     if h.get("worse"):
         lists.insert(0, '<div class="ds-card"><h3>Health checks that got worse</h3><ul>' + "".join(
             f"<li><strong>{e(w['check'])} {e(w['title'] or '')}</strong>: {e(w['from'])} to {e(w['to'])}. "
@@ -234,11 +307,12 @@ def sample_doc():
     after["job_profile"]["TB_JP_5"]["title"] = "Role 5 (renamed elsewhere)"
     del after["location"]["TB_LOC_3"]
     doc = summary(diff(before, after, {"location": {"TB_LOC_4", "TB_LOC_5"}, "job_profile": {"TB_JP_2", "TB_JP_6"}}))
+    doc["run"] = {"before_read_at": "2026-12-01T09:00:05Z", "after_read_at": "2026-12-01T09:02:40Z", "page_reads": 4}
     doc["health"] = {"after": {"score": 71, "band": "Fair", "coverage": 0.62, "cap": None},
                      "before": {"score": 74, "band": "Fair", "coverage": 0.62, "cap": None},
                      "worse": [{"check": "HC-SAMPLE-1", "title": "Job profiles without a grade", "from": "green", "to": "amber",
                                 "why_it_matters": "A job with no grade cannot be checked against a pay range.",
-                                "next_step": "Give each new job profile its grade."}]}
+                                "next_step": "Give each new job profile its grade."}], "timing": []}
     return doc
 
 
@@ -252,11 +326,12 @@ def main(argv=None):
     if a.cmd == "score":
         doc = score(a.run_dir, a.after, a.before, a.as_of)
         print(f"wrote {os.path.join(a.run_dir, 'before_after.json')}")   # the numbers stay in the file
-        return 0 if doc.get("health") else 1
+        h = doc["health"]
+        return 0 if h["after"]["score"] is not None and not h["timing"] else 1
     if a.sample:
         sys.stdout.write(page(sample_doc(), sample=True))
     elif a.run_dir:
-        sys.stdout.write(page(json.load(open(os.path.join(a.run_dir, "before_after.json")))))
+        sys.stdout.write(page(json.load(open(os.path.join(a.run_dir, "before_after.json"), encoding="utf-8"))))
     else:
         ap.error("give a run dir or --sample")
     return 0

@@ -32,12 +32,17 @@ def test_an_apply_captures_before_and_after_and_reports_counts_only(tmp_path, ca
     runner.run(Tenant(apply=True, readback=back), req(), str(tmp_path), apply=True)
     for f in ("capture_before.json", "capture_after.json", "before_after.json"):
         assert (tmp_path / f).exists(), f
-    before = json.load(open(tmp_path / "capture_before.json"))["location"]
-    after = json.load(open(tmp_path / "capture_after.json"))["location"]
+    before = json.load(open(tmp_path / "capture_before.json"))["objects"]["location"]
+    after = json.load(open(tmp_path / "capture_after.json"))["objects"]["location"]
     assert "FX_NEW" not in before and "FX_NEW" in after
+    # The capture files hold a hash per record, not the records; only the records that differ are kept in full.
+    assert all(re.fullmatch(r"[0-9a-f]{64}", h) for h in after.values())
+    assert "Fixture New" not in open(tmp_path / "capture_after.json").read()
     doc = json.load(open(tmp_path / "before_after.json"))
     loc = doc["objects"]["location"]
     assert loc["added"] == ["FX_NEW"] and loc["after"] == loc["before"] + 1 and doc["clean"]
+    assert doc["records"]["location"]["FX_NEW"]["before"] is None and doc["records"]["location"]["FX_NEW"]["after"]
+    assert doc["run"]["page_reads"] == 2 and doc["run"]["before_read_at"] <= doc["run"]["after_read_at"]
     assert set(doc["kinds"]) == {"added", "changed", "outside", "removed"}
     assert all(k["why_it_matters"] and k["next_step"] for k in doc["kinds"].values())
     rep = json.load(open(tmp_path / "report.json"))["before_after"]
@@ -93,7 +98,8 @@ def test_score_records_the_health_score_after_the_package(tmp_path):
     run.mkdir(); store.mkdir()
     json.dump({"objects": {}}, open(run / "before_after.json", "w"))
     doc = BA.score(str(run), str(store), str(store), as_of="2026-12-01")
-    assert set(doc["health"]["after"]) == {"score", "band", "coverage", "cap"} and doc["health"]["worse"] == []
+    assert set(doc["health"]["after"]) == {"score", "band", "coverage", "cap", "captured_from", "captured_to"}
+    assert doc["health"]["worse"] == [] and doc["health"]["timing"] == []      # no run window: nothing to flag
     assert json.load(open(run / "before_after.json"))["health"]["as_of"] == "2026-12-01"
 
 
@@ -103,3 +109,48 @@ def test_the_sample_page_is_current_and_says_why_and_what():
     for k in BA.KINDS.values():
         assert k[1] in page or k[1].replace("'", "&#x27;") in page
     assert "Made-up sample run" in page and "Health checks that got worse" in page
+
+
+def test_only_keys_the_run_actually_wrote_count_as_the_package():
+    report = {"steps": [{"step": "locations", "items": [
+        {"key": "A", "action": "create", "sent": {"status": 200}}, {"key": "B", "action": "update", "sent": {"status": 500}},
+        {"key": "C", "action": "blocked"}, {"key": "D", "action": "not_sent"}, {"key": "E", "action": "same"}]}]}
+    pkg = runner.package("foundation")
+    assert BA.sent_keys(report, pkg) == {"location": {"A"}}
+    before = {"location": {k: {"n": k} for k in "BCDE"}}
+    after = {"location": {**{k: {"n": k + "2"} for k in "BCD"}, "E": {"n": "E"}, "A": {"n": "A"}}}
+    d = BA.diff(before, after, BA.sent_keys(report, pkg))["location"]
+    # B failed, C was blocked, D never sent: their changes are someone else's, even though the file lists them.
+    assert d["added"] == ["A"] and d["changed"] == [] and d["outside"] == ["B", "C", "D"]
+
+
+def test_a_change_to_fields_the_run_does_not_own_is_a_change():
+    before = {"location": {"A": {"name": "a", "_unowned": {"phone": "1"}}}}
+    after = {"location": {"A": {"name": "a", "_unowned": {"phone": "2"}}}}
+    assert BA.diff(before, after, {})["location"]["outside"] == ["A"]
+    assert BA.diff(before, after, {"location": {"A"}})["location"]["changed"] == [{"key": "A", "fields": ["_unowned"]}]
+
+
+def test_the_comparison_counts_its_reads_and_stops_itself_not_the_apply(tmp_path):
+    plain = Tenant(apply=True, readback=back)
+    rc = runner.run(plain, req(), str(tmp_path / "ok"), apply=True)
+    tight = Tenant(apply=True, readback=back)
+    assert runner.run(tight, req(max_reads=1), str(tmp_path / "x"), apply=True) == rc
+    assert len(tight.sent) == len(plain.sent) == 1
+    assert tight.calls["read"] == plain.calls["read"] - 1          # the after read was not made
+    rep = json.load(open(tmp_path / "x" / "report.json"))["before_after"]
+    assert "max_reads" in rep["error"] and not (tmp_path / "x" / "before_after.json").exists()
+    off = Tenant(apply=True, readback=back)
+    assert runner.run(off, req(before_after=False), str(tmp_path / "off"), apply=True) == rc
+    assert off.calls["read"] == plain.calls["read"] - 2 and not (tmp_path / "off" / "capture_before.json").exists()
+    assert "switched off" in json.load(open(tmp_path / "off" / "report.json"))["before_after"]["error"]
+
+
+def test_stores_captured_on_the_wrong_side_of_the_run_are_flagged():
+    run = {"before_read_at": "2026-12-01T09:00:00Z", "after_read_at": "2026-12-01T09:05:00Z"}
+    good_a = {"captured_from": "2026-12-01T10:00:00Z", "captured_to": "2026-12-01T10:30:00Z"}
+    good_b = {"captured_from": "2026-11-30T10:00:00Z", "captured_to": "2026-11-30T10:30:00Z"}
+    assert BA.timing(run, good_a, good_b) == []
+    bad = BA.timing(run, {"captured_from": "2026-12-01T09:01:00Z", "captured_to": "2026-12-01T10:00:00Z"},
+                    {"captured_from": "2026-11-30T10:00:00Z", "captured_to": "2026-12-01T09:03:00Z"})
+    assert [t["store"] for t in bad] == ["after", "before"] and all(t["why_it_matters"] and t["next_step"] for t in bad)

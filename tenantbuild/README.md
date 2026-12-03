@@ -219,16 +219,22 @@ cd tenantbuild && python3 -m tb.cli check location my.csv  # validate a filled C
 ## Before and after (TB-010)
 
 An apply reads every record of each object the package loads before its first write and again after its last
-(`tb/beforeafter.py`, called by the runner; plans read nothing extra). The sealed output gets `capture_before.json`,
-`capture_after.json` and `before_after.json`. For each object, `before_after.json` holds:
+(`tb/beforeafter.py`, called by the runner; plans read nothing extra). The sealed output gets `capture_before.json`
+and `capture_after.json` (one hash per record, not the records) and `before_after.json`. For each object,
+`before_after.json` holds:
 - the count before and after;
-- the keys the package added;
-- the keys it changed, with the fields that changed;
-- the keys changed during the run but not in the package's file (someone else's change);
-- the keys that are gone.
+- the keys the run added (only keys it actually sent and Workday accepted, not every key in the file);
+- the keys it changed, with the fields that changed, including fields the run does not own (`_unowned`);
+- the keys changed during the run by anything else, including rows of the file that were rejected, blocked or
+  never sent;
+- the keys that are gone;
+- the before and after fields of those records only, and when each read was made.
 
-Each kind says why it matters and what to do. `report.json` carries only the counts. A capture that fails is recorded
-there and never changes the run's result or a write. Nothing from the comparison goes to the public job log.
+Each kind says why it matters and what to do. `report.json` carries only the counts. The comparison's page reads
+count against the request's `max_reads` (default 200); when they would pass it, or with `"before_after": false`,
+the comparison is skipped and recorded, and the apply runs exactly as it would without it. A capture that fails is
+recorded the same way and never changes the run's result or a write. Nothing from the comparison goes to the public
+job log.
 
 The health score is added offline, once the run is fetched into the private store and a TH-018 capture of the tenant
 has been taken after it (and, for the difference, one from before):
@@ -239,5 +245,7 @@ python3 -m tb.beforeafter page <run dir> > before_after.html     # private: it h
 ```
 
 `score` records the TH-003 offline score after the package and, given a before store, every health check whose
-status got worse, with the catalogue's why and next step. `beforeafter_sample.html` is the page for a made-up run
+status got worse, with the catalogue's why and next step. It flags an after store captured (even partly) before the
+run's last read, and a before store captured after its first read, and exits 1 when either happens or nothing was
+scored. `beforeafter_sample.html` is the page for a made-up run
 (`python3 -m tb.beforeafter page --sample`).
