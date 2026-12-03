@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
  },
  {
-  "number": 386,
-  "title": "AI-044: share the free Workers AI allowance between evals and the plain-English box",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/386"
- },
- {
   "number": 387,
   "title": "CI-004: refresh bot sends labelled data PRs to main one at a time",
   "state": "Ready for review",
