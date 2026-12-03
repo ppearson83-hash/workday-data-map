@@ -184,6 +184,11 @@ def test_the_reconciliation_shows_each_line_and_fails_on_an_unexplained_differen
     assert reconcile(env['run'], bad, tmp / 'rec3', tgt, explained).returncode == 0
     md = (tmp / 'rec3' / 'reconciliation.md').read_text()
     assert 'explained: worker on a rejected row' in md
+    # A wildcard would hide a whole metric: it is refused, not applied.
+    wild = tmp / 'wild.csv'
+    wild.write_text(f'metric,key,reason\n{hit[0]},*,everything is fine\n')
+    refused = reconcile(env['run'], bad, tmp / 'rec4', tgt, wild)
+    assert refused.returncode != 0 and 'no *' in refused.stderr
 
 
 def test_nothing_from_a_run_is_committed():
@@ -191,3 +196,50 @@ def test_nothing_from_a_run_is_committed():
     for dirpath, _, files in os.walk(LOAD):
         for f in files:
             assert not f.endswith(('.parquet', '.csv', '.json')) or '__pycache__' in dirpath, os.path.join(dirpath, f)
+
+
+def test_a_row_the_database_refuses_takes_what_depends_on_it_with_it(env, tmp_path):
+    # The target already has a supervisory org with the same code under another id and no Workday id: the staged org
+    # hits the unique key. Its positions, and the workers in them, are rejected too: nothing loads pointing at nothing.
+    tgt = new_db('hr008_refuse')
+    try:
+        run(MIGRATE, '-d', tgt)
+        org, code = psql(env['src'], """select o.id || ' ' || o.code from org_unit o where o.org_type = 'supervisory'
+                                        and exists (select 1 from position p where p.supervisory_org_id = o.id)
+                                        and not exists (select 1 from org_unit c where c.parent_id = o.id)
+                                        order by o.code limit 1""").split(' ')
+        psql(tgt, f"insert into org_unit (org_type, code, name) values ('supervisory', '{code}', 'Already here')")
+        s = load(env['run'], tmp_path, tgt)
+        assert s['attempts'] == 2
+        rows = list(csv.DictReader(open(tmp_path / 'rejects.csv', newline='')))
+        mine = [r for r in rows if r['table'] == 'org_unit' and r['staging_key'] == org]
+        assert mine and mine[0]['reason'].startswith('refused by the database (23505, org_unit_org_type_code_key)')
+        assert code not in mine[0]['reason']
+        staged_positions = psql(env['src'], f"select count(*) from position where supervisory_org_id = '{org}'")
+        # Its own positions at least (an org it manages through one of them goes too, and that org's positions).
+        assert sum(1 for r in rows if r['table'] == 'position' and 'supervisory_org_id' in r['reason']) >= int(staged_positions)
+        assert psql(tgt, f"select count(*) from org_unit where code = '{code}'") == '1'
+        assert psql(tgt, "select count(*) from position where supervisory_org_id is null") == \
+            psql(env['src'], "select count(*) from position where supervisory_org_id is null")
+        # A worker loads whole: no person without their employments, no employment without its open assignment.
+        assert psql(tgt, """select count(*) from person p join external_ref r on r.internal_id = p.id and r.object = 'worker'
+                            where not exists (select 1 from employment e where e.person_id = p.id)""") == '0'
+        assert psql(tgt, """select count(*) from employment e where not exists (select 1 from assignment a
+                            where a.employment_id = e.id and upper_inf(a.recorded_during))""") == \
+            psql(env['src'], """select count(*) from employment e where not exists (select 1 from assignment a
+                                where a.employment_id = e.id and upper_inf(a.recorded_during))""")
+        assert s['tables']['employment']['rejected'] > 1
+    finally:
+        drop(tgt)
+
+
+def test_a_run_id_or_date_that_is_not_plain_is_refused_before_anything_runs(env, tmp_path):
+    import shutil
+    bad = tmp_path / 'run'
+    shutil.copytree(env['run'], bad)
+    m = json.loads((bad / 'manifest.json').read_text())
+    for field, value in [('run_id', "x$$; drop table person; --"), ('as_of', "2026-12-01'; --")]:
+        (bad / 'manifest.json').write_text(json.dumps({**m, field: value}))
+        r = subprocess.run([sys.executable, os.path.join(LOAD, 'load.py'), '--run', str(bad), '--out', str(tmp_path / 'o'),
+                            '--run-by', 'test', '-d', env['tgt']], capture_output=True, text=True, cwd=ROOT)
+        assert r.returncode and field in r.stderr, r.stderr

@@ -11,8 +11,8 @@ controls.csv is what Workday says, from a Workday report run for the same as-of 
 The target side comes from the governed views (rpt_headcount_on, HR-007) on the run's as-of date, with each
 supervisory org named by its Workday id through external_ref. Every line shows source, target and the difference.
 
-explained.csv (optional, header metric,key,reason) records differences someone has investigated; key * covers every
-key of that metric. The report also counts the loader's rejects (from --load or <out>/load_summary.json).
+explained.csv (optional, header metric,key,reason) records differences someone has investigated, one line per key: a
+wildcard is refused, so an explanation can never hide a whole metric. The report also counts the loader's rejects (from --load or <out>/load_summary.json).
 
 Writes <out>/reconciliation.json and <out>/reconciliation.md: counts, totals and Workday ids only, no names. Exits 1
 when any difference is not explained, 0 when every line matches or is explained.
@@ -71,8 +71,13 @@ def read_controls(path: Path) -> dict:
 def read_explained(path: Path | None) -> dict:
     if not path:
         return {}
+    out = {}
     with open(path, newline='') as f:
-        return {(r['metric'], r['key']): r['reason'] for r in csv.DictReader(f)}
+        for n, r in enumerate(csv.DictReader(f), 2):
+            if r.get('metric') not in METRICS or not r.get('key') or r['key'] == '*' or not (r.get('reason') or '').strip():
+                sys.exit(f'{path}:{n}: expected metric,key,reason with a known metric, one key (no *) and a reason')
+            out[(r['metric'], r['key'])] = r['reason']
+    return out
 
 
 def reconcile(source: dict, target: dict, explained: dict) -> list[dict]:
@@ -80,7 +85,7 @@ def reconcile(source: dict, target: dict, explained: dict) -> list[dict]:
     for metric, key in sorted(set(source) | set(target)):
         s, t = source.get((metric, key), decimal.Decimal(0)), target.get((metric, key), decimal.Decimal(0))
         diff = t - s
-        reason = explained.get((metric, key)) or explained.get((metric, '*'))
+        reason = explained.get((metric, key))
         status = 'match' if diff == 0 else ('explained' if reason else 'unexplained')
         lines.append({'metric': metric, 'key': key, 'source': str(s), 'target': str(t), 'difference': str(diff),
                       'status': status, 'reason': reason if diff != 0 else None})
