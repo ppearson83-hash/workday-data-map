@@ -905,7 +905,7 @@
     "ASM-011"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ASM-028",
@@ -933,7 +933,7 @@
     "AI-030"
    ],
    "evidence": "Proposed by the assessment thread after closing the first assessment wave, 2026-12-02 (proposal notes kept in the private project files)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "ASM-029",
@@ -957,7 +957,28 @@
    "depends_on": [
     "ASM-025"
    ],
-   "status": "in_progress"
+   "status": "done"
+  },
+  {
+   "id": "ASM-030",
+   "title": "Scenario outputs hold back the parts when the total is held back",
+   "type": "build",
+   "problem": "In assessment/scenarios/scenario.py, when the small-group guard holds back a range or remediation total, the per-grade or per-category costs are still released and add up to it. A held span layer keeps its average line span, and range rows can show below-floor or above-ceiling counts of 1 to 4 within a grade. The what-if page hides the first two, but the JSON and markdown outputs still carry them, so a small group can be worked out.",
+   "outcome": "When the guard holds back a total, every figure that would let a reader rebuild it is held back too, in all three outputs. Counts under the threshold never appear.",
+   "personas": [
+    "ciso",
+    "chro",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": "Held total means its component costs are withheld in JSON, markdown and the page; a held span layer withholds avg_line_span; range rows withhold below-floor and above-ceiling counts under the threshold; tests cover each case including complementary suppression (one withheld part cannot be found by subtracting the rest from a shown total); Security reviews.",
+   "depends_on": [
+    "ASM-028"
+   ],
+   "status": "done"
   }
  ]
 }
