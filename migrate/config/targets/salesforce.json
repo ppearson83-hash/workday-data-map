@@ -1,0 +1,74 @@
+{
+  "_about": "INT-038. Prebuilt Salesforce connector pack: what the Salesforce target adapter (src/targets/salesforce.js) writes, mapped from staged blueprint columns only, never from Workday fields. A pack is data; the adapter is the same five calls as every target (src/adapter.js).",
+  "target": "salesforce",
+  "name": "Salesforce",
+  "api": "Salesforce REST API (sObject upsert by external ID, SOQL read-back)",
+  "api_version": "v62.0",
+  "auth": {
+    "kind": "oauth2_client_credentials",
+    "app": "External Client App with the client credentials flow enabled and a run-as integration user",
+    "settings": ["SF_LOGIN_URL", "SF_CLIENT_ID", "SF_ALLOWED_HOSTS"],
+    "secrets": ["SF_CLIENT_SECRET"]
+  },
+  "test_org": "Salesforce Developer Edition (free): https://developer.salesforce.com/signup",
+  "setup": [
+    { "object": "Contact", "field": "Workday_Worker_Number__c", "type": "Text(20)", "flags": ["External ID", "Unique"], "why": "Matches each worker to one contact, so a rerun updates instead of duplicating" },
+    { "object": "Contact", "field": "Workday_Active__c", "type": "Checkbox", "flags": [], "why": "A leaver is marked inactive, never deleted" },
+    { "object": "Account", "field": "Workday_Customer_Number__c", "type": "Text(20)", "flags": ["External ID", "Unique"], "why": "Matches each customer to one account" }
+  ],
+  "crosswalks": {
+    "sf_worker_active": { "active": true, "on_leave": true, "terminated": false, "pre_hire": false }
+  },
+  "entities": [
+    {
+      "id": "employee",
+      "label": "Workers to Contacts",
+      "target": { "resource": "Contact", "key": "Workday_Worker_Number__c" },
+      "staging_fields": [
+        { "dst": "Workday_Worker_Number__c", "src": "worker_number", "ops": [["code", 20], ["required", "worker number"]] },
+        { "dst": "FirstName", "src": "given", "ops": ["trim", ["truncate", 40]] },
+        { "dst": "LastName", "src": "family", "ops": ["trim", ["truncate", 80], ["required", "family name"]] },
+        { "dst": "Email", "src": "work_email", "ops": ["trim", ["truncate", 80]], "omit_empty": true },
+        { "dst": "Workday_Active__c", "src": "status", "ops": [["map", "sf_worker_active"]] }
+      ]
+    },
+    {
+      "id": "customer",
+      "label": "Customers to Accounts",
+      "target": { "resource": "Account", "key": "Workday_Customer_Number__c" },
+      "staging_fields": [
+        { "dst": "Workday_Customer_Number__c", "src": "party_number", "ops": [["code", 20], ["required", "party number"]] },
+        { "dst": "Name", "src": "name", "ops": ["trim", ["truncate", 255], ["required", "party name"]] }
+      ]
+    }
+  ],
+  "cannot": [
+    "Salesforce users and licences: workers become contacts, not users",
+    "Job title, manager and department: not in the staged worker rows yet",
+    "Deleting records: a leaver or a closed customer is updated, never removed",
+    "Opportunities, cases and anything Salesforce owns"
+  ],
+  "people_scope": {
+    "_about": "INT-025 for this target: the worker fields that may go to Salesforce. A sign-off for Business Central does not carry over; this scope needs its own before any real load.",
+    "target": "salesforce",
+    "recipient": "Salesforce (the customer's own org)",
+    "purpose": "Workers as contacts in the customer's CRM: who the person is at work, their work email and whether they are still employed.",
+    "person_resources": ["Contact"],
+    "worker_sources": ["allWorkers", "allActiveAndTerminatedWorkers", "allActiveEmployees", "allTerminatedEmployees", "allContingentWorkers"],
+    "allowed_classes": ["internal", "employment"],
+    "excluded_classes": ["special_category", "gov_id", "bank", "compensation", "contact", "statutory"],
+    "entities": {
+      "employee": {
+        "workday_fields": ["employeeID", "legalName_FirstName", "legalName_LastName", "email_PrimaryWork", "businessTitle", "hireDate", "terminationDate1", "activeStatus", "onLeave", "company"],
+        "fields": {
+          "Workday_Worker_Number__c": "core.employment.worker_number",
+          "FirstName": "core.person.legal_name",
+          "LastName": "core.person.legal_name",
+          "Email": "core.person.work_email",
+          "Workday_Active__c": "core.employment.status"
+        }
+      }
+    },
+    "sign_off": null
+  }
+}

@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - run: node --test migrate/test/migrate.test.js
+      - run: node --test migrate/test/*.test.js
       - name: Data dictionary is current
         run: node migrate/tools/dictionary.mjs --check && node migrate/tools/people_scope.mjs --check
       - run: node -e "import('./migrate/src/run.js').then(m => { const c = m.loadConfig(); console.log(c.entities.length + ' entities in load order') })"
