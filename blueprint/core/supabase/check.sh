@@ -4,7 +4,8 @@
 # CI runs it in the `supabase` job of blueprint-schemas.yml against the supabase/postgres image.
 # 1. Builds the released core (base-ref's migrations, seed and setup.sql) in Supabase's database.
 # 2. Applies this branch's migrations and setup.sql; an existing table that gains or loses rows fails, unless a new
-#    migration declares the growth in blueprint/core/upgrade_growth.csv (as upgrade_check.sh allows).
+#    migration declares the growth in blueprint/core/upgrade_growth.csv; policy tables reloaded from repo files are
+#    exempt (blueprint/core/upgrade_compare.sh, shared with upgrade_check.sh).
 # 3. Checks what Supabase's API roles can reach: anon nothing in public, authenticated only through core_app.
 # 4. Signs in as a seeded person through request.jwt.claims (as PostgREST does): they read their own employment and
 #    not everyone's;
@@ -37,17 +38,14 @@ counts > "$TMP/before"
 blueprint/core/migrate.sh -d "$DB"
 "${PSQL[@]}" -f blueprint/core/supabase/setup.sql 2>&1 | grep -v 'no privileges could be revoked' || true
 counts > "$TMP/after"
-# As in upgrade_check.sh: a NEW migration may add rows only to a table it names in blueprint/core/upgrade_growth.csv.
-grow=""
-for m in $new_migs; do
-  grow="$grow $(awk -F, -v m="$m" 'NR > 1 && $1 == m {print $2}' blueprint/core/upgrade_growth.csv 2>/dev/null | tr '\n' ' ')"
-done
-join -a1 -a2 -e0 -o 0,1.2,2.2 "$TMP/before" "$TMP/after" | awk -v grow="$grow" '
-  BEGIN { n = split(grow, g, " "); for (i = 1; i <= n; i++) ok[g[i]] = 1 }
-  $2 != $3 && $2 != 0 { print (($3 > $2 && ($1 in ok)) ? "   grew (upgrade_growth.csv)" : "   CHANGED"), $0 }' > "$TMP/changed"
-cat "$TMP/changed"
-if grep -q CHANGED "$TMP/changed"; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
-echo "upgrade kept every existing row, declared growth aside ($(wc -l < "$TMP/after") tables)"
+# The same comparison as upgrade_check.sh (growth declared in upgrade_growth.csv, policy tables reloaded from repo
+# files), from the one shared script; only tagged lines are shown.
+status=0
+blueprint/core/upgrade_compare.sh "$TMP/before" "$TMP/after" "$new_migs" > "$TMP/table" || status=$?
+grep -E '   (CHANGED|grew|policy)' "$TMP/table" || true
+if [ "$status" = 1 ]; then echo "upgrade changed rows in existing tables" >&2; exit 1; fi
+if [ "$status" != 0 ]; then echo "upgrade_compare.sh failed ($status)" >&2; exit "$status"; fi
+echo "upgrade kept every existing row, declared growth and reloaded policy tables aside ($(wc -l < "$TMP/after") tables)"
 
 # What Supabase's API roles reach. anon: nothing. authenticated: only by being a member of core_app.
 "${PSQL[@]}" -A -t -c "select c.relname || ' (' || c.relkind::text || ')' from pg_class c join pg_namespace n on n.oid = c.relnamespace

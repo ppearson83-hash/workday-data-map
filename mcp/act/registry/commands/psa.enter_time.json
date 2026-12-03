@@ -8,7 +8,7 @@
   "approval": {
     "tier": "rule_completed",
     "rule": "R-TIME-001",
-    "approver": "The project manager, for an entry the rule does not approve",
+    "approver": "The project manager, for an entry outside the rule",
     "agent": "An agent may submit after the person says go ahead; the rule or the project manager completes it."
   },
   "fields": [
