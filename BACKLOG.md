@@ -4176,7 +4176,7 @@ Personas: manager, employee, caio. From wishes: MGR-02, EMP-02, MGR-13, CAIO-14,
 
 ### PSA-005 Draft invoices from unbilled work and measure days from work to invoice
 
-P1 · value 5 · effort M · build · status proposed
+P1 · value 5 · effort M · build · status picked
 
 **Problem.** Approved work sits unbilled because invoice preparation is manual; the CEO wants cash sooner without more billing staff.
 
@@ -4212,7 +4212,7 @@ Personas: cfo, ceo, manager. From wishes: CFO-09, MGR-08, CEO-03, MGR-14, MGR-10
 
 ### PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules
 
-P1 · value 5 · effort L · build · status proposed
+P1 · value 5 · effort L · build · status picked
 
 **Problem.** Billing and revenue recognition use the same template to schedule to installment pattern in Workday; building two engines would double the work and let the two books drift.
 

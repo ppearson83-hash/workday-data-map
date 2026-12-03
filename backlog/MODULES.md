@@ -116,11 +116,11 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | yes |
-| 2 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | proposed | yes |
-| 3 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
-| 4 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | yes |
-| 5 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | proposed | waits on PSA-007 |
+| 1 | PSA-007 Build the schedule engine, first slice: fixed-fee and milestone billing schedules | P1 | picked | yes |
+| 2 | PSA-005 Draft invoices from unbilled work and measure days from work to invoice | P1 | picked | waits on PSA-007 |
+| 3 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | proposed | yes |
+| 4 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
+| 5 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | proposed | yes |
 | 6 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
 | 7 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-007, PSA-006, PSA-009 |
 | 8 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
