@@ -26,3 +26,4 @@ migration,table,reason
 0043_bank_erasure_outbox_check.sql,sod_duty,SEC-046 adds the erase_personal_data duty
 0043_bank_erasure_outbox_check.sql,sod_role_duty,SEC-046 gives privacy_officer the erase_personal_data duty
 0043_bank_erasure_outbox_check.sql,sod_rule,SEC-046 makes erasing personal data and changing bank details a toxic pair
+0043_bank_erasure_outbox_check.sql,sod_audit,SEC-046 audit rows written by 0021's triggers for the new privacy_officer role duty and toxic pair

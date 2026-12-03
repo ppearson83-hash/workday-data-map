@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "6084a05a518e4d14f162ca869481abf07ec2b4dd3ffb152cb2a3b5e043c83546",
+      "sha256": "e3232ec4fe345b4e0e0385fdc6a21bef8db37b227c19e5944731911500245cd5",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
