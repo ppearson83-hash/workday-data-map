@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 381,
-  "title": "INT-005: true deltas in the engine host (snapshot diffing)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
- },
- {
   "number": 389,
   "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
   "state": "Draft",
@@ -40,5 +34,11 @@
   "title": "HR-014: model a reorganisation as a future-dated scenario before committing it (core 0049)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/398"
+ },
+ {
+  "number": 399,
+  "title": "AI-045: row-secured reads work out access once per statement (core 0050)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/399"
  }
 ]
