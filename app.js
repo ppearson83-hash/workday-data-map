@@ -50,7 +50,7 @@ async function runtimeChip(mode, duckdbVersion) {
   const m = JSON.parse(new TextDecoder().decode(bytes));
   const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
   const chip = document.getElementById('runtime');
-  chip.textContent = `${mode} · data ${m.export_date} (${h}) · DuckDB ${m.runtime?.duckdb_wasm ?? duckdbVersion}`;
+  chip.textContent = `${mode} · data ${m.export_date} (${h}) · DuckDB ${duckdbVersion}`;  // the build actually running
   chip.hidden = false;
 }
 

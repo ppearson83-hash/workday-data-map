@@ -92,11 +92,11 @@
       "Cache-Control": "public, max-age=3600"
     },
     "/vendor/*": {
-      "Cache-Control": "public, max-age=86400"
+      "Cache-Control": "no-cache"
     },
     "/vendor/duckdb/duckdb-eh.wasm.gz": {
       "Content-Type": "application/octet-stream"
     }
   },
-  "_headers_comment": "SEC-013: '/*' is the security header set for every static file (third-party origins and why: docs/SUPPLY_CHAIN.md); the rest are cache and content-type rules. e2e/serve.mjs applies '/*' locally."
+  "_headers_comment": "MAP-010: /vendor/* is no-cache (revalidated by ETag) because its file names carry no version, so an upgrade must never pair an old manifest with a new .wasm. SEC-013: '/*' is the security header set for every static file (third-party origins and why: docs/SUPPLY_CHAIN.md); the rest are cache and content-type rules. e2e/serve.mjs applies '/*' locally."
 }

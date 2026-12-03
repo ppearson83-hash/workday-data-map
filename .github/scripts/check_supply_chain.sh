@@ -59,8 +59,19 @@ for dir in vendor/duckdb vendor/fonts; do
 done
 # MAP-010: the explorer loads nothing from another origin: no external stylesheet, and a CSP that names only 'self'
 if grep -niE "<link[^>]+href=[\"']?(https?:)?//" index.html design/src/*.html; then echo "::error file=index.html::external <link> (self-host it, MAP-010)"; bad=1; fi
-if python3 -c 'import json,re,sys; csp=json.load(open("pipeline/publish.json"))["headers"]["/*"]["Content-Security-Policy"]; sys.exit(1 if re.search(r"https?:", csp) else 0)'; then :; else
-  echo "::error file=pipeline/publish.json::the Content-Security-Policy names another origin (MAP-010)"; bad=1; fi
+# Every source in every CSP header must be a quoted keyword ('self', 'none', ...), blob: or data:; a host, scheme or
+# wildcard is another origin.
+if python3 - <<'PY'; then :; else echo "::error file=pipeline/publish.json::a Content-Security-Policy names another origin (MAP-010)"; bad=1; fi
+import json, sys
+bad = []
+for rule, hdrs in json.load(open('pipeline/publish.json'))['headers'].items():
+    for k, v in hdrs.items():
+        if k.lower() != 'content-security-policy': continue
+        for d in filter(None, (x.strip() for x in v.split(';'))):
+            for src in d.split()[1:]:
+                if not (src.startswith("'") or src in ('blob:', 'data:')): bad.append(f'{rule}: {d.split()[0]} {src}')
+print('\n'.join(bad)); sys.exit(1 if bad else 0)
+PY
 # no page may load a script from another origin
 if grep -niE "<script[^>]+src=[\"']?(https?:)?//" index.html design/src/*.html; then echo "::error file=index.html::external script tag (self-host it, SEC-013)"; bad=1; fi
 if grep -nE "(from|import)[[:space:]]*\(?[[:space:]]*[\"'](https?:)?//" app.js design/src/*.mjs; then echo "::error file=app.js::module imported from another origin (self-host it, SEC-013)"; bad=1; fi
