@@ -85,3 +85,7 @@ dimension_rule,*,defaulted,,,,,Required-worktag rules are configuration; re-ente
 intercompany_profile,*,defaulted,,,,,Catalog has only ids for intercompany profiles; a handful of rows set up by hand
 currency_rate,rate,web_service,Financial_Management.Get_Currency_Conversion_Rates,/Response_Data/Currency_Conversion_Rate/Currency_Conversion_Rate_Data/Currency_Rate,,,
 currency_rate,effective_on,web_service,Financial_Management.Get_Currency_Conversion_Rates,/Response_Data/Currency_Conversion_Rate/Currency_Conversion_Rate_Data/Effective_Timestamp,,,Date part of the timestamp
+fin_supplier_origin,*,defaulted,,,,,Written in the new system (FIN-011); suppliers loaded at cut-over have no creator row and so no first-invoice rule
+fin_ap_tolerance,*,defaulted,,,,,Set in the new system (FIN-011); defaults apply until a controller sets them (Workday match tolerances are reviewed by hand)
+fin_ap_capture,*,defaulted,,,,,Written in the new system (FIN-011) when an invoice is read from a supplier document
+fin_ap_match,*,defaulted,,,,,Written in the new system (FIN-011); invoices approved before cut-over are not matched again
