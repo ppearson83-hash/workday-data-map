@@ -163,9 +163,8 @@ Owns: `assessment/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | ASM-029 Measure period close (FIN-03) from periodCloses joined to fiscalPeriods, with a safe company prompt | P2 | in_progress | yes |
-| 2 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
-| 3 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
+| 1 | ASM-027 Finish the event checks and count business days | P2 | proposed | yes |
+| 2 | ASM-028 Show scenarios and rerun differences as charts with insights | P2 | proposed | yes |
 
 ## Integration engine
 
