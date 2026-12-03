@@ -33,11 +33,14 @@ load_id = "synthetic"
 # Every table in the load's manifest becomes a Delta table, after checking each file's sha256 and row count.
 import datetime, hashlib, json
 
-TABLES = ["dim_area", "dim_check", "dim_run", "fact_area_score", "fact_check_result", "dim_agent", "dim_api_client", "fact_activity_daily"]
+HEALTH = ["dim_area", "dim_check", "dim_run", "fact_area_score", "fact_check_result"]
+USAGE = ["dim_agent", "dim_api_client", "fact_activity_daily"]
 base = f"/lakehouse/default/Files/health/{load_id}"
 with open(f"{base}/manifest.json") as f:
     manifest = json.load(f)
-if sorted(manifest["tables"]) != sorted(TABLES):
+# a load always carries the health tables; the usage tables come all together or not at all (then they are kept)
+got = set(manifest["tables"])
+if not set(HEALTH) <= got or got - set(HEALTH) not in (set(), set(USAGE)):
     raise ValueError("the load's tables do not match the model")
 
 def sha256(path):

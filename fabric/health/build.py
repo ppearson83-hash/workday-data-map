@@ -39,7 +39,11 @@ LAKEHOUSE, NOTEBOOK, MODEL = 'HealthLakehouse', 'LoadHealth', 'TenantHealth'
 EXPRESSION = f'DirectLake - {LAKEHOUSE}'
 WS_PLACEHOLDER = '00000000-0000-0000-0000-00000000f101'
 LH_PLACEHOLDER = '00000000-0000-0000-0000-00000000f102'
-DUCK = {'string': 'VARCHAR', 'int64': 'BIGINT', 'double': 'DOUBLE', 'dateTime': 'TIMESTAMP', 'boolean': 'BOOLEAN'}
+# TIMESTAMPTZ is written to Parquet as adjusted to UTC, so Spark reads it as TimestampType, not TIMESTAMP_NTZ (which
+# Direct Lake and the SQL endpoint do not take)
+DUCK = {'string': 'VARCHAR', 'int64': 'BIGINT', 'double': 'DOUBLE', 'date': 'DATE', 'dateTime': 'TIMESTAMPTZ', 'boolean': 'BOOLEAN'}
+HEALTH_TABLES = ('dim_area', 'dim_check', 'dim_run', 'fact_area_score', 'fact_check_result')
+USAGE_TABLES = ('dim_agent', 'dim_api_client', 'fact_activity_daily')
 LOAD_ID = re.compile(r'^[A-Za-z0-9_-]{1,80}$')
 AGENT_KINDS = {'delegated', 'agent_process'}
 
@@ -106,7 +110,18 @@ def health_rows(store: Path) -> dict:
                                            'band': a.get('band'), 'coverage': _num(a.get('coverage'), 'double'),
                                            'red': a.get('red'), 'amber': a.get('amber'),
                                            'not_tested': a.get('not_tested'), 'new_red': a.get('new_red')})
+    order = sorted(out['dim_run'], key=lambda r: (r['as_of'] or '', r['extracted_at'] or '', r['run_id']))
+    for i, r in enumerate(order, 1):
+        r['run_order'] = i
     return out
+
+
+def utc_day(at: str) -> str:
+    """The UTC date of an ISO time; a time with no offset is taken as UTC."""
+    t = dt.datetime.fromisoformat(at.replace('Z', '+00:00'))
+    if t.tzinfo is None:
+        return t.date().isoformat()
+    return t.astimezone(dt.timezone.utc).date().isoformat()
 
 
 def activity_rows(source: Path) -> dict:
@@ -131,7 +146,7 @@ def activity_rows(source: Path) -> dict:
         for e in tl:
             if not e.get('at'):
                 continue
-            key = (e['at'][:10], e['kind'], e['source'], 'agent' if e['kind'] in AGENT_KINDS else 'person')
+            key = (utc_day(e['at']), e['kind'], e['source'], 'agent' if e['kind'] in AGENT_KINDS else 'person')
             events[key] += 1
             who[key].add(account)
     daily = [{'day': k[0], 'kind': k[1], 'source': k[2], 'channel': k[3], 'events': n, 'accounts': len(who[k])}
@@ -142,7 +157,10 @@ def activity_rows(source: Path) -> dict:
 def check_rows(tables: dict):
     """Every table and column the spec names, and no other, before anything is written."""
     errors = []
-    for t, spec in SPEC['tables'].items():
+    for t in tables:
+        if t not in SPEC['tables']:
+            continue
+        spec = SPEC['tables'][t]
         names = [c[0] for c in spec['columns']]
         for i, r in enumerate(tables.get(t, [])):
             if set(r) != set(names):
@@ -175,8 +193,8 @@ def write_data(tables: dict, dest: Path, load_id: str) -> dict:
     con = duckdb.connect()
     manifest = {'load_id': load_id, 'built_at': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                 'tables': {}}
-    for t, spec in SPEC['tables'].items():
-        cols = spec['columns']
+    for t in [t for t in SPEC['tables'] if t in tables]:   # a load without --activity leaves the usage tables as they are
+        cols = SPEC['tables'][t]['columns']
         con.execute(f'create table {t} (' + ', '.join(f'"{c}" {DUCK[k]}' for c, k, _ in cols) + ')')
         rows = tables.get(t, [])
         if rows:
@@ -190,7 +208,7 @@ def write_data(tables: dict, dest: Path, load_id: str) -> dict:
 
 
 # ---------- workspace (schema only) ----------
-TMDL_TYPE = {'string': 'string', 'int64': 'int64', 'double': 'double', 'dateTime': 'dateTime', 'boolean': 'boolean'}
+TMDL_TYPE = {'string': 'string', 'int64': 'int64', 'double': 'double', 'date': 'dateTime', 'dateTime': 'dateTime', 'boolean': 'boolean'}
 
 
 def measure_refs_ok(errors):
@@ -213,6 +231,8 @@ def measure_refs_ok(errors):
 
 def write_workspace(ws: Path):
     errors = []
+    if set(HEALTH_TABLES) | set(USAGE_TABLES) != set(SPEC['tables']):
+        errors.append('every table in fabric/health/model.json must be in HEALTH_TABLES or USAGE_TABLES')
     measure_refs_ok(errors)
     if errors:
         raise SystemExit('\n'.join(errors))
@@ -228,7 +248,7 @@ def write_workspace(ws: Path):
     (nb / 'notebook-content.py').write_text(
         fb.NOTEBOOK_HEAD % {'lh': LH_PLACEHOLDER, 'name': LAKEHOUSE, 'ws': WS_PLACEHOLDER}
         + '\n# PARAMETERS CELL ********************\n\n' + NOTEBOOK_PARAMS + fb.CELL_META
-        + '\n# CELL ********************\n\n' + NOTEBOOK_BODY % {'tables': json.dumps(list(SPEC['tables']))} + fb.CELL_META)
+        + '\n# CELL ********************\n\n' + NOTEBOOK_BODY % {'health': json.dumps(list(HEALTH_TABLES)), 'usage': json.dumps(list(USAGE_TABLES))} + fb.CELL_META)
 
     d = ws / f'{MODEL}.SemanticModel'
     (d / 'definition/tables').mkdir(parents=True)
@@ -257,7 +277,7 @@ def write_workspace(ws: Path):
             lines += [f'\t/// {desc}', f'\tcolumn {fb.q(c)}', f'\t\tdataType: {TMDL_TYPE[kind]}']
             if (t, c) in keys:
                 lines.append('\t\tisHidden')
-            if kind == 'dateTime':
+            if kind in ('date', 'dateTime'):
                 lines.append('\t\tformatString: yyyy-mm-dd')
             lines += [f'\t\tlineageTag: {fb.tag("health", "column", t, c)}', '\t\tsummarizeBy: none',
                       f'\t\tsourceColumn: {c}', '']
@@ -279,11 +299,14 @@ NOTEBOOK_BODY = '''# Generated by fabric/health/build.py (FAB-006). Do not edit 
 # Every table in the load's manifest becomes a Delta table, after checking each file's sha256 and row count.
 import datetime, hashlib, json
 
-TABLES = %(tables)s
+HEALTH = %(health)s
+USAGE = %(usage)s
 base = f"/lakehouse/default/Files/health/{load_id}"
 with open(f"{base}/manifest.json") as f:
     manifest = json.load(f)
-if sorted(manifest["tables"]) != sorted(TABLES):
+# a load always carries the health tables; the usage tables come all together or not at all (then they are kept)
+got = set(manifest["tables"])
+if not set(HEALTH) <= got or got - set(HEALTH) not in (set(), set(USAGE)):
     raise ValueError("the load's tables do not match the model")
 
 def sha256(path):

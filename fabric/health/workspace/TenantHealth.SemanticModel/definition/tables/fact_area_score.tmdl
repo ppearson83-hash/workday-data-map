@@ -2,11 +2,11 @@
 table fact_area_score
 	lineageTag: 4d9eefba-da12-5edc-bd98-8e4bfa85abdb
 
-	measure 'Area score' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( MAX ( fact_area_score[score] ), dim_run[extracted_at] = last )
+	measure 'Area score' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( fact_area_score[score] ), dim_run[run_order] = last )
 		formatString: 0
 		lineageTag: d2cadf33-068b-53d2-b4ce-9b24779b657e
 
-	measure 'Area coverage' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( AVERAGE ( fact_area_score[coverage] ), dim_run[extracted_at] = last )
+	measure 'Area coverage' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( AVERAGE ( fact_area_score[coverage] ), dim_run[run_order] = last )
 		formatString: 0%
 		lineageTag: 5ecc5a75-e88f-508f-a9f3-3c20a8b71fd9
 

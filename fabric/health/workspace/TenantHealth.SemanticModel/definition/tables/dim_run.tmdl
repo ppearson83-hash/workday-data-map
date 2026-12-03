@@ -2,11 +2,11 @@
 table dim_run
 	lineageTag: 7259949a-cca2-529f-8e20-90156ce46cc4
 
-	measure 'Tenant score' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( MAX ( dim_run[tenant_score] ), dim_run[extracted_at] = last )
+	measure 'Tenant score' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( dim_run[tenant_score] ), dim_run[run_order] = last )
 		formatString: 0
 		lineageTag: 52957af5-1c6e-52f2-823b-305216af9319
 
-	measure 'Runnable score' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( MAX ( dim_run[runnable_score] ), dim_run[extracted_at] = last )
+	measure 'Runnable score' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( dim_run[runnable_score] ), dim_run[run_order] = last )
 		formatString: 0
 		lineageTag: 6f837df4-4434-5aae-ade2-4f532b793796
 
@@ -25,13 +25,20 @@ table dim_run
 		summarizeBy: none
 		sourceColumn: as_of
 
-	/// When the data was read.
+	/// When the data was read (UTC).
 	column extracted_at
 		dataType: dateTime
 		formatString: yyyy-mm-dd
 		lineageTag: 4c9bb0ed-0498-52f4-afe2-9c23912f964c
 		summarizeBy: none
 		sourceColumn: extracted_at
+
+	/// 1 for the oldest run, by as_of, then extracted_at, then run_id. Measures read the run with the highest.
+	column run_order
+		dataType: int64
+		lineageTag: f027422d-c533-5419-9fd0-a77c0f5546bc
+		summarizeBy: none
+		sourceColumn: run_order
 
 	/// offline or live.
 	column mode

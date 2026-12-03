@@ -146,3 +146,35 @@ def test_the_build_refuses_a_bad_model_spec(change, needle, monkeypatch, tmp_pat
 def test_rows_that_do_not_match_the_spec_are_refused(tmp_path):
     with pytest.raises(SystemExit, match='do not match'):
         hb.write_data({'dim_area': [{'area': 'x'}]}, tmp_path, 'bad')
+
+
+def test_the_newest_run_is_picked_by_a_unique_order_even_when_two_runs_share_a_read_time(store, tmp_path):
+    """Two snapshots replayed from one store can have the same extracted_at; run_order still tells them apart."""
+    s2 = tmp_path / 'store'
+    import shutil
+    shutil.copytree(store, s2)
+    for f in (s2 / 'snapshots').glob('*.json'):
+        doc = json.loads(f.read_text())
+        doc['snapshot']['extracted_at'] = '2026-12-02T06:00:00Z'
+        f.write_text(json.dumps(doc))
+    runs = hb.health_rows(s2)['dim_run']
+    assert sorted(r['run_order'] for r in runs) == [1, 2]
+    assert max(runs, key=lambda r: r['run_order'])['run_id'] == 'r2'      # later as_of wins, then run_id
+    for t, name, fmt, expr in hb.SPEC['measures']:
+        assert 'extracted_at' not in expr, name
+
+
+def test_a_health_only_load_leaves_the_usage_tables_out(store, tmp_path):
+    hb.main(['data', str(store), '--out', str(tmp_path), '--load-id', 'h'])
+    m = json.loads((tmp_path / 'h/manifest.json').read_text())
+    assert set(m['tables']) == set(hb.HEALTH_TABLES)
+    nb = (ROOT / 'fabric/health/workspace/LoadHealth.Notebook/notebook-content.py').read_text()
+    assert 'got - set(HEALTH) not in (set(), set(USAGE))' in nb
+
+
+def test_dates_and_times_load_as_utc_types(load):
+    con = duckdb.connect()
+    kinds = dict(con.execute(f"select column_name, column_type from (describe select * from '{load / 'dim_run.parquet'}')").fetchall())
+    assert kinds['as_of'] == 'DATE' and kinds['extracted_at'] == 'TIMESTAMP WITH TIME ZONE'
+    assert hb.utc_day('2026-12-01T20:00:00-08:00') == '2026-12-02'
+    assert hb.utc_day('2026-12-01T20:00:00Z') == '2026-12-01'

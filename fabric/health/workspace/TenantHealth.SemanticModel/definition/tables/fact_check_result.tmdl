@@ -2,11 +2,11 @@
 table fact_check_result
 	lineageTag: 51151432-1413-54f8-88fc-291fa5dfc13d
 
-	measure 'Red checks' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = "red", dim_run[extracted_at] = last )
+	measure 'Red checks' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = "red", dim_run[run_order] = last )
 		formatString: 0
 		lineageTag: 8cd3cf5e-d26e-5a54-b6ab-5b7630e1076d
 
-	measure 'Amber checks' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = "amber", dim_run[extracted_at] = last )
+	measure 'Amber checks' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] = "amber", dim_run[run_order] = last )
 		formatString: 0
 		lineageTag: 28e41b2c-cc48-5bd2-aa49-f3acf4011fc4
 
@@ -14,7 +14,7 @@ table fact_check_result
 		formatString: 0
 		lineageTag: b4477a25-9cd3-5340-95c3-276504187a0e
 
-	measure 'Checks run' = VAR last = MAX ( dim_run[extracted_at] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] IN { "green", "amber", "red" }, dim_run[extracted_at] = last )
+	measure 'Checks run' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( COUNTROWS ( fact_check_result ), fact_check_result[status] IN { "green", "amber", "red" }, dim_run[run_order] = last )
 		formatString: 0
 		lineageTag: ee7e6820-50db-5b6d-b58e-07dd18f81789
 
