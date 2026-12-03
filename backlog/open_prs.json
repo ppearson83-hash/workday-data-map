@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  },
  {
-  "number": 403,
-  "title": "FIN-020: indirect tax first slice (UK VAT, dated rates, PSA invoice relay and voids, VAT return)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/403"
- },
- {
   "number": 404,
   "title": "HR-029: HR admins set up only teams and positions in their scope (core 0054)",
   "state": "Draft",
