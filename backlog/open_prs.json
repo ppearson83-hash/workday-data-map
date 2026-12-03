@@ -1,11 +1,5 @@
 [
  {
-  "number": 364,
-  "title": "INT-020 cost: count generated integration runs in the running-cost model",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
- },
- {
   "number": 373,
   "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
   "state": "Ready for review",
@@ -46,5 +40,17 @@
   "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
+ },
+ {
+  "number": 391,
+  "title": "Live/Atlas: say why Workday refused the sign-in token",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/391"
+ },
+ {
+  "number": 393,
+  "title": "AI-008: act-tool and text-to-SQL evals with a release gate",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/393"
  }
 ]
