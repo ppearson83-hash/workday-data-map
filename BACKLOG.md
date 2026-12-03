@@ -827,7 +827,7 @@ Personas: ceo, manager, employee. From wishes: . Depends on: nothing. Evidence:
 
 ### MAP-010 Self-host the explorer runtime and add a browser smoke test
 
-P2 · value 3 · effort M · build · status proposed
+P2 · value 3 · effort M · build · status picked
 
 **Problem.** app.js imports DuckDB-WASM from cdn.jsdelivr.net and DuckDB fetches its Parquet extension from extensions.duckdb.org; when either is blocked the page falls back to Arrow or fails, with only a console warning. There is no automated check that the live page loads.
 
