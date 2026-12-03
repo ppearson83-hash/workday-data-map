@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/351"
  },
  {
-  "number": 353,
-  "title": "HR-007: governed people analytics views (core 0044) and the headcount page",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/353"
- },
- {
   "number": 354,
   "title": "HR-019: people-side check rules as live warnings in every HR dry run",
   "state": "Draft",
@@ -46,12 +40,6 @@
   "title": "CI-002: start scheduled workflows from the Worker's free cron",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/376"
- },
- {
-  "number": 377,
-  "title": "AI-043 follow-up: SQL eval blocked by a 403 on Python's user agent; skipped suites say why",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/377"
  },
  {
   "number": 378,
