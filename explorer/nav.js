@@ -5,7 +5,7 @@
 //   3. All pages (#sitemap): every section and page on one screen, linked from the footer and the find box.
 // Public page (SEC-003): page names and descriptions only. Table names come from the public catalogue in DuckDB.
 import { $, esc, q, getConn, registerView, onNav } from './core.js';
-import { SECTIONS, PAGES, siteIndex, sectionMenu } from '../design/dist/charts.mjs';
+import { SECTIONS, PAGES, FOLDED, siteIndex, sectionMenu } from '../design/dist/charts.mjs';
 
 // Explorer pages are hash links on this document; other pages keep their path.
 const localHref = (p) => (p.view ? '#' + p.view : p.href.replace(/^\/#/, '#'));
@@ -45,7 +45,11 @@ export function decorateSections(top) {
 }
 /** Mark the open page in the drop-downs and the find list. */
 export function markCurrent(view) {
-  for (const a of document.querySelectorAll('.ds-menu a, #findlist a')) {
+  // MAP-036: a folded page has no drop-down entry, so the drop-down marks its parent; the find list marks the page.
+  for (const a of document.querySelectorAll('.ds-menu a')) {
+    a.dataset.v === (FOLDED[view] || view) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  }
+  for (const a of document.querySelectorAll('#findlist a')) {
     a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
 }
@@ -73,7 +77,7 @@ function score(item, words) {
 
 const row = (p, i) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''} class="ds-sec--${esc(p.section)}" data-i="${i}">
   <span class="find-label">${esc(p.label)}${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}</span>
-  <span class="find-where">${esc(p.kind || 'Page')} · ${esc(secOf(p.section)?.label || 'Map')}</span>
+  <span class="find-where">${esc(p.kind || 'Page')} · ${esc(secOf(p.section)?.label || 'Map')}${p.parent ? ` › ${esc(PAGES[p.parent]?.label || p.parent)}` : ''}</span>
   <span class="find-blurb">${esc(p.blurb || '')}</span></a></li>`;
 
 function grouped() {
@@ -153,7 +157,7 @@ function renderSitemap() {
     <p class="ds-lede">Five sections, one for each job. Every page is listed here with what it is for. Press <kbd>/</kbd> on any page to search them.</p></section>
     <div class="sitemap">${SECTIONS.map((s) => `<section class="ds-module ds-sec--${s.id}">
       <h2><a href="#${esc(s.views[0])}">${esc(s.label)}</a></h2><p>${esc(s.job)}</p>
-      <ul>${INDEX.filter((p) => p.section === s.id).map((p) => `<li><a href="${esc(p.href)}">${esc(p.view === s.views[0] ? s.label + ' overview' : p.label)}</a>${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}<span>${esc(p.blurb || '')}</span></li>`).join('')}</ul>
+      <ul>${INDEX.filter((p) => p.section === s.id).map((p) => `<li><a href="${esc(p.href)}">${esc(p.view === s.views[0] ? s.label + ' overview' : p.label)}</a>${p.parent ? ` <span class="desc">in ${esc(PAGES[p.parent]?.label || p.parent)}</span>` : ''}${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}<span>${esc(p.blurb || '')}</span></li>`).join('')}</ul>
     </section>`).join('')}</div>`;
   el.dataset.done = '1';
 }

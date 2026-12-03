@@ -68,6 +68,7 @@ dim_date,date_key,derived,public,false,Calendar date.
 dim_date,year_number,derived,public,false,Calendar year.
 dim_date,month_number,derived,public,false,Calendar month.
 dim_date,year_month,derived,public,false,Year and month as YYYYMM.
+dim_date,month_start,derived,public,false,First day of the month: the report's time axis.
 sec_scope,viewer_email,core.person.work_email,,true,Sign-in name of the viewer.
 sec_scope,role_code,core.role_definition.code,,true,Role the row is granted under.
 sec_scope,employment_id,core.employment.id,,true,Employment the viewer may see.
