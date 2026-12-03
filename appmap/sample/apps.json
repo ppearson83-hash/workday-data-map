@@ -1,0 +1,5 @@
+[
+ {"app_id": "invoice_digest", "name": "Invoice Digest", "kind": "extend", "version": "1.2.0", "build_date": "2026-11-20", "capture_date": "2026-12-03", "source": "sample"},
+ {"app_id": "onboarding_buddy", "name": "Onboarding Buddy", "kind": "extend", "version": "2.0.1", "build_date": "2026-11-28", "capture_date": "2026-12-03", "source": "sample"},
+ {"app_id": "project_time_bridge", "name": "Project Time Bridge", "kind": "integration", "version": "0.9.4", "build_date": "2026-10-02", "capture_date": "2026-12-03", "source": "sample"}
+]
