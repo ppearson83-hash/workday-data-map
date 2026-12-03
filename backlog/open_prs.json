@@ -1,11 +1,5 @@
 [
  {
-  "number": 284,
-  "title": "ASM-011 follow-up: read sources and history for BP-02, BP-06, PSA-01, PSA-03",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/284"
- },
- {
   "number": 324,
   "title": "FIN-007: posting rules turn sub-ledger events into journals",
   "state": "Draft",
