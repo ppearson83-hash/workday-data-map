@@ -5,16 +5,6 @@ name: e2e
 # Daily and on demand: test production (or any base_url given).
 on:
   workflow_call:
-  pull_request:
-    paths:
-      - '**'
-      - '.github/**'
-      - '!backlog/**'
-      - 'backlog/health/**'      # feeds data/health_checks.parquet
-      - 'backlog/tools/**'       # tested by pytest
-      - '!BACKLOG.md'
-      - '!backlog.json'
-      - '!docs/**'
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
@@ -54,7 +44,7 @@ jobs:
           BASE_URL_INPUT: ${{ inputs.base_url }}
         run: |
           case "${{ github.event_name }}" in
-            pull_request|push) url="" ;;  # push = called by the deploy gate
+            pull_request|push|merge_group) url="" ;;  # push = called by the deploy gate, the others by ci.yml
             workflow_dispatch) url="$BASE_URL_INPUT" ;;
             *) url="$PRODUCTION_URL" ;;
           esac
