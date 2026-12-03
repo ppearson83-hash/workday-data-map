@@ -6401,7 +6401,7 @@
     "INT-010"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md (GET /exports/payroll?period=, roadmap phase 5 'Do not build a payroll engine'); operations payroll_interface_import_external_payroll_results, payroll_get_payroll_results; catalog table payroll_result (3-column stub); API segment Payroll Interface (26 operations)",
-   "status": "picked",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },

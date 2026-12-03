@@ -5209,7 +5209,7 @@ Personas: cfo, cio. From wishes: . Depends on: FIN-002. Evidence: kb/snapshot/fi
 
 ### FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** Payroll stays with an outside provider by design, so the cost comes back as a file. Today nothing would post salary, employer taxes and benefits to the ledger or share labour cost to projects.
 

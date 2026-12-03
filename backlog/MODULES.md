@@ -82,7 +82,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | picked | yes |
+| 1 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | in_progress | yes |
 | 2 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | yes |
 | 3 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 4 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on INT-011, INT-017 |
