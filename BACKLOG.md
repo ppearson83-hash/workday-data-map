@@ -463,7 +463,7 @@ Personas: ceo, ciso, cio. From wishes: . Depends on: MAP-032. Evidence:
 
 ### MAP-034 Capture our own field lists for the public load and export operations
 
-P1 · value 4 · effort M · build · status in_progress
+P1 · value 4 · effort M · build · status done
 
 **Problem.** The field lists (api_fields) cover only some operations. About 818 components used by the public load and export operations have no field list, so loads and migrations cannot be planned or checked field by field.
 
