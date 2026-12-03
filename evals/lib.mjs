@@ -185,7 +185,7 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
     run = trace ? await trace.start(c.id) : null;
     const anthropic = run ? run.wrapModel(base) : base;
     const messages = [{ role: 'user', content: c.question }];
-    let calls = 0, bytes = 0, inTok = 0, outTok = 0, final = '', stop = '';
+    let calls = 0, bytes = 0, inTok = 0, outTok = 0, final = '', stop = '', toolErrors = 0;
     for (let turn = 0; turn < maxTurns; turn++) {
       const resp = await anthropic.messages.create({
         model, max_tokens: 16000, system: ANSWER_INSTRUCTIONS, tools, messages,
@@ -202,17 +202,17 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
       const toolResults = [];
       for (const b of resp.content.filter(b => b.type === 'tool_use')) {
         const r = run ? await run.tool(b.name, () => client.call(b.name, b.input ?? {})) : await client.call(b.name, b.input ?? {});
-        calls++; bytes += r.bytes;
+        calls++; bytes += r.bytes; if (!r.ok) toolErrors++;
         toolResults.push({ type: 'tool_result', tool_use_id: b.id, content: r.text, is_error: !r.ok });
       }
       messages.push({ role: 'user', content: toolResults });
     }
     const answer = parseAnswer(final);
-    let pass = false, missing = [], extra = [];
+    let pass = false, missing = [], extra = [], unread = [];
     if (!answer) missing = [`(no parseable JSON answer; stop_reason ${stop})`];
     else if (c.negative) { pass = answer.exists === false; if (!pass) missing = ['(answer should say the object does not exist)']; }
     else {
-      const got = new Set(answer.ids.flatMap(i => { try { return [normRef(i)]; } catch { return []; } }));
+      const got = new Set(answer.ids.flatMap(i => { try { return [normRef(i)]; } catch { unread.push(String(i)); return []; } }));
       missing = c.expect.filter(e => !got.has(normRef(e)));
       const want = new Set(c.expect.map(normRef));
       extra = [...got].filter(g => !want.has(g));
@@ -221,7 +221,11 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
       if (missing.length === 0 && !pass) missing = [`(answer lists ${got.size} ids for ${want.size} expected)`];
     }
     const r = { id: c.id, module: c.module, pass, missing, extra_ids: extra, errors: [], tool_calls: calls, response_bytes: bytes,
-      est_tokens: Math.ceil(bytes / 4), input_tokens: inTok, output_tokens: outTok, ms: Date.now() - t0 };
+      est_tokens: Math.ceil(bytes / 4), input_tokens: inTok, output_tokens: outTok, ms: Date.now() - t0, tool_errors: toolErrors,
+      // AI-043: what the model actually answered, so a failure can be put down to a cause (catalogue ids only)
+      stop_reason: stop, answer_exists: answer ? answer.exists : null, answer_ids: answer ? answer.ids.slice(0, 20).map(String) : null, unread_ids: unread.slice(0, 20),
+      answer_excerpt: pass ? undefined : final.slice(-400) };
+    r.cause = pass ? null : failureCause(r, c);
     if (run) { await run.finish(pass ? 'passed' : 'failed'); r.trace_run_id = run.id; }
     log(r); results.push(r);
     } catch (e) {
@@ -230,6 +234,34 @@ export async function runModel(client, cases, { model = 'claude-opus-5-5', effor
     }
   }
   return results;
+}
+
+// AI-043: one cause per failed case, so a scorecard says why the score is low and not only which cases failed.
+export const CAUSES = {
+  turn_limit: 'Still calling tools when the turn limit ran out',
+  no_json: 'Final answer had no JSON block',
+  said_missing: 'Said the object does not exist',
+  negative_wrong: 'Gave ids for something that does not exist',
+  empty_ids: 'JSON answer with no ids',
+  unread_ids: 'Ids not in kind:id form (for example a bare name)',
+  wrong_ids: 'Ids in the right form, none of them expected',
+  partial: 'Some expected ids, not all',
+  too_many: 'Listed far more ids than asked for',
+  tool_error: 'A tool call failed',
+};
+export function failureCause(r, c = {}) {
+  if (r.pass) return null;
+  if (r.errors?.length) return 'tool_error';
+  if (r.answer_ids == null) return r.stop_reason === 'tool_use' ? 'turn_limit' : 'no_json';
+  if (c.negative) return 'negative_wrong';
+  if (r.answer_exists === false) return 'said_missing';
+  if (r.missing?.[0]?.startsWith('(answer lists')) return 'too_many';
+  const expected = (c.expect ?? []).length;
+  const missed = (r.missing ?? []).length;
+  if (expected && missed < expected) return 'partial';
+  if (!r.answer_ids.length) return 'empty_ids';
+  if (r.unread_ids?.length === r.answer_ids.length) return 'unread_ids';
+  return 'wrong_ids';
 }
 
 // ---------- scorecard ----------
@@ -256,6 +288,7 @@ export function scorecard({ header, results, endpoint, mode, model, map_version 
     tool_calls: { total: sum('tool_calls'), per_question: +(sum('tool_calls') / results.length).toFixed(2) },
     tokens: { input: sum('input_tokens'), output: sum('output_tokens'), tool_result_estimate: sum('est_tokens') },
     cost_usd: PRICES[model] ? +((sum('input_tokens') * PRICES[model][0] + sum('output_tokens') * PRICES[model][1]) / 1e6).toFixed(4) : null,
+    causes: results.filter(r => !r.pass).reduce((a, r) => { const k = r.cause ?? 'missing_ids'; a[k] = (a[k] ?? 0) + 1; return a; }, {}),
     results,
   };
 }
@@ -271,6 +304,11 @@ export function scorecardMarkdown(s) {
     ...Object.entries(s.by_module).map(([m, v]) => `| ${m} | ${v.passed}/${v.cases} | ${(v.score * 100).toFixed(0)}% |`), '',
   ];
   const failed = s.results.filter(r => !r.pass);
+  const causes = Object.entries(s.causes ?? {}).sort((a, b) => b[1] - a[1]);
+  if (causes.length) {
+    lines.push('## Failures by cause', '', '| Cause | Cases |', '|---|---|',
+      ...causes.map(([k, n]) => `| ${CAUSES[k] ?? (k === 'missing_ids' ? 'Expected ids missing' : k)} | ${n} |`), '');
+  }
   if (failed.length) {
     lines.push('## Failed cases', '', '| Case | Missing | Errors |', '|---|---|---|');
     for (const r of failed) lines.push(`| ${r.id} | ${r.missing.join(', ').replace(/\|/g, '\\|')} | ${r.errors.join('; ').replace(/\|/g, '\\|').slice(0, 200)} |`);
@@ -280,8 +318,23 @@ export function scorecardMarkdown(s) {
 
 // AI-039: a fixed-size subset that changes with the seed (the date in CI), so runs on the free model stay inside its
 // daily allowance and still cover every case over a few days. Deterministic for a given seed.
+// AI-043: stratified. Cases are shuffled within their group (module, or kind for the live pack) and the groups are
+// taken in turn, so a sample of 8 from five modules has at least one case from each. The hash is FNV-1a with a
+// murmur finaliser: plain FNV-1a over seed + id ordered by the id's prefix, which once gave 13 PSA cases out of 16.
+export function caseHash(s) {
+  let x = 2166136261;
+  for (const ch of s) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0;
+  x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x ^= x >>> 16;
+  return x >>> 0;
+}
 export function sampleCases(cases, n, seed = '') {
   if (!n || n >= cases.length) return cases;
-  const h = s => { let x = 2166136261; for (const ch of s) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; };
-  return [...cases].sort((a, b) => h(seed + a.id) - h(seed + b.id) || (a.id < b.id ? -1 : 1)).slice(0, n);
+  const order = (a, b) => caseHash(seed + a.id) - caseHash(seed + b.id) || (a.id < b.id ? -1 : 1);
+  const groups = new Map();
+  for (const c of cases) { const g = c.module ?? c.kind ?? ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); }
+  const lanes = [...groups.entries()].map(([g, cs]) => ({ g, cs: cs.sort(order) }))
+    .sort((a, b) => caseHash(seed + '|' + a.g) - caseHash(seed + '|' + b.g) || (a.g < b.g ? -1 : 1));
+  const out = [];
+  for (let i = 0; out.length < n; i++) for (const l of lanes) if (i < l.cs.length && out.length < n) out.push(l.cs[i]);
+  return out;
 }

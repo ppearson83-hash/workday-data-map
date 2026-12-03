@@ -46,7 +46,7 @@
     {
       "id": "map_mcp", "layer": "surfaces", "section": "platform", "name": "Map MCP (/mcp)", "backlog": "ai-platform",
       "summary": "A public, read-only MCP server over the map and the HR, PSA and Finance knowledge bases, with six intent tools instead of raw SQL.",
-      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)", "Scored daily on the free Workers AI model through an endpoint only the evals workflow on main can call (AI-039)"],
+      "does": ["No sign-in: it holds catalogue metadata only", "Scored against golden questions in CI (fails under 0.95)", "Scored daily on the free Workers AI model through an endpoint only the evals workflow on main can call (AI-039)", "Daily samples are stratified by module, failures are grouped by cause on the scorecard, and a warning shows when no daily run has passed in 36 hours (AI-043)"],
       "paths": ["mcp/server.js", "mcp/data", "mcp/test", "mcp/README.md", "evals"],
       "workflows": ["evals"],
       "ai": ["evals-workers-ai", "evals-claude", "mcp-clients"],

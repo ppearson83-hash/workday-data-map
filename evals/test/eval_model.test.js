@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
 import { handleEvalModel, verifyGithubOidc, resetJwksCache, EVAL_AUDIENCE, EVAL_REPOSITORY, EVAL_REPOSITORY_ID, EVAL_OWNER_ID, EVAL_WORKFLOW, DEFAULT_EVAL_MODEL } from '../proxy/eval_model.mjs';
 import { toWorkersAi, fromWorkersAi, workersAiClient, isWorkersAiModel, ModelUnavailable } from '../model_client.mjs';
-import { sampleCases } from '../lib.mjs';
+import { sampleCases, failureCause, scorecard, scorecardMarkdown, loadCases } from '../lib.mjs';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256', use: 'sig' };
@@ -158,4 +158,39 @@ test('a dated sample is fixed for a seed, changes with it and covers the suite',
   const seen = new Set();
   for (let d = 0; d < 40; d++) sampleCases(cases, 5, `day${d}`).forEach((c) => seen.add(c.id));
   assert.equal(seen.size, 30);
+});
+
+// AI-043: the 2026-12-02 run drew 13 PSA cases out of 16, because plain FNV-1a over seed + id sorted by the id prefix.
+test('a sample takes every module in turn, so one module cannot fill it', () => {
+  const { cases } = loadCases();
+  const modules = new Set(cases.map((c) => c.module));
+  for (const day of ['2026-12-02', '2026-12-03', '2026-12-04', '2027-01-15']) {
+    const s = sampleCases(cases, 8, day);
+    assert.equal(s.length, 8);
+    assert.deepEqual(new Set(s.map((c) => c.module)), modules, `${day}: every module in a sample of 8`);
+    const per = {}; s.forEach((c) => { per[c.module] = (per[c.module] ?? 0) + 1; });
+    assert.ok(Math.max(...Object.values(per)) <= Math.ceil(8 / modules.size), `${day}: ${JSON.stringify(per)}`);
+  }
+  const live = [...Array(6)].map((_, i) => ({ id: `L-${i}`, kind: i < 3 ? 'write' : 'read' }));
+  assert.deepEqual(new Set(sampleCases(live, 2, 'x').map((c) => c.kind)), new Set(['write', 'read']));
+});
+
+test('each failed case gets one cause, and the scorecard counts them', () => {
+  const c = { expect: ['bp:a', 'op:S.B'] };
+  const base = { pass: false, errors: [], stop_reason: 'end_turn', answer_exists: true, answer_ids: [], unread_ids: [], missing: ['bp:a', 'op:S.B'] };
+  assert.equal(failureCause({ ...base, answer_ids: null, stop_reason: 'tool_use' }, c), 'turn_limit');
+  assert.equal(failureCause({ ...base, answer_ids: null }, c), 'no_json');
+  assert.equal(failureCause({ ...base, answer_exists: false }, c), 'said_missing');
+  assert.equal(failureCause({ ...base }, c), 'empty_ids');
+  assert.equal(failureCause({ ...base, answer_ids: ['a'], unread_ids: ['a'] }, c), 'unread_ids');
+  assert.equal(failureCause({ ...base, answer_ids: ['bp:z'] }, c), 'wrong_ids');
+  assert.equal(failureCause({ ...base, answer_ids: ['bp:a'], missing: ['op:S.B'] }, c), 'partial');
+  assert.equal(failureCause({ ...base, missing: ['(answer lists 9 ids for 2 expected)'], answer_ids: ['bp:a'] }, c), 'too_many');
+  assert.equal(failureCause({ ...base, answer_ids: ['bp:a'] }, { negative: true }), 'negative_wrong');
+  assert.equal(failureCause({ ...base, pass: true }, c), null);
+  const row = (id, cause) => ({ id, module: 'hr', pass: cause == null, cause, missing: [], errors: [], tool_calls: 1, input_tokens: 1, output_tokens: 1, est_tokens: 1 });
+  const card = scorecard({ header: { suite: 's', version: '1' }, results: [row('A', 'empty_ids'), row('B', 'empty_ids'), row('C', 'turn_limit'), row('D', null)], endpoint: 'x', mode: 'model' });
+  assert.deepEqual(card.causes, { empty_ids: 2, turn_limit: 1 });
+  const md = scorecardMarkdown(card);
+  assert.match(md, /## Failures by cause[\s\S]*\| JSON answer with no ids \| 2 \|[\s\S]*\| Still calling tools when the turn limit ran out \| 1 \|/);
 });

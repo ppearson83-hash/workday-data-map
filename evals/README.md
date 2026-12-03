@@ -102,13 +102,17 @@ A push to main that changes `mcp/live.js`, `mcp/write_allowlist.js` or `evals/li
 - The Worker (`proxy/eval_model.mjs`) checks the token against GitHub's published keys and accepts it only from this repository's `evals.yml` on main. It runs only the models in `EVAL_MODELS`, with at most 2,048 output tokens, and logs the model, outcome and time only.
 - Tool calls and results go to the model as plain text turns, so any Workers AI chat model works.
 
-The free plan has a daily allowance, so CI runs dated samples. A run each day at 05:23 UTC scores:
+The free plan has a daily allowance, so CI runs dated samples. A run each day at 05:23 UTC scores, in this order (cheapest first, so one suite running into the allowance does not leave the others unscored, and each step runs even if the one before failed):
 
-- 8 map questions;
+- 5 plain-English SQL questions;
 - 6 live-tool cases;
-- 5 plain-English SQL questions.
+- 8 map questions (about 11k input tokens each, because every turn resends the tool list).
 
-The sample changes with the date (`--sample N --seed YYYY-MM-DD`), so every case is covered over a few days. Scores are reported (`--report-only`), not gating, because they measure the free model rather than a change. When the allowance is used up, the endpoint answers 503 and the runner reports the run as skipped.
+The sample changes with the date (`--sample N --seed YYYY-MM-DD`), so every case is covered over a few days. Scores are reported (`--report-only`), not gating, because they measure the free model rather than a change. When the allowance is used up, the endpoint answers 503 and the runner reports the run as skipped. It is stratified (AI-043): cases are shuffled within their module (or kind, for the live pack) and the modules are taken in turn, so 8 map questions always include every module. The first run (2026-12-02) drew 13 PSA cases out of 16, because plain FNV-1a over date + id sorted mostly by the id's prefix.
+
+**Failures by cause (AI-043).** A model run records what the model answered for each failed case (its ids, whether it said the object exists, how it stopped, and the last 400 characters) and puts each failure down to one cause: still calling tools at the turn limit, no JSON block, said the object does not exist, no ids, ids not in `kind:id` form, wrong ids, some ids, too many ids. The scorecard leads with a "Failures by cause" table. The first run's 12.5% (2 of 16) came before these were recorded: 2 cases hit the turn limit, 1 gave an id from the REST catalogue instead of the SOAP operation, and 11 returned a JSON answer with none of the expected ids and no others (either no ids, ids in another form, or "does not exist"), so their exact cause shows only from the next run on.
+
+**When the schedule does not fire.** No cron run had fired in this repository as of 2026-12-03. Run the daily job by hand: Actions, evals, Run workflow on main with `daily` ticked. After every push to main, deploy-cloudflare's `eval-freshness` job warns when no daily run has passed in 36 hours, and its summary counts runs that GitHub's own schedule started.
 
 A run outside Actions needs a token. `EVAL_MODEL_TOKEN` is passed through, but the Worker accepts only the workflow's own, so in practice run it from the workflow (Run workflow, model `workers-ai`).
 
