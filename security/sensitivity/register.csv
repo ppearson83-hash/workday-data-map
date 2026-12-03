@@ -1525,6 +1525,16 @@ core,bank_change_request,requested_event_id,bank,Pending self-service change to 
 core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
 core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,hr_people_rule,rule_id,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,check_ref,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,assessment_check,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,applies_to,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,severity,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,params,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,title,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,why_it_matters,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,next_step,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
+core,hr_people_rule,enabled,internal,"HR-019 dry-run rules: which people-side check runs on a hire or job change and its thresholds; no personal data.",blueprint/core/migrations/0045_people_rules_dry_run.sql
 finance,fin_ar_payment,id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,company_id,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
 finance,fin_ar_payment,customer_code,internal,"FIN-010 customer payments: amounts, customer codes and remittance text as received; no personal detail beyond what a payer writes.",blueprint/finance/schema.sql
