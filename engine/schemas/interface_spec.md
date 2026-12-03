@@ -28,6 +28,11 @@ transport:
   frequency: "per pay period"
   file_name_pattern: "..."          # may use {date:YYYYMMDD}, {seq}
 mode: full | delta | full_with_changes
+delta:                              # outbound, optional (INT-005): how `ie.host --state` sends only what changed
+  key: external_id                  # detail field naming one record across runs (never blank, never repeated)
+  leaver:                           # sent for a key delivered last run and gone from this extract
+    keep: [external_id, user_name]  # fields sent with the values delivered last time (the key always is)
+    set: {active: "false"}          # fields sent with these values; every other extract field is blank
 context:                            # facts the layout can't show; inbound specs name their target here (INT-009)
   target_operation: Absence_Management.Enter_Time_Off   # one of knowledge/inbound_operations.yaml
 control:                            # inbound only, required: the supplier's own count and total for each file

@@ -50,10 +50,24 @@ $$;
 comment on function core_walled_class(text) is
   'SEC-010: true for the classes an agent session never reads or writes: special_category, bank, gov_id.';
 
+-- core_via_agent (0012) names the agent from the token. A core_agent login is an agent whatever its token says, so it
+-- now also answers for one: every refusal written against core_via_agent() (bank changes and erasure, inbox
+-- decisions and delegation, corrections, leave cancel, self-service changes, the autonomy switch) covers it too.
+-- MEMBER, not USAGE: a NOINHERIT login, or one granted core_agent WITH INHERIT FALSE (the Supabase authenticator
+-- pattern), is still a member.
+create or replace function core_via_agent() returns text language sql stable as $$
+  select coalesce(
+    nullif(coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'via_agent',
+                    nullif(current_setting('request.jwt.claim.via_agent', true), '')), ''),
+    case when pg_catalog.pg_has_role(session_user, 'core_agent', 'MEMBER')
+              and not coalesce((select r.rolsuper from pg_catalog.pg_roles r where r.rolname = session_user), false)
+         then 'core_agent:' || session_user end)
+$$;
+comment on function core_via_agent() is
+  'The agent acting for the signed-in person: the via_agent claim of the verified token, else core_agent:<login> when the login is a member of core_agent (SEC-010); null when the person acts directly. SEC-028.';
+
 create function core_agent_session() returns boolean language sql stable security definer as $$
   select core_via_agent() is not null
-      or (pg_catalog.pg_has_role(session_user, 'core_agent', 'USAGE')
-          and not coalesce((select r.rolsuper from pg_catalog.pg_roles r where r.rolname = session_user), false))
 $$;
 comment on function core_agent_session() is
   'SEC-010: true when an agent acts in this session: the token names an agent (via_agent), or the login is a member of core_agent (which no setting in the session can change).';
@@ -95,6 +109,13 @@ begin
     raise exception '%: the change starts today or later', p_what using errcode = 'invalid_parameter_value';
   end if;
 end $$;
+
+-- core_mask_account (0042): an agent session sees that an account exists, not its last four digits.
+create or replace function core_mask_account(p_iban text, p_account_no text) returns text language sql stable as $$
+  select case when coalesce(p_iban, p_account_no) is null then null
+              when core_agent_session() then '••••'
+              else '•••• ' || right(regexp_replace(coalesce(p_iban, p_account_no), '\s', '', 'g'), 4) end
+$$;
 
 -- explain_access (0040) says so, rather than listing grants the agent cannot use.
 create or replace function explain_access(p_person uuid, p_field text) returns jsonb language plpgsql stable security definer as $$
@@ -306,7 +327,7 @@ comment on function rpt_headcount_by(text, date) is
 -- ---------------------------------------------------------------------------------------------------------------
 -- Pin, own and grant.
 do $$ declare f text; begin
-  foreach f in array array['core_walled_class(text)', 'core_agent_session()', 'core_can(uuid, text, boolean)',
+  foreach f in array array['core_walled_class(text)', 'core_via_agent()', 'core_agent_session()', 'core_can(uuid, text, boolean)',
                            'core_can_read(uuid, text, boolean)', 'leave_my_requests()', 'leave_my_approvals()',
                            'leave_reason(uuid)', 'core_leave_reason_out_input()', 'core_leave_reason_out_event()', 'core_suppression_min()',
                            'rpt_suppress(jsonb, integer)', 'rpt_headcount_by(text, date)'] loop
@@ -317,6 +338,7 @@ end $$;
 do $$ begin
   execute format('alter function explain_access(uuid, text) set search_path = %I, pg_temp', current_schema());
   execute format('alter function core_bank_writer(uuid, date, text) set search_path = %I, pg_temp', current_schema());
+  execute format('alter function core_mask_account(text, text) set search_path = %I, pg_temp', current_schema());
 end $$;
 grant execute on function core_walled_class(text), core_agent_session(), core_can(uuid, text, boolean),
   core_can_read(uuid, text, boolean), leave_my_requests(), leave_my_approvals(), leave_reason(uuid),

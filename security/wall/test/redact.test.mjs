@@ -46,3 +46,29 @@ test('a chat request is redacted all the way down, tool results included', () =>
   assert.deepEqual(found, { iban: 1, ni_number: 1, account_number: 1, sort_code: 1 });
   assert.equal(messages[0].content, 'You help HR.');
 });
+
+test('hidden, folded, re-spaced and split numbers are removed too', () => {
+  const iban = 'GB82WEST12345698765432';
+  const cases = [
+    'GB82-WEST-1234-5698-7654-32',                       // hyphens
+    'GB82​WEST​12345698765432',                // zero-width spaces
+    'ＧＢ８２ＷＥＳＴ１２３４５６９８７６５４３２',          // full-width
+    'QQ.12.34.56.C', 'QQ 12 34 56 C',                    // NI with dots or spaces
+    '123 45 6789', '123.45.6789',                         // SSN with spaces or dots
+  ];
+  for (const c of cases) {
+    const r = redact(`see ${c} please`);
+    assert.ok(redactedCount(r.found) > 0, c);
+    assert.ok(!/\d{4}/.test(r.text.replace(/\[[a-z_]+ removed\]/g, '')), `${c} -> ${r.text}`);
+  }
+  // A value used as an object key.
+  const k = redactMessages([{ role: 'tool', content: { [iban]: 'x' } }]);
+  assert.ok(!JSON.stringify(k.messages).includes('98765432'));
+  // An IBAN split across two messages at a group boundary.
+  const split = redactMessages([{ role: 'user', content: 'GB82 WEST 1234' }, { role: 'user', content: '5698 7654 32' }]);
+  assert.ok(redactedCount(split.found) > 0);
+  assert.ok(!JSON.stringify(split.messages).includes('7654'));
+  // Ordinary numbered text across messages is not touched by the joined check.
+  const plain = redactMessages([{ role: 'user', content: 'Team 1234' }, { role: 'user', content: 'has 5678 hours' }]);
+  assert.equal(redactedCount(plain.found), 0);
+});

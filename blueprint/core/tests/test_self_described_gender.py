@@ -169,3 +169,10 @@ def test_every_change_is_an_event_that_holds_no_value(db):
     # History is append-only.
     r = db.sql(f"delete from person_pronouns_history where person_id = '{pid(me)}';", check=False)
     assert r.returncode != 0 and 'append-only' in r.stderr
+
+
+def test_the_hr_loader_cannot_reach_legal_sex_gender_or_pronouns(db):
+    # The guard lets a session with no person through as a load. The least-privilege HR loader (HR-028, 0047) is such
+    # a session, so its column allowlist must never name these tables.
+    for t in ('person_statutory', 'person_special_category', 'person_pronouns', 'person_pronouns_history'):
+        assert db.val(f"select coalesce(array_length(hr_load_columns('{t}'), 1), 0);") == '0', t

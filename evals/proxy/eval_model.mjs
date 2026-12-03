@@ -128,11 +128,13 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   try { req = JSON.parse(body || '{}'); } catch { return reply(400, { error: 'bad_json' }); }
   const model = req.model || DEFAULT_EVAL_MODEL;
   if (!EVAL_MODELS.includes(model)) return reply(400, { error: 'model_not_allowed', models: EVAL_MODELS });
-  const cleaned = cleanMessages(req.messages), tools = cleanTools(req.tools);
-  if (!cleaned || !tools) return reply(400, { error: 'bad_request' });
-  // SEC-010: bank and national ID values are taken out before anything reaches the model; the log gets the count only.
+  const cleaned = cleanMessages(req.messages), rawTools = cleanTools(req.tools);
+  if (!cleaned || !rawTools) return reply(400, { error: 'bad_request' });
+  // SEC-010: bank and national ID values are taken out before anything reaches the model, from the messages and the
+  // tool definitions alike; the log gets the count only.
   const { messages, found } = redactMessages(cleaned);
-  const redacted = redactedCount(found);
+  const { messages: tools, found: toolFound } = redactMessages(rawTools);
+  const redacted = redactedCount(found) + redactedCount(toolFound);
   const max_tokens = Math.min(Math.max(Number(req.max_tokens) || 1024, 16), MAX_TOKENS);
   const t0 = now;
   try {
