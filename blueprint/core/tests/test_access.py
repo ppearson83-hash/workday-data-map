@@ -766,3 +766,57 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
             assert r.returncode != 0 and 'permission denied' in r.stderr, q
     finally:
         w.db.sql("delete from bank_change_request where iban = 'GB00PENDING'")
+
+
+# SEC-007: the auditor reads every log, every history table, the chain and the as-of views; it writes nothing, runs
+# no command, and nobody signed in through core_app or core_service can become it.
+def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_gained(world):
+    w = world
+    db = w.db
+    aud = f'core_auditor_login_{uuid.uuid4().hex[:8]}'
+    db.sql(f'create role {aud} nologin; grant core_auditor to {aud};')
+    as_aud = lambda q: db.sql(f'begin; set local role {aud};\n{q}\nrollback;', check=False)
+    try:
+        tables = db.val("""select string_agg(relname, ' ' order by relname) from pg_class
+          where relnamespace = current_schema()::regnamespace and relkind = 'r'
+            and (relname in ('event_log', 'sod_audit', 'audit_chain', 'employment', 'employment_status', 'assignment')
+                 or relname like '%\\_history')""").split()
+        assert {'event_log', 'sod_audit', 'audit_chain', 'person_history', 'person_bank_account_history'} <= set(tables)
+        for t in tables:                                       # every row, as the owner sees them
+            assert last(as_aud(f'select count(*) from {t};')) == db.val(f'select count(*) from {t}'), t
+        assert last(as_aud('select count(*) from v_event_audit;')) == db.val('select count(*) from event_log')
+        assert last(as_aud('select count(*) from worker_as_of(current_date, now());')) \
+            == db.val('select count(*) from worker_as_of(current_date, now())')
+        # Nothing it should not: the current personal and pay tables stay closed.
+        for t in ('person_contact', 'person_bank_account', 'compensation', 'role_assignment'):
+            r = as_aud(f'select count(*) from {t};')
+            assert r.returncode != 0 and 'permission denied' in r.stderr, t
+        # No write grant on any table, and every write it tries fails.
+        writable = db.val(f"""select string_agg(relname, ',') from pg_class where relnamespace = current_schema()::regnamespace
+          and relkind in ('r', 'p', 'v') and has_table_privilege('{aud}', oid, 'INSERT, UPDATE, DELETE, TRUNCATE')""")
+        assert writable == '', writable
+        emp = db.val('select id from employment limit 1')
+        for q in (f"insert into event_log (event_type, subject_type, subject_id, actor_service) values ('x', 'employment', '{emp}', 'seed');",
+                  "insert into sod_audit (table_name, op) values ('x', 'INSERT');",
+                  "update person_history set recorded_during = recorded_during;", "delete from person_history;",
+                  "insert into audit_chain (seq, log, row_id, prev_hash, row_hash) values (1e9, 'event_log', 1, '\\x00', '\\x00');",
+                  "select core_audit_export_mark(1, '00', 1, repeat('a', 64));",
+                  f"select core_append_event('note.added', 'employment', '{emp}');",
+                  f"select person_set_contact('{w.t_in}', null, 'x@example.test', null);"):
+            r = as_aud(q)
+            assert r.returncode != 0, q
+        # It cannot be gained: core_app and core_service are not members, and a signed-in session cannot SET ROLE to it
+        # or grant it to itself.
+        for r in ('core_app', 'core_service', w.login):
+            for target in ('core_auditor', 'core_audit_export'):
+                assert db.val(f"select pg_has_role('{r}', '{target}', 'member')") == 'f', (r, target)
+        # SET ROLE is checked against the signed-in login (session_user), so sign in as the core_app login itself.
+        me = w.viewers['employee_self']['person']
+        for q in ('set role core_auditor;', 'set role core_audit_export;', 'grant core_auditor to core_app;',
+                  f'grant core_auditor to {w.login};'):
+            r = db.sql(f'set session authorization {w.login};\n{q}', check=False)
+            assert r.returncode != 0 and 'permission denied' in r.stderr, (q, r.stderr)
+        r = w.as_person(me, 'select count(*) from audit_chain;')
+        assert r.returncode != 0 and 'permission denied' in r.stderr, r.stderr
+    finally:
+        db.sql(f'drop role if exists {aud};', check=False)

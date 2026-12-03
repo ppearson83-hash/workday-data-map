@@ -1583,3 +1583,17 @@ psa,invoice_line_source,billable_transaction_id,internal,"Which billable rows an
 psa,invoice_line_source,amount,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,released_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,created_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+core,audit_chain,seq,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,log,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,row_id,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,text_version,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,prev_hash,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,row_hash,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain,chained_at,internal,"Audit chain links (SEC-007): positions and SHA-256 hashes only; the rows they cover keep their own classes.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,id,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,through_seq,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,head_hash,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,rows_exported,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,manifest_sha256,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,exported_at,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_export_mark,exported_by,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
