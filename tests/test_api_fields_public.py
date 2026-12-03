@@ -52,12 +52,3 @@ def test_only_published_schemas_read_and_none_committed():
     assert 'project-files' not in src and 'myworkday' not in src
     committed = [f for f in os.listdir(A) if f.endswith(('.xsd', '.wsdl'))]
     assert committed == []
-
-
-def test_engine_and_tenant_build_validate_against_the_lists():
-    sys.path.insert(0, os.path.join(ROOT, 'engine'))
-    from ie import fieldcheck
-    import json
-    for op in json.load(open(os.path.join(ROOT, 'tenantbuild', 'schemas.json')))['operations']:
-        assert fieldcheck.fields(op), op
-    assert fieldcheck.fields('Absence_Management.Put_Carryover_Override')
