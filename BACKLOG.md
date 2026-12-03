@@ -4242,7 +4242,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Nobody will commit to a cutover date without evidence that nothing was lost, and the migration design has never been run against real extracts. This is the first slice of the 90 day path off Workday. Needs the integration engine as migration extractor (INT-019, CIO-19), the dependency-ordered extraction plan (MAP-016), the migration field-coverage report (MAP-009), the HR knowledge base conforming to the contract (MAP-017, done) and no tenant data in the public explorer or knowledge bases (SEC-003, done).
 
@@ -4260,7 +4260,7 @@ Personas: ceo, chro, cio. From wishes: CEO-07, CHRO-15, CIO-15, CIO-02, CIO-19. 
 
 ### HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch
 
-P1 · value 5 · effort L · hardening · status picked
+P1 · value 5 · effort L · hardening · status in_progress
 
 **Problem.** The current-state HR load (HR-008) runs as the database owner, which can do anything. Some rows it causes are not stamped with the load batch: trigger-written rows (person detail events, employment status versions), in-place entity updates, and compensation, which has no load batch column. So a bad load cannot be fully traced or backed out.
 
