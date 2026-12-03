@@ -308,7 +308,7 @@
     "SEC-007"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s6 access_log (person_id, via_agent, action, classes, purpose); hr-kb/docs/security-model.md s5.6 and hr_admin row 'special_category read audited'",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-009",
@@ -380,7 +380,7 @@
     "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-011",

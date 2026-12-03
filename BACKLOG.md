@@ -3318,7 +3318,7 @@ Personas: ciso, cfo, ceo, caio. From wishes: CISO-06, CFO-15, CAIO-09, CEO-12. D
 
 ### SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports
 
-P2 · value 5 · effort M · safeguard · status in_progress
+P2 · value 5 · effort M · safeguard · status done
 
 **Problem.** Ethnicity, disability, health and leave-reason data can leak through an embedding, a prompt, an application log or a report with a cell of two people, even when RLS on the base table is correct.
 
@@ -3424,7 +3424,7 @@ Personas: ciso, cfo, chro. From wishes: . Depends on: SEC-030. Evidence: Found b
 
 ### SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked
 
-P2 · value 4 · effort M · build · status proposed
+P2 · value 4 · effort M · build · status picked
 
 **Problem.** Writes are logged but browsing is not. Staff will not trust an AI-native HR system unless they can see who, or which agent, read their pay, bank, ID and special-category data and why.
 
