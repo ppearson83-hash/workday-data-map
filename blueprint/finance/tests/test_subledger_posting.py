@@ -402,3 +402,14 @@ def test_old_exceptions_never_starve_new_events(db):
     fresh = customer_invoice(db, [{'amount': 2, 'category': 'consulting'}])
     db.as_person('acct', 'select fin_post_subledger_events(false, 1)')
     assert db.run(f"select status from fin_subledger_event where id = '{fresh}'") == 'posted'
+
+
+def test_exceptions_retry_least_recently_tried_first(db):
+    stuck = [customer_invoice(db, [{'amount': 2, 'category': 'consulting'}], day="'2026-02-10'")   # closed period
+             for _ in range(3)]
+    db.post()
+    tried = set()
+    for _ in range(3):
+        db.as_person('acct', 'select fin_post_subledger_events(false, 1)')
+        tried.add(db.run("select id::text from fin_subledger_event where status = 'exception' order by last_attempt_at desc nulls last limit 1"))
+    assert tried == set(map(str, stuck))

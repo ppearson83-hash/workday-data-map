@@ -55,11 +55,11 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "7bb99ec87f188592af052d309312bfb5c1d913f51bad7d83b29f36e21fda6223",
+      "sha256": "eb809f42e70a3ce679c4017a2f24c7540a2d900f4a7afa7dc3bc26290fce13c0",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
-      "sha256": "5d683e5daac92b339ab46ca09ef61a25734df9cd03f816f30cb72d60acbc34f4",
+      "sha256": "833eb432e429ea42049d9d7e12c33174d13d5c762fb7c60e1a52d14173010f7f",
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
     },
     "blueprint/hr/": {
@@ -75,7 +75,7 @@
       "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
-      "sha256": "b4c0fb114106da97bc3a8f72497e08f3d6b9b8e2c22fde21160bb8e391d1261b",
+      "sha256": "cd66df77c6253ccbfdfd7dd7e54b897aa33148c871b95fa697fb86905ec8f116",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
@@ -185,20 +185,20 @@
       "sha256": "1591b2a9400d3f1c34161d262d6da664fc1946434fd8e4dbae25cc454e4cc43b"
     },
     "health_checks.parquet": {
-      "rows": 140,
-      "sha256": "a8ec9ade2cacd27f93dc2fc1005ae65074a9d4dc589304b3841960a6f9b3a261"
+      "rows": 144,
+      "sha256": "b0ffff98adbe18f3b028e3b6afbe5b83d2af50279aecd1f6a4928bc1f8d8a14a"
     },
     "health_checks.arrow": {
-      "rows": 140,
-      "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
+      "rows": 144,
+      "sha256": "a366e1e967eda4f7931e3a7606f4c06fd3f9870b7ab2a329c846fd30f924958e"
     },
     "migration_coverage.parquet": {
-      "rows": 1144,
-      "sha256": "77f3ace7026e1a46f210faf165cffbb2b5e00cc8a289b837baddc8f97e0be145"
+      "rows": 1145,
+      "sha256": "4916f259f4c8ff1daf3c1104943dc04a833509a87eb9f9b517644141845a48d9"
     },
     "migration_coverage.arrow": {
-      "rows": 1144,
-      "sha256": "8c53aa01307d075b521a7efcfe8bf6be2f1fa466475f8bba94aea2e18a076a63"
+      "rows": 1145,
+      "sha256": "28f8266da1289494a5b571fa9f94424ec23e1f1282096fb0ce3c6a8b5d168402"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -308,7 +308,7 @@
       "sha256": "d213fc179799c38ddefdfa5e97cd1c9e097b173c60eb4031f4c674da18f7486a"
     },
     "blueprint/finance.json": {
-      "sha256": "b836e2b91a1c0c98d222c3970a0768f99fb27a91ecdd51b62daaaa0a535af0aa"
+      "sha256": "02634258542ddd2aefd9ede190ba90085d941b5b5b7723f0fa58fffd51aa903b"
     },
     "blueprint/hr.json": {
       "sha256": "486e3730d37c5908c4b4b1b4c3f0cbf0117703cc23b92034aeb5039dd8c16c9b"

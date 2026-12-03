@@ -180,7 +180,7 @@
     "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-007",
@@ -328,7 +328,7 @@
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-011",
@@ -396,7 +396,7 @@
     "AI-011"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-013",
@@ -1008,7 +1008,7 @@
    "depends_on": [
     "PSA-004"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "AI-035",
@@ -1060,7 +1060,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "AI-037",
@@ -1111,7 +1111,7 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-039",
@@ -1167,6 +1167,45 @@
     "AI-011"
    ],
    "evidence": "Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035",
+   "status": "done"
+  },
+  {
+   "id": "AI-041",
+   "title": "Signed-in pages stop claiming they never show tenant data",
+   "type": "build",
+   "problem": "The health and connections pages are signed-in pages that show a tenant's own results, but their footer comes from the shared siteFooter and says the site never holds a customer's tenant data. On those pages the claim is false.",
+   "outcome": "The shared footer takes a local option with honest wording for pages that show the signed-in person's tenant results, and the health and connections pages use it.",
+   "personas": [
+    "ciso",
+    "cio",
+    "manager"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "S",
+   "priority": "P2",
+   "acceptance_criteria": "siteFooter in charts.mjs accepts a local option; health/page.mjs and connections/page.mjs pass it; their footer says the page shows results for the signed-in tenant and that nothing is published; public pages keep the current wording; a test covers both wordings.",
+   "depends_on": [
+    "AI-036"
+   ],
+   "status": "done"
+  },
+  {
+   "id": "AI-042",
+   "title": "Stop every data pull request colliding on the one manifest file",
+   "type": "build",
+   "problem": "data/manifest.json holds one hash per input tree in a single file, so any two pull requests that touch data/, blueprint/ or api_fields/ conflict on it even when their real changes are unrelated. Merges have to go one at a time through a queue, each needing a fresh merge of main and a full rebuild, and eight pull requests can wait over two hours.",
+   "outcome": "Pull requests that change different input trees no longer conflict, so unrelated data changes can merge without waiting for each other. The drift check stays as strict as today.",
+   "personas": [
+    "cio",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": "Tree hashes live one per file (or the manifest is rebuilt deterministically by a merge driver or CI step) so two branches changing different trees merge cleanly; CI still fails on drift between inputs and published data; two test branches changing data/ and blueprint/ respectively merge without a manual rebuild; backlog/OPERATING_MODEL.md says which changes still need the queue (same tree, core migrations).",
+   "depends_on": [],
    "status": "done"
   }
  ]

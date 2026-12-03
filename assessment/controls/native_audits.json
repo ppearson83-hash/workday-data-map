@@ -67,7 +67,8 @@
      "name": "Security Exception Audit",
      "file": "security_exception_audit",
      "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
-     "notes": "Put the rows of both tabs (domain policy exceptions and Security Group Exceptions) in the one file."
+     "notes": "Put the rows of both tabs (domain policy exceptions and Security Group Exceptions) in the one file.",
+     "setup_object": "domain_security_policies"
     }
    ]
   },
@@ -93,7 +94,8 @@
        "Compliant"
       ]
      },
-     "notes": "Column shape not yet confirmed on a tenant export: only recommendations that are not met count."
+     "notes": "Column shape not yet confirmed on a tenant export: only recommendations that are not met count.",
+     "setup_object": "domain_security_policies"
     }
    ]
   },
@@ -103,7 +105,8 @@
     {
      "name": "Business Process Exception Audit",
      "file": "business_process_exception_audit",
-     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "setup_object": "bp_definitions_and_steps"
     }
    ]
   },
@@ -123,7 +126,8 @@
     {
      "name": "Condition Rule Exception Audit",
      "file": "condition_rule_exception_audit",
-     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "setup_object": "bp_definitions_and_steps"
     },
     {
      "name": "Benefits Condition Rule Exception Audit",
@@ -148,7 +152,8 @@
     {
      "name": "Organization Assignment Exception Audit",
      "file": "organization_assignment_exception_audit",
-     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "setup_object": "worktags"
     },
     {
      "name": "Hierarchies with Duplicates",
@@ -189,7 +194,8 @@
      "name": "Journal Entry Exception Audit",
      "file": "journal_entry_exception_audit",
      "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
-     "notes": "Prompted by company: put the rows of every company in scope in the one file."
+     "notes": "Prompted by company: put the rows of every company in scope in the one file.",
+     "setup_object": "journals"
     }
    ]
   },
@@ -209,7 +215,8 @@
     {
      "name": "Integration Exception Audit",
      "file": "integration_exception_audit",
-     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service"
+     "fetch": "export only: a task-based delivered audit, it cannot be copied to a custom report or run as a web service",
+     "setup_object": "integration_systems"
     }
    ]
   },
@@ -227,7 +234,8 @@
       "args": {
        "query": "SELECT workdayID FROM scheduledFutureEIBsWithExceptions"
       }
-     }
+     },
+     "setup_object": "integration_systems"
     },
     {
      "name": "Scheduled Future Reports exception audit",
@@ -239,7 +247,8 @@
       "args": {
        "query": "SELECT workdayID FROM scheduledFutureReportsWithExceptions"
       }
-     }
+     },
+     "setup_object": "custom_reports"
     }
    ]
   }

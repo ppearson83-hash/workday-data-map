@@ -962,6 +962,7 @@ do $catalog$ begin
 ["public", "fin_subledger_event", "event_type", "internal"],
 ["public", "fin_subledger_event", "id", "internal"],
 ["public", "fin_subledger_event", "journal_id", "internal"],
+["public", "fin_subledger_event", "last_attempt_at", "internal"],
 ["public", "fin_subledger_event", "outbox_id", "internal"],
 ["public", "fin_subledger_event", "posted_at", "internal"],
 ["public", "fin_subledger_event", "received_at", "internal"],

@@ -1493,6 +1493,7 @@ finance,fin_subledger_event,rules_used,internal,"FIN-007 sub-ledger events for p
 finance,fin_subledger_event,journal_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
 finance,fin_subledger_event,outbox_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
 finance,fin_subledger_event,posted_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,last_attempt_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
 psa,billable_transaction,rate_card_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,billable_transaction,rate_rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,billable_transaction,rate_valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql

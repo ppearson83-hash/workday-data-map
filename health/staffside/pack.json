@@ -1,0 +1,13 @@
+{
+ "pack": "staff_side",
+ "title": "Is this tenant healthy for the people in it?",
+ "version": "1",
+ "notes": "TH-022. Run by health/dataconfig/pack_run.py like the data quality pack: HC-D-060 to HC-D-063 are rules of the assessment engine's staff_side pack over the business process steps and pay results the catalogue already reads; HC-D-016 (data subject requests overdue) is reused as it is from the catalogue. Every output is a share, a count, a median or an age band by request type or pay period.",
+ "checks": [
+  {"id": "HC-D-060", "source": "assessment", "rules": [["staff_side", "ASM-ST-01"]], "setup_object": "bp_definitions_and_steps"},
+  {"id": "HC-D-061", "source": "assessment", "rules": [["staff_side", "ASM-ST-02"]], "setup_object": "bp_definitions_and_steps"},
+  {"id": "HC-D-062", "source": "assessment", "rules": [["staff_side", "ASM-ST-03"]], "setup_object": "bp_definitions_and_steps"},
+  {"id": "HC-D-063", "source": "assessment", "rules": [["staff_side", "ASM-ST-04"]], "setup_object": null},
+  {"id": "HC-D-016", "source": "catalogue"}
+ ]
+}
