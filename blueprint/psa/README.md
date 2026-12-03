@@ -50,7 +50,7 @@ Entries are grouped per project and approver into one `psa_time_approval` proces
 
 - **Who approves.** The project manager. Their own time on their own project, and time on a project with no manager, goes to the worker's own manager (HR-026 `resolve_approver`, then the HR owner). Nobody decides a task holding their own time, directly or as a delegate: `approve_time` and the inbox both refuse it. An agent session cannot approve.
 - **Bulk decide.** `psa.approve_time(tasks[], returns, comment)` approves every waiting entry on the tasks except those returned (`[{time_entry_id, reason}]`). Deciding the task in the inbox (`inbox_decide`) approves or returns all of it.
-- **Rule completion.** `psa.time_approval_policy` mirrors SEC-002: `psa/review_project_time` in [security/autonomy/commands.csv](../../security/autonomy/commands.csv) is `draft_only`, so a person approves every entry (a test keeps the row equal to the CSV and to rule R-TIME-001 in rules.csv). Only when the row says `rule_completed` and is not switched off does an entry that passes every rule complete by R-TIME-001. That records the rule id and version, the reason in plain words, the amount limit applied and the named person exceptions go to, writes a `time.approved_by_rule` event with the system as the actor, and samples the step for human review at the rule's rate (a `psa_time_rule_review` task; PSA-019 reads `sampled` and `sample_task_id`). Nothing completes by rule while any time rule is switched off, for a resubmitted entry, or over the amount limit, whatever the rule rows say. A trigger refuses any entry reaching approved without a named person other than the worker, or the rule while the policy allows it; new time is written as draft or submitted only (owner-loaded history marked `import` is the one exception, so `psa/enter_time` now records submitted time), and approved time cannot be edited. Every change to `time_approval_policy` or `time_rule` is an event. `switched_off` is the one kill switch for approving time: the act engine's `AUTONOMY_OFF_R-TIME-001` only governs recording time, which no longer approves it.
+- **Rule completion.** `psa.time_approval_policy` mirrors SEC-002: `psa/review_project_time` in [security/autonomy/commands.csv](../../security/autonomy/commands.csv) is `draft_only`, so a person approves every entry (a test keeps the row equal to the CSV and to rule R-TIME-001 in rules.csv). Only when the row says `rule_completed` and is not switched off does an entry that passes every rule complete by R-TIME-001. That records the rule id and version, the reason in plain words, the amount limit applied and the named person exceptions go to, writes a `time.approved_by_rule` event with the system as the actor, and samples the step for human review at the rule's rate (a `psa_time_rule_review` task; PSA-019 reads `sampled` and `sample_task_id`). Nothing completes by rule while any time rule is switched off, for a resubmitted entry, or over the amount limit, whatever the rule rows say. A trigger refuses any entry reaching approved without a named person other than the worker, or the rule while the policy allows it; new time is written as draft or submitted only (owner-loaded history marked `import` is the one exception, so `psa/enter_time` now records submitted time), and approved time cannot be edited. Every change to `time_approval_policy` or `time_rule` is an event. The one kill switch for approving time by rule is the SEC-006 core switch `AUTONOMY_OFF_R-TIME-001` (`autonomy_switch`: all, rule R-TIME-001 or a command that uses it, set with `core_set_autonomy_switch` by a security admin); since PSA-019 the PSA `switched_off` column cannot be set and only reports that switch (AI-033).
 - **Returned time.** `psa.my_returned_time()` shows the worker the rule's name, its reason in plain words, the approver's reason and a corrected draft (hours cut to the plan or the daily limit, a weekend day moved to the Friday, a closed-period date moved to the first open day). `psa.resubmit_time(entry)` sends the corrected entry back in one call, linked to the original by `resubmits_time_entry_id`, and it goes straight to a person.
 - **Owner-rights code.** The routing work set is a local array, never a session temp table, and app sessions have no TEMP right on the database, so a caller cannot shadow a table inside owner-rights code (security review of PR #220).
 - **Evidence.** `psa.v_time_approval_evidence` returns, for any approved entry, whether a person or the rule approved it and on what basis. [assessment/controls/own_events.py](../../assessment/controls/own_events.py) exports these as `approval_events.csv`, and assessment check CTL-BP-04d reports rule-completed time as a controlled step and a money event with no rule and no approver as a finding. `time_approval` and the evidence view are owner-only until PSA-019 adds a scoped read; a sample review's decision is recorded but acted on by PSA-019, and sampling is per project group.
@@ -173,6 +173,29 @@ Migration `0014_project_financials.sql`. Every project gets one page of budget, 
 - Tests: `tests/test_project_financials.py` checks the owner views against the hand calculation in
   `tests/fixtures/project_financials_expected.csv` for PRJ-001, PRJ-003 and PRJ-007, the append-only ledger, budget
   versions as of a date, standard cost for the manager, the metric comments, and a margin drop that names its causes.
+
+## Weekly digest of time approved by rule (PSA-019)
+
+Migration `0015_time_rule_digest.sql`. The rule approves in-policy time so managers do not have to; the digest lets
+them see what it approved without turning it back into an inbox.
+
+- **`time_rule_digest(week)`** for the signed-in approver: per rule id and version, the count, hours and billable
+  amount of their team's time the rule approved that week, and for each numeric threshold of the rule (the amount
+  limit, the daily hours limit, the planned hours) the three entries nearest it, by fixed order (margin, then date,
+  then id), with no model. It writes nothing and opens no task. `time_rule_digest_recipients(week)` lists whom the
+  weekly run sends one to (owner run only).
+- **One action: `pull_back_time(entry, reason, to)`.** The entry's approver or the project's manager, as a person,
+  pulls an entry back. It opens one approval task in the shared inbox for a named person (the one given, else the
+  approver, else the worker's manager; never the worker and never the person pulling it back), records who and why in
+  `time_pull_back`, holds the billable row, and writes `time_approval.pulled_back`. The rule's step, `time_approval`
+  row and `time.approved_by_rule` event stay as they were. Invoiced time, or time on a draft invoice, is refused with
+  the reason. When the person decides, approved releases the hold; returned keeps it held for a billing admin to
+  write off while the worker books a corrected entry.
+- **The kill switch.** The digest says whether the switch for time approval by rule is on or off, which switch and
+  since when (`time_rule_switch_state()`). It is the SEC-006 core switch only (AI-033).
+- `apps/psa/web` shows it at `/digest`, with a pull-back form on each listed entry.
+- Tests: `tests/test_time_rule_digest.py` (totals against a hand query over the approval events, the nearest three,
+  no task opened, pull-back, invoiced refusal, and the switch).
 
 ## Project span (PSA-018)
 
