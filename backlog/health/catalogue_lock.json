@@ -1,7 +1,7 @@
 {
  "note": "Written by pipeline/health_govern.py --accept (TH-016). Never edit by hand: it is what \"ids are stable\" and \"a change needs a version bump\" are checked against.",
  "catalogue_version": "0.4",
- "fingerprint": "e6e161692e49ed1e37261aa03d286e1f2680169e9c6efcc438f8dca74f2db045",
+ "fingerprint": "3acf1acd8ab0810ed4fff6fc1be2f0689a3440f6445c7cbb723c99225c0e6e07",
  "ids": [
   "HC-C-001",
   "HC-C-002",
@@ -170,7 +170,7 @@
   },
   {
    "catalogue_version": "0.4",
-   "fingerprint": "e6e161692e49ed1e37261aa03d286e1f2680169e9c6efcc438f8dca74f2db045",
+   "fingerprint": "3acf1acd8ab0810ed4fff6fc1be2f0689a3440f6445c7cbb723c99225c0e6e07",
    "checks": 144,
    "retired": 0
   }

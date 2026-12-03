@@ -75,7 +75,7 @@
       "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
-      "sha256": "8f21a48c43e857c429e187628108ec895dc41b7bf30d61a6a25bfd523faad9b0",
+      "sha256": "cd66df77c6253ccbfdfd7dd7e54b897aa33148c871b95fa697fb86905ec8f116",
       "note": "Health check catalogue; its tenant-free fields become data/health_checks.parquet (pipeline/health_checks.py)"
     }
   },
@@ -186,11 +186,11 @@
     },
     "health_checks.parquet": {
       "rows": 144,
-      "sha256": "0565e18e9f5bfe5627ae5b73cfa24a816151f27de35a47cd233db32cf0e3313b"
+      "sha256": "b0ffff98adbe18f3b028e3b6afbe5b83d2af50279aecd1f6a4928bc1f8d8a14a"
     },
     "health_checks.arrow": {
       "rows": 144,
-      "sha256": "ba015b1437390c5fed0b118410aa8633d77c88992822499713e6b77b5cdb89d2"
+      "sha256": "a366e1e967eda4f7931e3a7606f4c06fd3f9870b7ab2a329c846fd30f924958e"
     },
     "migration_coverage.parquet": {
       "rows": 1145,

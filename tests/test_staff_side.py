@@ -43,7 +43,7 @@ def test_each_new_check_reads_only_sources_existing_checks_already_read():
     # and the engine rules read only the event tables the existing event checks load, plus pay results
     for c in engine_pack()["checks"]:
         used = set(re.findall(r"\bFROM\s+([a-z_]+)", c["metric_sql"] + c["detail_sql"]))
-        assert used <= {"bp_step", "pay_result", "run_date", "req"}, c["id"]
+        assert used <= {"bp_step", "pay_result", "run_date", "req", "s"}, c["id"]
 
 
 def engine_pack():
@@ -76,7 +76,8 @@ def test_no_worker_manager_or_approver_id_at_any_output_level(level):
         assert not r.get("evidence") and "evidence_detail" not in r  # no rule lists anyone, even at restricted level
         for d in r["detail"]:  # counts, medians and age bands by request type or pay period only
             assert set(d) <= {"request_type", "period", "n", "median_days", "up_to_5_days", "days_6_to_10",
-                              "days_11_to_30", "over_30_days", "reversed_or_redone", "sent_back", "with_retro", "with_error"}
+                              "days_11_to_30", "over_30_days", "not_measured", "reversed_or_redone", "sent_back", "came_back",
+                              "with_retro", "with_error", "with_retro_or_error"}
 
 
 def test_a_small_request_type_is_suppressed():
@@ -112,3 +113,59 @@ def test_page_has_every_insight_and_sample_is_current(sample):
     assert "Why it matters" in page and "What to do" in page
     assert (ROOT / "health/staffside/sample.html").read_text() == staff_page.sample()
     assert "HC-D-016" in page  # reused, shown as not run
+
+
+def _steps(process, n, outcome="approved", started="2026-11-02", completed="2026-11-04", **kw):
+    return [dict({"process": process, "instance": f"I{process[:3]}{i}", "step": "Approval", "step_order": 2,
+                  "waiting_on": "manager", "approver": f"ap-{i}", "absent_no_delegate": 0, "started": started,
+                  "completed": completed, "outcome": outcome}, **kw) for i in range(n)]
+
+
+def _rules(steps, pay=None):
+    rows, extra = st.build()
+    extra = dict(extra, bp_step=steps, **({"pay_result": pay} if pay is not None else {}))
+    res = run.run(rows, extra, st.AS_OF, pack=PACK)
+    return res, {x["id"]: x for r in res["results"] for x in r.get("rules", [])}
+
+
+def test_all_groups_suppressed_does_not_break_the_page():
+    res, r = _rules(_steps("Request Time Off", 3, outcome="corrected"))
+    assert r["ASM-ST-02"]["status"] == "red" and r["ASM-ST-02"]["detail"] == []
+    assert "Is this tenant healthy" in staff_page.render(res)
+
+
+def test_unmeasured_requests_are_not_counted_as_quick():
+    steps = _steps("Request Time Off", 6) + [dict(s, instance=s["instance"] + "x", started=None, completed=None)
+                                             for s in _steps("Request Time Off", 6)]
+    _, r = _rules(steps)
+    st01 = r["ASM-ST-01"]
+    assert st01["population"] == 6 and st01["detail"][0]["not_measured"] == 6
+
+
+def test_no_staff_requests_is_nothing_in_scope_not_withheld():
+    res, r = _rules(_steps("Hire", 8))
+    assert r["ASM-ST-01"]["status"] == "skipped" and r["ASM-ST-01"]["reason"] == "nothing in scope to check"
+    assert run.health_results(res)["HC-D-060"] == {"status": "skipped"}
+
+
+def test_waits_are_working_days_and_end_at_the_decision():
+    # Friday 2026-11-06 to Monday 2026-11-23: 17 calendar days, 11 working days; a later correction does not add
+    s = _steps("Request Time Off", 6, started="2026-11-06", completed="2026-11-23")
+    later = [dict(x, step="Correct", step_order=3, started="2026-11-24", completed="2026-11-30", outcome="corrected") for x in s]
+    _, r = _rules(s + later)
+    assert r["ASM-ST-01"]["detail"][0]["median_days"] == 11 and r["ASM-ST-01"]["metric"] == 1.0
+    # the request type is the first step's, whatever later steps are called
+    mixed = [dict(x, process="Change Contact Information", step_order=3) for x in _steps("Request Time Off", 6)]
+    _, r = _rules(_steps("Request Time Off", 6) + mixed)
+    assert [d["request_type"] for d in r["ASM-ST-01"]["detail"]] == ["leave"]
+
+
+def test_pay_counts_paid_workers_once_per_period_and_refuses_worker_ids():
+    pay = [{"period": "2026-11", "worker": f"k{i}", "retro": 0, "error": 0} for i in range(6)]
+    pay += [{"period": "2026-11", "worker": f"k{i}", "retro": 1, "error": 1} for i in range(6)]
+    _, r = _rules(st.bp_steps(), pay)
+    d = r["ASM-ST-04"]["detail"][0]
+    assert r["ASM-ST-04"]["metric"] == 1.0 and (d["n"], d["with_retro_or_error"]) == (6, 6)
+    rows, extra = st.build()
+    with pytest.raises(ValueError):
+        engine.run_pack(engine_pack(), rows, st.AS_OF, extra=dict(extra, pay_result=[dict(pay[0], worker=rows[0]["id"])]))

@@ -947,7 +947,7 @@
    ],
    "type": "heuristic",
    "citation": "Common Workday implementation practice (inbox ageing and escalation, as HC-D-021): a request an employee starts is decided within two working weeks; up to 15% slower is amber while escalations are added",
-   "note": "share of leave, expense and personal data requests (open or done) that waited more than 10 days, counted in business days when the holiday calendar is supplied; bands at 5, 10 and 30 days",
+   "note": "share of leave, expense and personal data requests (open or decided) that waited more than 10 working days, from the first step to the last decision that was not a later rescind or correction, or to the run date while open; requests with no start date are not measured and are counted beside the bands; bands at 5, 10 and 30 days",
    "thresholds": {
     "green_max": 0.05,
     "amber_max": 0.15,
@@ -1015,7 +1015,7 @@
    ],
    "type": "practice",
    "citation": "Payroll accuracy practice (as HC-D-035: retro under 2% of paid workers is green, 2% to 5% amber)",
-   "note": "share of pay results in the periods read that carried a retro payment or an error",
+   "note": "share of paid workers in each period read (counted once per period however many results they had) whose pay carried a retro payment or was reversed or corrected, pooled across the periods",
    "thresholds": {
     "green_max": 0.02,
     "amber_max": 0.05

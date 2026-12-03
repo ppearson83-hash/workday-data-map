@@ -84,10 +84,10 @@ def _run_rules(entry: dict, rows, extra, as_of, salt) -> list[dict]:
                 continue
             out.append({k: r.get(k) for k in ("id", "title", "status", "metric", "population", "green_max", "amber_max",
                                                 "detail", "suppressed_groups", "note", "unit") if r.get(k) is not None or k in ("metric", "population")})
-            if r["status"] == "not_assessable":
-                out[-1]["reason"] = r.get("note") or "withheld by the privacy guard"
-            elif not r.get("population"):  # nothing in scope (no integrations, no records): no evidence either way
+            if not r.get("population") and r.get("note") is None:  # nothing in scope: no evidence either way
                 out[-1].update(status="skipped", reason="nothing in scope to check")
+            elif r["status"] == "not_assessable":
+                out[-1]["reason"] = r.get("note") or "withheld by the privacy guard"
     order = [ref[1] for ref in entry["rules"]]
     return sorted(out, key=lambda r: order.index(r["id"]))
 
@@ -139,6 +139,8 @@ def run(rows=None, extra=None, as_of="2026-12-01", export_dir=None, call=None, a
                 res["reason"] = res["audit"]["reason"]
         elif entry["source"] == "catalogue":  # a check no pack runs yet, reused as it is: a status scored elsewhere
             got = (pack_results or {}).get(entry["id"]) or {"status": "skipped", "detail": "no pack runs this check yet"}
+            if got.get("status") not in ("green", "amber", "red", "error", "skipped"):
+                raise ValueError(f"{entry['id']}: status from pack_results must be a health status, not {got.get('status')!r}")
             res["status"] = got["status"]
             if got.get("detail"):
                 res["reason"] = got["detail"]
@@ -172,8 +174,10 @@ def main(argv=None):
     ap.add_argument("extra", help="JSON {table: rows} of the extra tables (engine.EXTRA)")
     ap.add_argument("--audits", help="folder of delivered audit exports")
     ap.add_argument("--as-of", default="2026-12-01")
+    ap.add_argument("--pack", help="joined pack to run (default: this folder's pack.json; health/staffside/pack.json for TH-022)")
     a = ap.parse_args(argv)
-    res = run(engine.read_tsv(a.extract), json.loads(Path(a.extra).read_text()), a.as_of, export_dir=a.audits)
+    res = run(engine.read_tsv(a.extract), json.loads(Path(a.extra).read_text()), a.as_of, export_dir=a.audits,
+              pack=load_pack(a.pack) if a.pack else None)
     json.dump(res, sys.stdout, indent=1)
 
 

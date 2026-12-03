@@ -127,7 +127,8 @@ HR), HC-D-062 (requests sent back to the employee) and HC-D-063 (pay results wit
 the assessment engine's `staff_side` rules over the business process steps (`bp_step`) and pay results
 (`pay_result`); HC-D-016 (data subject requests overdue) is reused as it is (`source: catalogue`). A staff request is
 one instance of a leave, expense or personal data process type. Every output is a share, a count, a median or an age
-band by request type or pay period, groups under 5 are suppressed, and no rule lists a worker, manager or approver
+band by request type or pay period, groups under 5 requests (or paid workers) are suppressed (a group counts
+requests, not people, because the steps carry no requester key), and no rule lists a worker, manager or approver
 at any output level (`tests/test_staff_side.py`). The four checks came in with catalogue 0.4, so earlier runs show as
 restated points on the trend rather than as a fall.
 

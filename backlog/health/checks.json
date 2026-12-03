@@ -8434,7 +8434,7 @@
      "completed",
      "status"
     ],
-    "logic": "Instances of the staff-started process types (time off and leave, expense reports and spend authorisations, personal, contact, name, emergency contact and government id changes); days from first step to completion, or to the run date while open, in business days when the holiday calendar is supplied. Share over 10 days; median and bands (0-5, 6-10, 11-30, over 30) by request type.",
+    "logic": "Instances of the staff-started process types (time off and leave, expense reports and spend authorisations, personal, contact, name, emergency contact and government id changes), typed by their first step; working days (weekdays less the customer's holidays when supplied) from the first step to the last decision that was not a later rescind or correction, or to the run date while open. Requests with no start date are counted as not measured. Share over 10 working days; median and bands (0-5, 6-10, 11-30, over 30) by request type.",
     "confidence": "medium"
    },
    "metric": "% of staff requests that waited more than 10 working days; median days and age bands by request type",
@@ -8487,12 +8487,12 @@
    "risk": "Self-service requests that HR has to rescind or correct are work done twice and a sign the form lets mistakes through.",
    "query": {
     "type": "WQL",
-    "source": "correction_event, event_record (status rescinded/corrected), business_process_type.rescindable_by / correctable_by",
+    "source": "Business Process Events (event_record)",
     "fields": [
      "business_process_type",
      "status"
     ],
-    "logic": "Share of staff-started request instances (as HC-D-060) that were rescinded or corrected after submission, by request type.",
+    "logic": "Share of staff-started request instances (as HC-D-060) with a step rescinded or corrected after submission, read from the event status; by request type.",
     "confidence": "medium"
    },
    "metric": "% of staff requests rescinded or corrected after submission, by request type",
@@ -8517,7 +8517,6 @@
     "Employee experience (no regulatory source)"
    ],
    "tables": [
-    "correction_event",
     "event_record",
     "business_process_type"
    ],
@@ -8605,16 +8604,17 @@
    "risk": "Pay that is wrong on the day and fixed later by retro or correction is the payroll failure staff notice most.",
    "query": {
     "type": "SOAP",
-    "source": "payroll_get_payroll_off-cycle_payments",
+    "source": "payroll_get_payroll_results",
     "fields": [
      "pay period",
+     "worker (keyed hash)",
      "retro flag",
-     "error flag"
+     "reversal or correction flag"
     ],
-    "logic": "Per pay period, the share of pay results carrying a retro payment or an error, from the payroll results HC-D-035 reads; counts per period, never per person.",
+    "logic": "Share of paid workers in the periods read (each counted once per period) whose pay result carried a retro payment or was reversed or corrected, pooled across the periods, with counts by period; never per person.",
     "confidence": "medium"
    },
-   "metric": "% of pay results in the periods read with a retro payment or an error; counts by pay period",
+   "metric": "% of paid workers in the periods read whose pay carried a retro payment or was reversed or corrected; counts by pay period",
    "threshold": {
     "green": "2% or fewer",
     "amber": "over 2% to 5%",
@@ -8637,7 +8637,8 @@
    ],
    "tables": [
     "payroll_result",
-    "worker"
+    "worker",
+    "pay_group"
    ],
    "fix_hint": "Find the late changes that drive retros, move their cut-off before payroll, and fix the error types flagged most.",
    "why_it_matters": "A retro or a corrected payslip is pay someone did not get right on the day. It is when staff stop trusting payroll, and repeated retros usually mean changes are entered after the cut-off.",
