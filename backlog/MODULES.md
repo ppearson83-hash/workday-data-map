@@ -54,12 +54,12 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
 | 4 | AI-045 Make row-secured reads fast: work out a person's access once per query, not once per row | P1 | in_progress | yes |
 | 5 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-010 |
-| 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 11 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | yes |
+| 6 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | picked | yes |
+| 7 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 8 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-010 |
+| 9 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 10 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 11 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
 | 12 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on SEC-008 |
 | 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
