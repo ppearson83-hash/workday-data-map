@@ -14,8 +14,10 @@
 // BudgetCore holds the logic over an exec(sql, ...args) -> rows function, so tests run it on node:sqlite.
 
 export const DAILY_ALLOWANCE = 10_000;
-// Shares in neurons per UTC day. eval first; the 500 left over is headroom for estimates that come in low.
-export const DEFAULT_SHARES = { eval: 4_500, nl2sql: 5_000 };
+// Shares in neurons per UTC day; the 500 left over is headroom for estimates that come in low. The daily eval run
+// holds about 420-575 neurons a call (2,048 output tokens at the llama-3.3 rate, tool schemas in) over ~30-50 calls,
+// so it gets the larger share; the plain-English box needs ~200 a question, about a dozen questions a day.
+export const DEFAULT_SHARES = { eval: 7_000, nl2sql: 2_500 };
 
 // Rates are neurons per million tokens [input, output], from Cloudflare's Workers AI price list (1,000 neurons =
 // USD 0.011). Each caller passes the rate of its own model, defined beside the model id (WORKERS_AI_RATE in
@@ -42,8 +44,9 @@ export const resetsInWords = (now = Date.now()) => {
 export function sharesFrom(env = {}) {
   const out = { ...DEFAULT_SHARES };
   for (const k of Object.keys(out)) {
-    const v = Number(env[`AI_BUDGET_${k.toUpperCase()}`]);
-    if (Number.isFinite(v) && v >= 0) out[k] = v;
+    const raw = env[`AI_BUDGET_${k.toUpperCase()}`];
+    const v = Number(raw);
+    if (raw !== undefined && String(raw).trim() !== '' && Number.isFinite(v) && v >= 0) out[k] = v;
   }
   return out;
 }
@@ -63,6 +66,8 @@ export class BudgetCore {
   take(caller, share, maxNeurons, now = Date.now()) {
     const day = utcDay(now);
     this.exec('insert into ai_use (day, caller) values (?, ?) on conflict do nothing', day, caller);
+    // Keep a fortnight: enough to look back on a bad day, no growth.
+    this.exec("delete from ai_use where day < date(?, '-14 days')", day);
     const r = this.row(day, caller);
     const used = r.neurons + r.held;
     if (used + maxNeurons > share) {
@@ -80,8 +85,6 @@ export class BudgetCore {
   usage(now = Date.now()) {
     const day = utcDay(now);
     const rows = this.exec('select caller, calls, refused, neurons from ai_use where day = ? order by caller', day);
-    // Keep a fortnight: enough to look back on a bad day, no growth.
-    this.exec("delete from ai_use where day < date(?, '-14 days')", day);
     return { day, callers: Object.fromEntries(rows.map((r) => [r.caller, { calls: r.calls, refused: r.refused, neurons: Math.round(r.neurons) }])) };
   }
 }
@@ -119,6 +122,9 @@ export async function underBudget(budget, caller, rate, { promptText, maxOut }, 
       : neurons(rate, tokensOf(promptText), tokensOf(out?.text ?? out?.response ?? ''));
     return { out };
   } finally {
-    await budget.settle(caller, t.day, max, cost);
+    // A failed settle must not lose an answer the model already gave; the hold then stays counted for the day,
+    // which errs on the safe side. So does a request cancelled mid-call, whose settle never runs.
+    try { await budget.settle(caller, t.day, max, cost); }
+    catch (e) { console.error(JSON.stringify({ ai_budget: 'settle_failed', caller, why: String(e?.message || e).slice(0, 80) })); }
   }
 }

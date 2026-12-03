@@ -19,6 +19,7 @@ import { WORKERS_AI_RATE as QWEN } from '../server.mjs';
 test('shares fit inside the free allowance', () => {
   assert.ok(Object.values(DEFAULT_SHARES).reduce((a, b) => a + b, 0) <= DAILY_ALLOWANCE);
   assert.deepEqual(sharesFrom({ AI_BUDGET_NL2SQL: '1000', AI_BUDGET_EVAL: 'x' }), { ...DEFAULT_SHARES, nl2sql: 1000 });
+  assert.deepEqual(sharesFrom({ AI_BUDGET_EVAL: '' }), DEFAULT_SHARES); // empty means unset, not 0
 });
 
 test('a call with no rate is charged the dearest rate', () => {
@@ -53,6 +54,12 @@ test('underBudget skips the call when the share is spent and charges a failed ca
   const ok = await underBudget(b2, 'eval', QWEN, { promptText: 'hi', maxOut: 100 }, async () => ({ response: 'x', usage: { prompt_tokens: 1000, completion_tokens: 100 } }), T);
   assert.equal(ok.out.response, 'x');
   assert.equal(c.usage(T).callers.eval.calls, 2);
+});
+
+test('a failed settle keeps the answer', async () => {
+  const b = { take: async () => ({ ok: true, day: '2026-12-03' }), settle: async () => { throw new Error('do down'); } };
+  const r = await underBudget(b, 'eval', QWEN, { promptText: 'hi', maxOut: 10 }, async () => ({ response: 'kept' }), T);
+  assert.equal(r.out.response, 'kept');
 });
 
 test('no binding means no budget (calls run as before)', async () => {
