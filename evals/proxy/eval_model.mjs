@@ -10,6 +10,8 @@
 // overall cap; past it the model call fails and the eval reports the run as skipped.
 // Logs: model, outcome and time only. Never the prompt, the answer or the token.
 
+import { budgetFrom, underBudget } from '../../nl2sql/budget.mjs';
+
 export const EVAL_AUDIENCE = 'tenant-atlas-evals';
 export const EVAL_REPOSITORY = 'ppearson83-hash/workday-data-map';
 // GitHub's numeric ids for the repository and its owner: a renamed or re-registered name does not carry them.
@@ -126,7 +128,12 @@ export async function handleEvalModel({ method, body, headers = {}, limited = fa
   const max_tokens = Math.min(Math.max(Number(req.max_tokens) || 1024, 16), MAX_TOKENS);
   const t0 = now;
   try {
-    const out = await env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 });
+    // AI-044: the 'eval' share of the free daily allowance (nl2sql/budget.mjs); a spent share is a skip (503).
+    const r = await underBudget(budgetFrom(env), 'eval', model, { promptText: JSON.stringify(messages) + JSON.stringify(tools), maxOut: max_tokens },
+      () => env.AI.run(model, { messages, ...(tools.length ? { tools } : {}), max_tokens, temperature: 0 }), now);
+    if (r.refused) return reply(503, { error: 'model_unavailable', detail: `eval share of the daily free allowance used (${r.refused.used} of ${r.refused.share} neurons); resets in ${r.refused.resets}` },
+      { eval_model: 'budget', model, ms: Date.now() - t0 });
+    const out = r.out;
     const choice = out?.choices?.[0]?.message;
     const response = typeof out?.response === 'string' ? out.response : (choice?.content ?? '');
     const calls = out?.tool_calls ?? choice?.tool_calls ?? [];
