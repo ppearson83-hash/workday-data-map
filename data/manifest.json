@@ -84,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "1c47ee518f126e6ca80c1409b6d43fb0503fc0a41fa31ab28ab99f3675a5ef5d",
+    "code_sha256": "6f03e3437608026af4921fb70f3d5c354ce462c3300f383d523399cd739d9fa4",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -121,9 +121,14 @@
       "mcp/build_bundle.py",
       "mcp/test/duckdb_counts.py",
       "kb/snapshot.py",
+      "vendor/duckdb/manifest.json",
       "requirements.lock"
     ],
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
+  },
+  "runtime": {
+    "duckdb_wasm": "1.29.0",
+    "note": "Self-hosted under vendor/duckdb/ (vendor/duckdb-build); the explorer reads data/*.arrow with it"
   },
   "outputs": {
     "api_fields.parquet": {

@@ -55,7 +55,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 ## Environment / hosting
 - This cloud session can't create GitHub repos via API; create via the GitHub web page in the user's Chrome, then attach with add_repo.
 - Vercel: the Vercel connector was signed in to a different account than the one owning the GitHub repo, so it couldn't see the repo. The site is deployed from the owner's personal Vercel (Hobby plan) via vercel.com/new/import in Chrome, and auto-deploys on push to main. Hobby's login protection doesn't cover the production .vercel.app URL.
-- cdn.jsdelivr.net is blocked in the build sandbox; tests route jsdelivr URLs to local node_modules via Playwright `page.route`.
+- (Before MAP-010) cdn.jsdelivr.net is blocked in the build sandbox. Since MAP-010 nothing loads from it: the .wasm is self-hosted gzipped.
 
 ## Integration engine (engine/)
 - Core catalog has no pay result lines, UK auto-enrolment status or benefit election detail: tables like `payroll_result`, `retirement_savings_election` hold only id + name. A lookup table with only id/name means "not modelled"; flag a gap, don't map to something that sounds right.
@@ -112,7 +112,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Plain words are noisy markers: the catalog itself says "tenant" in domain names (Set Up: Tenant Setup - Global), API segments and descriptions, and quotes Workday-delivered enumeration WIDs. Match tenant provenance only in source fields, and clear catalog values in a reviewed clearances file with a reason.
 ## Smoke tests (Playwright)
 - Pin @playwright/test exactly (package-lock.json) and install its own browser in CI with `npx playwright install --with-deps chromium`; a different version won't find another version's browser.
-- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs with E2E_CDN_DIR=vendor/duckdb-build (after npm ci there): only the .wasm still comes from jsDelivr (SEC-013).
+- The cloud sandbox can't reach cdn.jsdelivr.net or *.vercel.app, so tests can't hit production from there. Run them against e2e/serve.mjs (`node pipeline/publish.mjs` first); since MAP-010 the page needs no other host, and the e2e fixture fails any test that requests one.
 - Vercel posts a commit status with context "Vercel"; the post-merge job polls it before testing production. Preview deployments on Hobby sit behind Vercel login, so PRs test a local copy instead.
 - Assert the Parquet path explicitly: app.js silently falls back to Arrow, so a test accepting either would pass with Parquet broken. Also wait for a list to change (count text) before checking it, or the pre-filter list satisfies the assertion.
 - The exposure spec checks a fixed list of known paths only (SEC-003 rule: no probing the live site to discover exposure).
@@ -308,7 +308,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - A validator that checks shape says nothing about absence. Report a coverage matrix per fact type next to the error count, and fail the build when a fact type that had rows drops to zero.
 - An empty list from a tool reads as "nobody". Return an explicit not_known row with a reason code (no_documentation_source, tenant_only_not_published) instead.
 - The public-data scanner flags any JSON key named `rows` (row counts) and any key containing `tenant`. Put reason codes in values, not keys, and avoid `rows` as a key in the bundle.
-- The cloud sandbox can't load DuckDB-WASM from jsdelivr, so explorer browser tests only run in CI.
+- Explorer browser tests run in the cloud sandbox since MAP-010 (DuckDB-WASM self-hosted).
 - When every check fails within a minute with no steps, read the check-run annotations: "job was not started because recent account payments have failed" is a GitHub billing limit, not a code failure.
 - With many threads merging, main moves every few minutes. Merge main, rebuild generated files (data/, mcp/data/, kb/reports/, engine/examples/*/out) and run the local checks, then merge straight away rather than waiting for a full CI cycle.
 
