@@ -1,0 +1,63 @@
+/// Workday agents the tenant offers and which are switched on (activity ledger).
+table dim_agent
+	lineageTag: e166afc7-747e-5e9f-93b9-b7e1eda7345e
+
+	measure 'Active agents' = CALCULATE ( COUNTROWS ( dim_agent ), dim_agent[status] = "active" )
+		formatString: 0
+		lineageTag: e7f0499a-d408-57ef-a281-e3c8ce0524d0
+
+	/// Agent name.
+	column agent
+		dataType: string
+		lineageTag: f038b969-43ca-550c-aa35-58a37f4af021
+		summarizeBy: none
+		sourceColumn: agent
+
+	/// Workday or the customer.
+	column built_by
+		dataType: string
+		lineageTag: 3c16592c-8886-5be4-b9f9-e53d2dccfa89
+		summarizeBy: none
+		sourceColumn: built_by
+
+	/// active, inactive or not registered.
+	column status
+		dataType: string
+		lineageTag: f33dc242-6a8c-5cd1-9a4a-2e5f9fb72359
+		summarizeBy: none
+		sourceColumn: status
+
+	/// Skills the agent has.
+	column skills
+		dataType: int64
+		lineageTag: 8cb521cd-386a-578f-adbc-7fd38369790d
+		summarizeBy: none
+		sourceColumn: skills
+
+	/// Skills switched on.
+	column skills_enabled
+		dataType: int64
+		lineageTag: 07715ae1-239e-5acc-aea0-7056dbd536b4
+		summarizeBy: none
+		sourceColumn: skills_enabled
+
+	/// Skills switched off.
+	column skills_disabled
+		dataType: int64
+		lineageTag: 747638e1-e22a-5b99-85b6-4bd21dc0a45b
+		summarizeBy: none
+		sourceColumn: skills_disabled
+
+	/// When it was registered.
+	column registered_on
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 05d42992-bc87-5533-9073-58c9c8fc9d37
+		summarizeBy: none
+		sourceColumn: registered_on
+
+	partition dim_agent = entity
+		mode: directLake
+		source
+			entityName: dim_agent
+			expressionSource: 'DirectLake - HealthLakehouse'

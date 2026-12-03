@@ -1,0 +1,9 @@
+# fabric-cicd find/replace (FAB-006). Environment name: private. The private workspace is separate from the demo
+# Workforce workspace and is deployed from a private machine only, never from this repository's Actions.
+find_replace:
+  - find_value: "00000000-0000-0000-0000-00000000f101"
+    replace_value:
+      private: "$workspace.$id"
+  - find_value: "00000000-0000-0000-0000-00000000f102"
+    replace_value:
+      private: "$items.Lakehouse.HealthLakehouse.$id"

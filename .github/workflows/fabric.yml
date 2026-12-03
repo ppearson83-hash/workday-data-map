@@ -55,7 +55,7 @@ jobs:
       - name: Parameter file is valid for fabric-cicd
         run: |
           python3 -m venv "$RUNNER_TEMP/fab" && "$RUNNER_TEMP/fab/bin/pip" install -q --require-hashes -r fabric/requirements-deploy.lock
-          "$RUNNER_TEMP/fab/bin/python" -c "from fabric_cicd._parameter._utils import validate_parameter_file as v; import sys; sys.exit(0 if v('fabric/workspace', ['Lakehouse','Notebook','SemanticModel'], 'demo') else 1)"
+          "$RUNNER_TEMP/fab/bin/python" -c "from fabric_cicd._parameter._utils import validate_parameter_file as v; import sys; sys.exit(0 if v('fabric/workspace', ['Lakehouse','Notebook','SemanticModel'], 'demo') and v('fabric/health/workspace', ['Lakehouse','Notebook','SemanticModel'], 'private') else 1)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: staging-demo-seed
