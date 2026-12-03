@@ -36,12 +36,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
  },
  {
-  "number": 379,
-  "title": "SEC-049: Supabase setup takes TEMPORARY from PUBLIC and the API roles",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
- },
- {
   "number": 381,
   "title": "INT-005: true deltas in the engine host (snapshot diffing)",
   "state": "Ready for review",
@@ -52,5 +46,11 @@
   "title": "CI-003: label bot merges reviewed PRs (automerge label)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/385"
+ },
+ {
+  "number": 386,
+  "title": "AI-044: share the free Workers AI allowance between evals and the plain-English box",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/386"
  }
 ]
