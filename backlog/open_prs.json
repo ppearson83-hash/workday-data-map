@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/305"
  },
  {
-  "number": 320,
-  "title": "HR-017: categories of work of equal value and a job profile activation gate (core 0038)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/320"
- },
- {
   "number": 324,
   "title": "FIN-007: posting rules turn sub-ledger events into journals",
   "state": "Draft",
@@ -46,5 +40,11 @@
   "title": "Upgrade checks share one row-count comparison (Supabase check exempts policy tables)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/332"
+ },
+ {
+  "number": 333,
+  "title": "Data about you: who can see a worker's pay, bank details and other personal data",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
  }
 ]
