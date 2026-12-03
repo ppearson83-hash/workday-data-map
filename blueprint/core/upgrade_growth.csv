@@ -30,3 +30,4 @@ migration,table,reason
 0043_bank_erasure_outbox_check.sql,sod_audit,SEC-046 audit rows written by 0021's triggers for the new privacy_officer role duty and toxic pair
 0044_people_analytics.sql,catalog_column_class,HR-007 register rows (rpt_metric) loaded by the policy file migrate.sh applies
 0044_people_analytics.sql,rpt_metric,HR-007 the written metric definitions
+0047_hr_loader.sql,catalog_column_class,HR-028 register rows (load_batch_row and the new load_batch_id columns) loaded by the policy file migrate.sh applies

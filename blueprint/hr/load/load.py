@@ -25,10 +25,11 @@ What it does, in one transaction:
 Without --apply it is a dry run: everything runs and is counted, then rolled back. Writes <out>/load_summary.json
 and <out>/rejects.csv (table, staging key, Workday id, reason). Rejects hold keys and reasons, never staged values.
 
-The loader connects as the core's owner (like migrate.sh and seed.sh) and opens a load_batch naming who ran it and
-from what, under an advisory lock. The run id and as-of date are validated and passed as settings, never pasted
-into SQL. Known gaps until a least-privilege loader role exists (see README): some trigger-written rows and in-place
-entity updates carry no load_batch. It never talks to Workday. A run built from tenant data stays outside this repository (SEC-003).
+The loader connects as a login granted core_hr_loader (HR-028), which has no table rights: it reads and writes the
+core only through the hr_load_* functions (migration 0047), which keep to the migration's rows and record every write
+in load_batch_row. Synthetic runs (fixture and demo) may also run as the owner. It opens a load_batch naming who ran
+it and from what, under an advisory lock; the run id and as-of date are validated and passed as settings, never
+pasted into SQL. It never talks to Workday. A run built from tenant data stays outside this repository (SEC-003).
 """
 from __future__ import annotations
 
@@ -53,13 +54,13 @@ SYSTEM = 'workday'
 # points at (remapped through the id map). deferred: self or forward references set in a second pass. skip: columns
 # the target owns and a load never brings (sign-in links, the target's own event links).
 ENTITIES = [
-    {'table': 'company', 'object': 'company', 'fks': {}, 'deferred': {'parent_id': 'company'}},
+    {'table': 'company', 'object': 'company', 'fks': {}, 'deferred': {'parent_id': 'company'}, 'skip': {'created_at'}},
     {'table': 'org_unit', 'object': 'organization', 'fks': {'company_id': 'company'},
-     'deferred': {'parent_id': 'org_unit', 'manager_position_id': 'position'}},
+     'deferred': {'parent_id': 'org_unit', 'manager_position_id': 'position'}, 'skip': {'created_at'}},
     {'table': 'job_profile', 'object': 'job_profile', 'fks': {}, 'codes': {'pay_grade': 'pay_grade'}},
     {'table': 'position', 'object': 'position',
      'fks': {'job_profile_id': 'job_profile', 'supervisory_org_id': 'org_unit', 'location_id': 'org_unit'}},
-    {'table': 'person', 'object': 'worker', 'fks': {}, 'skip': {'auth_user_id', 'event_id'}},
+    {'table': 'person', 'object': 'worker', 'fks': {}, 'skip': {'auth_user_id', 'event_id', 'created_at'}},
     {'table': 'employment', 'object': 'employment', 'fks': {'person_id': 'person'}},
 ]
 # Reference rows keyed by code, not by a Workday id.
@@ -179,6 +180,19 @@ def remap(col: str, table: str, src: str = 'r') -> str:
             f"and m.staging_id = {src}.{q(col)}::uuid and not m.rejected)")
 
 
+def login_kind(psql_args: list[str]) -> str:
+    """hr_loader for a login that holds core_hr_loader and nothing above it; anything else is other."""
+    out = subprocess.run(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', *psql_args, '-c',
+                          """select case when r.rolsuper or r.rolbypassrls
+                                           or pg_has_role(session_user, (select relowner from pg_class where oid = 'event_log'::regclass), 'usage')
+                                           or pg_has_role(session_user, 'core_app', 'member') then 'other'
+                                         when pg_has_role(session_user, 'core_hr_loader', 'member') then 'hr_loader'
+                                         else 'other' end
+                             from pg_roles r where r.rolname = session_user"""],
+                         check=True, capture_output=True, text=True).stdout.strip()
+    return out
+
+
 def build_sql(info: dict, targets: dict, as_of: str, run_id: str, run_by: str, run_by_person: str | None,
               source: str, apply: bool, out: Path, prerejects: list[dict]) -> str:
     """The load as one psql script. prerejects: rows the database refused on an earlier attempt of this run
@@ -218,18 +232,32 @@ begin
   end if;
   return e;
 end $$;""")
+    # What the target already holds, read through the HR-028 functions (the loader has no table rights): the
+    # migration's Workday ids, which staged ids are taken, the reference codes, and the open versions in scope.
+    s.append("create temp table tgt_ref as select * from hr_load_refs();")
+    s.append("create temp table tgt_taken (tbl text, id uuid, primary key (tbl, id));")
+    for e in ENTITIES:
+        t = e['table']
+        s.append(f"insert into tgt_taken select {lit(t)}, x from hr_load_taken({lit(t)}, array(select id::uuid from stg_{t})) x;")
+    s.append("create temp table tgt_codes (tbl text, code text, primary key (tbl, code));")
+    for c in CODED:
+        s.append(f"insert into tgt_codes select {lit(c['table'])}, x from hr_load_codes({lit(c['table'])}) x;")
+    for v in VERSIONED:
+        t = v['table']
+        s.append(f"create temp table tgt_{t} as select * from jsonb_populate_recordset(null::{q(t)}, "
+                 f"coalesce((select jsonb_agg(x) from hr_load_open_versions({lit(t)}) x), '[]'));")
     # 1. Id map for the entity tables, matched on the Workday id; rows refused on an earlier attempt are out.
     for e in ENTITIES:
         t, obj = e['table'], e['object']
         s.append(f"""
 insert into idmap (tbl, staging_id, external_id, internal_id, existed)
 select {lit(t)}, s.id::uuid, x.external_id,
-       coalesce(r.internal_id, case when exists (select 1 from {q(t)} t where t.id = s.id::uuid) then gen_random_uuid()
+       coalesce(r.internal_id, case when exists (select 1 from tgt_taken t where t.tbl = {lit(t)} and t.id = s.id::uuid) then gen_random_uuid()
                                     else s.id::uuid end),
        r.internal_id is not null
 from stg_{t} s
 left join stg_external_ref x on x.system = {lit(SYSTEM)} and x.object = {lit(obj)} and x.internal_id = s.id
-left join external_ref r on r.system = {lit(SYSTEM)} and r.object = {lit(obj)} and r.external_id = x.external_id;
+left join tgt_ref r on r.object = {lit(obj)} and r.external_id = x.external_id;
 insert into rejects (tbl, staging_key, workday_id, reason)
 select {lit(t)}, staging_id::text, null, 'no Workday id: the run has no external_ref row (workday, {obj}) for it'
 from idmap where tbl = {lit(t)} and external_id is null;
@@ -251,7 +279,7 @@ insert into rejects (tbl, staging_key, reason) select tbl, staging_key, reason f
                       f"\n    update idmap m set rejected = true from rejects j where j.tbl = {lit(t)} and m.tbl = j.tbl"
                       f" and m.staging_id::text = j.staging_key and not m.rejected;")
     coded_ok = lambda ref, val: (f"(exists (select 1 from stg_{ref} g where g.code = {val} and not exists (select 1 from prereject p"
-                                 f" where p.tbl = {lit(ref)} and p.staging_key = g.code)) or exists (select 1 from {q(ref)} g where g.code = {val}))")
+                                 f" where p.tbl = {lit(ref)} and p.staging_key = g.code)) or exists (select 1 from tgt_codes g where g.tbl = {lit(ref)} and g.code = {val}))")
     checks = []
     for e in ENTITIES:
         t = e['table']
@@ -308,17 +336,13 @@ insert into rejects (tbl, staging_key, reason) select tbl, staging_key, reason f
         cols = [k for k in info[t] if k in targets[t]]
         sets = [k for k in cols if k != key]
         s.append(f"""
-do $$ declare r record; had boolean; n int; st text; cn text; msg text; begin
+do $$ declare r record; res text; st text; cn text; msg text; begin
   for r in select * from stg_{t} g where not exists (select 1 from prereject p where p.tbl = {lit(t)} and p.staging_key = g.{q(key)})
            order by {q(key)} loop
     begin
-      had := exists (select 1 from {q(t)} where {q(key)} = r.{q(key)});
-      insert into {q(t)} ({', '.join(q(k) for k in cols)}) values ({', '.join(expr(k, info[t][k], targets[t][k]) for k in cols)})
-      on conflict ({q(key)}) do update set {', '.join(f'{q(k)} = excluded.{q(k)}' for k in sets)}
-      where ({', '.join(f'{q(t)}.{q(k)}' for k in sets)}) is distinct from ({', '.join(f'excluded.{q(k)}' for k in sets)});
-      get diagnostics n = row_count;
-      update stats set inserted = inserted + (n > 0 and not had)::int, updated = updated + (n > 0 and had)::int,
-                       unchanged = unchanged + (n = 0)::int where tbl = {lit(t)};{refused(t, 'r.' + q(key), 'null')}
+      res := hr_load_put({lit(t)}, r.{q(key)}, jsonb_build_object({', '.join(f"{lit(k)}, {expr(k, info[t][k], targets[t][k])}" for k in sets)}));
+      update stats set inserted = inserted + (res = 'inserted')::int, updated = updated + (res = 'updated')::int,
+                       unchanged = unchanged + (res = 'unchanged')::int where tbl = {lit(t)};{refused(t, 'r.' + q(key), 'null')}
     end;
   end loop; end $$;""")
 
@@ -338,30 +362,16 @@ do $$ declare r record; had boolean; n int; st text; cn text; msg text; begin
                 vals.append('null' if (k in deferred and not deferred_pass) else f'{remap(k, ref)}')
             else:
                 vals.append(expr(k, info[t].get(k), targets[t][k]))
-        upd = [k for k in cols if deferred_pass or k not in deferred]
+        # Through hr_load_put: updated in place only in the columns given and only when they differ, else inserted.
+        # The first pass leaves self and forward references out (null on insert, untouched on update); the second
+        # pass gives only those.
+        given = [(k, v) for k, v in zip(cols, vals) if deferred_pass or k not in deferred]
         snap = "perform pg_temp.snapshot(r.iid);" if t == 'employment' else ''
-        if deferred_pass:
-            body = f"""
-      update {q(t)} x set {', '.join(f'{q(k)} = v.{q(k)}' for k in cols)}
-      from (select {', '.join(f'{v} as {q(k)}' for k, v in zip(cols, vals))}) v
-      where x.id = r.iid and ({', '.join(f'x.{q(k)}' for k in cols)}) is distinct from ({', '.join(f'v.{q(k)}' for k in cols)});
-      get diagnostics n = row_count;
-      if n > 0 then insert into touched values ({lit(t)}, r.iid) on conflict do nothing; end if;"""
-        else:
-            # Update in place when the row is there (only when something differs), else insert. Not INSERT ... ON
-            # CONFLICT: insert triggers (person details write an event) would fire for a row that is unchanged.
-            body = f"""
-      if exists (select 1 from {q(t)} x where x.id = r.iid) then
-        update {q(t)} x set {', '.join(f'{q(k)} = v.{q(k)}' for k in upd)}
-        from (select {', '.join(f'{val} as {q(k)}' for k, val in zip(cols, vals) if k in upd)}) v
-        where x.id = r.iid and ({', '.join(f'x.{q(k)}' for k in upd)}) is distinct from ({', '.join(f'v.{q(k)}' for k in upd)});
-      else
-        insert into {q(t)} (id, {', '.join(q(k) for k in cols)}) values (r.iid, {', '.join(vals)});
-      end if;
-      get diagnostics n = row_count;
-      if n > 0 then insert into touched values ({lit(t)}, r.iid) on conflict do nothing; {snap} end if;"""
+        body = f"""
+      res := hr_load_put({lit(t)}, r.iid::text, jsonb_build_object({', '.join(f'{lit(k)}, {v}' for k, v in given)}));
+      if res <> 'unchanged' then insert into touched values ({lit(t)}, r.iid) on conflict do nothing; {snap} end if;"""
         s.append(f"""
-do $$ declare r record; n int; st text; cn text; msg text; begin
+do $$ declare r record; res text; st text; cn text; msg text; begin
   for r in select s.*, m.internal_id as iid, m.external_id as wid from stg_{t} s
            join idmap m on m.tbl = {lit(t)} and m.staging_id = s.id::uuid where not m.rejected order by s.id loop
     begin{body}{refused(t, 'r.id', 'r.wid')}
@@ -381,7 +391,6 @@ do $$ declare r record; n int; st text; cn text; msg text; begin
         cols = [k for k in targets[t] if k in info[t] and k not in VERSION_SKIP]
         vals = [remap(k, v['fks'][k], 's') if k in v['fks'] else expr(k, info[t].get(k), targets[t][k], 's') for k in cols]
         grp_target = ' and '.join(f"x.{q(g)} = v.{q(g)}" for g in v['group'])
-        has_batch = 'load_batch_id' in targets[t]
         s.append(f"""
 create temp table vv_{t} as
 select s.id as staging_key, s.employment_id::uuid as staged_employment, {', '.join(f'{val} as {q(k)}' for k, val in zip(cols, vals))}
@@ -394,18 +403,12 @@ do $$ declare g record; n int; ev bigint; st text; cn text; msg text; begin
            from vv_{t} where employment_id is not null group by {', '.join(q(x) for x in v['group'])} loop
     begin
       if g.staged = coalesce((select jsonb_agg(jsonb_build_object({', '.join(f"{lit(k)}, x.{q(k)}" for k in cols)}) order by lower(x.valid_during))
-                              from {q(t)} x, (select {', '.join(f'g.{q(x)} as {q(x)}' for x in v['group'])}) v
-                              where {grp_target} and upper_inf(x.recorded_during)), '[]') then
+                              from tgt_{t} x, (select {', '.join(f'g.{q(x)} as {q(x)}' for x in v['group'])}) v
+                              where {grp_target}), '[]') then
         update stats set unchanged = unchanged + g.rows where tbl = {lit(t)};
       else
         ev := pg_temp.snapshot(g.employment_id);
-        update {q(t)} x set recorded_during = tstzrange(lower(x.recorded_during), now())
-        from (select {', '.join(f'g.{q(x)} as {q(x)}' for x in v['group'])}) v
-        where {grp_target} and upper_inf(x.recorded_during);
-        get diagnostics n = row_count;
-        insert into {q(t)} ({', '.join(q(k) for k in cols)}, event_id{', load_batch_id' if has_batch else ''})
-        select {', '.join(q(k) for k in cols)}, ev{', core_current_load_batch()' if has_batch else ''} from vv_{t} w
-        where {' and '.join(f'w.{q(x)} = g.{q(x)}' for x in v['group'])};
+        n := hr_load_replace({lit(t)}, jsonb_build_object({', '.join(f"{lit(x)}, g.{q(x)}" for x in v['group'])}), g.staged, ev);
         update stats set inserted = inserted + (case when n = 0 then g.rows else 0 end),
                          updated = updated + (case when n > 0 then g.rows else 0 end) where tbl = {lit(t)};
       end if;{refused('employment', 'g.staged_employment', '(select external_id from idmap where tbl = ' + lit('employment') + ' and internal_id = g.employment_id)')}
@@ -424,13 +427,10 @@ update stats set unchanged = staged - inserted - updated - rejected where tbl = 
     for c in CODED:
         s.append(f"update stats set rejected = (select count(distinct staging_key) from rejects where tbl = {lit(c['table'])}) where tbl = {lit(c['table'])};")
     s.append(f"""
-with ins as (
-  insert into external_ref (system, object, external_id, internal_id)
-  select {lit(SYSTEM)}, o.object, m.external_id, m.internal_id
-  from idmap m join (values {', '.join(f'({lit(e["table"])}, {lit(e["object"])})' for e in ENTITIES)}) o(tbl, object) on o.tbl = m.tbl
-  where not m.rejected and m.external_id is not null
-  on conflict do nothing returning 1)
-insert into stats (tbl, staged, inserted) select 'external_ref', (select count(*) from stg_external_ref), count(*) from ins;
+insert into stats (tbl, staged, inserted)
+select 'external_ref', (select count(*) from stg_external_ref), count(*) filter (where hr_load_ref(m.tbl, m.external_id, m.internal_id))
+from idmap m where not m.rejected and m.external_id is not null
+  and not exists (select 1 from rejects j where j.tbl = m.tbl and j.staging_key = m.staging_id::text);
 update stats set unchanged = (select count(*) from idmap where not rejected and external_id is not null) - inserted,
                  rejected = (select count(*) from idmap where rejected and external_id is not null) where tbl = 'external_ref';
 select core_close_load_batch();""")
@@ -476,10 +476,10 @@ def main(argv=None):
             sys.exit('--run-by-person must be a person id (uuid)')
     args.out.mkdir(parents=True, exist_ok=True)
     origin = manifest['schemas']['core'].get('source', 'unknown')
-    # Until the least-privilege loader role exists (HR-028), the owner-run loader takes synthetic runs only.
-    if not str(origin).startswith('synthetic:'):
-        sys.exit(f'refused: this run\'s source is not synthetic. Loading tenant data waits for the least-privilege '
-                 f'loader role (HR-028); until then only fixture and demo runs load.')
+    # Tenant data loads only through a login granted core_hr_loader (HR-028), never as the owner or the application.
+    if not str(origin).startswith('synthetic:') and login_kind(psql_args) != 'hr_loader':
+        sys.exit('refused: this run\'s source is not synthetic, and tenant data loads only as a login granted '
+                 'core_hr_loader (HR-028), not as the owner or an application login.')
     source = f"staging run {run_id} ({origin})"
     prerejects: list[dict] = []
     with tempfile.TemporaryDirectory() as tmp:

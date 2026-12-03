@@ -71,9 +71,16 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   to those paths since the branch point (main's docs, backlog or code-only commits don't count), so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
   `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main gains a change to those paths that it lacks, so a pull
   request that was green before another one merged cannot auto-merge stale.
-  **Until the refresh job (CI-004) is live, pull requests that touch `fresh_paths` merge one at a time in the
-  backlog thread's order: get its go before adding `automerge`.** Each landing stales the others and their CI takes
-  about 15 minutes, so without an order they knock each other out. Code-only and docs pull requests need no go. Behind main: merge main in (for
+  **The refresh bot (`refresh.yml`, CI-004) sends labelled data pull requests to main one at a time, oldest
+  first.** After every `main-moved`, `ci` or `automerge` run it waits while one labelled data pull request is
+  fresh (being checked or merging); otherwise it merges main into the oldest stale one in a job with no secrets
+  (main's `refresh_merge.sh` against the pull request's checkout), takes main's copy of conflicting generated files
+  (`generated` in `suites.json`), reruns the pipeline and kb checks, and pushes the result with `AUTOMERGE_TOKEN`
+  from a job that runs only main's code, after checking it differs from a plain merge of the two only in generated
+  files. CI then runs and auto-merge lands it. A conflict in any other file, a failed rebuild, a rejected result or
+  a red `ci-gate` takes the pull request out of the queue (label and auto-merge off) with a comment.
+  Until `AUTOMERGE_TOKEN` is set the bot cannot push, so data pull requests keep the backlog thread's one-at-a-time
+  order and its go. Code-only and docs pull requests never need a go. Behind main: merge main in (for
   `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a
   workflow that was skipped by a path filter. Run `ci` by hand on the branch (workflow_dispatch, full run) to put
@@ -114,7 +121,7 @@ sooner and merges wait less.
 | `e2e.yml` | same filter as `pipeline.yml`; inside the deploy gate; daily against production | The site can change from any folder that feeds `data/` or the Worker |
 | `engine.yml` | pull requests touching `engine/`, `data/`, `mcp/data/`; inside the deploy gate | Engine outputs depend only on these |
 | `blueprint-schemas.yml` | pull requests touching `blueprint/`; inside the deploy gate | Schemas depend only on `blueprint/` |
-| `evals.yml` | pushes and pull requests touching `mcp/`, `api/`, `kb/`, `data/`, `evals/` | Scores the MCP server |
+| `evals.yml` | pushes and pull requests touching `mcp/`, `api/`, `kb/`, `data/`, `evals/`, `blueprint/core`, `blueprint/psa`, `blueprint/demo`, `security/autonomy`, `security/sensitivity` | Scores the MCP server; its `release-gate` job scores the act tools and text-to-SQL and fails below the minimum or on a failing scope-leak case (AI-008, `evals/README.md`) |
 | `migrate.yml` | pushes and pull requests touching `migrate/` | Migration code only. Holds no secret: a new request file is handed to `migrate-run.yml` (SEC-034) |
 | `assessment-pull-request.yml` → `assessment-pull.yml` | a push that adds `assessment/pull_requests/NNNN-*.json` on a branch | One gated, read-only assessment pull from the demo tenant (ASM-023). Stage 1 holds no secret; stage 2 runs main's code in `tenant-write` (SEC-034) |
 | `backlog-light.yml` | pull requests and pushes to `main` touching `backlog/`, `BACKLOG.md`, `backlog.json`, `docs/` | The one light job for those changes: JSON parses, `build_backlog.py` output is current (rebuilt with the committed date via `BACKLOG_DATE`), backlog tool tests pass, and the same gitleaks secret scan as `pipeline.yml` |
