@@ -6,12 +6,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
  },
  {
-  "number": 389,
-  "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/389"
- },
- {
   "number": 390,
   "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
   "state": "Draft",
@@ -32,7 +26,7 @@
  {
   "number": 400,
   "title": "AI-013: route task classes to model tiers by configuration, with a no-model path",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  },
  {
