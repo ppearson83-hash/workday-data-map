@@ -1,11 +1,5 @@
 [
  {
-  "number": 347,
-  "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/347"
- },
- {
   "number": 350,
   "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0043)",
   "state": "Draft",
@@ -38,13 +32,19 @@
  {
   "number": 362,
   "title": "MAP-036: fold the Map menu back to nine entries",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/362"
  },
  {
-  "number": 363,
-  "title": "INT-020: run generated integrations on a schedule, with a synthetic reference run",
+  "number": 364,
+  "title": "INT-020 cost: count generated integration runs in the running-cost model",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/363"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
+ },
+ {
+  "number": 365,
+  "title": "FAB-003: Workforce report generated as a Power BI project report",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/365"
  }
 ]
