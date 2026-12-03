@@ -9797,7 +9797,7 @@
     "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
-   "status": "proposed",
+   "status": "picked",
    "area": "data-map",
    "recommended": false
   },
@@ -10396,7 +10396,7 @@
    "priority": "P2",
    "acceptance_criteria": "Map menu has nine or fewer entries; a test fails if any section menu exceeds nine; each folded page is linked from its parent view and listed in Find a page and All pages; no page URL changes; docs/BRAND.md records which views were grouped and why.",
    "depends_on": [],
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
