@@ -46,5 +46,11 @@
   "title": "FIN-011: accounts payable first slice (match, duplicates, agent capture, project costs)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/389"
+ },
+ {
+  "number": 390,
+  "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
  }
 ]
