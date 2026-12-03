@@ -1,0 +1,60 @@
+/// Events per day by kind and channel, folded from the per-person timelines. No account names.
+table fact_activity_daily
+	lineageTag: aec4205d-03ad-56ef-a75c-4f967bf63df6
+
+	measure Events = SUM ( fact_activity_daily[events] )
+		formatString: 0
+		lineageTag: 16528278-841f-54a7-9aad-9f2e93615838
+
+	measure 'Agent events' = CALCULATE ( SUM ( fact_activity_daily[events] ), fact_activity_daily[channel] = "agent" )
+		formatString: 0
+		lineageTag: fb1b2d55-901e-5e4e-b36b-9820b92b2fce
+
+	/// The day of the events (UTC).
+	column day
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: b96ee6b3-65ed-5557-8f17-8ad046ec1fbc
+		summarizeBy: none
+		sourceColumn: day
+
+	/// signon, failed, delegated, grant, process, agent_process, change or activity.
+	column kind
+		dataType: string
+		lineageTag: eb65c840-4fb2-5315-a5a1-b353ec2d76cb
+		summarizeBy: none
+		sourceColumn: kind
+
+	/// The Workday source the events came from.
+	column source
+		dataType: string
+		lineageTag: 240e22ad-3eff-5878-95a5-814cc56dd38a
+		summarizeBy: none
+		sourceColumn: source
+
+	/// agent when an API client or Workday agent acted, else person.
+	column channel
+		dataType: string
+		lineageTag: f7d07891-8112-5bf6-bc24-77fb1a8ad022
+		summarizeBy: none
+		sourceColumn: channel
+
+	/// Events.
+	column events
+		dataType: int64
+		lineageTag: 1545d059-c379-5331-9206-f390569f2fbe
+		summarizeBy: none
+		sourceColumn: events
+
+	/// Distinct accounts with an event.
+	column accounts
+		dataType: int64
+		lineageTag: 1ec3d9cd-82ed-5e0d-8ea6-5336e59418c2
+		summarizeBy: none
+		sourceColumn: accounts
+
+	partition fact_activity_daily = entity
+		mode: directLake
+		source
+			entityName: fact_activity_daily
+			expressionSource: 'DirectLake - HealthLakehouse'
