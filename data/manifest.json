@@ -55,7 +55,7 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "f11014e68b2b2aaab6ffb815eee60579fa1be2812ac936cfc7cab94a4eecef14",
+      "sha256": "9d435800a487043b1f4f6b110099d662c0bfb3dcb86386469b866d6b57fbc330",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
     "blueprint/demo/": {
@@ -67,7 +67,7 @@
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
     },
     "blueprint/hr/": {
-      "sha256": "93c772f55e03eacbc4b3bff06d9406ce5916201ec85786087586ae6eec1ffaed",
+      "sha256": "5c3c9e9be4be47bd7497c1f31b42e742c622c4e5ca25576d5a8b627836388fc0",
       "note": "Rendered into data/blueprint/hr.json (pipeline/blueprint.py)"
     },
     "blueprint/psa/": {
@@ -316,7 +316,7 @@
       "sha256": "8759e9ef224144280946157c4359c1fbf0338943a89174f717d1db6cadff60fd"
     },
     "blueprint/core.json": {
-      "sha256": "0a17d9cd9fe41c564322bab3ae5bd045214621fdac86c83a067b515a60354004"
+      "sha256": "adbd2612893ba48700238c72945cf33379bc1ced12cb63bd899691501ce3959a"
     },
     "blueprint/finance.json": {
       "sha256": "02634258542ddd2aefd9ede190ba90085d941b5b5b7723f0fa58fffd51aa903b"
