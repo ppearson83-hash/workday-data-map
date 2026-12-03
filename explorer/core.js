@@ -96,6 +96,10 @@ export function show(v) {
 // row the pages of the current section. A view no section claims (a new one, before it is added to SECTIONS)
 // shows in every section, so it is never unreachable.
 let section = 'map';
+// NAV-001: explorer/nav.js adds the section drop-downs and marks the open page; it hooks in here so this file
+// never imports it (views import the core, not the other way round).
+const navHooks = [];
+export const onNav = (f) => { navHooks.push(f); const top = document.getElementById('sections'); if (top?.childElementCount) f(currentView(), top); };
 export function syncSections(v) {
   section = sectionOf(v) || section;
   const top = document.getElementById('sections');
@@ -119,6 +123,7 @@ export function syncSections(v) {
     const s = sectionOf(b.dataset.v);
     b.hidden = !!s && s !== section;
   });
+  for (const f of navHooks) f(v, top);
 }
 // Views that other modules own (procmap.js 'flows', architecture/arch.js 'arch') still get shown here and route themselves.
 export function route() {

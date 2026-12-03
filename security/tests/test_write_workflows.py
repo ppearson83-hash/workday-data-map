@@ -41,7 +41,7 @@ def test_the_credential_stage_runs_main_code_only():
         assert bad not in steps, f'tenant-build.yml steps must not use {bad}: they would reach the branch'
     assert re.search(r'^    environment: tenant-write\s*$', t, re.M)
     cond = t.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
-    for need in ("workflow_run.conclusion == 'success'", "workflow_run.event == 'push'",
+    for need in ("workflow_run.conclusion == 'success'", "(github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')",
                  "workflow_run.head_branch != 'main'", 'head_repository.full_name == github.repository',
                  "workflow_run.path == '.github/workflows/tenant-build-request.yml'"):
         assert need in cond, need
@@ -76,6 +76,12 @@ def on_branch_code(t):
     return bool(re.search(r'\b(push|pull_request|pull_request_target)\b', triggers(t)))
 
 
+# Stage 2 accepts a push, and for the pairs that may be dispatched (DISPATCHED below) a workflow_dispatch, nothing else.
+_BOTH = "(github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')"
+EVENT_COND = {'tenant-build-request.yml': _BOTH, 'capture-request.yml': _BOTH, 'assessment-pull-request.yml': _BOTH,
+              'migrate.yml': "github.event.workflow_run.event == 'push'"}
+
+
 @pytest.mark.parametrize('stage1,stage2,name,kind', PAIRS)
 def test_each_branch_stage_holds_no_secret_and_each_credential_stage_runs_main(stage1, stage2, name, kind):
     t1, t2 = text(stage1), text(stage2)
@@ -94,7 +100,7 @@ def test_each_branch_stage_holds_no_secret_and_each_credential_stage_runs_main(s
         if 'secrets.' in jt:
             assert re.search(r'^    environment: tenant-write\s*$', jt, re.M), f'{stage2} {job}: environment tenant-write'
         cond = jt.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
-        for need in ("workflow_run.conclusion == 'success'", "workflow_run.event == 'push'",
+        for need in ("workflow_run.conclusion == 'success'", EVENT_COND[stage1],
                      "workflow_run.head_branch != 'main'", 'head_repository.full_name == github.repository',
                      f"workflow_run.path == '.github/workflows/{stage1}'"):
             assert need in cond, (stage2, need)
@@ -300,3 +306,106 @@ def test_discover_never_writes_outside_its_out_folder(tmp_path):
                                             {'name': 'ok', 'schema': 'Staffing'}]}, str(out))
     assert items[0]['status'] == 'error' and 'bad item name' in items[0]['error']
     assert not (tmp_path / 'escaped.xml.gz').exists() and (out / 'ok.xml.gz').exists()
+
+
+# SEC-032/SEC-034 dispatch (2026-12-02): pushes from cloud sessions sometimes start no workflow, so stage 1 of the
+# tenant-build and capture pairs may also be dispatched by hand, naming a request the branch adds.
+DISPATCHED = [('tenant-build-request.yml', 'tenant-build.yml', 'tenantbuild/requests'), ('capture-request.yml', 'capture.yml', 'capture/requests'),
+              ('assessment-pull-request.yml', 'assessment-pull.yml', 'assessment/pull_requests')]
+
+
+@pytest.mark.parametrize('stage1,stage2,kind', DISPATCHED)
+def test_a_dispatched_stage_one_stays_secret_free_and_never_interpolates_the_input(stage1, stage2, kind):
+    t1, t2 = text(stage1), text(stage2)
+    assert 'workflow_dispatch:' in triggers(t1) and re.search(r'^permissions:\n  contents: read\s*$', t1, re.M)
+    assert 'secrets.' not in t1 and 'environment:' not in t1
+    for line in t1.splitlines():   # the input reaches the script only as an env var
+        if 'inputs' in line and '${{' in line:
+            assert re.fullmatch(r'\s+REQUEST: \$\{\{ inputs\.request \}\}', line), line
+    for block in run_blocks(t1):   # no expression at all inside a run: block (github.event.inputs[...], toJSON(...))
+        assert '${{' not in block, block
+    assert f'pick_request.py {kind}' in t1
+    assert '-${{ github.run_attempt }}' in t1 and '-${{ github.event.workflow_run.run_attempt }}' in t2
+    cond = t2.split('    if: >-', 1)[1].split('    runs-on:', 1)[0]
+    assert re.findall(r"workflow_run\.event == '([a-z_]+)'", cond) == ['push', 'workflow_dispatch']
+
+
+def run_blocks(t):
+    """The text of every run: step (one line or a | block) in a workflow."""
+    out, lines = [], t.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r'^(\s*)(?:- )?run:\s*(.*)$', line)
+        if not m:
+            continue
+        if m.group(2).strip() not in ('|', '>', '|-', '>-'):
+            out.append(m.group(2)); continue
+        ind, body = len(m.group(1)), []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= ind:
+                break
+            body.append(nxt)
+        out.append('\n'.join(body))
+    return out
+
+
+def test_run_blocks_finds_expressions_in_one_line_and_block_runs():
+    t = "steps:\n  - run: echo ${{ github.event.inputs['request'] }}\n  - run: |\n      a\n      echo ${{ toJSON(github.event) }}\n  - name: x\n"
+    assert sum('${{' in b for b in run_blocks(t)) == 2
+
+
+def _pick():
+    spec = importlib.util.spec_from_file_location('pick_request', ROOT / '.github' / 'scripts' / 'pick_request.py')
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+@pytest.fixture
+def branch_repo(tmp_path):
+    import subprocess
+    g = lambda *a, cwd: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@x', *a], cwd=cwd, check=True,
+                                       capture_output=True)
+    origin = tmp_path / 'origin'; origin.mkdir()
+    g('init', '-q', '-b', 'main', cwd=origin)
+    (origin / 'tenantbuild' / 'requests').mkdir(parents=True)
+    (origin / 'tenantbuild' / 'requests' / '0001-old.json').write_text('{}')
+    g('add', '-A', cwd=origin); g('commit', '-qm', 'main', cwd=origin)
+    work = tmp_path / 'work'
+    g('clone', '-q', str(origin), str(work), cwd=tmp_path)
+    g('checkout', '-qb', 'feature', cwd=work)
+    (work / 'tenantbuild' / 'requests' / '0002-new.json').write_text('{}')
+    (work / 'tenantbuild' / 'requests' / '0001-old.json').write_text('{"changed": 1}')
+    (origin / 'tenantbuild' / 'requests' / '0003-big.json').write_text('{"a": "' + 'x' * 400 + '"}')
+    g('add', '-A', cwd=origin); g('commit', '-qm', 'main 2', cwd=origin)
+    g('fetch', '-q', cwd=work)
+    g('merge', '-q', '--no-edit', 'origin/main', cwd=work)
+    g('mv', 'tenantbuild/requests/0003-big.json', 'tenantbuild/requests/0009-renamed.json', cwd=work)   # a rename of main's request
+    g('add', '-A', cwd=work); g('commit', '-qm', 'branch', cwd=work)
+    (origin / 'tenantbuild' / 'requests' / '0002-new.json').write_text('{}')   # the branch's request lands on main (squash merge)
+    g('add', '-A', cwd=origin); g('commit', '-qm', 'squash', cwd=origin)
+    return work
+
+
+def test_dispatch_picks_only_a_request_the_branch_adds(branch_repo):
+    m = _pick()
+    with pytest.raises(m.Refused, match='renamed'):
+        m.pick('tenantbuild/requests', 'feature', 'tenantbuild/requests/0009-renamed.json', cwd=branch_repo)
+    with pytest.raises(m.Refused, match='already on main'):   # after the squash merge lands on main
+        import subprocess; subprocess.run(['git', 'fetch', '-q'], cwd=branch_repo, check=True)
+        m.pick('tenantbuild/requests', 'feature', 'tenantbuild/requests/0002-new.json', cwd=branch_repo)
+    subprocess.run(['git', 'update-ref', 'refs/remotes/origin/main', 'origin/main~1'], cwd=branch_repo, check=True)
+    assert m.pick('tenantbuild/requests', 'feature', 'tenantbuild/requests/0002-new.json', cwd=branch_repo) == 'tenantbuild/requests/0002-new.json'
+    refused = ['tenantbuild/requests/0001-old.json',                                   # modified, not added
+               'tenantbuild/requests/0009-missing.json',                               # not on the branch
+               'tenantbuild/requests/../requests/0002-new.json', '/tenantbuild/requests/0002-new.json',
+               'capture/requests/0002-new.json', 'tenantbuild/requests/0002-new.json\n',
+               'tenantbuild/requests/0002-new.json tenantbuild/requests/0001-old.json',   # two files
+               '$(id).json', '']
+    for r in refused:
+        with pytest.raises(m.Refused):
+            m.pick('tenantbuild/requests', 'feature', r, cwd=branch_repo)
+    with pytest.raises(m.Refused):
+        m.pick('migrate/requests', 'feature', 'migrate/requests/0002-new.json', cwd=branch_repo)
+
+
+def test_a_dispatch_on_main_finds_nothing(branch_repo):
+    assert _pick().pick('tenantbuild/requests', 'main', 'tenantbuild/requests/0002-new.json', cwd=branch_repo) == ''

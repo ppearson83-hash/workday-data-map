@@ -241,3 +241,52 @@ def test_hash_fields_ignore_date_relative_fields():
     b = tl.minimise({"workdayID": "w", "location": "A", "jobProfile": "P", "age": 41, "daysSinceHire": 101}, item)
     c = tl.minimise({"workdayID": "w", "location": "B", "jobProfile": "P", "age": 41, "daysSinceHire": 101}, item)
     assert a["_row"] == b["_row"] != c["_row"]
+
+
+# ---------------------------------------------------------------- Tenant Atlas history points (AI-040)
+def _atlas_snap(tmp_path):
+    snap = tmp_path / "snap"; snap.mkdir()
+    items = [
+        {"name": "all_security_groups", "status": "ok", "domain": "security", "rows": 984, "fields": ["a", "b"]},
+        {"name": "suppliers", "status": "partial", "domain": "finance_setup", "rows": 12},
+        {"name": "sign_ons", "status": "ok", "domain": "activity", "rows": 56},
+        {"name": "usage_metrics", "status": "error", "domain": "usage", "error": "boom"},
+    ]
+    (snap / "manifest.json").write_text(json.dumps({"schema": tl.SCHEMA, "captured_at": "2026-12-02T05:40:00Z", "calls": 41, "items": items}))
+    return snap
+
+
+def test_atlas_points_are_counts_only_and_skip_failed_reads(tmp_path):
+    p = tl.atlas_points(_atlas_snap(tmp_path), DAILY, "run123")
+    assert p["schema"] == "atlas-points/1" and p["run"] == "run123" and p["at"] == "2026-12-02T05:40:00Z"
+    vals = {x["metric"]: x["value"] for x in p["points"]}
+    assert vals == {"rows:all_security_groups": 984, "fields:all_security_groups": 2, "rows:suppliers": 12, "rows:sign_ons": 56, "capture:api_calls": 41}
+    s = {x["metric"]: x for x in p["series"]}
+    assert s["rows:all_security_groups"]["wql_source"] == "allSecurityGroups"
+    assert s["rows:suppliers"]["wql_source"] == "suppliers1" and s["rows:suppliers"]["wql_filter"] == "dataSourceFilter = defaultFilter"
+    assert s["rows:sign_ons"]["wql_source"] is None, "a query source has no single alias to check access against"
+    assert s["fields:all_security_groups"]["wql_source"] is None, "a field count is not a row count"
+    assert not any("usage_metrics" in m for m in vals), "a failed read is a gap, never a zero"
+
+
+def test_atlas_points_are_accepted_by_the_worker_check_and_signature(tmp_path):
+    import shutil
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    pts = tmp_path / "p.json"
+    pts.write_text(json.dumps(tl.atlas_points(_atlas_snap(tmp_path), DAILY, "run1")))
+    js = ("import { checkPayload } from './mcp/atlas.js'; import { readFileSync } from 'node:fs';"
+          "const p = checkPayload(JSON.parse(readFileSync(process.argv[1], 'utf8'))); console.log(p.points.length);")
+    out = subprocess.run(["node", "--input-type=module", "-e", js, str(pts)], cwd=ROOT, capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "5"
+
+
+def test_atlas_push_waits_for_the_key_and_the_workflow_never_prints_values(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ATLAS_INGEST_KEY", raising=False)
+    pts = tmp_path / "p.json"; pts.write_text("{}")
+    tl.main(["atlas-push", str(pts), "--url", "https://example.invalid/atlas/ingest"])
+    assert "not set" in capsys.readouterr().out
+    step = WF[WF.index("Tenant Atlas history"):]
+    step = step[:step.index("- uses:")] if "- uses:" in step else step
+    assert "ATLAS_INGEST_KEY: ${{ secrets.ATLAS_INGEST_KEY }}" in step
+    assert "atlas-points" in step and "atlas-push" in step and "cat " not in step and "echo $" not in step

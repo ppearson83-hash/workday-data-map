@@ -121,10 +121,33 @@ The design is in `multi_company.md`: one company per journal, intercompany as li
   - It binds the process to the document in `fin_document_approval`, with a hash of what was routed, so a process anyone else starts cannot stand in for it.
   - It writes a `workflow_event` whose `detail` lists the tasks and every fallback used. The task's `fallback_reason` takes the shared HR-026 code (`vacant`, `manager_terminated` or `manager_is_initiator`), and its summary gives the route.
 - **Frozen**: a submitted document is frozen. Its header, lines and dimensions change only as a draft. Approval also checks the hash.
-- **Lifecycle**: state moves only draft to submitted or canceled, submitted to approved or draft, approved to posted or canceled, posted to paid, reversed or closed, and paid to closed or reversed. Into and out of submitted it moves only with its bound approval process (in progress, approved, or denied or cancelled). This holds for the table owner too.
+- **Lifecycle**: state moves only draft to submitted or canceled, submitted to approved or draft, approved to posted or canceled, posted to paid, reversed or closed, and paid to closed or reversed. Into and out of submitted it moves only with its bound approval process (in progress, approved, or denied or cancelled). This holds for the table owner too. A new document starts as a draft; only a history load as `core_loader` may insert one at a later state (FIN-032).
+- **Approvals that do not count** (FIN-032): an approved task decided by or for a person the document is for, or by an assignee who was no longer an approver of the document on the day they decided, does not count. The process is cancelled and the document goes back to draft for fresh routing, and the workflow event (`void_approval`) lists why. Submission records, per task, which line values it was asked about (`fin_document_approval.routed`), and the check is per line value, so keeping one of two cost centers does not cover the one that moved. When an assignee no longer approves every value they were asked about, `fin_decide` takes no decision (a send-back or denial included): the process is cancelled and the document goes back to draft (`reroute` event) to be submitted to today's holders. Any sync does the same for an open task whose holder moved. Voided tasks are marked cancelled. A caller who may not act on a task is refused before anything else. Approval dates are UTC days: the functions pin `timezone = UTC`. A task with no recorded coverage counts as moved on (fails closed), and submission resolves approvers once, so the tasks, fallbacks and coverage come from the same rows (FIN-033).
+- **Creator** (FIN-033): for an app session the server sets `created_by` (the signed-in person) and `created_by_type` (human, or agent when an agent acts) on insert, and refuses to change them.
 - **Decide**:
   - Approvers decide with `fin_decide(task, decision)`, which calls `inbox_decide` (delegation and segregation of duties apply) and then moves the document. When every task is approved the document becomes `approved`. A denial or a send-back returns it to `draft`, and a send-back cancels the process so a resubmission is routed afresh. All of these write a `workflow_event`.
   - A decision made in the plain inbox (`inbox_decide`) is picked up by `fin_sync_document_approval(document)`, which the inbox or anyone on the process can call, but not from an agent session. Finance adds no trigger to core tables.
 - **Vacancy report**: `fin_approval_vacancies(on_date)` lists dimension values with a routed role and no active holder (vacant, inactive or ambiguous), with where their approvals go instead. Each company's values show only to people with a finance role in that company.
 - **Agents** cannot submit or decide (SEC-002). Submitting needs `finance_accountant` or `finance_controller` for the document's company.
 - **Expense reports**: R-EXP-001 (rule-completed expense reports) has no path here yet. Expense reports are approved by people like the other types.
+
+## Gaps closed by design (FIN-029, FIN-030, FIN-031)
+
+The Finance knowledge base had three gaps that more Workday research cannot close. Each is now a design decision in the
+blueprint. The KB question scores cite the blueprint object (`blueprint:` and `default_approver:` items in
+`kb_quality/build.py`) and the answer source is `inference`, never Workday.
+
+- **Cash position (FIN-029, KG-07).** Workday's catalog has no bank balance table, so nothing is migrated.
+  `fin_bank_balance(as_of)` and `v_bank_account_balance` derive it per bank account:
+  - The statement balance is the sum of statement lines up to the date. Load the opening balance as the first line.
+  - The book balance is the sum of posted lines on the bank's ledger account in its currency.
+  - A difference or an unmatched line is what reconciliation works through.
+- **Consolidation eliminations (FIN-030, KG-06).** `elimination_rule` and `intercompany_transaction` are catalog stubs.
+  The blueprint needs neither: `fin_consolidated_balance` (FIN-028) eliminates intercompany lines whose partner sits
+  inside the consolidated subtree, so no elimination setup is migrated.
+- **Approvers Workday does not document (FIN-031, KG-05).** For the processes the KB lists with no documented approver
+  (211 of 268), `approval_defaults.csv` gives a default approving role, matched on the process id. For example,
+  stopping or voiding a payment goes to `finance_controller`. Each row says it is a blueprint default, not Workday's.
+  An area replaces a default by writing its own policy in `approval_policy`. The inbox already refuses a self-approval
+  (HR-003). A tenant read of the business process policy would say what a customer actually uses, and it stays private
+  (SEC-003).

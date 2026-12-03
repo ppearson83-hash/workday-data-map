@@ -33,6 +33,7 @@ CATALOGUE = ROOT / 'kb' / 'library' / 'assessment' / 'checks.csv'
 DATA = ROOT / 'data'
 HEALTH_PACKS = ROOT / 'health' / 'packs'
 OPERATIONS = sorted((ROOT / 'kb' / 'snapshot').glob('*/apis/operations.csv'))
+SOURCE_FIELDS = Path(__file__).resolve().parent / 'source_fields.json'
 HEALTH_PREFIX = 'health:'
 READ_PERMISSIONS = ('Get', 'View')            # integration Get, report/task View
 WRITE_PERMISSIONS = ('Put', 'Modify')          # never granted by a pull plan
@@ -91,6 +92,50 @@ def default_catalog():
     if not _CATALOG:
         _CATALOG.append(Catalog())
     return _CATALOG[0]
+
+
+# A source field about a person never enters a plan this way, whatever its entry says (SEC-043 review F2).
+PERSON_COLUMN = re.compile(r'(person|worker|employee|assigned|completed_by|approver|initiator|manager|delegate|'
+                           r'subject|candidate|contact|user)')
+
+
+def _strings(v):
+    return isinstance(v, list) and bool(v) and all(isinstance(x, str) and x.strip() for x in v)
+
+
+def load_source_fields(path=SOURCE_FIELDS):
+    """SEC-043: fields a data source returns that the catalog lacks, each decided by security for named checks.
+    Only organisation fields are taken, with their checks and domains as non-empty lists of names; anything else is
+    refused, not skipped. build_plan refuses an entry for a column the catalog already holds or a check it lacks."""
+    if not Path(path).is_file():
+        return []
+    out = []
+    for e in json.loads(Path(path).read_text(encoding='utf-8'))['fields']:
+        name = str(e.get('field', '')) if isinstance(e, dict) else ''
+        t, _, c = name.partition('.')
+        if not (IDENT.fullmatch(t) and IDENT.fullmatch(c)) or e.get('personal') is not False \
+                or not _strings(e.get('checks')) or not _strings(e.get('domains')) \
+                or not isinstance(e.get('label', ''), str):
+            raise ValueError(f"source_fields.json: {name or e!r} needs table.column, personal false, its checks and "
+                             'its domains as lists (never the whole table\'s domains: that would widen the grant)')
+        if PERSON_COLUMN.search(c):
+            raise ValueError(f'source_fields.json: {name} names a person; a person field never enters a plan this way')
+        out.append(dict(e, table=t, column=c))
+    return out
+
+
+def check_source_fields(extra, cat, checks):
+    """Refuse an entry the catalog already covers (its domains and label would override the catalog's), one for a
+    table the catalog lacks, or one naming a check the catalogue does not hold."""
+    ids = {c['check_id'] for c in checks}
+    for e in extra:
+        if not cat.has(e['table']):
+            raise ValueError(f"source_fields.json: {e['field']}: the catalog holds no table {e['table']}")
+        if cat.has(e['table'], e['column']):
+            raise ValueError(f"source_fields.json: {e['field']} is in the catalog; its catalog domains apply")
+        unknown = sorted(set(e['checks']) - ids)
+        if unknown:
+            raise ValueError(f"source_fields.json: {e['field']} names checks the catalogue lacks: {', '.join(unknown)}")
 
 
 def parse_data_needed(text, cat):
@@ -153,15 +198,43 @@ def valid_source(s):
     return bool(SOURCE.match(s)) and '..' not in s and (not s.startswith('op:') or bool(GET_OP.match(s[3:])))
 
 
-def load_health(packs_dir=HEALTH_PACKS):
+def _health_module(name):
+    """health/<name>.py loaded by path under its own name, so the top-level capture/ folder cannot shadow it."""
+    import importlib.util
+    key = f'_health_{name}'
+    if key not in sys.modules:
+        if str(ROOT / 'health') not in sys.path:
+            sys.path.insert(0, str(ROOT / 'health'))  # capture.py imports runner by name
+        spec = importlib.util.spec_from_file_location(key, ROOT / 'health' / f'{name}.py')
+        sys.modules[key] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[key])
+    return sys.modules[key]
+
+
+def _tenant_filled(chk, settings):
+    """The check with its {{tenant:<key>}} values filled from the tenant settings (TH-034), so a report or source named
+    by a setting is the real name the gate checks. A check whose setting is missing keeps its template: its source
+    holds '{{' and is refused by valid_source, as the runner skips the check without a call."""
+    runner = _health_module('runner')
+    if settings is None:
+        settings = _health_module('capture').tenant_settings()
+    try:
+        return runner.fill_tenant(chk, settings) if runner.tenant_keys(chk) else chk
+    except KeyError:
+        return chk
+
+
+def load_health(packs_dir=HEALTH_PACKS, settings=None):
     """{pack: [{'id', 'sources'}]} from the health check packs (the example pack is a fixture, not a pack). Every query
-    of a check counts (population, failing, join and any other)."""
+    of a check counts (population, failing, join and any other). Tenant settings: `settings`, else the file
+    HEALTH_TENANT_SETTINGS_FILE names (health/capture.py); health/live.py points it at <store>/tenant_settings.json
+    for its run. Without settings a check named by a setting keeps its template source, which the gate refuses."""
     out = {}
     for f in sorted(Path(packs_dir).glob('*.json')):
         d = json.loads(f.read_text())
         if not isinstance(d, dict) or not d.get('checks') or d.get('pack') == 'example':
             continue
-        out[d['pack']] = [{'id': c['id'], 'sources': sorted(set(_query_sources(c)))} for c in d['checks']]
+        out[d['pack']] = [{'id': c['id'], 'sources': sorted(set(_query_sources(_tenant_filled(c, settings))))} for c in d['checks']]
     return out
 
 
@@ -220,10 +293,13 @@ def _refs(cell):
     return [x.strip() for x in (cell or '').split('|') if x.strip()]
 
 
-def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=None):
+def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=None, extra=None):
     """selected: pack names (case and punctuation ignored), check ids, `health:<pack>` or health check ids."""
     checks = checks or load_checks()
     cat = cat or default_catalog()
+    extra = load_source_fields() if extra is None else extra
+    check_source_fields(extra, cat, checks)
+    added = {}                                                # field -> its domains, only where an entry added it
     by_pack = {slug(p): p for p in packs(checks)}
     hpacks = load_health() if health is None else health
     hcs = {c['id']: (p, c) for p, cs in hpacks.items() for c in cs}
@@ -256,6 +332,10 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
             tt, cc = ref.split('.', 1)
             if cat.has(tt, cc):
                 f.add((tt, cc))
+        for e in extra:                                       # SEC-043: a source field security added for this check
+            if c['check_id'] in e['checks']:
+                f.add((e['table'], e['column']))
+                added[f"{e['table']}.{e['column']}"] = set(e['domains'])
         fields |= f
         tables |= t - {tt for tt, _ in f}
         if u:
@@ -286,6 +366,7 @@ def build_plan(selected, checks=None, cat=None, health=None, htables=None, ops=N
     # Each item (a field, or a whole table named without a field) needs one of its domains.
     needs = {f'{t}.{c}': set(cat.domains(t, c)) for t, c in fields}
     needs.update({t: set(cat.domains(t)) for t in tables})
+    needs.update(added)                                       # SEC-043: its own domains, never the table's
     no_domain = sorted(k for k, v in needs.items() if not v)
     fallback = sorted(k for k, v in needs.items() if v and all(NOT_FOR_INTEGRATION.match(d) for d in v))
     needs = {k: ({d for d in v if not NOT_FOR_INTEGRATION.match(d)} or v) for k, v in needs.items()}

@@ -28,9 +28,9 @@
   },
   "knowledge_bases": {
     "finance": {
-      "sha256": "9c9090baa876fc5cd3e187145c3180ed85d07c0e4561b8fe9d1b57e25187a3e8",
+      "sha256": "3409a1ad16bab22cd3ec495676b937cbb383bafd701ce9164f918fd91526a613",
       "path": "kb/snapshot/finance/",
-      "manifest_sha256": "726a1413c7cb6a7ecb3c66a1f5e90357887a12924ab532ba0547cfa67291e63e",
+      "manifest_sha256": "497bf9d688fc6c894af58a229106e457f44f3d88d5a02c3f4859d5a0bb06824d",
       "files": 30,
       "contract_version": "1.0"
     },
@@ -51,7 +51,7 @@
   },
   "inputs": {
     "blueprint/": {
-      "sha256": "c3339e42c0ddd551e95e371cb97fb1c641b849878a3524bee3042ebeb67e601e",
+      "sha256": "8edad1abd249ae962097f60dbc5a0de15c255d90f9f14e794d23e3dc5516c29f",
       "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
     },
     "api_fields/": {
@@ -64,7 +64,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "776603a8263ed79ee24e011fa6dedbc55ba6b4bcfe6b1b1807f05ddd14ac55de",
+    "code_sha256": "89c6bf859fbbc929799de58efb86e949c01629aa45854c487b3a6e0636f7871e",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -74,6 +74,9 @@
       "pipeline/op_table_map.py",
       "pipeline/processes.py",
       "pipeline/process_model.py",
+      "pipeline/targets.py",
+      "pipeline/task_cards.py",
+      "pipeline/manager_tasks.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -81,6 +84,10 @@
       "pipeline/checks.py",
       "pipeline/api_fields.py",
       "pipeline/migration_coverage.py",
+      "blueprint/finance/migration_map.csv",
+      "blueprint/hr/migration_map.csv",
+      "pipeline/security_crosswalk.py",
+      "security/sensitivity/domain_classes.csv",
       "security/sod/build_matrix.py",
       "assessment/packs/controls.json",
       "kb/library/assessment/checks.csv",
@@ -131,11 +138,11 @@
     },
     "columns.parquet": {
       "rows": 19331,
-      "sha256": "4c69c4ecc90003e074f86d3fc3e402879615fdf4f983920a217f5ac5f4e79057"
+      "sha256": "9921a4441219aa5fc73d6fe73537ba527a17d7d6a7b363ef3af2341e7afc898d"
     },
     "columns.arrow": {
       "rows": 19331,
-      "sha256": "01dd577c7203d28e585cebbcecfe31ac0a491b116fb9f18afc63c02511169fdd"
+      "sha256": "c41485adfaab51c961a9f0fbf0c957a291fed19555e309690f56ee7730623fa2"
     },
     "coverage.parquet": {
       "rows": 1250,
@@ -170,12 +177,12 @@
       "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
     },
     "migration_coverage.parquet": {
-      "rows": 795,
-      "sha256": "a6a0021180c2a6ad7695ea8924a3ab4acb35174a137095f9f125a253367f9d18"
+      "rows": 1112,
+      "sha256": "1cea65d58d5f653e65d0630ca5651ca4747b6c88cb8d69054fa6ca3629ea8bec"
     },
     "migration_coverage.arrow": {
-      "rows": 795,
-      "sha256": "88c370376809868818b5e5333218f53242627da0ba0b376506dd35eb4271c0c4"
+      "rows": 1112,
+      "sha256": "cefef73bbf81d7f775e4a69801f8cb9e6096715e0b8039cbe2d7fac2f6091c69"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -233,6 +240,14 @@
       "rows": 14195,
       "sha256": "7a179e62dfd9a0a9d6995109a14576478689893d57179822b52061b1065025ec"
     },
+    "security_crosswalk.parquet": {
+      "rows": 1536,
+      "sha256": "b9046f5b4bbb34eebd5ada86d409fbe5b616634d06fd059f6d5bb481e01ff47e"
+    },
+    "security_crosswalk.arrow": {
+      "rows": 1536,
+      "sha256": "e73a6af8725c69da0428f9d534964f82a573570886a3a7bea9395b9276df9a06"
+    },
     "security_groups.parquet": {
       "rows": 127,
       "sha256": "b0681ddd8546e021fb6f94eabe2f0dbdf28beea763a6c88bd6b3343af12d9bfb"
@@ -265,11 +280,22 @@
       "rows": 1250,
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
+    "target_map.parquet": {
+      "rows": 195,
+      "sha256": "fe45f323e5e18e91e545ac98fe0987a559cc21bf544cd3c6721481b4a695a0d7"
+    },
+    "target_map.arrow": {
+      "rows": 195,
+      "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
+    },
     "blueprint.json": {
-      "sha256": "349f737fecb4284d78f7f71a13eb9f8982b7f965595fe70ff70b3283285a25ef"
+      "sha256": "6c37542cc61a1c3a53665447e6ea327419f9df64d8e3693623c9d188df564709"
     },
     "process_model.json": {
-      "sha256": "9537599b50c561053931d5b859a5303370f6f370ee72c4e62dba5261b3847e26"
+      "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"
+    },
+    "task_cards.json": {
+      "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
     }
   }
 }

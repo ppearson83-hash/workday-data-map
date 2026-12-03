@@ -1,0 +1,56 @@
+// INT-036: the Integration types page (#integrations). Every kind of Workday integration (EIB, Core Connector,
+// Cloud Connect, Studio, Document Transformation, bank and statutory connectors), how to recognise it on an integration
+// system, and what it maps to. Data: integrations/families.json (our own catalogue). Public page (SEC-003): types
+// only. A customer's own integrations are listed by integrations/build.py in the private store, never here.
+// #integrations/<family id> opens one type.
+import { $, esc, registerView } from './core.js';
+import { insight } from '../design/dist/charts.mjs';
+
+let F = null, loading = null;
+const load = () => loading ||= fetch(new URL('../integrations/families.json', import.meta.url))
+  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .catch(e => { loading = null; throw e; });
+
+const rule = r => [
+  r.template && r.template !== '.' ? `template matches <code>${esc(r.template)}</code>` : '',
+  r.category ? `template category <b>${esc(r.category)}</b>` : '',
+  r.direction ? `${esc(r.direction)}` : '',
+  r.has_operations ? 'lists web service operations' : '',
+  r.transformation ? `transformation type <b>${esc(r.transformation)}</b>` : '',
+].filter(Boolean).join(', ') || 'any other delivered template';
+
+function card(f, open) {
+  return `<article class="ds-card int-card${open ? ' on' : ''}" id="int-${esc(f.id)}">
+    <span class="ds-eyebrow">${esc(f.group)}</span>
+    <h3><a href="#integrations/${esc(f.id)}">${esc(f.name)}</a></h3>
+    <p><b>Maps to.</b> ${esc(f.maps_to)}</p>
+    <dl class="int-dl">
+      <dt>Data comes from</dt><dd>${esc(f.source_kind)}</dd>
+      <dt>Runs as</dt><dd>${esc(f.runs_as)}</dd>
+      <dt>How to recognise it</dt><dd>${rule(f.recognise)}</dd>
+      ${f.pattern ? `<dt>Engine pattern</dt><dd><code>${esc(f.pattern)}</code></dd>` : ''}
+    </dl></article>`;
+}
+
+async function open(arg) {
+  const el = $('#v-integrations');
+  if (!F) {
+    el.innerHTML = '<p class="desc">Loading integration types…</p>';
+    try { F = (await load()).families; } catch (e) { el.innerHTML = `<p class="desc">Could not load the integration types (${esc(e.message)}).</p>`; return; }
+  }
+  const groups = [...new Set(F.map(f => f.group))];
+  el.innerHTML = `<section class="ds-hero hub-hero ds-sec--map"><span class="ds-eyebrow">Map · Integration types</span><h1 class="ds-title">Integration types</h1></section>
+    ${insight({ status: 'info', title: 'What each kind of Workday integration maps to',
+      found: `${F.length} integration types in ${groups.length} groups: the tools you build with (EIB, Studio, Document Transformation), delivered connectors and Cloud Connect packages.`,
+      why: 'The type tells you where the data comes from (a custom report, web service operations or a delivered connector) and so which tables, business processes and security domains an integration touches.',
+      todo: 'Open a type to see how to recognise it on an integration system. A customer\'s own integrations are listed privately from a tenant capture, with each one\'s operations, tables, account and version.' })}
+    ${groups.map(g => `<h2>${esc(g)}</h2><div class="int-grid">${F.filter(f => f.group === g).map(f => card(f, f.id === arg)).join('')}</div>`).join('')}`;
+  if (arg) document.getElementById('int-' + arg)?.scrollIntoView({ block: 'start' });
+}
+
+registerView({ id: 'integrations', label: 'Integrations', route: (arg) => { routed = true; return open(arg); } });
+// Needs only its JSON, not DuckDB (like the operating model page): renders as soon as it is opened.
+let routed = false;
+const now = () => { if (routed) return; let h; try { h = decodeURIComponent(location.hash.slice(1)); } catch { return; } const [v, arg] = h.split('/'); if (v === 'integrations') open(arg); };
+window.addEventListener('hashchange', now);
+now();

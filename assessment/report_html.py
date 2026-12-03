@@ -2,10 +2,16 @@
 """Render engine results (JSON) as one self-contained HTML page: insights first, then a visual card per check.
 
 usage: report_html.py results.json > report.html
+The full page carries the shared site header and footer (design/chrome.py, AI-036); fragment=True leaves them to the host.
 No external assets; inline SVG charts; light and dark themes; hover tooltips; every chart has its numbers in text.
 The page shows only what the engine returned, so the engine's privacy rules carry over unchanged."""
 import html, json, sys
 import pathlib
+_ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+from design.chrome import SITE, chrome_css, site_footer, site_header  # noqa: E402  (AI-036: the shared header and footer)
+CHROME_CSS = chrome_css()  # tokens and header/footer rules only, scoped to .ds
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
 import library  # noqa: E402
 from report import PACKS, RANK, fmt, headline, is_share, metric, ordered, finding, fairness, annotated_list, top_findings, interview_lines
@@ -181,7 +187,8 @@ def render(res, fragment=False):
     head = (f'<title>People assessment</title><meta name="claude:viewport-fit-sides" content="cover"><style>{CSS}</style>'
             if fragment else
             f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>People assessment</title><style>{CSS}</style></head><body>')
+            f'<title>People assessment</title><style>{CHROME_CSS}</style><style>{CSS}</style></head><body>'
+            + '<div class="ds" style="display:contents">' + site_header("check", "People assessment", toggle=False, base=SITE) + '</div>')
     o = [head + '<main>',
          f'<h1>People assessment</h1><p class="sub">As of {e(res["as_of"])} · {res["population"]} workers · {len(rs)} checks '
          f'across org design, job architecture, reward, pay equity and data quality</p><div class="tiles">']
@@ -218,7 +225,7 @@ def render(res, fragment=False):
                  + "".join(f"<li>{e(t)}</li>" for t in annotated_list(res)) + "</ul></div>")
     o.append(f'<p class="basis" style="margin-top:32px">Groups under 5 people are hidden. No individual pay is shown. '
              f'Thresholds are tagged benchmark, regulation or heuristic; heuristics are defaults to tune.</p>'
-             f'</main><div id="tip" role="tooltip"></div><script>{JS}</script>' + ("" if fragment else "</body></html>"))
+             f'</main><div id="tip" role="tooltip"></div><script>{JS}</script>' + ("" if fragment else '<div class="ds" style="display:contents">' + site_footer(base=SITE, local=True) + '</div></body></html>'))
     return "".join(o)
 
 

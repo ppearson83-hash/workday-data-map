@@ -1,0 +1,9 @@
+{
+ "note": "TB-007 load, second pass after #309 (staffing model on create): the 6 organisations loaded by 0028 should be unchanged; the 4 supervisory organisations are created parent first and read back.",
+ "command": "apply",
+ "apply": true,
+ "tenant": "7caff83d6888",
+ "package": "foundation",
+ "steps": ["location_hierarchy", "cost_centers", "supervisory_orgs"],
+ "max_writes": 10
+}

@@ -12,3 +12,4 @@
 /engine/requirements.lock @ppearson83-hash
 /package.json         @ppearson83-hash
 /package-lock.json    @ppearson83-hash
+/security/pull_gate/  @ppearson83-hash

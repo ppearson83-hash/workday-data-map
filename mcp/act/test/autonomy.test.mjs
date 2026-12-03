@@ -151,8 +151,12 @@ test('a write over its declared row or amount ceiling is refused before anything
     many.lines[99] = { ...v.lines[1], debit: undefined, credit: 2 };
     const before = await snapshot(db);
     const d = await s.dryRun(me, { command: journal.id, input: many });
-    assert.equal(d.error?.code, 'CEILING_EXCEEDED', JSON.stringify(d).slice(0, 400));
-    assert.match(d.error.message, /ceiling is 101/);
+    // Since AI-004 the command's own input schema stops more than 100 lines first; the database gate is the backstop
+    // for any caller that skips it.
+    assert.equal(d.error?.code, 'INPUT_INVALID', JSON.stringify(d).slice(0, 400));
+    const g = (await db.query(`select core_autonomy_gate('finance/accounting_journal_event', 102, 0) as g`)).rows[0].g;
+    assert.equal(g.code, 'CEILING_EXCEEDED', JSON.stringify(g));
+    assert.match(g.reason, /ceiling is 101/);
     assert.deepEqual(changedTables(before, await snapshot(db)), []);
   } finally { await db.close(); }
 });
@@ -172,5 +176,124 @@ test('an agent over its hourly ceiling is refused; the ceiling counts only that 
     // A signed-in session cannot pass another agent's name to the gate: the token decides.
     const usage = (await db.query(`select agent from autonomy_agent_usage order by id`)).rows.map((r) => r.agent);
     assert.deepEqual(usage, [AGENT, 'another-agent']);
+  } finally { await db.close(); }
+});
+
+// ---------- SEC-042: hardening ----------
+
+test('a looping agent leaves one refusal per command and reason per minute, not one per call (D5)', async () => {
+  const { db, person, server } = await setup();
+  try {
+    const s = server();
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
+    const me = { person_id: await person(42), via_agent: AGENT };
+    const count = async () => (await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused'`)).rows[0].n;
+    const before = await count();
+    for (let i = 0; i < 5; i++) {
+      const r = await go(s, me, timeOff, timeOff.conformance.valid, `sec042-loop-000${i}`);
+      assert.equal(r.error?.code, 'AUTONOMY_OFF', JSON.stringify(r));
+    }
+    assert.equal(await count(), before + 1);
+    // Another command is its own line in the audit.
+    const h = await go(s, me, hire, hire.conformance.valid, 'sec042-loop-hire');
+    assert.equal(h.error?.code, 'AUTONOMY_OFF', JSON.stringify(h));
+    assert.equal(await count(), before + 2);
+    // The same refusal for another person the agent acts for is its own line too.
+    const other = await go(s, { ...me, person_id: await person(43) }, timeOff, timeOff.conformance.valid, 'sec042-loop-p43');
+    assert.equal(other.error?.code, 'AUTONOMY_OFF', JSON.stringify(other));
+    assert.equal(await count(), before + 3);
+  } finally { await db.close(); }
+});
+
+test('an agent cannot forge the refusal rows the dedup reads, and its refusals a minute are capped (D5)', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42), via_agent: AGENT };
+    await assert.rejects(as(me.person_id, `select core_append_event('autonomy.refused', 'command', null, current_date,
+      '{"command": "hr/request_time_off", "code": "AGENT_RATE_LIMIT"}'::jsonb)`, [], AGENT), /written by the act engine only/);
+    // 29 refusals this minute already (written by the engine's own connection); the 30th says the rest are not written.
+    for (let i = 0; i < 29; i++) {
+      await db.query(`insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+        [JSON.stringify({ command: 'x', code: 'AUTONOMY_OFF', reason: `earlier ${i}` }), me.person_id, AGENT]);
+    }
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
+    const r1 = await go(s, me, timeOff, timeOff.conformance.valid, 'sec042-cap-0001');
+    assert.equal(r1.error?.code, 'AUTONOMY_OFF', JSON.stringify(r1));
+    const last = (await db.query(`select payload from event_log where event_type = 'autonomy.refused' order by id desc limit 1`)).rows[0];
+    assert.match(last.payload.capped, /not written/);
+    const r2 = await go(s, me, hire, hire.conformance.valid, 'sec042-cap-0002');
+    assert.equal(r2.error?.code, 'AUTONOMY_OFF', JSON.stringify(r2));
+    assert.equal((await db.query(`select count(*)::int as n from event_log where event_type = 'autonomy.refused' and via_agent = $1`, [AGENT])).rows[0].n, 30);
+  } finally { await db.close(); }
+});
+
+test('parallel refusals cannot pass the cap without the marker, and no other spelling or writer forges a refusal (SEC-042 r2)', async () => {
+  const { db, person, as, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42), via_agent: AGENT };
+    for (const t of ['Autonomy.refused', ' autonomy.refused', 'AUTONOMY.REFUSED']) {
+      await assert.rejects(as(me.person_id, `select core_append_event($1, 'command', null)`, [t], AGENT), /written by the act engine only/);
+    }
+    for (let i = 0; i < 27; i++) {
+      await db.query(`insert into event_log (event_type, subject_type, effective_date, recorded_at, payload, actor_person_id, via_agent)
+        values ('autonomy.refused', 'command', current_date, now(), $1, $2, $3)`,
+        [JSON.stringify({ command: 'x', code: 'AUTONOMY_OFF', reason: `earlier ${i}` }), me.person_id, AGENT]);
+    }
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('agent', $1, true, 'test: agent revoked')`, [AGENT]);
+    const people = await Promise.all([43, 44, 45, 46, 47, 48].map((n) => person(n)));
+    const rs = await Promise.all(people.map((pid, i) => go(s, { person_id: pid, via_agent: AGENT }, timeOff, timeOff.conformance.valid, `sec042-par-000${i}`)));
+    for (const r of rs) assert.equal(r.error?.code, 'AUTONOMY_OFF', JSON.stringify(r));
+    const rows = (await db.query(`select payload from event_log where event_type = 'autonomy.refused' and via_agent = $1`, [AGENT])).rows;
+    assert.equal(rows.length, 30);
+    assert.equal(rows.filter((r) => r.payload.capped).length, 1);
+  } finally { await db.close(); }
+});
+
+test('a kill switch flipped between the gate and the rule step is answered and audited as AUTONOMY_OFF (L5)', async () => {
+  const { db, person, server } = await setup();
+  try {
+    // The gate is read before the switch flips: model it by hiding the switch from the gate's answer only.
+    const racing = {
+      ...db,
+      query: db.query.bind(db), exec: db.exec?.bind(db), close: db.close.bind(db),
+      transaction: (fn) => db.transaction((tx) => fn({
+        ...tx, exec: tx.exec?.bind(tx),
+        query: async (sql, params) => {
+          const r = await tx.query(sql, params);
+          if (/core_autonomy_gate/.test(sql) && r.rows[0]?.g?.ok) r.rows[0].g = { ...r.rows[0].g, rule_ok: true, rule_off: null };
+          return r;
+        },
+      })),
+    };
+    const s = createActServer({ db: racing, policy: loadPolicy(), commands: REFERENCE_COMMANDS, env: {} });
+    const me = { person_id: await person(42), via_agent: AGENT };
+    const d = await s.dryRun(me, { command: timeOff.id, input: timeOff.conformance.valid });
+    assert.ok(d.dry_run_token, JSON.stringify(d));
+    await db.query(`insert into autonomy_switch (scope, key, off, reason) values ('rule', 'R-TOFF-001', true, 'test: flipped mid-submit')`);
+    const r = await s.submit(me, { command: timeOff.id, input: timeOff.conformance.valid, dry_run_token: d.dry_run_token, idempotency_key: 'sec042-race-0001' });
+    assert.equal(r.error?.code, 'AUTONOMY_OFF', JSON.stringify(r));
+    const ev = (await db.query(`select payload from event_log where event_type = 'autonomy.refused' order by id desc limit 1`)).rows[0];
+    assert.match(ev.payload.reason, /kill switch rule:R-TOFF-001/);
+  } finally { await db.close(); }
+});
+
+test('usage inside the ceiling window cannot be deleted or truncated; old usage is purged by the owner function (L6)', async () => {
+  const { db, person, server } = await setup();
+  try {
+    const s = server();
+    const me = { person_id: await person(42), via_agent: AGENT };
+    const ok = await go(s, me, timeOff, timeOff.conformance.valid, 'sec042-keep-0001');
+    assert.equal(ok.status, 'completed', JSON.stringify(ok));
+    await assert.rejects(db.query(`delete from autonomy_agent_usage`), /inside the daily ceiling window/);
+    await assert.rejects(db.exec(`truncate autonomy_agent_usage`), /cannot be truncated/);
+    await assert.rejects(db.query(`update autonomy_agent_usage set at = now() - interval '2 days'`), /not changed/);
+    await assert.rejects(db.query(`select core_autonomy_usage_purge(interval '1 day')`), /keep at least 25 hours/);
+    assert.equal((await db.query(`select core_autonomy_usage_purge() as n`)).rows[0].n, 0);
+    assert.equal((await db.query(`select writes::int from autonomy_agent_counter where agent = $1`, [AGENT])).rows[0].writes, 1);
+    const reg = (await db.query(`select table_name, person_column from sensitivity_register where table_name like 'autonomy_%' order by 1`)).rows;
+    assert.deepEqual(reg, [{ table_name: 'autonomy_agent_usage', person_column: 'person_id' }, { table_name: 'autonomy_switch', person_column: 'set_by' }]);
   } finally { await db.close(); }
 });

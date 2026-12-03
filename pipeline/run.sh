@@ -29,6 +29,10 @@ elif [ "$state" = 3 ]; then
 else
   exit 1
 fi
+# MAP-032: Workday's catalog descriptions never reach data/. Keep a private copy beside the exports for the local
+# viewer, then describe every column in our own words from the catalog facts (idempotent on the committed file).
+"$PY" pipeline/summaries.py apply data   # first, so a failed private write never leaves the catalog text in data/
+if [ "$state" = 0 ]; then "$PY" pipeline/summaries.py originals "$SRC/workday_core_catalog.xlsx" "$SRC/catalog_descriptions.json"; fi
 # Operation -> table links, scored and sourced (MAP-005): data/op_table_map.parquet, the data/op_unmapped.parquet
 # worklist, and apis.parquet's tables rewritten from the map (KB links first, the name match only as a fallback).
 # It reads only apis.parquet's own columns (name, segment, object, ...), so it runs the same with or without the first stage.
@@ -42,6 +46,10 @@ fi
 "$PY" pipeline/chain.py data
 # L1 to L5 process model for the Process map tab (procmap.js): hierarchy, swimlanes, hand-offs, insights
 "$PY" pipeline/process_model.py data
+# MAP-008: Workday table -> blueprint table, from the HR, PSA and Finance crosswalks (Processes tab target table)
+"$PY" pipeline/targets.py data
+# MAP-022: printable manager task cards from the map (pipeline/manager_tasks.json lists the tasks)
+"$PY" pipeline/task_cards.py data
 # Catalogue governance (TH-016): stable ids, tables in the map, read-only operations, severity and pillar shares,
 # sourced thresholds, and a version bump for every change (backlog/health/catalogue_lock.json)
 "$PY" pipeline/health_govern.py
@@ -59,6 +67,8 @@ fi
 "$PY" pipeline/api_fields.py data
 # MAP-009: what would feed each target column in a migration (web service field, Data Lake, RaaS, or nothing)
 "$PY" pipeline/migration_coverage.py data
+# MAP-012: Workday security domain -> sensitivity class -> target roles and policy (SEC-004, SEC-005)
+"$PY" pipeline/security_crosswalk.py data
 "$PY" pipeline/blueprint.py
 "$PY" pipeline/to_arrow.py data
 # Schema the explorer's plain-English SQL box sends to the model (AI-032): names, types, allowed values, no rows

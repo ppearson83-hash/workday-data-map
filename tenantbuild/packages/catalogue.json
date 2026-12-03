@@ -1,31 +1,32 @@
 {
- "note": "Tenant Build package menu (TB-001). Each package is an ordered list of steps; each step loads one object through one method. Methods: api (a Tenant Build template loaded through an operation on tenantbuild/ops.json, preview first, read back after every write), eib (the template is turned into a Workday EIB file a person loads, because the operation is human_only under SEC-002 or not on ops.json yet), guided (a checklist a person follows in the Workday UI, because Workday has no web service for it), delivered (Workday ships it; Tenant Build only checks it exists). status: ready (runs today), next (template written, operation not yet allowed or not yet granted), planned.",
+ "note": "Tenant Build package menu (TB-001). Each package is an ordered list of steps; each step loads one object through one method. Methods: api (a Tenant Build template loaded through an operation on tenantbuild/ops.json, preview first, read back after every write), eib (the template is turned into a Workday EIB file a person loads, because the operation is human_only under SEC-002 or not on ops.json yet), guided (a checklist a person follows in the Workday UI, because Workday has no web service for it), delivered (Workday ships it; Tenant Build only checks it exists). status: ready (runs today), next (template written, operation not yet allowed or not yet granted), planned. Order (TB-013): steps follow Workday's own build sequence; each step names the Workday implementation types it loads (implementation_types), and tb/sequence.py checks the menu against the tenant's precedence rules and implementation suites. sequence_exceptions lists where the menu deliberately differs, and why.",
  "version": "0.1",
  "packages": [
   {
    "id": "foundation",
-   "name": "Foundation: locations and organisations",
-   "what": "Where people work and how the company is cut up: locations, the location hierarchy, companies, cost centres and the supervisory organisation tree.",
+   "name": "Foundation: fiscal schedule, organisations and locations",
+   "what": "The fiscal schedule companies need, then companies, locations, cost centres, the location hierarchy and the supervisory organisation tree.",
    "depends_on": [],
    "report_pack": "foundation_reports",
    "steps": [
-    {"id": "locations", "object": "location", "method": "api", "operation": "Human_Resources.Put_Location", "template": "location", "demo": "demo/foundation/locations.csv", "status": "ready"},
-    {"id": "location_hierarchy", "object": "location_hierarchy", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "status": "planned"},
-    {"id": "companies", "object": "company", "method": "api", "operation": "Financial_Management.Put_Company_Organization", "status": "planned"},
-    {"id": "cost_centers", "object": "cost_center", "method": "api", "operation": "Financial_Management.Put_Cost_Center", "status": "planned"},
-    {"id": "supervisory_orgs", "object": "supervisory_organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "supervisory_organization", "status": "next"}
+    {"id": "fiscal_schedule", "object": "fiscal_schedule", "method": "guided", "status": "planned", "implementation_types": ["Fiscal Schedules"]},
+    {"id": "companies", "object": "company", "method": "api", "operation": "Financial_Management.Put_Company_Organization", "status": "planned", "implementation_types": ["Company Organizations"]},
+    {"id": "locations", "object": "location", "method": "api", "operation": "Human_Resources.Put_Location", "template": "location", "demo": "demo/foundation/locations.csv", "status": "ready", "implementation_types": ["Locations"]},
+    {"id": "cost_centers", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/cost_centers.csv", "fixed": {"type": "Cost_Center"}, "status": "ready", "implementation_types": ["Cost Centers"]},
+    {"id": "location_hierarchy", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/location_hierarchy.csv", "fixed": {"type": "Location_Hierarchy"}, "status": "ready", "implementation_types": ["Location Hierarchies"]},
+    {"id": "supervisory_orgs", "object": "organization", "method": "api", "operation": "Human_Resources.Add_Update_Organization", "template": "organization", "demo": "demo/foundation/supervisory_orgs.csv", "fixed": {"type": "Supervisory"}, "status": "ready", "implementation_types": ["Supervisory Organizations"]}
    ]
   },
   {
    "id": "jobs",
    "name": "Jobs and job architecture",
    "what": "Job family groups, job families and job profiles, with management levels and job categories.",
-   "depends_on": ["foundation"],
+   "depends_on": [],
    "report_pack": "jobs_reports",
    "steps": [
-    {"id": "job_families", "object": "job_family", "method": "api", "operation": "Human_Resources.Put_Job_Family", "template": "job_family", "demo": "demo/jobs/job_families.csv", "status": "ready"},
-    {"id": "job_family_groups", "object": "job_family_group", "method": "api", "operation": "Human_Resources.Put_Job_Family_Group", "template": "job_family_group", "demo": "demo/jobs/job_family_groups.csv", "status": "ready"},
-    {"id": "job_profiles", "object": "job_profile", "method": "api", "operation": "Human_Resources.Submit_Job_Profile", "template": "job_profile", "demo": "demo/jobs/job_profiles.csv", "status": "ready"}
+    {"id": "job_families", "object": "job_family", "method": "api", "operation": "Human_Resources.Put_Job_Family", "template": "job_family", "demo": "demo/jobs/job_families.csv", "status": "ready", "implementation_types": ["Job Families"]},
+    {"id": "job_family_groups", "object": "job_family_group", "method": "api", "operation": "Human_Resources.Put_Job_Family_Group", "template": "job_family_group", "demo": "demo/jobs/job_family_groups.csv", "status": "ready", "implementation_types": ["Job Family Groups"]},
+    {"id": "job_profiles", "object": "job_profile", "method": "api", "operation": "Human_Resources.Submit_Job_Profile", "template": "job_profile", "demo": "demo/jobs/job_profiles.csv", "status": "ready", "implementation_types": ["Job Profiles"]}
    ]
   },
   {
@@ -35,9 +36,9 @@
    "depends_on": ["foundation"],
    "report_pack": "security_reports",
    "steps": [
-    {"id": "security_groups", "object": "security_group", "method": "guided", "template": "security_group", "demo": "demo/security/security_groups.csv", "status": "ready"},
-    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "template": "domain_security_policy", "demo": "demo/security/domain_policies.csv", "status": "ready"},
-    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "ready"}
+    {"id": "security_groups", "object": "security_group", "method": "guided", "template": "security_group", "demo": "demo/security/security_groups.csv", "status": "ready", "implementation_types": ["User-Based Security Groups", "Role-Based Security Groups (Constrained)", "Role-Based Security Groups (Unconstrained)", "Integration System Security Groups (Unconstrained)"]},
+    {"id": "domain_policies", "object": "domain_security_policy", "method": "guided", "template": "domain_security_policy", "demo": "demo/security/domain_policies.csv", "status": "ready", "implementation_types": ["Domain Security Policies"]},
+    {"id": "activate_policies", "object": "security_policy_activation", "method": "guided", "status": "ready", "implementation_types": []}
    ]
   },
   {
@@ -47,7 +48,7 @@
    "depends_on": ["security"],
    "report_pack": "bp_reports",
    "steps": [
-    {"id": "bp_definitions", "object": "bp_definition", "method": "guided", "status": "planned"}
+    {"id": "bp_definitions", "object": "bp_definition", "method": "guided", "status": "planned", "implementation_types": ["Business Process Definitions"]}
    ]
   },
   {
@@ -57,19 +58,19 @@
    "depends_on": ["foundation", "jobs", "business_processes"],
    "report_pack": "hr_reports",
    "steps": [
-    {"id": "positions", "object": "position", "method": "eib", "operation": "Staffing.Create_Position", "status": "planned"},
-    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "template": "worker", "demo": "demo/hr_core/workers.csv", "status": "ready"}
+    {"id": "positions", "object": "position", "method": "eib", "operation": "Staffing.Create_Position", "status": "planned", "implementation_types": ["Create Positions"]},
+    {"id": "workers", "object": "worker", "method": "eib", "operation": "Staffing.Hire_Employee", "template": "worker", "demo": "demo/hr_core/workers.csv", "status": "ready", "implementation_types": ["Hire Employees"]}
    ]
   },
   {
    "id": "compensation",
    "name": "Compensation",
    "what": "Grades, grade profiles, pay ranges and plans. Compensation writes are human_only (SEC-002): EIB for a person.",
-   "depends_on": ["jobs"],
+   "depends_on": ["foundation", "jobs"],
    "report_pack": "comp_reports",
    "steps": [
-    {"id": "grades", "object": "compensation_grade", "method": "eib", "operation": "Compensation.Put_Compensation_Grade", "status": "planned"},
-    {"id": "plans", "object": "compensation_plan", "method": "eib", "status": "planned"}
+    {"id": "grades", "object": "compensation_grade", "method": "eib", "operation": "Compensation.Put_Compensation_Grade", "status": "planned", "implementation_types": ["Compensation Grades"]},
+    {"id": "plans", "object": "compensation_plan", "method": "eib", "status": "planned", "implementation_types": ["Compensation Plans"]}
    ]
   },
   {
@@ -79,8 +80,8 @@
    "depends_on": ["foundation"],
    "report_pack": "absence_reports",
    "steps": [
-    {"id": "time_off_types", "object": "time_off_type", "method": "guided", "status": "planned"},
-    {"id": "time_off_plans", "object": "time_off_plan", "method": "guided", "status": "planned"}
+    {"id": "time_off_types", "object": "time_off_type", "method": "guided", "status": "planned", "implementation_types": ["Time Off Types"]},
+    {"id": "time_off_plans", "object": "time_off_plan", "method": "guided", "status": "planned", "implementation_types": ["Time Off Plans"]}
    ]
   },
   {
@@ -90,11 +91,10 @@
    "depends_on": ["foundation"],
    "report_pack": "finance_reports",
    "steps": [
-    {"id": "fiscal_schedule", "object": "fiscal_schedule", "method": "guided", "status": "planned"},
-    {"id": "ledger_accounts", "object": "ledger_account", "method": "eib", "status": "planned"},
-    {"id": "spend_categories", "object": "spend_category", "method": "api", "operation": "Resource_Management.Put_Resource_Category", "status": "planned"},
-    {"id": "suppliers", "object": "supplier", "method": "api", "operation": "Resource_Management.Submit_Supplier", "status": "planned"},
-    {"id": "customers", "object": "customer", "method": "api", "operation": "Revenue_Management.Put_Customer", "status": "planned"}
+    {"id": "spend_categories", "object": "spend_category", "method": "api", "operation": "Resource_Management.Put_Resource_Category", "status": "planned", "implementation_types": ["Spend Categories"]},
+    {"id": "ledger_accounts", "object": "ledger_account", "method": "eib", "status": "planned", "implementation_types": ["Account Sets"]},
+    {"id": "customers", "object": "customer", "method": "api", "operation": "Revenue_Management.Put_Customer", "status": "planned", "implementation_types": ["Customers"]},
+    {"id": "suppliers", "object": "supplier", "method": "api", "operation": "Resource_Management.Submit_Supplier", "status": "planned", "implementation_types": ["Suppliers"]}
    ]
   },
   {
@@ -104,8 +104,8 @@
    "depends_on": ["foundation", "finance_core"],
    "report_pack": "psa_reports",
    "steps": [
-    {"id": "projects", "object": "project", "method": "api", "operation": "Resource_Management.Put_Project", "status": "planned"},
-    {"id": "project_tasks", "object": "project_task", "method": "api", "operation": "Resource_Management.Put_Project_Task", "status": "planned"}
+    {"id": "projects", "object": "project", "method": "api", "operation": "Resource_Management.Put_Project", "status": "planned", "implementation_types": ["Projects"]},
+    {"id": "project_tasks", "object": "project_task", "method": "api", "operation": "Resource_Management.Put_Project_Task", "status": "planned", "implementation_types": ["Project Tasks"]}
    ]
   },
   {
@@ -115,9 +115,15 @@
    "depends_on": ["hr_core"],
    "report_pack": null,
    "steps": [
-    {"id": "engine_builds", "object": "integration", "method": "guided", "status": "planned"}
+    {"id": "engine_builds", "object": "integration", "method": "guided", "status": "planned", "implementation_types": []}
    ]
   }
+ ],
+ "sequence_exceptions": [
+  {"before": "foundation.locations", "after": "foundation.cost_centers", "why": "Workday's suites load cost centres and location hierarchies before locations. The organisation template lets any organisation name its primary location, so locations load first and an organisation row that names one never waits on a later step."},
+  {"before": "foundation.locations", "after": "foundation.location_hierarchy", "why": "Same reason as for cost centres."},
+  {"before": "security.security_groups", "after": "hr_core.workers", "why": "Workday's suites load hires before security groups. Here hires wait for the business process package, whose definitions need the security groups first (a hard rule), so hire events route through the process the customer configured."},
+  {"before": "security.domain_policies", "after": "hr_core.workers", "why": "Same reason: domain policies sit in the security package, which the business process package and then hires wait for."}
  ],
  "report_packs": {
   "foundation_reports": {"name": "Foundation reports", "reports": ["Locations with address and time profile", "Supervisory organisations with manager and parent"]},

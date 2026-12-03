@@ -78,6 +78,8 @@ def test_every_finding_has_why_and_todo(m):
 def test_page_renders_and_escapes(m):
     html = page.render(m)
     assert "Synthetic sample data" in html and "PRIVATE" not in html
+    assert html.count('class="ds-topbar"') == 1 and html.count('class="ds-site-footer"') == 1  # AI-036
+    assert 'href="/' not in html.split('</header>')[0] and "never a customer" not in html
     assert 'id="act-data"' in html and "</script><" not in html.split('id="act-data">', 1)[1].split("</script>", 1)[0]
     assert "style=" not in html.split("<style>", 1)[0] + html.split("</style>", 1)[1]
 

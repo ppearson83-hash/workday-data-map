@@ -1,6 +1,10 @@
 // hr/hire: human_only, family employment (security/autonomy). An agent can draft a hire; the person reviews and
 // submits it, and the hiring manager decides. Nothing is written to person, employment or assignment until then.
 import { ActError } from '../engine.mjs';
+import { REGISTRY } from '../registry/generated/commands.mjs';
+
+// AI-004: the input schema, validator and examples come from the registry entry (registry/commands/*.json).
+const R = REGISTRY['hr/hire'];
 
 export default {
   id: 'hr/hire',
@@ -8,14 +12,8 @@ export default {
   bp_type: 'hire',
   event_prefix: 'worker.hire',
   writes: ['person', 'employment', 'assignment'],
-  input_schema: {
-    type: 'object', required: ['given_name', 'family_name', 'work_email', 'job_profile_code', 'supervisory_org_code', 'hire_date', 'worker_type'],
-    properties: {
-      given_name: { type: 'string' }, family_name: { type: 'string' }, preferred_name: { type: 'string' }, work_email: { type: 'string' },
-      job_profile_code: { type: 'string' }, supervisory_org_code: { type: 'string' }, hire_date: { type: 'date' },
-      worker_type: { type: 'string', enum: ['employee', 'contingent'] }, fte: { type: 'number', minimum: 0.1, maximum: 1 },
-    },
-  },
+  input_schema: R.input_schema,
+  validate: R.validate,
 
   async plan(tx, input) {
     const jp = (await tx.query(`select id, code, title from job_profile where code = $1`, [input.job_profile_code])).rows[0];
@@ -50,10 +48,8 @@ export default {
 
   conformance: {
     session: { person: 3, via_agent: 'act-reference-agent' },
-    valid: { given_name: 'Ada', family_name: 'Example', work_email: 'ada.example@demo.invalid', job_profile_code: 'ENG',
-      supervisory_org_code: 'SUP-018', hire_date: '2027-01-04', worker_type: 'employee' },
-    variant: { given_name: 'Ben', family_name: 'Example', work_email: 'ben.example@demo.invalid', job_profile_code: 'CON',
-      supervisory_org_code: 'SUP-018', hire_date: '2027-02-01', worker_type: 'contingent' },
+    valid: R.examples.valid,
+    variant: R.examples.variant,
     // Another hire is entered between the preview and the submit, so the worker number shown is taken.
     async perturb(db) {
       await db.query(`with p as (insert into person (public_id, preferred_name, legal_name, work_email)

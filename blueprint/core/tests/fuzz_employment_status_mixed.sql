@@ -20,7 +20,7 @@ begin
       m := null;
       begin
         insert into event_log (event_type, subject_type, subject_id, effective_date, actor_service)
-        values ('t', 'employment', id, current_date, 'fz') returning event_log.id into ev;
+        values ('t', 'employment', id, current_date, 'seed') returning event_log.id into ev;
         case op
           when 0 then update employment set status = st where employment.id = f.id; log := log || format(' upd status=%s', st);
           when 1 then update employment set termination_date = td where employment.id = f.id; log := log || format(' upd term=%s', td);

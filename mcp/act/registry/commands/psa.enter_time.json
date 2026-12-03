@@ -1,0 +1,26 @@
+{
+  "id": "psa/enter_time",
+  "module": "psa",
+  "title": "Enter time",
+  "summary": "Log hours worked on a project for one day.",
+  "description": "Records a time entry for the signed-in worker. Rule R-TIME-001 completes an entry inside the worker's schedule on a project they are assigned to; anything else goes to the project manager with the rule's reasons.",
+  "implementation": "mcp/act/commands/psa_enter_time.mjs",
+  "approval": {
+    "tier": "rule_completed",
+    "rule": "R-TIME-001",
+    "approver": "The project manager, for an entry outside the rule",
+    "agent": "An agent may submit after the person says go ahead; the rule or the project manager completes it."
+  },
+  "fields": [
+    { "name": "project_code", "type": "string", "required": true, "max_length": 40, "description": "Code of the project, such as PRJ-001." },
+    { "name": "work_date", "type": "date", "required": true, "description": "The day worked (YYYY-MM-DD)." },
+    { "name": "hours", "type": "number", "required": true, "minimum": 0.25, "maximum": 24, "description": "Hours worked that day, from 0.25 to 24." },
+    { "name": "is_billable", "type": "boolean", "description": "Whether the time is billable to the client. Defaults to true." },
+    { "name": "comment", "type": "string", "max_length": 500, "description": "What the time was spent on." }
+  ],
+  "examples": [
+    { "use": "valid", "title": "A normal day on a project", "input": { "project_code": "PRJ-001", "work_date": "2026-11-30", "hours": 7, "comment": "Data migration workshop" } },
+    { "use": "variant", "title": "Another day", "input": { "project_code": "PRJ-001", "work_date": "2026-11-24", "hours": 6 } },
+    { "use": "out_of_policy", "title": "More hours than the schedule (goes to the project manager)", "input": { "project_code": "PRJ-001", "work_date": "2026-11-25", "hours": 10 } }
+  ]
+}

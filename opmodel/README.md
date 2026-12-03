@@ -28,3 +28,36 @@ tenant's own step history (WQL `businessProcessSteps`, see the approval mapping 
 1. Edit `teams.json` (a new group from the map must join a team, or `tests/test_opmodel.py` fails).
 2. Run `python3 opmodel/build.py` and commit `operating_model.json`. Do the same after any change to data/: `tests/test_opmodel.py` fails while the file is stale. (It is not in `pipeline/run.sh`, so adding it did not change the pipeline hash in data/manifest.json.)
 3. `python3 -m pytest tests/test_opmodel.py tests/test_architecture.py`.
+
+## Private tenant overlay (OPM-002)
+
+`opmodel/overlay.py` checks the documented model against what a tenant actually routed. It reads business process
+step history (WQL `businessProcessSteps`: process definition, step type, and the security group each step was routed
+to), maps each routed group to a team, and compares per process: teams **confirmed**, **documented only** (never
+routed), **tenant only** (routed but not documented), or **not recorded** (the steps carried no group). It also gives
+a tenant RACI per area, processes with a documented approver where no approval step ever ran, and processes one group
+both started and approved.
+
+```
+python3 opmodel/overlay.py <private out dir> <input> [<input> ...]
+```
+
+- **Private only.** The output folder goes through `assessment/snapshots/store.py`'s guard, which refuses the
+  repository, any git work tree and any `public/` folder. Nothing it writes is published (SEC-003).
+- **Inputs.** A gated pull's store (`extract/wql_any-*.jsonl`, read by the assessment connector through
+  `security/pull_gate`), or the demo tenant's GET-only capture (`bp_step_routing_order.*.jsonl.gz`). Older records
+  matter: a pull's 90-day window may miss rarely run processes.
+- **Tenant group names** that `teams.json` does not hold go in `aliases.json` in the same private folder
+  (`{"<tenant group>": "<team id>"}`), since those names are tenant data. The report lists every unclaimed group.
+- **Gated pulls and the routed group (SEC-043).** Security approved reading the roles a step waits on
+  (`awaitingRoles`, plan field `event_record.awaiting_roles` in `security/pull_gate/source_fields.json`) at role
+  level only, with a line in the staff notice. The event shaper turns each role into a fixed code (manager,
+  hr_partner, finance_partner, employee, other) and never writes the label.
+- **Teams from a customer pull (OPM-004).** The overlay reads the pull's raw extract in the private store and turns
+  each awaiting role into a team: by the group names in `teams.json` (most roles are named like the groups, such as
+  HR Partner or Accounts Payable Specialist), then `aliases.json` (team ids only). A role neither claims may match a
+  whole shaper role word via `role_codes` (words that name no one team, such as manager or finance, are left out);
+  that is reported apart as "role word only" and never confirms or contradicts the documented model. It writes team
+  ids and counts only: no role name, no ' for <organization>' suffix, and roles no team claims are counted, not
+  named. A gated extract and the capture are refused in one run. To claim them, read the names from the raw extract and add them to
+  `aliases.json`. A completed step may carry no awaiting role, so expect more "not recorded" than from the capture.

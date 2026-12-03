@@ -86,7 +86,9 @@ is one step of one instance with its own dates:
   loaded, because its zero wait would dilute the share of slow steps; a record that ended with no completion date
   is not loaded either;
 - `waiting_on` comes from the awaiting roles (`awaitingRoles`), compared with the mapping's role words and never
-  written, then from the step type; otherwise it is "other";
+  written: a role that matches no word is "other". Only when no role was read does the step type decide; otherwise
+  it is "other". A gated pull reads the roles since SEC-043 (`security/pull_gate/source_fields.json`), never the
+  awaiting persons, the assigned worker or who completed the step;
 - `approver` is one salted key for the awaiting persons, else the people the record is assigned to, else the
   person who completed it;
 - `step_order` is `order1` when it is a number. Workday often gives letters; then it is blank;
@@ -171,7 +173,7 @@ read-only WQL GET (the connector makes one WQL read per pull):
 
 | Template | Plan | Selects | Gives |
 |---|---|---|---|
-| `demo-events-bp` | BP-02 | the event record id, the step, its type, the business process name, the status and the created and completed dates of the event records of every business process type created in the last 90 days | `bp_step` at step level with no approver and no awaiting role: BP-02; BP-06 is not assessable |
+| `demo-events-bp` | BP-02 | the event record id, the step, its type, the business process name, the awaiting roles, the status and the created and completed dates of the event records of every business process type created in the last 90 days | `bp_step` at step level with no approver; the awaiting role is read (SEC-043) and becomes a fixed code: BP-02; BP-06 is not assessable |
 | `demo-events-bp-instances` | BP-02, BP-06 | the event id, initiated and completed date-times and the transaction status of instances of every business process type initiated in the last 365 days (the whole source times out when read at once) | `bp_step` at instance level with no process type, no awaiting step and no approver: BP-06; BP-02 is not assessable |
 | `demo-events-close` | FIN-03 | nothing: it is refused before any read, because the source has no field for the period end | nothing; FIN-03 has no figure |
 
@@ -184,7 +186,7 @@ selected, the filter field, the prompts), and the staff notice and the preview p
 run reads"; it is part of the notice text the gate hashes and the signed record names. The date window also means
 records created before it are not read, open ones included, so the oldest waits are missing: the results say so.
 
-The plan names no field for the awaiting roles and persons, the transaction a record belongs to or the step order
+The plan names no field for the awaiting persons, the transaction a record belongs to or the step order
 (the map's `event_record` table does not hold them), and none for journals (the Finance knowledge base lists
 journals as a known gap) or for anything of `periodCloses`. A gated pull cannot read them until the map and the
 check catalogue do; there is no template for `journal`, `time_block` or `periodCloses`. The shaper already handles

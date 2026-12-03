@@ -345,6 +345,108 @@ patterns:
       - "https://doc.workday.com/workday-education/en-us/course-manuals/creating-integrations-using-workday-studio/using-workday-web-services.html"
       - "https://knowledgelib.io/business/erp-integration/workday-studio-eib-comparison/2026"
 
+  - id: banking_connector
+    name: "Bank and payment connectors (delivered payment, bank statement and positive pay templates)"
+    workday_tooling: >-
+      Delivered bank connector integration system (payment file such as ISO 20022 pain.001, bank statement import such
+      as camt.053 or BAI2, positive pay), configured with the settlement bank account, payment type and transmission
+      (SFTP or bank API); ISU/ISSG; schedule.
+    good_for:
+      - "outbound payment files from settlement runs"
+      - "inbound bank statements for reconciliation"
+    limits:
+      - "fixed to the bank formats Workday delivers; other layouts need a Document Transformation step"
+      - "bank onboarding and testing dominate elapsed time"
+    supports: {formats: [xml, fixed, csv], delta: false, multi_record: true, inbound: true, outbound: true, api_push: false}
+    delta_requirements: "None: each run sends the payments or reads the statements of its period."
+    build_effort_days: {low: 2, high: 8}
+    skills: "Financials integration consultant; bank file formats"
+    config_artifacts:
+      - "bank connector integration system"
+      - "settlement bank account and payment type set-up"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Delivered with Workday Financials; some bank-specific connectors are Cloud Connect for Financials (uncertain per contract)."
+    sources: []
+
+  - id: statutory_connector
+    name: "Government and statutory connectors (tax authority filings such as real time payroll returns)"
+    workday_tooling: >-
+      Delivered statutory integration system for a country payroll (for example the UK real time information returns),
+      configured with employer references and submission credentials held by the tenant; run per pay period.
+    good_for:
+      - "payroll filings a government requires in a fixed format"
+    limits:
+      - "one country and one filing per connector; formats change with legislation and Workday updates them"
+    supports: {formats: [xml], delta: false, multi_record: true, inbound: true, outbound: true, api_push: true}
+    delta_requirements: "None: each submission covers one pay period."
+    build_effort_days: {low: 1, high: 5}
+    skills: "payroll consultant for the country"
+    config_artifacts:
+      - "statutory integration system"
+      - "employer references and submission set-up"
+    licensing_notes: "Part of the country payroll product (uncertain per contract)."
+    sources: []
+
+  - id: cloud_connect_financials
+    name: "Cloud Connect for Financials (packaged finance partner connectors)"
+    workday_tooling: >-
+      Packaged connector integration system for a finance partner (banks, card providers, tax engines), configured with
+      the partner's settings and integration maps; ISU/ISSG; schedule.
+    good_for:
+      - "finance partner feeds where Workday or the partner provides a packaged connector"
+    limits:
+      - "only partners with a packaged connector; otherwise EIB, web services or Studio"
+    supports: {formats: [xml, csv, fixed], delta: false, multi_record: true, inbound: true, outbound: true, api_push: false}
+    delta_requirements: "Per connector."
+    build_effort_days: {low: 2, high: 8}
+    skills: "Financials integration consultant"
+    config_artifacts:
+      - "connector integration system"
+      - "integration maps"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Separately licensed Workday SKU (uncertain per contract)."
+    sources: []
+
+  - id: cloud_connect_spend
+    name: "Cloud Connect for Spend Management (procurement and supplier network connectors)"
+    workday_tooling: >-
+      Packaged connector integration system for a procurement partner (supplier networks, punch-out catalogs, purchase
+      order and invoice exchange), configured with the partner's settings and integration maps; ISU/ISSG; schedule.
+    good_for:
+      - "purchase orders out and supplier invoices in through a supplier network"
+      - "supplier and catalog synchronisation"
+    limits:
+      - "only partners with a packaged connector"
+    supports: {formats: [xml, csv], delta: true, multi_record: true, inbound: true, outbound: true, api_push: true}
+    delta_requirements: "Per connector; document exchange is event based."
+    build_effort_days: {low: 3, high: 10}
+    skills: "Procurement integration consultant"
+    config_artifacts:
+      - "connector integration system"
+      - "supplier network and catalog set-up"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Separately licensed Workday SKU (uncertain per contract)."
+    sources: []
+
+  - id: other_delivered
+    name: "Other delivered integration templates"
+    workday_tooling: >-
+      Any other integration system built from a template Workday delivers; configured in the tenant with its own
+      launch parameters, maps and schedule.
+    good_for:
+      - "a delivered template that fits the partner as it is"
+    limits:
+      - "fixed to what the template supports"
+    supports: {formats: [xml, csv], delta: false, multi_record: true, inbound: true, outbound: true, api_push: false}
+    delta_requirements: "Per template."
+    build_effort_days: {low: 1, high: 10}
+    skills: "integration consultant"
+    config_artifacts:
+      - "integration system from the template"
+      - "ISU + ISSG + schedule"
+    licensing_notes: "Per template."
+    sources: []
+
   - id: workday_orchestrate
     name: "Workday Orchestrate (Orchestrate for Integrations, low-code orchestration)"
     workday_tooling: >-

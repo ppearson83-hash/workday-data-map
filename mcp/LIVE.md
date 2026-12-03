@@ -1,5 +1,7 @@
 # Live tenant MCP endpoint (read and write, sign-in required)
 
+> **Tenant Atlas (AI-040):** this server is also served at `/atlas/mcp`, with a route planner, stored tenant history and provenance on every result. Add that URL to Claude. See [ATLAS.md](ATLAS.md).
+
 `https://workday-data-map.wdmap.workers.dev/live/mcp` serves the six map tools from [README.md](README.md) **plus** seven read tools and two write tools on the Workday demo tenant, and three tools about the server's own records and sign-ins. A sign-in is read only unless write is asked for and agreed (SEC-026, "Sessions and scope"). Writes were switched on by the project owner's decision on 2026-12-01 ("full read and write"). The public `/mcp` endpoint is unchanged and stays catalog-only.
 
 ## Hosting decision and its end conditions (FIN-025)
@@ -145,7 +147,7 @@ The Workday API client must be registered in the tenant itself (task Register AP
 
 ## Adding it to Claude
 
-- **claude.ai:** Settings, Connectors, Add custom connector. Name `Workday map (live)`, URL `https://workday-data-map.wdmap.workers.dev/live/mcp`. Click Connect and sign in to Workday.
+- **claude.ai:** Settings, Connectors, Add custom connector. Name `Tenant Atlas`, URL `https://workday-data-map.wdmap.workers.dev/atlas/mcp` (the older `/live/mcp` URL is the same server). Click Connect and sign in to Workday.
 - **Claude Code:** `claude mcp add --transport http workday-live https://workday-data-map.wdmap.workers.dev/live/mcp`, then run `/mcp`, pick `workday-live` and choose Authenticate.
 
 Asking for write: a client gets `tenant.write` only by sending `scope=tenant.read tenant.write` at sign-in (Claude does this when a write tool call is refused with `insufficient_scope`, or when the connector is set up to ask for that scope) and the person agreeing on the consent page.

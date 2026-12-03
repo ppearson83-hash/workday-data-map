@@ -150,7 +150,7 @@
     "FIN-006"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 7.1 (act-tool schemas generated from bp_definition.input_schema, under about 30 fields versus Workday's 860 KB Hire schema); psa-kb/apis/api_design_ai_native.md section 3 (19 tools, no generator)",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "AI-005",
@@ -180,7 +180,7 @@
     "PSA-001"
    ],
    "evidence": "psa-kb/apis/api_design_ai_native.md (If-Match ETags, :batch NDJSON, CloudEvents, GET /events?after=cursor); hr-kb/docs/ai-native-design.md section 5 (POST /events, GET /changes?since=, outbox table)",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-007",
@@ -328,7 +328,7 @@
     "MAP-002"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md sections 7.3 and 7.4 (COMMENT ON every column, catalog view); hr-kb/data/target_schema_mapping.csv; psa-kb/business_processes/ai_native_notes.md ('one rules table ... which an LLM can read and explain')",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-011",
@@ -365,7 +365,7 @@
     "AI-028"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md schema (event_log.via_agent, access_log(via_agent, purpose)), 'model calls should go through a gateway that logs prompts', section 2 'Cost cliffs'; psa-kb/apis/api_design_ai_native.md event envelope actor and causation_id",
-   "status": "proposed"
+   "status": "done"
   },
   {
    "id": "AI-012",
@@ -396,7 +396,7 @@
     "AI-011"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 'Cost cliffs' (Vercel Hobby non-commercial, Supabase Free no backups and pauses, 50k workflow events about 1,000 BP instances a month) and 'Sources (free tiers checked 1 Dec 2026)'",
-   "status": "proposed"
+   "status": "in_progress"
   },
   {
    "id": "AI-013",
@@ -859,7 +859,7 @@
     "SEC-028"
    ],
    "evidence": "blueprint/core/migrations/0005_events_and_processes.sql (event_log via_agent and rationale; bp_task.ai_recommendation); blueprint/core/design.md (version 1 is 0001 to 0007, 'tested on 16'; AI-002 next step); .github/workflows/blueprint-schemas.yml (empty database migrated twice, then seeded); blueprint/core/migrate.sh (forward-only, checksum guard)",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "AI-029",
@@ -1111,7 +1111,63 @@
    "depends_on": [
     "AI-035"
    ],
-   "status": "proposed"
+   "status": "in_progress"
+  },
+  {
+   "id": "AI-039",
+   "title": "Run the live model evals on the free Workers AI model, with no paid key",
+   "type": "build",
+   "problem": "The recorded real-model eval runs wait on a paid model key. The owner has decided not to add one, so the live evals never run and the scripted runs are the only evidence.",
+   "outcome": "The live eval packs (map questions, live-tool behaviour, plain-English SQL) run against the free Cloudflare Workers AI model the site already uses. A paid key stays optional: when none is present the paid-model run is skipped cleanly and the job stays green.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The live evals run on main against the free Workers AI model and record the model name with every score",
+    "With no paid key present, the paid-model steps report skipped with a plain reason and the workflow passes",
+    "No new owner secret is needed; any credential the run uses is one already in the cloudflare environment, used only from main",
+    "Free-plan limits are respected: the run is batched and reports a partial result rather than failing when the daily allowance runs out",
+    "Scores for the free model are published next to the scripted results, with the pass bar stated",
+    "evals/README.md says how to add a paid model later, and SEC-040's main-only gating still holds"
+   ],
+   "depends_on": [
+    "AI-027",
+    "AI-032",
+    "SEC-040"
+   ],
+   "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
+   "status": "in_progress"
+  },
+  {
+   "id": "AI-040",
+   "title": "Set the model budget to zero so only free models can run",
+   "type": "build",
+   "problem": "The owner's rule is that paid model spend must be zero. The model budget from AI-011 can be set above zero, and nothing ships a default that enforces the rule.",
+   "outcome": "A shipped policy sets the tenant model budget to 0, which means free models only. The gateway refuses a paid model before making the call, and the free Workers AI runs still pass.",
+   "personas": [
+    "cfo",
+    "caio"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A budget of 0 means free models only, and that is the shipped default",
+    "A call to a paid model is refused before any request is sent, with a plain reason",
+    "The free-model eval runs still pass",
+    "Raising the budget needs an owner decision recorded in the repository"
+   ],
+   "depends_on": [
+    "AI-011"
+   ],
+   "evidence": "Owner rule relayed by the coordinator to the Platform thread, 2026-12-02; core migration 0035",
+   "status": "done"
   }
  ]
 }

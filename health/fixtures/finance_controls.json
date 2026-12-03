@@ -94,7 +94,7 @@
   },
   {
    "tool": "tenant_wql_query",
-   "match": "25c2eb8a85fc486087401947c8b92214",
+   "match": "inv-journal-status.in-progress",
    "total": 5,
    "rows": [
     {
@@ -124,13 +124,13 @@
   },
   {
    "tool": "tenant_wql_query",
-   "match": "ledgerAccount in ('693618e08cc110011bf2f415a2830001') AND",
+   "match": "ledgerAccount in ('inv-ledger-account.suspense') AND",
    "total": 0,
    "rows": []
   },
   {
    "tool": "tenant_wql_query",
-   "match": "693618e08cc110011bf2eb10e1980000",
+   "match": "inv-ledger-account.unapplied-payments",
    "total": 10,
    "rows": [
     {
@@ -188,7 +188,7 @@
   },
   {
    "tool": "tenant_wql_query",
-   "match": "d0d656fd92ac10020d84f3d453a00000",
+   "match": "inv-ledger-account-type.expense",
    "total": 1000,
    "rows": [
     {
@@ -246,5 +246,19 @@
    "population": 1000,
    "metric": 0.02
   }
+ },
+ "tenant_settings": {
+  "bp_type.accounting_journal_event": "inv-bp-type.accounting-journal-event",
+  "bp_type.supplier_invoice_event": "inv-bp-type.supplier-invoice-event",
+  "company.primary": "inv-company.primary",
+  "journal_status.created": "inv-journal-status.created",
+  "journal_status.in_progress": "inv-journal-status.in-progress",
+  "journal_status.posted": "inv-journal-status.posted",
+  "ledger_account.suspense": "inv-ledger-account.suspense",
+  "ledger_account.unapplied_payments": "inv-ledger-account.unapplied-payments",
+  "ledger_account.undeposited_receipts": "inv-ledger-account.undeposited-receipts",
+  "ledger_account_type.asset": "inv-ledger-account-type.asset",
+  "ledger_account_type.expense": "inv-ledger-account-type.expense",
+  "ledger_account_type.liability": "inv-ledger-account-type.liability"
  }
 }

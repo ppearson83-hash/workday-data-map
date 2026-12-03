@@ -1,0 +1,555 @@
+[
+  {
+    "type": "autonomy.refused",
+    "version": 1,
+    "emitted_by": "mcp/act/engine.mjs (the autonomy gate)",
+    "subject_type": "command",
+    "description": "The autonomy gate refused an agent's write: unknown command, ceiling, kill switch or agent limit (SEC-006). At most 30 a minute per agent.",
+    "example": {
+      "command": "psa/enter_time",
+      "code": "AUTONOMY_OFF",
+      "reason": "A kill switch stops agent writes for this command."
+    }
+  },
+  {
+    "type": "autonomy.switch_changed",
+    "version": 1,
+    "emitted_by": "core 0024 / 0031 (autonomy kill switches)",
+    "subject_type": "autonomy_switch",
+    "description": "A kill switch was turned on or off.",
+    "example": {
+      "switch": "AUTONOMY_OFF_R-TIME-001",
+      "on": true
+    }
+  },
+  {
+    "type": "autonomy.switch_set",
+    "version": 1,
+    "emitted_by": "core 0024 core_set_autonomy_switch",
+    "subject_type": "autonomy_switch",
+    "description": "The owner set a kill switch through the core function.",
+    "example": {
+      "switch": "AUTONOMY_OFF_ALL",
+      "on": true,
+      "reason": "Incident review"
+    }
+  },
+  {
+    "type": "bp_task.decided",
+    "version": 1,
+    "emitted_by": "core 0012 core_decide_task, core 0020 inbox_decide",
+    "subject_type": "bp_task",
+    "description": "A person decided an open step: approved, denied or sent back.",
+    "example": {
+      "decision": "approved",
+      "step_key": "manager_approval",
+      "comment": "Fine"
+    }
+  },
+  {
+    "type": "fiscal_period.reopened",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "fiscal_period",
+    "description": "A closed fiscal period was reopened.",
+    "example": {
+      "period": "2026-11",
+      "from": "closed",
+      "to": "open"
+    }
+  },
+  {
+    "type": "fiscal_period.status_changed",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "fiscal_period",
+    "description": "A fiscal period moved between open, closing and closed.",
+    "example": {
+      "period": "2026-11",
+      "from": "open",
+      "to": "closing"
+    }
+  },
+  {
+    "type": "inbox.delegated",
+    "version": 1,
+    "emitted_by": "core 0020 inbox_delegate",
+    "subject_type": "person",
+    "description": "A person delegated their approvals inbox for a period.",
+    "example": {
+      "delegate": "00000000-0000-4000-8000-000000000002",
+      "from": "2026-12-20",
+      "to": "2027-01-03",
+      "bp_types": null
+    }
+  },
+  {
+    "type": "inbox.delegation_revoked",
+    "version": 1,
+    "emitted_by": "core 0020 inbox_revoke_delegation",
+    "subject_type": "person",
+    "description": "A person ended a delegation of their inbox.",
+    "example": {
+      "delegation_id": "00000000-0000-4000-8000-000000000003"
+    }
+  },
+  {
+    "type": "job.changed",
+    "version": 1,
+    "emitted_by": "core 0026 core_change_job (hr/change_job process)",
+    "subject_type": "employment",
+    "description": "A worker's job, position, organisation, FTE or pay changed. Corrections append job.changed with corrects_event_id.",
+    "example": {
+      "position": "POS-000012",
+      "org": "SUP-004",
+      "fte": 1.0
+    }
+  },
+  {
+    "type": "job.changed.rescinded",
+    "version": 1,
+    "emitted_by": "core 0027 core_rescind",
+    "subject_type": "employment",
+    "description": "A job change was rescinded: as if it never happened, with history kept.",
+    "example": {
+      "reason": "entered in error"
+    }
+  },
+  {
+    "type": "journal.posted",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "journal",
+    "description": "A journal was posted to the ledger.",
+    "example": {
+      "journal_number": "JE-000101",
+      "lines": 2,
+      "amount": "1200.00",
+      "currency": "USD"
+    }
+  },
+  {
+    "type": "journal.reversed",
+    "version": 1,
+    "emitted_by": "blueprint/finance/schema.sql",
+    "subject_type": "journal",
+    "description": "A posted journal was reversed by a new journal.",
+    "example": {
+      "journal_number": "JE-000102",
+      "reverses": "JE-000101"
+    }
+  },
+  {
+    "type": "leave.accrued",
+    "version": 1,
+    "emitted_by": "core 0030 accrual job (service account)",
+    "subject_type": "employment",
+    "description": "The daily accrual job added time off to a balance (HR-005).",
+    "example": {
+      "plan_code": "ANNUAL",
+      "lines": [
+        {
+          "days": 2.08,
+          "entry_type": "accrual",
+          "effective_date": "2026-12-01"
+        }
+      ]
+    }
+  },
+  {
+    "type": "worker_category.changed",
+    "version": 1,
+    "emitted_by": "core 0041 hr_worker_category_set (an HR admin)",
+    "subject_type": "worker_category",
+    "description": "An HR admin added a category of work of equal value, or a new dated version of its name and criteria (HR-017).",
+    "example": {
+      "code": "PROF",
+      "name": "Professional knowledge work",
+      "criteria": {
+        "skills": "Degree-level specialist knowledge",
+        "effort": "High mental effort",
+        "responsibility": "Own work products; no reports",
+        "working_conditions": "Office or hybrid",
+        "scoring_note": "Scored 3/3/3/2"
+      }
+    }
+  },
+  {
+    "type": "job_profile.category_changed",
+    "version": 1,
+    "emitted_by": "core 0041 hr_job_profile_category_set (an HR admin)",
+    "subject_type": "job_profile",
+    "description": "An HR admin set a job profile's category of work of equal value from a date (HR-017).",
+    "example": {
+      "job_profile": "SPC",
+      "category": "OPER"
+    }
+  },
+  {
+    "type": "leave.approved",
+    "version": 1,
+    "emitted_by": "core 0020 inbox_decide",
+    "subject_type": "leave_request",
+    "description": "A manager approved a leave request.",
+    "example": {
+      "leave_request_id": "00000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "type": "leave.cancelled",
+    "version": 1,
+    "emitted_by": "core 0030 leave_cancel",
+    "subject_type": "leave_request",
+    "description": "An approved leave request was cancelled and its days returned.",
+    "example": {
+      "leave_request_id": "00000000-0000-4000-8000-000000000004",
+      "days": 3
+    }
+  },
+  {
+    "type": "leave.denied",
+    "version": 1,
+    "emitted_by": "core 0020 inbox_decide",
+    "subject_type": "leave_request",
+    "description": "A manager denied a leave request.",
+    "example": {
+      "leave_request_id": "00000000-0000-4000-8000-000000000004"
+    }
+  },
+  {
+    "type": "leave.requested",
+    "version": 1,
+    "emitted_by": "core 0010 leave_request_submit",
+    "subject_type": "leave_request",
+    "description": "A worker requested leave through the core leave flow.",
+    "example": {
+      "plan_code": "ANNUAL",
+      "start": "2026-12-21",
+      "end": "2026-12-23",
+      "days": 3
+    }
+  },
+  {
+    "type": "person.detail.changed",
+    "version": 1,
+    "emitted_by": "core 0022 personal detail triggers",
+    "subject_type": "person_detail",
+    "description": "A personal detail row was inserted, changed or removed; history keeps every version (HR-024).",
+    "example": {
+      "table": "person_contact",
+      "change": "update",
+      "fields": [
+        "personal_email"
+      ]
+    }
+  },
+  {
+    "type": "project.closed",
+    "version": 1,
+    "emitted_by": "close_project (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "project",
+    "description": "A project was closed; skill suggestions for the people who worked on it follow (PSA).",
+    "example": {}
+  },
+  {
+    "type": "rule_decision.review_requested",
+    "version": 1,
+    "emitted_by": "mcp/act/engine.mjs requestHuman",
+    "subject_type": "employment",
+    "description": "The person a rule completed a step for asked a named person to review it.",
+    "example": {
+      "rule_id": "R-TIME-001",
+      "task_id": "00000000-0000-4000-8000-000000000005"
+    }
+  },
+  {
+    "type": "service_account.registered",
+    "version": 1,
+    "emitted_by": "core 0028 core_register_service_account",
+    "subject_type": "service_account",
+    "description": "The owner registered a service account for an unattended read-only job (SEC-029).",
+    "example": {
+      "name": "svc.leave-accrual",
+      "owner_role": "hr_admin",
+      "tables": [
+        "time_off_ledger"
+      ]
+    }
+  },
+  {
+    "type": "skill.added",
+    "version": 1,
+    "emitted_by": "set_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "A skill was added to a worker's profile, by the worker or their manager (PSA).",
+    "example": {
+      "skill": "Data migration",
+      "proficiency": 3
+    }
+  },
+  {
+    "type": "skill.changed",
+    "version": 1,
+    "emitted_by": "set_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "The proficiency of a skill on a worker's profile changed; previous holds the old row (PSA).",
+    "example": {
+      "skill": "Data migration",
+      "proficiency": 4
+    }
+  },
+  {
+    "type": "skill.removed",
+    "version": 1,
+    "emitted_by": "remove_skill (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "A skill was removed from a worker's profile (PSA).",
+    "example": {
+      "skill": "Data migration"
+    }
+  },
+  {
+    "type": "skill.suggestion_rejected",
+    "version": 1,
+    "emitted_by": "decide_skill_suggestion (blueprint/psa/migrations/0003_skills_profile.sql)",
+    "subject_type": "employment",
+    "description": "A worker turned down a skill suggested from a closed project (PSA).",
+    "example": {
+      "suggestion_id": "6f1c2d4e-0000-4000-8000-000000000001",
+      "skill_id": "6f1c2d4e-0000-4000-8000-000000000002"
+    }
+  },
+  {
+    "type": "time.approved_by_rule",
+    "version": 1,
+    "emitted_by": "psa 0009 time_route_entries (PSA-004)",
+    "subject_type": "project",
+    "description": "Rule R-TIME-001 completed the time approval for a project's in-policy entries for a week, under the autonomy policy; the Project Manager named in the payload owns the exceptions. Actor: built-in service account psa_time_route.",
+    "example": {
+      "rule_id": "R-TIME-001",
+      "rule_version": 1,
+      "entries": 12,
+      "amount_limit": 2000,
+      "sampled": false,
+      "reason": "Within the worker's hours, on an assigned open project, in an open period"
+    }
+  },
+  {
+    "type": "time_approval_policy.delete",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_approval_policy",
+    "description": "A row of psa.time_approval_policy was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/review_project_time",
+      "tier": "draft_only"
+    }
+  },
+  {
+    "type": "time_approval_policy.insert",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_approval_policy",
+    "description": "A row of psa.time_approval_policy was insertd; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/review_project_time",
+      "tier": "draft_only"
+    }
+  },
+  {
+    "type": "time_approval_policy.truncate",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_approval_policy",
+    "description": "A row of psa.time_approval_policy was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/review_project_time",
+      "tier": "draft_only"
+    }
+  },
+  {
+    "type": "time_approval_policy.update",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_approval_policy",
+    "description": "A row of psa.time_approval_policy was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "command_id": "psa/review_project_time",
+      "tier": "draft_only"
+    }
+  },
+  {
+    "type": "time_off.accrued",
+    "version": 1,
+    "emitted_by": "demo seed and fixtures (blueprint/core/seed, mcp/act/fixtures.sql)",
+    "subject_type": "employment",
+    "description": "Time off granted to a balance by a load or seed.",
+    "example": {
+      "plan_code": "PTO",
+      "quantity": 20
+    }
+  },
+  {
+    "type": "time_off.adjusted",
+    "version": 1,
+    "emitted_by": "loads and manual adjustments",
+    "subject_type": "employment",
+    "description": "A time off balance was adjusted outside a request.",
+    "example": {
+      "plan_code": "PTO",
+      "quantity": -1
+    }
+  },
+  {
+    "type": "time_rule.delete",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_rule",
+    "description": "A row of psa.time_rule was deleted; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "TIME-WEEKEND",
+      "active": true
+    }
+  },
+  {
+    "type": "time_rule.insert",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_rule",
+    "description": "A row of psa.time_rule was insertd; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "TIME-WEEKEND",
+      "active": true
+    }
+  },
+  {
+    "type": "time_rule.truncate",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_rule",
+    "description": "A row of psa.time_rule was truncated (all rows); the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "TIME-WEEKEND",
+      "active": true
+    }
+  },
+  {
+    "type": "time_rule.update",
+    "version": 1,
+    "emitted_by": "psa 0009 time_policy_audit (PSA-004)",
+    "subject_type": "time_rule",
+    "description": "A row of psa.time_rule was updated; the payload holds the new row and previous the old one. Actor: the signed-in person, else the built-in owner account.",
+    "example": {
+      "rule_key": "TIME-WEEKEND",
+      "active": true
+    }
+  },
+  {
+    "type": "timesheet.completed",
+    "version": 1,
+    "emitted_by": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
+    "subject_type": "employment",
+    "description": "Submit timesheet: a rule completed the submission.",
+    "example": {
+      "command": "psa/submit_timesheet",
+      "summary": "Submit timesheet: week of 2026-11-30",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "timesheet.submitted",
+    "version": 1,
+    "emitted_by": "mcp/act/engine.mjs for psa/submit_timesheet (apps/psa/act/submit_timesheet.mjs; not yet in the registry)",
+    "subject_type": "employment",
+    "description": "Submit timesheet: the week was submitted and waits for a person to decide.",
+    "example": {
+      "command": "psa/submit_timesheet",
+      "summary": "Submit timesheet: week of 2026-11-30",
+      "tier": "rule_completed"
+    }
+  },
+  {
+    "type": "worker.hire_corrected",
+    "version": 1,
+    "emitted_by": "demo seed",
+    "subject_type": "employment",
+    "description": "A hire was corrected after the fact (seed history example).",
+    "example": {
+      "field": "fte",
+      "before": 1.0,
+      "after": 0.8
+    }
+  },
+  {
+    "type": "worker.hired",
+    "version": 1,
+    "emitted_by": "core 0026 core_hire (hr/hire process completes), loads",
+    "subject_type": "employment",
+    "description": "A worker was hired: person, employment and first assignment exist.",
+    "example": {
+      "worker_number": "W00001",
+      "position": "POS-000001"
+    }
+  },
+  {
+    "type": "worker.hired.rescinded",
+    "version": 1,
+    "emitted_by": "core 0027 core_rescind",
+    "subject_type": "employment",
+    "description": "A hire was rescinded: as if it never happened, with history kept.",
+    "example": {
+      "reason": "entered in error"
+    }
+  },
+  {
+    "type": "worker.leave_started",
+    "version": 1,
+    "emitted_by": "demo seed",
+    "subject_type": "employment",
+    "description": "A worker went on leave of absence.",
+    "example": {
+      "expected_return": "2027-02-01"
+    }
+  },
+  {
+    "type": "worker.org_assigned",
+    "version": 1,
+    "emitted_by": "demo seed",
+    "subject_type": "employment",
+    "description": "A worker joined an additional organisation, such as a project team.",
+    "example": {
+      "org": "PRJ-001"
+    }
+  },
+  {
+    "type": "worker.pre_hire_created",
+    "version": 1,
+    "emitted_by": "demo seed",
+    "subject_type": "employment",
+    "description": "A pre-hire was created before the start date.",
+    "example": {
+      "worker_number": "W00226"
+    }
+  },
+  {
+    "type": "worker.terminated",
+    "version": 1,
+    "emitted_by": "demo seed, loads",
+    "subject_type": "employment",
+    "description": "A worker's employment ended.",
+    "example": {
+      "reason": "resignation"
+    }
+  },
+  {
+    "type": "worker.transferred",
+    "version": 1,
+    "emitted_by": "demo seed",
+    "subject_type": "employment",
+    "description": "A worker moved to another supervisory organisation.",
+    "example": {
+      "from": "SUP-048",
+      "to": "SUP-047"
+    }
+  }
+]
