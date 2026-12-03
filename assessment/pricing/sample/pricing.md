@@ -5,7 +5,7 @@ None of the priced fixes in the total needs a pay lift.
 None of these findings needs you to leave Workday: every one can be fixed in place, so leaving would stop none of the cost of staying that fixing in Workday would not.
 A further £40,000 to £75,000 on 1 finding(s) is shown but left out of those totals (a heuristic, an ill-fitting benchmark, context only, or money another finding already counts).
 
-Pricing library 2026.12.2, benchmark library 2026.12.4. Pay here is base pay per FTE from the extract. The owner's pay transparency decision (hr#3) defines pay as base plus variable pay and benefits in kind, so every pay figure here is a lower bound until the extract carries those. All figures are yearly, in GBP; the high end includes employer on-costs of 25%. No figure is a count of posts or people to remove.
+Pricing library 2026.12.2, benchmark library 2026.12.5. Pay here is base pay per FTE from the extract. The owner's pay transparency decision (hr#3) defines pay as base plus variable pay and benefits in kind, so every pay figure here is a lower bound until the extract carries those. All figures are yearly, in GBP; the high end includes employer on-costs of 25%. No figure is a count of posts or people to remove.
 
 | Finding | Status | Verdict | Yearly cost | In the total |
 |---|---|---|---|---|

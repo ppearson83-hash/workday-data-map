@@ -44,6 +44,10 @@ python3 -m pytest tests/test_native_audit.py        # synthetic exports in tests
   `skip_when` drops rows that are not exceptions (a recommendation that is met). It lives beside the rule, not in
   `assessment/packs/`, because it holds no thresholds: each check's threshold is read from `backlog/health/checks.json`,
   where the check's `source` cites it. The ASM-007 benchmark library validates only the packs that set thresholds.
+- **Setup object** (ASM-006): a report may name the setup object its rows are about (`setup_object`, an id of
+  `kb/library/assessment/setup_objects.csv`, for example `bp_definitions_and_steps` for the Business Process and
+  Condition Rule audits). The report record and each of its findings carry it, and `check_stored` refuses any other
+  value. Reports with no matching setup object (calculated fields, organisations, Tenant Analyzer) leave it out.
 - **Severity**: Critical, Warning and Information (also Info) map to findings of that severity (a
   reference `{descriptor, id}` counts by its descriptor). Any other value
   makes the report unreadable, so a typo or a changed report never passes quietly.
