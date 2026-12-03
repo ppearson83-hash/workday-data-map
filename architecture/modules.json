@@ -110,7 +110,7 @@
     {
       "id": "engine", "layer": "products", "section": "build", "open": [{"label": "See integration types", "href": "#integrations"}], "name": "Integration engine", "backlog": "integration",
       "summary": "Turns a supplier's interface spec into a mapped, tested integration design using the map and knowledge bases.",
-      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs", "Migration extractor: a blueprint table in, a Workday report and a staging run out, byte-identical to the staging writer (employment, person with its jsonb legal name, external_ref)", "Integration types page: what each kind of integration (EIB, Core Connector, Cloud Connect, Studio) maps to; a tenant's own integrations are inventoried privately"],
+      "does": ["Adapters read OpenAPI, XSD and field tables", "A skill lets a model draft a spec from a PDF, then a person checks it", "CI rebuilds the examples and fails on stale outputs", "Migration extractor: a blueprint table in, a Workday report and a staging run out, byte-identical to the staging writer (employment, person with its jsonb legal name, external_ref)", "Integration types page: what each kind of integration (EIB, Core Connector, Cloud Connect, Studio) maps to; a tenant's own integrations are inventoried privately", "Scheduled host (INT-020): python -m ie.host renders, validates, delivers by SFTP or HTTPS with a key from the secret store, and logs counts and hashes; runs in the customer's own private repo, with a weekly synthetic reference run here"],
       "paths": ["engine", "integrations"],
       "workflows": ["engine"],
       "ai": ["engine-pdf-skill"],

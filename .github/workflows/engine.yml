@@ -43,6 +43,8 @@ jobs:
           cache-dependency-path: engine/requirements.lock
       - name: Install pinned packages
         run: pip install --require-hashes -r engine/requirements.lock
+      - name: SFTP server for the host's delivery test (INT-020)
+        run: command -v sshd >/dev/null || [ -x /usr/sbin/sshd ] || sudo apt-get install -y -q openssh-server >/dev/null
       - name: Build examples and test
         # INT-003/INT-012: rebuilds both examples, validates CSV/JSON/XML output against the spec, checks every catalog
         # column a spec relies on still exists, and checks the map_version pin in mapping.yaml, FDD and TDD.

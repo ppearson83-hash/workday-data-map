@@ -91,6 +91,12 @@
      "formula": "90 min x 0.006"
     },
     {
+     "line": "integration_runs",
+     "label": "Generated integration runs in GitHub Actions (INT-020)",
+     "monthly": 1.58,
+     "formula": "6 integrations x 22 runs x 2 min x 0.006"
+    },
+    {
      "line": "model_calls",
      "label": "Model calls",
      "monthly": 87.12,
@@ -131,11 +137,11 @@
      "monthly": 9.0
     }
    ],
-   "monthly_total": 117.79,
-   "annual_total": 1413.48,
-   "monthly_without_models": 30.67,
-   "annual_without_models": 368.04,
-   "per_employee_month": 0.59,
+   "monthly_total": 119.37,
+   "annual_total": 1432.44,
+   "monthly_without_models": 32.25,
+   "annual_without_models": 387.0,
+   "per_employee_month": 0.6,
    "not_included": {
     "operating_staff": null,
     "workday_comparison_per_year": null
@@ -239,6 +245,12 @@
      "formula": "90 min x 0.006"
     },
     {
+     "line": "integration_runs",
+     "label": "Generated integration runs in GitHub Actions (INT-020)",
+     "monthly": 1.58,
+     "formula": "6 integrations x 22 runs x 2 min x 0.006"
+    },
+    {
      "line": "model_calls",
      "label": "Model calls",
      "monthly": 204.29,
@@ -279,10 +291,10 @@
      "monthly": 9.0
     }
    ],
-   "monthly_total": 235.37,
-   "annual_total": 2824.44,
-   "monthly_without_models": 31.08,
-   "annual_without_models": 372.96,
+   "monthly_total": 236.95,
+   "annual_total": 2843.4,
+   "monthly_without_models": 32.66,
+   "annual_without_models": 391.92,
    "per_employee_month": 0.47,
    "not_included": {
     "operating_staff": null,
@@ -387,6 +399,12 @@
      "formula": "90 min x 0.006"
     },
     {
+     "line": "integration_runs",
+     "label": "Generated integration runs in GitHub Actions (INT-020)",
+     "monthly": 1.58,
+     "formula": "6 integrations x 22 runs x 2 min x 0.006"
+    },
+    {
      "line": "model_calls",
      "label": "Model calls",
      "monthly": 399.56,
@@ -427,10 +445,10 @@
      "monthly": 9.0
     }
    ],
-   "monthly_total": 436.47,
-   "annual_total": 5237.64,
-   "monthly_without_models": 36.91,
-   "annual_without_models": 442.92,
+   "monthly_total": 438.05,
+   "annual_total": 5256.6,
+   "monthly_without_models": 38.49,
+   "annual_without_models": 461.88,
    "per_employee_month": 0.44,
    "not_included": {
     "operating_staff": null,
@@ -537,6 +555,12 @@
      "formula": "90 min x 0.006"
     },
     {
+     "line": "integration_runs",
+     "label": "Generated integration runs in GitHub Actions (INT-020)",
+     "monthly": 1.58,
+     "formula": "6 integrations x 22 runs x 2 min x 0.006"
+    },
+    {
      "line": "model_calls",
      "label": "Model calls",
      "monthly": 790.11,
@@ -577,10 +601,10 @@
      "monthly": 9.0
     }
    ],
-   "monthly_total": 874.52,
-   "annual_total": 10494.24,
-   "monthly_without_models": 84.41,
-   "annual_without_models": 1012.92,
+   "monthly_total": 876.1,
+   "annual_total": 10513.2,
+   "monthly_without_models": 85.99,
+   "annual_without_models": 1031.88,
    "per_employee_month": 0.44,
    "not_included": {
     "operating_staff": null,
@@ -698,15 +722,15 @@
   },
   "integration_run_month": {
    "label": "One integration run for a month",
-   "formula": "runs x (requests + CPU ms) at overage rates + snapshots in R2 + one triage call per run",
+   "formula": "runs x job minutes x 0.006 (GitHub Actions) + one triage call per run",
    "model_calls": 0.01,
-   "infrastructure": 0.01,
-   "unit_cost_excl_reviewer": 0.02,
+   "infrastructure": 0.38,
+   "unit_cost_excl_reviewer": 0.39,
    "reviewer": {
     "hours": 0,
     "cost": null
    },
-   "note": "Needs Workers Paid: a run makes more than 50 outbound calls and more than 10 ms CPU. The 5 USD base is shared with the app, so it is not added here."
+   "note": "INT-020: runs as a scheduled GitHub Actions job in the customer's own private repository (engine/host/README.md). Shown at the list price per minute; inside GitHub Free's 2,000 included minutes a month it costs nothing. No snapshot is kept unless the customer asks, and then it is sealed in their own store."
   },
   "module_alongside": {
    "label": "Finance module run beside the existing ledger, per month",
