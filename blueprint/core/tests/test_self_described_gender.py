@@ -112,6 +112,9 @@ def test_pronouns_are_the_persons_and_colleagues_see_them_only_when_shown(db):
     for n in (COLLEAGUE, MANAGER):
         assert see(n) == PRONOUNS, n
         assert see(n, **AGENT) == '<none>', n           # never to an agent (SEC-010)
+    # Changing the pronouns without saying who sees them keeps the person's earlier choice.
+    assert db.ok(me, f"select person_set_pronouns('{pid(me)}', '{PRONOUNS} ');") != ''
+    assert see(COLLEAGUE) == PRONOUNS
     assert see(me, **AGENT) == '<none>'
     # A colleague never reads legal sex, gender identity or the pronouns' history.
     for t in ('person_statutory', 'person_special_category', 'person_pronouns_history', 'person_statutory_history',

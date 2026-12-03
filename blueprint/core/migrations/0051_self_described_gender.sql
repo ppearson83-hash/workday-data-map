@@ -131,7 +131,7 @@ create trigger person_pronouns_history_no_truncate before truncate on person_pro
 -- Access. Writes only through person_set_pronouns (core_app has no insert, update or delete). Reads: the person and
 -- special-category readers always; a colleague who sees the person in the directory only while shown_to_colleagues
 -- is on, never in an agent session. core_can_read, like every read policy since SEC-030, so segment roles read alike;
--- the agent check is hoisted into an initplan, as AI-045 asks.
+-- the agent check is hoisted into an initplan. (Rewritten to AI-045's core_readable_people form once 0050 lands.)
 alter table person_pronouns enable row level security;
 alter table person_pronouns force row level security;
 alter table person_pronouns_history enable row level security;
@@ -148,14 +148,17 @@ create policy person_pronouns_history_read on person_pronouns_history for select
 -- ---------------------------------------------------------------------------------------------------------------
 -- The command. Set (p_pronouns), decline (p_prefer_not_to_say) or change who sees them (p_shown_to_colleagues).
 create function person_set_pronouns(p_person uuid, p_pronouns text, p_prefer_not_to_say boolean default false,
-                                    p_shown_to_colleagues boolean default false)
+                                    p_shown_to_colleagues boolean default null)
 returns bigint language plpgsql volatile security definer as $$
 declare
   pn text := nullif(btrim(p_pronouns), '');
   dec boolean := coalesce(p_prefer_not_to_say, false);
-  shown boolean := coalesce(p_shown_to_colleagues, false) and not coalesce(p_prefer_not_to_say, false);
+  shown boolean;
 begin
   perform core_detail_writer(p_person, 'special_category', 'person_set_pronouns');
+  -- Not passed: whatever the person chose before (off for a first answer). Declining always hides them.
+  shown := coalesce(p_shown_to_colleagues, (select p.shown_to_colleagues from person_pronouns p where p.person_id = p_person), false)
+           and not dec;
   if p_person is distinct from core_person_id() then
     raise exception 'person_set_pronouns: only the person can set their own pronouns' using errcode = 'insufficient_privilege';
   end if;
@@ -175,7 +178,7 @@ begin
   return (select event_id from person_pronouns where person_id = p_person);
 end $$;
 comment on function person_set_pronouns(uuid, text, boolean, boolean) is
-  'HR-025: the signed-in person sets their pronouns, or prefers not to say, and chooses whether colleagues see them (off by default). Only for themselves, never through an agent. One person.detail.changed event per change.';
+  'HR-025: the signed-in person sets their pronouns, or prefers not to say, and chooses whether colleagues see them (off by default; left as it was when not passed). Only for themselves, never through an agent. One person.detail.changed event per change.';
 
 -- The history of one person's details (0022), now with their pronouns for whoever may read special-category data.
 create or replace function person_detail_history(p_person uuid)
