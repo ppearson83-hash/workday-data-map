@@ -168,6 +168,9 @@ def test_the_as_of_trial_balance_keeps_the_closed_figures_after_a_later_reversal
      "the seal's hash does not match its figures"),
     ("delete from fin_tb_seal where id = (select max(id) from fin_tb_seal where company_id = '{co}')",
      'the event log names a seal that is missing'),
+    ("delete from event_log where event_type = 'fiscal_period.sealed' and id = (select max(id) from event_log "
+     "where event_type = 'fiscal_period.sealed')",
+     "a person's seal has no fiscal_period.sealed event"),
 ])
 def test_the_scheduled_check_fails_loudly_on_tamper(db, tamper, problem):
     # Only a superuser who turns the triggers off can change a posted line or a seal; the check is what finds it.
@@ -260,7 +263,7 @@ def test_cutover_is_blocked_until_every_difference_and_the_reconciliation_are_si
     # A new run replaces it, and the gate is shut again until that one is signed off.
     db.as_person('ctrl', f"select fin_cutover_reconcile($j${json.dumps(recon_input(db, open_ap=5))}$j$::jsonb)")
     r = db.as_person('ctrl', gate, check=False)
-    assert r.returncode != 0 and 'open_ap AP differs by -5.0000' in r.stderr
+    assert r.returncode != 0 and 'open_ap AP open at run time differs by -5.0000' in r.stderr
     r = db.as_person('ctrl2', f"select fin_cutover_sign_off_line({line}, 'late')", check=False)
     assert r.returncode != 0 and 'a newer reconciliation replaces this one' in r.stderr
 

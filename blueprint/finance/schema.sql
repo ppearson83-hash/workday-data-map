@@ -1661,6 +1661,11 @@ comment on function fin_resolve_approvers(uuid, date, uuid[]) is 'FIN-021: the a
 create function fin_require_finance_role(p_company uuid, p_what text) returns void
 language plpgsql stable security definer as $$
 begin
+  -- The auditor (SEC-007) reads, by membership, not because core_writer_kind calls its login owner (FIN-016). Only
+  -- read functions are granted to core_auditor.
+  if not core_in_session() and pg_has_role(session_user, 'core_auditor', 'member') then
+    return;
+  end if;
   if core_writer_kind() = 'owner' then
     return;
   end if;
@@ -4376,6 +4381,9 @@ begin
   select s.co, s.year || '-' || lpad(s.pn::text, 2, '0'), s.seq, 'the event log holds a different hash for this seal'
     from s join ev on ev.pid = s.fiscal_period_id and ev.eseq = s.seq where ev.ehash is distinct from s.hash
   union all
+  select s.co, s.year || '-' || lpad(s.pn::text, 2, '0'), s.seq, 'a person''s seal has no fiscal_period.sealed event'
+    from s where s.sealed_by is not null and not exists (select 1 from ev where ev.pid = s.fiscal_period_id and ev.eseq = s.seq)
+  union all
   select c.code, p.year || '-' || lpad(p.period::text, 2, '0'), ev.eseq, 'the event log names a seal that is missing'
     from ev join fiscal_period p on p.id = ev.pid join company c on c.id = p.company_id
    where not exists (select 1 from fin_tb_seal x where x.fiscal_period_id = ev.pid and x.seq = ev.eseq)
@@ -4446,7 +4454,7 @@ create table fin_cutover_recon (
   fiscal_period_id uuid not null references fiscal_period,
   source text not null check (length(source) between 1 and 200),
   prepared_by uuid not null,
-  prepared_at timestamptz not null default now());
+  prepared_at timestamptz not null default clock_timestamp());
 create table fin_cutover_recon_line (
   id bigint generated always as identity primary key,
   recon_id uuid not null references fin_cutover_recon,
@@ -4475,12 +4483,12 @@ comment on column fin_cutover_recon.company_id is 'The company.';
 comment on column fin_cutover_recon.fiscal_period_id is 'The period whose end the balances are at.';
 comment on column fin_cutover_recon.source is 'Which Workday report and run the Workday figures came from.';
 comment on column fin_cutover_recon.prepared_by is 'The finance controller who ran it.';
-comment on column fin_cutover_recon.prepared_at is 'When it was run (server time). Its event_log row (finance.cutover_reconciled) has the reconciliation as subject.';
+comment on column fin_cutover_recon.prepared_at is 'When it was run (clock time so runs order correctly). Its event_log row (finance.cutover_reconciled) has the reconciliation as subject.';
 comment on table fin_cutover_recon_line is 'One account or open item total of a cutover reconciliation: Workday figure and new figure. Append-only.';
 comment on column fin_cutover_recon_line.id is 'Surrogate key.';
 comment on column fin_cutover_recon_line.recon_id is 'The reconciliation.';
 comment on column fin_cutover_recon_line.kind is 'account or open_ap or open_ar.';
-comment on column fin_cutover_recon_line.item is 'The account code or AP or AR.';
+comment on column fin_cutover_recon_line.item is 'The account code or AP open at run time or AR.';
 comment on column fin_cutover_recon_line.workday_amount is 'The Workday balance with debits positive or the Workday open item total.';
 comment on column fin_cutover_recon_line.new_amount is 'The same figure in the new ledger at the same date.';
 comment on column fin_cutover_recon_line.difference is 'New minus Workday.';
@@ -4561,7 +4569,8 @@ begin
   select coalesce(sum(i.open_amount), 0) into ar from fin_ar_open_items(co.id, per.ends_on) i;
   select coalesce(sum(i.payable), 0) into ap from fin_ap_payable(co.id) i;
   insert into fin_cutover_recon_line (recon_id, kind, item, workday_amount, new_amount)
-    values (rid, 'open_ap', 'AP', (p ->> 'open_ap')::numeric, ap), (rid, 'open_ar', 'AR', (p ->> 'open_ar')::numeric, ar);
+    values (rid, 'open_ap', 'AP open at run time', (p ->> 'open_ap')::numeric, ap),
+           (rid, 'open_ar', 'AR', (p ->> 'open_ar')::numeric, ar);
   select count(*) into nonzero from fin_cutover_recon_line where recon_id = rid and difference <> 0;
   perform core_append_event('finance.cutover_reconciled', 'fin_cutover_recon', rid, per.ends_on,
                           jsonb_build_object('company', co.code, 'year', per.year, 'period', per.period, 'source', btrim(p ->> 'source'),
