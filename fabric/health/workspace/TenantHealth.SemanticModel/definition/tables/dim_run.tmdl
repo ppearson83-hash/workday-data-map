@@ -1,0 +1,89 @@
+/// One row per scored snapshot, with the 300 to 850 tenant score.
+table dim_run
+	lineageTag: 7259949a-cca2-529f-8e20-90156ce46cc4
+
+	measure 'Tenant score' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( dim_run[tenant_score] ), dim_run[run_order] = last )
+		formatString: 0
+		lineageTag: 52957af5-1c6e-52f2-823b-305216af9319
+
+	measure 'Runnable score' = VAR last = MAX ( dim_run[run_order] ) RETURN CALCULATE ( MAX ( dim_run[runnable_score] ), dim_run[run_order] = last )
+		formatString: 0
+		lineageTag: 6f837df4-4434-5aae-ade2-4f532b793796
+
+	/// Snapshot run id.
+	column run_id
+		dataType: string
+		lineageTag: a0da43b0-cf85-5dfe-b8d6-b86f83858a8b
+		summarizeBy: none
+		sourceColumn: run_id
+
+	/// The day the rules ran for.
+	column as_of
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 557bd6b8-cb56-59e1-afb0-374d6a632461
+		summarizeBy: none
+		sourceColumn: as_of
+
+	/// When the data was read (UTC).
+	column extracted_at
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 4c9bb0ed-0498-52f4-afe2-9c23912f964c
+		summarizeBy: none
+		sourceColumn: extracted_at
+
+	/// 1 for the oldest run, by as_of, then extracted_at, then run_id. Measures read the run with the highest.
+	column run_order
+		dataType: int64
+		lineageTag: f027422d-c533-5419-9fd0-a77c0f5546bc
+		summarizeBy: none
+		sourceColumn: run_order
+
+	/// offline or live.
+	column mode
+		dataType: string
+		lineageTag: 670b1e49-7311-59b7-9981-f3d899d47e8a
+		summarizeBy: none
+		sourceColumn: mode
+
+	/// 300 to 850 over all catalogue checks; empty when not scored.
+	column tenant_score
+		dataType: int64
+		lineageTag: 8c3a2602-5548-57e4-bf18-4b455f109694
+		summarizeBy: none
+		sourceColumn: tenant_score
+
+	/// The score's band, or Not scored.
+	column tenant_band
+		dataType: string
+		lineageTag: 2ce9a575-a145-5412-9e50-c3aba523408b
+		summarizeBy: none
+		sourceColumn: tenant_band
+
+	/// Share of the catalogue weight that ran.
+	column tenant_coverage
+		dataType: double
+		lineageTag: b1c52563-7d6d-5ee7-b8df-14ae58303c37
+		summarizeBy: none
+		sourceColumn: tenant_coverage
+
+	/// 300 to 850 over the checks a pack or audit could run.
+	column runnable_score
+		dataType: int64
+		lineageTag: 8a2c0e5c-560a-54f9-8b64-746336d7fb53
+		summarizeBy: none
+		sourceColumn: runnable_score
+
+	/// The runnable score's band.
+	column runnable_band
+		dataType: string
+		lineageTag: 4b600ab5-6854-5b0a-b664-0cf3d4af825c
+		summarizeBy: none
+		sourceColumn: runnable_band
+
+	partition dim_run = entity
+		mode: directLake
+		source
+			entityName: dim_run
+			expressionSource: 'DirectLake - HealthLakehouse'
