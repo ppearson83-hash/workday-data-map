@@ -215,3 +215,29 @@ cd tenantbuild && python3 -m tb.cli check location my.csv  # validate a filled C
 - Pay, invoice, payment, hire, compensation, security group and role assignment writes are `human_only` (SEC-002):
   those steps use `eib` or `guided` and a person does them.
 - No tenant data in the repo: demo data is fictional, requests carry a fingerprint, outputs are sealed.
+
+## Before and after (TB-010)
+
+An apply reads every record of each object the package loads before its first write and again after its last
+(`tb/beforeafter.py`, called by the runner; plans read nothing extra). The sealed output gets `capture_before.json`,
+`capture_after.json` and `before_after.json`. For each object, `before_after.json` holds:
+- the count before and after;
+- the keys the package added;
+- the keys it changed, with the fields that changed;
+- the keys changed during the run but not in the package's file (someone else's change);
+- the keys that are gone.
+
+Each kind says why it matters and what to do. `report.json` carries only the counts. A capture that fails is recorded
+there and never changes the run's result or a write. Nothing from the comparison goes to the public job log.
+
+The health score is added offline, once the run is fetched into the private store and a TH-018 capture of the tenant
+has been taken after it (and, for the difference, one from before):
+
+```
+python3 -m tb.beforeafter score <run dir> --after <capture store> [--before <capture store>] [--as-of D]
+python3 -m tb.beforeafter page <run dir> > before_after.html     # private: it holds tenant records
+```
+
+`score` records the TH-003 offline score after the package and, given a before store, every health check whose
+status got worse, with the catalogue's why and next step. `beforeafter_sample.html` is the page for a made-up run
+(`python3 -m tb.beforeafter page --sample`).

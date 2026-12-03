@@ -1,0 +1,266 @@
+"""Before and after a package (TB-010). Stdlib only.
+
+An apply reads every record of each object the package loads before its first write and again after its last
+(runner.run calls capture() twice), and diff() compares the two: a count per object before and after, and the keys
+added, changed (with the fields that changed) and removed, each marked as in the package's own file or not. A key
+that changed but is not in the file was changed by someone else during the run, so the comparison is not only this
+package. Every kind of difference says why it matters and what to do.
+
+The health score is added offline, from the private store, because the run in Actions has no capture store:
+
+    python3 -m tb.beforeafter score <run dir> --after <capture store> [--before <capture store>] [--as-of D]
+    python3 -m tb.beforeafter page <run dir> > before_after.html      # the run as one page of charts
+    python3 -m tb.beforeafter page --sample > beforeafter_sample.html  # the made-up run kept in the repo
+
+`score` runs the TH-003 offline score (health/snapshot.py build) on a TH-018 capture of the tenant taken after the
+package, and on one taken before when given, and records both in before_after.json with every check whose status got
+worse. A run directory holds tenant records, so before_after.json and the page stay in the private store (SEC-003).
+"""
+from __future__ import annotations
+
+import argparse, html, importlib, json, os, sys
+
+from . import template as T
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(HERE)
+KINDS = {
+    "added": ("Records the package created",
+              "Every record the package adds is configuration the tenant now depends on: reports, security and business "
+              "processes can start using it at once.",
+              "Check the list matches the package's file; rescind anything unexpected in Workday before people use it."),
+    "changed": ("Records the package updated",
+                "An update rewrites a live record, so everything that uses it (reports, routing, security) changes with it.",
+                "Check each changed field against the plan; the run's read-back already verified the fields it owns."),
+    "outside": ("Changed during the run, but not by this package",
+                "Someone or something else changed these records while the package ran, so the before and after are not "
+                "only this package's doing.",
+                "Find who changed them in Workday's audit trail before relying on this comparison."),
+    "removed": ("Records gone after the run",
+                "Tenant Build never deletes, so a record that is gone means a change outside the run or a read that came "
+                "back short.",
+                "Read the object again; if the record is still missing, check the audit trail and restore it."),
+}
+WORSE = {"green": 0, "amber": 1, "red": 2}
+
+
+def _adapter(tmpl):
+    return importlib.import_module(f".objects.{tmpl['object']}", __package__)
+
+
+def steps_of(req, pkg):
+    """The ready api steps the request selects, as the runner runs them."""
+    return [s for s in pkg["steps"] if (not req.get("steps") or s["id"] in req["steps"])
+            and s["method"] == "api" and s["status"] == "ready"]
+
+
+def capture(client, req, pkg):
+    """Every record of each object the selected steps load, read once per object: {object: {key: fields}}."""
+    from .runner import read_all
+    out = {}
+    for step in steps_of(req, pkg):
+        tmpl = T.load(step["template"])
+        if tmpl["object"] in out:
+            continue
+        recs, _ = read_all(client, step["operation"].split(".")[0], _adapter(tmpl))
+        out[tmpl["object"]] = {k: {f: v for f, v in r.items() if f != "_unowned"} for k, r in recs.items()}
+    return out
+
+
+def package_keys(req, pkg):
+    """The keys in the package's own files, by object."""
+    from .runner import data_path
+    keys = {}
+    for step in steps_of(req, pkg):
+        tmpl = T.load(step["template"])
+        rows, _ = T.read(tmpl, open(data_path(req.get("data", {}).get(step["id"], step["demo"])), encoding="utf-8-sig").read())
+        keys.setdefault(tmpl["object"], set()).update(T.row_key(tmpl, r["values"]) for r in rows)
+    return keys
+
+
+def diff(before, after, owned):
+    """{object: {before, after, added, changed, outside, removed, unchanged}}; keys sorted, changes by field name."""
+    out = {}
+    for obj in sorted(set(before) | set(after)):
+        b, a, mine = before.get(obj, {}), after.get(obj, {}), owned.get(obj, set())
+        added = sorted(k for k in a if k not in b)
+        changed = {k: sorted(f for f in set(a[k]) | set(b[k]) if a[k].get(f) != b[k].get(f))
+                   for k in sorted(set(a) & set(b)) if a[k] != b[k]}
+        out[obj] = {
+            "before": len(b), "after": len(a),
+            "added": [k for k in added if k in mine],
+            "changed": [{"key": k, "fields": f} for k, f in changed.items() if k in mine],
+            "outside": sorted([k for k in added if k not in mine] + [k for k in changed if k not in mine]),
+            "removed": sorted(k for k in b if k not in a),
+            "unchanged": sum(1 for k in set(a) & set(b) if a[k] == b[k]),
+        }
+    return out
+
+
+def summary(d):
+    """What report.json carries: counts per object and the key lists, plus each kind's why and what to do."""
+    return {"objects": d, "kinds": {k: {"title": t, "why_it_matters": w, "next_step": n} for k, (t, w, n) in KINDS.items()},
+            "clean": not any(o["outside"] or o["removed"] for o in d.values())}
+
+
+def record(out_dir, client, req, pkg, phase, state):
+    """Called by the runner on an apply, before ('before') and after ('after') the steps. Never raises: a failure is
+    recorded in state['error'] and the run goes on, because the comparison must never change what is written."""
+    try:
+        snap = capture(client, req, pkg)
+        json.dump(snap, open(os.path.join(out_dir, f"capture_{phase}.json"), "w"), indent=1, sort_keys=True)
+        state[phase] = snap
+        if phase == "after" and "before" in state:
+            doc = summary(diff(state["before"], snap, package_keys(req, pkg)))
+            json.dump(doc, open(os.path.join(out_dir, "before_after.json"), "w"), indent=1, sort_keys=True)
+            return doc
+    except Exception as e:   # the public log gets nothing: the report is sealed with the run
+        state["error"] = f"{phase}: {type(e).__name__}: {e}"[:500]
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The health score, offline.
+
+def _health():
+    sys.path.insert(0, os.path.join(ROOT, "health"))
+    import snapshot   # health/snapshot.py: imports health/capture.py, which reads backlog/health
+    return snapshot
+
+
+def health(store, as_of):
+    doc = _health().build(store, as_of, run_id="tenant-build")
+    sc = doc["score"]
+    return {"score": sc["score"], "band": sc["band"], "coverage": sc["coverage"], "cap": sc["cap"],
+            "statuses": {cid: r["status"] for cid, r in doc["snapshot"]["results"].items()}}
+
+
+def worse(before, after):
+    """Checks whose status got worse between two scored captures, with the catalogue's why and what to do."""
+    cat = {c["id"]: c for c in _health().catalogue_doc()["checks"]}
+    out = []
+    for cid, s in sorted(after["statuses"].items()):
+        was = before["statuses"].get(cid)
+        if s in WORSE and was in WORSE and WORSE[s] > WORSE[was]:
+            c = cat.get(cid, {})
+            out.append({"check": cid, "title": c.get("title"), "from": was, "to": s,
+                        "why_it_matters": c.get("why_it_matters"), "next_step": c.get("next_step")})
+    return out
+
+
+def score(run_dir, after_store, before_store=None, as_of=None):
+    as_of = as_of or __import__("datetime").date.today().isoformat()
+    path = os.path.join(run_dir, "before_after.json")
+    doc = json.load(open(path)) if os.path.exists(path) else {}
+    a = health(after_store, as_of)
+    doc["health"] = {"as_of": as_of, "after": {k: v for k, v in a.items() if k != "statuses"}}
+    if before_store:
+        b = health(before_store, as_of)
+        doc["health"]["before"] = {k: v for k, v in b.items() if k != "statuses"}
+        doc["health"]["worse"] = worse(b, a)
+    json.dump(doc, open(path, "w"), indent=1, sort_keys=True)
+    return doc
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The page.
+
+def page(doc, sample=False):
+    sys.path[:0] = [ROOT, os.path.join(ROOT, "assessment", "scenarios")]
+    from design.chrome import SITE, site_footer, site_header
+    from page import CSS, UI_JS, chart, plural, section, stacked, stat, table
+    e = html.escape
+    objs = doc.get("objects", {})
+    kinds = doc.get("kinds") or {k: {"title": t, "why_it_matters": w, "next_step": n} for k, (t, w, n) in KINDS.items()}
+    added = sum(len(o["added"]) for o in objs.values())
+    changed = sum(len(o["changed"]) for o in objs.values())
+    odd = sum(len(o["outside"]) + len(o["removed"]) for o in objs.values())
+    stats = [stat("Objects", str(len(objs)), "read before and after"),
+             stat("Added and updated", f"{added} and {changed}", "by this package"),
+             stat("Outside the package", str(odd), "changed by others, or gone")]
+    h = doc.get("health") or {}
+    if h.get("after"):
+        stats.append(stat("Health after", str(h["after"]["score"]) if h["after"]["score"] is not None else "Not scored",
+                          h["after"].get("band") or "", ))
+    rows = [(o.capitalize().replace("_", " "), [("Unchanged", v["unchanged"], "s1"), ("Updated", len(v["changed"]), "info"),
+                                                ("Added", len(v["added"]), "good"),
+                                                ("Outside the package", len(v["outside"]), "warning"),
+                                                ("Removed", len(v["removed"]), "critical")]) for o, v in objs.items()]
+    take = (f"The package added {plural(added, 'record')} and updated {plural(changed, 'record')}"
+            + (f"; {plural(odd, 'record')} changed outside it or went missing, so check those first." if odd else
+               ", and nothing else in these objects changed during the run."))
+    flat = [{"object": o, "before": v["before"], "after": v["after"], "added": len(v["added"]), "changed": len(v["changed"]),
+             "outside": len(v["outside"]), "removed": len(v["removed"])} for o, v in objs.items()]
+    charts = [chart("What the package changed", "Records per object after the run, by what happened to them", take,
+                    kinds["added"]["why_it_matters"], kinds["added"]["next_step"], stacked(rows),
+                    table([("object", "Object", False), ("before", "Before", True), ("after", "After", True),
+                           ("added", "Added", True), ("changed", "Updated", True), ("outside", "Outside", True),
+                           ("removed", "Removed", True)], flat, "Before and after per object"),
+                    keys=[("Unchanged", "s1"), ("Updated", "info"), ("Added", "good"), ("Outside the package", "warning"),
+                          ("Removed", "critical")])]
+    lists = []
+    for kind in ("outside", "removed", "changed", "added"):
+        items = [(o, x if isinstance(x, str) else f"{x['key']} ({', '.join(x['fields'])})") for o, v in objs.items() for x in v[kind]]
+        if items:
+            k = kinds[kind]
+            lists.append(f'<div class="ds-card"><h3>{e(k["title"])} ({len(items)})</h3><p>{e(k["why_it_matters"])}</p>'
+                         f'<p><strong>What to do:</strong> {e(k["next_step"])}</p><ul>'
+                         + "".join(f"<li>{e(o)}: {e(s)}</li>" for o, s in items[:50]) + "</ul></div>")
+    if h.get("worse"):
+        lists.insert(0, '<div class="ds-card"><h3>Health checks that got worse</h3><ul>' + "".join(
+            f"<li><strong>{e(w['check'])} {e(w['title'] or '')}</strong>: {e(w['from'])} to {e(w['to'])}. "
+            f"{e(w['why_it_matters'] or '')} <em>{e(w['next_step'] or '')}</em></li>" for w in h["worse"]) + "</ul></div>")
+    note = ("Made-up sample run: invented objects and keys." if sample else
+            "Built from a tenant's own run: it holds tenant records, so keep it in the private store.")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>Before and after</title><style>{CSS}</style></head><body class="ds">'
+            f'{site_header("build", "Before and after", base=SITE)}<main class="ds-page">'
+            '<header class="ds-section"><h1>What did this package change?</h1>'
+            f'<p class="ds-chart__sub">{e(note)} Every object the package loads is read before the first write and after '
+            'the last; the health score comes from a capture of the tenant after the run.</p></header>'
+            + section("The change", "Each chart and list says what it shows, why it matters and what to do.", charts, stats)
+            + (section("Look at these", "Worst first.", lists, []) if lists else "")
+            + f'</main>{site_footer(base=SITE, local=True)}<script>{UI_JS}</script></body></html>')
+
+
+def sample_doc():
+    before = {"location": {f"TB_LOC_{i}": {"name": f"Site {i}"} for i in range(1, 4)},
+              "job_profile": {f"TB_JP_{i}": {"title": f"Role {i}", "grade": "G1"} for i in range(1, 6)}}
+    after = json.loads(json.dumps(before))
+    after["location"]["TB_LOC_4"] = {"name": "Site 4"}
+    after["location"]["TB_LOC_5"] = {"name": "Site 5"}
+    after["job_profile"]["TB_JP_2"]["grade"] = "G2"
+    after["job_profile"]["TB_JP_6"] = {"title": "Role 6", "grade": "G2"}
+    after["job_profile"]["TB_JP_5"]["title"] = "Role 5 (renamed elsewhere)"
+    del after["location"]["TB_LOC_3"]
+    doc = summary(diff(before, after, {"location": {"TB_LOC_4", "TB_LOC_5"}, "job_profile": {"TB_JP_2", "TB_JP_6"}}))
+    doc["health"] = {"after": {"score": 71, "band": "Fair", "coverage": 0.62, "cap": None},
+                     "before": {"score": 74, "band": "Fair", "coverage": 0.62, "cap": None},
+                     "worse": [{"check": "HC-SAMPLE-1", "title": "Job profiles without a grade", "from": "green", "to": "amber",
+                                "why_it_matters": "A job with no grade cannot be checked against a pay range.",
+                                "next_step": "Give each new job profile its grade."}]}
+    return doc
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("score"); s.add_argument("run_dir"); s.add_argument("--after", required=True)
+    s.add_argument("--before"); s.add_argument("--as-of")
+    p = sub.add_parser("page"); p.add_argument("run_dir", nargs="?"); p.add_argument("--sample", action="store_true")
+    a = ap.parse_args(argv)
+    if a.cmd == "score":
+        doc = score(a.run_dir, a.after, a.before, a.as_of)
+        print(f"wrote {os.path.join(a.run_dir, 'before_after.json')}")   # the numbers stay in the file
+        return 0 if doc.get("health") else 1
+    if a.sample:
+        sys.stdout.write(page(sample_doc(), sample=True))
+    elif a.run_dir:
+        sys.stdout.write(page(json.load(open(os.path.join(a.run_dir, "before_after.json")))))
+    else:
+        ap.error("give a run dir or --sample")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
