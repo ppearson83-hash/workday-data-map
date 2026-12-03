@@ -1,0 +1,62 @@
+{
+ "report_name": "TB_Security_Groups",
+ "title": "Security groups",
+ "pack": "security_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Security Group",
+ "data_source": "All Security Groups",
+ "data_source_alias": "allSecurityGroups",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "reference_id",
+   "field": "Reference ID",
+   "catalog": "security_group.reference_id",
+   "path": "Security Group",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "context_type",
+   "field": "Context Type",
+   "catalog": "security_group.context_type",
+   "path": "Security Group",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "assignable_role",
+   "field": "Assignable Role",
+   "catalog": "security_group.assignable_role",
+   "path": "Security Group",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Security Configuration"
+  },
+  {
+   "xml_alias": "workday_owned",
+   "field": "Workday-Owned",
+   "catalog": "security_group.workday_owned",
+   "path": "Security Group",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "inactive",
+   "field": "Inactive",
+   "catalog": "security_group.inactive",
+   "path": "Security Group",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Beacon Service"
+  }
+ ],
+ "proves": [
+  "security.security_groups"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Security_Groups?format=json"
+}

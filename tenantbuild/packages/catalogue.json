@@ -1,5 +1,5 @@
 {
- "note": "Tenant Build package menu (TB-001). Each package is an ordered list of steps; each step loads one object through one method. Methods: api (a Tenant Build template loaded through an operation on tenantbuild/ops.json, preview first, read back after every write), eib (the template is turned into a Workday EIB file a person loads, because the operation is human_only under SEC-002 or not on ops.json yet), guided (a checklist a person follows in the Workday UI, because Workday has no web service for it), delivered (Workday ships it; Tenant Build only checks it exists). status: ready (runs today), next (template written, operation not yet allowed or not yet granted), planned. Order (TB-013): steps follow Workday's own build sequence; each step names the Workday implementation types it loads (implementation_types), and tb/sequence.py checks the menu against the tenant's precedence rules and implementation suites. sequence_exceptions lists where the menu deliberately differs, and why.",
+ "note": "Tenant Build package menu (TB-001). Each package is an ordered list of steps; each step loads one object through one method. Methods: api (a Tenant Build template loaded through an operation on tenantbuild/ops.json, preview first, read back after every write), eib (the template is turned into a Workday EIB file a person loads, because the operation is human_only under SEC-002 or not on ops.json yet), guided (a checklist a person follows in the Workday UI, because Workday has no web service for it), delivered (Workday ships it; Tenant Build only checks it exists). status: ready (runs today), next (template written, operation not yet allowed or not yet granted), planned. Order (TB-013): steps follow Workday's own build sequence; each step names the Workday implementation types it loads (implementation_types), and tb/sequence.py checks the menu against the tenant's precedence rules and implementation suites. sequence_exceptions lists where the menu deliberately differs, and why. report_packs (TB-009): each pack lists its report definition files (reports/<pack>/<report>.json, in the engine's report_definition.yaml shape); a person builds them from `python3 -m tb.cli reports <pack> <dir>` and the capture workflow calls each through RaaS (tb/reports.py).",
  "version": "0.1",
  "packages": [
   {
@@ -126,14 +126,14 @@
   {"before": "security.domain_policies", "after": "hr_core.workers", "why": "Same reason: domain policies sit in the security package, which the business process package and then hires wait for."}
  ],
  "report_packs": {
-  "foundation_reports": {"name": "Foundation reports", "reports": ["Locations with address and time profile", "Supervisory organisations with manager and parent"]},
-  "jobs_reports": {"name": "Jobs reports", "reports": ["Job profiles by family and level"]},
-  "security_reports": {"name": "Security reports", "reports": ["Security groups and members", "Domain policies by group"]},
-  "bp_reports": {"name": "Business process reports", "reports": ["Business process definitions and steps"]},
-  "hr_reports": {"name": "HR reports", "reports": ["Active workers", "Headcount by organisation"]},
-  "comp_reports": {"name": "Compensation reports", "reports": ["Grades and pay ranges"]},
-  "absence_reports": {"name": "Absence reports", "reports": ["Time off balances"]},
-  "finance_reports": {"name": "Finance reports", "reports": ["Suppliers and customers", "Spend categories"]},
-  "psa_reports": {"name": "Project reports", "reports": ["Projects and tasks"]}
+  "foundation_reports": {"name": "Foundation reports", "reports": ["Locations with address and time profile", "Supervisory organisations with manager and parent"], "definitions": ["reports/foundation_reports/locations.json", "reports/foundation_reports/supervisory_orgs.json"]},
+  "jobs_reports": {"name": "Jobs reports", "reports": ["Job profiles by family and level"], "definitions": ["reports/jobs_reports/job_profiles.json"]},
+  "security_reports": {"name": "Security reports", "reports": ["Domain policies by group", "Security groups"], "definitions": ["reports/security_reports/domain_policies.json", "reports/security_reports/security_groups.json"]},
+  "bp_reports": {"name": "Business process reports", "reports": ["Business process definitions and steps"], "definitions": ["reports/bp_reports/bp_definitions.json"]},
+  "hr_reports": {"name": "HR reports", "reports": ["Active workers", "Headcount by organisation"], "definitions": ["reports/hr_reports/active_workers.json", "reports/hr_reports/headcount_by_org.json"]},
+  "comp_reports": {"name": "Compensation reports", "reports": ["Grades and pay ranges on job profiles"], "definitions": ["reports/comp_reports/job_profile_grades.json"]},
+  "absence_reports": {"name": "Absence reports", "reports": ["Time off balances"], "definitions": ["reports/absence_reports/time_off_balances.json"]},
+  "finance_reports": {"name": "Finance reports", "reports": ["Spend categories", "Suppliers"], "definitions": ["reports/finance_reports/spend_categories.json", "reports/finance_reports/suppliers.json"]},
+  "psa_reports": {"name": "Project reports", "reports": ["Projects and tasks"], "definitions": ["reports/psa_reports/project_tasks.json"]}
  }
 }

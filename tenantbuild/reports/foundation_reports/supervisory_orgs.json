@@ -1,0 +1,62 @@
+{
+ "report_name": "TB_Foundation_Supervisory_Orgs",
+ "title": "Supervisory organisations with manager and parent",
+ "pack": "foundation_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Supervisory Organization",
+ "data_source": "Supervisory Organizations",
+ "data_source_alias": "supervisoryOrganizations",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "superior_organization_name",
+   "field": "Superior Organization Name",
+   "catalog": "supervisory_organization.superior_organization_name",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "supervisory_manager",
+   "field": "Supervisory Manager",
+   "catalog": "supervisory_organization.supervisory_manager",
+   "path": "Supervisory Organization",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "organization_level_from_top",
+   "field": "Organization Level from Top",
+   "catalog": "supervisory_organization.organization_level_from_top",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "subtype",
+   "field": "Subtype",
+   "catalog": "supervisory_organization.subtype",
+   "path": "Supervisory Organization",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "inactive",
+   "field": "Inactive",
+   "catalog": "supervisory_organization.inactive",
+   "path": "Supervisory Organization",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "foundation.supervisory_orgs"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Foundation_Supervisory_Orgs?format=json"
+}

@@ -1,0 +1,72 @@
+{
+ "report_name": "TB_Security_Domain_Policies",
+ "title": "Domain policies by group",
+ "pack": "security_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Domain",
+ "data_source": "All Domains",
+ "data_source_alias": "allDomains",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "functional_areas",
+   "field": "Functional Areas",
+   "catalog": "domain.functional_areas",
+   "path": "Domain",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "policy_is_active",
+   "field": "Policy is Active",
+   "catalog": "domain.policy_is_active",
+   "path": "Domain",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "view_only_security_groups",
+   "field": "View-Only Security Groups",
+   "catalog": "domain.view_only_security_groups",
+   "path": "Domain",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "modify_security_groups",
+   "field": "Modify Security Groups",
+   "catalog": "domain.modify_security_groups",
+   "path": "Domain",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "get_only_security_groups",
+   "field": "Get-Only Security Groups",
+   "catalog": "domain.get_only_security_groups",
+   "path": "Domain",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  },
+  {
+   "xml_alias": "put_security_groups",
+   "field": "Put Security Groups",
+   "catalog": "domain.put_security_groups",
+   "path": "Domain",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Security Activation"
+  }
+ ],
+ "proves": [
+  "security.domain_policies",
+  "security.activate_policies"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Security_Domain_Policies?format=json"
+}

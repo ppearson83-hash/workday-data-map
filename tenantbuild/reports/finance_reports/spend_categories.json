@@ -1,0 +1,44 @@
+{
+ "report_name": "TB_Finance_Spend_Categories",
+ "title": "Spend categories",
+ "pack": "finance_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Spend Category",
+ "data_source": "Spend Categories",
+ "data_source_alias": "spendCategories",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "spend_category_name",
+   "field": "Spend Category Name",
+   "catalog": "spend_category.spend_category_name",
+   "path": "Spend Category",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "spend_category_is_tracked",
+   "field": "Spend Category is Tracked",
+   "catalog": "spend_category.spend_category_is_tracked",
+   "path": "Spend Category",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "inactive",
+   "field": "Inactive",
+   "catalog": "spend_category.inactive",
+   "path": "Spend Category",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "finance_core.spend_categories"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Finance_Spend_Categories?format=json"
+}

@@ -1,0 +1,80 @@
+{
+ "report_name": "TB_Foundation_Locations",
+ "title": "Locations with address and time profile",
+ "pack": "foundation_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Location",
+ "data_source": "Locations",
+ "data_source_alias": "locations",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "location_name",
+   "field": "Location Name",
+   "catalog": "location.location_name",
+   "path": "Location",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "location_type",
+   "field": "Location Type",
+   "catalog": "location.location_type",
+   "path": "Location",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "location_usage",
+   "field": "Location Usage",
+   "catalog": "location.location_usage",
+   "path": "Location",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "primary_address_full_with_country",
+   "field": "Primary Address - Full with Country",
+   "catalog": "location.primary_address_full_with_country",
+   "path": "Location",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "time_profile",
+   "field": "Time Profile",
+   "catalog": "location.time_profile",
+   "path": "Location",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "time_zone",
+   "field": "Time Zone",
+   "catalog": "location.time_zone",
+   "path": "Location",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "inactive",
+   "field": "Inactive",
+   "catalog": "location.inactive",
+   "path": "Location",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "foundation.locations"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Foundation_Locations?format=json"
+}

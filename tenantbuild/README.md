@@ -140,6 +140,30 @@ read as missing, and the Get and Put on Job Information granted (and activated) 
 Real customer files for the offline commands go in `tenantbuild/local/`, which git ignores. Data paths must stay
 inside `tenantbuild/`, and nothing customer-specific may be committed.
 
+## Report library (TB-009)
+
+Each package names a report pack in `packages/catalogue.json`. A pack lists its report definition files,
+`reports/<pack>/<report>.json`, in the engine's `report_definition.yaml` shape: report name (`TB_<Name>`), type
+Advanced, web service on, primary business object, data source, prompts, and columns of XML alias, field,
+`catalog` (table.column in the reporting catalog, `data/columns.parquet`), path, reference field and the domain that
+secures it. Each definition also says which package steps it `proves`. `tests/test_reports.py` checks every field,
+domain and reference flag against the catalog. Data source names come from Workday's delivered data source list.
+
+Workday has no web service that creates a custom report, so a person builds them (the tenant health RaaS reports were
+built the same way), then the read-only capture workflow calls each one:
+
+```
+python3 -m tb.cli reports foundation_reports <dir>      # checklist.md (what to type, in order) + capture-request.json
+# build the reports in Workday from checklist.md, then push capture-request.json as capture/requests/NNNN-*.json
+python3 -m tb.cli verify-reports foundation_reports <capture run dir> <private store>/report-check.json
+```
+
+The capture request names the owner as `{{tenant:report_owner}}`; `capture/bulk.py` fills it from the
+`WORKDAY_REPORT_OWNER` key of the `MIGRATE_SETTINGS` secret, so no user name sits in the
+repository, and refuses the item when the setting is missing. `verify-reports` records, per report, its status
+(`ok`, `empty`, `missing_columns`, `error`, `not_run`), row count and any XML alias the report did not return. It
+writes counts and column names only, never a row, and refuses an output path inside the repository.
+
 ## Offline
 
 ```bash
