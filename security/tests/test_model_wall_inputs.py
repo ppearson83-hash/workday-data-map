@@ -57,10 +57,13 @@ def test_the_employee_statement_names_tests_that_exist():
     defined = set()
     for s in sources:
         defined |= set(re.findall(r'^def (test_[a-z0-9_]+)\(', open(s, encoding='utf-8').read(), re.M))
+    # Other areas' tests the statement also names (HR-025: pronouns). They must exist; they need not all be named.
+    elsewhere = set(re.findall(r'^def (test_[a-z0-9_]+)\(', open(os.path.join(ROOT, 'blueprint', 'core', 'tests',
+                    'test_self_described_gender.py'), encoding='utf-8').read(), re.M))
     js = open(os.path.join(ROOT, 'security', 'wall', 'test', 'redact.test.mjs'), encoding='utf-8').read()
     js_named = set(re.findall(r"test\('([^']+)'", js))
     named_js = set(re.findall(r'"([^"]+)" \(redact\.test\.mjs\)', re.sub(r'\s+', ' ', text)))
-    assert named and named <= defined, named - defined
+    assert named and named <= defined | elsewhere, named - defined - elsewhere
     assert defined <= named, f'SEC-010 tests the statement does not name: {sorted(defined - named)}'
     assert named_js and named_js <= js_named and js_named <= named_js, (named_js, js_named)
 
