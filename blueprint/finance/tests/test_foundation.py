@@ -52,7 +52,7 @@ def fails(db, q):
 def test_seed_has_one_company_a_chart_and_twelve_periods(db):
     assert val(db, "select count(*) from company where code = 'DEMO-US'") == '1'
     assert val(db, f"select count(*) from fiscal_period where company_id = '{CO}'") == '12'
-    assert val(db, "select count(*) from ledger_account where is_posting") == '13'   # FIN-020 added VAT output and input
+    assert val(db, "select count(*) from ledger_account where is_posting") == '17'   # FIN-020 added VAT output and input; FIN-013 pension payable and three labour cost accounts
     assert val(db, "select count(*) from ledger_account where account_type is null") == '0'
 
 
