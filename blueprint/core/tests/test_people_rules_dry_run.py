@@ -115,6 +115,20 @@ def test_moving_the_team_lead_out_vacates_the_seat_and_the_vacancy_load(w):
     assert load and load[0]['threshold'] == {'max_vacancy_share': 0.15} and '1 of 2 positions' in load[0]['message']
 
 
+def test_a_move_inside_one_team_does_not_add_to_its_vacancy_load(w):
+    # Person 44 moves to another open Engineer post in their own team 18: one post filled, one emptied.
+    w.sql(f"""insert into position (id, public_id, job_profile_id, supervisory_org_id, location_id, status, valid_during)
+              values ('{uid('position', 9104)}', 'POS-HR019D', '{uid('job', 5)}', '{uid('sup', 18)}', '{uid('location', 1)}',
+                      'open', daterange('2020-01-01', null));""")
+    w.sql("update hr_people_rule set params = '{\"max_vacancy_share\": 0.01}' where rule_id = 'HR019-ORG05-VACANCY-LOAD';")
+    try:
+        p = w.event(18, 'change_job', {'employment_id': emp(44), 'effective_date': next_month().isoformat(),
+                                       'position_id': uid('position', 9104)})
+        assert not hits(p, 'HR019-ORG05-VACANCY-LOAD')
+    finally:
+        run(os.path.join(CORE, 'migrate.sh'), '-d', w.name)
+
+
 def test_a_move_that_empties_the_old_team_warns(w):
     d = next_month() + datetime.timedelta(days=40)
     # First P-000213 leaves team 45 (approved), then a dry run moves its lead out on a later date: nobody is left.
@@ -154,30 +168,39 @@ def test_a_hire_above_the_incumbent_median_warns_with_figures_for_hr(w):
     assert not hits(w.event(7, 'hire', hire(amount=42000)), 'HR019-RW04-ABOVE-INCUMBENTS')
 
 
-def test_an_hr_partner_who_cannot_see_the_incumbents_pay_gets_no_figure(w):
-    # Person 43 becomes an HR partner for team 18 only: the incumbent Engineers elsewhere are out of reach.
+def test_an_hr_partner_who_cannot_see_the_incumbents_pay_gets_the_same_note_whatever_the_offer(w):
+    # Person 43 becomes an HR partner for team 18 only: the incumbent Engineers elsewhere are out of reach. The rule
+    # is not evaluated for them, so changing the offer changes nothing they see (no way to search for the median).
     w.sql(f"""insert into role_assignment (position_id, role_code, scope)
               select a.position_id, 'hr_partner', 'org' from assignment a where a.employment_id = '{emp(43)}'
               and upper_inf(a.recorded_during) limit 1;""")
-    p = w.event(43, 'hire', hire(amount=54000))
-    h = hits(p, 'HR019-RW04-ABOVE-INCUMBENTS')
-    assert h and 'figures' not in h[0]
-    assert 'pay rule (RW-04) was triggered' in h[0]['message'] and 'HR partner' in h[0]['message']
-    assert 'Demo Person 7' in h[0]['message'] or 'Demo Person 8' in h[0]['message']
+    seen = [hits(w.event(43, 'hire', hire(amount=a)), 'HR019-RW04-ABOVE-INCUMBENTS') for a in (54000, 42000, 36000)]
+    assert seen[0] == seen[1] == seen[2] and len(seen[0]) == 1
+    h = seen[0][0]
+    assert h['withheld'] and h['severity'] == 'info' and 'figures' not in h
+    assert 'cannot see' in h['message'] and ('Demo Person 7' in h['message'] or 'Demo Person 8' in h['message'])
+    # The person named holds the grant for everyone, not a partner for one team.
+    assert 'hr partner' in h['message'] and 'P-000043' not in h['message']
+    # Nor do the hire date or the currency: incumbents' hire dates and pay currency stay hidden.
+    later = (next_month() + datetime.timedelta(days=3650)).isoformat()
+    for inp in (hire(hire_date=later), dict(hire(), pay={'amount': 54000, 'currency': 'EUR', 'frequency': 'annual'})):
+        assert hits(w.event(43, 'hire', inp), 'HR019-RW04-ABOVE-INCUMBENTS') == seen[0]
 
 
-def test_a_manager_without_the_pay_grant_sees_that_a_pay_rule_fired_and_who_can_see_it(w):
+def test_a_manager_without_the_pay_grant_is_told_who_checks_pay_and_nothing_else(w):
     # Person 6 manages person 18's team from above. A raise for P-000044 to 66,000 puts them above their manager
     # (person 18, 65,100).
     inp = {'employment_id': emp(44), 'effective_date': next_month().isoformat(), 'pay': {'amount': 66000}}
     with_grant = hits(w.event(6, 'change_job', inp), 'HR019-RW04-PAY-INVERSION')
     assert with_grant and with_grant[0]['figures']['manager_fte_pay'] == 65100
     assert '65,100' not in with_grant[0]['message'] and '65100' not in with_grant[0]['message']
+    assert not hits(w.event(6, 'change_job', dict(inp, pay={'amount': 50000})), 'HR019-RW04-PAY-INVERSION')
     w.sql("delete from role_class_grant where role_code = 'manager' and class = 'compensation';")
     try:
-        h = hits(w.event(6, 'change_job', inp), 'HR019-RW04-PAY-INVERSION')
-        assert h and 'figures' not in h[0] and 'pay rule (RW-04) was triggered' in h[0]['message']
-        assert 'HR partner' in h[0]['message'] and '65' not in h[0]['message']
+        high = hits(w.event(6, 'change_job', inp), 'HR019-RW04-PAY-INVERSION')
+        low = hits(w.event(6, 'change_job', dict(inp, pay={'amount': 50000})), 'HR019-RW04-PAY-INVERSION')
+        assert high == low and len(high) == 1 and high[0]['withheld'] and 'figures' not in high[0]
+        assert high[0]['severity'] == 'info' and 'can see it' in high[0]['message'] and '65' not in high[0]['message']
     finally:
         w.sql("insert into role_class_grant values ('manager', 'compensation', 'read') on conflict do nothing;")
 
@@ -200,7 +223,18 @@ def test_an_age_below_the_minimum_at_hire_warns(w):
           "on conflict (person_id) do update set date_of_birth = excluded.date_of_birth;")
     p = w.event(7, 'hire', dict(hire(), person={'person_id': leaver}))
     h = hits(p, 'HR019-DQ01-AGE-AT-HIRE')
-    assert h and h[0]['threshold'] == {'min_age_at_hire': 16} and 'under 16' in h[0]['message']
+    assert h and h[0]['threshold'] == {'min_age_at_hire': 16} and 'needs checking' in h[0]['message']
+    assert '16' not in h[0]['message']           # copied to the approver's task: no age in words
+    # An HR partner for team 18 only may not read this person's date of birth: the same note either way.
+    w.sql(f"""insert into role_assignment (position_id, role_code, scope)
+              select a.position_id, 'hr_partner', 'org' from assignment a where a.employment_id = '{emp(43)}'
+              and upper_inf(a.recorded_during) and not exists (select 1 from role_assignment r
+                where r.position_id = a.position_id and r.role_code = 'hr_partner') limit 1;""")
+    young = hits(w.event(43, 'hire', dict(hire(), person={'person_id': leaver})), 'HR019-DQ01-AGE-AT-HIRE')
+    w.sql(f"update person_statutory set date_of_birth = date '1990-01-01' where person_id = '{leaver}';")
+    adult = hits(w.event(43, 'hire', dict(hire(), person={'person_id': leaver})), 'HR019-DQ01-AGE-AT-HIRE')
+    assert young == adult and len(young) == 1 and young[0]['withheld']
+    assert not hits(w.event(7, 'hire', dict(hire(), person={'person_id': leaver})), 'HR019-DQ01-AGE-AT-HIRE')
 
 
 def test_a_new_person_with_the_name_of_someone_on_file_warns(w):
@@ -248,11 +282,62 @@ def test_submitting_past_a_warning_needs_a_reason_and_the_event_records_both(w):
 
 def test_the_hook_functions_are_not_callable_by_the_application(w):
     for f in ("hr_people_warnings('hire', '{}', null, '{}')", "hr_event_plan_base('hire', '{}', null, false)",
-              "hr_event_submit('hire', '{}', true, null)", "hr_people_span(null, current_date, null)"):
+              "hr_event_submit('hire', '{}', true, null)", "hr_people_span(null, current_date, null)",
+              "hr_people_on(current_date, null, null)"):
         assert w.as_(7, f"select {f};").returncode, f
     # Every new definer function pins its search path, with pg_temp last.
     bad = w.val("""select string_agg(p.proname, ', ') from pg_proc p
                    where p.proname in ('hr_load_people_rules', 'hr_people_rule_on', 'hr_people_hit', 'hr_people_span',
-                                       'hr_people_who_can_see', 'hr_people_warnings', 'hr_event_plan', 'hr_event')
+                                       'hr_people_who_can_see', 'hr_people_withheld', 'hr_people_on',
+                                       'hr_people_warnings', 'hr_event_plan', 'hr_event')
                      and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')""")
     assert bad in ('', None)
+
+
+def test_info_only_rule_notes_keep_the_plan_summary(w):
+    w.sql("update hr_people_rule set severity = 'info';")
+    try:
+        p = w.event(7, 'change_job', {'employment_id': emp_of(w, 'W00215'), 'effective_date': next_month().isoformat(),
+                                      'position_id': uid('position', 9101)})
+        assert hits(p) and p['summary'] and 'HR019-' not in p['summary']
+    finally:
+        run(os.path.join(CORE, 'migrate.sh'), '-d', w.name)
+
+
+def test_a_replayed_key_returns_the_first_submission_even_if_the_rules_now_warn(w):
+    d = (next_month() + datetime.timedelta(days=90)).isoformat()
+    inp = {'employment_id': emp(42), 'effective_date': d, 'pay': {'amount': 46000}}
+    w.sql("update hr_people_rule set enabled = false;")
+    try:
+        first = w.event(18, 'change_job', inp, dry_run=False, key='k-hr019-replay')
+    finally:
+        w.sql("update hr_people_rule set enabled = true;")
+    w.sql("update hr_people_rule set params = '{\"min_compa\": 5, \"max_compa\": 6}' where rule_id = 'HR019-RW03-COMPA-RATIO';")
+    w.sql("update hr_people_rule set applies_to = '{hire,change_job}', params = '{\"max_span\": 1}' where rule_id = 'HR019-ORG01-WIDE-SPAN';")
+    try:
+        assert 'give a reason' in w.fail(18, 'change_job', dict(inp, pay={'amount': 46500}), dry_run=False)
+        again = w.event(18, 'change_job', inp, dry_run=False, key='k-hr019-replay')
+        assert again['bp_instance_id'] == first['bp_instance_id']
+    finally:
+        run(os.path.join(CORE, 'migrate.sh'), '-d', w.name)
+
+
+def test_a_rehire_by_someone_who_cannot_see_the_earlier_employment_is_blocked_whatever_the_date(w):
+    leaver = by_public(w, 'P-000220')       # last day 2026-08-31
+    w.sql(f"""insert into role_assignment (position_id, role_code, scope)
+              select a.position_id, 'hr_partner', 'org' from assignment a where a.employment_id = '{emp(43)}'
+              and upper_inf(a.recorded_during) and not exists (select 1 from role_assignment r
+                where r.position_id = a.position_id and r.role_code = 'hr_partner') limit 1;""")
+    seen = [hits(w.event(43, 'hire', dict(hire(), person={'person_id': leaver}, hire_date=d)),
+                 'HR019-DQ01-OVERLAPS-EARLIER-EMPLOYMENT') for d in ('2026-08-15', next_month().isoformat())]
+    assert seen[0] == seen[1] and seen[0][0]['severity'] == 'error' and '2026' not in seen[0][0]['message']
+    assert 'Demo Person 7' in seen[0][0]['message'] or 'Demo Person 8' in seen[0][0]['message']
+    # Someone who can see it is blocked only when the dates overlap.
+    assert not hits(w.event(7, 'hire', dict(hire(), person={'person_id': leaver})), 'HR019-DQ01-OVERLAPS-EARLIER-EMPLOYMENT')
+
+
+def test_team_counts_fall_back_to_today_when_the_caller_cannot_read_everyone_counted(w):
+    far = '2031-01-01'
+    # No session person: nobody is readable, so a manager with reports is counted on today.
+    assert w.val(f"select hr_people_on(date '{far}', array['{emp(18)}'::uuid], null)") == TODAY.isoformat()
+    assert w.val(f"select hr_people_on(date '{far}', '{{}}', '{{}}')") == far

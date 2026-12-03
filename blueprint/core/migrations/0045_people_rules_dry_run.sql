@@ -12,9 +12,14 @@
 --   the event (which records the warning ids) all see them. A warning never writes anything and blocks only when
 --   its rule's severity is 'error'.
 -- * Submitting past a people-rule warning needs a reason (input.reason); the approved event records it with the ids.
--- * A pay rule compares with other people's pay. When the signed-in person may not read that pay, the warning says
---   a pay rule was triggered and names the HR partner who can see it, with no figure. Messages never carry another
---   person's pay; the figures key carries it only for a reader who may see every row it was computed from.
+-- * A rule that compares with data the signed-in person may not read (other people's pay, a date of birth) is not
+--   evaluated for them: they get an info note naming someone who can see it, whenever the rule applies, whatever the
+--   data says. Telling them "a pay rule fired" instead would let a repeated dry run binary-search the hidden figure.
+--   For the same reason a rehire by someone who may not read the earlier employment is blocked whatever its dates,
+--   and the team rules count on today, not the change's date, for a caller who may not read everyone they count.
+--   Messages never carry another person's pay figure (they are copied to the approver's task); the figures key
+--   carries it only for a reader who may see every row it was computed from. A hit seen on the approver's task still
+--   says which side of the comparison the offer fell: one fact per submitted process, recorded, not repeatable.
 -- Not a trigger on a core table and not a decision hook: the dry run is a read, so the rules run inside the plan.
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -99,17 +104,46 @@ language sql stable security definer as $$
     and (e.termination_date is null or e.termination_date >= p_on)
 $$;
 
--- Who can see what the signed-in person cannot: the HR partner for these orgs, by name, or 'an HR partner'.
-create function hr_people_who_can_see(p_orgs uuid[], p_exclude uuid[]) returns text
-language plpgsql stable security definer as $$
-declare who text;
-begin
-  select p.preferred_name || ' (' || p.public_id || ', HR partner)' into who
-  from hr_role_approver('hr_partner', p_orgs, p_exclude) a join person p on p.id = a.assignee_person_id;
-  return coalesce(who, 'an HR partner');
-exception when others then
-  return 'an HR partner';
-end $$;
+-- The date the team rules count people on. Counting on the change's own date uses other people's future leaving
+-- dates and planned moves, so a caller who may not read every employment that has reported to these managers or sat
+-- in these teams (any date) counts on today instead: moving the date then changes nothing they see.
+create function hr_people_on(p_on date, p_mgrs uuid[], p_orgs uuid[]) returns date
+language sql stable security definer as $$
+  select case when exists (
+    select 1 from assignment a
+    where upper_inf(a.recorded_during)
+      and (a.manager_employment_id = any (coalesce(p_mgrs, '{}')) or a.supervisory_org_id = any (coalesce(p_orgs, '{}')))
+      and not core_can_employment_read(a.employment_id, 'employment')) then current_date else p_on end
+$$;
+
+-- Who can see what the signed-in person cannot: someone holding a role with a grant on that class for everyone
+-- (scope all), HR partners first, never the requester or the subject; 'HR' when nobody does.
+create function hr_people_who_can_see(p_class text, p_exclude uuid[]) returns text
+language sql stable security definer as $$
+  select coalesce((
+    select p.preferred_name || ' (' || p.public_id || ', ' || replace(ra.role_code, '_', ' ') || ')'
+    from role_assignment ra
+    join role_class_grant g on g.role_code = ra.role_code and g.class = p_class
+    cross join lateral approver_holder(ra.position_id, current_date) h
+    join person p on p.id = h.person_id
+    where ra.scope = 'all' and ra.valid_during @> current_date and h.status = 'active'
+      and not (h.person_id = any (coalesce(p_exclude, '{}')))
+    order by ra.role_code <> 'hr_partner', p.public_id
+    limit 1), 'HR')
+$$;
+
+-- A rule that would read data the signed-in person may not see is not evaluated for them: they get this note
+-- whenever the rule applies, whatever the data says, so repeating a dry run with other figures or dates tells them
+-- nothing (no oracle). Severity info: it neither blocks nor needs a reason. The person named sees the result.
+create function hr_people_withheld(p_rule hr_people_rule, p_class text, p_exclude uuid[]) returns jsonb
+language sql stable security definer as $$
+  select jsonb_build_object('rule_id', p_rule.rule_id, 'check_ref', p_rule.check_ref, 'severity', 'info',
+                            'threshold', p_rule.params, 'withheld', true, 'title', p_rule.title,
+                            'message', 'Check ' || p_rule.check_ref || ' compares with data you cannot see, so it is not shown here. '
+                                       || hr_people_who_can_see(p_class, p_exclude) || ' can see it and should check it.',
+                            'why_it_matters', p_rule.why_it_matters, 'next_step', p_rule.next_step,
+                            'assessment_check', p_rule.assessment_check, 'source', 'HR-019')
+$$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- The rules, evaluated on a plan's after-state. Writes nothing.
@@ -127,9 +161,9 @@ declare
   n_fte numeric := coalesce((aft ->> 'fte')::numeric, 1.0);
   pay jsonb := p_plan -> 'pay';
   moving boolean; cur assignment; old_mgr uuid; new_mgr uuid; span int; r hr_people_rule;
-  out jsonb := '[]'; team text; o_team text; job text; missing text[]; total int; vacant int; mgr_pay record;
-  med numeric; n_inc int; unseen boolean; dob date; dup record; prev record; orgs uuid[]; excl uuid[];
-  amt numeric; ccy text; freq text; grade text; cr numeric;
+  out jsonb := '[]'; team text; o_team text; job text; missing text[]; total int; vacant int; vacant_before int; mgr_pay record;
+  med numeric; n_inc int; unseen boolean; dob date; dup record; prev record; excl uuid[];
+  amt numeric; ccy text; freq text; grade text; cr numeric; dv date;
 begin
   if d is null or p_type not in ('hire', 'change_job') then
     return out;
@@ -137,7 +171,6 @@ begin
   moving := p_type = 'hire' or n_org is distinct from o_org;
   team := (select name from org_unit where id = n_org);
   o_team := (select name from org_unit where id = o_org);
-  orgs := array_remove(array[n_org, o_org], null);
   excl := array_remove(array[p_initiator, per_id], null);
   if p_type = 'change_job' then
     select * into cur from assignment x
@@ -151,9 +184,13 @@ begin
     new_mgr := old_mgr;
   end if;
 
+  -- The team rules count people on dv: the change's date, or today for a caller who may not read them all.
+  dv := hr_people_on(d, array_remove(array[new_mgr, old_mgr], null),
+                     array_remove(array[o_org, (select supervisory_org_id from position where id = o_pos)], null));
+
   -- ORG-01: spans.
   if new_mgr is not null and new_mgr is distinct from old_mgr then
-    span := hr_people_span(new_mgr, d, e_id) + 1;
+    span := hr_people_span(new_mgr, dv, e_id) + 1;
     r := hr_people_rule_on('HR019-ORG01-MANAGER-OF-ONE', p_type);
     if r.rule_id is not null and span = (r.params ->> 'span')::numeric then
       out := out || hr_people_hit(r, 'The manager of ' || coalesce(team, 'the new team')
@@ -167,7 +204,7 @@ begin
   end if;
   if old_mgr is not null and old_mgr is distinct from new_mgr then
     r := hr_people_rule_on('HR019-ORG01-MANAGER-OF-ONE', p_type);
-    if r.rule_id is not null and hr_people_span(old_mgr, d, e_id) = (r.params ->> 'span')::numeric then
+    if r.rule_id is not null and hr_people_span(old_mgr, dv, e_id) = (r.params ->> 'span')::numeric then
       out := out || hr_people_hit(r, 'The manager of ' || coalesce(o_team, 'the old team')
                                             || ' would be left with one direct report.');
     end if;
@@ -189,8 +226,8 @@ begin
     r := hr_people_rule_on('HR019-ORG03-TEAM-LEFT-EMPTY', p_type);
     if r.rule_id is not null and not exists (
          select 1 from assignment x join employment e on e.id = x.employment_id
-         where x.supervisory_org_id = o_org and x.valid_during @> d and upper_inf(x.recorded_during)
-           and x.employment_id <> e_id and (e.termination_date is null or e.termination_date >= d)) then
+         where x.supervisory_org_id = o_org and x.valid_during @> dv and upper_inf(x.recorded_during)
+           and x.employment_id <> e_id and (e.termination_date is null or e.termination_date >= dv)) then
       out := out || hr_people_hit(r, coalesce(o_team, 'The old team') || ' would have nobody in it after the move.');
     end if;
   end if;
@@ -205,14 +242,20 @@ begin
     end if;
     r := hr_people_rule_on('HR019-ORG05-VACANCY-LOAD', p_type);
     if r.rule_id is not null then
-      select count(*)::int, count(*) filter (where not exists (
-               select 1 from assignment x where x.position_id = p.id and x.valid_during @> d
+      -- Before: posts with nobody in them on the date. After: the person's old post is empty and the new one is not.
+      select count(*)::int,
+             count(*) filter (where not exists (
+               select 1 from assignment x where x.position_id = p.id and x.valid_during @> dv
+               and upper_inf(x.recorded_during)))::int,
+             count(*) filter (where p.id is distinct from n_pos and not exists (
+               select 1 from assignment x where x.position_id = p.id and x.valid_during @> dv
                and upper_inf(x.recorded_during) and x.employment_id is distinct from e_id))::int
-        into total, vacant
+        into total, vacant_before, vacant
       from position p
       where p.supervisory_org_id = (select supervisory_org_id from position where id = o_pos)
-        and p.valid_during @> d and p.status <> 'closed';
-      if total > 0 and vacant::numeric / total > (r.params ->> 'max_vacancy_share')::numeric then
+        and p.valid_during @> dv and p.status <> 'closed';
+      if total > 0 and vacant > vacant_before
+         and vacant::numeric / total > (r.params ->> 'max_vacancy_share')::numeric then
         out := out || hr_people_hit(r, vacant || ' of ' || total || ' positions in '
           || coalesce((select o.name from org_unit o join position p on p.supervisory_org_id = o.id
                        where p.id = o_pos), 'the old team')
@@ -235,8 +278,10 @@ begin
   -- Pay rules: only when pay is set, and only on what changes (new pay, a new job or a new manager).
   amt := (pay ->> 'amount')::numeric; ccy := pay ->> 'currency'; freq := pay ->> 'frequency'; grade := pay ->> 'grade';
   if amt is not null then
-    -- RW-03: compa-ratio against the grade midpoint (the plan's own figure: the requester's pay and the grade).
-    cr := (pay ->> 'compa_ratio')::numeric;
+    -- RW-03: compa-ratio of the full-time pay against the grade midpoint (only when the plan found the grade
+    -- comparable: same currency and frequency). Full-time, as the RW-04 rules, so a part-timer is not "below range".
+    cr := case when pay ->> 'compa_ratio' is not null and n_fte > 0
+               then round(amt / n_fte / (pay ->> 'mid')::numeric, 3) end;
     r := hr_people_rule_on('HR019-RW03-COMPA-RATIO', p_type);
     if r.rule_id is not null and cr is not null and ((pay ->> 'changing')::boolean or n_job is distinct from o_job)
        and (cr < (r.params ->> 'min_compa')::numeric or cr > (r.params ->> 'max_compa')::numeric) then
@@ -249,9 +294,12 @@ begin
     -- new_hire_premium: at least two of them, hired before the recent_years window).
     r := hr_people_rule_on('HR019-RW04-ABOVE-INCUMBENTS', p_type);
     if r.rule_id is not null and p_type = 'hire' then
-      select percentile_cont(0.5) within group (order by c.amount / nullif(x.fte, 0)), count(*)::int,
-             bool_or(not core_can_employment_read(x.employment_id, 'compensation'))
-        into med, n_inc, unseen
+      -- Withheld when the caller may not read the pay of anyone who has held the job, on any date: deciding it on the
+      -- filtered incumbents would let the date or currency of a dry run probe their hire dates and pay currency.
+      unseen := exists (select 1 from assignment x where x.job_profile_id = n_job and upper_inf(x.recorded_during)
+                          and not core_can_employment_read(x.employment_id, 'compensation'));
+      select percentile_cont(0.5) within group (order by c.amount / nullif(x.fte, 0)), count(*)::int
+        into med, n_inc
       from assignment x
       join employment e on e.id = x.employment_id
       join compensation c on c.employment_id = x.employment_id and c.component = 'base'
@@ -260,14 +308,13 @@ begin
         and (e.termination_date is null or e.termination_date >= d)
         and e.hire_date < (d - make_interval(years => (r.params ->> 'recent_years')::int))::date
         and c.currency = ccy and c.frequency = freq and c.pay_grade is not distinct from grade;
-      if n_inc >= 2 and amt / nullif(n_fte, 0) > med then
-        out := out || case when unseen
-          then hr_people_hit(r, 'A pay rule (' || r.check_ref || ') was triggered on pay you cannot see. '
-                                       || hr_people_who_can_see(orgs, excl) || ' can see the figures.')
-          else hr_people_hit(r, 'The offer is above the median full-time base pay of longer-serving people in the same job and grade (hired more than '
+      if unseen then
+        out := out || hr_people_withheld(r, 'compensation', excl);
+      elsif n_inc >= 2 and amt / nullif(n_fte, 0) > med then
+        out := out || hr_people_hit(r, 'The offer is above the median full-time base pay of longer-serving people in the same job and grade (hired more than '
                                        || (r.params ->> 'recent_years') || ' years ago).',
                                     jsonb_build_object('incumbents', n_inc, 'median_fte_pay', round(med, 2), 'currency', ccy,
-                                                       'frequency', freq)) end;
+                                                       'frequency', freq));
       end if;
     end if;
   end if;
@@ -275,41 +322,53 @@ begin
   r := hr_people_rule_on('HR019-RW04-PAY-INVERSION', p_type);
   if r.rule_id is not null and pay is not null and new_mgr is not null
      and ((pay ->> 'changing')::boolean or new_mgr is distinct from old_mgr) then
-    select c.amount / nullif(x.fte, 0) as fte_pay into mgr_pay
-    from compensation c
-    join assignment x on x.employment_id = c.employment_id and x.valid_during @> d and upper_inf(x.recorded_during)
-    where c.employment_id = new_mgr and c.component = 'base' and c.valid_during @> d and upper_inf(c.recorded_during)
-      and c.currency = pay ->> 'currency' and c.frequency = pay ->> 'frequency';
-    if mgr_pay.fte_pay is not null and (pay ->> 'amount')::numeric / nullif(n_fte, 0) >= mgr_pay.fte_pay then
-      out := out || case when not core_can_employment_read(new_mgr, 'compensation')
-        then hr_people_hit(r, 'A pay rule (' || r.check_ref || ') was triggered on pay you cannot see. '
-                                     || hr_people_who_can_see(orgs, excl) || ' can see the figures.')
-        else hr_people_hit(r, 'Full-time pay would be at or above the full-time pay of the manager of '
-                                     || coalesce(team, o_team, 'the team') || '.',
-                                  jsonb_build_object('manager_fte_pay', round(mgr_pay.fte_pay, 2),
-                                                     'currency', pay ->> 'currency', 'frequency', pay ->> 'frequency')) end;
+    if not core_can_employment_read(new_mgr, 'compensation') then
+      out := out || hr_people_withheld(r, 'compensation', excl);
+    else
+      select c.amount / nullif(x.fte, 0) as fte_pay into mgr_pay
+      from compensation c
+      join assignment x on x.employment_id = c.employment_id and x.valid_during @> d and upper_inf(x.recorded_during)
+      where c.employment_id = new_mgr and c.component = 'base' and c.valid_during @> d and upper_inf(c.recorded_during)
+        and c.currency = pay ->> 'currency' and c.frequency = pay ->> 'frequency';
+      if mgr_pay.fte_pay is not null and (pay ->> 'amount')::numeric / nullif(n_fte, 0) >= mgr_pay.fte_pay then
+        out := out || hr_people_hit(r, 'Full-time pay would be at or above the full-time pay of the manager of '
+                                       || coalesce(team, o_team, 'the team') || '.',
+                                    jsonb_build_object('manager_fte_pay', round(mgr_pay.fte_pay, 2),
+                                                       'currency', pay ->> 'currency', 'frequency', pay ->> 'frequency'));
+      end if;
     end if;
   end if;
 
   -- DQ-01: impossible dates and duplicates (a hire).
   if p_type = 'hire' and per_id is not null then
     r := hr_people_rule_on('HR019-DQ01-OVERLAPS-EARLIER-EMPLOYMENT', p_type);
-    select e.worker_number, e.termination_date into prev from employment e
-    where e.person_id = per_id and e.status = 'terminated' and e.termination_date >= d
-    order by e.termination_date desc limit 1;
-    if r.rule_id is not null and prev.termination_date is not null then
-      out := out || hr_people_hit(r, 'The earlier employment ' || coalesce(prev.worker_number, '') || ' ends on '
-                                            || prev.termination_date || ', on or after the hire date ' || d || '.');
+    -- A blocking error stops impossible data. Whether it fires depends on the earlier employment's end date, so for a
+    -- caller who may not read it the rehire is blocked whatever the date (else bisecting the hire date finds the end
+    -- date): someone who can see it makes the hire.
+    if r.rule_id is not null and not core_can_read(per_id, 'employment') then
+      if exists (select 1 from employment e where e.person_id = per_id and e.status = 'terminated') then
+        out := out || hr_people_hit(r, 'This is a rehire, and its dates must be checked against the earlier employment, '
+                                       || 'which you cannot see. ' || hr_people_who_can_see('employment', excl)
+                                       || ' can see it and should make the hire.');
+      end if;
+    elsif r.rule_id is not null then
+      select e.worker_number, e.termination_date into prev from employment e
+      where e.person_id = per_id and e.status = 'terminated' and e.termination_date >= d
+      order by e.termination_date desc limit 1;
+      if prev.termination_date is not null then
+        out := out || hr_people_hit(r, 'The earlier employment ' || coalesce(prev.worker_number, '') || ' ends on '
+                                       || prev.termination_date || ', on or after the hire date ' || d || '.');
+      end if;
     end if;
     r := hr_people_rule_on('HR019-DQ01-AGE-AT-HIRE', p_type);
-    if r.rule_id is not null then
+    if r.rule_id is not null and not core_can_read(per_id, 'statutory') then
+      out := out || hr_people_withheld(r, 'statutory', excl);
+    elsif r.rule_id is not null then
       select s.date_of_birth into dob from person_statutory s where s.person_id = per_id;
+      -- The message is copied to the approver's task, so it says what to check, not the person's age.
       if dob is not null and extract(year from age(d, dob)) < (r.params ->> 'min_age_at_hire')::numeric then
-        out := out || case when not core_can_read(per_id, 'statutory')
-          then hr_people_hit(r, 'A date rule (' || r.check_ref || ') was triggered on data you cannot see. '
-                                       || hr_people_who_can_see(orgs, excl) || ' can see it.')
-          else hr_people_hit(r, 'On the hire date the person would be under ' || (r.params ->> 'min_age_at_hire')
-                                       || ', by the date of birth on file.') end;
+        out := out || hr_people_hit(r, 'The date of birth on file needs checking against the hire date before the start.',
+                                    jsonb_build_object('min_age_at_hire', r.params -> 'min_age_at_hire'));
       end if;
     end if;
   end if;
@@ -349,7 +408,8 @@ begin
   return plan || jsonb_build_object(
     'warnings', warns,
     'blocked', exists (select 1 from jsonb_array_elements(warns) w where w ->> 'severity' = 'error'),
-    'summary', regexp_replace(plan ->> 'summary', '(\. Warnings: [A-Z0-9, -]+)?\.$', '') || '. Warnings: ' || ids || '.');
+    'summary', case when ids is null then plan ->> 'summary'
+                    else regexp_replace(plan ->> 'summary', '(\. Warnings: [A-Z0-9, -]+)?\.$', '') || '. Warnings: ' || ids || '.' end);
 end $$;
 comment on function hr_event_plan(text, jsonb, uuid, boolean) is 'HR-019: HR-002''s plan (hr_event_plan_base) with the people-side rule warnings added. Writes nothing.';
 
@@ -362,7 +422,11 @@ create function hr_event(p_type text, p_input jsonb, p_dry_run boolean default t
 returns jsonb language plpgsql volatile security definer as $$
 declare plan jsonb; ids text;
 begin
-  if not coalesce(p_dry_run, true) and core_person_id() is not null then
+  -- Not for an agent (hr_event_submit refuses it as human_only) and not for a replay of a key already used (it returns
+  -- the first submission, whatever the rules say now).
+  if not coalesce(p_dry_run, true) and core_person_id() is not null and core_via_agent() is null
+     and not exists (select 1 from hr_event_request q where q.initiator_person_id = core_person_id()
+                     and q.idempotency_key = p_idempotency_key) then
     plan := hr_event_plan(p_type, p_input, core_person_id(), true);
     ids := (select string_agg(w ->> 'rule_id', ', ') from jsonb_array_elements(plan -> 'warnings') w
             where w ->> 'source' = 'HR-019' and w ->> 'severity' = 'warning');
@@ -378,8 +442,8 @@ comment on function hr_event(text, jsonb, boolean, text) is
 
 do $$ declare f text; begin
   foreach f in array array['hr_load_people_rules(jsonb)', 'hr_people_rule_on(text, text)',
-                           'hr_people_hit(hr_people_rule, text, jsonb)', 'hr_people_span(uuid, date, uuid)',
-                           'hr_people_who_can_see(uuid[], uuid[])', 'hr_people_warnings(text, jsonb, uuid, jsonb)',
+                           'hr_people_hit(hr_people_rule, text, jsonb)', 'hr_people_span(uuid, date, uuid)', 'hr_people_on(date, uuid[], uuid[])',
+                           'hr_people_who_can_see(text, uuid[])', 'hr_people_withheld(hr_people_rule, text, uuid[])', 'hr_people_warnings(text, jsonb, uuid, jsonb)',
                            'hr_event_plan(text, jsonb, uuid, boolean)', 'hr_event(text, jsonb, boolean, text)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);

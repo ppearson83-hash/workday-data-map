@@ -62,6 +62,15 @@ def test_a_rule_that_drifts_from_its_sources_is_refused():
     with pytest.raises(ValueError, match="catalogue check RW-03"):
         b.resolve(bad)
     bad = copy.deepcopy(DOC)
+    rule = next(r for r in bad["rules"] if r["rule_id"] == "HR019-ORG05-VACANCY-LOAD")
+    rule["params"]["max_vacancy_share"]["value"] = 0.25          # the text still says 15%
+    with pytest.raises(ValueError, match="says 0.15"):
+        b.resolve(bad)
+    bad = copy.deepcopy(DOC)
+    bad["rules"][0]["title"] = "pay $people$ drift"
+    with pytest.raises(ValueError, match="quote tag"):
+        b.render(b.resolve(bad))
+    bad = copy.deepcopy(DOC)
     bad["rules"][0]["why_it_matters"] = " "
     with pytest.raises(ValueError, match="no why_it_matters"):
         b.resolve(bad)
