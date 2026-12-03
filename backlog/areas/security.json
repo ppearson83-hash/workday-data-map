@@ -372,16 +372,15 @@
     "A report grouped so that one cell has fewer than 5 people returns that cell suppressed, and the suppression cannot be undone by differencing two reports in the test",
     "A manager's agent asked about a report's sick-leave reason returns a refusal and writes no special_category read",
     "Application and error logs from the seeded run contain no value from the three classes",
-    "The employee-facing statement of the rule is published and matches the tests by name"
+    "The employee-facing statement of the rule is published and matches the tests by name",
+    "The wall is in place before any embedding index is built: semantic search (AI-007) depends on this row, not the other way round"
    ],
    "depends_on": [
     "SEC-004",
-    "SEC-005",
-    "AI-007",
-    "AI-008"
+    "SEC-005"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)",
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "SEC-011",
@@ -1340,7 +1339,8 @@
     "Default deny: bronze and silver are admin-only (FAB-008).",
     "A persona leak test mirrors blueprint/core/tests/test_access.py (FAB-010).",
     "Workspace roles for readers are capped at Viewer.",
-    "Security has reviewed each piece before it is switched on."
+    "Security has reviewed each piece before it is switched on.",
+    "Decision A (Security ruling, 3 Dec 2026): readers reach data only through the model, with no SQL or OneLake access, enforced by a per-item permission check and a real reader probe on every deploy. Analyst SQL comes back only as decision B, with its own Security review, a generated T-SQL policy with a drift check, grants on views only, and a leak test equal to the model's. The endpoint is never switched to Delegated mode by hand"
    ],
    "depends_on": [
     "FAB-008",
@@ -1523,6 +1523,31 @@
     "SEC-045"
    ],
    "status": "done"
+  },
+  {
+   "id": "SEC-049",
+   "title": "Revoke temporary-table rights from PUBLIC in the hosted database setup",
+   "type": "hardening",
+   "problem": "The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.",
+   "outcome": "Only the roles that need temporary tables can create them, and the upgrade and access tests prove it.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": 1,
+   "priority": "P2",
+   "acceptance_criteria": [
+    "TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it",
+    "The leak suite has a test that a signed-in app role cannot create a temporary table",
+    "Fresh install and upgrade paths end in the same grants",
+    "No change for the migration and pipeline roles that rely on temporary tables"
+   ],
+   "depends_on": [
+    "SEC-047"
+   ],
+   "status": "picked"
   }
  ]
 }

@@ -9,54 +9,6 @@
   },
   "decisions": [
     {
-      "key": "ai-platform#1",
-      "area": "ai-platform",
-      "short": "Finance approvers in the published map",
-      "question": "How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as 'not known, set per tenant' and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant's approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: 'approver not known' plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.",
-      "default": "Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "AI-017",
-        "MAP-024"
-      ],
-      "blocks": [
-        "AI-007",
-        "AI-015",
-        "AI-017",
-        "AI-018",
-        "AI-020",
-        "AI-023",
-        "FIN-009",
-        "FIN-010",
-        "FIN-012",
-        "HR-006",
-        "HR-009",
-        "HR-010",
-        "HR-012",
-        "HR-013",
-        "HR-015",
-        "HR-016",
-        "HR-018",
-        "HR-025",
-        "MAP-024",
-        "SEC-010",
-        "SEC-016",
-        "TH-008",
-        "TH-009",
-        "TH-017",
-        "TH-019",
-        "TH-021",
-        "TH-023"
-      ],
-      "blocks_count": 27
-    },
-    {
       "key": "finance#2",
       "area": "finance",
       "short": "Ledger of record or beside an existing one",
@@ -163,6 +115,34 @@
         "INT-041"
       ],
       "blocks_count": 8
+    },
+    {
+      "key": "ai-platform#1",
+      "area": "ai-platform",
+      "short": "Finance approvers in the published map",
+      "question": "How should the Finance approver gap in AI-017 be settled: documented facts only, with approve and view shown as 'not known, set per tenant' and tenant-read approvers kept out of the published knowledge base (CISO-29), or the demo tenant's approvers published as a labelled reference configuration (group names and step order, read date, cleared under SEC-003 and SEC-019) (CFO-29)? MGR-29 sits between: 'approver not known' plus sourced approvers for the four spend tasks. AI-017 is merged and stays in progress until you choose.",
+      "default": "Middle option (MGR-29): approve and view show 'not known, set per tenant', with documentation-sourced approvers for the four spend tasks. Tenant-read approvers stay private.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Publishing the demo tenant's approvers later is an additive export once SEC-003 and SEC-019 clear them.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [
+        "AI-017",
+        "MAP-024"
+      ],
+      "blocks": [
+        "AI-007",
+        "AI-015",
+        "AI-017",
+        "AI-018",
+        "AI-020",
+        "AI-023",
+        "MAP-024"
+      ],
+      "blocks_count": 7
     },
     {
       "key": "security#1",
