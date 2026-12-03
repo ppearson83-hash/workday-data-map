@@ -182,8 +182,8 @@ company; a dead refresh token has already failed the lookups). Those are in the 
 and FIN-03 says when it was measured on part of the companies. Only a failed lookup ends the run, as a failed single
 read always has. The table states every event template prints (shaped or not) still show whether any row was shaped.
 The company ids stay in the sealed pull and the private store (each read's own read list) until the deletion date;
-the raw company rows are not kept. Known channel, not closed here: the sealed artifact's size and the job's duration
-grow with the number of companies; padding the sealed artifact is a security follow-up. This is the lesson from the dropped `prompt_from` of the capture request: an ok or error per
+the raw company rows are not kept. The sealed artifact is padded to size bands (SEC-045), so its size says
+little; the job's duration still grows with the number of companies. This is the lesson from the dropped `prompt_from` of the capture request: an ok or error per
 item that depends on tenant data leaks one bit per item through the log.
 
 **Gated pulls.** A gated pull selects only the mapped fields that stand for a field of the pull plan, plus the row
