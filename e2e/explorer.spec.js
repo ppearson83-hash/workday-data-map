@@ -28,7 +28,7 @@ test('tables tab searches and opens a table with its columns', async ({ page }) 
   await expect(page).toHaveURL(new RegExp(`#tables/${id}$`));
   await expect(page.locator('#tdetail .meta')).toContainText(id);
   await expect(page.locator('#tdetail .meta')).toContainText('columns');
-  expect(await page.locator('#tdetail tbody tr').count()).toBeGreaterThan(0);
+  await expect(page.locator('#tdetail tbody tr').first()).toBeAttached();  // the column list renders after the meta line
 });
 
 test('processes tab lists HR, Finance and PSA processes and opens one', async ({ page }) => {
@@ -427,4 +427,15 @@ test('MAP-035: a table\'s APIs filter on implementation tooling and loader-only 
   await page.locator('#api-filters input[data-f="impl_tooling"]').check();
   await expect(page.locator('#api-filters input[data-f="impl_tooling"]')).toBeChecked();
   expect(await rows.count()).toBeLessThanOrEqual(all);
+});
+
+test('MAP-025: the apps page shows invented sample apps with their operations and tables', async ({ page }) => {
+  await page.goto('/#integrations/apps');
+  const v = page.locator('#v-integrations');
+  await expect(v.locator('h1')).toHaveText('Apps built on Workday');
+  await expect(v.locator('.int-card')).toHaveCount(3);
+  await expect(v).toContainText('Invented sample apps');
+  await expect(v.locator('#app-onboarding_buddy')).toContainText('staffing_hire_employee');
+  await expect(v.locator('#app-project_time_bridge')).toContainText('not in the catalog');
+  await expect(v.locator('#app-invoice_digest a.pill[href="#tables/customer_invoice_line"]')).toBeVisible();
 });

@@ -8,10 +8,11 @@ request are possible: the OAuth token call and HTTP GET on /ccx/api/wql/v1 (WQL 
 artifact; the owner's session copies it to the private project store. Nothing is committed.
 
 usage: bulk.py <request.json> <out_dir>
+{{tenant:report_owner}} in a report path is filled from the WORKDAY_REPORT_OWNER setting (TB-009).
 request: {"items": [{"name", "catalog": true} | {"name", "describe": [aliases]} | {"name", "query"} | {"name", "source", "fields": "*", "where"?, "filter"?} |
                      {"name", "report": "owner/Report_Name", "params"?: {}}]}
 """
-import base64, datetime, gzip, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, datetime, gzip, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 PAGE = 10000
 
@@ -23,7 +24,22 @@ def settings():
     tenant_url = env["WORKDAY_TENANT_URL"].rstrip("/")
     return {"host": env["WORKDAY_SERVICES_HOST"], "tenant": tenant_url.split("/")[-1],
             "client_id": env.get("WORKDAY_MIGRATE_CLIENT_ID") or env["WORKDAY_CLIENT_ID"],
-            "secret": env["WORKDAY_MIGRATE_CLIENT_SECRET"], "refresh": env["WORKDAY_REFRESH_TOKEN"]}
+            "secret": env["WORKDAY_MIGRATE_CLIENT_SECRET"], "refresh": env["WORKDAY_REFRESH_TOKEN"],
+            # TB-009: the user who owns the Tenant Build check reports; a request says {{tenant:report_owner}}
+            "report_owner": env.get("WORKDAY_REPORT_OWNER", "")}
+
+
+def report_path(path, s):
+    """A RaaS item's owner/Report_Name. {{tenant:report_owner}} is filled from the private setting, so a request in
+    the public repository never names the owner; any other placeholder, or a missing setting, refuses the item."""
+    if "{{tenant:report_owner}}" in path:
+        if not s.get("report_owner"):
+            raise RuntimeError("the request names {{tenant:report_owner}} but WORKDAY_REPORT_OWNER is not set")
+        path = path.replace("{{tenant:report_owner}}", s["report_owner"])
+    parts = path.split("/")
+    if len(parts) != 2 or not all(re.fullmatch(r"[A-Za-z0-9_.@-]{1,120}", p) and p.strip(".") for p in parts):
+        raise RuntimeError("a report item must be owner/Report_Name (letters, digits and _ . @ -), with no other placeholder")
+    return path
 
 
 class Client:
@@ -83,7 +99,7 @@ class Client:
                 return out
 
     def report(self, path, params):
-        owner, name = path.split("/", 1)
+        owner, name = report_path(path, self.s).split("/", 1)
         j = self.get(f"service/customreport2/{self.s['tenant']}/{owner}/{name}", {**params, "format": "json"})
         rows = j.get("Report_Entry") or []
         return len(rows), rows

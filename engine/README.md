@@ -37,6 +37,10 @@ python3 -m pytest -q tests
 
 Each example gets an `out/` folder: `FDD.md`, `TDD.md`, `mapping.yaml`, `build/`, `test/`.
 
+**Running on a schedule (INT-020).** `python3 -m ie.host <folder> <raas.json> --deliver sftp://... --log run.jsonl`
+renders, validates, delivers with a credential from the scheduler's secret store and logs counts and hashes only.
+Where it runs, what it costs and the weekly reference run: [host/README.md](host/README.md).
+
 **Map version.** Every `mapping.yaml` starts with a `map:` block (the `map_version` the MCP server reports for this
 `data/` commit, the catalog export date, and the `data/manifest.json` hashes of the parquet files the engine read).
 FDD and TDD show the same `map_version`. The build exits non-zero, naming the example and field, if a catalog column

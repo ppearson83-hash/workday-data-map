@@ -81,6 +81,11 @@ only in `model-run` (by hand, from main) and `live-behaviour-model` (after a mer
 scripted packs. Owner step: create `model-evals` limited to main, move ANTHROPIC_API_KEY into it, and delete the
 repository-level copy, which any branch push workflow can read.
 
+The INT-020 reference run (`integration-run.yml`) reads `INT_REF_SFTP_KEY` from the `integration-runs` environment.
+Owner step: in Settings, Environments, integration-runs (GitHub creates it on the first run), limit deployment
+branches to `main`, then run `bash engine/host/new_key.sh`. The job's `if:` on main is a tripwire only: a branch can
+edit it and dispatch itself, so the environment's branch rule is what keeps the key on main.
+
 ## Starting stage 1 by hand
 
 A push from a cloud session sometimes starts no workflow (seen 2026-12-02). For the tenant-build, capture and

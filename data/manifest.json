@@ -58,6 +58,10 @@
       "sha256": "bb58eb29319005fa1fb78947deb6bd835d866368bcfa730fe308faca8d6d98ac",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
     },
+    "blueprint/demo/": {
+      "sha256": "0e268f42a184ac3a8fcb0edf62a8f56752d2f6961d3f1fb525bc16f299498453",
+      "note": "Rendered into no pane of its own (pipeline/blueprint.py)"
+    },
     "blueprint/finance/": {
       "sha256": "833eb432e429ea42049d9d7e12c33174d13d5c762fb7c60e1a52d14173010f7f",
       "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
@@ -80,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "26ef677ab64f13f512b86f3a85b84e9c480609831d5d4bc63f267e1ecf77d818",
+    "code_sha256": "6f03e3437608026af4921fb70f3d5c354ce462c3300f383d523399cd739d9fa4",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -93,6 +97,8 @@
       "pipeline/targets.py",
       "pipeline/task_cards.py",
       "pipeline/manager_tasks.json",
+      "pipeline/worker_topics.py",
+      "pipeline/worker_topics.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -115,9 +121,14 @@
       "mcp/build_bundle.py",
       "mcp/test/duckdb_counts.py",
       "kb/snapshot.py",
+      "vendor/duckdb/manifest.json",
       "requirements.lock"
     ],
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
+  },
+  "runtime": {
+    "duckdb_wasm": "1.29.0",
+    "note": "Self-hosted under vendor/duckdb/ (vendor/duckdb-build); the explorer reads data/*.arrow with it"
   },
   "outputs": {
     "api_fields.parquet": {
@@ -324,6 +335,9 @@
     },
     "task_cards.json": {
       "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
+    },
+    "worker_topics.json": {
+      "sha256": "3ecbbd2100b38a7533394d37cf038be894b23ff7285b568a8632d0239ffb97b1"
     }
   }
 }
