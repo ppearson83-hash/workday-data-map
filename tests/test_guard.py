@@ -179,7 +179,8 @@ def test_a_held_figure_cannot_be_rebuilt_from_its_row_or_the_share(log):
 def test_span_rows_and_share_hold_together(log):
     for t in (5, 6, 7, 8, 9, 10):
         s = scenario.span(ROWS, t, guard=log)
-        held = [d for d in s["by_layer"] if any(d[c] is None for c in ("below_on_line_span", "lifted_by_project_span", "below_target"))]
+        # a row the guard holds loses every figure, its average too (ASM-030 small-count holds keep the average)
+        held = [d for d in s["by_layer"] if d["avg_line_span"] is None]
         for d in held:
             assert all(d[c] is None for c in ("below_on_line_span", "lifted_by_project_span", "below_target", "reports_short_of_target"))
         if held:

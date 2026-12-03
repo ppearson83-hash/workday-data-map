@@ -10,14 +10,8 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 
 ## Taken, ranked by what it blocks
 
-### Who reviews rule-completed time (psa#3)
-- **Blocks 45** (2 directly: PSA-004, PSA-019)
-- **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Low. The reviewer and the share are settings.
-
 ### Revenue recognition in the first PSA release (psa#1)
-- **Blocks 34** (3 directly: PSA-005, PSA-007, PSA-008)
+- **Blocks 30** (3 directly: PSA-005, PSA-007, PSA-008)
 - **Default**: Ship time to invoice first. Revenue recognition comes next as journals posted out to the ledger you already run (CEO-19), so it does not wait for FIN-006. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Low. It only orders the work; nothing is posted until PSA-008 is built.
@@ -35,16 +29,10 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Cost to reverse**: Medium. Becoming the record later needs the close and audit items, which were needed anyway.
 
 ### Pay transparency: country and what 'pay' means (hr#3)
-- **Blocks 12** (3 directly: HR-012, HR-017, HR-018)
+- **Blocks 9** (2 directly: HR-012, HR-018)
 - **Default**: Build to the directive's own text first, with 'pay' as base plus variable pay and benefits in kind (the directive's definition), and add a country pack when you name the first country. You picked this on a decision card on 2026-12-02.
 - **Taken 2026-12-02 by you**
 - **Cost to reverse**: Medium. Narrowing 'pay' later is easy; widening it means re-storing history in HR-012.
-
-### One API and event style (ai-platform#3)
-- **Blocks 9** (1 directly: AI-005)
-- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### Paid tier and privacy regime for real data (security#1)
 - **Blocks 7** (2 directly: SEC-011, SEC-014)
@@ -100,6 +88,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
+### Who reviews rule-completed time (psa#3)
+- **Blocks 1** (1 directly: PSA-019)
+- **Default**: The project manager reviews. A weekly digest with pull-back (PSA-019), plus 5% of rule-completed entries re-approved by a person each week.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Low. The reviewer and the share are settings.
+
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
@@ -117,6 +111,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: Stay on for the demo tenant only, behind the SEC-024 allow-list and dry run that are now in place. No other tenant can receive a write.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Switching them off is one Worker variable; the demo tenant expires on 8 December.
+
+### One API and event style (ai-platform#3)
+- **Blocks 0** (0 directly: none)
+- **Default**: Resource REST for commands and reads, CloudEvents envelopes for the event log. HR's POST /events becomes a thin adapter.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium, rising. Cheap now; once AI-004 generates tools from the registry, every module's endpoints would move.
 
 ### Assessment: own product or front door (assessment#2)
 - **Blocks 0** (0 directly: none)
