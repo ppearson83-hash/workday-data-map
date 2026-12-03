@@ -40,17 +40,5 @@
   "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
- },
- {
-  "number": 358,
-  "title": "AI-014: walk-through from hire to an approved first invoice as signed-in people",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/358"
- },
- {
-  "number": 359,
-  "title": "TB-009: report library, report packs built from a checklist and checked through RaaS",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"
  }
 ]
