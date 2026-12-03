@@ -1,8 +1,18 @@
 [
  {
-  "title": "Approve the merge of pull request 333 (\"Data about you\" pages)",
-  "note": "It is green and reviewed, but the automatic merge was blocked, so it needs your tap on the decision card in the task cards thread. Nothing else is waiting behind it.",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/333"
+  "title": "Sign in to the demo tenant in Chrome so the report packs can be built, and add a WORKDAY_REPORT_OWNER key to the MIGRATE_SETTINGS secret",
+  "note": "You said go for building the 13 proof reports in the demo tenant. That work is waiting on you being signed in to the tenant in Chrome. The read-back check (pull request 359) also needs the secret to name the report owner.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"
+ },
+ {
+  "title": "Run bash tenantbuild/inputs/new_key.sh once, before the first customer input file",
+  "note": "Customer input files are now stored sealed and only opened in memory with the TB_INPUT_KEY secret (pull request 361). The script makes that key. It has to be you, because only you handle secrets.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/361"
+ },
+ {
+  "title": "Limit the integration-runs environment to main, then run bash engine/host/new_key.sh",
+  "note": "Generated integrations now have a weekly reference run on synthetic data (pull request 363). Until the environment is locked to main and the key exists, the Monday run fails on purpose and opens one alert issue. The key is a secret, so it has to be you.",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/363"
  },
  {
   "title": "Request the free demo tenant extension before 8 December 2026",

@@ -617,5 +617,228 @@
       "from": "SUP-048",
       "to": "SUP-047"
     }
+  },
+  {
+    "type": "schedule.generated",
+    "version": 1,
+    "emitted_by": "psa 0012 schedule engine (generate_schedule)",
+    "subject_type": "schedule",
+    "description": "A billing or revenue schedule was generated for a contract line from a template (PSA-007). The installments sum exactly to the line amount.",
+    "example": {
+      "kind": "billing",
+      "contract_line_id": "…",
+      "project_id": "…",
+      "template": "FOUR_QUARTERLY",
+      "total_amount": 1000.01,
+      "currency": "USD",
+      "installments": 4
+    }
+  },
+  {
+    "type": "project_milestone.marked_complete",
+    "version": 1,
+    "emitted_by": "psa 0012 schedule engine (complete_milestone)",
+    "subject_type": "project_task",
+    "description": "A person marked a milestone task complete (PSA-007); installments waiting on it fell due, billing ones as billable rows.",
+    "example": {
+      "project_id": "…",
+      "name": "Design sign-off",
+      "installments_due": 2
+    }
+  },
+  {
+    "type": "schedule.amended",
+    "version": 1,
+    "emitted_by": "psa 0012 schedule engine (amend_line_amount)",
+    "subject_type": "contract_line",
+    "description": "A contract line amount changed and its schedules re-projected the installments still scheduled (PSA-007), with the reason in rationale and the before and after per schedule.",
+    "example": {
+      "project_id": "…",
+      "from_amount": 5000.0,
+      "to_amount": 6000.01,
+      "schedules": []
+    }
+  },
+  {
+    "type": "customer_invoice.proposed",
+    "version": 1,
+    "emitted_by": "psa 0013 invoicing (draft_invoice)",
+    "subject_type": "invoice",
+    "description": "A draft invoice was made from unbilled work (PSA-005). Nothing is invoiced until it is approved.",
+    "example": {
+      "lines": 3,
+      "rows": 42,
+      "currency": "USD",
+      "through": "2026-12-31",
+      "net_amount": 1000.0
+    }
+  },
+  {
+    "type": "customer_invoice.discarded",
+    "version": 1,
+    "emitted_by": "psa 0013 invoicing (discard_invoice)",
+    "subject_type": "invoice",
+    "description": "A draft invoice was discarded with the reason in rationale; its rows are free to draft again (PSA-005).",
+    "example": {
+      "number": "INV-000002"
+    }
+  },
+  {
+    "type": "customer_invoice.approved",
+    "version": 1,
+    "emitted_by": "psa 0013 invoicing (approve_invoice)",
+    "subject_type": "invoice",
+    "description": "An invoice approver approved an invoice (PSA-005). The payload is the FIN-007 CloudEvents envelope with tax per line, also written once to the outbox for Finance or an external ledger.",
+    "example": {
+      "specversion": "1.0",
+      "id": "…",
+      "source": "/psa/billing",
+      "type": "customer_invoice.approved",
+      "subject": "invoice/…",
+      "data": {
+        "company_code": "DEMO-US",
+        "accounting_date": "2026-12-03",
+        "currency": "USD",
+        "memo": "Customer invoice INV-000001",
+        "document": {
+          "kind": "customer_invoice",
+          "id": "…",
+          "number": "INV-000001"
+        },
+        "party": {
+          "kind": "customer",
+          "code": "C-P000001",
+          "name": "…"
+        },
+        "total": 1000.0,
+        "tax_total": 200.0,
+        "gross_total": 1200.0,
+        "lines": [
+          {
+            "amount": 1000.0,
+            "tax_code": "STD20",
+            "tax_rate": 20,
+            "tax_amount": 200.0,
+            "category": "time",
+            "description": "…",
+            "dimensions": {
+              "project": "PRJ-002"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "customer_invoice.voided",
+    "version": 1,
+    "emitted_by": "psa 0013 invoicing (void_invoice)",
+    "subject_type": "invoice",
+    "description": "An approved invoice was voided by a reversal invoice (the subject), with the reason in rationale; amounts in the envelope are positive and the type gives the direction (PSA-005).",
+    "example": {
+      "specversion": "1.0",
+      "id": "…",
+      "source": "/psa/billing",
+      "type": "customer_invoice.voided",
+      "subject": "invoice/…",
+      "data": {
+        "company_code": "DEMO-US",
+        "accounting_date": "2026-12-03",
+        "currency": "USD",
+        "memo": "Customer invoice INV-000001",
+        "document": {
+          "kind": "customer_invoice",
+          "id": "…",
+          "number": "INV-000001"
+        },
+        "party": {
+          "kind": "customer",
+          "code": "C-P000001",
+          "name": "…"
+        },
+        "total": 1000.0,
+        "tax_total": 200.0,
+        "gross_total": 1200.0,
+        "lines": [
+          {
+            "amount": 1000.0,
+            "tax_code": "STD20",
+            "tax_rate": 20,
+            "tax_amount": 200.0,
+            "category": "time",
+            "description": "…",
+            "dimensions": {
+              "project": "PRJ-002"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "person.bank_change_urgent",
+    "version": 1,
+    "emitted_by": "core 0043 person_set_bank_account (an HR administrator)",
+    "subject_type": "person",
+    "description": "An HR administrator set someone's pay account to start sooner than 5 days from today, with a stated reason (SEC-046).",
+    "example": {
+      "detail_event_id": 1234,
+      "effective_from": "2026-12-04",
+      "days_notice": 1
+    }
+  },
+  {
+    "type": "person.bank_change_expired",
+    "version": 1,
+    "emitted_by": "core 0043 core_bank_requests_expire and me_bank_change_confirm",
+    "subject_type": "person",
+    "description": "A person's own pay account change closed without applying: the code ran out, or the hold no longer allowed it (SEC-046).",
+    "example": {
+      "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+      "effective_from": "2026-12-08",
+      "why": "the code ran out"
+    }
+  },
+  {
+    "type": "person.bank_change_locked",
+    "version": 1,
+    "emitted_by": "core 0043 me_bank_change_confirm",
+    "subject_type": "person",
+    "description": "A person's own pay account change was locked after 5 wrong codes (SEC-046).",
+    "example": {
+      "request_id": "5b0c6a2e-8f1d-4c1e-9a77-0d2b7f3e9c11",
+      "effective_from": "2026-12-08",
+      "wrong_codes": 5
+    }
+  },
+  {
+    "type": "person.bank_erased",
+    "version": 1,
+    "emitted_by": "core 0043 core_bank_erase (a privacy officer)",
+    "subject_type": "person",
+    "description": "Account numbers of pay accounts that ended before a date were erased; who changed what and when is kept. Counts only, never a number (SEC-046).",
+    "example": {
+      "before": "2026-01-01",
+      "accounts_removed": 1,
+      "history_versions": 3,
+      "change_requests": 1,
+      "sent_codes": 1
+    }
+  },
+  {
+    "type": "payroll.bank_change",
+    "version": 1,
+    "emitted_by": "core 0043 core_bank_payroll_notice (outbox topic, either bank path)",
+    "subject_type": "person",
+    "description": "Tells payroll a pay account changes from a date, with masked old and new accounts and whether it lands in the next period not yet sent to payroll (SEC-046).",
+    "example": {
+      "person_id": "0b6f0c1e-2a54-4c7e-9a10-5d3c2b1a0f99",
+      "effective_from": "2026-12-08",
+      "first_pay_period": "[2026-12-01,2027-01-01)",
+      "old_account": "•••• 1234",
+      "new_account": "•••• 5555",
+      "event_id": 1234,
+      "lands_in_open_period": true
+    }
   }
 ]

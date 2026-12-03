@@ -55,8 +55,12 @@
       "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
     },
     "blueprint/core/": {
-      "sha256": "957168602efa286810b48a70234fb72f91dfdea5b032be833bb3fa62f05ac1fe",
+      "sha256": "f11014e68b2b2aaab6ffb815eee60579fa1be2812ac936cfc7cab94a4eecef14",
       "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
+    },
+    "blueprint/demo/": {
+      "sha256": "0e268f42a184ac3a8fcb0edf62a8f56752d2f6961d3f1fb525bc16f299498453",
+      "note": "Rendered into no pane of its own (pipeline/blueprint.py)"
     },
     "blueprint/finance/": {
       "sha256": "833eb432e429ea42049d9d7e12c33174d13d5c762fb7c60e1a52d14173010f7f",
@@ -67,11 +71,11 @@
       "note": "Rendered into data/blueprint/hr.json (pipeline/blueprint.py)"
     },
     "blueprint/psa/": {
-      "sha256": "ea9829bd9c51cbeb5e5ec949c2b9b36aae80eef6ba60eff272585a44f8e4ce9d",
+      "sha256": "a9d9513e5019e297af29d25613bf386de715e91b666ca33b8dabdfeccc385f46",
       "note": "Rendered into data/blueprint/psa.json (pipeline/blueprint.py)"
     },
     "api_fields/": {
-      "sha256": "0755abe3e22694c4bbec6b840825fe3d871a2936ad481ab202e2e329f3a2baa2",
+      "sha256": "112745121bb111aa2d72b163f278bb4d2a54b068ca0f147c4cc7f8474236959e",
       "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
@@ -80,7 +84,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "966352ca0da1da5cb60f3f8103384d12d2781cc69f02da7817e42f9bdcbf9b86",
+    "code_sha256": "6f03e3437608026af4921fb70f3d5c354ce462c3300f383d523399cd739d9fa4",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -93,6 +97,8 @@
       "pipeline/targets.py",
       "pipeline/task_cards.py",
       "pipeline/manager_tasks.json",
+      "pipeline/worker_topics.py",
+      "pipeline/worker_topics.json",
       "pipeline/blueprint.py",
       "pipeline/health_checks.py",
       "pipeline/health_govern.py",
@@ -115,9 +121,14 @@
       "mcp/build_bundle.py",
       "mcp/test/duckdb_counts.py",
       "kb/snapshot.py",
+      "vendor/duckdb/manifest.json",
       "requirements.lock"
     ],
     "note": "Hash of the pipeline code and lock file; find the commit with git log -- pipeline requirements.lock"
+  },
+  "runtime": {
+    "duckdb_wasm": "1.29.0",
+    "note": "Self-hosted under vendor/duckdb/ (vendor/duckdb-build); the explorer reads data/*.arrow with it"
   },
   "outputs": {
     "api_fields.parquet": {
@@ -130,11 +141,11 @@
     },
     "apis.parquet": {
       "rows": 3362,
-      "sha256": "003bb05645390ed07c502d906fd1ef5af41427e74b143c46333afa1ee600ba13"
+      "sha256": "4fbb9ef57716dc859777f04390acff56dc26daaa15441de2c855fab2d11e9c7a"
     },
     "apis.arrow": {
       "rows": 3362,
-      "sha256": "0cc43b41dc1681c0acca3179a993ef96ff04f1fc6f98a93054489e9099156551"
+      "sha256": "4275dfd0627a9dadd8515b727b74dba6ef347dab8b57f96c93e1594417c3268e"
     },
     "assessment_checks.parquet": {
       "rows": 72,
@@ -297,15 +308,15 @@
       "sha256": "151421d56b652d81fd54afea085352ae07a6c68dc9201779943dc5b2afcd4a4f"
     },
     "target_map.parquet": {
-      "rows": 195,
-      "sha256": "fe45f323e5e18e91e545ac98fe0987a559cc21bf544cd3c6721481b4a695a0d7"
+      "rows": 200,
+      "sha256": "105463df8daa95012cd2031a21cd1df34af4eea9f81a98262c865d13b26fa49e"
     },
     "target_map.arrow": {
-      "rows": 195,
-      "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
+      "rows": 200,
+      "sha256": "8759e9ef224144280946157c4359c1fbf0338943a89174f717d1db6cadff60fd"
     },
     "blueprint/core.json": {
-      "sha256": "a1037fae7948a2fd925d3718cd49a55555e642effb49fdb6cc6f2027a7ad05e8"
+      "sha256": "0a17d9cd9fe41c564322bab3ae5bd045214621fdac86c83a067b515a60354004"
     },
     "blueprint/finance.json": {
       "sha256": "02634258542ddd2aefd9ede190ba90085d941b5b5b7723f0fa58fffd51aa903b"
@@ -317,13 +328,16 @@
       "sha256": "ce14f9087ec8af01e487cc897c2724e83c4eb58ceca6c99ca95080acdb2525cc"
     },
     "blueprint/psa.json": {
-      "sha256": "fa8f96601961ca8c968d1237a9b8829aaf1463e90d19a9adf67632314cf7e901"
+      "sha256": "5bd95d658cb3149b3e645c6d35a5982686e64484f4787e110d88230f2cc258d3"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"
     },
     "task_cards.json": {
       "sha256": "37a45241c5d4d542aea63de8946934c614df2e8eef84d242370a05ee489af471"
+    },
+    "worker_topics.json": {
+      "sha256": "3ecbbd2100b38a7533394d37cf038be894b23ff7285b568a8632d0239ffb97b1"
     }
   }
 }

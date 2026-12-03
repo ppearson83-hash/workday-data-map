@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Workforce",
+    "description": "Headcount and FTE over time, hires and leavers, and leave, by org, job and location. Rows follow the viewer's role in the Workforce model."
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "561faf11-d7a8-5fd8-bcd4-7e2712d4fe37"
+  }
+}

@@ -73,7 +73,8 @@ used by the journal line query. They stay out of the repo.
 
 Public logs: in Actions (`MIGRATE_SEAL_DIR` set) every result is written to a file, sealed with
 `timeline/seal.sh` and printed as base64. Only a scrubbed copy is printed in clear: statuses, codes, dates, flags
-and whole-number counts, with names, ids, amounts, field lists and error text left out. A failure prints its HTTP
+and the size band of each count (66 prints as `10-99`; only zero prints as itself, SEC-048), with names, ids,
+amounts, field lists and error text left out. Exact counts are in the sealed result. A failure prints its HTTP
 status and code only. `migrate/tools/fetch_run.sh <run_id> <dir>` opens the full result with the private key from
 the private store. Run locally, results print in full.
 

@@ -28,7 +28,7 @@ assets folder is the allow-listed output, that `worker/` holds only the allow-li
 | 1 s startup | Loading the 1.3 MB gzipped map takes ~150-200 ms at global scope |
 | 50 external fetches per request | One live tool call makes 1-2 Workday calls. A tenant health run that makes hundreds of calls must be split into batches of under 50 per request, or move to Workers Paid ($5 a month: 30 s CPU, 10,000 fetches). |
 | 128 MB memory | The map uses ~25 MB |
-| 20,000 asset files, 25 MiB each | ~25 files, largest under 5 MB |
+| 20,000 asset files, 25 MiB each | ~40 files, largest the gzipped DuckDB .wasm at about 7 MB (MAP-010) |
 | Durable Objects: SQLite storage only, 5 GB, 100,000 requests a day | The write ledger (SEC-025): 2-3 small records per write. The session registry (SEC-026): one read per `tools/call` and per refresh (not for `initialize`, `ping`, `tools/list` or notifications), one small row per sign-in. Both count toward the same daily 100,000; each adds one subrequest to a tool call (now 2-3 of 50). See "Session registry allowance" below. |
 
 No deployment cap: deploys come only from main through GitHub Actions.

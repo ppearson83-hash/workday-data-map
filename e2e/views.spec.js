@@ -60,9 +60,10 @@ test('integration types page lists every type and opens one by URL', async ({ pa
 test('every tab has a URL that restores it on reload', async ({ page }) => {
   await openExplorer(page);
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
-  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
-  // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below
-  for (const id of ids.filter(v => v !== 'sitemap')) {
+  expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
+  // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below.
+  // #mydata (Data about you) has none either: it is reached from the Security view and the Worker table (e2e/mydata.spec.js).
+  for (const id of ids.filter(v => v !== 'sitemap' && v !== 'mydata')) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
     await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });

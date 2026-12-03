@@ -1,0 +1,81 @@
+{
+ "report_name": "TB_Jobs_Job_Profiles",
+ "title": "Job profiles by family and level",
+ "pack": "jobs_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Job Profile",
+ "data_source": "All Job Profiles",
+ "data_source_alias": "allJobProfiles",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "job_profile.workday_id",
+   "path": "Job Profile",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "job_profile_name",
+   "field": "Job Profile Name",
+   "catalog": "job_profile.job_profile_name",
+   "path": "Job Profile",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "job_families_on_job_profile",
+   "field": "Job Families on Job Profile",
+   "catalog": "job_profile.job_families_on_job_profile",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "management_level",
+   "field": "Management Level",
+   "catalog": "job_profile.management_level",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "job_level",
+   "field": "Job Level",
+   "catalog": "job_profile.job_level",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "job_category",
+   "field": "Job Category",
+   "catalog": "job_profile.job_category",
+   "path": "Job Profile",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "inactive",
+   "field": "Inactive",
+   "catalog": "job_profile.inactive",
+   "path": "Job Profile",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "jobs.job_profiles",
+  "jobs.job_families"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Jobs_Job_Profiles?format=json"
+}

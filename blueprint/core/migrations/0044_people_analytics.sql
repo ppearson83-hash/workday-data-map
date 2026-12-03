@@ -40,8 +40,8 @@ comment on function rpt_annualise(numeric, text, numeric) is 'HR-007: a pay amou
 create function rpt_status_backfill_at() returns timestamptz language plpgsql stable security definer as $$
 declare t timestamptz;
 begin
-  if pg_catalog.to_regclass('public.core_schema_migration') is null then return null; end if;
-  execute 'select applied_at from public.core_schema_migration where version = $1' into t using '0014_employment_status_history';
+  if pg_catalog.to_regclass('core_schema_migration') is null then return null; end if;
+  execute 'select applied_at from core_schema_migration where version = $1' into t using '0014_employment_status_history';
   return t;
 end $$;
 comment on function rpt_status_backfill_at() is 'HR-007: when migration 0014 backfilled employment_status (its versions are recorded from then); null without the migration log.';
@@ -84,7 +84,7 @@ language sql stable security invoker as $$
   -- An employment with history counts only from what was recorded by p_known_at, so a hire written later is not known
   -- earlier. The exception is the 0014 backfill: before it ran, history was kept only in employment's columns, so an
   -- employment whose first version is the backfill (or that has none) is read from its columns for earlier moments.
-  where case when h.has_history and not (p_known_at < h.first_recorded and h.first_recorded = b.at)
+  where case when h.has_history and not (p_known_at < h.first_recorded and coalesce(h.first_recorded = b.at, false))
              then h.status_on in ('active', 'on_leave', 'pre_hire')
              else e.hire_date <= p_on and (e.termination_date is null or p_on <= e.termination_date) end
 $$;
