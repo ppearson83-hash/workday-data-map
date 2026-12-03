@@ -7,8 +7,8 @@
 # SEC-045: the size of the sealed file is public too (the artifact listing, the upload log, a base64 copy in a job
 # log), and it grows with what was read, so it would hint at tenant counts. The tar is padded with zero bytes to the
 # next size band before it is encrypted: 64 KiB, 256 KiB, 1 MiB, 4 MiB, 16 MiB, 64 MiB, 256 MiB, 1 GiB, then whole
-# GiB. tar stops at its end-of-archive marker, so every unsealer (tl.py unseal, fetch_pull.sh, fetch_run.sh) skips
-# the padding with no change. The log line names the band, never the byte count.
+# GiB. tar stops at its end-of-archive marker, so every unsealer (tl.py unseal, assessment fetch_pull.sh, migrate and
+# tenantbuild fetch_run.sh, capture fetch_artifact.sh) skips the padding with no change. The log line names the band, never the byte count.
 set -euo pipefail
 dir=$1; out=$2; cert=${SEAL_CERT:-$(dirname "$0")/recipient.pem}
 (cd "$dir" && tar -cf - -- *) > "$out.tar"
