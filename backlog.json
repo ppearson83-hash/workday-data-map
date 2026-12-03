@@ -6210,7 +6210,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },
@@ -6238,7 +6238,7 @@
     "FAB-008",
     "FAB-009"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },
@@ -6266,7 +6266,7 @@
     "FAB-004",
     "FAB-005"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },
@@ -8709,7 +8709,7 @@
     "FAB-002",
     "FAB-010"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },

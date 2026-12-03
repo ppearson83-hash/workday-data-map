@@ -8177,7 +8177,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status picked
 
 **Problem.** The semantic model filters rows by sec_scope, but the SQL analytics endpoint over the same lakehouse does not, so a SQL query sees everything.
 
@@ -8193,7 +8193,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-010 Run a persona leak test against the deployed Fabric workspace
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status picked
 
 **Problem.** The core schema has a leak suite (blueprint/core/tests/test_access.py), but nothing proves the Fabric copy shows each persona the same rows and columns.
 
@@ -8209,7 +8209,7 @@ Personas: ciso, cio, cfo. From wishes: . Depends on: FAB-008, FAB-009. Evidence:
 
 ### FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope
 
-P1 · value 4 · effort M · safeguard · status proposed
+P1 · value 4 · effort M · safeguard · status picked
 
 **Problem.** sec_scope covers the workforce model only. The Finance and PSA models (FAB-004, FAB-005) need company, cost centre and project scopes to match Workday-style visibility.
 
@@ -8241,7 +8241,7 @@ Personas: cfo, auditor. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-012 Managers and HR partners see leavers and past team members in Fabric history
 
-P2 · value 4 · effort M · feature · status proposed
+P2 · value 4 · effort M · feature · status picked
 
 **Problem.** The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.
 
