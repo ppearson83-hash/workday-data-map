@@ -1,0 +1,71 @@
+{
+ "report_name": "TB_Finance_Suppliers",
+ "title": "Suppliers",
+ "pack": "finance_reports",
+ "report_type": "Advanced",
+ "enable_as_web_service": true,
+ "primary_business_object": "Supplier",
+ "data_source": "Suppliers",
+ "data_source_alias": "suppliers1",
+ "prompts": [],
+ "columns": [
+  {
+   "xml_alias": "workday_id",
+   "field": "Workday ID",
+   "catalog": "procurement_supplier.workday_id",
+   "path": "Supplier",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "supplier_id",
+   "field": "Supplier ID",
+   "catalog": "procurement_supplier.supplier_id",
+   "path": "Supplier",
+   "reference_field": false,
+   "calculated_field": null,
+   "domain": "Reports: Supplier"
+  },
+  {
+   "xml_alias": "supplier_category",
+   "field": "Supplier Category",
+   "catalog": "procurement_supplier.supplier_category",
+   "path": "Supplier",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "supplier_group",
+   "field": "Supplier Group",
+   "catalog": "procurement_supplier.supplier_group",
+   "path": "Supplier",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  },
+  {
+   "xml_alias": "default_currency",
+   "field": "Default Currency",
+   "catalog": "procurement_supplier.default_currency",
+   "path": "Supplier",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Reports: Supplier"
+  },
+  {
+   "xml_alias": "supplier_approval_status",
+   "field": "Supplier Approval Status",
+   "catalog": "procurement_supplier.supplier_approval_status",
+   "path": "Supplier",
+   "reference_field": true,
+   "calculated_field": null,
+   "domain": "Public Reporting Items"
+  }
+ ],
+ "proves": [
+  "finance_core.suppliers"
+ ],
+ "raas_url (JSON)": "https://{host}/ccx/service/customreport2/{tenant}/{owner}/TB_Finance_Suppliers?format=json"
+}
