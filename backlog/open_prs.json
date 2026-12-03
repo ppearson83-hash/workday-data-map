@@ -42,9 +42,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/330"
  },
  {
-  "number": 331,
-  "title": "Diff two map builds and list the knowledge base rows a release breaks",
+  "number": 332,
+  "title": "Upgrade checks share one row-count comparison (Supabase check exempts policy tables)",
   "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/331"
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/332"
  }
 ]
