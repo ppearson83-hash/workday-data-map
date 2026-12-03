@@ -34,5 +34,11 @@
   "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/347"
+ },
+ {
+  "number": 350,
+  "title": "SEC-046/047: bank erasure, payroll notice, HR hold; call-time hook and outbox checks (core 0044)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/350"
  }
 ]
