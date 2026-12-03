@@ -396,6 +396,16 @@ test('ASM-006: coverage tab shows assessment checks before and after the setup l
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test('MAP-030: migration feeds show set-by-system columns apart from the worklist', async ({ page }) => {
+  await openExplorer(page, 'coverage');
+  await page.locator('#covmore > summary').click();
+  const panel = page.locator('#covmig');
+  await expect(panel).toContainText(/Migration feeds: \d+ of \d+ target columns have a Workday source, \d+ are set by the new system/);
+  await expect(panel).toContainText('Worklist: the');
+  await panel.locator('summary', { hasText: 'Set by the new system' }).click();
+  await expect(panel).toContainText('audit_log');
+});
+
 test('ASM-006: SQL example lists the setup each unsupported check needs', async ({ page }) => {
   await openExplorer(page, 'sql');
   await page.locator('#sqlex').selectOption({ label: 'Setup layer: what each partial or unsupported check needs (ASM-006)' });
