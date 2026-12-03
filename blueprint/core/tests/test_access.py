@@ -771,7 +771,8 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
 # SEC-007: the auditor reads every log, the history of the internal and contact classes, the chain and the as-of
 # views; the history of the HR-only classes (bank, gov_id, statutory, special_category: SEC-031) stays closed to it.
 # It writes nothing, runs no command, and nobody signed in through core_app or core_service can become it.
-AUDITOR_HISTORY = {'person_history', 'person_contact_history', 'person_relationship_history'}
+AUDITOR_HISTORY = {'person_contact_history', 'person_relationship_history'}
+AUDITOR_VIEW_HISTORY = {'person_history'}  # through v_person_history_audit, without auth_user_id
 HR_ONLY_HISTORY = {'person_bank_account_history', 'person_identity_history', 'person_statutory_history',
                    'person_special_category_history'}
 
@@ -786,8 +787,9 @@ def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_ga
         history = set(db.val("""select string_agg(relname, ' ') from pg_class
           where relnamespace = current_schema()::regnamespace and relkind = 'r' and relname like '%\\_history'""").split())
         # Every history table is decided: read by the auditor, or HR-only. A new one must be added to one of the two.
-        assert history == AUDITOR_HISTORY | HR_ONLY_HISTORY, history ^ (AUDITOR_HISTORY | HR_ONLY_HISTORY)
-        for t in sorted(HR_ONLY_HISTORY):
+        decided = AUDITOR_HISTORY | AUDITOR_VIEW_HISTORY | HR_ONLY_HISTORY
+        assert history == decided, history ^ decided
+        for t in sorted(HR_ONLY_HISTORY | AUDITOR_VIEW_HISTORY):
             r = as_aud(f'select count(*) from {t};')
             assert r.returncode != 0 and 'permission denied' in r.stderr, t
             assert db.val(f"select count(*) from pg_policies where tablename = '{t}' and 'core_auditor' = any(roles)") == '0', t
@@ -795,6 +797,9 @@ def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_ga
         for t in tables:                                       # every row, as the owner sees them
             assert last(as_aud(f'select count(*) from {t};')) == db.val(f'select count(*) from {t}'), t
         assert int(db.val('select count(*) from person_history')) > 0
+        assert last(as_aud('select count(*) from v_person_history_audit;')) == db.val('select count(*) from person_history')
+        assert last(as_aud("select count(*) from v_person_history_audit where data ? 'auth_user_id';")) == '0'
+        assert int(db.val("select count(*) from person_history where data ? 'auth_user_id'")) > 0
         assert last(as_aud('select count(*) from v_event_audit;')) == db.val('select count(*) from event_log')
         assert last(as_aud('select count(*) from worker_as_of(current_date, now());')) \
             == db.val('select count(*) from worker_as_of(current_date, now())')

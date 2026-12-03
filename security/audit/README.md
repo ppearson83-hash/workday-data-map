@@ -25,7 +25,9 @@ stop the owner, or a Postgres superuser, who can switch a trigger off. This fold
    first link.
 4. **An anchor outside the database**, `.github/workflows/audit-anchor.yml`. Once a day, on main only, it:
    - verifies the chain, with `--anchor` set to the head the last run published (read from its `anchor.json`
-     artifact), so a rewrite since yesterday fails today's run;
+     artifact), so a rewrite since yesterday fails today's run. If no earlier anchor is found in the last 30 runs,
+     the run fails. For the very first run, or after every anchor has expired (90 days without a run), dispatch it by
+     hand with `accept_no_anchor`, which the run summary records;
    - exports the new links;
    - seals the segments with `timeline/seal.sh` into an artifact;
    - publishes the head hash in the run summary and in a small `anchor.json` artifact.
@@ -33,7 +35,11 @@ stop the owner, or a Postgres superuser, who can switch a trigger off. This fold
    If the owner rewrites rows and rebuilds every link after them, the chain agrees with itself again. But the heads
    published before the rewrite are no longer in it, and `verify_chain.py --anchor <old head>` says so.
 
-The auditor reads the history of the internal and contact classes only. The history of bank accounts, IDs,
+The auditor reads the history of the internal and contact classes only, and `person_history` through
+`v_person_history_audit`, which leaves out `auth_user_id` (the identity provider link). Contact and relationship
+history is personal data, emergency contacts included, who are third parties. The auditor reads it because a changed
+email or phone is the usual first step of an account takeover before a payment change (Security decision
+2026-12-03). The role is break-glass, held by a named login only for an investigation, and SEC-008 will log its reads. The history of bank accounts, IDs,
 statutory and special-category details is HR-only (SEC-031): an auditor sees from the event that such a change
 happened, who made it and why, not the value.
 

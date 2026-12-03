@@ -30,12 +30,18 @@
 --
 -- core_auditor
 -- * NOLOGIN. Reads event_log, sod_audit, the chain, the export marks, v_event_audit, the as-of functions (with the
---   tables they read) and the *_history tables whose class is internal or contact (person_history,
---   person_contact_history, person_relationship_history), through `for select to core_auditor using (true)`
+--   tables they read) and the *_history tables whose class is internal or contact (person_contact_history,
+--   person_relationship_history, and person_history through v_person_history_audit, which leaves out
+--   auth_user_id), through `for select to core_auditor using (true)`
 --   policies. It does not read the history of the HR-only classes (SEC-031): bank, gov_id, statutory and
 --   special_category. Those versions hold the values themselves, so an auditor sees that such a change happened,
 --   who made it and why (the event, which names the change and never the value), not the account number, the ID
---   or the declaration. A history table whose class is not registered is closed to it too. It has no write grant
+--   or the declaration. A history table whose class is not registered is closed to it too. Contact and relationship
+--   history is personal data (personal email, phone, address, and emergency contacts, who are third parties). The
+--   auditor reads it because a changed email or phone is the usual first step of an account takeover before a
+--   payment change, and an investigation needs the before and after. Security decision 2026-12-03 under the owner's
+--   standing approval of rights recommendations; the role is break-glass, held by a named login only for an
+--   investigation, and its reads are logged once SEC-008 lands. It has no write grant
 --   and no write policy anywhere, and execute on no command. A login is granted it by the owner.
 -- * core_audit_export reads what an export carries (the two logs, the chain, the marks) and runs one command,
 --   core_audit_export_mark, which records an export. It is what the anchor workflow's AUDIT_DB_URL login holds.
@@ -281,7 +287,7 @@ do $$ declare t text; who text; begin
                           'worker_category')
             -- history only of the internal and contact classes: bank, gov_id, statutory and special_category
             -- history is HR-only (SEC-031), and an unregistered history table stays closed
-            or (c.relname like '%\_history'
+            or (c.relname like '%\_history' and c.relname <> 'person_history'   -- through v_person_history_audit
                 and exists (select 1 from sensitivity_register r
                              where r.table_name in (c.relname, pg_catalog.left(c.relname, -8)))
                 and not exists (select 1 from sensitivity_register r
@@ -299,6 +305,17 @@ do $$ declare t text; who text; begin
   end loop;
 end $$;
 grant select on v_event_audit to core_auditor;
+
+-- person_history through a view without auth_user_id: the sign-in link to the identity provider, which no role but
+-- the owner reads (core_service is never given it either). Owner's rights, so the auditor needs no grant on the table.
+create view v_person_history_audit as
+select h.id, h.person_id, h.row_key, h.data - 'auth_user_id' as data, h.change, h.event_id, h.reverses_event_id,
+       h.valid_during, h.recorded_during
+from person_history h;
+comment on view v_person_history_audit is
+  'SEC-007: person_history for core_auditor, without auth_user_id (the identity provider link). Owner''s rights; auditor only.';
+revoke all on v_person_history_audit from public;
+grant select on v_person_history_audit to core_auditor;
 grant execute on function assignment_as_of(uuid, date, timestamptz), worker_as_of(date, timestamptz),
   employment_status_as_of(uuid, date, timestamptz), employment_category_as_of(date) to core_auditor;
 

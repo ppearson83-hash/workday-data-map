@@ -9,7 +9,9 @@ Each link is row_hash = sha256(prev_hash || canonical text of the row); the firs
 (blueprint/core/migrations/0046_tamper_evident_log.sql). Against the live database it also rebuilds each row's
 canonical text from the row's raw columns, with pg_catalog built-ins only and never the core's own
 core_audit_text_* functions (which the owner could replace), so an edited row, an edited link, a missing link, a
-deleted row or a gap in seq all fail. It also checks the logs and the chain are plain tables with no rewrite rules. Against an export it checks the manifest's segment
+deleted row or a gap in seq all fail. It also checks the logs and the chain are plain tables with no rewrite rules,
+and that every hashed column still has its own built-in type (a type or domain the owner made could bring its own
+cast to json, which would beat a search_path pin). Against an export it checks the manifest's segment
 hashes and the links inside them (an export carries the canonical text, so no database is needed).
 
 An anchor is a head hash published outside the database (the audit-anchor workflow's summary). If the owner rewrote
@@ -62,8 +64,51 @@ select json_build_object('problems', (
   select string_agg(n || ' is not a plain table', '; ' order by n) from unnest(array['event_log', 'sod_audit', 'audit_chain']) n
    where not exists (select 1 from pg_class c where c.relnamespace = {schema}::regnamespace and c.relname = n
                        and c.relkind = 'r'
-                       and not exists (select 1 from pg_rewrite w where w.ev_class = c.oid))))
+                       and not exists (select 1 from pg_rewrite w where w.ev_class = c.oid))),
+  'columns', (
+  select json_agg(json_build_object('table', c.relname, 'column', a.attname, 'type', format_type(a.atttypid, null),
+                                    'builtin', t.oid < 16384 and t.typtype = 'b' and t.typnamespace = 'pg_catalog'::regnamespace)
+                  order by c.relname, a.attnum)
+    from pg_class c join pg_attribute a on a.attrelid = c.oid join pg_type t on t.oid = a.atttypid
+   where c.relnamespace = {schema}::regnamespace and c.relname in ('event_log', 'sod_audit', 'audit_chain')
+     and a.attnum > 0 and not a.attisdropped))
 """
+
+# Every column the hash or the walk reads, with its exact built-in type. The text is built by casts and the json
+# conversion of each column's type, which resolve by type, not by search_path: a column changed to a type or domain
+# the owner made (with its own cast to json) could map a forged value back to the old text. A built-in base type
+# has only built-in casts, and nobody but a superuser can add one. Other columns may be added later; they are not
+# hashed, so they are not checked.
+HASHED = {
+    'event_log': {'id': 'bigint', 'event_type': 'text', 'subject_type': 'text', 'subject_id': 'uuid',
+                  'effective_date': 'date', 'recorded_at': 'timestamp with time zone', 'payload': 'jsonb',
+                  'previous': 'jsonb', 'reason_code': 'text', 'actor_person_id': 'uuid', 'actor_service': 'text',
+                  'via_agent': 'text', 'rationale': 'text', 'bp_instance_id': 'uuid', 'parent_event_id': 'bigint',
+                  'corrects_event_id': 'bigint', 'rescinds_event_id': 'bigint', 'load_batch_id': 'bigint',
+                  'idempotency_key': 'text', 'rule_id': 'text', 'rule_version': 'integer', 'agent_run_id': 'uuid',
+                  'txid': 'xid8'},
+    'sod_audit': {'id': 'bigint', 'table_name': 'text', 'op': 'text', 'old_row': 'jsonb', 'new_row': 'jsonb',
+                  'actor_person_id': 'uuid', 'via_agent': 'text', 'db_user': 'text', 'at': 'timestamp with time zone'},
+    'audit_chain': {'seq': 'bigint', 'log': 'text', 'row_id': 'bigint', 'text_version': 'smallint',
+                    'prev_hash': 'bytea', 'row_hash': 'bytea'},
+}
+
+
+def shape_problems(columns):
+    """What is wrong with the hashed columns: a missing or renamed column, another type, or a type that is not a
+    built-in base type (an enum, a domain, a composite or anything the owner created)."""
+    seen = {(c['table'], c['column']): c for c in columns or []}
+    problems = []
+    for table, cols in HASHED.items():
+        for name, want in cols.items():
+            c = seen.get((table, name))
+            if c is None:
+                problems.append(f'{table}.{name} is missing')
+            elif c['type'] != want or not c['builtin']:
+                problems.append(f"{table}.{name} is {c['type']}{'' if c['builtin'] else ' (not a built-in base type)'}, "
+                                f'not {want}')
+    return problems
+
 
 LINKS_SQL = PIN + """
 select json_build_object(
@@ -104,9 +149,10 @@ def links_sql(after=0, schema='public'):
 
 def check_shape(db, schema='public'):
     for line in psql_lines(db, SHAPE_SQL.format(schema=literal(ident(schema)))):
-        problems = json.loads(line).get('problems')
+        shape = json.loads(line)
+        problems = ([shape['problems']] if shape.get('problems') else []) + shape_problems(shape.get('columns'))
         if problems:
-            raise Broken(None, problems)
+            raise Broken(None, '; '.join(problems))
 
 
 class Broken(Exception):

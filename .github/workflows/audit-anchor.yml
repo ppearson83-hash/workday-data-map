@@ -11,6 +11,11 @@ on:
   schedule:
     - cron: '41 3 * * *'      # 03:41 UTC daily
   workflow_dispatch:
+    inputs:
+      accept_no_anchor:
+        description: 'First run, or every earlier anchor has expired: verify without an earlier head (recorded in the summary)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -62,12 +67,14 @@ jobs:
           rm -f "$RUNNER_TEMP/ledger.json"
           echo "head=$head" >> "$GITHUB_OUTPUT"
       # The head published by the last run that exported one. Today's chain must still contain it: that is what
-      # catches the owner rewriting rows and links together. The first run has none and says so.
+      # catches the owner rewriting rows and links together. With none found the run fails, unless it was dispatched
+      # by hand with accept_no_anchor (the first run, or after every earlier anchor expired), which the summary records.
       - name: Fetch the last published head
         id: prev
         if: steps.cfg.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
+          ACCEPT_NO_ANCHOR: ${{ github.event_name == 'workflow_dispatch' && inputs.accept_no_anchor }}
         run: |
           prev=$(python3 - <<'PY'
           import io, json, os, re, subprocess, zipfile
@@ -91,8 +98,12 @@ jobs:
           )
           if [ -n "$prev" ]; then
             echo "head=$prev" >> "$GITHUB_OUTPUT"
+          elif [ "$ACCEPT_NO_ANCHOR" = "true" ]; then
+            echo "::warning::No earlier published head found; accepted by hand (accept_no_anchor): this run checks the chain against itself only."
+            echo "No earlier anchor: verified against itself only, accepted by hand (accept_no_anchor)." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::notice::No earlier published head found: this run checks the chain against itself only."
+            echo "::error::No earlier published head in the last 30 runs: a rewrite could not be caught. Dispatch by hand with accept_no_anchor if this is the first run or every anchor has expired (security/audit/README.md)."
+            exit 1
           fi
       - name: Verify the chain
         if: steps.cfg.outputs.skip != '1'

@@ -401,3 +401,30 @@ def test_an_export_mark_must_add_up(db):
     # the same point again: 0 rows (incremental) or all of them (full) both add up
     for rows in (0, n):
         assert db.sql(f"select core_audit_export_mark({n}, '{h}', {rows}, '{'a' * 64}');", check=False, role=EXP).returncode == 0
+
+
+def test_a_hashed_column_must_keep_its_builtin_type(db):
+    """A type or domain the owner makes can bring its own cast to json, which resolves by type, not search_path, and
+    so could map a forged value back to the old text. The verifier refuses any hashed column that is not its own
+    built-in base type."""
+    db.sql("""create domain sec007_dbu as text;
+      alter table sod_audit alter column db_user type sec007_dbu;""")
+    r = db.verify()
+    assert r.returncode == 1 and 'sod_audit.db_user is public.sec007_dbu (not a built-in base type), not text' in r.stdout, r.stdout
+
+
+def test_shape_problems_name_each_column():
+    ok = [{'table': t, 'column': c, 'type': ty, 'builtin': True}
+          for t, cols in verify_chain.HASHED.items() for c, ty in cols.items()]
+    assert verify_chain.shape_problems(ok) == []
+    # extra, unhashed columns are fine
+    assert verify_chain.shape_problems(ok + [{'table': 'event_log', 'column': 'later', 'type': 'text', 'builtin': True}]) == []
+    bad = [dict(c) for c in ok if (c['table'], c['column']) != ('event_log', 'txid')]
+    for c in bad:
+        if (c['table'], c['column']) == ('event_log', 'event_type'):
+            c.update(type='evt', builtin=False)
+        if (c['table'], c['column']) == ('audit_chain', 'row_hash'):
+            c.update(type='text')
+    assert verify_chain.shape_problems(bad) == [
+        'event_log.event_type is evt (not a built-in base type), not text', 'event_log.txid is missing',
+        'audit_chain.row_hash is text, not bytea']
