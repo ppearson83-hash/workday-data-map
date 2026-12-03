@@ -723,6 +723,28 @@
       }
     },
     {
+      "type": "org.restructured",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "reorganization",
+      "description": "A reorganisation scenario was approved and committed: new units, dated parents and position teams from its effective date. Each person whose team or manager changes gets a job.changed with this event as parent (HR-014).",
+      "example": {
+        "scenario_id": "00000000-0000-4000-8000-000000000014",
+        "name": "Platform split",
+        "summary": {
+          "people_moving_team": 2,
+          "people_changing_manager": 3,
+          "units_created": 1,
+          "units_closed": 0
+        }
+      },
+      "system": "core 0049 hr_reorg_commit (hr/reorganization process)",
+      "dataschema": "urn:tenant-atlas:events:org.restructured:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "payroll.bank_change",
       "version": 1,
       "emitted_by": "system",
@@ -1126,6 +1148,25 @@
       },
       "system": "psa 0009 time_policy_audit (PSA-004)",
       "dataschema": "urn:tenant-atlas:events:time_approval_policy.update:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "time_approval.pulled_back",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "time_entry",
+      "description": "A person pulled an entry that rule R-TIME-001 approved back for a named person to decide (PSA-019). The rule's own step and event stay as they were; the entry's billable row is held until the decision.",
+      "example": {
+        "rule_id": "R-TIME-001",
+        "rule_version": 1,
+        "assigned_to": "00000000-0000-0000-0000-000000000001",
+        "bp_task_id": "00000000-0000-0000-0000-000000000002",
+        "billable_held": true
+      },
+      "system": "psa 0015 time rule digest (pull_back_time)",
+      "dataschema": "urn:tenant-atlas:events:time_approval.pulled_back:v1",
       "data_schema": {
         "type": "object"
       }

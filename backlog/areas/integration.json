@@ -138,7 +138,7 @@
     "INT-020"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
-   "status": "picked"
+   "status": "done"
   },
   {
    "id": "INT-006",

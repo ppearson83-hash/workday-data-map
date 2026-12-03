@@ -77,7 +77,11 @@ def blueprint_inserts():
                "'terminated', date '2019-05-01', date '2021-06-30');")
     # Sensitive satellites for the PAPDIS-only bindings (fictional values).
     sql.append("insert into person_statutory (person_id, date_of_birth, legal_sex) values "
-               "('00000000-0000-0000-0004-000000000004', date '1990-02-03', 'female');")
+               "('00000000-0000-0000-0004-000000000004', date '1990-02-03', 'female'), "
+               "('00000000-0000-0000-0004-000000000005', date '1991-03-04', 'prefer_not_to_say');")
+    # HR-025: the person who declined legal sex has a self-described gender, which no interface may recode from.
+    sql.append("insert into person_special_category (person_id, category, value, purpose) values "
+               "('00000000-0000-0000-0004-000000000005', 'gender_identity', to_jsonb('female'::text), 'equality_monitoring');")
     sql.append("insert into person_contact (person_id, home_address) values ('00000000-0000-0000-0004-000000000004', "
                "'{\"line1\": \"1 Example Street\", \"city\": \"Exampleton\", \"postcode\": \"ZZ1 1ZZ\", \"country\": \"GB\"}'::jsonb);")
     sql.append("insert into person_identity (person_id, id_type, id_value, country) values "
@@ -154,3 +158,27 @@ def test_every_binding_runs_against_the_schema(db):
     assert 'address.line2' not in r and 'address.line1' not in rows['E10001']
     assert (rows['E10002']['person.preferred_first_name'], rows['E10002']['person.legal_first_name']) == ('Liam', 'William')
     assert rows['E10001']['person.preferred_first_name'] == 'Emma'   # no preferred name set: the legal one
+
+
+def test_a_pension_file_reads_legal_sex_only(db):
+    """HR-025: PAPDIS's gender comes from legal sex alone. A declined legal sex is kept apart from not_known, is never
+    recoded from the person's self-described gender, and leaves the field blank under DEC-001, which counts it."""
+    from ie import decisions
+    folder = os.path.join(ENGINE, 'examples', 'papdis')
+    sql = open(os.path.join(folder, 'out', 'blueprint', 'extract.sql')).read()
+    assert 'person_special_category' not in sql and 'gender_identity' not in sql
+    mapping = yaml.safe_load(open(os.path.join(folder, 'out', 'mapping.yaml')))
+    row = next(r for r in mapping['fields'] if r['field_id'] == 'gender')
+    rows = {r['worker.employee_id']: r for r in blueprint.extract(blueprint.all_bindings_sql(), '-d', db)}
+    assert rows['E10024']['person.gender'] == 'Prefer_Not_To_Say'      # declined: told apart from nothing recorded
+    assert 'person.gender' not in rows['E10001']                         # not_known: nothing
+    assert rows['E10023']['person.gender'] == 'Female'
+    # Declined and missing are both counted under DEC-001 (the run record lists the people affected); Female is not.
+    assert decisions.hit(row, 'Prefer_Not_To_Say') and decisions.hit(row, None) and not decisions.hit(row, 'Female')
+    assert transforms_out(row, 'Prefer_Not_To_Say') == ''                # sent blank, never F from her gender identity
+    assert transforms_out(row, 'Female') == 'F'
+
+
+def transforms_out(row, raw):
+    from ie import transforms
+    return transforms.apply(row['transform'], raw)
