@@ -784,8 +784,8 @@ begin
   -- People post general journals and loads post imports. Sub-ledger journals (customer and supplier invoices) come
   -- only through fin_post_subledger_events (FIN-007), which passes p_subledger; that flag is not reachable from any
   -- granted function.
-  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement') then
-    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices and customer receipts' using errcode = 'check_violation';
+  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement', 'payroll', 'allocation') then
+    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices, customer receipts and payroll (FIN-013)' using errcode = 'check_violation';
   end if;
   if p_reverses is null and not p_subledger and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
                                                   when 'loader' then array['manual', 'payroll']
@@ -1994,7 +1994,7 @@ end $$;
 create table fin_posting_rule (
   rule_code text not null check (rule_code ~ '^[a-z0-9_]{1,60}$'),
   version int not null check (version > 0),
-  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment')
+  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment', 'payroll_result')
                                    and event_type ~ '^[a-z_]+\.[a-z_]+$'),   -- the sub-ledger journal sources
   basis text not null check (basis in ('line', 'total', 'tax')),   -- tax (FIN-020): a line's tax_amount
   condition jsonb not null default '{}' check (jsonb_typeof(condition) = 'object'),
@@ -3769,6 +3769,473 @@ begin
   foreach f in array array['fin_tax_rate_on(text, date)', 'fin_tax_set_rate(text, numeric, date, text)', 'fin_tax_on(text, numeric, date)',
                            'fin_relay_psa_invoices(int)', 'fin_relay_refusals()', 'fin_tax_lines(uuid, date, date)',
                            'fin_tax_return(uuid, date, date)', 'fin_tax_return_lines(uuid, date, date, int)', 'fin_ar_voided(uuid, date)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-013: payroll cost interface, first slice ----------
+-- Payroll stays with an outside provider. Its results come back as a file per pay period (the integration engine spec
+-- blueprint/finance/payroll/spec.yaml, read by payroll/load.py). fin_payroll_import checks the control totals and refuses
+-- the whole file on any mismatch, matches each worker to HR and their cost center on the pay date, and lists the
+-- exceptions. fin_payroll_post posts one journal by cost center through the posting rules (event type
+-- payroll_result.imported). fin_payroll_allocate shares each worker's labour cost over their approved PSA project time
+-- (payroll_result.allocated). A second file for a posted period is refused unless it names the import it replaces; the
+-- replacement's post reverses the earlier journals and links them. Individual pay is held in fin_payroll_line, which
+-- no application role can read directly: fin_payroll_lines shows a line only to someone with the compensation grant
+-- for that worker. Journals carry cost center and project totals only.
+
+create table fin_payroll_import (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references company,
+  period_start date not null, period_end date not null, pay_date date not null,
+  version int not null check (version > 0),
+  provider text not null check (length(provider) between 1 and 100),
+  file_name text check (length(file_name) <= 200),
+  file_sha256 text not null check (file_sha256 ~ '^[0-9a-f]{64}$'),
+  control jsonb not null,
+  status text not null default 'accepted' check (status in ('accepted', 'posted', 'superseded')),
+  replaces_id uuid references fin_payroll_import, reason text check (length(reason) <= 500),
+  journal_id uuid references journal, allocation_journal_id uuid references journal,
+  reversal_journal_id uuid references journal, allocation_reversal_journal_id uuid references journal,
+  imported_by uuid, imported_at timestamptz not null default now(),
+  unique (company_id, period_start, period_end, version), unique (company_id, file_sha256),
+  check (period_end >= period_start));
+alter table fin_payroll_import enable row level security;
+revoke all on fin_payroll_import from public;
+comment on table fin_payroll_import is 'FIN-013: one payroll results file for a company and pay period, with its control totals and the journals it posted. Workday: payroll_result (3-column stub) and the Payroll Interface operations Import_External_Payroll_Results and Get_Payroll_Results.';
+comment on column fin_payroll_import.id is 'Surrogate key.';
+comment on column fin_payroll_import.company_id is 'Company the payroll is for.';
+comment on column fin_payroll_import.period_start is 'First day of the pay period.';
+comment on column fin_payroll_import.period_end is 'Last day of the pay period.';
+comment on column fin_payroll_import.pay_date is 'Pay date: the accounting date and the date cost centers are read on.';
+comment on column fin_payroll_import.version is 'One for the first file of the period; a replacement adds one.';
+comment on column fin_payroll_import.provider is 'The payroll provider that sent the file.';
+comment on column fin_payroll_import.file_name is 'File name as received.';
+comment on column fin_payroll_import.file_sha256 is 'SHA-256 of the file; the same file is never imported twice.';
+comment on column fin_payroll_import.control is 'Control totals from the file trailer: records and headcount and gross and employer cost and net.';
+comment on column fin_payroll_import.status is 'accepted or posted or superseded by a replacement.';
+comment on column fin_payroll_import.replaces_id is 'The import this file replaces.';
+comment on column fin_payroll_import.reason is 'Why a replacement was sent.';
+comment on column fin_payroll_import.journal_id is 'The payroll journal posted for it.';
+comment on column fin_payroll_import.allocation_journal_id is 'The journal that charged its labour cost to projects.';
+comment on column fin_payroll_import.reversal_journal_id is 'The journal that reversed its payroll journal when it was replaced.';
+comment on column fin_payroll_import.allocation_reversal_journal_id is 'The journal that reversed its project allocation when it was replaced.';
+comment on column fin_payroll_import.imported_by is 'Person who imported it.';
+comment on column fin_payroll_import.imported_at is 'When.';
+
+create table fin_payroll_line (
+  import_id uuid not null references fin_payroll_import,
+  line_no int not null,
+  worker_number text not null check (length(worker_number) between 1 and 40),
+  employment_id uuid references employment,
+  cost_center text,
+  gross numeric(18,2) not null check (gross >= 0),
+  net numeric(18,2) not null check (net >= 0),
+  employer_tax numeric(18,2) not null check (employer_tax >= 0),
+  employer_pension numeric(18,2) not null check (employer_pension >= 0),
+  primary key (import_id, line_no), unique (import_id, worker_number),
+  check (net <= gross));
+alter table fin_payroll_line enable row level security;
+revoke all on fin_payroll_line from public;
+comment on table fin_payroll_line is 'FIN-013: one worker''s pay result in an import (append-only). Compensation data: read only through fin_payroll_lines. Workday: payroll_result_line (not in the catalog).';
+comment on column fin_payroll_line.import_id is 'The import.';
+comment on column fin_payroll_line.line_no is 'Line number in the file.';
+comment on column fin_payroll_line.worker_number is 'Employee ID in the file.';
+comment on column fin_payroll_line.employment_id is 'The HR employment it matched; null when the worker is not in HR.';
+comment on column fin_payroll_line.cost_center is 'Cost center code on the pay date; null when there is none.';
+comment on column fin_payroll_line.gross is 'Gross pay.';
+comment on column fin_payroll_line.net is 'Net pay.';
+comment on column fin_payroll_line.employer_tax is 'Employer payroll taxes.';
+comment on column fin_payroll_line.employer_pension is 'Employer pension contributions.';
+
+create table fin_payroll_exception (
+  import_id uuid not null references fin_payroll_import,
+  kind text not null check (kind in ('not_in_hr', 'missing_from_file', 'no_cost_center')),
+  worker_number text not null,
+  employment_id uuid references employment,
+  primary key (import_id, kind, worker_number));
+alter table fin_payroll_exception enable row level security;
+revoke all on fin_payroll_exception from public;
+comment on table fin_payroll_exception is 'FIN-013: workers in the file but not in HR, active workers missing from the file, and workers with no cost center on the pay date (append-only). New, no Workday source.';
+comment on column fin_payroll_exception.import_id is 'The import.';
+comment on column fin_payroll_exception.kind is 'not_in_hr or missing_from_file or no_cost_center.';
+comment on column fin_payroll_exception.worker_number is 'Employee ID.';
+comment on column fin_payroll_exception.employment_id is 'The HR employment when there is one.';
+
+create table fin_payroll_allocation (
+  import_id uuid not null references fin_payroll_import,
+  cost_center text not null, project text not null,
+  hours numeric(12,2) not null check (hours > 0),
+  amount numeric(18,2) not null check (amount >= 0),
+  primary key (import_id, cost_center, project));
+alter table fin_payroll_allocation enable row level security;
+revoke all on fin_payroll_allocation from public;
+comment on table fin_payroll_allocation is 'FIN-013: labour cost of an import charged to a project from a cost center, from approved project time (append-only). Workday: project cost allocation from payroll (not in the catalog).';
+comment on column fin_payroll_allocation.import_id is 'The import.';
+comment on column fin_payroll_allocation.cost_center is 'Cost center the cost moves from.';
+comment on column fin_payroll_allocation.project is 'Project code it is charged to.';
+comment on column fin_payroll_allocation.hours is 'Approved project hours in the pay period.';
+comment on column fin_payroll_allocation.amount is 'Labour cost charged.';
+
+create function fin_payroll_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception '% is append-only: rows are not changed or deleted', tg_table_name using errcode = 'insufficient_privilege';
+end $$;
+create trigger fin_payroll_line_append_only before update or delete on fin_payroll_line
+  for each row execute function fin_payroll_append_only();
+create trigger fin_payroll_exception_append_only before update or delete on fin_payroll_exception
+  for each row execute function fin_payroll_append_only();
+create trigger fin_payroll_allocation_append_only before update or delete on fin_payroll_allocation
+  for each row execute function fin_payroll_append_only();
+
+-- A posting plan for payroll journals: one entry per line, the first current 'line' rule for the event type whose
+-- condition the line contains decides the side, account and dimensions. Debit and credit lines both come from rules,
+-- so there is no control-total entry.
+create function fin_payroll_plan(p_event_type text, p_lines jsonb) returns jsonb language plpgsql stable security definer as $$
+declare l jsonb; r fin_posting_rule; n int := 0; out_lines jsonb := '[]'; used jsonb := '[]'; errs text[] := '{}';
+begin
+  for l in select value from jsonb_array_elements(p_lines) loop
+    n := n + 1;
+    select x.* into r from fin_current_posting_rules() x
+     where x.event_type = p_event_type and x.basis = 'line' and l @> x.condition
+     order by x.priority, x.rule_code limit 1;
+    if r.rule_code is null then
+      errs := errs || format('no posting rule for %s with category %s', p_event_type, coalesce(l ->> 'category', 'none'));
+      continue;
+    end if;
+    used := used || jsonb_build_object('rule_code', r.rule_code, 'version', r.version);
+    out_lines := out_lines || jsonb_strip_nulls(jsonb_build_object(
+      'account', r.account_code,
+      'debit', case when r.side = 'debit' then l -> 'amount' end,
+      'credit', case when r.side = 'credit' then l -> 'amount' end,
+      'description', left(l ->> 'description', 100),
+      'dimensions', (select coalesce(jsonb_object_agg(e.key, e.value), '{}') from jsonb_each(coalesce(l -> 'dimensions', '{}')) e
+                      where e.key = any(r.dimensions))));
+  end loop;
+  return jsonb_build_object('errors', to_jsonb(errs),
+                            'rules_used', (select coalesce(jsonb_agg(distinct u), '[]') from jsonb_array_elements(used) u),
+                            'lines', out_lines);
+end $$;
+
+create function fin_payroll_guard(p_company uuid, p_what text, p_dry_run boolean default false) returns void
+language plpgsql stable security definer as $$
+begin
+  if core_via_agent() is not null and not p_dry_run then
+    raise exception '%: an agent can dry-run, but a person does this', p_what using errcode = 'insufficient_privilege';
+  end if;
+  perform fin_require_finance_role(p_company, p_what);
+end $$;
+
+-- Import one payroll results file. p: {company_code, provider, period_start, period_end, pay_date, file_name,
+-- file_sha256, trailer {records, gross, employer_cost, net, headcount}, source_totals (optional, same keys, from the
+-- provider's pay results), lines [{worker_number, gross, net, employer_tax, employer_pension}], replaces, reason}.
+-- Any control total that does not match refuses the whole file and stores nothing.
+create function fin_payroll_import(p jsonb) returns jsonb language plpgsql volatile security definer as $$
+declare
+  co company; ps date; pe date; pd date; prev fin_payroll_import; imp uuid; ver int; l jsonb; n int := 0;
+  t jsonb; k text; bad text[] := '{}'; emp uuid; cc text; nexc int;
+begin
+  select * into co from company where code = p ->> 'company_code';
+  if co.id is null then
+    raise exception 'payroll import: no company %', left(p ->> 'company_code', 40) using errcode = 'no_data_found';
+  end if;
+  perform fin_payroll_guard(co.id, 'payroll import');
+  begin
+    ps := (p ->> 'period_start')::date; pe := (p ->> 'period_end')::date; pd := (p ->> 'pay_date')::date;
+  exception when others then ps := null;
+  end;
+  if ps is null or pe is null or pd is null or pe < ps then
+    raise exception 'payroll import: period_start, period_end and pay_date are needed, with the end on or after the start'
+      using errcode = 'check_violation';
+  end if;
+  if coalesce(p ->> 'file_sha256', '') !~ '^[0-9a-f]{64}$' or coalesce(trim(p ->> 'provider'), '') = '' then
+    raise exception 'payroll import: provider and the file''s sha256 are needed' using errcode = 'check_violation';
+  end if;
+  if jsonb_typeof(p -> 'lines') is distinct from 'array' or jsonb_array_length(p -> 'lines') = 0 then
+    raise exception 'payroll import: no lines' using errcode = 'check_violation';
+  end if;
+  -- Every line well formed, one line per worker.
+  for l in select value from jsonb_array_elements(p -> 'lines') loop
+    n := n + 1;
+    if coalesce(trim(l ->> 'worker_number'), '') = ''
+       or exists (select 1 from unnest(array['gross', 'net', 'employer_tax', 'employer_pension']) f
+                   where jsonb_typeof(l -> f) is distinct from 'number' or (l ->> f)::numeric < 0
+                      or (l ->> f)::numeric <> round((l ->> f)::numeric, 2))
+       or (l ->> 'net')::numeric > (l ->> 'gross')::numeric then
+      raise exception 'payroll import: line % needs a worker_number and gross, net, employer_tax and employer_pension of 0 or more with at most 2 decimals, net no more than gross', n
+        using errcode = 'check_violation';
+    end if;
+  end loop;
+  if (select count(distinct x ->> 'worker_number') from jsonb_array_elements(p -> 'lines') x) <> n then
+    raise exception 'payroll import: a worker appears on more than one line' using errcode = 'check_violation';
+  end if;
+  -- Control totals: the file trailer, and the provider's own pay results when sent.
+  select jsonb_build_object('records', count(*), 'headcount', count(distinct x ->> 'worker_number'),
+                            'gross', sum((x ->> 'gross')::numeric), 'net', sum((x ->> 'net')::numeric),
+                            'employer_cost', sum((x ->> 'employer_tax')::numeric + (x ->> 'employer_pension')::numeric))
+    into t from jsonb_array_elements(p -> 'lines') x;
+  if jsonb_typeof(p -> 'trailer') is distinct from 'object' then
+    raise exception 'payroll import: the file trailer (control totals) is missing' using errcode = 'check_violation';
+  end if;
+  foreach k in array array['records', 'headcount', 'gross', 'employer_cost', 'net'] loop
+    if (p -> 'trailer' ->> k) is null or (p -> 'trailer' ->> k)::numeric is distinct from (t ->> k)::numeric then
+      bad := bad || format('trailer %s %s, lines give %s', k, coalesce(p -> 'trailer' ->> k, 'missing'), t ->> k);
+    end if;
+    if p ? 'source_totals' and (p -> 'source_totals' ->> k)::numeric is distinct from (t ->> k)::numeric then
+      bad := bad || format('pay results %s %s, lines give %s', k, coalesce(p -> 'source_totals' ->> k, 'missing'), t ->> k);
+    end if;
+  end loop;
+  if cardinality(bad) > 0 then
+    raise exception 'payroll import: control totals do not match, nothing imported: %', array_to_string(bad, '; ')
+      using errcode = 'check_violation';
+  end if;
+  -- One live import per company and period; a second one must say which it replaces and why.
+  perform pg_advisory_xact_lock(hashtext('fin_payroll:' || co.id || ':' || ps || ':' || pe));
+  if exists (select 1 from fin_payroll_import where company_id = co.id and file_sha256 = p ->> 'file_sha256') then
+    raise exception 'payroll import: this file was already imported' using errcode = 'unique_violation';
+  end if;
+  select * into prev from fin_payroll_import
+   where company_id = co.id and period_start = ps and period_end = pe and status <> 'superseded'
+   order by version desc limit 1;
+  if prev.id is not null and (p ->> 'replaces') is distinct from prev.id::text then
+    raise exception 'payroll import: % to % is already imported (version %); send replaces % with a reason to replace it',
+      ps, pe, prev.version, prev.id using errcode = 'unique_violation';
+  end if;
+  if prev.id is null and p ? 'replaces' then
+    raise exception 'payroll import: there is no import of % to % to replace', ps, pe using errcode = 'check_violation';
+  end if;
+  if prev.id is not null and coalesce(trim(p ->> 'reason'), '') = '' then
+    raise exception 'payroll import: a replacement needs a reason' using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from fin_payroll_import where company_id = co.id and status <> 'superseded'
+               and (period_start, period_end) <> (ps, pe) and daterange(period_start, period_end, '[]') && daterange(ps, pe, '[]')) then
+    raise exception 'payroll import: % to % overlaps another imported period', ps, pe using errcode = 'check_violation';
+  end if;
+  ver := coalesce((select max(version) from fin_payroll_import where company_id = co.id and period_start = ps and period_end = pe), 0) + 1;
+  insert into fin_payroll_import (company_id, period_start, period_end, pay_date, version, provider, file_name, file_sha256,
+                                  control, replaces_id, reason, imported_by)
+  values (co.id, ps, pe, pd, ver, left(trim(p ->> 'provider'), 100), left(p ->> 'file_name', 200), p ->> 'file_sha256',
+          t, prev.id, left(trim(p ->> 'reason'), 500), core_person_id())
+  returning id into imp;
+  -- An accepted import that never posted is replaced at once; a posted one when its replacement posts.
+  if prev.id is not null and prev.status = 'accepted' then
+    update fin_payroll_import set status = 'superseded' where id = prev.id;
+  end if;
+  n := 0;
+  for l in select value from jsonb_array_elements(p -> 'lines') loop
+    n := n + 1;
+    -- Only a worker of this company on the pay date: a number that belongs to another company's worker is not_in_hr.
+    emp := (select e.id from employment e where e.worker_number = trim(l ->> 'worker_number')
+              and exists (select 1 from org_assignment oa join org_unit u on u.id = oa.org_unit_id
+                           where oa.employment_id = e.id and u.company_id = co.id and oa.valid_during @> pd
+                             and upper_inf(oa.recorded_during)));
+    cc := (select v.code from org_assignment oa join dimension_value v on v.org_unit_id = oa.org_unit_id and v.dimension_type = 'cost_center'
+            where oa.employment_id = emp and oa.org_type = 'cost_center' and oa.valid_during @> pd and upper_inf(oa.recorded_during)
+              and (v.company_id is null or v.company_id = co.id) limit 1);
+    insert into fin_payroll_line (import_id, line_no, worker_number, employment_id, cost_center, gross, net, employer_tax, employer_pension)
+    values (imp, n, trim(l ->> 'worker_number'), emp, cc, (l ->> 'gross')::numeric, (l ->> 'net')::numeric,
+            (l ->> 'employer_tax')::numeric, (l ->> 'employer_pension')::numeric);
+    if emp is null then
+      insert into fin_payroll_exception (import_id, kind, worker_number) values (imp, 'not_in_hr', trim(l ->> 'worker_number'));
+    elsif cc is null then
+      insert into fin_payroll_exception (import_id, kind, worker_number, employment_id) values (imp, 'no_cost_center', trim(l ->> 'worker_number'), emp);
+    end if;
+  end loop;
+  -- Active workers of the company in the period that the file leaves out.
+  insert into fin_payroll_exception (import_id, kind, worker_number, employment_id)
+  select imp, 'missing_from_file', e.worker_number, e.id from employment e
+   where e.status in ('active', 'on_leave') and coalesce(e.hire_date, ps) <= pe and (e.termination_date is null or e.termination_date >= ps)
+     and exists (select 1 from org_assignment oa join org_unit u on u.id = oa.org_unit_id
+                  where oa.employment_id = e.id and u.company_id = co.id and oa.valid_during @> pd and upper_inf(oa.recorded_during))
+     and not exists (select 1 from fin_payroll_line x where x.import_id = imp and x.employment_id = e.id);
+  select count(*) into nexc from fin_payroll_exception where import_id = imp;
+  return jsonb_build_object('import_id', imp, 'version', ver, 'replaces', prev.id, 'control', t, 'exceptions', nexc);
+end $$;
+
+-- The journal lines of an import: expense by cost center (totals only), liabilities as company totals.
+create function fin_payroll_journal_lines(p_import uuid) returns jsonb language sql stable security definer as $$
+  with cc as (select cost_center, sum(gross) g, sum(employer_tax) et, sum(employer_pension) ep
+                from fin_payroll_line where import_id = p_import group by cost_center),
+       tot as (select sum(gross) g, sum(net) n, sum(employer_tax) et, sum(employer_pension) ep from fin_payroll_line where import_id = p_import),
+       x as (
+         select 1 o, cost_center, 'gross_pay' cat, g amt from cc
+         union all select 2, cost_center, 'employer_tax', et from cc
+         union all select 3, cost_center, 'employer_pension', ep from cc
+         union all select 4, null, 'net_pay', n from tot
+         union all select 5, null, 'employee_withholdings', g - n from tot
+         union all select 6, null, 'employer_tax_payable', et from tot
+         union all select 7, null, 'employer_pension_payable', ep from tot)
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+           'category', cat, 'amount', amt,
+           'description', initcap(replace(cat, '_', ' ')) || coalesce(' ' || cost_center, ''),
+           'dimensions', case when cost_center is not null then jsonb_build_object('cost_center', cost_center) end))
+           order by o, cost_center), '[]')
+    from x where amt > 0
+$$;
+
+create function fin_payroll_journal(p_import fin_payroll_import, p_key int, p_event_type text, p_source text, p_lines jsonb,
+                                    p_memo text, p_dry_run boolean, p_reverses uuid default null) returns jsonb
+language plpgsql volatile security definer as $$
+declare plan jsonb; rec jsonb;
+begin
+  if p_reverses is null then
+    plan := fin_payroll_plan(p_event_type, p_lines);
+    if jsonb_array_length(plan -> 'errors') > 0 then
+      raise exception 'payroll journal: %', (select string_agg(x, '; ') from jsonb_array_elements_text(plan -> 'errors') x)
+        using errcode = 'check_violation';
+    end if;
+  else
+    plan := jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('account', a.code, 'debit', l.credit, 'credit', l.debit,
+                                                                            'dimensions', l.dimensions) order by l.id)
+                                           from journal_line l join ledger_account a on a.id = l.ledger_account_id where l.journal_id = p_reverses));
+  end if;
+  rec := jsonb_build_object(
+    'idempotency_key', 'subledger:' || p_import.id || ':v' || p_key,
+    'header', jsonb_build_object('company_code', (select code from company where id = p_import.company_id),
+                                 'accounting_date', case when p_reverses is null then p_import.pay_date else greatest(p_import.pay_date, current_date) end,
+                                 'journal_source', p_source, 'memo', left(p_memo, 500),
+                                 'source_document', jsonb_build_object('kind', 'payroll_import', 'id', p_import.id,
+                                                                       'number', to_char(p_import.period_start, 'YYYY-MM-DD') || '/v' || p_import.version)),
+    'lines', plan -> 'lines');
+  return fin_post_journal_core(rec, p_dry_run, p_reverses, null, true) || jsonb_build_object('rules_used', plan -> 'rules_used');
+end $$;
+
+-- Post an accepted import: the payroll journal by cost center. When it replaces a posted import, that import's
+-- journals are reversed first (each reversal linked to the journal it reverses) and it is marked superseded.
+create function fin_payroll_post(p_import uuid, p_dry_run boolean default false) returns jsonb
+language plpgsql volatile security definer as $$
+declare i fin_payroll_import; old fin_payroll_import; r jsonb; rv uuid; rva uuid;
+begin
+  select * into i from fin_payroll_import where id = p_import for update;
+  if i.id is null then raise exception 'payroll post: no import %', p_import using errcode = 'no_data_found'; end if;
+  perform fin_payroll_guard(i.company_id, 'payroll post', p_dry_run);
+  if i.status <> 'accepted' then
+    raise exception 'payroll post: import % is %, not accepted', p_import, i.status using errcode = 'check_violation';
+  end if;
+  if p_dry_run then
+    return fin_payroll_journal(i, 1, 'payroll_result.imported', 'payroll', fin_payroll_journal_lines(i.id),
+                               'Payroll ' || i.period_start || ' to ' || i.period_end, true);
+  end if;
+  -- The import of the period that is posted now, however many unposted replacements came in between.
+  select * into old from fin_payroll_import
+   where company_id = i.company_id and period_start = i.period_start and period_end = i.period_end and status = 'posted' for update;
+  if old.status = 'posted' then
+    rv := (fin_payroll_journal(old, 3, 'payroll_result.imported', 'payroll', null, 'Reversal: replaced by version ' || i.version,
+                               false, old.journal_id) ->> 'journal_id')::uuid;
+    if old.allocation_journal_id is not null then
+      rva := (fin_payroll_journal(old, 4, 'payroll_result.allocated', 'allocation', null, 'Reversal: replaced by version ' || i.version,
+                                  false, old.allocation_journal_id) ->> 'journal_id')::uuid;
+    end if;
+    update fin_payroll_import set status = 'superseded', reversal_journal_id = rv, allocation_reversal_journal_id = rva where id = old.id;
+  end if;
+  r := fin_payroll_journal(i, 1, 'payroll_result.imported', 'payroll', fin_payroll_journal_lines(i.id),
+                           'Payroll ' || i.period_start || ' to ' || i.period_end, false);
+  update fin_payroll_import set status = 'posted', journal_id = (r ->> 'journal_id')::uuid where id = i.id;
+  return r || jsonb_build_object('reversed', old.journal_id, 'reversal_journal_id', rv, 'allocation_reversal_journal_id', rva);
+end $$;
+
+-- Share each worker's labour cost (gross pay and employer cost) over their approved PSA time in the pay period:
+-- project hours over all approved hours. The project share moves from the worker's cost center to the project.
+-- Workers with no approved time, or none on projects, keep their cost in their cost center.
+create function fin_payroll_allocate(p_import uuid, p_dry_run boolean default false) returns jsonb
+language plpgsql volatile security definer as $$
+declare i fin_payroll_import; lines jsonb; r jsonb; prj uuid; v record; alloc jsonb;
+begin
+  select * into i from fin_payroll_import where id = p_import for update;
+  if i.id is null then raise exception 'payroll allocation: no import %', p_import using errcode = 'no_data_found'; end if;
+  perform fin_payroll_guard(i.company_id, 'payroll allocation', p_dry_run);
+  if i.status <> 'posted' or i.allocation_journal_id is not null then
+    raise exception 'payroll allocation: import % must be posted and not yet allocated', p_import using errcode = 'check_violation';
+  end if;
+  if to_regclass('time_entry') is null or to_regclass('project') is null then
+    raise exception 'payroll allocation: no PSA time to allocate from' using errcode = 'check_violation';
+  end if;
+  execute $q$
+    with t as (select te.employment_id, p.code project, sum(te.hours) filter (where te.project_id is not null) over (partition by te.employment_id, p.code) ph,
+                      sum(te.hours) over (partition by te.employment_id) th, row_number() over (partition by te.employment_id, p.code) rn
+                 from time_entry te left join project p on p.id = te.project_id and p.company_id = $2
+                where te.status in ('approved', 'billed') and te.work_date between $3 and $4),
+         w as (select l.cost_center, t.project, t.ph, round((l.gross + l.employer_tax + l.employer_pension) * t.ph / t.th, 2) amt
+                 from fin_payroll_line l join t on t.employment_id = l.employment_id and t.rn = 1
+                where l.import_id = $1 and l.cost_center is not null and t.project is not null and t.ph > 0)
+    select coalesce(jsonb_agg(jsonb_build_object('cost_center', cost_center, 'project', project, 'hours', hours, 'amount', amount)
+                              order by cost_center, project), '[]')
+      from (select cost_center, project, sum(ph) hours, sum(amt) amount from w group by 1, 2) s$q$
+    into alloc using i.id, i.company_id, i.period_start, i.period_end;
+  if jsonb_array_length(alloc) = 0 then
+    raise exception 'payroll allocation: no approved project time from % to % for the workers in import %', i.period_start, i.period_end, p_import
+      using errcode = 'check_violation';
+  end if;
+  -- A PSA project Finance has no dimension value for yet is added from PSA's project table, as the invoice intake does.
+  for v in select distinct a ->> 'project' code from jsonb_array_elements(alloc) a loop
+    if not exists (select 1 from dimension_value d where d.dimension_type = 'project' and d.code = v.code
+                      and (d.company_id is null or d.company_id = i.company_id)) then
+      execute 'select id from project where code = $1 and company_id = $2' into prj using v.code, i.company_id;
+      if prj is null then
+        raise exception 'payroll allocation: no PSA project % in the company', left(v.code, 60) using errcode = 'no_data_found';
+      end if;
+      if not p_dry_run then
+        insert into dimension_value (dimension_type, code, name, project_id, company_id, valid_from)
+        values ('project', left(v.code, 60), left(v.code, 200), prj, i.company_id, '2000-01-01');
+      end if;
+    end if;
+  end loop;
+  select jsonb_agg(x order by o, x ->> 'description') into lines from (
+    select 1 o, jsonb_build_object('category', 'project_labour', 'amount', (a ->> 'amount')::numeric,
+                                   'description', 'Labour ' || (a ->> 'cost_center') || ' to ' || (a ->> 'project'),
+                                   'dimensions', jsonb_build_object('cost_center', a ->> 'cost_center', 'project', a ->> 'project')) x
+      from jsonb_array_elements(alloc) a where (a ->> 'amount')::numeric > 0
+    union all
+    select 2, jsonb_build_object('category', 'labour_allocated', 'amount', sum((a ->> 'amount')::numeric),
+                                 'description', 'Labour allocated from ' || (a ->> 'cost_center'),
+                                 'dimensions', jsonb_build_object('cost_center', a ->> 'cost_center'))
+      from jsonb_array_elements(alloc) a group by a ->> 'cost_center' having sum((a ->> 'amount')::numeric) > 0) s;
+  r := fin_payroll_journal(i, 2, 'payroll_result.allocated', 'allocation', lines,
+                           'Labour cost to projects ' || i.period_start || ' to ' || i.period_end, p_dry_run);
+  if not p_dry_run then
+    insert into fin_payroll_allocation (import_id, cost_center, project, hours, amount)
+    select i.id, a ->> 'cost_center', a ->> 'project', (a ->> 'hours')::numeric, (a ->> 'amount')::numeric from jsonb_array_elements(alloc) a;
+    update fin_payroll_import set allocation_journal_id = (r ->> 'journal_id')::uuid where id = i.id;
+  end if;
+  return r || jsonb_build_object('allocation', alloc);
+end $$;
+
+-- Imports of a company, for its finance roles: headers and control totals, no individual pay.
+create function fin_payroll_imports(p_company uuid) returns setof fin_payroll_import language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'payroll imports');
+  return query select * from fin_payroll_import where company_id = p_company order by period_start, version;
+end $$;
+
+-- The exceptions of an import, for its company's finance roles: who, not how much.
+create function fin_payroll_exceptions(p_import uuid) returns setof fin_payroll_exception language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role((select company_id from fin_payroll_import where id = p_import), 'payroll exceptions');
+  return query select * from fin_payroll_exception where import_id = p_import order by kind, worker_number;
+end $$;
+
+-- Individual pay lines: only the lines of workers whose compensation the caller may read (SEC-004). A line with no HR
+-- worker is shown only to the schema owner. Finance roles alone see none.
+create function fin_payroll_lines(p_import uuid) returns setof fin_payroll_line language sql stable security definer as $$
+  select l.* from fin_payroll_line l
+   where l.import_id = p_import
+     and (core_writer_kind() = 'owner' or (l.employment_id is not null and core_can_employment_read(l.employment_id, 'compensation')))
+   order by l.line_no
+$$;
+
+revoke execute on function fin_payroll_plan(text, jsonb), fin_payroll_guard(uuid, text, boolean), fin_payroll_import(jsonb),
+  fin_payroll_journal_lines(uuid), fin_payroll_journal(fin_payroll_import, int, text, text, jsonb, text, boolean, uuid),
+  fin_payroll_post(uuid, boolean), fin_payroll_allocate(uuid, boolean), fin_payroll_imports(uuid), fin_payroll_exceptions(uuid),
+  fin_payroll_lines(uuid), fin_payroll_append_only() from public;
+grant execute on function fin_payroll_import(jsonb), fin_payroll_post(uuid, boolean), fin_payroll_allocate(uuid, boolean),
+  fin_payroll_imports(uuid), fin_payroll_exceptions(uuid), fin_payroll_lines(uuid) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_payroll_plan(text, jsonb)', 'fin_payroll_guard(uuid, text, boolean)', 'fin_payroll_import(jsonb)',
+                           'fin_payroll_journal_lines(uuid)', 'fin_payroll_journal(fin_payroll_import, int, text, text, jsonb, text, boolean, uuid)',
+                           'fin_payroll_post(uuid, boolean)', 'fin_payroll_allocate(uuid, boolean)', 'fin_payroll_imports(uuid)',
+                           'fin_payroll_exceptions(uuid)', 'fin_payroll_lines(uuid)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
