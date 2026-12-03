@@ -7327,7 +7327,7 @@ Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-001. Evidence: engine/R
 
 ### INT-005 Add snapshot diffing to the runtime for true deltas
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status done
 
 **Problem.** Report-pull integrations resend everything because the runtime has no memory of the last run.
 
