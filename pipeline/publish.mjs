@@ -47,6 +47,7 @@ for (const [dir, pats] of Object.entries(cfg.dirs)) {
   const res = pats.map(glob);
   for (const name of fs.readdirSync(path.join(root, dir)).sort()) {
     const rel = `${dir}/${name}`;
+    if (rel in cfg.dirs) continue;  // a subfolder with its own allow-list entry (data/blueprint, AI-042)
     if (res.some((r) => r.test(name))) copy(rel);
     else errors.push(`${rel} is in a published folder but not in the allow-list (pipeline/publish.json)`);
   }

@@ -122,7 +122,7 @@ Short, practical notes so we don't relearn things. Newest at the bottom of each 
 - Load each area into its own Postgres schema (`PGOPTIONS='-c search_path=hr,extensions'`) with the extensions pre-created in a shared `extensions` schema; then one catalog query finds every clash, where loading into `public` stops at the first.
 - Strip `--` comments before scanning SQL for `create extension`: PSA mentions `vector` only in a comment.
 - HR needs pgvector, which plain `postgres:16` lacks; `pgvector/pgvector:<ver>-pg16` is plain Postgres plus that one extension. The cloud sandbox has Postgres 16 but no Docker and no pgvector, so test locally with `vector(1536)` swapped for `real[]` via `--schema-dir` and let CI run the real file.
-- `data/manifest.json` hashes `blueprint/` except `blueprint/check/`. Editing `blueprint/{hr,finance,psa}` changes `data/blueprint.json` and that hash; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
+- `data/manifest.json` hashes each part of `blueprint/` (README.md, core/, hr/, finance/, psa/) separately, except `blueprint/check/` (AI-042). Editing `blueprint/hr` changes `data/blueprint/hr.json` and the `blueprint/hr/` hash; rerun `pipeline/run.sh` (with `.venv` from requirements.lock) and commit `data/` or the pipeline CI fails on drift.
 - Postgres namespaces: tables, views, indexes, sequences and types share one per schema (a table owns a row type, so a table and an enum of the same name clash); constraint names are per table, so foreign key names never clash.
 - An independent reviewer subagent found three real false negatives in this check; worth the 2 minutes before merging.
 
