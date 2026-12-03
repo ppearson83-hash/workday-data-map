@@ -326,7 +326,7 @@ def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
             return ret
         return f
     for name in ('preflight', 'mask_all_items', 'upload', 'run_notebook', 'refresh_model', 'lock_lakehouse',
-                 'check_model_shares', 'redact_logging'):
+                 'check_model_shares', 'check_item_access', 'redact_logging'):
         monkeypatch.setattr(deploy, name, rec(name))
     monkeypatch.setattr(deploy, 'check_workspace_roles', rec('roles', {F_SP}))
     monkeypatch.setattr(deploy, 'publish', lambda cred, ws, kinds: calls.append('publish:' + '+'.join(kinds)))
@@ -339,7 +339,7 @@ def test_deploy_order_locks_before_loading(tmp_path, monkeypatch):
     assert calls == [
         'preflight', 'mask_all_items', 'roles', 'publish:Lakehouse+Notebook', 'mask_all_items',
         'lock_lakehouse', 'roles', 'upload', 'run_notebook', 'publish:SemanticModel+Report', 'refresh_model',
-        'lock_lakehouse(verify)', 'roles', 'check_model_shares', 'check_model_shares']
+        'lock_lakehouse(verify)', 'roles', 'check_item_access', 'check_model_shares', 'check_model_shares']
 
 
 def test_app_must_be_exactly_member(capsys):
@@ -463,3 +463,51 @@ def test_role_check_returns_the_names_the_model_api_uses(capsys):
         {'principal': {'id': F_ADMIN, 'type': 'User', 'userDetails': {'userPrincipalName': 'Admin@Example.test'}}, 'role': 'Admin'}]}
     names = deploy.check_workspace_roles(FakeApi({('GET', ROLES): (200, body)}), F_WS, {F_ADMIN}, F_SP)
     assert {'admin@example.test', F_OTHER, F_SP, F_ADMIN} <= names
+
+
+ITEMS = f'{deploy.FABRIC}/workspaces/{F_WS}/items'
+F_READER = '66666666-6666-6666-6666-666666666666'
+
+
+def grant(pid, perms, kind='User', extra=()):
+    return {'principal': {'id': pid, 'type': kind}, 'itemAccessDetails': {'permissions': list(perms), 'additionalPermissions': list(extra)}}
+
+
+def run_items(users, item_type='Lakehouse', status=200, reader=F_READER):
+    api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': item_type}]}),
+                   ('GET', f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'): (status, {'accessDetails': users})})
+    try:
+        deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, reader)
+        return None
+    except SystemExit as e:
+        assert F_READER not in str(e) and F_OTHER not in str(e)
+        return str(e)
+
+
+@pytest.mark.parametrize('users, item_type, needle', [
+    ([grant(F_ADMIN, ['Read', 'Write', 'Reshare']), grant(F_SP, ['Read', 'Write'], 'ServicePrincipal')], 'Lakehouse', None),
+    ([grant(F_READER, ['Read'], 'ServicePrincipal')], 'Lakehouse', None),
+    ([grant(F_READER, ['Read'], 'ServicePrincipal')], 'SQLEndpoint', None),
+    ([grant(F_READER, ['Read'], 'ServicePrincipal', ['ReadData'])], 'Lakehouse', 'more than Read'),
+    ([grant(F_READER, ['Read', 'Reshare'], 'ServicePrincipal')], 'Lakehouse', 'more than Read'),
+    ([grant(F_READER, ['Read'], 'ServicePrincipal')], 'SemanticModel', 'probe reader holds access'),
+    ([grant(F_OTHER, ['Read'])], 'Lakehouse', 'without a workspace role'),
+    ([grant(F_OTHER, ['Read'], 'Group')], 'Report', 'a group'),
+])
+def test_item_access(users, item_type, needle):
+    err = run_items(users, item_type)
+    assert (err is None) if needle is None else (needle in err)
+
+
+def test_item_access_fails_closed():
+    assert 'admin APIs' in run_items([], status=403)
+    assert run_items([grant(F_READER, ['Read'])], reader=None) is not None  # no reader configured: any extra grant fails
+
+
+def test_item_access_follows_pages():
+    users = f'{deploy.FABRIC}/admin/workspaces/{F_WS}/items/{F_LH}/users'
+    api = FakeApi({('GET', ITEMS): (200, {'value': [{'id': F_LH, 'type': 'Lakehouse'}]}),
+                   ('GET', users): (200, {'accessDetails': [grant(F_ADMIN, ['Read'])], 'continuationToken': 'p2'}),
+                   ('GET', f'{users}?continuationToken=p2'): (200, {'accessDetails': [grant(F_OTHER, ['Read'])]})})
+    with pytest.raises(SystemExit, match='without a workspace role'):
+        deploy.check_item_access(api, F_WS, {F_ADMIN, F_SP}, F_READER)
