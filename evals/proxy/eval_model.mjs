@@ -18,10 +18,12 @@ export const EVAL_REPOSITORY = 'ppearson83-hash/workday-data-map';
 export const EVAL_REPOSITORY_ID = '1479868042';
 export const EVAL_OWNER_ID = '244404155';
 export const EVAL_WORKFLOW = '.github/workflows/evals.yml';
-export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast']; // add a model here and in architecture/modules.json
+// Add a model here, with its rate below, and in architecture/modules.json. The second one is the model the
+// plain-English SQL box runs (nl2sql/server.mjs), so AI-008's suites can be scored on both, side by side.
+export const EVAL_MODELS = ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/qwen/qwen2.5-coder-32b-instruct'];
 export const DEFAULT_EVAL_MODEL = EVAL_MODELS[0];
 // Workers AI price per model in neurons per million tokens [input, output], for the evals' allowance share (AI-044).
-export const EVAL_RATES = { [EVAL_MODELS[0]]: [26_668, 204_805] };
+export const EVAL_RATES = { [EVAL_MODELS[0]]: [26_668, 204_805], [EVAL_MODELS[1]]: [60_000, 90_909] };
 export const BODY_MAX = 400_000;
 const MAX_TOKENS = 2048;
 const ISSUER = 'https://token.actions.githubusercontent.com';

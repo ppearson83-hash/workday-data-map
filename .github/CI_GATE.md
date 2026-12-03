@@ -121,7 +121,7 @@ sooner and merges wait less.
 | `e2e.yml` | same filter as `pipeline.yml`; inside the deploy gate; daily against production | The site can change from any folder that feeds `data/` or the Worker |
 | `engine.yml` | pull requests touching `engine/`, `data/`, `mcp/data/`; inside the deploy gate | Engine outputs depend only on these |
 | `blueprint-schemas.yml` | pull requests touching `blueprint/`; inside the deploy gate | Schemas depend only on `blueprint/` |
-| `evals.yml` | pushes and pull requests touching `mcp/`, `api/`, `kb/`, `data/`, `evals/` | Scores the MCP server |
+| `evals.yml` | pushes and pull requests touching `mcp/`, `api/`, `kb/`, `data/`, `evals/`, `blueprint/core`, `blueprint/psa`, `blueprint/demo`, `security/autonomy`, `security/sensitivity` | Scores the MCP server; its `release-gate` job scores the act tools and text-to-SQL and fails below the minimum or on a failing scope-leak case (AI-008, `evals/README.md`) |
 | `migrate.yml` | pushes and pull requests touching `migrate/` | Migration code only. Holds no secret: a new request file is handed to `migrate-run.yml` (SEC-034) |
 | `assessment-pull-request.yml` → `assessment-pull.yml` | a push that adds `assessment/pull_requests/NNNN-*.json` on a branch | One gated, read-only assessment pull from the demo tenant (ASM-023). Stage 1 holds no secret; stage 2 runs main's code in `tenant-write` (SEC-034) |
 | `backlog-light.yml` | pull requests and pushes to `main` touching `backlog/`, `BACKLOG.md`, `backlog.json`, `docs/` | The one light job for those changes: JSON parses, `build_backlog.py` output is current (rebuilt with the committed date via `BACKLOG_DATE`), backlog tool tests pass, and the same gitleaks secret scan as `pipeline.yml` |
