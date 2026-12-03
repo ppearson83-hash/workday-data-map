@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 354,
+  "items": 359,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -5051,6 +5051,34 @@
    "recommended": false
   },
   {
+   "id": "INT-037",
+   "title": "Define a prebuilt connector pack and list the connectors on one page",
+   "type": "build",
+   "problem": "Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.",
+   "outcome": "A connector is one target adapter (the five INT-029 calls) plus a pack: the objects it writes, the field map from staged blueprint columns, what it cannot carry, how it signs in and which free test org proves it. A public page lists every connector from the packs.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A connector pack is one JSON file per target with a schema and a validator that CI runs",
+    "Every mapped field names a staged blueprint column, so the map comes from the data map and never from tenant fields",
+    "Business Central is described as the first pack without changing how it runs",
+    "A public page lists the packs (types and field names only, no tenant data, SEC-003) and is in the publish list and architecture/modules.json"
+   ],
+   "depends_on": [
+    "INT-029"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-029",
    "title": "Fail CI when a new module folder, workflow or AI model is missing from the architecture view",
    "type": "build",
@@ -6702,6 +6730,37 @@
    "depends_on": [],
    "evidence": "Asked for by the owner, 2026-12-02; pull request 291",
    "status": "done",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-038",
+   "title": "Prebuilt Salesforce connector: workers to Contacts and customers to Accounts",
+   "type": "build",
+   "problem": "Customers that run Salesforce re-key workers and customers by hand, or pay for an integration platform.",
+   "outcome": "A Salesforce target adapter that upserts workers as Contacts and customers as Accounts through the REST API, matched on a Workday id external-ID field, with dry run as the default and a read-back after every apply.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check and a test against a fake Salesforce shows create, update, skip and a rerun that writes nothing",
+    "Sign-in is the OAuth client credentials flow of an External Client App; secrets live in a GitHub environment that Phill fills, and no record values appear in public logs",
+    "Worker rows reach Salesforce only when the signed-off people scope names salesforce as the target",
+    "One live dry run and one apply against a free Developer Edition org, with the counts read back"
+   ],
+   "depends_on": [
+    "INT-029",
+    "INT-037",
+    "INT-025"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
    "area": "integration",
    "recommended": false
   },
@@ -10860,6 +10919,89 @@
     "INT-017"
    ],
    "evidence": "engine/README.md (PR #6); thread 'Design spec-to-integration build engine'",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-039",
+   "title": "Prebuilt HubSpot connector: customers to Companies and their contacts",
+   "type": "build",
+   "problem": "HubSpot is the free CRM many small customers use, and it has no Workday connector of its own.",
+   "outcome": "A HubSpot target adapter that upserts Companies (and, when the scope allows, worker Contacts) through the CRM v3 API with a private app token, tested on a free HubSpot account.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check against a fake HubSpot in tests",
+    "Records are matched on a unique Workday id property, so a rerun writes nothing",
+    "One live dry run against a free HubSpot account"
+   ],
+   "depends_on": [
+    "INT-037"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-040",
+   "title": "Prebuilt ServiceNow connector: workers to users and organisations to departments",
+   "type": "build",
+   "problem": "IT service desks need joiners, movers and leavers from HR, and building the feed is a common consulting job.",
+   "outcome": "A ServiceNow target adapter that writes sys_user and cmn_department through the Table API, tested on a free Personal Developer Instance.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check against a fake ServiceNow in tests",
+    "Leavers are set inactive, never deleted",
+    "One live dry run against a free Personal Developer Instance"
+   ],
+   "depends_on": [
+    "INT-037",
+    "INT-025"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-041",
+   "title": "Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom",
+   "type": "build",
+   "problem": "Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.",
+   "outcome": "One SCIM 2.0 target adapter that provisions and deprovisions users from staged rows, built from the engine's existing SCIM example, so any app with a /Users endpoint is covered.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check against a fake SCIM server in tests, using the same fields as engine/examples/scim",
+    "A leaver is sent active=false, never deleted",
+    "The pack lists which apps need a paid plan for SCIM, so nobody is told it is free when it is not"
+   ],
+   "depends_on": [
+    "INT-037",
+    "INT-025"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
    "status": "proposed",
    "area": "integration",
    "recommended": false

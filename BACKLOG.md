@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-354 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+359 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -6794,6 +6794,23 @@ P1 · value 4 · effort S · build · status done
 
 Personas: ciso, cio. From wishes: . Depends on: SEC-044. Evidence: Owner's rights decision 2026-12-02 16:08 UTC; Security's split of SEC-044
 
+### INT-037 Define a prebuilt connector pack and list the connectors on one page
+
+P1 · value 4 · effort S · build · status proposed
+
+**Problem.** Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.
+
+**Outcome.** A connector is one target adapter (the five INT-029 calls) plus a pack: the objects it writes, the field map from staged blueprint columns, what it cannot carry, how it signs in and which free test org proves it. A public page lists every connector from the packs.
+
+**Acceptance criteria**
+
+- [ ] A connector pack is one JSON file per target with a schema and a validator that CI runs
+- [ ] Every mapped field names a staged blueprint column, so the map comes from the data map and never from tenant fields
+- [ ] Business Central is described as the first pack without changing how it runs
+- [ ] A public page lists the packs (types and field names only, no tenant data, SEC-003) and is in the publish list and architecture/modules.json
+
+Personas: cio, chro. From wishes: . Depends on: INT-029. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
 ### INT-004 Support header and trailer records in the XSLT compiler
 
 P1 · value 4 · effort M · build · status done
@@ -6930,6 +6947,23 @@ P1 · value 4 · effort M · build · status done
 - [ ] The page is in the publish list, the rights register, the architecture view and the e2e views list
 
 Personas: cio, cfo, chro. From wishes: . Depends on: nothing. Evidence: Asked for by the owner, 2026-12-02; pull request 291
+
+### INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts
+
+P1 · value 4 · effort M · build · status proposed
+
+**Problem.** Customers that run Salesforce re-key workers and customers by hand, or pay for an integration platform.
+
+**Outcome.** A Salesforce target adapter that upserts workers as Contacts and customers as Accounts through the REST API, matched on a Workday id external-ID field, with dry run as the default and a read-back after every apply.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check and a test against a fake Salesforce shows create, update, skip and a rerun that writes nothing
+- [ ] Sign-in is the OAuth client credentials flow of an External Client App; secrets live in a GitHub environment that Phill fills, and no record values appear in public logs
+- [ ] Worker rows reach Salesforce only when the signed-off people scope names salesforce as the target
+- [ ] One live dry run and one apply against a free Developer Edition org, with the counts read back
+
+Personas: cio, cfo, chro. From wishes: . Depends on: INT-029, INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 ### INT-031 Map Workday approval processes to Business Central workflows, with a cannot-map report
 
@@ -7111,6 +7145,54 @@ P2 · value 3 · effort M · build · status proposed
 - [ ] Bank account and government id values in committed test output are masked or plainly synthetic
 
 Personas: cfo, cio. From wishes: CFO-21. Depends on: INT-004, INT-017. Evidence: engine/README.md (PR #6); thread 'Design spec-to-integration build engine'
+
+### INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** HubSpot is the free CRM many small customers use, and it has no Workday connector of its own.
+
+**Outcome.** A HubSpot target adapter that upserts Companies (and, when the scope allows, worker Contacts) through the CRM v3 API with a private app token, tested on a free HubSpot account.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check against a fake HubSpot in tests
+- [ ] Records are matched on a unique Workday id property, so a rerun writes nothing
+- [ ] One live dry run against a free HubSpot account
+
+Personas: cio, cfo. From wishes: . Depends on: INT-037. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** IT service desks need joiners, movers and leavers from HR, and building the feed is a common consulting job.
+
+**Outcome.** A ServiceNow target adapter that writes sys_user and cmn_department through the Table API, tested on a free Personal Developer Instance.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check against a fake ServiceNow in tests
+- [ ] Leavers are set inactive, never deleted
+- [ ] One live dry run against a free Personal Developer Instance
+
+Personas: cio, chro. From wishes: . Depends on: INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
+
+### INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom
+
+P2 · value 3 · effort M · build · status proposed
+
+**Problem.** Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.
+
+**Outcome.** One SCIM 2.0 target adapter that provisions and deprovisions users from staged rows, built from the engine's existing SCIM example, so any app with a /Users endpoint is covered.
+
+**Acceptance criteria**
+
+- [ ] The adapter passes the five-call check against a fake SCIM server in tests, using the same fields as engine/examples/scim
+- [ ] A leaver is sent active=false, never deleted
+- [ ] The pack lists which apps need a paid plan for SCIM, so nobody is told it is free when it is not
+
+Personas: cio, ciso. From wishes: . Depends on: INT-037, INT-025. Evidence: Asked for by the owner, 2026-12-03 (thread "Add prebuilt connectors like Salesforce")
 
 
 ## Agents and activity

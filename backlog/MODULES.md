@@ -169,7 +169,12 @@ Owns: `engine/`.
 | 1 | INT-020 Decide where generated integrations run, and price it | P1 | proposed | yes |
 | 2 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 3 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | waits on INT-020 |
-| 4 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 4 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
+| 5 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | proposed | waits on INT-029, INT-037, INT-025 |
+| 6 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
+| 7 | INT-039 Prebuilt HubSpot connector: customers to Companies and their contacts | P2 | proposed | waits on INT-037 |
+| 8 | INT-040 Prebuilt ServiceNow connector: workers to users and organisations to departments | P2 | proposed | waits on INT-037, INT-025 |
+| 9 | INT-041 Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom | P2 | proposed | waits on INT-037, INT-025 |
 
 ## Dynamics migration
 
