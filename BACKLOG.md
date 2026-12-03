@@ -4340,7 +4340,7 @@ Personas: ceo, chro, cio. From wishes: . Depends on: HR-008. Evidence: hr-kb/doc
 
 ### HR-029 HR admins can only edit the organisation units inside their own scope
 
-P1 · value 5 · effort L · hardening · status picked
+P1 · value 5 · effort L · hardening · status in_progress
 
 **Problem.** The write policy on organisation units (core migration 0009) lets any HR admin edit any organisation unit directly. That sidesteps scoping: an HR admin for one company or region can change another one's structure, outside the reorganisation process and its checks.
 
