@@ -1,0 +1,164 @@
+name: ci
+# The one pull request gate (see .github/CI_GATE.md). Always starts, on every pull request, so its last job
+# `ci-gate` can be the only required check on main: GitHub auto-merge then merges a pull request once it is green.
+# `plan` reads .github/ci/suites.json and runs only the suites whose paths changed; on main every suite runs
+# (deploy-cloudflare.yml and the push triggers), so path filtering never weakens what reaches production.
+# A pull request whose events GitHub drops gets no `ci-gate` at all, so it cannot merge (unlike a skipped workflow).
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:   # full run on a branch, e.g. to put a fresh ci-gate on a commit Actions skipped
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      architecture: ${{ steps.plan.outputs.architecture }}
+      backlog-light: ${{ steps.plan.outputs.backlog-light }}
+      pipeline: ${{ steps.plan.outputs.pipeline }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      engine: ${{ steps.plan.outputs.engine }}
+      blueprint-schemas: ${{ steps.plan.outputs.blueprint-schemas }}
+      act: ${{ steps.plan.outputs.act }}
+      psa-act: ${{ steps.plan.outputs.psa-act }}
+      evals: ${{ steps.plan.outputs.evals }}
+      fabric: ${{ steps.plan.outputs.fabric }}
+      leave: ${{ steps.plan.outputs.leave }}
+      migrate: ${{ steps.plan.outputs.migrate }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Pick the suites for the changed paths
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 .github/scripts/ci_plan.py test
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            python3 .github/scripts/ci_plan.py plan "$BASE" "$HEAD" >> "$GITHUB_OUTPUT"
+          else
+            python3 .github/scripts/ci_plan.py plan --all >> "$GITHUB_OUTPUT"
+          fi
+
+  # Cheap checks every pull request gets, whatever it changes.
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write   # the `fresh` commit status below
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Migration numbers are unique
+        run: python3 .github/scripts/check_migrations.py
+      - name: Shared or generated files come with the latest main (commit status `fresh`)
+        # Non-strict merging lets most pull requests merge without catching up with main. Ones that change data/,
+        # migrations, schema.sql, the lock files or the pipeline must contain main, so they are built and tested on
+        # what they will land on. The answer is the required commit status `fresh` on the head commit;
+        # main-moved.yml sets it to failure on such pull requests whenever main moves past them.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git fetch --no-tags origin main
+          BASE=$(git merge-base origin/main "$HEAD")
+          python3 .github/scripts/ci_plan.py fresh "$BASE" "$HEAD" --status
+
+  architecture:
+    needs: plan
+    if: needs.plan.outputs.architecture == 'true'
+    uses: ./.github/workflows/architecture.yml
+  backlog-light:
+    needs: plan
+    if: needs.plan.outputs.backlog-light == 'true'
+    uses: ./.github/workflows/backlog-light.yml
+  pipeline:
+    needs: plan
+    if: needs.plan.outputs.pipeline == 'true'
+    uses: ./.github/workflows/pipeline.yml
+  e2e:
+    needs: plan
+    if: needs.plan.outputs.e2e == 'true'
+    uses: ./.github/workflows/e2e.yml
+  engine:
+    needs: plan
+    if: needs.plan.outputs.engine == 'true'
+    uses: ./.github/workflows/engine.yml
+  blueprint-schemas:
+    needs: plan
+    if: needs.plan.outputs.blueprint-schemas == 'true'
+    uses: ./.github/workflows/blueprint-schemas.yml
+  act:
+    needs: plan
+    if: needs.plan.outputs.act == 'true'
+    uses: ./.github/workflows/act.yml
+  psa-act:
+    needs: plan
+    if: needs.plan.outputs.psa-act == 'true'
+    uses: ./.github/workflows/psa-act.yml
+  evals:
+    needs: plan
+    if: needs.plan.outputs.evals == 'true'
+    # evals.yml's main-only model jobs ask for an OIDC token; GitHub checks nested permissions before their `if:`
+    # skips them, so the caller must allow it. On a pull request those jobs never run, and the eval endpoint only
+    # accepts tokens from evals.yml on main (AI-039).
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/evals.yml
+  fabric:
+    needs: plan
+    if: needs.plan.outputs.fabric == 'true'
+    uses: ./.github/workflows/fabric.yml
+  leave:
+    needs: plan
+    if: needs.plan.outputs.leave == 'true'
+    uses: ./.github/workflows/leave.yml
+  migrate:
+    needs: plan
+    if: needs.plan.outputs.migrate == 'true'
+    uses: ./.github/workflows/migrate.yml
+
+  # The required check. Passes only when plan and checks passed and every suite either passed or was skipped by
+  # plan; a failed, cancelled or timed-out suite fails it.
+  ci-gate:
+    needs: [plan, checks, architecture, backlog-light, pipeline, e2e, engine, blueprint-schemas, act, psa-act, evals, fabric, leave, migrate]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Every planned suite passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          needs = json.loads(os.environ['NEEDS'])
+          planned = needs['plan'].get('outputs', {})
+          bad = []
+          for job, v in sorted(needs.items()):
+              r = v['result']
+              if job in ('plan', 'checks'):
+                  ok = r == 'success'
+              else:
+                  ok = r == 'success' or (r == 'skipped' and planned.get(job) == 'false')
+              print(f'{job:18} {r}{"" if ok else "  <- not passed"}')
+              if not ok:
+                  bad.append(f'{job} ({r})')
+          if bad:
+              print('::error title=CI gate::Not passed: ' + ', '.join(bad))
+              raise SystemExit(1)
+          PY

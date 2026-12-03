@@ -3,8 +3,6 @@ name: engine
 # On main it runs inside deploy-cloudflare.yml (workflow_call), which deploys only when this passes (SEC-018).
 on:
   workflow_call:
-  pull_request:
-    paths: ['engine/**', 'data/**', 'mcp/data/**', 'blueprint/core/**', 'blueprint/hr/schema.sql', '.github/workflows/engine.yml']
   workflow_dispatch:
 
 # AI-031: a new push to a pull request cancels that PR's older run. Runs called by the deploy gate (event push)

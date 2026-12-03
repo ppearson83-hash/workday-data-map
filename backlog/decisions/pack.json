@@ -134,6 +134,37 @@
       "blocks_count": 9
     },
     {
+      "key": "integration#3",
+      "area": "integration",
+      "short": "What the Business Central route is for",
+      "question": "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?",
+      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
+      "take_by": "2026-12-02",
+      "reverse": "Low. Charging for it later is a pricing change.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "owner",
+      "owner_reason": null,
+      "record": "INT-022-business-central-route.md",
+      "direct": [
+        "INT-023",
+        "INT-024",
+        "INT-025",
+        "INT-026"
+      ],
+      "blocks": [
+        "INT-023",
+        "INT-024",
+        "INT-025",
+        "INT-026",
+        "INT-032",
+        "INT-038",
+        "INT-040",
+        "INT-041"
+      ],
+      "blocks_count": 8
+    },
+    {
       "key": "security#1",
       "area": "security",
       "short": "Paid tier and privacy regime for real data",
@@ -160,34 +191,6 @@
         "SEC-015"
       ],
       "blocks_count": 7
-    },
-    {
-      "key": "integration#3",
-      "area": "integration",
-      "short": "What the Business Central route is for",
-      "question": "Is Workday to Business Central a route we offer (a paid service or a rung for customers who keep a commercial ledger) or only a proof of the extractor, and if we offer it, which system is the HR system of record once finance has left Workday?",
-      "default": "Proof plus keep-your-ledger rung, as you picked on a decision card on 2026-12-02 (INT-022): it proves the extractor end to end and stays a supported, unpriced route for customers who keep a commercial ledger. The free system stays the HR system of record.",
-      "take_by": "2026-12-02",
-      "reverse": "Low. Charging for it later is a pricing change.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "owner",
-      "owner_reason": null,
-      "record": "INT-022-business-central-route.md",
-      "direct": [
-        "INT-023",
-        "INT-024",
-        "INT-025",
-        "INT-026"
-      ],
-      "blocks": [
-        "INT-023",
-        "INT-024",
-        "INT-025",
-        "INT-026",
-        "INT-032"
-      ],
-      "blocks_count": 5
     },
     {
       "key": "hr#2",

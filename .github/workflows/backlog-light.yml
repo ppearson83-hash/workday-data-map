@@ -3,11 +3,9 @@ name: backlog-light
 # change that touches only these paths, so this job is all that runs for it (about half a minute instead of the
 # full rebuild). It checks that the generated backlog files match their sources and the backlog tools' tests pass.
 on:
-  pull_request:
-    paths: ['backlog/**', 'BACKLOG.md', 'backlog.json', 'docs/**', '.github/workflows/backlog-light.yml']
+  workflow_call:   # from ci.yml, the pull request gate
   push:
     branches: [main]
-    paths: ['backlog/**', 'BACKLOG.md', 'backlog.json', 'docs/**', '.github/workflows/backlog-light.yml']
   workflow_dispatch:
 
 concurrency:
