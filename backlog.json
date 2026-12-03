@@ -11554,7 +11554,7 @@
    "depends_on": [
     "FAB-004"
    ],
-   "status": "picked",
+   "status": "proposed",
    "area": "fabric",
    "recommended": false
   },
@@ -11580,7 +11580,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },

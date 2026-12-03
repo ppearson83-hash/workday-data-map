@@ -8192,7 +8192,7 @@ Personas: chro, manager. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-005 PSA gold layer and model
 
-P3 · value 3 · effort M · build · status picked
+P3 · value 3 · effort M · build · status proposed
 
 **Problem.** Utilisation, billable hours and project margin are the questions PSA leaders ask first.
 
@@ -8208,7 +8208,7 @@ Personas: ceo, cfo. From wishes: . Depends on: FAB-004. Evidence:
 
 ### FAB-006 Tenant health score and usage models in a private workspace
 
-P3 · value 3 · effort M · build · status proposed
+P3 · value 3 · effort M · build · status picked
 
 **Problem.** Health scores and usage come from tenant captures, which must never pass through the public repository.
 
