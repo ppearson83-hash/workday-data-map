@@ -1455,7 +1455,7 @@
     "ASM-004"
    ],
    "evidence": "Raised by the assessment thread while building ASM-029, 2026-12-02",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-046",

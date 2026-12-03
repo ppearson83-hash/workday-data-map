@@ -3585,7 +3585,7 @@ Personas: ciso. From wishes: . Depends on: SEC-006. Evidence:
 
 ### SEC-045 Pad sealed pull results to fixed size bands so size and run time do not leak tenant counts
 
-P3 · value 2 · effort S · build · status in_progress
+P3 · value 2 · effort S · build · status done
 
 **Problem.** The repository is public, so the size of a sealed pull artifact and the length of the job are visible to anyone. Both grow with the number of reads, so they roughly reveal counts such as how many companies a tenant has.
 
