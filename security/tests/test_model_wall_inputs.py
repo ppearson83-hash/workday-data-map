@@ -22,7 +22,7 @@ def test_the_walled_list_is_every_special_category_bank_and_id_column():
 
 
 def test_an_embedding_input_naming_a_walled_column_table_or_store_is_refused(tmp_path):
-    ok = ['map.tables', 'core.person_contact.email', 'kb/snapshot/hr/README.md']
+    ok = ['map.tables', 'core.person_contact.email', 'kb/snapshot/hr/kb_manifest.json', 'kb/snapshot/hr/docs']
     bad = ['person_special_category.value', 'core.person_bank_account.iban', 'person_identity',
            'core.leave_request.reason', 'leave_request', '/mnt/project-files/tenant-captures/x/workers.json',
            # Any case, quotes or schema; any column of a walled table (a new one, or *); a table the register does
@@ -43,6 +43,21 @@ def test_an_embedding_input_naming_a_walled_column_table_or_store_is_refused(tmp
     h = tmp_path / 'notes.md'
     h.write_text('# How leave works\n\nA reason is optional.\n')
     assert [i for i, _ in walled.check([str(f), str(g), str(f2), str(g2), str(h)])] == [str(f), str(g), str(f2), str(g2)]
+    # A folder is checked file by file; a pattern or a path that is not there yet cannot be checked, so is refused.
+    d = tmp_path / 'dd'
+    d.mkdir()
+    (d / 'a.md').write_text('# Notes\n')
+    clean = tmp_path / 'clean'
+    clean.mkdir()
+    (clean / 'a.md').write_text('# Notes\n')
+    (d / 'b.json').write_text(json.dumps([{'iban': 'x'}]))
+    link = tmp_path / 'linked'
+    link.symlink_to(d, target_is_directory=True)                   # a link to a folder is followed
+    nest = tmp_path / 'nest'
+    nest.mkdir()
+    (nest / 'inner').symlink_to(d, target_is_directory=True)        # and so is a link inside one
+    bad_paths = [str(d), str(d / '*.json'), str(tmp_path / 'later.json'), str(link), str(nest)]
+    assert [i for i, _ in walled.check(bad_paths + [str(clean)])] == bad_paths
 
 
 def test_the_cli_fails_on_a_walled_input(tmp_path):

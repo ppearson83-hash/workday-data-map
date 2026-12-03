@@ -68,6 +68,14 @@ test('hidden, folded, re-spaced and split numbers are removed too', () => {
   const split = redactMessages([{ role: 'user', content: 'GB82 WEST 1234' }, { role: 'user', content: '5698 7654 32' }]);
   assert.ok(redactedCount(split.found) > 0);
   assert.ok(!JSON.stringify(split.messages).includes('7654'));
+  assert.equal(split.messages[0].role, 'user');           // the structure stays readable
+  // Words in front of an account or sort code, and an IBAN with a space between every character.
+  for (const c of ['acct 1234567', 'a/c 1234567', 'sort 123456', 'G B 8 2 W E S T 1 2 3 4 5 6 9 8 7 6 5 4 3 2']) {
+    const r = redact(`it is ${c} thanks`);
+    assert.ok(redactedCount(r.found) > 0, c);
+    assert.ok(r.text.endsWith(' thanks'), `${c} -> ${r.text}`);
+    assert.ok(!/\d/.test(r.text), `${c} -> ${r.text}`);
+  }
   // Ordinary numbered text across messages is not touched by the joined check.
   const plain = redactMessages([{ role: 'user', content: 'Team 1234' }, { role: 'user', content: 'has 5678 hours' }]);
   assert.equal(redactedCount(plain.found), 0);
