@@ -1780,7 +1780,7 @@ Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Eviden
 
 ### AI-044 Keep the free AI allowance from running out: see who spends it and cap each use
 
-P1 · value 3 · effort M · hardening · status proposed
+P1 · value 3 · effort M · hardening · status picked
 
 **Problem.** The free Workers AI allowance (10,000 neurons a day) is spent by morning, so the daily evals score nothing and the public plain-English SQL box fails with errors later in the day. Nobody can see what is spending it: the public site, tests from build threads, or something else on the same account.
 
