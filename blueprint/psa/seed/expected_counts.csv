@@ -34,3 +34,6 @@ time_rule,7
 time_period,0
 time_approval_policy,1
 time_approval,270
+billable_transaction,1890
+project_transaction,1890
+billable_action,0

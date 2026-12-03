@@ -57,6 +57,33 @@ Entries are grouped per project and approver into one `psa_time_approval` proces
 
 Tests: [tests/test_time_approval.py](tests/test_time_approval.py).
 
+## Billable transaction hub (PSA-003)
+
+Migration `0011_billable_hub.sql`. Approving a time entry, by a person or by rule R-TIME-001, bills it in the same
+transaction: one cost row in `project_transaction` (source `time`) and one priced row in `billable_transaction`. A
+unique key on the source means a replay adds nothing.
+
+- **Rating** (`billable_rate_for`): the project's active time-and-materials contract lines whose dates and rate card
+  cover the work date. On those cards, a line for this worker (`worker_override`) comes first, then the line for the
+  entry's or assignment's role, the highest when several apply (`role`, as PSA-004's checks use). After that comes the
+  worker's own default bill rate (`worker_default`). The row keeps the line, the contract line, the rule and the dates
+  the rate was in force, and `explain_rate(id)` returns them with the check that hours times rate equals the amount.
+- **Not billed is still a row**: a non-billable, internal or fixed-fee project, a non-billable task or a non-billable
+  entry gives `do_not_bill`, amount 0 and the reason in words. Billable time with no rate goes `on_hold` with the
+  reason. It is never priced at 0 and never dropped.
+- **The priced row never changes**: amount, rate, quantity and dates are fixed, and nothing is deleted or truncated.
+  Only the schema owner moves the status (inside `hold_billable`, `release_billable` and `write_off_billable`, or invoicing later), and the invoice line is fixed once set. Time imported as already billed is recorded as `invoiced`, never as WIP. Each needs a reason, writes a
+  `billable_action` row (append-only) and a `billable_item.held`, `.released` or `.written_off` event.
+- **Who**: the project's manager or a `billing_admin` reads (`get_unbilled`, `explain_rate`, `wip_ageing`) and holds
+  or releases. A `billing_admin` or `invoice_approver` who is not the project's manager writes off, never their own time. Agents read only. No function
+  returns cost (SEC-030).
+- **WIP**: `v_wip_ageing` (owner reports) and `wip_ageing(as_of)` give unbilled and held amounts per project, customer
+  and status in 0-30, 31-60 and 61+ day buckets.
+
+Not yet: expenses and ad hoc costs into the hub, re-pricing a held no-rate row once a rate exists (it stays held until then, so
+it shows in WIP), partial write-offs, and invoicing (the `invoiced` status is reserved for it). Tests:
+`blueprint/psa/tests/test_billable_hub.py`.
+
 ## Project span (PSA-018)
 
 Who approves time and staffing for whom on the project side, next to the line view. The definition is written once in [project_span/definition.txt](project_span/definition.txt), and migration [0005](migrations/0005_project_span.sql) puts the same text on `psa.project_span(as_of date)` and on the view `psa.v_project_span` (today) as their COMMENT. Each row gives a person's `projects_managed`, `direct_reports` (Worker's Manager), `project_members` and `combined_span` (the distinct union).
@@ -74,3 +101,19 @@ Migration [0007](migrations/0007_customer_party.sql) gives every `psa.customer` 
 ## PSA keys point at core party (PSA-021)
 
 Migration [0008](migrations/0008_customer_account.sql) rewrites every key that named a `psa.customer` (contract customer and bill-to, opportunity, project, invoice) to that customer's party id and points it at core `party`, then drops `psa.customer`, its writer and `v_customer_party`. The column names stay `customer_id`. The PSA-only fields (category, billing email and address, notes, attributes) are in `customer_account`, keyed by `party_id`, and `v_customer` shows each customer party with them. A project now joins a Finance invoice directly on `project.customer_id = document.party_id`. New customers are written to `party` (Finance owns it) with the customer role, plus a `customer_account` row. `tests/test_customer_party.py` also loads the seed as it was before 0008 and checks the migration leaves no orphaned rows.
+
+## Who reads projects, and cost (SEC-030)
+
+Migration 0010 adds the read rules. A project is read by its manager (project.manager_person_id), a holder of the
+core project_manager role whose scope reaches the project's org, and a resource manager; a worker on the project reads
+the project, its phases and tasks, and their own assignment, allocation and transactions. Writes stay with the PSA
+commands. One person's cost (worker_profile.cost_rate, resource_request.cost_rate, project_transaction.cost_amount) is
+not selectable through core_app. The people who run a project read `v_project_cost`: hours and people by role, and
+cost at standard (hours times the role's band), per role and in total. They never see actual cost: they can see who
+booked how many hours, so any exact actual figure could be compared over time or across projects to work out one
+person's rate. `v_worker_cost` gives one person's cost rate to that person and to roles with the compensation grant.
+A resource manager (staffing_role, unscoped) reads every project until SEC-005 role grants replace it.
+Role bands (project_role) are open to everyone signed in, so a band must be a role-level figure: where a person's
+cost rate equals their grade's band (as in the demo seed), the band and their grade give their rate away. A worker on
+a project reads it only while that employment is active.
+Tests: tests/test_psa_access.py.

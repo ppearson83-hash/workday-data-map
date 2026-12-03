@@ -152,6 +152,63 @@
       }
     },
     {
+      "type": "billable_item.held",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "billable_transaction",
+      "description": "A billable row was put on hold, with the reason in rationale (PSA-003). The priced amount is unchanged.",
+      "example": {
+        "project_id": "…",
+        "from_status": "unbilled",
+        "to_status": "on_hold",
+        "amount": 1200,
+        "currency": "GBP"
+      },
+      "system": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+      "dataschema": "urn:tenant-atlas:events:billable_item.held:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "billable_item.released",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "billable_transaction",
+      "description": "A held billable row went back to unbilled, with the reason in rationale (PSA-003).",
+      "example": {
+        "project_id": "…",
+        "from_status": "on_hold",
+        "to_status": "unbilled",
+        "amount": 1200,
+        "currency": "GBP"
+      },
+      "system": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+      "dataschema": "urn:tenant-atlas:events:billable_item.released:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "billable_item.written_off",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "billable_transaction",
+      "description": "A billable row was written off in full by a billing admin or invoice approver, with the reason in rationale (PSA-003). The priced amount is unchanged.",
+      "example": {
+        "project_id": "…",
+        "from_status": "unbilled",
+        "to_status": "written_off",
+        "amount": 1200,
+        "currency": "GBP"
+      },
+      "system": "psa 0011 billable_act (hold_billable, release_billable, write_off_billable)",
+      "dataschema": "urn:tenant-atlas:events:billable_item.written_off:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "bp_task.decided",
       "version": 1,
       "emitted_by": "system",

@@ -1,0 +1,84 @@
+target_table,target_column,feed_type,op_id,response_field,workday_table,workday_column,note
+document,doc_type,defaulted,,,,,Set by the loader from the operation read (supplier_invoice for Get_Supplier_Invoices)
+document,company_id,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Company_Reference,,,Company reference resolved to org_unit
+document,party_id,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Supplier_Reference,,,Supplier reference resolved to party
+document,number,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Invoice_Number,,,
+document,doc_date,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Invoice_Date,,,
+document,due_date,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Due_Date_Override,,,Empty when Workday derives the due date from payment terms
+document,currency,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Currency_Reference,,,
+document,total,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Control_Amount_Total,,,
+document,state,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Invoice_Document_Status_Reference,,,Workday status mapped to the target state list
+document,source_document_id,defaulted,,,,,Document chain is rebuilt by the loader after all documents load
+document,created_by,defaulted,,,,,The migration run
+document,created_by_type,defaulted,,,,,The migration run
+document,external_ids,web_service,Resource_Management.Get_Supplier_Invoices,/Response_Data/Supplier_Invoice/Supplier_Invoice_Data/Supplier_Invoice_ID,,,Workday reference id kept for traceability
+bank_statement_line,bank_account_id,web_service,Cash_Management.Get_Bank_Statements,/Response_Data/Bank_Statement/Bank_Statement_Data/Bank_Account_Reference,,,
+bank_statement_line,booked_on,web_service,Cash_Management.Get_Bank_Statements,/Response_Data/Bank_Statement/Bank_Statement_Data/Bank_Statement_Transaction_Data/Transaction_Date,,,
+bank_statement_line,amount,web_service,Cash_Management.Get_Bank_Statements,/Response_Data/Bank_Statement/Bank_Statement_Data/Bank_Statement_Transaction_Data/Amount,,,Sign from the Debit flag
+bank_statement_line,reference,web_service,Cash_Management.Get_Bank_Statements,/Response_Data/Bank_Statement/Bank_Statement_Data/Bank_Statement_Transaction_Data/Bank_Reference_Number,,,
+bank_statement_line,counterparty,web_service,Cash_Management.Get_Bank_Statements,/Response_Data/Bank_Statement/Bank_Statement_Data/Bank_Statement_Transaction_Data/Text,,,Free text line; the statement has no counterparty field
+bank_statement_line,raw,defaulted,,,,,The whole transaction element kept as JSON
+payment,party_id,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Receiving_Party_Contact_Data/Payee_ID,,,Payee id resolved to party
+payment,direction,defaulted,,,,,out for Get_Payments; customer receipts come from Revenue_Management.Get_Customer_Payments
+payment,method,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Payment_Group_Data/Payment_Type_Reference,,,
+payment,amount,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Payment_Amount,,,
+payment,state,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Payment_Status,,,
+payment_application,payment_id,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Reference,,,
+payment_application,document_id,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Remittance_Data/Document_Remittance_Data/Document_ID,,,Remittance line names the paid invoice
+payment_application,amount,web_service,Cash_Management.Get_Payments,/Response_Data/Payment/Payment_Data/Remittance_Data/Document_Remittance_Data/Amount_Paid,,,
+party_bank_account,party_id,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Reference,,,Suppliers only; customer refund accounts are not read
+party_bank_account,iban,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/IBAN,,,Bank details: restricted class
+party_bank_account,account_number,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/Bank_Account_Number,,,Bank details: restricted class
+party_bank_account,routing,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/Routing_Transit_Number,,,
+party_bank_account,currency,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/Currency_Reference,,,
+party_bank_account,is_default,defaulted,,,,,First active settlement account is the default
+party_bank_account,valid_from,defaulted,,,,,Migration date
+party_bank_account,valid_to,web_service,Resource_Management.Get_Suppliers,/Response_Data/Supplier/Supplier_Data/Settlement_Account_Widget_Data/Settlement_Account_Data/Inactive,,,Inactive accounts load closed at the migration date
+party_bank_account,created_by,defaulted,,,,,The migration run
+party_bank_account,approved_by,defaulted,,,,,Migrated accounts are approved by the migration sign-off
+party_bank_account,approved_at,defaulted,,,,,Migration sign-off time
+bank_account,company_id,data_lake,,,bank_account,legal_owning_company,
+bank_account,name,data_lake,,,bank_account,account_name,
+bank_account,currency,data_lake,,,bank_account,account_currency,
+bank_account,ledger_account_id,data_lake,,,bank_account,account_posting_rule_condition_dimension,Cash account comes from the bank account's posting rule; check per tenant
+category,kind,defaulted,,,,,spend for spend categories; revenue categories load as kind revenue
+category,code,data_lake,,,spend_category,id,
+category,name,data_lake,,,spend_category,spend_category_name,
+posting_rule,doc_type,data_lake,,,account_posting_rule,account_posting_type,Posting type mapped to the target document types
+posting_rule,match,data_lake,,,account_posting_rule,accounting_worktag,Worktag condition becomes the match expression
+posting_rule,debit_account_id,data_lake,,,account_posting_rule,ledger_account,
+posting_rule,credit_account_id,defaulted,,,,,Workday rules name one account; the offset comes from the document type
+posting_rule,priority,defaulted,,,,,Load order
+posting_rule,valid_from,defaulted,,,,,Migration date
+posting_rule,valid_to,defaulted,,,,,Open
+line_dimension,line_id,defaulted,,,,,The journal line the loader just created
+line_dimension,dimension_type,web_service,Financial_Management.Get_Journals,/Response_Data/Journal_Entry/Journal_Entry_Data/Journal_Entry_Line_Data/Worktags_Reference,,,Worktag type from the reference id type
+line_dimension,value_id,web_service,Financial_Management.Get_Journals,/Response_Data/Journal_Entry/Journal_Entry_Data/Journal_Entry_Line_Data/Worktags_Reference,,,
+line_dimension,share,defaulted,,,,,1 (Workday worktags are not split)
+dimension_type,code,data_lake,,,accounting_worktag_type,id,
+dimension_type,is_hierarchical,defaulted,,,,,Set per type when the hierarchy is loaded
+dimension_type,source,defaulted,,,,,Set per type (own or a core object)
+dimension_type,external_code,data_lake,,,accounting_worktag_type,workday_id,
+fiscal_year,starts_on,web_service,Financial_Management.Get_Fiscal_Years,/Response_Data/Fiscal_Year/Fiscal_Year_Data/Fiscal_Year_Start_Date,,,
+fiscal_year,ends_on,web_service,Financial_Management.Get_Fiscal_Years,/Response_Data/Fiscal_Year/Fiscal_Year_Data/Fiscal_Year_End_Date,,,
+fiscal_year,status,defaulted,,,,,Derived from the periods' status
+trial_balance,*,raas_report,,,,,No Get operation; the Trial Balance report gives opening balances for the cut-over check
+ledger_target_setting,*,defaulted,,,,,New-system setting: which ledger journals export to
+approval_policy,*,defaulted,,,,,New-system configuration; Workday approval chains are a build list (approval mapping)
+fin_approval_route,*,defaulted,,,,,New-system configuration
+fin_document_approval,*,defaulted,,,,,Created when a document is submitted in the new system
+fin_posting_rule,*,defaulted,,,,,New-system configuration (FIN-007); Workday account posting rules are a build list for a person
+fin_posting_rule_refusal,*,defaulted,,,,,Audit stream written by the new system (FIN-007)
+fin_subledger_event,*,defaulted,,,,,Created when a sub-ledger event is accepted in the new system (FIN-007); history arrives as journals
+workflow_event,*,defaulted,,,,,New audit stream; Workday process history is not migrated column by column
+audit_log,*,defaulted,,,,,New audit stream
+fiscal_period_status_change,*,defaulted,,,,,New audit stream
+fiscal_period_ledger_status,*,defaulted,,,,,Opened by the loader for the open periods
+period_control_setting,*,defaulted,,,,,New-system setting
+journal_export_outbox,*,defaulted,,,,,New-system queue
+party_bank_account_history,*,defaulted,,,,,Written by trigger when party_bank_account loads
+reconciliation_match,*,defaulted,,,,,Reconciliation restarts in the new system from the cut-over statement
+dimension_rule,*,defaulted,,,,,Required-worktag rules are configuration; re-entered from the tenant build list
+intercompany_profile,*,defaulted,,,,,Catalog has only ids for intercompany profiles; a handful of rows set up by hand
+currency_rate,rate,web_service,Financial_Management.Get_Currency_Conversion_Rates,/Response_Data/Currency_Conversion_Rate/Currency_Conversion_Rate_Data/Currency_Rate,,,
+currency_rate,effective_on,web_service,Financial_Management.Get_Currency_Conversion_Rates,/Response_Data/Currency_Conversion_Rate/Currency_Conversion_Rate_Data/Effective_Timestamp,,,Date part of the timestamp

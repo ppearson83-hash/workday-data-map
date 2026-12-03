@@ -109,3 +109,4 @@ staffing_role,resource_pool,primary,pool owner and manager columns; no staffing 
 project_skill,,gap,no project skills in the catalog
 skill_suggestion,,gap,designed (PSA-010)
 staffing_ranking,,gap,staffing suggestions are not stored in the catalog
+billable_action,,gap,GAP - hold and write-off history of billing lines; Workday keeps it in business process history.

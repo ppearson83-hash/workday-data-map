@@ -66,7 +66,7 @@ never a number.
 | `bp_step` | `bp_step_steps_wql.json` (primary) | `businessProcessSteps` (Business Process Event Records; field names from the source's field list) | **one event record: a true step** | shaped; no row of the source has been read from a tenant yet |
 | `bp_step` | `bp_step_wql.json` (secondary) | `businessProcessTransactions` (field names checked against the source's field list) | one business process instance, not one step | shaped |
 | `period_close` | `period_close_wql.json` (primary) | `ledgerPeriodStatusActivityForFinancialReporting` (field list read) | one ledger period instance; open or closed as its latest status row says | **not shaped**: the source has no period end field |
-| `period_close` | `period_close_closes_wql.json` (secondary) | `periodCloses` (field names from the source's field list) | one period close event of a company and fiscal period | **not shaped**: the source has no period end field; counted as context only |
+| `period_close` | `period_close_closes_wql.json` (secondary) | `periodCloses` (field names from the source's field list), with the period end joined from `fiscalPeriods` (ASM-029) | one period close event of a company and fiscal period | shaped when the fiscal period read is in the pull; without it **not shaped** and counted as context only |
 | `journal` | `journal_wql.json` | `journalLines` | one posted journal | **not shaped**: no field is confirmed for the day a journal was posted or for its ledger period |
 | `time_block` | none yet | | | **not shaped**: no mapping |
 
@@ -164,18 +164,38 @@ Doe (EMP123)" is refused twice over).
 them in the source's brackets (`FROM source(prompt = "value")`). A window prompt takes the dates of the mapping's
 window. A prompt whose value is one of the tenant's own instance ids (the company of `periodCloses`) is a
 `run_value`: the run supplies it, no file of this repository holds it, and without it the query is refused. The
-capture of period closes waits for a safe way to pass it: a lookup whose success depends on tenant data would show in
-the public job log, so it is not added yet.
+company lookup below answers it inside the run, so no request file holds one.
+
+**Lookups (ASM-029).** A lookup (`mappings/lookups/`) is a read beside a mapping, never a table. A `join` lookup gives
+one value per instance id: `fiscal_period_end` reads `workdayID` and `fiscalPeriodEndDate` from `fiscalPeriods`, and
+the period close mapping names it under `period_end` with `"join"` instead of a field, so each close event gets the
+end date of its fiscal period by the fiscal period's id. A close event whose period is not in the read is not loaded;
+no end date is made up. A `prompt` lookup gives the ids a `run_value` prompt is answered with: `company` reads every
+company's `workdayID` (at most `max_values`, 100), and the mapping's `prompt_lookups` says which prompt it answers.
+Only instance ids (32 hex characters) and plain dates are taken from a lookup.
+
+Each lookup and each prompted read is its own gated pull under the one staff notice (`demo_pull.pull_with_lookups`):
+the fiscal periods, the company ids, then `periodCloses` once per company. The lines this adds to the public job
+log are fixed: never how many companies there are, how many reads were made, or whether one company's read failed,
+whatever the failure (a 401 or an "expired" answer on one company's read included, since that can depend on the
+company; a dead refresh token has already failed the lookups). Those are in the sealed artifact (`pulls/<read>/`),
+and FIN-03 says when it was measured on part of the companies. Only a failed lookup ends the run, as a failed single
+read always has. The table states every event template prints (shaped or not) still show whether any row was shaped.
+The company ids stay in the sealed pull and the private store (each read's own read list) until the deletion date;
+the raw company rows are not kept. The sealed artifact is padded to size bands (SEC-045), so its size says
+little; the job's duration still grows with the number of companies. This is the lesson from the dropped `prompt_from` of the capture request: an ok or error per
+item that depends on tenant data leaks one bit per item through the log.
 
 **Gated pulls.** A gated pull selects only the mapped fields that stand for a field of the pull plan, plus the row
 key, so the query reads nothing the staff notice does not list. The templates are in `connector/demo/`, each one
-read-only WQL GET (the connector makes one WQL read per pull):
+read-only WQL GET (the connector makes one WQL read per pull, so the period closes template makes several pulls):
 
 | Template | Plan | Selects | Gives |
 |---|---|---|---|
 | `demo-events-bp` | BP-02 | the event record id, the step, its type, the business process name, the awaiting roles, the status and the created and completed dates of the event records of every business process type created in the last 90 days | `bp_step` at step level with no approver; the awaiting role is read (SEC-043) and becomes a fixed code: BP-02; BP-06 is not assessable |
 | `demo-events-bp-instances` | BP-02, BP-06 | the event id, initiated and completed date-times and the transaction status of instances of every business process type initiated in the last 365 days (the whole source times out when read at once) | `bp_step` at instance level with no process type, no awaiting step and no approver: BP-06; BP-02 is not assessable |
-| `demo-events-close` | FIN-03 | nothing: it is refused before any read, because the source has no field for the period end | nothing; FIN-03 has no figure |
+| `demo-events-close` | FIN-03 | nothing: it is refused before any read, because the ledger status source has no field for the period end | nothing; FIN-03 has no figure |
+| `demo-events-period-closes` | FIN-03 | every fiscal period's id and end date, every company's id, then for each company the period close event id, fiscal period, status and completion date | `period_close` with the joined period end: FIN-03, the average days from period end to close, per close event |
 
 The plan names these reads by the catalogue's fields. For BP-02 they are an event record's (`event_record.step`,
 `step_type`, `created_on`, `completed_on`, `status`, `business_process_name`, added to the check catalogue for this

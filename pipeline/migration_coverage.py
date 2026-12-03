@@ -2,18 +2,19 @@
 
     python3 pipeline/migration_coverage.py data
 
-One row per target column of the Finance schema (blueprint/finance/schema.sql) and the PSA schema
-(kb/snapshot/psa/data_model/postgres_schema.sql), and one row per target table named in the HR KB's
-target_schema_mapping.csv (the HR mapping is at table level, so those rows have target_column '*'). Each row says
-what would feed the column in a migration from Workday:
+One row per target column of the Finance schema (blueprint/finance/schema.sql), the PSA schema
+(kb/snapshot/psa/data_model/postgres_schema.sql) and the HR schema (blueprint/hr/schema.sql and the shared core tables in
+blueprint/core/migrations whose comment names HR as owner; MAP-031). Each row says what would feed the column in a migration from Workday:
 
   web_service   a response field of an essential Get operation (data/api_fields.parquet, MAP-019)
   data_lake     a catalog column of the Workday table, readable through the Data Lake (dl_eligible in columns.parquet)
-  raas_report   no bulk operation; the PSA KB documents a custom report (RaaS) as the read path
+  raas_report   no bulk operation; a custom report (RaaS) is the read path
+  defaulted     not read from Workday: the loader or the new system sets it (configuration, audit streams, constants)
   none          nothing found
 
-Matching order: the Finance hand map (kb/snapshot/finance/apis/op_field_map.csv, FIN-017) and the Finance crosswalk
-(blueprint/finance/crosswalk.csv) first, then a name match of the target column against the response fields of the
+Matching order: the Finance hand map (kb/snapshot/finance/apis/op_field_map.csv, FIN-017), the migration maps
+(blueprint/finance/migration_map.csv, MAP-030, and blueprint/hr/migration_map.csv, MAP-031; target_column '*' covers
+the table's remaining columns) and the Finance crosswalk (blueprint/finance/crosswalk.csv) first, then a name match of the target column against the response fields of the
 Get operations for the Workday tables the target table replaces, then against those tables' catalog columns.
 generated marks columns the new system creates itself (ids, timestamps, attributes, embeddings); they count as
 'none' but are left out of the per-table percentages and the worklist. Every row is a mapping guess: source is
@@ -31,8 +32,25 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 FIN_SQL = os.path.join(ROOT, 'blueprint', 'finance', 'schema.sql')
 FIN_XWALK = os.path.join(ROOT, 'blueprint', 'finance', 'crosswalk.csv')
 FIN_MAP = os.path.join(ROOT, 'kb', 'snapshot', 'finance', 'apis', 'op_field_map.csv')
+FIN_MIG = os.path.join(ROOT, 'blueprint', 'finance', 'migration_map.csv')
 PSA_SQL = os.path.join(ROOT, 'kb', 'snapshot', 'psa', 'data_model', 'postgres_schema.sql')
 HR_MAP = os.path.join(ROOT, 'kb', 'snapshot', 'hr', 'data', 'target_schema_mapping.csv')
+HR_MIG = os.path.join(ROOT, 'blueprint', 'hr', 'migration_map.csv')
+
+
+# Get_Workers returns many sub-records whose common field names (status, currency, code) describe the sub-record, not
+# the worker. HR name matches keep only the worker's own sections (from PR #275). HR only.
+HR_SIDE = (r'/Worker_Data/(?!(?:Worker_ID|User_ID|Employment_Data|Compensation_Data|Personal_Data|Organization_Data)\b)'
+           r'|^/Response_Data/Calculated_Time_Block|Military_Service|Stock_Plan|Commission_Plan|Bonus_Plan|Allowance_Plan|Payroll_Reporting|Related_Person')
+# The worker's satellites: the HR KB names them inside the worker row's parentheses or not at all.
+HR_EXTRA = {'person_bank_account': {'worker'}, 'person_statutory': {'worker'}, 'person_special_category': {'worker'},
+            'employment_status': {'worker'}}
+HR_OWN_OPS = {'org_unit': ['Human_Resources.Get_Organizations'], 'org_closure': ['Human_Resources.Get_Organizations']}
+
+
+def HR_SQL():
+    d = os.path.join(ROOT, 'blueprint', 'core', 'migrations')
+    return [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.sql')] + [os.path.join(ROOT, 'blueprint', 'hr', 'schema.sql')]
 
 GENERATED = {'id', 'created_at', 'updated_at', 'attributes', 'embedding', 'idempotency_key', 'export_id', 'load_batch_id'}
 # PSA KB, apis/apis.md "Gaps that need RaaS ...": bulk reads with no Get operation.
@@ -44,7 +62,7 @@ PSA_NONE = {'timesheet': 'No time sheet object in Workday (implied by the Enter 
             'event_log': 'New audit stream; Workday event history is not migrated column by column'}
 # Sub-records that repeat a common field name (manager, location, company) for something other than the record itself.
 SIDE = r'Review|History|Education|Qualification|Management_Chain|Tax_ID|Validation|Phase_Data|Task_Data|Audit|Attachment|Remittance'
-FEEDS = ('web_service', 'raas_report', 'data_lake', 'none')
+FEEDS = ('web_service', 'raas_report', 'data_lake', 'defaulted', 'none')
 
 
 def norm(name):
@@ -55,6 +73,20 @@ def norm(name):
     return s
 
 
+def split_top(body):
+    """Split a CREATE TABLE body on the commas that are not inside parentheses (nested ones included)."""
+    parts, depth, cur = [], 0, []
+    for ch in body:
+        if ch == ',' and depth == 0:
+            parts.append(''.join(cur))
+            cur = []
+            continue
+        depth += (ch == '(') - (ch == ')')
+        cur.append(ch)
+    parts.append(''.join(cur))
+    return parts
+
+
 def sql_tables(text, upper):
     """{table: [columns]} from CREATE TABLE statements (PSA uses upper case keywords)."""
     out = {}
@@ -62,7 +94,7 @@ def sql_tables(text, upper):
     for m in re.finditer(kw + r' (\w+) \((.*?)\n?\);', text, re.S):
         body = re.sub(r'--[^\n]*', '', m.group(2))
         cols = []
-        for part in re.split(r',(?![^()]*\))', body):
+        for part in split_top(body):
             w = part.strip().split()
             if w and w[0].lower() not in ('check', 'unique', 'primary', 'foreign', 'constraint', 'exclude') and not w[0].startswith('('):
                 cols.append(w[0])
@@ -99,12 +131,13 @@ class Sources:
                 out.append(o)
         return out
 
-    def match(self, column, wd_tables, wd_column=None):
-        """(feed, op_id, field_path, workday_table, workday_column, basis) for one target column, or None."""
+    def match(self, column, wd_tables, wd_column=None, skip=None, ops=None):
+        """(feed, op_id, field_path, workday_table, workday_column, basis) for one target column, or None.
+        skip: a regex of response-field paths that describe something other than the record (HR_SIDE)."""
         keys = {norm(column)} | ({norm(wd_column)} if wd_column else set())
         keys.discard('')
-        for o in self.ops_for(wd_tables):
-            hits = sorted((len(p), p) for n, p in self.fields[o] if n in keys)
+        for o in (ops if ops is not None else self.ops_for(wd_tables)):
+            hits = sorted((len(p), p) for n, p in self.fields[o] if n in keys and not (skip and re.search(skip, p)))
             if hits:
                 return 'web_service', o, hits[0][1], '', '', 'api_field'
         for t in sorted(wd_tables):
@@ -128,6 +161,7 @@ def finance(src):
     cols = sql_tables(open(FIN_SQL, encoding='utf-8').read(), upper=False)
     with open(FIN_MAP, newline='', encoding='utf-8') as f:
         hand = {(r['target_table'], r['target_column']): r for r in csv.DictReader(f)}
+    mig = hand_map(FIN_MIG)
     xw, xw_table = {}, defaultdict(set)
     with open(FIN_XWALK, newline='', encoding='utf-8') as f:
         for r in csv.DictReader(f):
@@ -148,6 +182,10 @@ def finance(src):
                                    basis='api_field', confidence='medium', note=h['transform']))
                 else:
                     out.append(row('finance', t, c, h['source_kind'] == 'system', '', confidence='medium', note=h['transform']))
+                continue
+            g = mig.get((t, c)) or (None if gen else mig.get((t, '*')))
+            if g:
+                out.append(hand_row('finance', t, c, g))
                 continue
             x = xw.get((t, c))
             wd_t = {x['workday_kb_table']} if x and x['workday_kb_table'] else set()
@@ -192,31 +230,70 @@ def psa(src):
     return out
 
 
+def hr_tables():
+    """{table: [columns]} for HR: blueprint/hr/schema.sql and the shared core tables whose comment names HR as owner.
+    security/sensitivity/columns.py reads the DDL, so later ALTER TABLE ... ADD COLUMN and DROP TABLE are applied
+    (person_sensitive is dropped by migration 0019). Scope from PR #275."""
+    sys.path.insert(0, os.path.join(ROOT, 'security', 'sensitivity'))
+    import columns as C
+    core, owners = {}, {}
+    paths = HR_SQL()
+    for path in paths[:-1]:
+        text = open(path, encoding='utf-8').read()
+        C.columns_in(text, core)
+        for m in re.finditer(r"comment on table (\w+) is '[^']*?\bowner: ?(\w+)", text, re.I):
+            owners[m.group(1)] = m.group(2)
+    out = {t: cs for t, cs in core.items() if owners.get(t, '').lower() == 'hr'}
+    hr_only = {}
+    C.columns_in(open(paths[-1], encoding='utf-8').read(), hr_only)
+    assert not set(hr_only) & set(out), 'an HR table is defined both in the core and in blueprint/hr'
+    out.update(hr_only)
+    return {t: list(cs) for t, cs in out.items()}
+
+
+def hand_map(path):
+    with open(path, newline='', encoding='utf-8') as f:
+        return {(r['target_table'], r['target_column']): r for r in csv.DictReader(f)}
+
+
+def hand_row(area, t, c, g):
+    op, wt, wc = g['op_id'], g['workday_table'], g['workday_column']
+    return row(area, t, c, False, op.split('.', 1)[1] if op else (wt or ''), g['feed_type'], op, g['response_field'], wt, wc,
+               basis='hand_map', confidence='medium', note=g['note'])
+
+
 def hr(src):
+    """MAP-031: one row per HR schema column. The HR KB's target_schema_mapping.csv names the Workday tables each target
+    table replaces; the HR migration map (blueprint/hr/migration_map.csv) marks what the new system sets itself."""
     with open(HR_MAP, newline='', encoding='utf-8') as f:
         rows = list(csv.DictReader(f))
-    objs = defaultdict(list)
+    tables = hr_tables()
+    objs = defaultdict(set)
     for r in rows:
-        text = r['target_table']
-        while re.search(r'\([^()]*\)', text):
-            text = re.sub(r'\([^()]*\)', ' ', text)
-        for piece in re.split(r'\s*(?:\+| or | / )\s*', text):
-            m = re.match(r'[a-z_]+(?:/[a-z_]+)?', piece.strip())
-            if m:
-                objs[m.group(0)].append(r['workday_table_or_object'])
+        # every HR table the row names, also inside parentheses ('(+ person_contact/person_identity/...)')
+        words = set(re.findall(r'[a-z_]+', r['target_table']))
+        for t in tables:
+            if t in words or (t.startswith('person_') and t[7:] in words):
+                objs[t].add(r['workday_table_or_object'])
+    mig = hand_map(HR_MIG)
     out = []
-    for t in sorted(objs):
-        wd = sorted(set(objs[t]))
-        ops = src.ops_for(set(wd))
-        cat = [x for x in wd if x in src.tables]
-        if ops:
-            out.append(row('hr', t, '*', False, ', '.join(wd), 'web_service', ops[0], basis='api_operation',
-                           note=f'Table-level: {len(src.fields[ops[0]])} response fields of {ops[0]}'))
-        elif cat:
-            out.append(row('hr', t, '*', False, ', '.join(wd), 'data_lake', wd_table=cat[0], basis='catalog_table',
-                           note='Table-level: catalog table readable through the Data Lake'))
-        else:
-            out.append(row('hr', t, '*', t == 'event_log', ', '.join(wd), note='Table-level: no essential operation or catalog table'))
+    for t, cs in sorted(tables.items()):
+        wd = {x for x in objs.get(t, set()) | HR_EXTRA.get(t, set()) | {t} if x in src.tables}
+        # an operation named for the table itself (Get_Positions for position) is the only one asked
+        own = HR_OWN_OPS.get(t) or [o for o in src.ops_for(wd) if re.sub(r'^get_', '', o.split('.', 1)[1].lower()) in (t, t + 's', re.sub(r'y$', 'ies', t))]
+        obj = ', '.join(sorted(wd))
+        for c in cs:
+            gen = c in GENERATED
+            g = mig.get((t, c)) or (None if gen else mig.get((t, '*')))
+            if g:
+                out.append(hand_row('hr', t, c, g))
+                continue
+            m = src.match(c, wd, skip=HR_SIDE, ops=own or None) if wd and not gen else None
+            if m:
+                feed, op, fp, wt, wc, basis = m
+                out.append(row('hr', t, c, False, obj, feed, op, fp, wt, wc, basis))
+            else:
+                out.append(row('hr', t, c, gen, obj, note='Generated by the new system' if gen else ''))
     return out
 
 
