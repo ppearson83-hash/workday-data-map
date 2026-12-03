@@ -621,7 +621,7 @@
   {
     "type": "person.bank_change_urgent",
     "version": 1,
-    "emitted_by": "core 0044 person_set_bank_account (an HR administrator)",
+    "emitted_by": "core 0043 person_set_bank_account (an HR administrator)",
     "subject_type": "person",
     "description": "An HR administrator set someone's pay account to start sooner than 5 days from today, with a stated reason (SEC-046).",
     "example": {
@@ -633,7 +633,7 @@
   {
     "type": "person.bank_change_expired",
     "version": 1,
-    "emitted_by": "core 0044 core_bank_requests_expire and me_bank_change_confirm",
+    "emitted_by": "core 0043 core_bank_requests_expire and me_bank_change_confirm",
     "subject_type": "person",
     "description": "A person's own pay account change closed without applying: the code ran out, or the hold no longer allowed it (SEC-046).",
     "example": {
@@ -645,7 +645,7 @@
   {
     "type": "person.bank_change_locked",
     "version": 1,
-    "emitted_by": "core 0044 me_bank_change_confirm",
+    "emitted_by": "core 0043 me_bank_change_confirm",
     "subject_type": "person",
     "description": "A person's own pay account change was locked after 5 wrong codes (SEC-046).",
     "example": {
@@ -657,7 +657,7 @@
   {
     "type": "person.bank_erased",
     "version": 1,
-    "emitted_by": "core 0044 core_bank_erase (a privacy officer)",
+    "emitted_by": "core 0043 core_bank_erase (a privacy officer)",
     "subject_type": "person",
     "description": "Account numbers of pay accounts that ended before a date were erased; who changed what and when is kept. Counts only, never a number (SEC-046).",
     "example": {
@@ -671,7 +671,7 @@
   {
     "type": "payroll.bank_change",
     "version": 1,
-    "emitted_by": "core 0044 core_bank_payroll_notice (outbox topic, either bank path)",
+    "emitted_by": "core 0043 core_bank_payroll_notice (outbox topic, either bank path)",
     "subject_type": "person",
     "description": "Tells payroll a pay account changes from a date, with masked old and new accounts and whether it lands in the next period not yet sent to payroll (SEC-046).",
     "example": {

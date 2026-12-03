@@ -1,4 +1,4 @@
-"""SEC-046 and SEC-047 (migration 0044): the HR bank path's hold, the payroll notice, events for expired and locked
+"""SEC-046 and SEC-047 (migration 0043): the HR bank path's hold, the payroll notice, events for expired and locked
 requests, bank history erasure, the decision hook dispatcher's call-time check and session outbox rows tied to events.
     PGHOST=127.0.0.1 PGUSER=postgres python -m pytest blueprint/core/tests/test_bank_erasure_outbox.py -q
 """

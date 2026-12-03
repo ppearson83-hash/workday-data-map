@@ -601,7 +601,7 @@
         "event_id": 1234,
         "lands_in_open_period": true
       },
-      "system": "core 0044 core_bank_payroll_notice (outbox topic, either bank path)",
+      "system": "core 0043 core_bank_payroll_notice (outbox topic, either bank path)",
       "dataschema": "urn:tenant-atlas:events:payroll.bank_change:v1",
       "data_schema": {
         "type": "object"
@@ -633,7 +633,7 @@
         "effective_from": "2026-12-08",
         "why": "the code ran out"
       },
-      "system": "core 0044 core_bank_requests_expire and me_bank_change_confirm",
+      "system": "core 0043 core_bank_requests_expire and me_bank_change_confirm",
       "dataschema": "urn:tenant-atlas:events:person.bank_change_expired:v1",
       "data_schema": {
         "type": "object"
@@ -650,7 +650,7 @@
         "effective_from": "2026-12-08",
         "wrong_codes": 5
       },
-      "system": "core 0044 me_bank_change_confirm",
+      "system": "core 0043 me_bank_change_confirm",
       "dataschema": "urn:tenant-atlas:events:person.bank_change_locked:v1",
       "data_schema": {
         "type": "object"
@@ -686,7 +686,7 @@
         "effective_from": "2026-12-04",
         "days_notice": 1
       },
-      "system": "core 0044 person_set_bank_account (an HR administrator)",
+      "system": "core 0043 person_set_bank_account (an HR administrator)",
       "dataschema": "urn:tenant-atlas:events:person.bank_change_urgent:v1",
       "data_schema": {
         "type": "object"
@@ -705,7 +705,7 @@
         "change_requests": 1,
         "sent_codes": 1
       },
-      "system": "core 0044 core_bank_erase (a privacy officer)",
+      "system": "core 0043 core_bank_erase (a privacy officer)",
       "dataschema": "urn:tenant-atlas:events:person.bank_erased:v1",
       "data_schema": {
         "type": "object"
