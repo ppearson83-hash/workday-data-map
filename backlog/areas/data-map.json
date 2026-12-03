@@ -338,7 +338,7 @@
     "SEC-013"
    ],
    "evidence": "app.js line 1 (jsdelivr import), init() Arrow fallback; LESSONS.md DuckDB section; vercel.json; data/columns.arrow 5.2 MB vs columns.parquet 0.44 MB",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "MAP-011",
