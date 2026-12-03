@@ -15,6 +15,9 @@
 --   rank_resource_request (PSA-010); with skills asked for, a worker with none of them is left out.
 -- * Rank: skill_match, then the hours free in the tightest week, then employment id. A model may reword a reason;
 --   it never changes the order (the reason text is complete without one).
+-- * Leave always counts against availability, but only a resource manager or someone who may read the worker's
+--   employment sees it as leave: for anyone else leave_days is null, a reason says nothing about leave, and the dry
+--   run shows bookings and leave as one 'unavailable' figure.
 
 DO $$ BEGIN PERFORM set_config('search_path', 'psa, ' || current_setting('search_path') || ', pg_temp', false); END $$;
 
@@ -46,6 +49,14 @@ CREATE FUNCTION is_resource_manager() RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
   SELECT core_person_id() IS NOT NULL
      AND EXISTS (SELECT 1 FROM staffing_role s WHERE s.person_id = core_person_id() AND s.role = 'resource_manager')
+$$;
+
+-- May the signed-in person see this worker's leave? A resource manager, or someone who may read the worker's
+-- employment (their manager, HR). Leave always counts against availability; only these people see it as leave.
+CREATE FUNCTION may_see_leave(p_employment uuid) RETURNS boolean
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT is_resource_manager()
+      OR coalesce((SELECT core_can(e.person_id, 'employment') FROM employment e WHERE e.id = p_employment), false)
 $$;
 
 -- Each worker's weeks in a window: capacity, hours booked, hours of approved leave and hours free.
@@ -125,7 +136,7 @@ BEGIN
     FROM per_skill ps GROUP BY ps.employment_id
   )
   SELECT f.employment_id, p.preferred_name, wp.location, round(coalesce(sk.m, 1), 4), coalesce(sk.detail, '[]'::jsonb),
-         f.free, round(100 * f.peak, 1), f.leave_days
+         f.free, round(100 * f.peak, 1), CASE WHEN may_see_leave(f.employment_id) THEN f.leave_days END
   FROM fit f
   JOIN worker_profile wp ON wp.employment_id = f.employment_id
   JOIN employment e ON e.id = f.employment_id
@@ -211,7 +222,7 @@ CREATE FUNCTION assign_resource(p_request uuid, p_employment uuid, p_booking tex
   RETURNS jsonb
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE me uuid := core_person_id(); rr resource_request; hrs numeric; weeks jsonb; over jsonb; diff jsonb; aid uuid;
-        ev bigint; worker text;
+        ev bigint; worker text; see_leave boolean;
 BEGIN
   SELECT * INTO rr FROM resource_request WHERE id = p_request FOR UPDATE;
   IF me IS NULL OR rr.id IS NULL OR NOT (is_resource_manager() OR runs_project(rr.project_id)) THEN
@@ -233,15 +244,19 @@ BEGIN
     RAISE EXCEPTION 'assign_resource: no active worker %', p_employment USING ERRCODE = '22023';
   END IF;
   hrs := resource_request_weekly_hours(rr);
+  see_leave := may_see_leave(p_employment);
   -- Each week: hours this booking adds (a part week in proportion to its weekdays), and the load after it.
   WITH w AS (
     SELECT s.week_start, s.capacity, s.booked, s.leave_hours,
            round(hrs * s.window_days / 5.0, 2) AS adds
     FROM staffing_weeks(rr.start_date, rr.end_date, p_employment) s
   )
-  SELECT jsonb_agg(jsonb_build_object('week', week_start, 'capacity', capacity, 'booked', booked, 'leave', leave_hours,
-                                      'adds', adds, 'after', booked + leave_hours + adds,
-                                      'pct', round(100 * (booked + leave_hours + adds) / capacity, 1)) ORDER BY week_start),
+  -- Someone who may not see the worker's leave gets one 'unavailable' figure (bookings and leave together) instead.
+  SELECT jsonb_agg(CASE WHEN see_leave THEN jsonb_build_object('booked', booked, 'leave', leave_hours)
+                        ELSE jsonb_build_object('unavailable', booked + leave_hours) END
+                   || jsonb_build_object('week', week_start, 'capacity', capacity, 'adds', adds,
+                                         'after', booked + leave_hours + adds,
+                                         'pct', round(100 * (booked + leave_hours + adds) / capacity, 1)) ORDER BY week_start),
          coalesce(jsonb_agg(week_start ORDER BY week_start) FILTER (WHERE booked + leave_hours + adds > capacity), '[]')
     INTO weeks, over FROM w;
   diff := jsonb_build_object('request', p_request, 'project_id', rr.project_id, 'employment_id', p_employment,
@@ -342,7 +357,7 @@ BEGIN
   ORDER BY al.period_start, pj.code;
 END $$;
 
-REVOKE ALL ON FUNCTION is_resource_manager(), staffing_weeks(date, date, uuid),
+REVOKE ALL ON FUNCTION is_resource_manager(), may_see_leave(uuid), staffing_weeks(date, date, uuid),
   find_available_people(jsonb, date, date, numeric, uuid), resource_request_weekly_hours(resource_request),
   open_resource_request(uuid, text, date, date, numeric, jsonb, text), propose_staffing(uuid, integer),
   assign_resource(uuid, uuid, text, boolean), confirm_booking(uuid), capacity_for(uuid, date, date) FROM PUBLIC;

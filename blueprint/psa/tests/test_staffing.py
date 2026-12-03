@@ -106,6 +106,11 @@ def w():
         approver = q(f"select approver_person_id from leave_request where bp_task_id = '{out['bp_task_id']}'")
         as_person(approver, f"select leave_decide('{out['bp_task_id']}', 'approve', 'ok', '{uuid.uuid4()}')")
         assert q(f"select status from leave_request where bp_task_id = '{out['bp_task_id']}'") == 'approved'
+        # PSA-0059 (Data migration 4) takes two days off in the second week: still free enough to be staffed.
+        out = json.loads(as_person(person('PSA-0059'), f"select leave_submit('ANNUAL', date '2027-01-12', date '2027-01-13', "
+                                                        f"'Private', '{uuid.uuid4()}')"))
+        approver = q(f"select approver_person_id from leave_request where bp_task_id = '{out['bp_task_id']}'")
+        as_person(approver, f"select leave_decide('{out['bp_task_id']}', 'approve', 'ok', '{uuid.uuid4()}')")
         # PSA-0058 (Data migration 4) is booked full time on another project for the window.
         rid = q(f"insert into resource_request (project_id, status, start_date, end_date, hours_per_week) "
                 f"values ('{W['prj2']}', 'open', date '{FROM}', date '{TO}', 37.5) returning id").split('\n')[0]
@@ -142,7 +147,9 @@ def test_proposals_rank_by_rules_the_same_every_time_and_write_nothing(w):
                "(select count(*) from resource_assignment)")
     sql = f"select json_agg(p order by p.rank) from propose_staffing('{rid}', 5) p"
     first = json.loads(as_person(w['pm'], sql))
-    assert json.loads(as_person(w['rm'], sql)) == first == json.loads(as_person(w['pm'], sql))
+    assert json.loads(as_person(w['pm'], sql)) == first
+    # The resource manager gets the same people in the same order (they may also see leave figures).
+    assert [p['employment_id'] for p in json.loads(as_person(w['rm'], sql))] == [p['employment_id'] for p in first]
     assert [p['rank'] for p in first] == [1, 2, 3, 4, 5]
     keys = [(-float(p['skill_match']), -float(p['free_hours_per_week']), p['employment_id']) for p in first]
     assert keys == sorted(keys)
@@ -201,3 +208,32 @@ def test_the_capacity_read_returns_the_bookings_time_off_would_collide_with(w):
     assert len(json.loads(as_person(w['rm'], f"select json_agg(c) from capacity_for('{who}', date '2027-01-11', date '2027-01-15') c"))) == 2
     refused(session(person('PSA-0001'), f"select count(*) from capacity_for('{who}', date '2027-01-11', date '2027-01-15')"),
             'not your record')
+
+
+def test_only_a_resource_manager_or_the_workers_own_line_sees_leave_and_it_still_counts(w):
+    who = emp('PSA-0059')
+    # The project manager here is neither a resource manager nor able to read PSA-0059's employment.
+    assert as_person(w['pm'], f"select core_can('{person('PSA-0059')}', 'employment')") == 'f'
+    pm_rows = {r['employment_id']: r for r in shortlist(w['pm'], project=w['prj3'])}
+    rm_rows = {r['employment_id']: r for r in shortlist(w['rm'])}
+    assert rm_rows[who]['leave_days'] == 2
+    assert pm_rows[who]['leave_days'] is None
+    # Nobody's leave shows to the project manager except their own (they may read their own employment).
+    own = q(f"select id from employment where person_id = '{w['pm']}'")
+    assert all(r['leave_days'] is None for k, r in pm_rows.items() if k != own)
+    # Leave still counts: the worker away for the whole window is left out for both.
+    assert emp('PSA-0045') not in pm_rows and emp('PSA-0045') not in rm_rows
+    rid = as_person(w['pm'], f"select open_resource_request('{w['prj3']}', null, date '{FROM}', date '{TO}', 22.5, '{SKILLS}')")
+    sql = f"select json_agg(p order by p.rank) from propose_staffing('{rid}', 20) p"
+    pm_prop = {p['employment_id']: p for p in json.loads(as_person(w['pm'], sql))}
+    rm_prop = {p['employment_id']: p for p in json.loads(as_person(w['rm'], sql))}
+    assert 'leave' not in pm_prop[who]['reason'] and pm_prop[who]['factors']['leave_days'] is None
+    assert '2 days of approved leave' in rm_prop[who]['reason']
+    assert [p for p in pm_prop] == [p for p in rm_prop], 'the same order for both'
+    # The dry run: the project manager sees one 'unavailable' figure a week; the resource manager sees the leave.
+    pm_dry = json.loads(as_person(w['pm'], f"select assign_resource('{rid}', '{who}')"))
+    rm_dry = json.loads(as_person(w['rm'], f"select assign_resource('{rid}', '{who}')"))
+    assert all('leave' not in x and 'booked' not in x for x in pm_dry['weeks'])
+    assert [float(x['unavailable']) for x in pm_dry['weeks']] == [0, 15, 0, 0]
+    assert [float(x['leave']) for x in rm_dry['weeks']] == [0, 15, 0, 0]
+    assert [x['pct'] for x in pm_dry['weeks']] == [x['pct'] for x in rm_dry['weeks']]
