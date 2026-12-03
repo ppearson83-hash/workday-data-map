@@ -6760,7 +6760,7 @@
     "INT-025"
    ],
    "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -7925,7 +7925,7 @@
     "FIN-016"
    ],
    "evidence": "psa-kb/security/security.md s2 principle 5 (append-only audit_log: actor, actor_type, on_behalf_of, action, before/after, reason); hr-kb/docs/ai-native-design.md event_log",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8362,7 +8362,7 @@
     "SEC-030"
    ],
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -8698,14 +8698,16 @@
    "effort": "M",
    "priority": "P2",
    "acceptance_criteria": [
-    "Scope rows carry a from and to month, built from assignment history",
-    "A manager's monthly headcount for a past month matches the tree as it was that month",
-    "Leavers appear in the months they were in scope and not after",
-    "The persona leak test (FAB-010) covers a leaver and a person who moved teams",
-    "fabric/README.md limit note is removed"
+    "Dated scope: a manager or HR partner sees a person only for the months that person's assignment sat inside their tree or organisation, using the assignment as of each month. A mover appears in the old manager's view up to the move month and in the new manager's view from it, and neither sees the other side's months",
+    "For a leaver, in-scope months only, a manager sees identity, job, organisation, location, start date, end date and the monthly facts the role could already see. They do not see the termination reason beyond voluntary or involuntary, rehire eligibility, final pay or settlement, or anything dated after the end date. HR partners keep their current class grants, limited to in-scope months",
+    "A leaver stays visible at person level to the manager for 24 months after the end date, then only in aggregate counts, until SEC-011 sets the schedule",
+    "Monthly counts in a manager's view keep the fewer-than-5 suppression, and a month whose change in headcount is 1 to 4 shows the change as suppressed when the role cannot see the person, so a leaver cannot be found by differencing two months",
+    "The persona leak test (FAB-010) covers a leaver, a mover in both directions and a manager whose own tree changed",
+    "The limit note in fabric/README.md is removed"
    ],
    "depends_on": [
-    "FAB-002"
+    "FAB-002",
+    "FAB-010"
    ],
    "status": "proposed",
    "area": "fabric",
@@ -10484,7 +10486,7 @@
    "priority": "P2",
    "acceptance_criteria": "Map menu has nine or fewer entries; a test fails if any section menu exceeds nine; each folded page is linked from its parent view and listed in Find a page and All pages; no page URL changes; docs/BRAND.md records which views were grouped and why.",
    "depends_on": [],
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -10748,7 +10750,7 @@
    "depends_on": [
     "AI-039"
    ],
-   "status": "picked",
+   "status": "in_progress",
    "area": "ai-platform",
    "recommended": false
   },
@@ -11648,7 +11650,7 @@
    "depends_on": [
     "PSA-004"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
