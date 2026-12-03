@@ -119,7 +119,8 @@ def test_the_walk_through_runs_from_hire_to_an_approved_invoice_as_signed_in_peo
     assert out['hire']['position_status'] == 'filled' and out['hire']['approved_by'] == ['P-000239']   # team 1's lead
     inv = out['invoice']
     assert inv['status'] == 'approved' and inv['outbox_events'] == 1 and inv['new_hire_rows'] == 5
-    assert inv['drafted_by'] != inv['approved_by']
+    assert q(db, "select count(*) from psa.invoice where status = 'approved' and approved_by is not null "
+                 "and approved_by is distinct from drafted_by") == '1'
     # Every decision is on record against the signed-in person who made it, not the owner.
     assert q(db, "select count(*) from event_log where event_type = 'worker.hired' and actor_person_id is null "
                  "and bp_instance_id is not null") == '0'

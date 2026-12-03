@@ -46,14 +46,15 @@ invoices and person 10 sets up billing; project managers are named on the projec
 
 | Step | Who | What |
 |---|---|---|
-| 1. Dry run the hire | HR partner P-000007 | `hr_event('hire', ..., dry_run => true)` into open requisition POS-001441 (Client Services team 1) from 2026-11-02: shows the route and the back-dated warning, writes nothing |
+| 1. Dry run the hire | HR partner P-000007 | `hr_event('hire', ..., dry_run => true)` into open requisition POS-001441 (Client Services team 1) from 2026-11-02: shows the route and any warnings (run after 2 November 2026 it warns that the hire is back-dated), writes nothing |
 | 2. Hire | HR partner, then the team lead P-000239 in their inbox | `hr_event(..., false, key)`, then `inbox_decide`: one `worker.hired` event, new person P-000441 (W01441), the position filled |
 | 3. Staff and log the first week | Owner step | An Analyst assignment on PRJ-001 and 5 days of 7 hours, submitted through `timesheet_submission`, then the weekly `time_route` run. No signed-in command writes staffing or time yet (PSA-003's `log_time` is a later row), so this is loaded the way the PSA seed loads time and prints as an owner step |
 | 4. Approve time | PRJ-001's project manager | `approve_time` on the project's waiting tasks: week 8 of the seed and the new hire's week |
 | 5. Draft the invoice | The project manager | `draft_invoice` through 2026-11-08: the lines sum to `get_unbilled`, and the new hire's 5 days are on it |
 | 6. Approve the invoice | Invoice approver P-000009 | `approve_invoice`: status approved, one `customer_invoice.approved` event in the outbox for Finance (FIN-007) |
 
-A second run on the same database stops at the start, because the requisition is filled; build a fresh database to
+The story's dates are fixed, so two runs on fresh builds give the same people, hours and amounts; the invoice date,
+decision times and date-based warnings follow the day it runs. A second run on the same database stops at the start, because the requisition is filled; build a fresh database to
 walk again. The tests (`tests/test_demo.py`) run the walk on a fresh build and check that the scan stays clean
 after it.
 

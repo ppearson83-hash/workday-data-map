@@ -22,9 +22,13 @@ rules all apply:
 
 Signing in: each actor gets an auth id derived from their public id (what an identity provider link would hold), and
 every session sets request.jwt.claims to it. The script prints one line per step and exits 1 on the first failure;
---json prints the result as JSON instead. Dates are fixed, so two runs on two fresh builds give the same numbers.
+--json prints the result as JSON instead. The story's dates are fixed (hire, week of time, invoice cut-off), so two
+runs on two fresh builds give the same people, hours and amounts. Workday-style stamps the functions take from the
+run day (the invoice and due date, decision and event times, and warnings such as back-dated or past the payroll
+cut-off) follow the day it runs, so a checksum taken after the walk is not stable.
 """
 import argparse, json, subprocess, sys
+from decimal import Decimal
 
 HIRE_DATE = '2026-11-02'
 WEEK_END = '2026-11-06'
@@ -96,7 +100,10 @@ def walk(db, say):
     if plan.get('blocked') or db.owner('select count(*) from event_log') != before:
         raise WalkError(f"the hire dry run is blocked or wrote: {plan.get('warnings')}")
     route = [r['step_key'] for r in plan['route']]
-    say(f"1. {HR_PARTNER} dry-runs the hire into {POSITION}: route {', '.join(route)}; nothing written")
+    warned = sorted({w['rule_id'] for w in plan.get('warnings') or []})
+    out['hire_warnings'] = warned
+    say(f"1. {HR_PARTNER} dry-runs the hire into {POSITION}: route {', '.join(route)}"
+        f"{'; warnings ' + ', '.join(warned) if warned else ''}; nothing written")
     started = json.loads(db.as_person(HR_PARTNER, f"select hr_event('hire', {lit(request)}, false, 'demo-walk-hire')"))
     inst = started['bp_instance_id']
 
@@ -104,7 +111,7 @@ def walk(db, say):
     decided = []
     for _ in range(10):
         task = db.owner(f"select t.id || '|' || p.public_id from bp_task t join person p on p.id = t.assignee_person_id "
-                        f"where t.bp_instance_id = '{inst}' and t.status = 'open' order by t.created_at limit 1")
+                        f"where t.bp_instance_id = '{inst}' and t.status = 'open' order by t.created_at, t.id limit 1")
         if not task:
             break
         task_id, who = task.split('|')
@@ -155,8 +162,8 @@ def walk(db, say):
                                 f"where status = 'unbilled'")
     inv = db.as_person(pm, f"select draft_invoice('{project}', null, date '{THROUGH}')")
     x = json.loads(db.as_person(pm, f"select get_invoice('{inv}')"))
-    lines_total = round(sum(float(l['amount']) for l in x['lines']), 2)
-    if x['status'] != 'draft' or round(float(unbilled), 2) != lines_total:
+    lines_total = sum(Decimal(str(l['amount'])) for l in x['lines'])
+    if x['status'] != 'draft' or Decimal(unbilled) != lines_total:
         raise WalkError(f"the draft does not match get_unbilled: {lines_total} against {unbilled}")
     hire_rows = db.owner(f"""select count(*) from invoice_line_source s join invoice_line l on l.id = s.invoice_line_id
                              join billable_transaction b on b.id = s.billable_transaction_id
@@ -173,7 +180,7 @@ def walk(db, say):
     if status != 'approved' or events != '1':
         raise WalkError(f'expected an approved invoice and one outbox event, got {status} and {events}')
     out['invoice'] = {'project': PROJECT, 'drafted_by': pm, 'approved_by': INVOICE_APPROVER, 'lines': len(x['lines']),
-                      'net_amount': lines_total, 'new_hire_rows': int(hire_rows), 'status': status,
+                      'net_amount': str(lines_total), 'new_hire_rows': int(hire_rows), 'status': status,
                       'outbox_events': int(events)}
     say(f"6. {INVOICE_APPROVER} approves it: status {status}, 1 customer_invoice.approved event in the outbox for Finance")
     return out
