@@ -42,15 +42,15 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | MAP-033 Rewrite the knowledge base snapshot column descriptions in our own words | P1 | in_progress | yes |
-| 2 | MAP-030 Work the Finance migration coverage worklist | P2 | in_progress | yes |
-| 3 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
-| 4 | MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release | P2 | picked | yes |
-| 5 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | picked | yes |
-| 6 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | yes |
-| 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 8 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | yes |
-| 9 | MAP-035 Show per operation whether Workday's implementation tooling loads with it | P2 | proposed | yes |
-| 10 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 2 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | in_progress | yes |
+| 3 | MAP-030 Work the Finance migration coverage worklist | P2 | in_progress | yes |
+| 4 | MAP-031 Measure HR migration coverage column by column | P2 | in_progress | yes |
+| 5 | MAP-034 Capture our own field lists for the public load and export operations | P1 | proposed | yes |
+| 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 7 | MAP-015 Add an order-to-cash and procure-to-pay lineage view | P2 | proposed | yes |
+| 8 | MAP-035 Show per operation whether Workday's implementation tooling loads with it | P2 | proposed | yes |
+| 9 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | proposed | yes |
+| 10 | MAP-036 Fold the Map section back to nine views | P2 | proposed | yes |
 | 11 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | proposed | yes |
 | 12 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
@@ -73,7 +73,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-014, HR-007, PSA-006, SEC-008 |
 | 12 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
 | 13 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | proposed | waits on PSA-005 |
-| 14 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017, MAP-014 |
+| 14 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 

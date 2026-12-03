@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-350 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+351 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -532,7 +532,7 @@ Personas: ciso, employee, cfo. From wishes: CISO-14, EMP-15, CFO-03. Depends on:
 
 ### MAP-014 Diff two map versions and flag stale knowledge base facts on each Workday release
 
-P2 · value 4 · effort M · build · status picked
+P2 · value 4 · effort M · build · status done
 
 **Problem.** Nothing detects when a new catalog export or API operation list changes tables, columns or operations that the KBs cite, so counts and join keys rot between releases. The full scheduled-agent loop is too large to start with. INT-012 (engine pinned to a map version) is a consumer of this diff, not a prerequisite.
 
@@ -564,6 +564,267 @@ P2 · value 4 · effort L · explore · status proposed
 
 Personas: cfo, ceo. From wishes: CFO-02, CEO-03. Depends on: MAP-007, MAP-008, FIN-003. Evidence: psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)
 
+### MAP-036 Fold the Map section back to nine views
+
+P2 · value 3 · effort S · build · status proposed
+
+**Problem.** The Map section menu has ten views, one more than the nine the brand rules allow, and new pages keep wanting a tab. A crowded menu makes the main views harder to find.
+
+**Outcome.** The Map menu shows at most nine views. Related views are grouped under one entry, and every folded page stays reachable from its parent view, Find a page and All pages.
+
+**Acceptance criteria**
+
+- [ ] M
+- [ ] a
+- [ ] p
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] u
+- [ ]  
+- [ ] h
+- [ ] a
+- [ ] s
+- [ ]  
+- [ ] n
+- [ ] i
+- [ ] n
+- [ ] e
+- [ ]  
+- [ ] o
+- [ ] r
+- [ ]  
+- [ ] f
+- [ ] e
+- [ ] w
+- [ ] e
+- [ ] r
+- [ ]  
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ] r
+- [ ] i
+- [ ] e
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] t
+- [ ] e
+- [ ] s
+- [ ] t
+- [ ]  
+- [ ] f
+- [ ] a
+- [ ] i
+- [ ] l
+- [ ] s
+- [ ]  
+- [ ] i
+- [ ] f
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] y
+- [ ]  
+- [ ] s
+- [ ] e
+- [ ] c
+- [ ] t
+- [ ] i
+- [ ] o
+- [ ] n
+- [ ]  
+- [ ] m
+- [ ] e
+- [ ] n
+- [ ] u
+- [ ]  
+- [ ] e
+- [ ] x
+- [ ] c
+- [ ] e
+- [ ] e
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] n
+- [ ] i
+- [ ] n
+- [ ] e
+- [ ] ;
+- [ ]  
+- [ ] e
+- [ ] a
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] f
+- [ ] o
+- [ ] l
+- [ ] d
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] i
+- [ ] s
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] n
+- [ ] k
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] f
+- [ ] r
+- [ ] o
+- [ ] m
+- [ ]  
+- [ ] i
+- [ ] t
+- [ ] s
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] r
+- [ ] e
+- [ ] n
+- [ ] t
+- [ ]  
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] l
+- [ ] i
+- [ ] s
+- [ ] t
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] i
+- [ ] n
+- [ ]  
+- [ ] F
+- [ ] i
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] A
+- [ ] l
+- [ ] l
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] n
+- [ ] o
+- [ ]  
+- [ ] p
+- [ ] a
+- [ ] g
+- [ ] e
+- [ ]  
+- [ ] U
+- [ ] R
+- [ ] L
+- [ ]  
+- [ ] c
+- [ ] h
+- [ ] a
+- [ ] n
+- [ ] g
+- [ ] e
+- [ ] s
+- [ ] ;
+- [ ]  
+- [ ] d
+- [ ] o
+- [ ] c
+- [ ] s
+- [ ] /
+- [ ] B
+- [ ] R
+- [ ] A
+- [ ] N
+- [ ] D
+- [ ] .
+- [ ] m
+- [ ] d
+- [ ]  
+- [ ] r
+- [ ] e
+- [ ] c
+- [ ] o
+- [ ] r
+- [ ] d
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] i
+- [ ] c
+- [ ] h
+- [ ]  
+- [ ] v
+- [ ] i
+- [ ] e
+- [ ] w
+- [ ] s
+- [ ]  
+- [ ] w
+- [ ] e
+- [ ] r
+- [ ] e
+- [ ]  
+- [ ] g
+- [ ] r
+- [ ] o
+- [ ] u
+- [ ] p
+- [ ] e
+- [ ] d
+- [ ]  
+- [ ] a
+- [ ] n
+- [ ] d
+- [ ]  
+- [ ] w
+- [ ] h
+- [ ] y
+- [ ] .
+
+Personas: ceo, manager, employee. From wishes: . Depends on: nothing. Evidence: 
+
 ### MAP-010 Self-host the explorer runtime and add a browser smoke test
 
 P2 · value 3 · effort M · build · status proposed
@@ -583,7 +844,7 @@ Personas: cio, ciso. From wishes: CIO-07, CISO-15. Depends on: MAP-001, SEC-013.
 
 ### MAP-021 Publish plain-language 'data about a worker' pages for employees
 
-P2 · value 3 · effort M · explore · status picked
+P2 · value 3 · effort M · explore · status in_progress
 
 **Problem.** Nothing an employee can open exists yet. The answers to 'who can see my pay, bank details, absence or home address, and which integrations send it out' are already in the map (tables, security domains, groups) but only reachable through an MCP client or SQL. The iteration 1 glossary wish (EMP-15) lost its employee audience when it was folded into the architect-facing security crosswalk. The tool half of EMP-22 (a worker-centred MCP answer wrapping who_can_see and trace_chain) has no ai-platform item yet; AI-009 is the nearest, and these pages do not wait for it.
 
