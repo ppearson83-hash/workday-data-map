@@ -1,0 +1,143 @@
+{
+  "_doc": "Which reusable workflow each pull request runs (read by .github/scripts/ci_plan.py). Patterns follow GitHub's paths filter: ** crosses folders, * does not, a leading ! excludes, and the last matching pattern wins. A suite runs when any changed file matches. Changing this file, ci.yml or ci_plan.py runs every suite. On main every suite runs (deploy gate and push triggers).",
+  "always_all": [
+    ".github/workflows/ci.yml",
+    ".github/scripts/ci_plan.py",
+    ".github/ci/suites.json",
+    ".github/scripts/check_migrations.py"
+  ],
+  "suites": {
+    "architecture": [
+      "**"
+    ],
+    "backlog-light": [
+      "backlog/**",
+      "BACKLOG.md",
+      "backlog.json",
+      "docs/**",
+      ".github/workflows/backlog-light.yml"
+    ],
+    "pipeline": [
+      "**",
+      ".github/**",
+      "!backlog/**",
+      "backlog/health/**",
+      "backlog/tools/**",
+      "!BACKLOG.md",
+      "!backlog.json",
+      "!docs/**"
+    ],
+    "e2e": [
+      "**",
+      ".github/**",
+      "!backlog/**",
+      "backlog/health/**",
+      "backlog/tools/**",
+      "!BACKLOG.md",
+      "!backlog.json",
+      "!docs/**"
+    ],
+    "engine": [
+      "engine/**",
+      "data/**",
+      "mcp/data/**",
+      "blueprint/core/**",
+      "blueprint/hr/schema.sql",
+      ".github/workflows/engine.yml"
+    ],
+    "blueprint-schemas": [
+      "blueprint/**",
+      "mcp/ledger.js",
+      "mcp/live.js",
+      "mcp/write_allowlist.js",
+      "mcp/server.js",
+      "mcp/data/**",
+      "mcp/test/ledger_scenario.mjs",
+      ".github/workflows/blueprint-schemas.yml"
+    ],
+    "act": [
+      "mcp/act/**",
+      "evals/lib.mjs",
+      "evals/trace_store.mjs",
+      "blueprint/core/**",
+      "blueprint/hr/schema.sql",
+      "blueprint/psa/schema.sql",
+      "blueprint/finance/schema.sql",
+      "security/autonomy/**",
+      "security/sensitivity/**",
+      "kb/snapshot/hr/data/target_schema_mapping.csv",
+      "tools/openapi-lint/**",
+      "blueprint/finance/cost_model/**",
+      ".github/workflows/act.yml"
+    ],
+    "psa-act": [
+      "apps/psa/**",
+      "mcp/act/**",
+      "blueprint/core/**",
+      "blueprint/psa/**",
+      "security/autonomy/**",
+      ".github/workflows/psa-act.yml"
+    ],
+    "evals": [
+      "mcp/**",
+      "api/**",
+      "kb/**",
+      "data/**",
+      "evals/**",
+      "security/redteam/**",
+      ".github/workflows/evals.yml"
+    ],
+    "fabric": [
+      "fabric/**",
+      "staging/**",
+      "blueprint/core/**",
+      "blueprint/hr/schema.sql",
+      "blueprint/finance/schema.sql",
+      "blueprint/finance/seed/**",
+      "blueprint/psa/migrations/**",
+      "blueprint/psa/seed/**",
+      "security/sensitivity/register.csv",
+      ".github/workflows/fabric.yml"
+    ],
+    "leave": [
+      "apps/leave/**",
+      "blueprint/core/**",
+      "package.json",
+      "package-lock.json",
+      ".github/workflows/leave.yml"
+    ],
+    "migrate": [
+      "migrate/**",
+      ".github/workflows/migrate.yml",
+      "blueprint/finance/ledger_target/business_central.json",
+      "blueprint/finance/schema.sql",
+      "blueprint/hr/schema.sql",
+      "blueprint/core/migrations/**",
+      "security/sensitivity/register.csv"
+    ]
+  },
+  "_fresh_doc": "Shared and generated paths: a pull request touching any of these must contain the current main when ci-gate runs, because two such PRs can each pass alone and break main together (stale data/manifest.json, migration order, rebuilt outputs). Merge main in (or call update-branch) and the gate reruns.",
+  "fresh_paths": [
+    "data/**",
+    "mcp/data/**",
+    "mcp/test/expected_counts.json",
+    "kb/reports/**",
+    "engine/examples/**",
+    "opmodel/*.json",
+    "blueprint/*/schema.sql",
+    "blueprint/*/migrations/**",
+    "blueprint/*/migration_map.csv",
+    "requirements.lock",
+    "engine/requirements.lock",
+    "pipeline/**",
+    "package-lock.json",
+    "fabric/out/**",
+    "fabric/model/**",
+    "fabric/workspace/**",
+    "blueprint/check/**",
+    "blueprint/psa/load_check.md",
+    "blueprint/finance/cost_model/**",
+    "mcp/act/registry/generated/**",
+    "migrate/DATA_DICTIONARY.md"
+  ]
+}

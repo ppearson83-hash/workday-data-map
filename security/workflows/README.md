@@ -81,6 +81,11 @@ only in `model-run` (by hand, from main) and `live-behaviour-model` (after a mer
 scripted packs. Owner step: create `model-evals` limited to main, move ANTHROPIC_API_KEY into it, and delete the
 repository-level copy, which any branch push workflow can read.
 
+The INT-020 reference run (`integration-run.yml`) reads `INT_REF_SFTP_KEY` from the `integration-runs` environment.
+Owner step: in Settings, Environments, integration-runs (GitHub creates it on the first run), limit deployment
+branches to `main`, then run `bash engine/host/new_key.sh`. The job's `if:` on main is a tripwire only: a branch can
+edit it and dispatch itself, so the environment's branch rule is what keeps the key on main.
+
 ## Starting stage 1 by hand
 
 A push from a cloud session sometimes starts no workflow (seen 2026-12-02). For the tenant-build, capture and
@@ -107,14 +112,11 @@ show the band only. Unsealing needs no change: tar stops at its end-of-archive m
 make a result up to four times larger, and `openssl cms` holds it in memory: fine for today's results (well under
 the 1 GiB band), worth revisiting if a run ever nears the runner's memory.
 
-Not covered: the migrate run prints a scrubbed copy of its result in clear (`migrate/cli.mjs` `publicCopy`), and
-that copy keeps whole-number counts, such as rows loaded per entity, by the earlier public-logs decision (#161).
-For migrate the counts in the log are therefore exact, and padding its sealed file adds nothing. Follow-up: band
-or drop those counts once the migration thread agrees (operators can read exact counts from the sealed result with
-`migrate/tools/fetch_run.sh`).
+The migrate run's clear-text copy of its result (`migrate/cli.mjs` `publicCopy`) shows counts in bands too, and
+lists only distinct values (SEC-048, #339), so its log says no more than the sealed file's size does. Operators read
+exact counts from the sealed result with `migrate/tools/fetch_run.sh`.
 
 Run time is the remaining signal: a job that reads more takes longer. Decision (2026-12-03): accept it. Time is
 dominated by the tenant's response times and GitHub's runner start, so it is a weak and noisy proxy for counts, and
 a fixed minimum run time would spend free Actions minutes on every run while still leaking whatever exceeds it.
-Revisit if a run ever pulls per-person records whose count is itself sensitive. The migrate counts above are a
-much stronger signal than run time and are tracked separately.
+Revisit if a run ever pulls per-person records whose count is itself sensitive.

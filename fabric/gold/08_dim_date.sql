@@ -5,5 +5,6 @@ with d as (select 0 as n union all select 1 union all select 2 union all select 
            where a.n + 10 * b.n + 100 * c.n + 1000 * e.n < 5000),
      x as (select {{date_add(date '2015-01-01', k.n)}} as date_key from k)
 select x.date_key, year(x.date_key) as year_number, month(x.date_key) as month_number,
-       year(x.date_key) * 100 + month(x.date_key) as year_month
+       year(x.date_key) * 100 + month(x.date_key) as year_month,
+       make_date(year(x.date_key), month(x.date_key), 1) as month_start
 from x

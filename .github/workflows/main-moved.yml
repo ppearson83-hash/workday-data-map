@@ -1,0 +1,29 @@
+name: main-moved
+# CI-001: when main moves, an open pull request that changes shared or generated files (fresh_paths in
+# .github/ci/suites.json) and no longer contains main gets the required commit status `fresh` set to failure, so
+# auto-merge cannot land a stale data/manifest.json or a migration tested on an old main. Merging main into the
+# branch reruns ci.yml, which sets `fresh` back to success. Reads pull requests, writes only commit statuses.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: main-moved
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  mark-behind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Mark open pull requests that fell behind main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 .github/scripts/ci_plan.py moved "$GITHUB_SHA"

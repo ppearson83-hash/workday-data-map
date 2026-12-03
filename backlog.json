@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 354,
+  "items": 361,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -3340,7 +3340,7 @@
     "FIN-019"
    ],
    "evidence": "psa-kb/api_design_ai_native.md /invoices :draft :approve :void and tool draft_invoice; ai_native_notes.md row customer_invoice_proposal_event; lifecycle.md quote-to-cash; README: T&M and fixed paths meet in customer_invoice_line",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -4302,7 +4302,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "psa",
    "recommended": false
   },
@@ -4334,7 +4334,7 @@
     "PSA-003"
    ],
    "evidence": "psa-kb/README key finding 3; data_model.md chains customer_contract_line -> billing_schedule -> billing_installment and -> revenue_recognition_schedule -> revenue_recognition_installment; postgres_schema.sql billing_schedule, revenue_schedule",
-   "status": "in_progress",
+   "status": "done",
    "area": "psa",
    "recommended": false
   },
@@ -5051,6 +5051,34 @@
    "recommended": false
   },
   {
+   "id": "INT-037",
+   "title": "Define a prebuilt connector pack and list the connectors on one page",
+   "type": "build",
+   "problem": "Each new target system would be wired by hand, and nobody can see which systems we connect to, what each one carries or what it cannot take.",
+   "outcome": "A connector is one target adapter (the five INT-029 calls) plus a pack: the objects it writes, the field map from staged blueprint columns, what it cannot carry, how it signs in and which free test org proves it. A public page lists every connector from the packs.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "S",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "A connector pack is one JSON file per target with a schema and a validator that CI runs",
+    "Every mapped field names a staged blueprint column, so the map comes from the data map and never from tenant fields",
+    "Business Central is described as the first pack without changing how it runs",
+    "A public page lists the packs (types and field names only, no tenant data, SEC-003) and is in the publish list and architecture/modules.json"
+   ],
+   "depends_on": [
+    "INT-029"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-029",
    "title": "Fail CI when a new module folder, workflow or AI model is missing from the architecture view",
    "type": "build",
@@ -5175,7 +5203,7 @@
     "HR-003"
    ],
    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
-   "status": "proposed",
+   "status": "picked",
    "area": "psa",
    "recommended": false
   },
@@ -5988,7 +6016,7 @@
     "SEC-040"
    ],
    "evidence": "Owner decision 2026-12-02 ('can we do it without'), relayed by the coordinator; evals/ and .github/workflows/evals.yml",
-   "status": "in_progress",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -6464,7 +6492,7 @@
     "SEC-005"
    ],
    "evidence": "/mnt/project-files/consultant-in-a-box/check_catalogue.csv ORG-01, ORG-03, ORG-05, JA-01, RW-03, RW-04, DQ-01 and gaps.csv G3 (rules as SQL with thresholds); hr-kb/docs/ai-native-design.md section 5 (POST /events?dry_run=true)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "hr",
    "recommended": false
   },
@@ -6592,7 +6620,7 @@
     "AI-012"
    ],
    "evidence": "ENGINE_README.md (integration.yaml 'runs on the generic runtime outside Workday'); vercel.json 10 s limit",
-   "status": "proposed",
+   "status": "done",
    "area": "integration",
    "recommended": false
   },
@@ -6702,6 +6730,37 @@
    "depends_on": [],
    "evidence": "Asked for by the owner, 2026-12-02; pull request 291",
    "status": "done",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-038",
+   "title": "Prebuilt Salesforce connector: workers to Contacts and customers to Accounts",
+   "type": "build",
+   "problem": "Customers that run Salesforce re-key workers and customers by hand, or pay for an integration platform.",
+   "outcome": "A Salesforce target adapter that upserts workers as Contacts and customers as Accounts through the REST API, matched on a Workday id external-ID field, with dry run as the default and a read-back after every apply.",
+   "personas": [
+    "cio",
+    "cfo",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check and a test against a fake Salesforce shows create, update, skip and a rerun that writes nothing",
+    "Sign-in is the OAuth client credentials flow of an External Client App; secrets live in a GitHub environment that Phill fills, and no record values appear in public logs",
+    "Worker rows reach Salesforce only when the signed-off people scope names salesforce as the target",
+    "One live dry run and one apply against a free Developer Edition org, with the counts read back"
+   ],
+   "depends_on": [
+    "INT-029",
+    "INT-037",
+    "INT-025"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "in_progress",
    "area": "integration",
    "recommended": false
   },
@@ -7866,7 +7925,7 @@
     "FIN-016"
    ],
    "evidence": "psa-kb/security/security.md s2 principle 5 (append-only audit_log: actor, actor_type, on_behalf_of, action, before/after, reason); hr-kb/docs/ai-native-design.md event_log",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "security",
    "recommended": false
   },
@@ -8248,7 +8307,7 @@
    ],
    "depends_on": [],
    "evidence": "Implementation catalogue findings (private store, implementation-catalog/FINDINGS.md), asked for by the owner for loading and migrating, 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -8303,7 +8362,7 @@
     "SEC-030"
    ],
    "evidence": "Found by Security while building SEC-030 slice 1 (pull request 319), 2026-12-02",
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -8620,6 +8679,37 @@
     "FAB-002"
    ],
    "status": "in_progress",
+   "area": "fabric",
+   "recommended": false
+  },
+  {
+   "id": "FAB-012",
+   "title": "Managers and HR partners see leavers and past team members in Fabric history",
+   "type": "feature",
+   "problem": "The Fabric security scope gives managers and HR partners only people with a current assignment. Leavers vanish from their reports, and monthly history counts only today's team, so turnover and headcount trends are wrong for exactly the people who need them.",
+   "outcome": "Scope is dated: a manager sees each person for the months that person was in their tree, including leavers, and nothing outside it.",
+   "personas": [
+    "ciso",
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 4,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "Dated scope: a manager or HR partner sees a person only for the months that person's assignment sat inside their tree or organisation, using the assignment as of each month. A mover appears in the old manager's view up to the move month and in the new manager's view from it, and neither sees the other side's months",
+    "For a leaver, in-scope months only, a manager sees identity, job, organisation, location, start date, end date and the monthly facts the role could already see. They do not see the termination reason beyond voluntary or involuntary, rehire eligibility, final pay or settlement, or anything dated after the end date. HR partners keep their current class grants, limited to in-scope months",
+    "A leaver stays visible at person level to the manager for 24 months after the end date, then only in aggregate counts, until SEC-011 sets the schedule",
+    "Monthly counts in a manager's view keep the fewer-than-5 suppression, and a month whose change in headcount is 1 to 4 shows the change as suppressed when the role cannot see the person, so a leaver cannot be found by differencing two months",
+    "The persona leak test (FAB-010) covers a leaver, a mover in both directions and a manager whose own tree changed",
+    "The limit note in fabric/README.md is removed"
+   ],
+   "depends_on": [
+    "FAB-002",
+    "FAB-010"
+   ],
+   "status": "proposed",
    "area": "fabric",
    "recommended": false
   },
@@ -9465,7 +9555,7 @@
     "SEC-003"
    ],
    "evidence": "hr-kb/docs/ai-native-design.md section 2 (PGlite for demos) and section 9 roadmap phases 0-2; psa-kb/data_model/postgres_schema.sql (41 tables); psa-kb/business_processes/lifecycle.md (staff to bill)",
-   "status": "proposed",
+   "status": "done",
    "area": "ai-platform",
    "recommended": false
   },
@@ -9537,7 +9627,7 @@
     "SEC-012"
    ],
    "evidence": "psa-kb/business_processes/lifecycle.md step 11 (Customer Payment Event marked inferred, outside psa_core); catalog tables customer_payment_for_invoices (65 columns), customer_payment_application (14), customer_payment_overpayment (151)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "finance",
    "recommended": false
   },
@@ -9797,7 +9887,7 @@
     "FIN-003"
    ],
    "evidence": "psa-kb/psa_chain.csv, business_processes/lifecycle.md sections 2-4; data/relationships.parquet; psa-kb/source/full_catalog_flat.csv (requisition, purchase_order, receipt, supplier_invoice_document, supplier_payment, settlement_run)",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "data-map",
    "recommended": false
   },
@@ -9972,7 +10062,7 @@
     "TB-002"
    ],
    "evidence": "timeline/seal.sh",
-   "status": "proposed",
+   "status": "done",
    "area": "tenant-build",
    "recommended": false
   },
@@ -10396,7 +10486,7 @@
    "priority": "P2",
    "acceptance_criteria": "Map menu has nine or fewer entries; a test fails if any section menu exceeds nine; each folded page is linked from its parent view and listed in Find a page and All pages; no page URL changes; docs/BRAND.md records which views were grouped and why.",
    "depends_on": [],
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -10575,7 +10665,7 @@
     "ASM-006"
    ],
    "evidence": "tenant-native-audits.md (configuration exception audits list); check_catalogue DQ-01..04, PLT-01, PLT-02",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10612,7 +10702,7 @@
     "ASM-011"
    ],
    "evidence": "backlog/health/README.md (six source personas); backlog/health/checks.json HC-D-021, HC-D-016, HC-D-035, HC-D-012; SCORE.md pillar weights",
-   "status": "picked",
+   "status": "done",
    "area": "tenant-health",
    "recommended": false
   },
@@ -10640,6 +10730,28 @@
    "source_wishes": [],
    "evidence": "usage/README.md",
    "area": "usage",
+   "recommended": false
+  },
+  {
+   "id": "AI-043",
+   "title": "Make the free-model eval score all three suites and find out why it scores 12.5%",
+   "type": "build",
+   "problem": "The daily eval on the free Workers AI model answered the 16-question map sample and passed 2 of 16, then ran out of the free daily allowance, so the live and plain-English SQL samples were skipped. A score from one suite, at 12.5%, says little, and nobody knows whether the low score is the model, the prompts or the tools. The scheduled run also did not start on its first night.",
+   "outcome": "One daily run scores all three suites inside the free allowance, the scorecard says why questions failed, and a missed schedule is noticed.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": "Daily sample sized and ordered so map, live and SQL suites all get scored within the free allowance (rotate questions across days); scorecard groups failures by cause (wrong tool, wrong argument, wrong answer, ran out of turns); the top cause has a fix or a written reason it cannot be fixed on a free model; a check flags when no scheduled eval ran in 36 hours; paid model spend stays 0.",
+   "depends_on": [
+    "AI-039"
+   ],
+   "status": "in_progress",
+   "area": "ai-platform",
    "recommended": false
   },
   {
@@ -10767,7 +10879,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -10865,6 +10977,89 @@
    "recommended": false
   },
   {
+   "id": "INT-039",
+   "title": "Prebuilt HubSpot connector: customers to Companies and their contacts",
+   "type": "build",
+   "problem": "HubSpot is the free CRM many small customers use, and it has no Workday connector of its own.",
+   "outcome": "A HubSpot target adapter that upserts Companies (and, when the scope allows, worker Contacts) through the CRM v3 API with a private app token, tested on a free HubSpot account.",
+   "personas": [
+    "cio",
+    "cfo"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check against a fake HubSpot in tests",
+    "Records are matched on a unique Workday id property, so a rerun writes nothing",
+    "One live dry run against a free HubSpot account"
+   ],
+   "depends_on": [
+    "INT-037"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-040",
+   "title": "Prebuilt ServiceNow connector: workers to users and organisations to departments",
+   "type": "build",
+   "problem": "IT service desks need joiners, movers and leavers from HR, and building the feed is a common consulting job.",
+   "outcome": "A ServiceNow target adapter that writes sys_user and cmn_department through the Table API, tested on a free Personal Developer Instance.",
+   "personas": [
+    "cio",
+    "chro"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check against a fake ServiceNow in tests",
+    "Leavers are set inactive, never deleted",
+    "One live dry run against a free Personal Developer Instance"
+   ],
+   "depends_on": [
+    "INT-037",
+    "INT-025"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
+   "id": "INT-041",
+   "title": "Generic SCIM 2.0 target adapter for identity apps such as Slack, Atlassian and Zoom",
+   "type": "build",
+   "problem": "Most SaaS apps take users through SCIM, but each one would otherwise need its own connector. Slack offers SCIM only on paid plans, so a Slack-only build cannot be tested for free.",
+   "outcome": "One SCIM 2.0 target adapter that provisions and deprovisions users from staged rows, built from the engine's existing SCIM example, so any app with a /Users endpoint is covered.",
+   "personas": [
+    "cio",
+    "ciso"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P2",
+   "acceptance_criteria": [
+    "The adapter passes the five-call check against a fake SCIM server in tests, using the same fields as engine/examples/scim",
+    "A leaver is sent active=false, never deleted",
+    "The pack lists which apps need a paid plan for SCIM, so nobody is told it is free when it is not"
+   ],
+   "depends_on": [
+    "INT-037",
+    "INT-025"
+   ],
+   "evidence": "Asked for by the owner, 2026-12-03 (thread \"Add prebuilt connectors like Salesforce\")",
+   "status": "proposed",
+   "area": "integration",
+   "recommended": false
+  },
+  {
    "id": "MAP-010",
    "title": "Self-host the explorer runtime and add a browser smoke test",
    "type": "build",
@@ -10892,7 +11087,7 @@
     "SEC-013"
    ],
    "evidence": "app.js line 1 (jsdelivr import), init() Arrow fallback; LESSONS.md DuckDB section; vercel.json; data/columns.arrow 5.2 MB vs columns.parquet 0.44 MB",
-   "status": "picked",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -10928,7 +11123,7 @@
     "INT-014"
    ],
    "evidence": "mcp/server.js tools find_object, describe_table, trace_chain, who_can_see; data/domains.parquet, security_groups.parquet; hr-kb/data/table_security_domains.csv; engine out/mapping.yaml (draft PR #6)",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -11041,7 +11236,7 @@
     "TB-001"
    ],
    "evidence": "engine/ (report_definition.yaml); health TH RaaS reports",
-   "status": "proposed",
+   "status": "in_progress",
    "area": "tenant-build",
    "recommended": false
   },
@@ -11068,7 +11263,7 @@
     "TB-004"
    ],
    "evidence": "health/capture.py score; capture/",
-   "status": "proposed",
+   "status": "picked",
    "area": "tenant-build",
    "recommended": false
   },
@@ -11331,7 +11526,7 @@
     "SEC-003"
    ],
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
-   "status": "proposed",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
@@ -11455,7 +11650,7 @@
    "depends_on": [
     "PSA-004"
    ],
-   "status": "proposed",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -11477,7 +11672,7 @@
    "depends_on": [
     "SEC-045"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "security",
    "recommended": false
   },
@@ -11529,7 +11724,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },
