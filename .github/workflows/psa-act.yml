@@ -25,4 +25,4 @@ jobs:
           npm ci --prefix mcp/act
           npm ci --prefix apps/psa/act
       - name: Conformance kit, phrasing fixture and acceptance tests
-        run: node --test apps/psa/act/test/psa_act.test.mjs apps/psa/act/test/prefill.test.mjs
+        run: node --test apps/psa/act/test/psa_act.test.mjs apps/psa/act/test/prefill.test.mjs apps/psa/web/test/render.test.mjs
