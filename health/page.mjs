@@ -312,7 +312,7 @@ __PILLARS__
 </section>
 </div>
 <footer class="ds-footer">Scores run from 300 to 850. Poor 300 to 579, Fair 580 to 669, Good 670 to 739, Very good 740 to 799, Exceptional 800 to 850. Nothing on this page is stored on the server. The score is a diagnostic of the checks that ran. It is not an audit opinion.</footer>
-</main>${siteFooter()}`.replace('__GAUGE__', () => GAUGE).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
+</main>${siteFooter({ local: true })}`.replace('__GAUGE__', () => GAUGE).replace('__TILES__', () => TILES).replace('__PILLARS__', () => PILLAR_TILES);
 
 // The DOM builders go into the page script as source (Function.prototype.toString), in their own scope. They lean on
 // three small private helpers in design/dist/charts.mjs; these are copies of them, word for word, and

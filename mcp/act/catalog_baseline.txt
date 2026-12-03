@@ -696,13 +696,6 @@ public.payment_application
 public.payment_application.amount
 public.payment_application.document_id
 public.payment_application.payment_id
-public.person_bank_account
-public.person_bank_account.account_no
-public.person_bank_account.iban
-public.person_bank_account.id
-public.person_bank_account.person_id
-public.person_bank_account.sort_code
-public.person_bank_account.valid_during
 public.posting_rule
 public.posting_rule.credit_account_id
 public.posting_rule.debit_account_id

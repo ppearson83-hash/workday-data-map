@@ -792,7 +792,7 @@
           "psa"
         ],
         "summary": "Preview: Enter time",
-        "description": "Records a time entry for the signed-in worker. Rule R-TIME-001 completes an entry inside the worker's schedule on a project they are assigned to; anything else goes to the project manager with the rule's reasons.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier rule_completed (rule R-TIME-001). An agent may submit after the person says go ahead; the rule or the project manager completes it. Approver: The project manager, for an entry the rule does not approve.",
+        "description": "Records a time entry for the signed-in worker. Rule R-TIME-001 completes an entry inside the worker's schedule on a project they are assigned to; anything else goes to the project manager with the rule's reasons.\n\nNothing is written. Returns the diff, the routing and a single-use token for submit. Tier rule_completed (rule R-TIME-001). An agent may submit after the person says go ahead; the rule or the project manager completes it. Approver: The project manager, for an entry outside the rule.",
         "security": [
           {
             "signIn": []
@@ -926,7 +926,7 @@
           "psa"
         ],
         "summary": "Submit: Enter time",
-        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier rule_completed (rule R-TIME-001). An agent may submit after the person says go ahead; the rule or the project manager completes it. Approver: The project manager, for an entry the rule does not approve.",
+        "description": "Submits the previewed change, only after the person says go ahead. The same input and the dry-run token are required; a replay with the same idempotency key returns the first answer. Tier rule_completed (rule R-TIME-001). An agent may submit after the person says go ahead; the rule or the project manager completes it. Approver: The project manager, for an entry outside the rule.",
         "security": [
           {
             "signIn": []

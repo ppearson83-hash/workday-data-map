@@ -277,9 +277,9 @@
   },
   {
    "concept": "Counterparty bank account",
-   "note": "HR person_bank_account is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.",
+   "note": "The core person_bank_account (moved from HR by SEC-030) is a person's pay account, the same idea as Finance party_bank_account; Finance bank_account is the company's own account.",
    "sides": {
-    "hr": [
+    "core": [
      {
       "table": "person_bank_account",
       "columns": [
@@ -288,7 +288,8 @@
        "iban",
        "sort_code",
        "account_no",
-       "valid_during"
+       "valid_during",
+       "event_id"
       ]
      }
     ],
