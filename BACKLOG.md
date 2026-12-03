@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-363 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+364 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -1777,6 +1777,25 @@ P1 · value 3 · effort M · build · status done
 - [ ] Explorer views are grouped by section in design/src/charts.mjs.
 
 Personas: ceo, cio, manager, employee. From wishes: . Depends on: AI-030. Evidence: 
+
+### AI-044 Keep the free AI allowance from running out: see who spends it and cap each use
+
+P1 · value 3 · effort M · hardening · status proposed
+
+**Problem.** The free Workers AI allowance (10,000 neurons a day) is spent by morning, so the daily evals score nothing and the public plain-English SQL box fails with errors later in the day. Nobody can see what is spending it: the public site, tests from build threads, or something else on the same account.
+
+**Outcome.** Each use of the free model has its own daily budget and a count we can read, the public SQL box says plainly when the allowance is used up, and the evals always have enough left to run.
+
+**Acceptance criteria**
+
+- [ ] Every Workers AI call records its use against a named caller (public SQL box, evals, agents) in a counter we can read without the Cloudflare dashboard
+- [ ] Each caller has a daily cap, with the evals reserved first
+- [ ] When the cap or the allowance is hit, the public SQL box shows a plain message instead of an error
+- [ ] Automated tests and build threads use a stub by default, not the live model
+- [ ] Paid spend stays at 0
+- [ ] A status line shows today's use by caller
+
+Personas: caio, cio. From wishes: . Depends on: AI-043. Evidence: 
 
 ### AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard
 

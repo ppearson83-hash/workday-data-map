@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 363,
+  "items": 364,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -7893,6 +7893,35 @@
     "AI-030"
    ],
    "status": "done",
+   "area": "ai-platform",
+   "recommended": false
+  },
+  {
+   "id": "AI-044",
+   "title": "Keep the free AI allowance from running out: see who spends it and cap each use",
+   "type": "hardening",
+   "problem": "The free Workers AI allowance (10,000 neurons a day) is spent by morning, so the daily evals score nothing and the public plain-English SQL box fails with errors later in the day. Nobody can see what is spending it: the public site, tests from build threads, or something else on the same account.",
+   "outcome": "Each use of the free model has its own daily budget and a count we can read, the public SQL box says plainly when the allowance is used up, and the evals always have enough left to run.",
+   "personas": [
+    "caio",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 3,
+   "effort": "M",
+   "priority": "P1",
+   "acceptance_criteria": [
+    "Every Workers AI call records its use against a named caller (public SQL box, evals, agents) in a counter we can read without the Cloudflare dashboard",
+    "Each caller has a daily cap, with the evals reserved first",
+    "When the cap or the allowance is hit, the public SQL box shows a plain message instead of an error",
+    "Automated tests and build threads use a stub by default, not the live model",
+    "Paid spend stays at 0",
+    "A status line shows today's use by caller"
+   ],
+   "depends_on": [
+    "AI-043"
+   ],
+   "status": "proposed",
    "area": "ai-platform",
    "recommended": false
   },

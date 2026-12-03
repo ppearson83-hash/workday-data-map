@@ -59,9 +59,10 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
 | 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
 | 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, PSA-006, SEC-008 |
-| 12 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
-| 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 11 | AI-044 Keep the free AI allowance from running out: see who spends it and cap each use | P1 | proposed | waits on AI-043 |
+| 12 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, PSA-006, SEC-008 |
+| 13 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
+| 14 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 

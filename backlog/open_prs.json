@@ -31,7 +31,7 @@
  },
  {
   "number": 376,
-  "title": "CI-002: start scheduled workflows from the Worker's free cron",
+  "title": "CI-002: scheduled workflows from the Worker cron; fresh ignores main's non-data commits",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/376"
  },
@@ -44,7 +44,7 @@
  {
   "number": 379,
   "title": "SEC-049: Supabase setup takes TEMPORARY from PUBLIC and the API roles",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
  },
  {
@@ -56,7 +56,7 @@
  {
   "number": 382,
   "title": "HR-008: load current-state HR data from a Workday staging run and reconcile it",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/382"
  },
  {
