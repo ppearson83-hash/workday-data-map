@@ -22,11 +22,5 @@
   "title": "SEC-008: log every sensitive read, weekly review, employee sees who read their record (core 0053)",
   "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/409"
- },
- {
-  "number": 410,
-  "title": "FIN-013: payroll cost interface (import, post by cost center, allocate to projects)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/410"
  }
 ]
