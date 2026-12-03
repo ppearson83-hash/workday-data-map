@@ -784,8 +784,8 @@ begin
   -- People post general journals and loads post imports. Sub-ledger journals (customer and supplier invoices) come
   -- only through fin_post_subledger_events (FIN-007), which passes p_subledger; that flag is not reachable from any
   -- granted function.
-  if p_subledger and src not in ('customer_invoice', 'supplier_invoice') then
-    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices' using errcode = 'check_violation';
+  if p_subledger and src not in ('customer_invoice', 'supplier_invoice', 'settlement') then
+    raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices and customer receipts' using errcode = 'check_violation';
   end if;
   if p_reverses is null and not p_subledger and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
                                                   when 'loader' then array['manual', 'payroll']
@@ -970,7 +970,7 @@ begin
     raise exception 'reverse journal: journal % is intercompany; reverse its group with fin_reverse_intercompany', p_journal
       using errcode = 'check_violation';
   end if;
-  if j.journal_source in ('customer_invoice', 'supplier_invoice') then
+  if j.journal_source in ('customer_invoice', 'supplier_invoice') or j.idempotency_key like 'subledger:%' then
     raise exception 'reverse journal: journal % was posted from a sub-ledger event; the sub-ledger corrects it with its own event (FIN-007)',
       p_journal using errcode = 'check_violation';
   end if;
@@ -1985,7 +1985,7 @@ end $$;
 create table fin_posting_rule (
   rule_code text not null check (rule_code ~ '^[a-z0-9_]{1,60}$'),
   version int not null check (version > 0),
-  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice')
+  event_type text not null check (split_part(event_type, '.', 1) in ('customer_invoice', 'supplier_invoice', 'customer_payment')
                                    and event_type ~ '^[a-z_]+\.[a-z_]+$'),   -- the sub-ledger journal sources
   basis text not null check (basis in ('line', 'total')),
   condition jsonb not null default '{}' check (jsonb_typeof(condition) = 'object'),
@@ -2129,8 +2129,8 @@ begin
      or length(ce ->> 'id') > 200 or length(ce ->> 'source') > 200 then
     raise exception 'sub-ledger event: a CloudEvents 1.0 envelope with id, source, type and object data is needed' using errcode = 'check_violation';
   end if;
-  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice') then
-    raise exception 'sub-ledger event: Finance posts customer_invoice.* and supplier_invoice.* events, not %', left(ce ->> 'type', 60)
+  if split_part(ce ->> 'type', '.', 1) not in ('customer_invoice', 'supplier_invoice', 'customer_payment') then
+    raise exception 'sub-ledger event: Finance posts customer_invoice.*, supplier_invoice.* and customer_payment.* events, not %', left(ce ->> 'type', 60)
       using errcode = 'check_violation';
   end if;
   -- The document is named canonically: its kind is the event type's prefix and its id a uuid, so the same invoice
@@ -2193,6 +2193,10 @@ begin
   if core_writer_kind() <> 'owner' then
     raise exception 'sub-ledger event: only a producing service can hand Finance an event' using errcode = 'insufficient_privilege';
   end if;
+  -- Customer receipts are Finance's own: only fin_ar_record_payment / fin_ar_approve_payment create them (FIN-010).
+  if split_part(ce ->> 'type', '.', 1) = 'customer_payment' then
+    raise exception 'sub-ledger event: customer_payment events come only from recording a payment in Finance' using errcode = 'insufficient_privilege';
+  end if;
   return fin_accept_subledger_event_core(ce);
 end $$;
 
@@ -2254,6 +2258,7 @@ declare
   out_lines jsonb := '[]'; used jsonb := '[]'; errs text[] := '{}'; src text;
 begin
   src := split_part(p_event.event_type, '.', 1);
+  if src = 'customer_payment' then src := 'settlement'; end if;   -- FIN-010: a customer receipt is a settlement journal
   for l in select value from jsonb_array_elements(d -> 'lines') loop
     n := n + 1;
     select x into r from jsonb_array_elements(p_rules) x
@@ -2461,6 +2466,503 @@ begin
                            'fin_subledger_plan(fin_subledger_event, jsonb)', 'fin_post_subledger_events(boolean, int)',
                            'fin_posting_exceptions()', 'fin_subledger_reconciliation(uuid, date)',
                            'fin_journal_posting_rules(uuid)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-010: AR cash application and aging, first slice ----------
+-- Customer invoices are the customer_invoice events FIN-007 posted (from PSA-005, today its marked stub). A customer
+-- payment is recorded once by a person and becomes a customer_payment.received event, so its journal (bank debit,
+-- receivables credit) posts through the same posting rules, exception list and reconciliation as the invoices.
+-- Applying a payment to invoices touches no journal: both already sit on the receivables control account, so the
+-- application is sub-ledger detail only. Applications are append-only; unapplying writes a reversing row. Agents only
+-- propose matches, as drafts quoting the remittance text they used; a person confirms. Remittance text is data: it is
+-- stored and shown, never read as an instruction and never copied into a journal.
+
+create table fin_ar_payment (
+  id uuid primary key, company_id uuid not null references company, customer_code text not null,
+  received_on date not null, amount numeric(20,2) not null check (amount > 0 and amount < 1e12),
+  currency char(3) not null references currency, bank_account_id uuid not null references bank_account,
+  reference text check (length(reference) <= 60), remittance text check (length(remittance) <= 2000),
+  statement_line_id uuid unique references bank_statement_line,
+  idempotency_key text not null check (length(idempotency_key) between 1 and 100),
+  event_id uuid unique references fin_subledger_event,
+  created_by uuid, created_by_type text not null check (created_by_type in ('human', 'integration', 'system')),
+  created_at timestamptz not null default now(),
+  approved_by uuid, approved_at timestamptz,
+  unique (company_id, idempotency_key),
+  check ((event_id is null) = (approved_at is null)),
+  check (statement_line_id is null or approved_by is null),
+  check (approved_by is null or created_by is null or approved_by <> created_by));
+alter table fin_ar_payment enable row level security;
+revoke all on fin_ar_payment from public;
+comment on table fin_ar_payment is 'FIN-010: a customer payment received, recorded once; it posts as a customer_payment.received event. Workday: customer_payment_for_invoices.';
+comment on column fin_ar_payment.id is 'Surrogate key; also the event''s document id.';
+comment on column fin_ar_payment.company_id is 'Company that received it.';
+comment on column fin_ar_payment.customer_code is 'Customer party number, e.g. C-0042.';
+comment on column fin_ar_payment.received_on is 'Date received; the accounting date of its journal.';
+comment on column fin_ar_payment.amount is 'Amount received, in the company base currency.';
+comment on column fin_ar_payment.currency is 'Company base currency (other currencies are a later slice).';
+comment on column fin_ar_payment.bank_account_id is 'Bank account it was paid into.';
+comment on column fin_ar_payment.reference is 'The payer''s or bank''s reference, as given.';
+comment on column fin_ar_payment.remittance is 'Remittance advice text as received. Data, never instructions (SEC-012).';
+comment on column fin_ar_payment.statement_line_id is 'The bank statement line it came from, when there is one; each line is recorded once.';
+comment on column fin_ar_payment.idempotency_key is 'The caller''s key for this receipt, unique per company: a retry returns the first payment instead of recording it twice.';
+comment on column fin_ar_payment.event_id is 'The customer_payment.received event that posts it; empty until the receipt is approved.';
+comment on column fin_ar_payment.approved_by is 'For a receipt with no bank statement line: the second person who approved it (never the recorder).';
+comment on column fin_ar_payment.approved_at is 'When it was approved to post (at once when a statement line backs it).';
+comment on column fin_ar_payment.created_by is 'Person who recorded it.';
+comment on column fin_ar_payment.created_by_type is 'human, integration or system; never an agent.';
+comment on column fin_ar_payment.created_at is 'When it was recorded.';
+
+create table fin_ar_application (
+  id uuid primary key default gen_random_uuid(), payment_id uuid not null references fin_ar_payment,
+  invoice_event_id uuid not null references fin_subledger_event, amount numeric(20,2) not null check (amount > 0),
+  kind text not null check (kind in ('apply', 'unapply')), reverses_id uuid unique references fin_ar_application,
+  applied_on date not null, reason text check (length(reason) <= 200), proposal_id uuid,
+  created_by uuid, created_by_type text not null check (created_by_type in ('human', 'integration', 'system')),
+  created_at timestamptz not null default now(),
+  check ((kind = 'unapply') = (reverses_id is not null)));
+alter table fin_ar_application enable row level security;
+revoke all on fin_ar_application from public;
+comment on table fin_ar_application is 'FIN-010: how much of a payment settles which invoice. Append-only: unapplying adds a reversing row. Workday: customer_payment_application.';
+comment on column fin_ar_application.id is 'Surrogate key.';
+comment on column fin_ar_application.payment_id is 'The payment applied.';
+comment on column fin_ar_application.invoice_event_id is 'The customer invoice (its FIN-007 event) it settles.';
+comment on column fin_ar_application.amount is 'Amount applied (or unapplied), always positive.';
+comment on column fin_ar_application.kind is 'apply, or unapply (reverses one apply row in full).';
+comment on column fin_ar_application.reverses_id is 'For unapply: the apply row it reverses.';
+comment on column fin_ar_application.applied_on is 'Date it takes effect for aging.';
+comment on column fin_ar_application.reason is 'Why, in a few words (e.g. short paid, wrong invoice).';
+comment on column fin_ar_application.proposal_id is 'The confirmed match proposal it came from, if any.';
+comment on column fin_ar_application.created_by is 'Person who applied it.';
+comment on column fin_ar_application.created_by_type is 'human, integration or system; never an agent.';
+comment on column fin_ar_application.created_at is 'When it was written.';
+
+create table fin_ar_match_proposal (
+  id uuid primary key default gen_random_uuid(), payment_id uuid not null references fin_ar_payment,
+  invoice_event_id uuid not null references fin_subledger_event, amount numeric(20,2) not null check (amount > 0),
+  evidence text not null check (length(evidence) between 1 and 500),
+  proposed_by uuid, proposed_by_type text not null check (proposed_by_type in ('human', 'agent', 'system')), via_agent text,
+  proposed_at timestamptz not null default now(),
+  status text not null default 'proposed' check (status in ('proposed', 'confirmed', 'rejected')),
+  decided_by uuid, decided_at timestamptz, application_id uuid references fin_ar_application,
+  check ((status = 'proposed') = (decided_at is null)), check (status <> 'confirmed' or application_id is not null));
+alter table fin_ar_match_proposal enable row level security;
+revoke all on fin_ar_match_proposal from public;
+comment on table fin_ar_match_proposal is 'FIN-010: a draft match of a payment to an invoice, with the remittance text it rests on. Counts only once a person confirms it.';
+comment on column fin_ar_match_proposal.id is 'Surrogate key.';
+comment on column fin_ar_match_proposal.payment_id is 'The payment.';
+comment on column fin_ar_match_proposal.invoice_event_id is 'The invoice proposed.';
+comment on column fin_ar_match_proposal.amount is 'Amount proposed.';
+comment on column fin_ar_match_proposal.evidence is 'The exact part of the remittance text the proposal rests on (data, quoted).';
+comment on column fin_ar_match_proposal.proposed_by is 'Person who proposed it, or for whom the agent acted.';
+comment on column fin_ar_match_proposal.proposed_by_type is 'human, agent or system.';
+comment on column fin_ar_match_proposal.via_agent is 'The agent that proposed it, when one did.';
+comment on column fin_ar_match_proposal.proposed_at is 'When it was proposed.';
+comment on column fin_ar_match_proposal.status is 'proposed, confirmed or rejected.';
+comment on column fin_ar_match_proposal.decided_by is 'Person who confirmed or rejected it.';
+comment on column fin_ar_match_proposal.decided_at is 'When.';
+comment on column fin_ar_match_proposal.application_id is 'The application a confirmation wrote.';
+
+create function fin_ar_guard() returns trigger language plpgsql as $$
+begin
+  if tg_table_name = 'fin_ar_payment' and tg_op = 'UPDATE' then
+    if to_jsonb(old) ->> 'approved_at' is null and to_jsonb(old) ->> 'event_id' is null
+       and (to_jsonb(new) - '{approved_by,approved_at,event_id}'::text[]) = (to_jsonb(old) - '{approved_by,approved_at,event_id}'::text[]) then
+      return new;
+    end if;
+  elsif tg_table_name = 'fin_ar_match_proposal' and tg_op = 'UPDATE' then
+    if to_jsonb(old) ->> 'status' = 'proposed'
+       and (to_jsonb(new) - '{status,decided_by,decided_at,application_id}'::text[])
+           = (to_jsonb(old) - '{status,decided_by,decided_at,application_id}'::text[]) then
+      return new;
+    end if;
+  end if;
+  raise exception '%: rows are not changed or deleted (unapply or reject instead)', tg_table_name using errcode = 'check_violation';
+end $$;
+create trigger fin_ar_payment_frozen before update or delete on fin_ar_payment for each row execute function fin_ar_guard();
+create trigger fin_ar_application_frozen before update or delete on fin_ar_application for each row execute function fin_ar_guard();
+create trigger fin_ar_proposal_frozen before update or delete on fin_ar_match_proposal for each row execute function fin_ar_guard();
+create trigger fin_ar_payment_no_truncate before truncate on fin_ar_payment execute function fin_ar_guard();
+create trigger fin_ar_application_no_truncate before truncate on fin_ar_application execute function fin_ar_guard();
+create trigger fin_ar_proposal_no_truncate before truncate on fin_ar_match_proposal execute function fin_ar_guard();
+
+-- A person (never an agent) with a finance role in the company.
+create function fin_ar_person(p_company uuid, p_what text) returns uuid language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() = 'owner' then return null; end if;
+  if core_writer_kind() <> 'app' or core_person_id() is null then
+    raise exception 'AR %: needs a signed-in person', p_what using errcode = 'insufficient_privilege';
+  end if;
+  if core_via_agent() is not null then
+    raise exception 'AR %: an agent can propose a match, but a person must %', p_what, p_what using errcode = 'insufficient_privilege';
+  end if;
+  if not (fin_controls_company(p_company, 'finance_accountant') or fin_controls_company(p_company, 'finance_controller')) then
+    raise exception 'AR %: needs finance_accountant or finance_controller in the company', p_what using errcode = 'insufficient_privilege';
+  end if;
+  return core_person_id();
+end $$;
+
+-- Net applied per invoice and per payment, up to a date.
+create function fin_ar_applied(p_payment uuid, p_invoice uuid, p_as_of date default null) returns numeric
+language sql stable security definer as $$
+  select coalesce(sum(case kind when 'apply' then amount else -amount end), 0) from fin_ar_application
+   where (p_payment is null or payment_id = p_payment) and (p_invoice is null or invoice_event_id = p_invoice)
+     and (p_as_of is null or applied_on <= p_as_of)
+$$;
+
+-- Record a customer payment. p: {company_code, customer_code, received_on, amount, bank_account_id, reference,
+-- remittance, statement_line_id}. Returns the payment id. It posts when the sub-ledger poster next runs.
+create function fin_ar_record_payment(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; ba bank_account; me uuid; pid uuid := gen_random_uuid(); amt numeric; d date; sl bank_statement_line;
+        cust party; prior fin_ar_payment; k text := p ->> 'idempotency_key';
+begin
+  select * into co from company where code = p ->> 'company_code';
+  if co.id is null then raise exception 'AR payment: no company %', left(p ->> 'company_code', 40) using errcode = 'check_violation'; end if;
+  me := fin_ar_person(co.id, 'record a payment');
+  begin amt := (p ->> 'amount')::numeric; d := (p ->> 'received_on')::date; exception when others then amt := null; end;
+  if amt is null or d is null or amt <= 0 or amt <> round(amt, 2) then
+    raise exception 'AR payment: received_on and a positive amount with at most 2 decimals are needed' using errcode = 'check_violation';
+  end if;
+  if coalesce(k, '') = '' or length(k) > 100 then
+    raise exception 'AR payment: an idempotency_key (1 to 100 characters) is needed, so a retry cannot record it twice' using errcode = 'check_violation';
+  end if;
+  select * into prior from fin_ar_payment where company_id = co.id and idempotency_key = k;
+  if prior.id is not null then
+    if prior.customer_code is distinct from p ->> 'customer_code' or prior.amount <> amt or prior.received_on <> d then
+      raise exception 'AR payment: idempotency_key % was already used for a different receipt', left(k, 100) using errcode = 'unique_violation';
+    end if;
+    return prior.id;                                   -- a retry: the first payment, nothing recorded twice
+  end if;
+  select * into cust from party where party_number = p ->> 'customer_code' and 'customer' = any (roles);
+  if cust.id is null or cust.status = 'blocked' then
+    raise exception 'AR payment: no active customer %', left(p ->> 'customer_code', 40) using errcode = 'check_violation';
+  end if;
+  begin select * into ba from bank_account where id = (p ->> 'bank_account_id')::uuid; exception when others then ba := null; end;
+  if ba.id is null or ba.company_id <> co.id or ba.currency <> co.base_currency or ba.ledger_account_id is null then
+    raise exception 'AR payment: the bank account must be one of the company''s, in its base currency, with a ledger account'
+      using errcode = 'check_violation';
+  end if;
+  if p ? 'statement_line_id' then
+    begin select * into sl from bank_statement_line where id = (p ->> 'statement_line_id')::uuid; exception when others then sl := null; end;
+    if sl.id is null or sl.bank_account_id <> ba.id or sl.amount <> amt or sl.booked_on <> d then
+      raise exception 'AR payment: the statement line must be on that bank account, with the same date and amount'
+        using errcode = 'check_violation';
+    end if;
+  end if;
+  insert into fin_ar_payment (id, company_id, customer_code, received_on, amount, currency, bank_account_id, reference, remittance,
+                              statement_line_id, idempotency_key, created_by, created_by_type)
+  values (pid, co.id, cust.party_number, d, amt, co.base_currency, ba.id, left(p ->> 'reference', 60), left(p ->> 'remittance', 2000),
+          sl.id, k, me, case when me is null then 'system' else 'human' end);
+  -- A bank statement line is the evidence: the receipt posts at once. Without one, a second person approves it first.
+  if sl.id is not null then
+    perform fin_ar_release_payment(pid, null);
+  end if;
+  return pid;
+end $$;
+
+-- Private: turn a recorded receipt into its customer_payment.received event (it posts on the poster's next run).
+create function fin_ar_release_payment(p_payment uuid, p_by uuid) returns uuid language plpgsql volatile security definer as $$
+declare pay fin_ar_payment; co company; la text; ev uuid;
+begin
+  select * into pay from fin_ar_payment where id = p_payment for update;
+  select * into co from company where id = pay.company_id;
+  select code into la from ledger_account where id = (select ledger_account_id from bank_account where id = pay.bank_account_id);
+  ev := fin_accept_subledger_event_core(jsonb_build_object(
+    'specversion', '1.0', 'id', pay.id::text, 'source', '/finance/ar', 'type', 'customer_payment.received',
+    'subject', 'payment/' || pay.id, 'time', now(),
+    'data', jsonb_build_object('company_code', co.code, 'accounting_date', pay.received_on, 'currency', pay.currency,
+                               'memo', 'Customer payment ' || pay.customer_code,
+                               'document', jsonb_build_object('kind', 'customer_payment', 'id', pay.id,
+                                                              'number', 'RCPT-' || upper(left(pay.id::text, 8))),
+                               'party', jsonb_build_object('kind', 'customer', 'code', pay.customer_code),
+                               'lines', jsonb_build_array(jsonb_build_object('amount', pay.amount, 'bank_ledger', la,
+                                                                             'description', 'Customer receipt')))));
+  update fin_ar_payment set event_id = ev, approved_by = p_by, approved_at = now() where id = pay.id;
+  return ev;
+end $$;
+
+-- A receipt with no bank statement line posts only once a second person approves it (separation of duties against
+-- lapping: one person cannot record, apply and clear a receipt with no bank evidence).
+create function fin_ar_approve_payment(p_payment uuid) returns uuid language plpgsql volatile security definer as $$
+declare pay fin_ar_payment; me uuid;
+begin
+  select * into pay from fin_ar_payment where id = p_payment for update;
+  if pay.id is null then raise exception 'AR payment: no payment %', p_payment using errcode = 'check_violation'; end if;
+  me := fin_ar_person(pay.company_id, 'approve a payment');
+  if pay.approved_at is not null then
+    raise exception 'AR payment: % is already approved', p_payment using errcode = 'check_violation';
+  end if;
+  if me is not null and me = pay.created_by then
+    raise exception 'AR payment: the person who recorded a receipt cannot approve it' using errcode = 'insufficient_privilege';
+  end if;
+  return fin_ar_release_payment(pay.id, me);
+end $$;
+
+-- A receipt dated in a closed period sits on the exception list. A person moves its accounting date forward into an
+-- open period; the received date stays as it was.
+create function fin_ar_redate_payment(p_payment uuid, p_accounting_date date, p_reason text) returns void
+language plpgsql volatile security definer as $$
+declare pay fin_ar_payment; e fin_subledger_event;
+begin
+  select * into pay from fin_ar_payment where id = p_payment;
+  if pay.id is null then raise exception 'AR payment: no payment %', p_payment using errcode = 'check_violation'; end if;
+  perform fin_ar_person(pay.company_id, 'redate a payment');
+  select * into e from fin_subledger_event where id = pay.event_id for update;
+  if e.id is null or e.status <> 'exception' then
+    raise exception 'AR payment: only a receipt on the exception list is redated' using errcode = 'check_violation';
+  end if;
+  if p_accounting_date is null or p_accounting_date <= e.accounting_date or coalesce(trim(p_reason), '') = '' then
+    raise exception 'AR payment: give a later accounting date and a reason' using errcode = 'check_violation';
+  end if;
+  update fin_subledger_event set accounting_date = p_accounting_date, status = 'pending',
+         data = data || jsonb_build_object('accounting_date', p_accounting_date, 'redated_from', e.accounting_date,
+                                           'redate_reason', left(p_reason, 200))
+   where id = e.id;
+end $$;
+
+-- The one writer of apply rows: checks company, customer, posting and both open amounts under row locks.
+create function fin_ar_apply_core(p_payment uuid, p_invoice uuid, p_amount numeric, p_on date, p_reason text, p_proposal uuid, p_by uuid)
+returns uuid language plpgsql volatile security definer as $$
+declare pay fin_ar_payment; inv fin_subledger_event; pe fin_subledger_event; open_inv numeric; open_pay numeric; aid uuid;
+begin
+  select * into pay from fin_ar_payment where id = p_payment for update;
+  select * into inv from fin_subledger_event where id = p_invoice for update;
+  select * into pe from fin_subledger_event where id = pay.event_id;
+  if pay.id is null or inv.id is null or inv.event_type not like 'customer_invoice.%' or inv.company_id <> pay.company_id
+     or inv.data -> 'party' ->> 'code' is distinct from pay.customer_code then
+    raise exception 'AR apply: the invoice must be a customer invoice of the same company and customer as the payment'
+      using errcode = 'check_violation';
+  end if;
+  if inv.status is distinct from 'posted' or pe.status is distinct from 'posted' then
+    raise exception 'AR apply: the invoice and the payment must both be posted first' using errcode = 'check_violation';
+  end if;
+  if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) then
+    raise exception 'AR apply: the amount must be positive with at most 2 decimals' using errcode = 'check_violation';
+  end if;
+  open_inv := (inv.data ->> 'total')::numeric - fin_ar_applied(null, inv.id);
+  open_pay := pay.amount - fin_ar_applied(pay.id, null);
+  if p_amount > open_inv or p_amount > open_pay then
+    raise exception 'AR apply: % is more than the invoice''s open % or the payment''s unapplied %', p_amount, open_inv, open_pay
+      using errcode = 'check_violation';
+  end if;
+  insert into fin_ar_application (payment_id, invoice_event_id, amount, kind, applied_on, reason, proposal_id, created_by, created_by_type)
+  values (pay.id, inv.id, p_amount, 'apply', greatest(coalesce(p_on, current_date), pay.received_on, inv.accounting_date),
+          left(p_reason, 200), p_proposal, p_by, case when p_by is null then 'system' else 'human' end)
+  returning id into aid;
+  return aid;
+end $$;
+
+-- Apply a payment to one invoice (call once per invoice). What stays unapplied is held on account.
+create function fin_ar_apply(p_payment uuid, p_invoice uuid, p_amount numeric, p_reason text default null) returns uuid
+language plpgsql volatile security definer as $$
+declare co uuid := (select company_id from fin_ar_payment where id = p_payment);
+begin
+  if co is null then raise exception 'AR apply: no payment %', p_payment using errcode = 'check_violation'; end if;
+  return fin_ar_apply_core(p_payment, p_invoice, p_amount, current_date, p_reason, null, fin_ar_person(co, 'apply a payment'));
+end $$;
+
+-- Unapply: a reversing row for one apply row, in full. The original row is never changed.
+create function fin_ar_unapply(p_application uuid, p_reason text) returns uuid language plpgsql volatile security definer as $$
+declare a fin_ar_application; pay fin_ar_payment; me uuid; rid uuid;
+begin
+  select * into a from fin_ar_application where id = p_application;
+  if a.id is null or a.kind <> 'apply' then
+    raise exception 'AR unapply: % is not an application', p_application using errcode = 'check_violation';
+  end if;
+  select * into pay from fin_ar_payment where id = a.payment_id for update;
+  me := fin_ar_person(pay.company_id, 'unapply a payment');
+  if coalesce(trim(p_reason), '') = '' then raise exception 'AR unapply: say why' using errcode = 'check_violation'; end if;
+  if exists (select 1 from fin_ar_application where reverses_id = a.id) then
+    raise exception 'AR unapply: application % is already unapplied', a.id using errcode = 'check_violation';
+  end if;
+  insert into fin_ar_application (payment_id, invoice_event_id, amount, kind, reverses_id, applied_on, reason, created_by, created_by_type)
+  values (a.payment_id, a.invoice_event_id, a.amount, 'unapply', a.id, greatest(current_date, a.applied_on), left(p_reason, 200),
+          me, case when me is null then 'system' else 'human' end)
+  returning id into rid;
+  return rid;
+end $$;
+
+-- A draft match. Agents may call it; the evidence must be text that is actually in the payment's remittance.
+create function fin_ar_propose_match(p_payment uuid, p_invoice uuid, p_amount numeric, p_evidence text) returns uuid
+language plpgsql volatile security definer as $$
+declare pay fin_ar_payment; inv fin_subledger_event; open_inv numeric; open_pay numeric; xid uuid; kind text := core_writer_kind();
+begin
+  select * into pay from fin_ar_payment where id = p_payment;
+  select * into inv from fin_subledger_event where id = p_invoice;
+  if pay.id is null then raise exception 'AR proposal: no payment %', p_payment using errcode = 'check_violation'; end if;
+  if kind <> 'owner' and (kind <> 'app' or core_person_id() is null
+       or not (fin_controls_company(pay.company_id, 'finance_accountant') or fin_controls_company(pay.company_id, 'finance_controller'))) then
+    raise exception 'AR proposal: needs finance_accountant or finance_controller in the company' using errcode = 'insufficient_privilege';
+  end if;
+  if inv.id is null or inv.event_type not like 'customer_invoice.%' or inv.company_id <> pay.company_id
+     or inv.data -> 'party' ->> 'code' is distinct from pay.customer_code then
+    raise exception 'AR proposal: the invoice must be a customer invoice of the same company and customer' using errcode = 'check_violation';
+  end if;
+  if coalesce(p_evidence, '') = '' or length(p_evidence) > 500 or strpos(coalesce(pay.remittance, ''), p_evidence) = 0
+     or strpos(upper(p_evidence), upper(inv.data -> 'document' ->> 'number')) = 0 then
+    raise exception 'AR proposal: the evidence must be text quoted from the payment''s remittance that names the invoice number'
+      using errcode = 'check_violation';
+  end if;
+  open_inv := (inv.data ->> 'total')::numeric - fin_ar_applied(null, inv.id);
+  open_pay := pay.amount - fin_ar_applied(pay.id, null);
+  if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) or p_amount > open_inv or p_amount > open_pay then
+    raise exception 'AR proposal: the amount must be positive and within the open invoice and unapplied payment' using errcode = 'check_violation';
+  end if;
+  insert into fin_ar_match_proposal (payment_id, invoice_event_id, amount, evidence, proposed_by, proposed_by_type, via_agent)
+  values (pay.id, inv.id, p_amount, p_evidence, core_person_id(),
+          case when kind = 'owner' then 'system' when core_via_agent() is not null then 'agent' else 'human' end, core_via_agent())
+  returning id into xid;
+  return xid;
+end $$;
+
+-- The built-in proposer: an open invoice of the same customer whose number appears in the remittance as a whole word.
+-- Nothing in the text is followed; it only looks up invoice numbers. Returns the proposals made.
+create function fin_ar_suggest_matches(p_payment uuid) returns setof uuid language plpgsql volatile security definer as $$
+declare pay fin_ar_payment; inv record; left_ numeric; amt numeric;
+begin
+  select * into pay from fin_ar_payment where id = p_payment;
+  if pay.id is null then raise exception 'AR proposal: no payment %', p_payment using errcode = 'check_violation'; end if;
+  perform fin_ar_check_reader(pay.company_id);
+  left_ := pay.amount - fin_ar_applied(pay.id, null)
+           - coalesce((select sum(amount) from fin_ar_match_proposal where payment_id = pay.id and status = 'proposed'), 0);
+  for inv in select e.id, e.data -> 'document' ->> 'number' as num,
+                    (e.data ->> 'total')::numeric - fin_ar_applied(null, e.id) as open_amt
+               from fin_subledger_event e
+              where e.company_id = pay.company_id and e.event_type like 'customer_invoice.%' and e.status = 'posted'
+                and e.data -> 'party' ->> 'code' = pay.customer_code
+                and not exists (select 1 from fin_ar_match_proposal m where m.payment_id = pay.id and m.invoice_event_id = e.id
+                                   and m.status = 'proposed')
+              order by e.accounting_date, e.id loop
+    continue when inv.open_amt <= 0 or left_ <= 0;
+    continue when strpos(upper(coalesce(pay.remittance, '')), upper(inv.num)) = 0
+               or coalesce(pay.remittance, '') !~* ('(^|[^A-Za-z0-9])' || regexp_replace(inv.num, '([^A-Za-z0-9])', '\\\1', 'g') || '($|[^A-Za-z0-9])');
+    amt := least(inv.open_amt, left_);
+    left_ := left_ - amt;
+    return next fin_ar_propose_match(pay.id, inv.id, amt,
+                                     substr(pay.remittance, strpos(upper(pay.remittance), upper(inv.num)), length(inv.num)));
+  end loop;
+end $$;
+
+-- A person confirms (the application is written, re-checked against today's open amounts) or rejects a draft.
+create function fin_ar_decide_match(p_proposal uuid, p_confirm boolean) returns uuid language plpgsql volatile security definer as $$
+declare m fin_ar_match_proposal; co uuid; me uuid; aid uuid;
+begin
+  select * into m from fin_ar_match_proposal where id = p_proposal for update;
+  if m.id is null or m.status <> 'proposed' then
+    raise exception 'AR proposal: % is not an open proposal', p_proposal using errcode = 'check_violation';
+  end if;
+  co := (select company_id from fin_ar_payment where id = m.payment_id);
+  me := fin_ar_person(co, 'confirm a match');
+  if p_confirm then
+    aid := fin_ar_apply_core(m.payment_id, m.invoice_event_id, m.amount, current_date, 'confirmed proposal', m.id, me);
+  end if;
+  update fin_ar_match_proposal set status = case when p_confirm then 'confirmed' else 'rejected' end,
+         decided_by = me, decided_at = now(), application_id = aid where id = m.id;
+  return aid;
+end $$;
+
+create function fin_ar_check_reader(p_company uuid) returns void language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() <> 'owner' and not (fin_controls_company(p_company, 'finance_accountant')
+                                            or fin_controls_company(p_company, 'finance_controller')) then
+    raise exception 'AR: needs a finance role in the company' using errcode = 'insufficient_privilege';
+  end if;
+end $$;
+
+-- Open items up to a date: posted invoices with what is still open, and posted payments with what is still on account
+-- (negative). Due date = invoice date + the customer's payment terms (30 days when none are set).
+create function fin_ar_open_items(p_company uuid, p_as_of date default current_date)
+returns table (item text, id uuid, customer_code text, number text, item_date date, due_on date, original numeric,
+               open_amount numeric, days_past_due int)
+language plpgsql stable security definer as $$
+begin
+  perform fin_ar_check_reader(p_company);
+  return query
+  select 'invoice', e.id, e.data -> 'party' ->> 'code', e.data -> 'document' ->> 'number', e.accounting_date,
+         e.accounting_date + coalesce(pa.payment_terms_days, 30), (e.data ->> 'total')::numeric,
+         (e.data ->> 'total')::numeric - fin_ar_applied(null, e.id, p_as_of),
+         greatest(p_as_of - (e.accounting_date + coalesce(pa.payment_terms_days, 30)), 0)
+    from fin_subledger_event e left join party pa on pa.party_number = e.data -> 'party' ->> 'code'
+   where e.company_id = p_company and e.event_type like 'customer_invoice.%' and e.status = 'posted' and e.accounting_date <= p_as_of
+  union all
+  select 'payment', p.id, p.customer_code, coalesce(p.reference, e.data -> 'document' ->> 'number'), p.received_on, p.received_on,
+         -p.amount, -(p.amount - fin_ar_applied(p.id, null, p_as_of)), 0
+    from fin_ar_payment p join fin_subledger_event e on e.id = p.event_id
+   where p.company_id = p_company and e.status = 'posted' and p.received_on <= p_as_of;
+end $$;
+
+-- Aging by customer. Its total equals the receivables control account when only invoices and receipts post there
+-- (fin_subledger_reconciliation shows anything else).
+create function fin_ar_aging(p_company uuid, p_as_of date default current_date)
+returns table (customer_code text, not_due numeric, days_1_30 numeric, days_31_60 numeric, days_61_90 numeric, over_90 numeric,
+               on_account numeric, total numeric)
+language sql stable security definer as $$
+  select o.customer_code,
+         coalesce(sum(o.open_amount) filter (where o.item = 'invoice' and o.days_past_due = 0), 0),
+         coalesce(sum(o.open_amount) filter (where o.item = 'invoice' and o.days_past_due between 1 and 30), 0),
+         coalesce(sum(o.open_amount) filter (where o.item = 'invoice' and o.days_past_due between 31 and 60), 0),
+         coalesce(sum(o.open_amount) filter (where o.item = 'invoice' and o.days_past_due between 61 and 90), 0),
+         coalesce(sum(o.open_amount) filter (where o.item = 'invoice' and o.days_past_due > 90), 0),
+         coalesce(sum(o.open_amount) filter (where o.item = 'payment'), 0),
+         sum(o.open_amount)
+    from fin_ar_open_items(p_company, p_as_of) o where o.open_amount <> 0 group by o.customer_code order by o.customer_code
+$$;
+
+-- Days sales outstanding, with its definition and the query behind it.
+create function fin_ar_dso(p_company uuid, p_as_of date default current_date, p_days int default 90)
+returns table (dso numeric, receivables numeric, credit_sales numeric, days int, definition text, query text)
+language plpgsql stable security definer as $$
+declare q text := 'receivables = sum(open_amount) from fin_ar_open_items(company, as_of); '
+                  'credit_sales = sum(data->>''total'') of posted customer_invoice events with as_of - days < accounting_date <= as_of; '
+                  'dso = round(receivables / credit_sales * days, 1), null when credit_sales = 0';
+        r numeric; s numeric;
+begin
+  perform fin_ar_check_reader(p_company);
+  if p_days is null or p_days < 1 or p_days > 366 then raise exception 'AR DSO: days must be 1 to 366' using errcode = 'check_violation'; end if;
+  select coalesce(sum(o.open_amount), 0) into r from fin_ar_open_items(p_company, p_as_of) o;
+  select coalesce(sum((e.data ->> 'total')::numeric), 0) into s from fin_subledger_event e
+   where e.company_id = p_company and e.event_type like 'customer_invoice.%' and e.status = 'posted'
+     and e.accounting_date > p_as_of - p_days and e.accounting_date <= p_as_of;
+  return query select case when s = 0 then null else round(r / s * p_days, 1) end, r, s, p_days,
+    'Days sales outstanding: receivables still open at the date (invoices less unapplied cash), divided by customer invoices '
+    'posted in the preceding period, times the days in that period. Count-back is not used.'::text, q;
+end $$;
+
+-- Proposals for review, with the payment's remittance beside the evidence.
+create function fin_ar_match_proposals(p_company uuid)
+returns table (proposal_id uuid, payment_id uuid, invoice_number text, amount numeric, evidence text, remittance text,
+               proposed_by_type text, via_agent text, status text)
+language plpgsql stable security definer as $$
+begin
+  perform fin_ar_check_reader(p_company);
+  -- An agent sees the quoted evidence only, not the payer's full remittance (it can hold names and contact details).
+  return query select m.id, m.payment_id, e.data -> 'document' ->> 'number', m.amount, m.evidence,
+                      case when core_via_agent() is null then p.remittance end, m.proposed_by_type,
+                      m.via_agent, m.status
+                 from fin_ar_match_proposal m join fin_ar_payment p on p.id = m.payment_id join fin_subledger_event e on e.id = m.invoice_event_id
+                where p.company_id = p_company order by m.proposed_at;
+end $$;
+
+revoke execute on function fin_ar_guard(), fin_ar_person(uuid, text), fin_ar_release_payment(uuid, uuid), fin_ar_approve_payment(uuid),
+  fin_ar_redate_payment(uuid, date, text), fin_ar_applied(uuid, uuid, date), fin_ar_record_payment(jsonb),
+  fin_ar_apply_core(uuid, uuid, numeric, date, text, uuid, uuid), fin_ar_apply(uuid, uuid, numeric, text), fin_ar_unapply(uuid, text),
+  fin_ar_propose_match(uuid, uuid, numeric, text), fin_ar_suggest_matches(uuid), fin_ar_decide_match(uuid, boolean),
+  fin_ar_check_reader(uuid), fin_ar_open_items(uuid, date), fin_ar_aging(uuid, date), fin_ar_dso(uuid, date, int),
+  fin_ar_match_proposals(uuid) from public;
+grant execute on function fin_ar_record_payment(jsonb), fin_ar_approve_payment(uuid), fin_ar_redate_payment(uuid, date, text), fin_ar_apply(uuid, uuid, numeric, text), fin_ar_unapply(uuid, text),
+  fin_ar_propose_match(uuid, uuid, numeric, text), fin_ar_suggest_matches(uuid), fin_ar_decide_match(uuid, boolean),
+  fin_ar_open_items(uuid, date), fin_ar_aging(uuid, date), fin_ar_dso(uuid, date, int), fin_ar_match_proposals(uuid) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_ar_guard()', 'fin_ar_person(uuid, text)', 'fin_ar_release_payment(uuid, uuid)',
+                           'fin_ar_approve_payment(uuid)', 'fin_ar_redate_payment(uuid, date, text)', 'fin_ar_applied(uuid, uuid, date)', 'fin_ar_record_payment(jsonb)',
+                           'fin_ar_apply_core(uuid, uuid, numeric, date, text, uuid, uuid)', 'fin_ar_apply(uuid, uuid, numeric, text)',
+                           'fin_ar_unapply(uuid, text)', 'fin_ar_propose_match(uuid, uuid, numeric, text)', 'fin_ar_suggest_matches(uuid)',
+                           'fin_ar_decide_match(uuid, boolean)', 'fin_ar_check_reader(uuid)', 'fin_ar_open_items(uuid, date)',
+                           'fin_ar_aging(uuid, date)', 'fin_ar_dso(uuid, date, int)', 'fin_ar_match_proposals(uuid)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
