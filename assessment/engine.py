@@ -176,6 +176,8 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 def _extra_value(table, col, v):
     """Types the value so SQL compares like with like, whatever the extract's format (CSV gives text)."""
+    if col == "person_key":  # a blank key would make every blank record one person
+        v = str(v).strip() if v is not None else None
     if v is None or v == "":
         return None
     if col in EXTRA_FLAGS:

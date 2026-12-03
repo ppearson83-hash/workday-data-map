@@ -69,7 +69,7 @@ def found_line(r: dict) -> str:
         for x in r["rules"]:
             if x["status"] not in ("red", "amber", "green"):
                 parts.append(f"{x['title']}: {WORD[x['status']].lower()}")
-            elif isinstance(x["metric"], float) and x["metric"] < 1:
+            elif x.get("unit") != "count":
                 parts.append(f"{x['title']}: {x['metric'] * 100:.1f}% of {x['population']} records")
             else:
                 parts.append(f"{x['title']}: {x['metric']:g} (green at {x['green_max']:g}, amber up to {x['amber_max']:g})")
@@ -79,6 +79,8 @@ def found_line(r: dict) -> str:
         return (f"Workday's own audits list {plural(c.get('Critical', 0), 'Critical row')} and "
                 f"{plural(c.get('Warning', 0), 'Warning row')} ({c.get('Information', 0)} for information).")
     b = r.get("bands") or {}
+    if r.get("metric") is None:
+        return f"{WORD[r['status']]}, as scored by an earlier run of its pack; that run holds the counts."
     return (f"{r.get('metric', 0):g} of {r.get('population', 0)} counted"
             + (f" (green at {b['green_max']:g}, amber up to {b['amber_max']:g})." if b else "."))
 
@@ -97,11 +99,14 @@ def people_chart(res: dict) -> str:
     if not ran(dq2):
         return ""
     rows = [(d["measure"].capitalize(), _value(d), f"{d['measure']}: {_value(d)}") for d in dq2["detail"]]
-    both = next((d["pairs"] for d in (dq3 or {}).get("detail", []) if d["measure"] == "both records active"), 0)
+    both = next((d["pairs"] for d in (dq3 or {}).get("detail", []) if d["measure"] == "both records active"), 0) if ran(dq3) else 0
     top = max(rows, key=lambda x: x[1])
-    take = (f"{plural(dq2['metric'], 'problem')} across {dq2['population']} employment records; the largest is "
-            f"'{top[0].lower()}' ({top[1]})" + (f", and {plural(both, 'duplicate pair')} {'has' if both == 1 else 'have'} "
-                                                 "both records active." if both else "."))
+    if not dq2["metric"]:
+        take = f"No duplicate people and no impossible dates in {dq2['population']} employment records."
+    else:
+        take = (f"{plural(dq2['metric'], 'problem')} across {dq2['population']} employment records (a record with two "
+                f"wrong dates is one problem, shown under both bars); the largest is '{top[0].lower()}' ({top[1]})"
+                + (f", and {plural(both, 'duplicate pair')} {'has' if both == 1 else 'have'} both records active." if both else "."))
     return chart("People records that cannot be right", "Duplicate people and impossible dates (ASM-DQ-02, ASM-DQ-03)",
                  take, check(res, "HC-D-019")["why_it_matters"], check(res, "HC-D-019")["next_step"],
                  bars(rows, color="s4"),
@@ -116,14 +121,21 @@ def missing_chart(res: dict) -> str:
         rows += [(d["field"].replace("no ", "Missing ", 1), d["missing"], f"{d['field']}: {d['missing']} workers")
                  for d in dq1["detail"] if d.get("missing")]
     if ran(dq4):
-        rows += [(f"On an inactive {LABEL.get(d['measure'], d['measure']).lower()}", d["workers"],
-                  f"{d['workers']} workers on {plural(d['inactive_objects'], 'inactive object')}") for d in dq4["detail"]]
-    if not rows:
+        rows += [(f"On an inactive or unknown {LABEL.get(d['measure'], d['measure']).lower()}", d["workers"],
+                  f"{d['workers']} workers on {plural(d['inactive_objects'], 'inactive object')} and "
+                  f"{plural(d['unknown_objects'], 'unknown object')}") for d in dq4["detail"]]
+    if not (ran(dq1) or ran(dq4)):
         return ""
     gaps = sum(r[1] for r in rows if r[0].startswith("Missing"))
-    retired = dq4["metric"] if ran(dq4) else 0
-    take = (f"{plural(gaps, 'missing value')} on worker records and {plural(retired, 'active worker')} on a cost centre, "
-            "location, organisation or job profile that has been closed.")
+    parts = []
+    if ran(dq1):
+        parts.append(f"{plural(gaps, 'missing value')} on worker records")
+    if ran(dq4):
+        parts.append(f"{plural(dq4['metric'], 'active worker')} on a cost centre, location, organisation or job profile "
+                     "that is closed or not in the object list")
+    take = " and ".join(parts) + "." + ("" if ran(dq4) else " Retired objects were not checked: the extract has no object list.")
+    if not rows:
+        rows = [("Nothing missing", 0, "nothing missing")]
     return chart("Records that point at nothing", "Missing attributes (ASM-DQ-01) and retired objects in use (ASM-DQ-04)",
                  take, check(res, "HC-D-020")["why_it_matters"], check(res, "HC-D-020")["next_step"],
                  bars(sorted(rows, key=lambda x: -x[1]), color="s2"),
@@ -138,9 +150,14 @@ def deprecated_chart(res: dict) -> str:
     if not (ran(c1) or ran(c2)):
         return ""
     feeds = c2["metric"] if ran(c2) else 0
-    take = (f"{plural(c1['metric'] if ran(c1) else 0, 'report')} and calculated fields, and "
-            f"{plural(feeds, 'interface')}, still use a field Workday marks Do Not Use or Deprecated"
-            + ("; the interfaces are the urgent part." if feeds else "."))
+    reps = c1["metric"] if ran(c1) else 0
+    if not (reps or feeds):
+        take = "No report, calculated field or interface checked uses a field Workday marks Do Not Use or Deprecated."
+    else:
+        take = (f"{plural(reps, 'report')} and calculated fields, and {plural(feeds, 'interface')}, still use a field "
+                "Workday marks Do Not Use or Deprecated" + ("; the interfaces are the urgent part." if feeds else "."))
+    if not (ran(c1) and ran(c2)):
+        take += " " + ("Interfaces" if ran(c1) else "Reports") + " were not checked in this run."
     return chart("What breaks at the next release", "Deprecated fields in use (ASM-CFG-01, ASM-CFG-02)", take,
                  check(res, "HC-C-023")["why_it_matters"], check(res, "HC-C-023")["next_step"],
                  bars(rows, color="s5") if rows else '<p class="ds-chart__sub">None found.</p>',
@@ -164,8 +181,9 @@ def audit_chart(res: dict) -> str:
         return ""
     crit = sum(f["Critical"] for f in flat)
     worst = max(flat, key=lambda f: (f["Critical"], f["Warning"]))
-    take = (f"{plural(len(flat), 'delivered audit')} read: {plural(crit, 'Critical row')} in all; "
-            f"the heaviest is {worst['report']} ({worst['Critical']} Critical, {worst['Warning']} Warning).")
+    take = f"{plural(len(flat), 'delivered audit')} read: {plural(crit, 'Critical row')} in all"
+    take += (f"; the heaviest is {worst['report']} ({worst['Critical']} Critical, {worst['Warning']} Warning)."
+             if worst["Critical"] or worst["Warning"] else ", and no Warning rows.")
     return chart("Workday's own configuration audits", "Rows by severity per delivered audit (HC-C-027 to HC-C-030)", take,
                  "These audits are Workday's own list of broken configuration: a calculated field reading a deleted field, an "
                  "organisation with no manager, a business process routing to nobody. Each row already says what is wrong.",
@@ -190,7 +208,7 @@ def setup_chart(res: dict) -> str:
                     count[f["setup_object"]] = count.get(f["setup_object"], 0) + 1
         elif r.get("setup_object"):
             n = sum(x["metric"] for x in r.get("rules", []) if ran(x) and x["status"] != "green" and x.get("unit") == "count") \
-                if r["source"] == "assessment" else (r.get("metric") or 0)
+                if r["source"] == "assessment" else (r["metric"] if r.get("metric") is not None else 1)
             count[r["setup_object"]] = count.get(r["setup_object"], 0) + int(n)
     if not count:
         return ""

@@ -839,7 +839,7 @@
    ],
    "type": "practice",
    "citation": "Workday data quality taxonomy (DQ-01): no duplicate persons and no impossible dates; up to 5 is amber while they are cleared. GDPR Art. 5(1)(d) asks for accurate personal data.",
-   "note": "duplicate person pairs plus employment records with an impossible date; a worker under 16 at hire is impossible for an employee in most countries",
+   "note": "duplicate person pairs plus employment records with an impossible date; a worker under 16 at hire is impossible for an employee in most countries; a record counts once in the figure however many of its dates are wrong, while the detail counts it under each problem; three records of one person are three pairs",
    "thresholds": {
     "green_max": 0,
     "amber_max": 5,
@@ -884,7 +884,7 @@
    ],
    "type": "practice",
    "citation": "Workday foundation data model practice (Protiviti FDM health check, DQ-04): no active worker on an inactive object; up to 10 is amber while they are moved.",
-   "note": "active workers assigned to at least one inactive cost centre, location, supervisory organisation or job profile",
+   "note": "active workers (the assignment table holds active workers only) on at least one cost centre, location, supervisory organisation or job profile that is inactive or missing from the object list",
    "thresholds": {
     "green_max": 0,
     "amber_max": 10

@@ -107,7 +107,7 @@ ASM-DQ-01 (DQ-02) with ASM-DQ-04 (DQ-04), HC-C-023 is ASM-CFG-01 and ASM-CFG-02 
 `assessment/packs/data_config.json`; HC-C-024 is the `area_reporting` runner check; HC-C-027 to HC-C-030 are
 Workday's delivered audits through the NativeAudit importer, config only. A check's status is its worst rule; a rule
 whose tables (its `needs`: `worker_record`, `assignment`, `org_object`, `report_field` in `engine.EXTRA`) were not
-supplied is skipped, never green. Each check, and each native audit report, names the ASM-006 setup object its
+supplied or are empty, or that finds nothing in scope, is skipped, never green. Each check, and each native audit report, names the ASM-006 setup object its
 findings are about (`setup_object`, from `kb/library/assessment/setup_objects.csv`) where one exists.
 
     python3 health/dataconfig/pack_run.py extract.tsv extra.json --audits <export dir> > results.json

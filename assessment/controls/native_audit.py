@@ -329,7 +329,7 @@ def check_stored(rec, report_names=None):
         if "reason" in r and not MESSAGE.fullmatch(str(r["reason"])):
             bad("report reason")
         counts(r.get("counts"), "report counts")
-        if r.get("setup_object") is not None and r["setup_object"] not in setup_ids():
+        if r.get("setup_object") is not None and not (isinstance(r["setup_object"], str) and r["setup_object"] in setup_ids()):
             bad("setup object")
     for f in rec.get("findings", []):
         keys(f, STORED_FINDING_KEYS, "finding")
@@ -339,7 +339,7 @@ def check_stored(rec, report_names=None):
             bad("severity")
         if not SOURCE_ROW.fullmatch(str(f.get("source_row"))):
             bad("source row")
-        if f.get("setup_object") is not None and f["setup_object"] not in setup_ids():
+        if f.get("setup_object") is not None and not (isinstance(f["setup_object"], str) and f["setup_object"] in setup_ids()):
             bad("setup object")
         oid = f.get("object_id")
         if oid is not None and not (isinstance(oid, str) and (WID.match(oid) or re.fullmatch(r"hmac:[0-9a-f]{16}", oid))):

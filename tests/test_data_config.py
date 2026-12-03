@@ -128,3 +128,49 @@ def test_engine_refuses_bad_extra_values():
     with pytest.raises(ValueError):
         engine.run_pack(run.engine_pack("data_config"), rows, st.AS_OF,
                         extra={"worker_record": [{"worker": "W0001", "hired": "2020-01-01", "person_key": "W0002", "active": 1}]})
+
+
+def test_empty_tables_and_nothing_in_scope_are_skipped_never_green():
+    rows, extra, audits, _ = st.build()
+    extra = dict(extra, worker_record=[], report_field=[r for r in extra["report_field"] if r["used_by"] == "report"])
+    res = by_id(run.run(rows, extra, st.AS_OF, audit_rows=audits))
+    assert res["HC-D-019"]["status"] == "skipped" and "worker_record" in res["HC-D-019"]["reason"]
+    cfg = {x["id"]: x for x in res["HC-C-023"]["rules"]}
+    assert cfg["ASM-CFG-02"]["status"] == "skipped" and cfg["ASM-CFG-02"]["reason"] == "nothing in scope to check"
+
+
+def test_unknown_objects_null_flags_and_blank_keys():
+    rows, extra, _, _ = st.build()
+    ids = [r["id"] for r in rows]
+    extra = dict(extra)
+    extra["org_object"] = [o for o in extra["org_object"] if o["object"] != "LOC-OLD"]  # 3 workers now on an unknown site
+    extra["org_object"].append({"kind": "job_profile", "object": "JP-9", "active": None})
+    recs = [dict(r) for r in extra["worker_record"]]
+    recs[0]["person_key"], recs[1]["person_key"], recs[2]["person_key"] = " ", "", None  # blanks are not one person
+    recs.append(dict(recs[10], worker="T9100", active=None))                             # same person, active unknown
+    recs.append(dict(recs[11], worker="T9101", hired=None))                              # no hire date
+    extra["worker_record"] = recs
+    r = {x["id"]: x for x in engine.run_pack(run.engine_pack("data_config"), rows, st.AS_OF, extra=extra)["results"]}
+    assert r["ASM-DQ-04"]["metric"] == 7
+    loc = next(d for d in r["ASM-DQ-04"]["detail"] if d["measure"] == "location")
+    assert (loc["inactive_objects"], loc["unknown_objects"]) == (0, 1)
+    pairs = {d["measure"]: d["pairs"] for d in r["ASM-DQ-03"]["detail"]}
+    assert sum(pairs.values()) == 4 and pairs["one record active"] == 2  # 2 planted + 2 added, none lost to NULL
+    dates = {d["measure"]: d["records"] for d in r["ASM-DQ-02"]["detail"]}
+    assert dates["no hire date"] == 1 and dates["duplicate person pairs"] == 4
+    assert ids[0] not in json.dumps(r)
+
+
+def test_page_sentences_hold_for_clean_and_partial_runs():
+    rows, extra, audits, _ = st.build()
+    clean = dict(extra, worker_record=[dict(r, terminated=None, original_hire="2020-01-01", age_at_hire=30,
+                                            person_key=f"k{i}", active=1, hired="2020-01-01")
+                                       for i, r in enumerate(extra["worker_record"])],
+                 report_field=[r for r in extra["report_field"] if "Deprecated" not in r["field"] and "Do Not Use" not in r["field"]])
+    del clean["org_object"]
+    res = run.run(rows, clean, st.AS_OF, audit_rows=audits, pack_results={"HC-C-024": {"status": "red"}})
+    page = pack_page.render(res, sample=True)
+    assert "No duplicate people and no impossible dates" in page and "No report, calculated field or interface" in page
+    assert "Retired objects were not checked" in page and "0 active workers" not in page
+    assert "as scored by an earlier run of its pack" in page and "0 of 0 counted" not in page
+    assert "3.0% of 134 records" in pack_page.sample()  # a share is printed as a share

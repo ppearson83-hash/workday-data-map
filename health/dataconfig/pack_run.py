@@ -6,7 +6,8 @@ The pack (pack.json) adds no rule of its own. Each health check in it is run by 
 - `assessment`: rules of the ASM-002 engine (assessment/packs/*.json), run by assessment/engine.py on the people
   extract and its extra tables. HC-D-019 is ASM-DQ-02 and ASM-DQ-03 (catalogue DQ-01), HC-D-020 is ASM-DQ-01 of the
   people pack (DQ-02) with ASM-DQ-04 (DQ-04), HC-C-023 is ASM-CFG-01 and ASM-CFG-02 (PLT-02). A rule whose tables
-  (its `needs`) were not supplied is skipped, never green.
+  (its `needs`) were not supplied or are empty, or that finds nothing in scope (population 0), is skipped, never
+  green.
 - `native_audit`: Workday's delivered audits through the NativeAudit importer (TH-002), with only the config entry
   of assessment/controls/native_audits.json. Each finding carries the setup object of its report.
 - `health_pack`: a runner check of a health pack (health/packs), read through `call` like any pack run, or taken
@@ -66,7 +67,7 @@ def _run_rules(entry: dict, rows, extra, as_of, salt) -> list[dict]:
     for ref in entry["rules"]:
         by_pack.setdefault(ref[0], []).append(rule(ref))
     for name, checks in by_pack.items():
-        ready = [c for c in checks if all(t in (extra or {}) for t in c.get("needs", []))]
+        ready = [c for c in checks if all((extra or {}).get(t) for t in c.get("needs", []))]  # absent or empty: skipped
         got = {}
         if ready:
             meta = {k: v for k, v in engine_pack(name).items() if k != "checks"}
@@ -74,15 +75,17 @@ def _run_rules(entry: dict, rows, extra, as_of, salt) -> list[dict]:
         for c in checks:
             r = got.get(c["id"])
             if r is None:
-                missing = [t for t in c.get("needs", []) if t not in (extra or {})]
+                missing = [t for t in c.get("needs", []) if not (extra or {}).get(t)]
                 out.append({"id": c["id"], "title": c["title"], "status": "skipped", "metric": None, "population": None,
-                            "reason": "not in the extract: " + ", ".join(missing), "green_max": c["green_max"],
+                            "reason": "not in the extract or empty: " + ", ".join(missing), "green_max": c["green_max"],
                             "amber_max": c["amber_max"], "detail": []})
                 continue
             out.append({k: r.get(k) for k in ("id", "title", "status", "metric", "population", "green_max", "amber_max",
                                                 "detail", "suppressed_groups", "note", "unit") if r.get(k) is not None or k in ("metric", "population")})
             if r["status"] == "not_assessable":
                 out[-1]["reason"] = r.get("note") or "withheld by the privacy guard"
+            elif not r.get("population"):  # nothing in scope (no integrations, no records): no evidence either way
+                out[-1].update(status="skipped", reason="nothing in scope to check")
     order = [ref[1] for ref in entry["rules"]]
     return sorted(out, key=lambda r: order.index(r["id"]))
 
