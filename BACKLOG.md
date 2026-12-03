@@ -3760,7 +3760,7 @@ Personas: ciso, cio. From wishes: . Depends on: PSA-004. Evidence:
 
 ### SEC-048 Migration run log stops printing exact row counts
 
-P3 · value 3 · effort S · build · status in_progress
+P3 · value 3 · effort S · build · status done
 
 **Problem.** A migration run prints a scrubbed copy of its result in the public Actions log (migrate/cli.mjs publicCopy), and that copy keeps exact whole-number counts such as rows loaded per entity. Exact counts say things about the tenant, such as headcount, so padding the sealed result file does not help while the log still shows them.
 
