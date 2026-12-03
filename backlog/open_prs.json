@@ -40,5 +40,11 @@
   "title": "MAP-035: implementation tooling flags per operation",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/336"
+ },
+ {
+  "number": 337,
+  "title": "SEC-045: pad sealed tenant results to size bands",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/337"
  }
 ]
