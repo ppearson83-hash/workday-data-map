@@ -14,7 +14,7 @@
  {
   "number": 401,
   "title": "HR-025: legal sex and self-described gender kept apart, with pronouns the person controls (core 0051)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/401"
  },
  {
@@ -40,5 +40,11 @@
   "title": "PSA-011: staff a project by asking - availability, ranked proposals, soft and hard booking",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
+ },
+ {
+  "number": 406,
+  "title": "SEC-049: API roles cannot create temporary objects",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/406"
  }
 ]
