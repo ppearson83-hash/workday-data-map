@@ -28,11 +28,5 @@
   "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
- },
- {
-  "number": 393,
-  "title": "AI-008: act-tool and text-to-SQL evals with a release gate",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/393"
  }
 ]
