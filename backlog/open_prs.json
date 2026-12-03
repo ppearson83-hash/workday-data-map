@@ -28,5 +28,11 @@
   "title": "PSA-009: estimate at completion, what-if and drift alerts",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/411"
+ },
+ {
+  "number": 412,
+  "title": "FIN-016: closed-period seal and tamper check, opening balances, cutover reconciliation, auditor pack",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/412"
  }
 ]
