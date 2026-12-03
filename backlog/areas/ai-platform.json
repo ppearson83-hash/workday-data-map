@@ -1206,7 +1206,7 @@
    "priority": "P1",
    "acceptance_criteria": "Tree hashes live one per file (or the manifest is rebuilt deterministically by a merge driver or CI step) so two branches changing different trees merge cleanly; CI still fails on drift between inputs and published data; two test branches changing data/ and blueprint/ respectively merge without a manual rebuild; backlog/OPERATING_MODEL.md says which changes still need the queue (same tree, core migrations).",
    "depends_on": [],
-   "status": "picked"
+   "status": "in_progress"
   }
  ]
 }

@@ -60,8 +60,8 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-039 Run the live model evals on the free Workers AI model, with no paid key | P1 | in_progress | yes |
-| 4 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
-| 5 | AI-042 Stop every data pull request colliding on the one manifest file | P1 | picked | yes |
+| 4 | AI-042 Stop every data pull request colliding on the one manifest file | P1 | in_progress | yes |
+| 5 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
 | 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
 | 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
 | 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
