@@ -3426,6 +3426,8 @@ ALTER TABLE invoice_line_source ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invoice_line_source FORCE ROW LEVEL SECURITY;
 
 -- Invoices are read and changed only through the functions below.
+ALTER TABLE invoice FORCE ROW LEVEL SECURITY;
+ALTER TABLE invoice_line FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON invoice, invoice_line, invoice_line_source, tax_code FROM core_app;
 CREATE SEQUENCE invoice_number_seq;
 COMMENT ON SEQUENCE invoice_number_seq IS 'PSA-005: invoice numbers (INV-000001, reversals CR-000001).';
@@ -3539,6 +3541,17 @@ BEGIN
   END IF;
   IF (p_project IS NULL) = (p_contract IS NULL) THEN
     RAISE EXCEPTION 'draft_invoice: give a project or a contract, not both' USING ERRCODE = '22023';
+  END IF;
+  -- Rights first, before anything about the scope's work is read or locked.
+  IF p_project IS NOT NULL AND NOT billable_may(p_project, 'hold') THEN
+    RAISE EXCEPTION 'draft_invoice: only the project''s manager or a billing admin drafts its invoice (project %)', p_project
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_contract IS NOT NULL AND (NOT EXISTS (SELECT 1 FROM contract_line WHERE contract_id = p_contract)
+       OR EXISTS (SELECT 1 FROM contract_line WHERE contract_id = p_contract
+                   AND (project_id IS NULL OR NOT billable_may(project_id, 'hold')))) THEN
+    RAISE EXCEPTION 'draft_invoice: only someone who may bill every project under contract % drafts its invoice', p_contract
+      USING ERRCODE = 'insufficient_privilege';
   END IF;
   CREATE TEMP TABLE IF NOT EXISTS pg_temp.draft_rows (id uuid, project_id uuid, contract_line_id uuid, employment_id uuid,
     quantity numeric, rate numeric, amount numeric, currency char(3), txn_date date, installment uuid) ON COMMIT DROP;
@@ -3680,7 +3693,7 @@ END $$;
 -- Approve a draft: an invoice approver, as a person; not who drafted it and nobody whose own time is on it.
 CREATE FUNCTION approve_invoice(p_invoice uuid) RETURNS bigint
   LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE me uuid := core_person_id(); i invoice; bad record; ev bigint; env jsonb; terms int;
+DECLARE me uuid := core_person_id(); i invoice; bad record; ev bigint; env jsonb; terms int; n_rows int; n_done int;
 BEGIN
   IF me IS NULL OR core_via_agent() IS NOT NULL THEN
     RAISE EXCEPTION 'approve_invoice: a signed-in person approves, not an agent' USING ERRCODE = 'insufficient_privilege';
@@ -3704,8 +3717,13 @@ BEGIN
     RAISE EXCEPTION 'approve_invoice: your own time is on %; another approver signs it', i.invoice_number
       USING ERRCODE = 'insufficient_privilege';
   END IF;
+  -- Lock the rows first, so a hold or write-off cannot commit between the check and the update.
+  SELECT count(*) INTO n_rows FROM (
+    SELECT b.id FROM invoice_line l JOIN invoice_line_source s ON s.invoice_line_id = l.id AND s.released_at IS NULL
+      JOIN billable_transaction b ON b.id = s.billable_transaction_id
+     WHERE l.invoice_id = p_invoice ORDER BY b.id FOR UPDATE OF b) locked;
   SELECT b.id, b.status INTO bad
-    FROM invoice_line l JOIN invoice_line_source s ON s.invoice_line_id = l.id
+    FROM invoice_line l JOIN invoice_line_source s ON s.invoice_line_id = l.id AND s.released_at IS NULL
     JOIN billable_transaction b ON b.id = s.billable_transaction_id
    WHERE l.invoice_id = p_invoice AND b.status <> 'unbilled' LIMIT 1;
   IF FOUND THEN
@@ -3714,7 +3732,12 @@ BEGIN
   END IF;
   UPDATE billable_transaction b SET status = 'invoiced', invoice_line_id = s.invoice_line_id, updated_at = now()
     FROM invoice_line_source s JOIN invoice_line l ON l.id = s.invoice_line_id
-   WHERE l.invoice_id = p_invoice AND s.billable_transaction_id = b.id AND s.released_at IS NULL;
+   WHERE l.invoice_id = p_invoice AND s.billable_transaction_id = b.id AND s.released_at IS NULL AND b.status = 'unbilled';
+  GET DIAGNOSTICS n_done = ROW_COUNT;
+  IF n_done <> n_rows THEN
+    RAISE EXCEPTION 'approve_invoice: % of % rows were no longer unbilled; discard the draft and draft again', n_rows - n_done, n_rows
+      USING ERRCODE = '40001';
+  END IF;
   terms := coalesce((i.attributes ->> 'payment_terms_days')::int, 30);
   UPDATE invoice SET invoice_date = current_date, due_date = current_date + terms WHERE id = p_invoice;
   env := invoice_event_envelope(p_invoice, 'customer_invoice.approved');

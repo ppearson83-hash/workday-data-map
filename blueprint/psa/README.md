@@ -132,7 +132,9 @@ Migration `0013_draft_invoices.sql`.
   never the person who drafted it and never someone whose own time is on it. Rows become `invoiced`. The invoice is
   dated and due after the contract's (or customer's) payment terms. One `customer_invoice.approved` event and one
   outbox message carry the FIN-007 envelope with tax per line, so Finance's intake or an accounting package the
-  customer already runs can post it ("keep your ledger"). No payment or dunning here.
+  customer already runs can post it ("keep your ledger"). No payment or dunning here. A ledger consumer accepts an
+  outbox row only when its `event_id` names a core event of the same type and subject: until SEC-047 tightens the
+  outbox in core, a signed-in session can write an outbox row of its own.
 - **Void** (`void_invoice`): the approved invoice never changes. A reversal invoice (`CR-`) points at it with the
   amounts negated, the original is marked `credited`, its rows return to `unbilled` and `customer_invoice.voided` goes
   out through the outbox.

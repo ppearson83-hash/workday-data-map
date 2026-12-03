@@ -10,6 +10,7 @@ Skipped when no Postgres server answers.
 import json
 import os
 import subprocess
+import time
 from decimal import Decimal
 
 import pytest
@@ -245,3 +246,32 @@ def test_a_due_installment_is_invoiced_like_time(w):
     as_person(w['approver'], f"select approve_invoice('{inv}')")
     assert q(f"select b.status from billable_transaction b join schedule_installment i on i.id = b.schedule_installment_id "
              f"join schedule s on s.id = i.schedule_id where s.contract_line_id = '{line}'") == 'invoiced'
+
+
+def test_a_hold_that_commits_while_approval_runs_is_never_billed(w):
+    """Two sessions: the manager holds a row of a draft while the approver approves it. Approval waits for the hold,
+    then sees it and refuses; the held row is never invoiced."""
+    p = project('PRJ-005')
+    inv = as_person(w['admin'], f"select draft_invoice('{p}', null, date '{THROUGH}')")
+    row = q(f"select s.billable_transaction_id from invoice_line_source s join invoice_line l on l.id = s.invoice_line_id "
+            f"where l.invoice_id = '{inv}' limit 1")
+    manager = pm('PRJ-005')
+    auth = q(f"update person set auth_user_id = coalesce(auth_user_id, gen_random_uuid()) where id = '{manager}' "
+             f"returning auth_user_id").split('\n')[0]
+    holder = subprocess.Popen(['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', DB], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    holder.stdin.write(f"""begin; set local role core_app; set local search_path = psa, public;
+set local request.jwt.claims = '{json.dumps({'sub': auth})}';
+select hold_billable(array['{row}']::uuid[], 'Customer disputes this day');
+select pg_sleep(2);
+commit;
+""")
+    holder.stdin.close()
+    time.sleep(0.7)
+    r = session(w['approver'], f"select approve_invoice('{inv}')")
+    out, err = holder.communicate(timeout=30)
+    assert holder.returncode == 0, err
+    refused(r, 'is now on_hold')
+    assert q(f"select status from billable_transaction where id = '{row}'") == 'on_hold'
+    assert q(f"select status from invoice where id = '{inv}'") == 'draft'
+    assert q(f"select count(*) from outbox where subject_id = '{inv}'") == '0'
