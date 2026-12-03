@@ -46,5 +46,11 @@
   "title": "MAP-025: apps layer, apps built on Workday linked to operations and tables",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/355"
+ },
+ {
+  "number": 356,
+  "title": "PSA-006: project budget, actuals and margin page on one append-only ledger",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/356"
  }
 ]
