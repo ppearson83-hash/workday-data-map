@@ -3872,7 +3872,7 @@ Personas: employee, chro. From wishes: EMP-06, EMP-07, EMP-14, CHRO-10, EMP-09. 
 
 ### HR-019 Run the people-side check rules as live warnings in every dry run
 
-P1 · value 4 · effort M · build · status picked
+P1 · value 4 · effort M · build · status in_progress
 
 **Problem.** The assessment will find managers of one, units with no manager, pay outside range and incomplete job profiles after the fact, while the target system's dry run could stop them being created. ASM-002 and HR-002 are about to be built with separate rule formats. Needs the ASM-002 check engine and shared rule format, ASM-007 versioned thresholds with source tags and SEC-005 RLS on the rows a warning reads; HR-017 is needed for JA-01. The warnings are tested on the awkward cases seeded by HR-023.
 
