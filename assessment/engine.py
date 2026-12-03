@@ -161,12 +161,17 @@ EXTRA = {
     "assignment": ["worker", "kind", "object"],
     "org_object": ["kind", "object", "active"],
     "report_field": ["report", "field", "used_by"],
+    # Staff-side pack (TH-022). pay_result: one row per pay result in a period; worker is a keyed hash made in the
+    # pull (never the worker id), so results of one person in a period can be counted once; retro = 1 when the result
+    # carries a retro payment, error = 1 when it was reversed or corrected.
+    "pay_result": ["period", "worker", "retro", "error"],
 }
-DQ_TABLES = {"worker_record", "assignment", "org_object", "report_field"}  # TH-010; not event tables, so event_extract skips them
+# Tables of the health packs (TH-010 data quality, TH-022 staff side): not event tables, so event_extract skips them
+PACK_TABLES = {"worker_record", "assignment", "org_object", "report_field", "pay_result"}
 OBJECT_KINDS = {"cost_center", "location", "supervisory_organization", "job_profile"}
 USED_BY = {"report", "web_service", "integration", "calculated_field"}
 WAITING_ON = {"manager", "hr_partner", "finance_partner", "employee", "other"}
-EXTRA_FLAGS = {"absent_no_delegate", "billable", "billed", "active"}
+EXTRA_FLAGS = {"absent_no_delegate", "billable", "billed", "active", "retro", "error"}
 EXTRA_NUMBERS = {"step_order", "hours", "revenue", "cost", "budget_cost", "estimate_at_completion",
                  "age_at_hire"}
 EXTRA_DATES = {"started", "completed", "period_end", "closed", "posted", "work_date", "due", "certified", "holiday_date",
@@ -193,6 +198,22 @@ def _extra_value(table, col, v):
     return str(v)
 
 
+class _Median:
+    """median(x): the middle value of a group (the mean of the two middle ones for an even count); NULLs ignored."""
+    def __init__(self):
+        self.v = []
+
+    def step(self, x):
+        if x is not None:
+            self.v.append(x)
+
+    def finalize(self):
+        if not self.v:
+            return None
+        v, n = sorted(self.v), len(self.v)
+        return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
 def _wait_days(db):
     """wait_days(start, end): days a step waited, and table wait_unit(business, unit) saying which days they are.
 
@@ -213,7 +234,21 @@ def _wait_days(db):
             n += d.weekday() < 5 and d.isoformat() not in holidays
         return n
 
+    def work_days(start, end):
+        """Working days from start to end: weekdays after the start up to and including the end, less holidays.
+        Unlike wait_days it never falls back to calendar days (TH-022: a staff request's wait is in working days)."""
+        if not start or not end:
+            return None
+        a, b = datetime.date.fromisoformat(str(start)[:10]), datetime.date.fromisoformat(str(end)[:10])
+        n, d = 0, a
+        while d < b:
+            d += datetime.timedelta(days=1)
+            n += d.weekday() < 5 and d.isoformat() not in holidays
+        return n
+
     db.create_function("wait_days", 2, wait_days, deterministic=True)
+    db.create_function("work_days", 2, work_days, deterministic=True)
+    db.create_aggregate("median", 1, _Median)
     db.execute("CREATE TABLE wait_unit (business, unit)")
     db.execute("INSERT INTO wait_unit VALUES (?, ?)", (int(business), "business days" if business else "calendar days"))
 
@@ -243,6 +278,8 @@ def load_extra(db, extra, as_of):
     ids = {r[0] for r in db.execute("SELECT id FROM worker")}
     if ids & {r[0] for r in db.execute("SELECT approver FROM bp_step")}:
         raise ValueError("bp_step.approver must be a pseudonymous key, not a worker id")
+    if ids & {r[0] for r in db.execute("SELECT worker FROM pay_result")}:
+        raise ValueError("pay_result.worker must be a keyed hash, not a worker id")
     if ids & {r[0] for r in db.execute("SELECT person_key FROM worker_record")}:
         raise ValueError("worker_record.person_key must be a keyed hash, not a worker id")
     if db.execute("SELECT COUNT(*) - COUNT(DISTINCT period) FROM period_close").fetchone()[0]:
