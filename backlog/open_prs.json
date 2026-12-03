@@ -30,12 +30,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/339"
  },
  {
-  "number": 341,
-  "title": "AI-042: data PRs on different trees merge without a manifest rebuild",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/341"
- },
- {
   "number": 342,
   "title": "FIN-007 follow-up: exception retry order and credit-note note",
   "state": "Draft",
