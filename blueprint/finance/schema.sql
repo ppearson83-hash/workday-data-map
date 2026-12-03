@@ -254,7 +254,9 @@ create trigger journal_line_no_truncate before truncate on journal_line for each
 create function fin_journal_period_check() returns trigger language plpgsql as $$
 declare p fiscal_period; co text; led text := fin_journal_ledger(new.journal_source); ls text;
 begin
-  select * into p from fiscal_period where id = new.fiscal_period_id;
+  -- For share: a close (fin_set_period_status locks the row for update) waits for journals already going in, and a
+  -- journal that starts after a close reads the closed status, so a closed period's seal (FIN-016) sees every line.
+  select * into p from fiscal_period where id = new.fiscal_period_id for share;
   select code into co from company where id = p.company_id;
   if p.status not in ('open', 'closing') then
     raise exception 'fiscal period %-% of company % is %: post to an open period', p.year, lpad(p.period::text, 2, '0'), co, p.status
@@ -453,7 +455,7 @@ create function fin_set_period_status(p_period uuid, p_ledger text, p_status tex
 returns bigint language plpgsql security definer as $$
 declare
   me uuid := core_person_id();
-  p fiscal_period; co text; cur text; closer uuid; second boolean; ev bigint;
+  p fiscal_period; co text; cur text; closer uuid; second boolean; ev bigint; seal record;
 begin
   if me is null then
     raise exception 'period status: no signed-in person' using errcode = 'insufficient_privilege';
@@ -508,6 +510,13 @@ begin
   end if;
   perform set_config('fin.period_reason', '', true);
   perform set_config('fin.period_event', '', true);
+  if p_ledger = 'gl' and p_status = 'closed' then        -- FIN-016: the seal's hash goes into the hash-chained event log too
+    select * into seal from fin_tb_seal where fiscal_period_id = p.id order by seq desc limit 1;
+    perform core_append_event('fiscal_period.sealed', 'fiscal_period', p.id, current_date,
+                              jsonb_build_object('company', co, 'year', p.year, 'period', p.period, 'seq', seal.seq,
+                                                 'hash', seal.hash, 'accounts', jsonb_array_length(seal.figures)),
+                              null, null, p_reason);
+  end if;
   return ev;
 end $$;
 create function fin_close_period(p_period uuid, p_ledger text default 'gl', p_reason text default null)
@@ -575,7 +584,7 @@ begin
   if d is null then errs := errs || 'header.accounting_date is missing or not a date'::text; end if;
   if coalesce(h ->> 'company_code', '') = '' then errs := errs || 'header.company_code is missing'::text; end if;
   if coalesce(h ->> 'journal_source', 'manual') not in ('manual', 'customer_invoice', 'supplier_invoice', 'payroll', 'settlement',
-                                                        'depreciation', 'allocation', 'revaluation', 'reversal') then
+                                                        'depreciation', 'allocation', 'revaluation', 'reversal', 'opening_balance') then
     errs := errs || format('header.journal_source %s is not a known source', left(h ->> 'journal_source', 40));
   end if;
   if length(h ->> 'memo') > 500 then errs := errs || 'header.memo is longer than 500 characters'::text; end if;
@@ -762,7 +771,7 @@ declare
   h jsonb := coalesce(p_document -> 'header', '{}'); key text := p_document ->> 'idempotency_key';
   co company; p fiscal_period; d date; src text := coalesce(nullif(h ->> 'journal_source', ''), 'manual');
   led text; ps jsonb; rules jsonb; plan jsonb; errs jsonb; xid text; tgt text; by_type text; batch bigint;
-  jid uuid; oid uuid; l jsonb; a ledger_account; ev bigint; rec jsonb; sup text; rev journal;
+  jid uuid; oid uuid; l jsonb; a ledger_account; ev bigint; rec jsonb; sup text; rev journal; wd text;
 begin
   if kind = 'app' then
     if me is null then
@@ -788,7 +797,7 @@ begin
     raise exception 'post journal: the sub-ledger path posts only customer and supplier invoices, customer receipts and payroll (FIN-013)' using errcode = 'check_violation';
   end if;
   if p_reverses is null and not p_subledger and src <> all (case kind when 'app' then array['manual', 'allocation', 'revaluation']
-                                                  when 'loader' then array['manual', 'payroll']
+                                                  when 'loader' then array['manual', 'payroll', 'opening_balance']
                                                   else array[src] end) then
     raise exception 'post journal: a % session cannot post % journals', kind, left(src, 40) using errcode = 'insufficient_privilege';
   end if;
@@ -869,6 +878,23 @@ begin
     errs := errs || to_jsonb('supersedes must name an earlier, not yet superseded version of the same source document in this company'::text);
   end if;
   tgt := coalesce((select target from ledger_target_setting where company_id = co.id and effective_from <= d), 'builtin');
+  -- FIN-016: an opening balance keeps the Workday id of the journal or beginning balance it came from (external_ref).
+  -- Each Workday id loads once; again only after the journal that loaded it has been reversed.
+  if src = 'opening_balance' and p_reverses is null then
+    wd := nullif(btrim(h ->> 'workday_id'), '');
+    if wd is not null and length(wd) <= 80 then
+      perform pg_advisory_xact_lock(hashtext('fin_opening_balance:' || wd));   -- two loads of one id: the second sees the first
+    end if;
+    if wd is null or length(wd) > 80 then
+      errs := errs || to_jsonb('an opening balance names its Workday journal or beginning balance id (header.workday_id, up to 80 characters)'::text);
+    elsif exists (select 1 from external_ref r where r.system = 'workday' and r.object = 'journal' and r.external_id = wd
+                    and not exists (select 1 from journal x where x.reverses_journal_id = r.internal_id)) then
+      errs := errs || to_jsonb(format('Workday journal %s is already loaded', wd));
+    end if;
+    if tgt <> 'builtin' then
+      errs := errs || to_jsonb('opening balances load into the built-in ledger only'::text);
+    end if;
+  end if;
   plan := plan || jsonb_build_object('errors', errs, 'export_id', xid, 'target', tgt, 'company', co.code,
                                      'already_posted', jid is not null or oid is not null);
   if p_dry_run then
@@ -891,6 +917,10 @@ begin
              (x ->> 'debit')::numeric - (x ->> 'credit')::numeric, x -> 'dimensions',
              (select ic.id from company ic where ic.code = x ->> 'intercompany_company')
         from jsonb_array_elements(plan -> 'lines') x join ledger_account la on la.code = x ->> 'account';
+    if wd is not null then
+      insert into external_ref (system, object, external_id, internal_id) values ('workday', 'journal', wd, jid)
+        on conflict (system, object, external_id) do update set internal_id = excluded.internal_id;
+    end if;
   else
     -- The record is rebuilt field by field from checked values, never copied from the caller (journal_export.schema.json).
     rec := jsonb_build_object(
@@ -4236,6 +4266,478 @@ begin
                            'fin_payroll_journal_lines(uuid)', 'fin_payroll_journal(fin_payroll_import, int, text, text, jsonb, text, boolean, uuid)',
                            'fin_payroll_post(uuid, boolean)', 'fin_payroll_allocate(uuid, boolean)', 'fin_payroll_imports(uuid)',
                            'fin_payroll_exceptions(uuid)', 'fin_payroll_lines(uuid)'] loop
+    execute format('alter function %s set search_path = %s, pg_temp', f, path);
+  end loop;
+end $$;
+
+-- ---------- FIN-016: closed-period seal, opening balances, cutover reconciliation, auditor pack ----------
+-- Seal. When a period's general ledger closes, a trigger writes fin_tb_seal: the period's trial balance worked out
+-- from journal_line (not from trial_balance, which is derived) and a SHA-256 hash of it, chained to the company's
+-- previous seal. fin_set_period_status also writes the hash into event_log (fiscal_period.sealed), whose own chain
+-- (SEC-007) is exported, so changing a closed period means changing the exported chain too. fin_tb_seal_check
+-- re-derives every closed period from the journal and lists each difference; fin_tb_seal_assert raises when there is
+-- one, and is what the scheduler runs. Journals and seals are append-only for every role; only a superuser who
+-- turns the triggers off can change them, and that is what the check finds.
+create table fin_tb_seal (
+  id bigint generated always as identity primary key,
+  company_id uuid not null references company,
+  fiscal_period_id uuid not null references fiscal_period,
+  seq int not null,
+  figures jsonb not null,
+  prev_hash text,
+  hash text not null check (hash ~ '^[0-9a-f]{64}$'),
+  sealed_at timestamptz not null default now(),
+  sealed_by uuid,
+  unique (fiscal_period_id, seq));
+alter table fin_tb_seal enable row level security;
+revoke all on fin_tb_seal from public;
+comment on table fin_tb_seal is 'The trial balance of a period as it was when its general ledger closed (FIN-016); one row per close. Append-only. New: Workday has no sealed trial balance.';
+comment on column fin_tb_seal.id is 'Surrogate key in order of sealing; the hash chain runs in this order per company.';
+comment on column fin_tb_seal.company_id is 'The company.';
+comment on column fin_tb_seal.fiscal_period_id is 'The period that closed.';
+comment on column fin_tb_seal.seq is 'Which close of the period this is: 1 then 2 after a reopen and a second close.';
+comment on column fin_tb_seal.figures is 'Per posting account the debits and credits posted in the period worked out from journal_line.';
+comment on column fin_tb_seal.prev_hash is 'The hash of the company''s previous seal and null for its first.';
+comment on column fin_tb_seal.hash is 'SHA-256 in hex of the previous hash and the canonical text of the figures.';
+comment on column fin_tb_seal.sealed_at is 'When the period closed (server time).';
+comment on column fin_tb_seal.sealed_by is 'The person who closed it and null for an owner or load session.';
+create trigger fin_tb_seal_immutable before update or delete on fin_tb_seal for each row execute function fin_refuse_change();
+create trigger fin_tb_seal_no_truncate before truncate on fin_tb_seal for each statement execute function fin_refuse_change();
+
+-- The period's figures from the journal: [{account, debit, credit}] in account order.
+create function fin_tb_figures(p_period uuid) returns jsonb language sql stable security definer as $$
+  select coalesce(jsonb_agg(jsonb_build_object('account', a.code, 'debit', x.debit, 'credit', x.credit) order by a.code), '[]')
+    from (select l.ledger_account_id, sum(l.debit) debit, sum(l.credit) credit
+            from journal j join journal_line l on l.journal_id = j.id where j.fiscal_period_id = p_period group by 1) x
+    join ledger_account a on a.id = x.ledger_account_id
+$$;
+-- The text a seal hashes: a version tag, company, period, close number and one line per account with 4 decimals.
+create function fin_tb_canonical(p_company text, p_year int, p_period int, p_seq int, p_figures jsonb) returns text
+language sql immutable as $$
+  select concat_ws(E'\n', 'fin-tb-seal-v1', p_company, p_year || '-' || lpad(p_period::text, 2, '0'), p_seq::text,
+                   (select string_agg(f ->> 'account' || '|' || to_char((f ->> 'debit')::numeric, 'FM99999999999999990.0000')
+                                      || '|' || to_char((f ->> 'credit')::numeric, 'FM99999999999999990.0000'), E'\n' order by f ->> 'account')
+                      from jsonb_array_elements(p_figures) f))
+$$;
+create function fin_tb_hash(p_prev text, p_canonical text) returns text language sql immutable as $$
+  select encode(sha256(convert_to(coalesce(p_prev, '') || E'\n' || p_canonical, 'UTF8')), 'hex')
+$$;
+
+create function fin_tb_seal_on_close() returns trigger language plpgsql security definer as $$
+declare co text; prev text; n int; fig jsonb;
+begin
+  if new.status <> 'closed' or (tg_op = 'UPDATE' and old.status = 'closed') then
+    return null;
+  end if;
+  perform pg_advisory_xact_lock(hashtext('fin_tb_seal:' || new.company_id));    -- one chain per company, in order
+  select code into co from company where id = new.company_id;
+  select s.hash into prev from fin_tb_seal s where s.company_id = new.company_id order by s.id desc limit 1;
+  select coalesce(max(s.seq), 0) + 1 into n from fin_tb_seal s where s.fiscal_period_id = new.id;
+  fig := fin_tb_figures(new.id);
+  insert into fin_tb_seal (company_id, fiscal_period_id, seq, figures, prev_hash, hash, sealed_by)
+    values (new.company_id, new.id, n, fig, prev, fin_tb_hash(prev, fin_tb_canonical(co, new.year, new.period, n, fig)), core_person_id());
+  return null;
+end $$;
+create trigger fiscal_period_sealed after insert or update of status on fiscal_period
+  for each row execute function fin_tb_seal_on_close();
+
+-- Every difference between the closed periods and what was sealed, for one company or all. Empty means intact.
+create function fin_tb_seal_check(p_company uuid default null)
+returns table (company text, period text, seq int, problem text)
+language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() not in ('owner', 'service') then
+    if p_company is null then
+      raise exception 'closed-period check: name the company' using errcode = 'insufficient_privilege';
+    end if;
+    perform fin_require_finance_role(p_company, 'closed-period check');
+  end if;
+  return query
+  with s as (
+    select x.*, c.code co, p.year, p.period pn, p.status pstatus,
+           lag(x.hash) over (partition by x.company_id order by x.id) chain_prev,
+           x.seq = max(x.seq) over (partition by x.fiscal_period_id) latest
+      from fin_tb_seal x join fiscal_period p on p.id = x.fiscal_period_id join company c on c.id = x.company_id
+     where p_company is null or x.company_id = p_company),
+  ev as (
+    select e.subject_id pid, (e.payload ->> 'seq')::int eseq, e.payload ->> 'hash' ehash
+      from event_log e where e.event_type = 'fiscal_period.sealed' and e.subject_type = 'fiscal_period'
+       and (p_company is null or e.subject_id in (select id from fiscal_period where company_id = p_company)))
+  select s.co, s.year || '-' || lpad(s.pn::text, 2, '0'), s.seq, 'the seal''s hash does not match its figures'
+    from s where s.hash <> fin_tb_hash(s.prev_hash, fin_tb_canonical(s.co, s.year, s.pn, s.seq, s.figures))
+  union all
+  select s.co, s.year || '-' || lpad(s.pn::text, 2, '0'), s.seq, 'the seal does not chain to the company''s previous seal'
+    from s where s.prev_hash is distinct from s.chain_prev
+  union all
+  select s.co, s.year || '-' || lpad(s.pn::text, 2, '0'), s.seq, 'the journal no longer adds up to the sealed figures'
+    from s where s.latest and s.pstatus = 'closed'
+     and fin_tb_canonical(s.co, s.year, s.pn, s.seq, s.figures) <> fin_tb_canonical(s.co, s.year, s.pn, s.seq, fin_tb_figures(s.fiscal_period_id))
+  union all
+  select s.co, s.year || '-' || lpad(s.pn::text, 2, '0'), s.seq, 'the event log holds a different hash for this seal'
+    from s join ev on ev.pid = s.fiscal_period_id and ev.eseq = s.seq where ev.ehash is distinct from s.hash
+  union all
+  select c.code, p.year || '-' || lpad(p.period::text, 2, '0'), ev.eseq, 'the event log names a seal that is missing'
+    from ev join fiscal_period p on p.id = ev.pid join company c on c.id = p.company_id
+   where not exists (select 1 from fin_tb_seal x where x.fiscal_period_id = ev.pid and x.seq = ev.eseq)
+  union all
+  select c.code, p.year || '-' || lpad(p.period::text, 2, '0'), null::int, 'a closed period has no seal'
+    from fiscal_period p join company c on c.id = p.company_id
+   where p.status = 'closed' and (p_company is null or p.company_id = p_company)
+     and not exists (select 1 from fin_tb_seal x where x.fiscal_period_id = p.id)
+  union all
+  select c.code, p.year || '-' || lpad(p.period::text, 2, '0'), null::int, 'trial_balance differs from the journal'
+    from fiscal_period p join company c on c.id = p.company_id
+   where p.status = 'closed' and (p_company is null or p.company_id = p_company)
+     and fin_tb_canonical(c.code, p.year, p.period, 0, fin_tb_figures(p.id))
+         <> fin_tb_canonical(c.code, p.year, p.period, 0,
+              (select coalesce(jsonb_agg(jsonb_build_object('account', a.code, 'debit', t.debit, 'credit', t.credit) order by a.code), '[]')
+                 from trial_balance t join ledger_account a on a.id = t.ledger_account_id
+                where t.fiscal_period_id = p.id and (t.debit <> 0 or t.credit <> 0)))
+  order by 1, 2, 3;
+end $$;
+comment on function fin_tb_seal_check(uuid) is 'FIN-016: re-derives every closed period from the journal and lists each difference from its seal, the seal chain, the event log and trial_balance. Empty means intact.';
+
+-- The scheduled check: raises (fails loudly) when anything differs, and otherwise returns how many seals it checked.
+create function fin_tb_seal_assert(p_company uuid default null) returns bigint language plpgsql stable security definer as $$
+declare probs text; n bigint;
+begin
+  select string_agg(format('%s %s seal %s: %s', c.company, c.period, coalesce(c.seq::text, '-'), c.problem), '; '), count(*)
+    into probs, n from fin_tb_seal_check(p_company) c;
+  if n > 0 then
+    raise exception 'closed-period check failed, % problem(s): %', n, probs using errcode = 'data_corrupted';
+  end if;
+  return (select count(*) from fin_tb_seal where p_company is null or company_id = p_company);
+end $$;
+comment on function fin_tb_seal_assert(uuid) is 'FIN-016: the scheduled tamper check. Raises data_corrupted naming each problem; returns the number of seals checked when all is intact.';
+
+-- Trial balance of one period as at its close: the latest seal's figures while the period is closed (so a later
+-- reversal posted into an open period never changes them), otherwise the live journal.
+create function fin_trial_balance_as_of(p_company uuid, p_year int, p_period int)
+returns table (account text, debit numeric, credit numeric, net numeric, source text, seal_seq int, seal_hash text)
+language plpgsql stable security definer as $$
+declare p fiscal_period; s fin_tb_seal;
+begin
+  perform fin_require_finance_role(p_company, 'trial balance');
+  select * into p from fiscal_period where company_id = p_company and year = p_year and period = p_period;
+  if p.id is null then
+    raise exception 'trial balance: no period %-% for that company', p_year, p_period using errcode = 'no_data_found';
+  end if;
+  if p.status = 'closed' then
+    select * into s from fin_tb_seal where fiscal_period_id = p.id order by seq desc limit 1;
+  end if;
+  return query
+  select f ->> 'account', (f ->> 'debit')::numeric, (f ->> 'credit')::numeric,
+         (f ->> 'debit')::numeric - (f ->> 'credit')::numeric,
+         case when s.id is null then 'journal' else 'seal' end, s.seq, s.hash
+    from jsonb_array_elements(case when s.id is null then fin_tb_figures(p.id) else s.figures end) f
+   order by 1;
+end $$;
+comment on function fin_trial_balance_as_of(uuid, int, int) is 'FIN-016: a period''s trial balance; the sealed figures while it is closed, the journal while it is open.';
+
+-- Cutover reconciliation (FIN-016). A finance controller records the Workday trial balance as at the end of a
+-- period, with Workday's open AP and AR totals; the function works out the new ledger's figures and keeps one line per
+-- posting account plus AP and AR, with the difference. Cutover is blocked (fin_cutover_gate) until the latest
+-- reconciliation of the company has every non-zero difference signed off by a named controller and the whole
+-- reconciliation signed off by a controller other than the one who prepared it. Everything is append-only; a new
+-- reconciliation replaces the previous one for the gate.
+create table fin_cutover_recon (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references company,
+  fiscal_period_id uuid not null references fiscal_period,
+  source text not null check (length(source) between 1 and 200),
+  prepared_by uuid not null,
+  prepared_at timestamptz not null default now());
+create table fin_cutover_recon_line (
+  id bigint generated always as identity primary key,
+  recon_id uuid not null references fin_cutover_recon,
+  kind text not null check (kind in ('account', 'open_ap', 'open_ar')),
+  item text not null,
+  workday_amount numeric(20,4) not null,
+  new_amount numeric(20,4) not null,
+  difference numeric(20,4) generated always as (new_amount - workday_amount) stored,
+  unique (recon_id, kind, item));
+create table fin_cutover_signoff (
+  id bigint generated always as identity primary key,
+  recon_id uuid not null references fin_cutover_recon,
+  line_id bigint references fin_cutover_recon_line,
+  signed_by uuid not null,
+  reason text not null check (length(reason) between 1 and 500),
+  signed_at timestamptz not null default now(),
+  event_id bigint references event_log,
+  unique nulls not distinct (recon_id, line_id));
+alter table fin_cutover_recon enable row level security;
+alter table fin_cutover_recon_line enable row level security;
+alter table fin_cutover_signoff enable row level security;
+revoke all on fin_cutover_recon, fin_cutover_recon_line, fin_cutover_signoff from public;
+comment on table fin_cutover_recon is 'One cutover reconciliation of a company against the Workday trial balance (FIN-016). Append-only. New: no Workday source.';
+comment on column fin_cutover_recon.id is 'Surrogate key.';
+comment on column fin_cutover_recon.company_id is 'The company.';
+comment on column fin_cutover_recon.fiscal_period_id is 'The period whose end the balances are at.';
+comment on column fin_cutover_recon.source is 'Which Workday report and run the Workday figures came from.';
+comment on column fin_cutover_recon.prepared_by is 'The finance controller who ran it.';
+comment on column fin_cutover_recon.prepared_at is 'When it was run (server time). Its event_log row (finance.cutover_reconciled) has the reconciliation as subject.';
+comment on table fin_cutover_recon_line is 'One account or open item total of a cutover reconciliation: Workday figure and new figure. Append-only.';
+comment on column fin_cutover_recon_line.id is 'Surrogate key.';
+comment on column fin_cutover_recon_line.recon_id is 'The reconciliation.';
+comment on column fin_cutover_recon_line.kind is 'account or open_ap or open_ar.';
+comment on column fin_cutover_recon_line.item is 'The account code or AP or AR.';
+comment on column fin_cutover_recon_line.workday_amount is 'The Workday balance with debits positive or the Workday open item total.';
+comment on column fin_cutover_recon_line.new_amount is 'The same figure in the new ledger at the same date.';
+comment on column fin_cutover_recon_line.difference is 'New minus Workday.';
+comment on table fin_cutover_signoff is 'A named controller''s sign-off of one difference or of a whole cutover reconciliation (FIN-016). Append-only.';
+comment on column fin_cutover_signoff.id is 'Surrogate key.';
+comment on column fin_cutover_signoff.recon_id is 'The reconciliation.';
+comment on column fin_cutover_signoff.line_id is 'The line whose difference is accepted and null for the sign-off of the whole reconciliation.';
+comment on column fin_cutover_signoff.signed_by is 'The person who signed off.';
+comment on column fin_cutover_signoff.reason is 'Why the difference is accepted or what the sign-off covers.';
+comment on column fin_cutover_signoff.signed_at is 'When (server time).';
+comment on column fin_cutover_signoff.event_id is 'The event_log row for the sign-off.';
+create trigger fin_cutover_recon_immutable before update or delete on fin_cutover_recon for each row execute function fin_refuse_change();
+create trigger fin_cutover_recon_no_truncate before truncate on fin_cutover_recon for each statement execute function fin_refuse_change();
+create trigger fin_cutover_recon_line_immutable before update or delete on fin_cutover_recon_line for each row execute function fin_refuse_change();
+create trigger fin_cutover_recon_line_no_truncate before truncate on fin_cutover_recon_line for each statement execute function fin_refuse_change();
+create trigger fin_cutover_signoff_immutable before update or delete on fin_cutover_signoff for each row execute function fin_refuse_change();
+create trigger fin_cutover_signoff_no_truncate before truncate on fin_cutover_signoff for each statement execute function fin_refuse_change();
+
+-- The signed-in finance controller of a company, never an agent.
+create function fin_cutover_person(p_company uuid, p_what text) returns uuid language plpgsql stable security definer as $$
+begin
+  if core_writer_kind() <> 'app' or core_person_id() is null or core_via_agent() is not null
+     or p_company is null or not fin_controls_company(p_company, 'finance_controller') then
+    raise exception 'cutover: % needs a signed-in finance controller of the company, not an agent', p_what
+      using errcode = 'insufficient_privilege';
+  end if;
+  return core_person_id();
+end $$;
+
+-- p: {company_code, year, period, source, accounts: [{account, balance}], open_ap, open_ar}. Balances have debits
+-- positive. Every posting account gets a line; an account Workday did not list counts as zero there.
+create function fin_cutover_reconcile(p jsonb) returns uuid language plpgsql volatile security definer as $$
+declare co company; per fiscal_period; me uuid; rid uuid; errs text[] := '{}'; x jsonb; n int := 0;
+        ap numeric; ar numeric; nonzero int;
+begin
+  select * into co from company where code = p ->> 'company_code';
+  me := fin_cutover_person(co.id, 'a reconciliation');
+  begin
+    select * into per from fiscal_period where company_id = co.id and year = (p ->> 'year')::int and period = (p ->> 'period')::int;
+  exception when others then per := null;
+  end;
+  if per.id is null then
+    errs := errs || 'year and period must name a fiscal period of the company'::text;
+  end if;
+  if coalesce(btrim(p ->> 'source'), '') = '' or length(p ->> 'source') > 200 then
+    errs := errs || 'source names the Workday report and run (up to 200 characters)'::text;
+  end if;
+  if jsonb_typeof(p -> 'accounts') is distinct from 'array' or jsonb_array_length(p -> 'accounts') > 5000 then
+    errs := errs || 'accounts is an array of up to 5000 {account, balance}'::text;
+  else
+    for x in select value from jsonb_array_elements(p -> 'accounts') loop
+      n := n + 1;
+      if not exists (select 1 from ledger_account a where a.code = x ->> 'account' and a.is_posting) then
+        errs := errs || format('account line %s: %s is not a posting account', n, left(coalesce(x ->> 'account', ''), 40));
+      elsif (select count(*) from jsonb_array_elements(p -> 'accounts') y where y ->> 'account' = x ->> 'account') > 1 then
+        errs := errs || format('account line %s: %s is listed twice', n, x ->> 'account');
+      end if;
+      if jsonb_typeof(x -> 'balance') is distinct from 'number' then
+        errs := errs || format('account line %s: balance must be a number', n);
+      end if;
+    end loop;
+  end if;
+  if jsonb_typeof(p -> 'open_ap') is distinct from 'number' or jsonb_typeof(p -> 'open_ar') is distinct from 'number' then
+    errs := errs || 'open_ap and open_ar are the Workday open item totals, as numbers'::text;
+  end if;
+  if cardinality(errs) > 0 then
+    raise exception 'cutover reconciliation not recorded: %', array_to_string(errs, '; ') using errcode = 'check_violation';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('fin_cutover:' || co.id));
+  insert into fin_cutover_recon (company_id, fiscal_period_id, source, prepared_by)
+    values (co.id, per.id, btrim(p ->> 'source'), me) returning id into rid;
+  insert into fin_cutover_recon_line (recon_id, kind, item, workday_amount, new_amount)
+    select rid, 'account', a.code, coalesce((select (y ->> 'balance')::numeric from jsonb_array_elements(p -> 'accounts') y
+                                              where y ->> 'account' = a.code), 0),
+           coalesce((select sum(l.debit - l.credit) from journal_line l join journal j on j.id = l.journal_id
+                      where j.company_id = co.id and l.ledger_account_id = a.id and j.accounting_date <= per.ends_on), 0)
+      from ledger_account a where a.is_posting;
+  select coalesce(sum(i.open_amount), 0) into ar from fin_ar_open_items(co.id, per.ends_on) i;
+  select coalesce(sum(i.payable), 0) into ap from fin_ap_payable(co.id) i;
+  insert into fin_cutover_recon_line (recon_id, kind, item, workday_amount, new_amount)
+    values (rid, 'open_ap', 'AP', (p ->> 'open_ap')::numeric, ap), (rid, 'open_ar', 'AR', (p ->> 'open_ar')::numeric, ar);
+  select count(*) into nonzero from fin_cutover_recon_line where recon_id = rid and difference <> 0;
+  perform core_append_event('finance.cutover_reconciled', 'fin_cutover_recon', rid, per.ends_on,
+                          jsonb_build_object('company', co.code, 'year', per.year, 'period', per.period, 'source', btrim(p ->> 'source'),
+                                             'lines', (select count(*) from fin_cutover_recon_line where recon_id = rid),
+                                             'differences', nonzero),
+                          null, null, null);
+  return rid;
+end $$;
+
+-- The latest reconciliation of a company, which is the one the gate looks at.
+create function fin_cutover_latest(p_company uuid) returns uuid language sql stable security definer as $$
+  select r.id from fin_cutover_recon r where r.company_id = p_company order by r.prepared_at desc, r.id desc limit 1
+$$;
+
+create function fin_cutover_sign_off_line(p_line bigint, p_reason text) returns bigint language plpgsql volatile security definer as $$
+declare l fin_cutover_recon_line; r fin_cutover_recon; me uuid; sid bigint; ev bigint;
+begin
+  select * into l from fin_cutover_recon_line where id = p_line;
+  select * into r from fin_cutover_recon where id = l.recon_id;
+  me := fin_cutover_person(r.company_id, 'signing off a difference');
+  perform pg_advisory_xact_lock(hashtext('fin_cutover:' || r.company_id));
+  p_reason := nullif(btrim(p_reason), '');
+  if p_reason is null or length(p_reason) > 500 then
+    raise exception 'cutover: signing off a difference needs a reason of up to 500 characters' using errcode = 'check_violation';
+  end if;
+  if r.id <> fin_cutover_latest(r.company_id) then
+    raise exception 'cutover: a newer reconciliation replaces this one; sign off on that' using errcode = 'check_violation';
+  end if;
+  if l.difference = 0 then
+    raise exception 'cutover: % % has no difference to sign off', l.kind, l.item using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from fin_cutover_signoff where recon_id = r.id and line_id is null) then
+    raise exception 'cutover: this reconciliation is already signed off' using errcode = 'check_violation';
+  end if;
+  ev := core_append_event('finance.cutover_difference_accepted', 'fin_cutover_recon', r.id, current_date,
+                          jsonb_build_object('kind', l.kind, 'item', l.item, 'workday', l.workday_amount, 'new', l.new_amount,
+                                             'difference', l.difference), null, null, p_reason);
+  insert into fin_cutover_signoff (recon_id, line_id, signed_by, reason, event_id) values (r.id, l.id, me, p_reason, ev)
+    returning id into sid;
+  return sid;
+end $$;
+
+create function fin_cutover_sign_off(p_recon uuid, p_reason text) returns bigint language plpgsql volatile security definer as $$
+declare r fin_cutover_recon; me uuid; sid bigint; ev bigint; open_n int;
+begin
+  select * into r from fin_cutover_recon where id = p_recon;
+  me := fin_cutover_person(r.company_id, 'signing off a reconciliation');
+  perform pg_advisory_xact_lock(hashtext('fin_cutover:' || r.company_id));
+  p_reason := nullif(btrim(p_reason), '');
+  if p_reason is null or length(p_reason) > 500 then
+    raise exception 'cutover: a sign-off needs a reason of up to 500 characters' using errcode = 'check_violation';
+  end if;
+  if r.id <> fin_cutover_latest(r.company_id) then
+    raise exception 'cutover: a newer reconciliation replaces this one; sign off on that' using errcode = 'check_violation';
+  end if;
+  if r.prepared_by = me then
+    raise exception 'cutover: you prepared this reconciliation, so another finance controller signs it off' using errcode = 'insufficient_privilege';
+  end if;
+  select count(*) into open_n from fin_cutover_recon_line l
+   where l.recon_id = r.id and l.difference <> 0 and not exists (select 1 from fin_cutover_signoff s where s.line_id = l.id);
+  if open_n > 0 then
+    raise exception 'cutover: % difference(s) are not signed off yet', open_n using errcode = 'check_violation';
+  end if;
+  if exists (select 1 from fin_cutover_signoff where recon_id = r.id and line_id is null) then
+    raise exception 'cutover: this reconciliation is already signed off' using errcode = 'check_violation';
+  end if;
+  ev := core_append_event('finance.cutover_signed_off', 'fin_cutover_recon', r.id, current_date,
+                          jsonb_build_object('company', (select code from company where id = r.company_id)), null, null, p_reason);
+  insert into fin_cutover_signoff (recon_id, line_id, signed_by, reason, event_id) values (r.id, null, me, p_reason, ev)
+    returning id into sid;
+  return sid;
+end $$;
+
+-- The report: every line of a reconciliation with its difference and who accepted it.
+create function fin_cutover_report(p_recon uuid)
+returns table (kind text, item text, workday_amount numeric, new_amount numeric, difference numeric, signed_off_by uuid,
+               signed_off_by_name text, reason text)
+language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role((select company_id from fin_cutover_recon where id = p_recon), 'cutover report');
+  return query
+  select l.kind, l.item, l.workday_amount, l.new_amount, l.difference, s.signed_by, pe.preferred_name, s.reason
+    from fin_cutover_recon_line l left join fin_cutover_signoff s on s.line_id = l.id left join person pe on pe.id = s.signed_by
+   where l.recon_id = p_recon order by case l.kind when 'account' then 0 else 1 end, l.item;
+end $$;
+
+-- Whether cutover may go ahead for a company: {ready, recon, blockers}. fin_cutover_gate raises unless ready.
+create function fin_cutover_status(p_company uuid) returns jsonb language plpgsql stable security definer as $$
+declare rid uuid; b jsonb := '[]';
+begin
+  perform fin_require_finance_role(p_company, 'cutover status');
+  rid := fin_cutover_latest(p_company);
+  if rid is null then
+    b := b || to_jsonb('no cutover reconciliation yet'::text);
+  else
+    b := b || coalesce((select jsonb_agg(format('%s %s differs by %s and is not signed off', l.kind, l.item, l.difference) order by l.item)
+                          from fin_cutover_recon_line l
+                         where l.recon_id = rid and l.difference <> 0
+                           and not exists (select 1 from fin_cutover_signoff s where s.line_id = l.id)), '[]');
+    if not exists (select 1 from fin_cutover_signoff where recon_id = rid and line_id is null) then
+      b := b || to_jsonb('the reconciliation is not signed off by a second finance controller'::text);
+    end if;
+  end if;
+  return jsonb_build_object('ready', jsonb_array_length(b) = 0, 'recon', rid, 'blockers', b);
+end $$;
+create function fin_cutover_gate(p_company uuid) returns uuid language plpgsql stable security definer as $$
+declare st jsonb := fin_cutover_status(p_company);
+begin
+  if not (st ->> 'ready')::boolean then
+    raise exception 'cutover blocked: %', (select string_agg(x, '; ') from jsonb_array_elements_text(st -> 'blockers') x)
+      using errcode = 'check_violation';
+  end if;
+  return (st ->> 'recon')::uuid;
+end $$;
+
+-- Auditor report pack (FIN-016). core_auditor (SEC-007, read-only, no commands) reads the journal, the period
+-- history, the seals and the reconciliations directly, and these functions put them together for a company and year.
+create function fin_audit_pack(p_company uuid, p_year int) returns jsonb language plpgsql stable security definer as $$
+begin
+  perform fin_require_finance_role(p_company, 'audit pack');
+  return jsonb_build_object(
+    'company', (select code from company where id = p_company), 'year', p_year,
+    'periods', (select coalesce(jsonb_agg(jsonb_build_object(
+                  'period', p.period, 'status', p.status,
+                  'journals', (select count(*) from journal j where j.fiscal_period_id = p.id),
+                  'debit', (select coalesce(sum(l.debit), 0) from journal j join journal_line l on l.journal_id = j.id where j.fiscal_period_id = p.id),
+                  'seal', (select jsonb_build_object('seq', s.seq, 'hash', s.hash, 'sealed_at', s.sealed_at, 'sealed_by', s.sealed_by)
+                             from fin_tb_seal s where s.fiscal_period_id = p.id order by s.seq desc limit 1)) order by p.period), '[]')
+                  from fiscal_period p where p.company_id = p_company and p.year = p_year),
+    'period_history', (select coalesce(jsonb_agg(jsonb_build_object(
+                         'period', p.period, 'ledger', c.ledger, 'from', c.from_status, 'to', c.to_status, 'reason', c.reason,
+                         'by', c.changed_by, 'at', c.recorded_at) order by c.id), '[]')
+                         from fiscal_period_status_change c join fiscal_period p on p.id = c.fiscal_period_id
+                        where p.company_id = p_company and p.year = p_year),
+    'seal_check', (select coalesce(jsonb_agg(to_jsonb(c)), '[]') from fin_tb_seal_check(p_company) c),
+    'cutover', fin_cutover_status(p_company),
+    'opening_balances', (select coalesce(jsonb_agg(jsonb_build_object('workday_id', r.external_id, 'export_id', j.export_id,
+                                                                      'accounting_date', j.accounting_date,
+                                                                      'reversed', exists (select 1 from journal x where x.reverses_journal_id = j.id))
+                                                   order by j.accounting_date, j.export_id), '[]')
+                           from external_ref r join journal j on j.id = r.internal_id
+                          where r.system = 'workday' and r.object = 'journal' and j.company_id = p_company));
+end $$;
+comment on function fin_audit_pack(uuid, int) is 'FIN-016: the auditor''s pack for a company and year: periods with journal counts and seals, period history, the seal check, cutover status and opening balance loads.';
+
+-- The auditor reads, through select policies; it has no write grant and no command.
+do $$
+declare t text;
+begin
+  foreach t in array array['journal', 'journal_line', 'ledger_account', 'fiscal_year', 'fiscal_period', 'fiscal_period_ledger_status',
+                           'fiscal_period_status_change', 'trial_balance', 'fin_tb_seal', 'fin_cutover_recon', 'fin_cutover_recon_line',
+                           'fin_cutover_signoff'] loop
+    execute format('grant select on %I to core_auditor', t);
+    if (select relrowsecurity from pg_class where oid = t::regclass) then
+      execute format('create policy %I on %I for select to core_auditor using (true)', t || '_auditor_read', t);
+    end if;
+  end loop;
+end $$;
+grant select on v_fiscal_period_status_history to core_auditor;
+
+revoke execute on function fin_tb_figures(uuid), fin_tb_canonical(text, int, int, int, jsonb), fin_tb_hash(text, text),
+  fin_tb_seal_on_close(), fin_tb_seal_check(uuid), fin_tb_seal_assert(uuid), fin_trial_balance_as_of(uuid, int, int),
+  fin_cutover_person(uuid, text), fin_cutover_reconcile(jsonb), fin_cutover_latest(uuid), fin_cutover_sign_off_line(bigint, text),
+  fin_cutover_sign_off(uuid, text), fin_cutover_report(uuid), fin_cutover_status(uuid), fin_cutover_gate(uuid),
+  fin_audit_pack(uuid, int) from public;
+grant execute on function fin_tb_seal_check(uuid), fin_tb_seal_assert(uuid), fin_trial_balance_as_of(uuid, int, int),
+  fin_cutover_report(uuid), fin_cutover_status(uuid), fin_cutover_gate(uuid), fin_audit_pack(uuid, int) to core_app, core_auditor;
+grant execute on function fin_tb_seal_check(uuid), fin_tb_seal_assert(uuid) to core_service;
+grant execute on function fin_cutover_reconcile(jsonb), fin_cutover_sign_off_line(bigint, text), fin_cutover_sign_off(uuid, text) to core_app;
+do $$
+declare path text := (select string_agg(quote_ident(n), ', ') from unnest(current_schemas(false)) n); f text;
+begin
+  foreach f in array array['fin_tb_figures(uuid)', 'fin_tb_seal_on_close()', 'fin_tb_seal_check(uuid)', 'fin_tb_seal_assert(uuid)',
+                           'fin_trial_balance_as_of(uuid, int, int)', 'fin_cutover_person(uuid, text)', 'fin_cutover_reconcile(jsonb)',
+                           'fin_cutover_latest(uuid)', 'fin_cutover_sign_off_line(bigint, text)', 'fin_cutover_sign_off(uuid, text)',
+                           'fin_cutover_report(uuid)', 'fin_cutover_status(uuid)', 'fin_cutover_gate(uuid)', 'fin_audit_pack(uuid, int)'] loop
     execute format('alter function %s set search_path = %s, pg_temp', f, path);
   end loop;
 end $$;
