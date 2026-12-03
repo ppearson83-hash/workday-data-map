@@ -18,6 +18,13 @@ export default {
   amount: (plan) => Number(plan.reads.billable_value ?? 0),   // NaN is refused by the engine, never read as 0
   input_schema: R.input_schema,
   validate: R.validate,
+  // AI-034: R-TIME-001's yes here records the time as submitted. It is not an approval, so the system task, the
+  // statement and the manager's note say that, and point at the step that does approve it.
+  rule_completion: {
+    verb: 'Recorded as submitted',
+    task_status: 'done',
+    after: 'Approval is a separate step: the weekly PSA time rule or the project manager approves it.',
+  },
 
   async plan(tx, input, actor) {
     // PSA-001: a worker is the person's active core employment, with PSA facts in worker_profile.

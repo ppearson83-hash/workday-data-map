@@ -177,7 +177,10 @@ test('navigation: section menus, find a page and all pages', async ({ page }) =>
   await expect(page).toHaveURL(/#opmodel$/);
   await expect(page.locator('#sections button[data-s="build"]')).toHaveClass(/\bon\b/);
   // Find a page: "/" opens it, typing narrows it, Enter opens the first hit
-  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  // Leave the menu link without a click: on the live site the page is scrolled under the sticky header, where a
+  // click at main's corner lands on the header or <html> instead.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(0, 400);
   await page.keyboard.press('/');
   await expect(page.locator('#find')).toBeVisible();
   await page.keyboard.type('underground');

@@ -99,6 +99,22 @@ core,job_profile,job_level,internal,Business data with no personal detail beyond
 core,job_profile,pay_grade,internal,"Grade code on a job profile, not a person's pay.",blueprint/core/migrations/0004_employment.sql
 core,job_profile,attrs,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,job_profile,active,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
+core,worker_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,name,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,skills,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,effort,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,responsibility,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,working_conditions,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,scoring_note,internal,"Category criteria (HR-017): how the category was scored, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,approved_by,internal,"Work identity of the HR admin who approved the version.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,job_profile_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,category_code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
 core,position,id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,position,public_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,position,job_profile_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
@@ -195,12 +211,23 @@ core,org_assignment,org_type,employment,Organisation assignment history.,bluepri
 core,org_assignment,valid_during,employment,Organisation assignment history.,blueprint/core/migrations/0005_events_and_processes.sql
 core,org_assignment,recorded_during,employment,Organisation assignment history.,blueprint/core/migrations/0005_events_and_processes.sql
 core,org_assignment,event_id,employment,Organisation assignment history.,blueprint/core/migrations/0005_events_and_processes.sql
-hr,person_bank_account,id,bank,Worker bank accounts.,blueprint/hr/schema.sql
-hr,person_bank_account,person_id,bank,Worker bank accounts.,blueprint/hr/schema.sql
-hr,person_bank_account,iban,bank,Bank account detail.,blueprint/hr/schema.sql
-hr,person_bank_account,sort_code,bank,Bank account detail.,blueprint/hr/schema.sql
-hr,person_bank_account,account_no,bank,Bank account detail.,blueprint/hr/schema.sql
-hr,person_bank_account,valid_during,bank,Worker bank accounts.,blueprint/hr/schema.sql
+core,person_bank_account,id,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account,person_id,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account,iban,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account,sort_code,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account,account_no,bank,Bank account detail (moved from the HR schema by SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account,valid_during,bank,Worker bank accounts (moved from the HR schema by SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account,event_id,bank,The event that made the current account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,person_id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,account_id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,iban,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,sort_code,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,account_no,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,valid_during,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,change,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,event_id,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
+core,person_bank_account_history,recorded_at,bank,Every version of a worker bank account (SEC-030).,blueprint/core/migrations/0040_access_segment_bank.sql
 core,compensation,id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,compensation,employment_id,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
 core,compensation,component,compensation,Pay components over time (moved from the HR schema by HR-002).,blueprint/core/migrations/0026_hire_and_change_job.sql
@@ -851,7 +878,7 @@ psa,resource_request,end_date,internal,Business data with no personal detail bey
 psa,resource_request,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,cost_rate,internal,"Role rate on a request, not a person's pay.",blueprint/psa/schema.sql
+psa,resource_request,cost_rate,compensation,"A request for a named person can carry that person's own cost rate (SEC-030).",blueprint/psa/schema.sql
 psa,resource_request,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,to_be_hired,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,requirements,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql

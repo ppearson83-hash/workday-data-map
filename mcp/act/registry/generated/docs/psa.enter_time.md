@@ -11,7 +11,7 @@ Log hours worked on a project for one day. Records a time entry for the signed-i
 ## Approval
 
 - Tier: `rule_completed` (rule R-TIME-001), from security/autonomy/commands.csv.
-- Who decides: The project manager, for an entry the rule does not approve.
+- Who decides: The project manager, for an entry outside the rule.
 - Agents: An agent may submit after the person says go ahead; the rule or the project manager completes it.
 
 ## Input
