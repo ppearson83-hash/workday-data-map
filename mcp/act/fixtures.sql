@@ -61,3 +61,13 @@ from (values ('POS-900001', 'ENG'), ('POS-900002', 'CON')) v(pid, jp)
 join job_profile j on j.code = v.jp
 join org_unit o on o.code = 'SUP-018' and o.org_type = 'supervisory'
 left join position p on p.public_id = 'POS-000044';
+
+-- HR-030: who may start a hire (core 0026 bp_action_policy hire/initiate). Person 3, the requester in the hire examples,
+-- is the HR partner for SUP-018 through the position they hold today.
+insert into role_assignment (position_id, role_code, scope, org_unit_id, valid_during)
+select a.position_id, 'hr_partner', 'org_subtree', o.id, daterange('2026-01-01', null)
+from employment e
+join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+join org_unit o on o.code = 'SUP-018' and o.org_type = 'supervisory'
+where e.person_id = pg_temp.uid('person', 3) and a.position_id is not null
+limit 1;

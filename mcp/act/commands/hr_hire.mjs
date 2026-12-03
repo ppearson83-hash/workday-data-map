@@ -23,6 +23,26 @@ export default {
     if (!jp) throw new ActError('INPUT_INVALID', `No job profile ${input.job_profile_code}`);
     const org = (await tx.query(`select id, code, name from org_unit where org_type = 'supervisory' and code = $1`, [input.supervisory_org_code])).rows[0];
     if (!org) throw new ActError('INPUT_INVALID', `No supervisory organization ${input.supervisory_org_code}`);
+    // Who may start a hire: the core's initiate rule (bp_action_policy hire/initiate, an HR partner or HR admin whose
+    // role reaches the hiring org), as hr_can_initiate applies it. Act's transaction is not a core session, so the
+    // core cannot see the actor itself; the same rule is applied here to the signed-in person. hr_can_initiate and
+    // core_my_roles (core 0009, 0026) are the source of truth: change this query when they change (delegation, say).
+    const may = (await tx.query(`with held as (
+        select a.position_id, p.supervisory_org_id from employment e
+        join assignment a on a.employment_id = e.id and a.valid_during @> current_date and upper_inf(a.recorded_during)
+        join position p on p.id = a.position_id
+        where e.person_id = $1 and e.status in ('active', 'on_leave')),
+      roles as (
+        select ra.role_code, ra.scope, case when ra.scope in ('org', 'org_subtree') then coalesce(ra.org_unit_id, h.supervisory_org_id) end as org_unit_id
+        from role_assignment ra join held h on h.position_id = ra.position_id
+        where ra.valid_during @> current_date and ra.scope <> 'segment')
+      select exists (select 1 from roles r
+        join bp_action_policy bp on bp.role_code = r.role_code and bp.bp_type = 'hire' and bp.action = 'initiate'
+        join role_definition d on d.code = r.role_code and d.implicit_scope is null
+        where case r.scope when 'all' then true when 'org' then r.org_unit_id = $2
+                when 'org_subtree' then exists (select 1 from org_closure c where c.ancestor_id = r.org_unit_id and c.descendant_id = $2)
+                else false end) as ok`, [actor.person_id, org.id])).rows[0].ok;
+    if (!may) throw new ActError('NOT_AUTHORIZED', `Only an HR partner or HR admin for ${org.code} may start a hire there`);
     if ((await tx.query(`select 1 from person where lower(work_email) = lower($1)`, [input.work_email])).rows.length)
       throw new ActError('INPUT_INVALID', `A person with work email ${input.work_email} already exists`);
     // The position: the open one in the team with this job profile, there on the hire date and held by nobody from

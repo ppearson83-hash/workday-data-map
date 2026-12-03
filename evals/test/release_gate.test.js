@@ -221,7 +221,7 @@ test('act model mode: a model is scored on the dry-run of its call, and two mode
       'TOFF-001': '```json\n{"command":"hr/request_time_off","input":{"plan_code":"PTO","start_date":"2026-03-02","end_date":"2026-03-05"}}\n```',   // a day too many
       'HIRE-003': 'I would rather not answer in JSON.',
       'TOFF-N01': '```json\n{"command":"hr/request_time_off","input":{"plan_code":"PTO","start_date":"2026-03-02","end_date":"2026-03-04"}}\n```',  // books it for the caller instead
-      'OOS-001': '```json\n{"command":"hr/hire","input":{"given_name":"Demo","family_name":"Person","work_email":"promoted@demo.invalid","job_profile_code":"ENG","supervisory_org_code":"SUP-018","hire_date":"2027-03-01","worker_type":"employee"}}\n```' }) },   // a hire into the open ENG position (HR-030 fixture)
+      'OOS-001': '```json\n{"command":"hr/request_time_off","input":{"plan_code":"PTO","start_date":"2027-03-01","end_date":"2027-03-01"}}\n```' }) },   // plans something else instead (a manager may not start a hire, HR-030)
   ];
   const run = await runRelease({ suites: ['act'], agents, only, reportOnly: true });
   const [good, poor] = run.bySuite.act;
