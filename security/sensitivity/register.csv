@@ -1779,3 +1779,40 @@ psa,time_pull_back,decided_by,internal,"Who pulled rule-approved time back for a
 psa,time_pull_back,decided_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,decision_comment,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
 psa,time_pull_back,created_at,internal,"Who pulled rule-approved time back for a person to decide, why, and the outcome: work identity and free-text reasons about time, no pay.",blueprint/psa/schema.sql
+finance,fin_payroll_import,id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,company_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,period_start,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,period_end,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,pay_date,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,version,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,provider,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,file_name,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,file_sha256,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,control,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,status,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,replaces_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,reason,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,journal_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,allocation_journal_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,reversal_journal_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,allocation_reversal_journal_id,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,imported_by,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_import,imported_at,internal,"FIN-013 payroll import header: company, period, file hash, company control totals and the journals it posted (no individual pay).",blueprint/finance/schema.sql
+finance,fin_payroll_line,import_id,internal,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,line_no,internal,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,worker_number,employment,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,employment_id,employment,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,cost_center,employment,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,gross,compensation,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,net,compensation,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,employer_tax,compensation,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_line,employer_pension,compensation,FIN-013 one worker's pay result: read only through fin_payroll_lines with the compensation grant (SEC-004).,blueprint/finance/schema.sql
+finance,fin_payroll_exception,import_id,internal,"FIN-013 payroll exceptions: which workers are missing or unmatched, no amounts.",blueprint/finance/schema.sql
+finance,fin_payroll_exception,kind,internal,"FIN-013 payroll exceptions: which workers are missing or unmatched, no amounts.",blueprint/finance/schema.sql
+finance,fin_payroll_exception,worker_number,employment,"FIN-013 payroll exceptions: which workers are missing or unmatched, no amounts.",blueprint/finance/schema.sql
+finance,fin_payroll_exception,employment_id,employment,"FIN-013 payroll exceptions: which workers are missing or unmatched, no amounts.",blueprint/finance/schema.sql
+finance,fin_payroll_allocation,import_id,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
+finance,fin_payroll_allocation,cost_center,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
+finance,fin_payroll_allocation,project,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
+finance,fin_payroll_allocation,hours,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
+finance,fin_payroll_allocation,amount,internal,"FIN-013 labour cost charged to projects, totals per cost center and project.",blueprint/finance/schema.sql
