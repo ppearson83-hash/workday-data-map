@@ -164,6 +164,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    continue-on-error: true   # report-only: an API hiccup here must not turn a deploy run red
     permissions:
       actions: read
     steps:
@@ -173,14 +174,16 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           since=$(date -u -d '36 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          # Runs of evals.yml since then that were scheduled or dispatched with daily=true: look for a free-model job that passed.
-          runs=$(gh api "repos/$REPO/actions/workflows/evals.yml/runs?created=>$since&per_page=50" \
-            --jq '.workflow_runs[] | select(.event == "schedule" or .event == "workflow_dispatch") | .id')
+          # Runs of evals.yml on main since then that were scheduled or dispatched (with daily=true): look for a
+          # free-model job that passed. Queried per event so pushes and pull requests cannot crowd them out.
+          runs=$(for ev in schedule workflow_dispatch; do
+            gh api "repos/$REPO/actions/workflows/evals.yml/runs?branch=main&event=$ev&created=>$since&per_page=50" --jq '.workflow_runs[].id' || true
+          done)
           ok=""
           for r in $runs; do
-            if gh api "repos/$REPO/actions/runs/$r/jobs?per_page=50" --jq '.jobs[] | select(.name == "free-model" and .conclusion == "success") | .id' | grep -q .; then ok=$r; break; fi
+            if gh api "repos/$REPO/actions/runs/$r/jobs?per_page=50" --jq '.jobs[] | select(.name == "free-model" and .conclusion == "success") | .id' 2>/dev/null | grep -q .; then ok=$r; break; fi
           done
-          sched=$(gh api "repos/$REPO/actions/runs?event=schedule&created=>$since&per_page=1" --jq '.total_count')
+          sched=$(gh api "repos/$REPO/actions/runs?event=schedule&created=>$since&per_page=1" --jq '.total_count' || echo unknown)
           {
             echo "## Scheduled work in the last 36 hours"; echo
             if [ -n "$ok" ]; then echo "- Daily free-model eval: passed (run $ok)."

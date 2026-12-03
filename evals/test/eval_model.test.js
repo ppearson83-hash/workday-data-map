@@ -180,6 +180,7 @@ test('each failed case gets one cause, and the scorecard counts them', () => {
   const base = { pass: false, errors: [], stop_reason: 'end_turn', answer_exists: true, answer_ids: [], unread_ids: [], missing: ['bp:a', 'op:S.B'] };
   assert.equal(failureCause({ ...base, answer_ids: null, stop_reason: 'tool_use' }, c), 'turn_limit');
   assert.equal(failureCause({ ...base, answer_ids: null }, c), 'no_json');
+  assert.equal(failureCause({ ...base, answer_ids: null, tool_errors: 2 }, c), 'tool_error');
   assert.equal(failureCause({ ...base, answer_exists: false }, c), 'said_missing');
   assert.equal(failureCause({ ...base }, c), 'empty_ids');
   assert.equal(failureCause({ ...base, answer_ids: ['a'], unread_ids: ['a'] }, c), 'unread_ids');

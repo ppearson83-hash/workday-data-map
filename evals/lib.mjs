@@ -247,11 +247,11 @@ export const CAUSES = {
   wrong_ids: 'Ids in the right form, none of them expected',
   partial: 'Some expected ids, not all',
   too_many: 'Listed far more ids than asked for',
-  tool_error: 'A tool call failed',
+  tool_error: 'A tool call failed and no answer followed',
 };
 export function failureCause(r, c = {}) {
   if (r.pass) return null;
-  if (r.errors?.length) return 'tool_error';
+  if (r.errors?.length || (r.tool_errors && r.answer_ids == null)) return 'tool_error';
   if (r.answer_ids == null) return r.stop_reason === 'tool_use' ? 'turn_limit' : 'no_json';
   if (c.negative) return 'negative_wrong';
   if (r.answer_exists === false) return 'said_missing';
