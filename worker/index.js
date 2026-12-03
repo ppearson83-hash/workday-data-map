@@ -6,6 +6,7 @@
 //   /.well-known/*                        (mcp/live.js, mcp/atlas.js); /live/mcp is the older name of the same server
 //   /atlas/ingest                         signed daily history points from the timeline job (mcp/atlas.js, AI-040)
 //   /api/nl2sql                           plain-English question -> one read-only SQL for the explorer (nl2sql/server.mjs)
+//   /api/ledger-head                      the write ledger's latest hash, for the audit-anchor workflow on main (SEC-007)
 //   /health, /health/run|score|signout    private Tenant health page (health/server.mjs); its Workday sign-in
 //                                         returns on /oauth/workday/callback and goes to health/auth.mjs
 //   /connections, /connections/*          owner-only Tenant connections page, GitHub sign-in or Cloudflare Access (connections/server.mjs);
@@ -16,17 +17,17 @@ import { callTool, handleHttp, loadMapFromGzip, clientKey, sharedLimited } from 
 import { handleLive, config } from '../mcp/live.js';
 import { handleHealth } from '../health/server.mjs';
 import { handleNl2Sql } from '../nl2sql/server.mjs';
-import { handleEvalModel, BODY_MAX as EVAL_BODY_MAX } from '../evals/proxy/eval_model.mjs';
+import { handleEvalModel, verifyGithubOidc, BODY_MAX as EVAL_BODY_MAX } from '../evals/proxy/eval_model.mjs';
 import { isHealthState, healthCallback } from '../health/auth.mjs';
 import { DurableObject } from 'cloudflare:workers';
-import { LedgerCore } from '../mcp/ledger.js';
+import { LedgerCore, handleLedgerHead, ANCHOR_AUDIENCE, ANCHOR_WORKFLOW } from '../mcp/ledger.js';
 import { SessionCore } from '../mcp/sessions.js';
 import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
-// Its only methods are append, find and verify (mcp/ledger.js); nothing here can change or delete a record, and the
+// Its only methods are append, find, verify and head (mcp/ledger.js); nothing here can change or delete a record, and the
 // SQLite triggers refuse UPDATE and DELETE too. One object per tenant (idFromName('tenant:<name>')). It lives in this
 // file because the publish boundary allows one file in worker/.
 export class WriteLedger extends DurableObject {
@@ -38,6 +39,7 @@ export class WriteLedger extends DurableObject {
   async append(record) { return this.core.append(record); }
   async find(filter) { return this.core.find(filter); }
   async verify() { return this.core.verify(); }
+  async head() { return this.core.head(); }
 }
 
 // Durable Object behind the LIVE_SESSIONS binding (SEC-026): the registry of live endpoint sign-ins, one row per
@@ -174,6 +176,14 @@ export default {
         return send(out, request.method);
       }
       const cfgEnv = { ...env, PUBLIC_BASE_URL: env.PUBLIC_BASE_URL || url.origin };
+      if (p === '/api/ledger-head') {
+        // SEC-007: the head hash only, to the audit-anchor workflow on main (GitHub OIDC, no secret).
+        const out = await handleLedgerHead({ method: request.method, headers: Object.fromEntries(request.headers) },
+          { ledger: env.WRITE_LEDGER || null, tenant: config(cfgEnv).tenant },
+          (t) => verifyGithubOidc(t, { workflow: ANCHOR_WORKFLOW, audience: ANCHOR_AUDIENCE }));
+        console.log(JSON.stringify(out.log)); // outcome only; no token or hash
+        return send(out, request.method);
+      }
       const hroute = HEALTH[p];
       if (hroute) {
         const out = await handleHealth({ method: request.method, route: hroute, query: {}, body: await readBody(request, HEALTH_BODY_MAX), headers: Object.fromEntries(request.headers), ip }, cfgEnv);

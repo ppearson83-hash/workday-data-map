@@ -3,9 +3,11 @@
 // The store is a Cloudflare Durable Object with its own SQLite database (worker/index.js, binding WRITE_LEDGER).
 // The Worker reaches it only through append() and find(): there is no method that changes or deletes a record, and
 // the table's triggers refuse UPDATE and DELETE as well. Every record carries the hash of the one before it, so a record
-// changed or removed in the middle breaks the chain that verify() checks. The chain is not keyed and not anchored
-// outside the store: someone with the Cloudflare account who drops the triggers could cut the latest records or
-// rewrite every later hash. Exporting the latest hash elsewhere (follow-up) closes that.
+// changed or removed in the middle breaks the chain that verify() checks. The chain is not keyed, so someone with the
+// Cloudflare account who drops the triggers could cut the latest records or rewrite every later hash. SEC-007 anchors
+// it: GET /api/ledger-head (handleLedgerHead below) returns the latest hash and nothing else, only to the audit-anchor
+// workflow on main (its GitHub OIDC token, no secret), which publishes it beside the core chain's head every day. A
+// rewrite after that no longer contains the published hash.
 //
 // What a record holds (field names follow the core event_log, blueprint/core/migrations/0005):
 //   recorded_at, event_type (tenant_write.previewed | .refused | .sending | .sent | .failed), actor_person_id (a stable
@@ -101,6 +103,12 @@ export class LedgerCore {
     const rows = this.exec(`SELECT * FROM write_record ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY seq DESC LIMIT ${limit}`, ...args);
     return rows.map(r => ({ ...r, subject_refs: safeJson(r.subject_refs) }));
   }
+  // The latest hash only ('genesis' before the first record): no seq, count, time or field, so publishing it says
+  // nothing about the tenant's records.
+  head() {
+    const last = this.exec('SELECT hash FROM write_record ORDER BY seq DESC LIMIT 1')[0];
+    return { hash: last ? last.hash : GENESIS };
+  }
   // Recompute the chain from the first record: returns the seq of the first record that doesn't match, or null.
   verify() {
     let prev = GENESIS;
@@ -161,10 +169,29 @@ export function memoryLedgerNamespace({ unavailable = false } = {}) {
         append: async (r) => { if (unavailable) throw new Error('ledger unavailable'); return core.append(r); },
         find: async (f) => { if (unavailable) throw new Error('ledger unavailable'); return core.find(f); },
         verify: async () => core.verify(),
+        head: async () => { if (unavailable) throw new Error('ledger unavailable'); return core.head(); },
       };
     },
     _core: (id) => stores.get(id),
   };
+}
+
+// ---------------------------------------------------------------- the head, for the anchor (SEC-007)
+// GET /api/ledger-head on the Worker. Only the audit-anchor workflow on main may read it: the caller sends that
+// workflow's GitHub Actions OIDC token (audience ANCHOR_AUDIENCE), checked by verify (worker/index.js passes
+// verifyGithubOidc with ANCHOR_WORKFLOW). No secret: nothing the app holds can mint that token, and the answer is the
+// head hash alone. Transport-agnostic, like handleEvalModel.
+export const ANCHOR_AUDIENCE = 'tenant-atlas-audit-anchor';
+export const ANCHOR_WORKFLOW = '.github/workflows/audit-anchor.yml';
+export async function handleLedgerHead({ method, headers = {} }, { ledger, tenant } = {}, verify) {
+  const reply = (status, body, log) => ({ status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body), log: { ledger_head: log } });
+  if (method !== 'GET') return reply(405, { error: 'method_not_allowed' }, 'method');
+  const m = /^Bearer\s+(\S+)$/.exec(headers.authorization || headers.Authorization || '');
+  if (!m) return reply(401, { error: 'unauthorized' }, 'no_token');
+  try { await verify(m[1]); } catch { return reply(401, { error: 'unauthorized' }, 'refused'); }
+  if (!ledger || !tenant) return reply(501, { error: 'not_configured' }, 'off');
+  const { hash } = await ledger.get(ledger.idFromName('tenant:' + tenant)).head();
+  return reply(200, { ok: true, head: hash }, 'ok');
 }
 
 // ---------------------------------------------------------------- event_log shape (AI-025)

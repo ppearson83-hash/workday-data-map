@@ -75,6 +75,20 @@ To read a sealed export: download the artifact, run `python3 timeline/tl.py unse
 ## The live write ledger (SEC-025)
 
 The live MCP's write ledger (the `WRITE_LEDGER` Durable Object, `mcp/ledger.js`) has its own hash chain: each record
-stores `prev_hash` and `hash`, and `verify()` walks it. That chain lives in Cloudflare, where the app could in
-principle rewrite it too. Anchoring its head the same way, out of the app's reach, is SEC-025's part of this work. When
-it is in place, the same daily run records both heads, the core chain's and the ledger's.
+stores `prev_hash` and `hash`, and `verify()` walks it. It lives in Cloudflare, where someone with the account could
+drop its triggers and rewrite it. So the same daily run anchors its head too:
+
+- The Worker serves `GET /api/ledger-head`, which returns `{"ok": true, "head": "<latest hash>"}` and nothing else (no
+  seq, count, time, tenant or field). Before any records the head is `genesis`.
+- Only the `audit-anchor` workflow on main may read it. The caller sends that run's GitHub Actions OIDC token
+  (audience `tenant-atlas-audit-anchor`), and the Worker checks its signature against GitHub's keys and its claims:
+  this repository by id, this workflow file, main. This is the check the evals proxy already uses (AI-039). No secret
+  is added, and nothing the app holds can mint that token.
+- The run records both heads, the core chain's (`db_head`) and the ledger's (`ledger_head`), in the summary and in
+  `anchor.json`. If the Worker has no tenant or ledger configured, the summary says `unavailable (HTTP 501)`.
+
+To check the ledger later, compare a published `ledger_head` with the hashes in the ledger: the `write_ledger` tool
+lists records with their hashes, and a rewrite since that day no longer contains it.
+
+The head moves only when a live write is recorded, so a published head shows whether any write happened that day,
+but never what or how many.
