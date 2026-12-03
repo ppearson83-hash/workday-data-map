@@ -766,3 +766,86 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
             assert r.returncode != 0 and 'permission denied' in r.stderr, q
     finally:
         w.db.sql("delete from bank_change_request where iban = 'GB00PENDING'")
+
+
+def test_rpt_views_follow_the_employment_and_pay_grants(world):
+    # HR-007 (0044): the rpt views run as the reader. A row shows exactly where the employment does, and pay only
+    # where compensation does; a manager's headcount is their subtree.
+    w = world
+    people = {w.t_in, w.t_out} | {v['person'] for v in w.viewers.values()}
+    ids = ','.join(f"'{p}'" for p in people)
+    ev = new_event(w.db, w.db.val(f"select id from employment where person_id = '{w.t_in}' limit 1"))
+    w.db.sql(f"""insert into compensation (employment_id, component, amount, currency, frequency, valid_during, event_id)
+      select e.id, 'base', 50000, 'USD', 'annual', daterange(current_date - 10, null), {ev} from employment e
+      where e.person_id in ({ids}) and not exists (select 1 from compensation c where c.employment_id = e.id and c.component = 'base'
+        and upper_inf(c.recorded_during) and c.valid_during && daterange(current_date - 10, null))""")
+    wrong = []
+    for viewer, v in w.viewers.items():
+        for kind, target in {'self': v['person'], 'in_scope': w.t_in, 'out_of_scope': w.t_out}.items():
+            for agent in (None, AGENT):
+                r = w.as_person(v['person'], f"""select count(*) || '|' || count(annual_base_pay) from rpt_headcount
+                                                  where person_id = '{target}';""", agent)
+                assert r.returncode == 0, r.stderr
+                rows, pay = (int(x) for x in r.stdout.strip().splitlines()[-1].split('|'))
+                if (rows > 0) != expected(w, viewer, target, 'employment') or \
+                   (pay > 0) != (rows > 0 and expected(w, viewer, target, 'compensation')):
+                    wrong.append((viewer, kind, agent, rows, pay))
+    assert not wrong, wrong
+    # The manager's headcount is the employments they may read and nothing more; a plain employee sees only their own.
+    r = w.as_person(w.mgr, """select count(*) filter (where not exists (select 1 from employment e where e.id = h.employment_id))
+                              || '|' || count(*) from rpt_headcount h;""")
+    outside, total = r.stdout.strip().splitlines()[-1].split('|')
+    assert outside == '0' and int(total) > 1
+    r = w.as_person(w.viewers['employee_self']['person'], 'select count(distinct person_id) from rpt_headcount;')
+    assert r.stdout.strip().splitlines()[-1] == '1'
+    r = w.as_person(w.viewers['employee_self']['person'], 'select count(*) from rpt_comp_bands;')
+    assert int(r.stdout.strip().splitlines()[-1]) <= 1
+
+
+def test_rpt_absence_movements_and_task_views_leak_nothing(world):
+    # HR-007 (0044): the other rpt views, read as a plain employee, a manager and HR, each plainly and as an agent.
+    # Absence and movements show a target's rows exactly where the employment shows; the task views show no task the
+    # reader could not read in bp_task. One session per reader keeps this quick (the views read every employment).
+    from test_people_analytics import taken_line_sql
+    w = world
+    targets = (w.t_in, w.t_out)
+    for p in targets:
+        e = w.db.val(f"select id from employment where person_id = '{p}' order by is_primary desc limit 1")
+        w.db.sql(taken_line_sql(e, -1))
+    have_moves = {p: w.db.val(f"""select count(*) from rpt_movements_between('1900-01-01', current_date + 400, now())
+                                  where person_id = '{p}'""") != '0' for p in targets}
+    assert any(have_moves.values())
+    cols = ''.join(f""" || '|' || (select count(*) from a join employment e on e.id = a.employment_id where e.person_id = '{t}')
+                           || '|' || (select count(*) from m where person_id = '{t}')""" for t in targets)
+    wrong = []
+    for viewer in ('employee_self', 'manager', 'hr_admin'):
+        for agent in (None, AGENT):
+            r = w.as_person(w.viewers[viewer]['person'], f"""
+              create temp table a on commit drop as select * from rpt_absence;
+              create temp table m on commit drop as select * from rpt_movements_between('1900-01-01', current_date + 400, now());
+              select (select count(*) from a where not exists (select 1 from employment e where e.id = a.employment_id))
+                || '|' || (select count(*) from m where not exists (select 1 from employment e where e.id = m.employment_id))
+                || '|' || (select count(*) from rpt_movements r where not exists (select 1 from m where m.employment_id = r.employment_id))
+                || '|' || (select count(*) from rpt_open_tasks o where not exists (select 1 from bp_task t where t.id = o.bp_task_id))
+                || '|' || ((select coalesce(sum(decided_tasks), 0) from rpt_process_cycle_time)
+                           - (select count(*) from bp_task where decided_at is not null))
+                || '|' || ((select coalesce(sum(open_tasks), 0) from rpt_process_cycle_time)
+                           - (select count(*) from bp_task t join bp_instance i on i.id = t.bp_instance_id
+                              where t.status = 'open' and exists (select 1 from bp_task d join bp_instance di on di.id = d.bp_instance_id
+                                where d.decided_at is not null and di.bp_type = i.bp_type and d.step_key = t.step_key)))
+                {cols};""", agent)
+            assert r.returncode == 0, (viewer, agent, r.stderr)
+            out = [int(x) for x in r.stdout.strip().splitlines()[-1].split('|')]
+            if out[:6] != [0] * 6:
+                wrong.append((viewer, agent, 'outside', out[:6]))
+            for n, t in enumerate(targets):
+                see = expected(w, viewer, t, 'employment')
+                absence, moves = out[6 + 2 * n], out[7 + 2 * n]
+                if (absence > 0) != see:
+                    wrong.append((viewer, agent, 'absence', t, absence))
+                if have_moves[t] and (moves > 0) != see:
+                    wrong.append((viewer, agent, 'movements', t, moves))
+    assert not wrong, wrong
+    # The ledger itself stays closed.
+    r = w.as_person(w.viewers['employee_self']['person'], 'select count(*) from leave_ledger;')
+    assert r.returncode and 'permission denied' in r.stderr
