@@ -18,12 +18,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/404"
  },
  {
-  "number": 405,
-  "title": "PSA-011: staff a project by asking - availability, ranked proposals, soft and hard booking",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
- },
- {
   "number": 409,
   "title": "SEC-008: log every sensitive read, weekly review, employee sees who read their record (core 0053)",
   "state": "Ready for review",
