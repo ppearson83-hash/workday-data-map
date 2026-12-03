@@ -1731,6 +1731,24 @@ core,load_batch_row,table_name,internal,"Load audit: which rows an HR load wrote
 core,load_batch_row,row_key,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
 core,load_batch_row,op,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
 core,load_batch_row,at,internal,"Load audit: which rows an HR load wrote, by batch; keys only. HR-028.",blueprint/core/migrations/0047_hr_loader.sql
+finance,fin_relay_refusal,outbox_id,internal,"FIN-020 refused PSA invoice events: outbox id, company code, invoice number and the intake error.",blueprint/finance/schema.sql
+finance,fin_relay_refusal,topic,internal,"FIN-020 refused PSA invoice events: outbox id, company code, invoice number and the intake error.",blueprint/finance/schema.sql
+finance,fin_relay_refusal,company_code,internal,"FIN-020 refused PSA invoice events: outbox id, company code, invoice number and the intake error.",blueprint/finance/schema.sql
+finance,fin_relay_refusal,document_number,internal,"FIN-020 refused PSA invoice events: outbox id, company code, invoice number and the intake error.",blueprint/finance/schema.sql
+finance,fin_relay_refusal,error,internal,"FIN-020 refused PSA invoice events: outbox id, company code, invoice number and the intake error.",blueprint/finance/schema.sql
+finance,fin_relay_refusal,refused_at,internal,"FIN-020 refused PSA invoice events: outbox id, company code, invoice number and the intake error.",blueprint/finance/schema.sql
+finance,fin_tax_code,code,internal,"FIN-020 tax codes: codes, names, treatments and percentages; no personal data.",blueprint/finance/schema.sql
+finance,fin_tax_code,jurisdiction,internal,"FIN-020 tax codes: codes, names, treatments and percentages; no personal data.",blueprint/finance/schema.sql
+finance,fin_tax_code,name,internal,"FIN-020 tax codes: codes, names, treatments and percentages; no personal data.",blueprint/finance/schema.sql
+finance,fin_tax_code,treatment,internal,"FIN-020 tax codes: codes, names, treatments and percentages; no personal data.",blueprint/finance/schema.sql
+finance,fin_tax_code,recoverable_pct,internal,"FIN-020 tax codes: codes, names, treatments and percentages; no personal data.",blueprint/finance/schema.sql
+finance,fin_tax_code,created_at,internal,"FIN-020 tax codes: codes, names, treatments and percentages; no personal data.",blueprint/finance/schema.sql
+finance,fin_tax_rate,code,internal,FIN-020 dated tax rates and who added them (a person id).,blueprint/finance/schema.sql
+finance,fin_tax_rate,valid_from,internal,FIN-020 dated tax rates and who added them (a person id).,blueprint/finance/schema.sql
+finance,fin_tax_rate,rate_pct,internal,FIN-020 dated tax rates and who added them (a person id).,blueprint/finance/schema.sql
+finance,fin_tax_rate,changed_by,internal,FIN-020 dated tax rates and who added them (a person id).,blueprint/finance/schema.sql
+finance,fin_tax_rate,changed_at,internal,FIN-020 dated tax rates and who added them (a person id).,blueprint/finance/schema.sql
+finance,fin_tax_rate,reason,internal,FIN-020 dated tax rates and who added them (a person id).,blueprint/finance/schema.sql
 core,person_pronouns,person_id,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
 core,person_pronouns,pronouns,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
 core,person_pronouns,prefer_not_to_say,special_category,"Pronouns a person sets for themselves, shown to colleagues only if they choose (HR-025).",blueprint/core/migrations/0051_self_described_gender.sql
