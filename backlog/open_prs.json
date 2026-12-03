@@ -40,5 +40,11 @@
   "title": "HR-019: people-side check rules as live warnings in every HR dry run",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
+ },
+ {
+  "number": 355,
+  "title": "MAP-025: apps layer, apps built on Workday linked to operations and tables",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/355"
  }
 ]
