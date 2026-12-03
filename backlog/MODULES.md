@@ -59,7 +59,7 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
 | 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
 | 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, PSA-006, SEC-008 |
+| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, SEC-008 |
 | 12 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
 | 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
@@ -88,14 +88,14 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | in_progress | waits on PSA-006 |
+| 1 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | in_progress | yes |
 | 2 | FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover | P1 | proposed | yes |
 | 3 | FIN-020 Add indirect tax: tax codes with dated rates, tax lines, control accounts and a return report | P1 | proposed | yes |
 | 4 | FIN-013 Build the payroll cost interface: import results, post to the ledger, allocate to projects | P1 | proposed | yes |
 | 5 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 6 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-011, INT-011, SEC-010, INT-017 |
 | 7 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013 |
-| 8 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-011, PSA-012, PSA-006 |
+| 8 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-011, PSA-012 |
 
 ## PSA app
 
@@ -103,15 +103,14 @@ Owns: `blueprint/psa/`, `apps/psa/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | PSA-006 Give every project a budget, actuals and margin page on one actuals ledger | P1 | in_progress | yes |
-| 2 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | picked | yes |
-| 3 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
-| 4 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
-| 5 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | yes |
-| 6 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-006, PSA-009 |
-| 7 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-006, PSA-011 |
-| 8 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on FIN-011 |
-| 9 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, MAP-016 |
+| 1 | PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state | P1 | in_progress | yes |
+| 2 | PSA-011 Staff a project by asking: availability, ranked proposals, soft and hard booking | P1 | proposed | yes |
+| 3 | PSA-015 Publish the PSA migration source map: which target fields have a Workday source | P1 | proposed | waits on MAP-016 |
+| 4 | PSA-014 Draft contracts and rate cards, including from an uploaded SOW | P2 | proposed | yes |
+| 5 | PSA-008 Recognise revenue on the schedule engine with a contract asset and liability roll-forward | P2 | proposed | waits on PSA-009 |
+| 6 | PSA-009 Forecast estimate at completion with what-if and drift alerts | P2 | proposed | waits on PSA-011 |
+| 7 | PSA-012 Capture expenses from a receipt with inline policy checks, feeding billable items | P2 | proposed | waits on FIN-011 |
+| 8 | PSA-016 Load PSA data from Workday, first slice: contracts, projects and time for one company, with reconciliation | P3 | proposed | waits on PSA-015, MAP-016 |
 
 ## Tenant health
 

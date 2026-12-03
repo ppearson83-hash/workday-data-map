@@ -218,7 +218,7 @@
     "SEC-004"
    ],
    "evidence": "psa-kb/postgres_schema.sql project_transaction ('GAP: Workday has no single project actuals table'), project_budget_line (from plan_entry_line, 211 cols), v_project_actuals; BPs Plan Event, Assign Plan as Baseline Event, Budget Amendment Event; tool get_project_health",
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "PSA-007",
@@ -647,7 +647,7 @@
     "HR-003"
    ],
    "evidence": "backlog/decisions/SEC-002-autonomy-policy.md (rule_completed tier); blueprint/core/migrations/0005_events_and_processes.sql (bp_task.status values); PSA-004",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "PSA-020",

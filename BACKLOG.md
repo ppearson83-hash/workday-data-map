@@ -4654,7 +4654,7 @@ Personas: ceo, cfo, manager. From wishes: CEO-04, CFO-08, CEO-19, CFO-18. Depend
 
 ### PSA-006 Give every project a budget, actuals and margin page on one actuals ledger
 
-P1 · value 5 · effort L · build · status in_progress
+P1 · value 5 · effort L · build · status done
 
 **Problem.** Budget against actual and margin need custom reports or a data lake in Workday, and the catalog has no single project actuals table or budget versions, so this must be designed deliberately.
 
@@ -4741,7 +4741,7 @@ Personas: cio, ceo, cfo. From wishes: CIO-03, CIO-02, CEO-07. Depends on: PSA-01
 
 ### PSA-019 Send a weekly digest of rule-completed time approvals, with pull-back and kill switch state
 
-P1 · value 4 · effort S · build · status picked
+P1 · value 4 · effort S · build · status in_progress
 
 **Problem.** SEC-002 says rule-completed steps are 'sampled for human review' with a kill switch per process, but names no reviewer, no sample size and no outcome for a sampled entry that turns out to be wrong. Left as it is, the sample becomes a second approvals inbox and hands managers back the work the rule in PSA-004 was meant to remove. bp_task.status in the shared core has no value for 'completed by rule, later pulled back'.
 
