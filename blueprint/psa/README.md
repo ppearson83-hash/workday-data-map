@@ -154,7 +154,7 @@ Migration `0014_project_financials.sql`. Every project gets one page of budget, 
   `project_transaction.reversed`. The billable row is left alone; write it off in the hub if the work should not be billed.
 - **Budgets come in versions.** `budget_version` (number, effective date, reason, who) holds `project_budget_line`
   rows that never change. `amend_budget(project, lines, reason, effective)` adds the next version, by the manager or a
-  billing admin, and writes `project_budget.amended`. The budget on a date is the latest version that started on or
+  billing admin, from after the current version and within 31 days back or a year ahead (the reason shows on the page, so it names no people), and writes `project_budget.amended`. The budget on a date is the latest version that started on or
   before it, so the old baseline is still reportable as of its date. The seed makes each project's header hours its version 1.
 - **Owner reports.** `v_project_financials`, `v_customer_financials` and `v_practice_financials`, at actual cost, with
   every metric defined in the view comment: hours, billable hours, utilisation (billable over all hours), revenue,

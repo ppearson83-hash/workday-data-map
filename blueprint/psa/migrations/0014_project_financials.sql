@@ -83,7 +83,7 @@ COMMENT ON COLUMN budget_version.id IS 'Surrogate key.';
 COMMENT ON COLUMN budget_version.project_id IS 'The project.';
 COMMENT ON COLUMN budget_version.version_no IS 'Version number, from 1.';
 COMMENT ON COLUMN budget_version.effective_from IS 'The date from which this version is the project''s budget.';
-COMMENT ON COLUMN budget_version.reason IS 'Why the budget was set or amended.';
+COMMENT ON COLUMN budget_version.reason IS 'Why the budget was set or amended. Shown on the project page: do not name people.';
 COMMENT ON COLUMN budget_version.created_by IS 'The person who set it (null for the migrated baseline).';
 COMMENT ON COLUMN budget_version.created_at IS 'When it was recorded.';
 ALTER TABLE budget_version ENABLE ROW LEVEL SECURITY;
@@ -147,8 +147,13 @@ BEGIN
   IF jsonb_typeof(p_lines) IS DISTINCT FROM 'array' OR jsonb_array_length(p_lines) = 0 OR jsonb_array_length(p_lines) > 500 THEN
     RAISE EXCEPTION 'amend_budget: give 1 to 500 lines' USING ERRCODE = '22023';
   END IF;
-  IF p_effective IS NULL OR p_effective < coalesce((SELECT max(effective_from) FROM budget_version WHERE project_id = p_project), p_effective) THEN
-    RAISE EXCEPTION 'amend_budget: a new version starts on or after the current one' USING ERRCODE = '22023';
+  -- A new version starts after the latest one (so no earlier baseline is hidden by a tie), and within a month back
+  -- or a year ahead of today (so no far-future version blocks every later amendment).
+  IF p_effective IS NULL OR p_effective < current_date - 31 OR p_effective > current_date + 366 THEN
+    RAISE EXCEPTION 'amend_budget: a new version starts between 31 days ago and a year from today' USING ERRCODE = '22023';
+  END IF;
+  IF p_effective <= (SELECT max(effective_from) FROM budget_version WHERE project_id = p_project) THEN
+    RAISE EXCEPTION 'amend_budget: a new version starts after the current one' USING ERRCODE = '22023';
   END IF;
   PERFORM 1 FROM project WHERE id = p_project FOR UPDATE;
   SELECT coalesce(max(version_no), 0) + 1 INTO n FROM budget_version WHERE project_id = p_project;
@@ -181,10 +186,13 @@ CREATE FUNCTION project_figures_for(p_project uuid, p_from date, p_through date,
 DECLARE f project_figures; v uuid;
 BEGIN
   f.project_id := p_project; f.as_of := p_through; f.cost_basis := p_basis;
-  -- Hours are time rows and the rows that reverse them; standard cost prices only those hours at the role band.
+  -- Hours are time rows and the rows that reverse them. At standard, hours are priced at the role band, other rows
+  -- that name a person are left out (their cost could be that person's pay), and only rows naming no one count at cost.
   SELECT coalesce(sum(t.quantity) FILTER (WHERE coalesce(o.source_type, t.source_type) = 'time'), 0),
-         coalesce(sum(CASE WHEN p_basis = 'actual' OR coalesce(o.source_type, t.source_type) <> 'time' THEN t.cost_amount
-                           ELSE t.quantity * coalesce(pr.default_cost_rate, 0) END), 0)
+         coalesce(sum(CASE WHEN p_basis = 'actual' THEN t.cost_amount
+                           WHEN coalesce(o.source_type, t.source_type) = 'time' THEN t.quantity * coalesce(pr.default_cost_rate, 0)
+                           WHEN t.employment_id IS NULL THEN t.cost_amount
+                           ELSE 0 END), 0)
     INTO f.hours, f.cost
     FROM project_transaction t LEFT JOIN project_transaction o ON o.id = t.reverses_transaction_id
     LEFT JOIN project_role pr ON pr.id = t.project_role_id

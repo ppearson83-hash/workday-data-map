@@ -156,12 +156,19 @@ def test_amending_a_budget_adds_a_version_and_keeps_the_old_baseline_reportable(
     refused(session(pm('PRJ-005'), f"select amend_budget('{p}', '{lines}', 'Change order 2', date '2026-10-20')"), 'manager or a billing admin')
     refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Change order 2', date '2026-10-20')", agent='psa-agent'),
             'manager or a billing admin')
-    refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '[]', 'Change order 2', date '2026-10-20')"), '1 to 500 lines')
-    refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Too early', date '2026-09-01')"), 'on or after the current one')
-    as_person(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Change order 2: extra data migration', date '2026-10-20')")
+    refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '[]', 'Change order 2', current_date)"), '1 to 500 lines')
+    # Not on or before the current version's date (that would hide the baseline), and not far back or far ahead.
+    refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Far ahead', date '2999-01-01')"), 'a year from today')
+    refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Far back', current_date - 60)"), '31 days ago')
+    # Version 1 dates from the project start; move it back in this throwaway database so a dated amendment fits today's window.
+    q(f"alter table budget_version disable trigger trg_budget_version_fixed; "
+      f"update budget_version set effective_from = current_date - 20 where project_id = '{p}'; "
+      f"alter table budget_version enable trigger trg_budget_version_fixed")
+    refused(session(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Same day', current_date - 20)"), 'after the current one')
+    as_person(pm('PRJ-003'), f"select amend_budget('{p}', '{lines}', 'Change order 2: extra data migration', current_date - 10)")
     assert q(f"select count(*) from budget_version where project_id = '{p}'") == '2'
-    now = health(pm('PRJ-003'), 'PRJ-003')['to_date']
-    then = health(pm('PRJ-003'), 'PRJ-003', '2026-10-01')['to_date']
+    now = health(pm('PRJ-003'), 'PRJ-003', q('select current_date'))['to_date']
+    then = health(pm('PRJ-003'), 'PRJ-003', q('select current_date - 15'))['to_date']
     assert (now['budget_version'], Decimal(str(now['budget_hours']))) == (2, Decimal('2000'))
     assert (then['budget_version'], Decimal(str(then['budget_hours']))) == (1, Decimal('1687.50'))
     # Budget lines and versions never change.
@@ -181,9 +188,14 @@ def test_a_project_manager_sees_standard_cost_not_a_persons_cost_rate(w):
     mine = health(pm('PRJ-001'), 'PRJ-001')
     assert mine['cost_basis'] == 'standard' and Decimal(str(mine['to_date']['cost'])) == Decimal('28612.50') + Decimal('32')
     assert '999.99' not in json.dumps(mine)
+    # A non-time row that names a person (say a contractor's supplier invoice) is left out at standard.
+    q(f"insert into project_transaction (project_id, employment_id, source_type, txn_date, quantity, cost_amount, currency) "
+      f"values ('{p}', '{worker}', 'supplier_invoice', date '2026-10-22', 1, 555.55, 'GBP')")
+    mine = health(pm('PRJ-001'), 'PRJ-001')
+    assert Decimal(str(mine['to_date']['cost'])) == Decimal('28612.50') + Decimal('32') and '555.55' not in json.dumps(mine)
     # Someone who may see every member's pay gets actual cost.
     theirs = health(w['finance'], 'PRJ-001')
-    assert theirs['cost_basis'] == 'actual' and Decimal(str(theirs['to_date']['cost'])) == Decimal('28612.50') + Decimal('999.99')
+    assert theirs['cost_basis'] == 'actual' and Decimal(str(theirs['to_date']['cost'])) == Decimal('28612.50') + Decimal('999.99') + Decimal('555.55')
     # People who neither run nor bill the project get nothing.
     refused(session(pm('PRJ-005'), f"select get_project_health('{p}', date '{AS_OF}')"), 'that you run or bill')
 
