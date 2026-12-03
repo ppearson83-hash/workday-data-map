@@ -1792,6 +1792,7 @@ P2 · value 5 · effort L · build · status picked
 - [ ] At least 30 text-to-SQL cases run against the seeded demo company and compare result sets, not SQL text.
 - [ ] A release with a score below the documented threshold, or with any failing case tagged scope-leak, cannot be merged (shown by a failing required check on a test pull request).
 - [ ] Swapping the model in configuration and rerunning produces a side-by-side scorecard for both models.
+- [ ] The eval suite includes the SEC-010 wall cases as a regression: a model or embedding path given a special-category, bank or ID column gets nothing
 
 Personas: caio, ciso, cfo, chro. From wishes: CAIO-08, CISO-12. Depends on: AI-003, AI-002, AI-014, HR-007, SEC-012. Evidence: hr-kb/docs/ai-native-design.md section 7.6 and roadmap phase 2 exit criteria ('no out-of-scope rows in red-team tests'); psa-kb has no eval mention
 
@@ -3259,7 +3260,7 @@ Personas: ciso, cfo, ceo, caio. From wishes: CISO-06, CFO-15, CAIO-09, CEO-12. D
 
 ### SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports
 
-P2 · value 5 · effort M · safeguard · status proposed
+P2 · value 5 · effort M · safeguard · status picked
 
 **Problem.** Ethnicity, disability, health and leave-reason data can leak through an embedding, a prompt, an application log or a report with a cell of two people, even when RLS on the base table is correct.
 
@@ -3274,7 +3275,7 @@ P2 · value 5 · effort M · safeguard · status proposed
 - [ ] The employee-facing statement of the rule is published and matches the tests by name
 - [ ] The wall is in place before any embedding index is built: semantic search (AI-007) depends on this row, not the other way round
 
-Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAIO-13. Depends on: SEC-004, SEC-005, AI-008. Evidence: hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)
+Personas: chro, ciso, employee, caio. From wishes: CHRO-13, CISO-10, EMP-12, CAIO-13. Depends on: SEC-004, SEC-005. Evidence: hr-kb/docs/ai-native-design.md s3.2 person_sensitive, s7.3 small-cell suppression, s7.5 'special_category content is never embedded', s7.6 gateway redaction; hr-kb/docs/security-model.md s2 (9 medical/special-category domains)
 
 ### SEC-014 Production gate: no real personal data without backups, a tested restore, separate environments and a named owner
 
