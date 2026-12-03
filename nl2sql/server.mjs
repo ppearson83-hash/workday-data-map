@@ -19,7 +19,7 @@
 import schema from './schema.mjs';
 import { guardSql, extractSql } from './guard.mjs';
 import { budgetFrom, underBudget } from './budget.mjs';
-import { route, modelsOff } from '../ai/router.mjs';
+import { route } from '../ai/router.mjs';
 
 export const VIEWS = schema.views.map((v) => v.name);
 export const CLAUDE_MODEL = 'claude-opus-5-5';
@@ -60,12 +60,14 @@ ${schema.joins.map((j) => `- ${j}`).join('\n')}`;
 
 export function pickProvider(env) {
   const p = String(env?.NL2SQL_PROVIDER || '').toLowerCase();
-  if (p === 'off' || modelsOff({ env: env ?? {} })) return null;
+  // AI-013: the text_to_sql class set to off (or model calls off) switches the box off for every provider, Claude too
+  const routed = route('text_to_sql', { env: env ?? {} });
+  if (p === 'off' || routed.off) return null;
   if (p === 'claude') return env?.ANTHROPIC_API_KEY ? 'claude' : null;
-  const routed = !route('text_to_sql', { env: env ?? {} }).off;
-  if (p === 'workers-ai') return env?.AI && routed ? 'workers-ai' : null;
+  const wai = Boolean(env?.AI) && routed.provider === 'workers-ai';   // the Worker reaches no other provider
+  if (p === 'workers-ai') return wai ? 'workers-ai' : null;
   if (env?.ANTHROPIC_API_KEY) return 'claude';
-  if (env?.AI && routed) return 'workers-ai';
+  if (wai) return 'workers-ai';
   return null;
 }
 

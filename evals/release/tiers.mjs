@@ -14,7 +14,12 @@ import { parseArgs } from 'node:util';
 import { ROOT } from '../lib.mjs';
 import { CONFIG, evalModelId, tierModels } from '../../ai/router.mjs';
 
-export const cardFile = (dir, suite, model) => path.join(dir, `release-${suite}-${String(model).replace(/[^A-Za-z0-9_.-]+/g, '-')}.json`);
+// The routing's eval names and the suite each case file's header names, which is what run.mjs names its cards after.
+const header = (f) => JSON.parse(readFileSync(path.join(ROOT, f), 'utf8').split('\n')[0]).suite;
+export const SUITE_OF = { act: header('evals/act/cases.jsonl'), sql: header('evals/sql/cases.jsonl') };
+// The same name writeRelease (run.mjs) gives a card: release-<header suite>-<model with odd characters as ->.
+export const cardFile = (dir, evalName, model) =>
+  path.join(dir, `release-${SUITE_OF[evalName] ?? evalName}-${String(model).replace(/[^A-Za-z0-9_.-]+/g, '-')}.json`);
 const neurons = (rate, i, o) => (rate ? (i * rate[0] + o * rate[1]) / 1e6 : null);
 
 /** One row per class with an eval suite and per tier with a model; a tier with no card is "not run". */
@@ -28,9 +33,11 @@ export function tierRows({ dir, config = CONFIG, read = (f) => (existsSync(f) ? 
       if (card) {
         const u = card.usage ?? { input_tokens: 0, output_tokens: 0 };
         const n = neurons(t.rate, u.input_tokens, u.output_tokens);
+        // Cases the model answered: the sql suite's wall checks run without a model, so they take no neurons
+        const answered = Array.isArray(card.results) ? card.results.filter((x) => !x.pending && x.module !== 'wall').length : card.scored;
         Object.assign(row, { date: card.date, score: card.score, passed: card.passed, scored: card.scored, sampled: card.sampled ?? null,
           input_tokens: u.input_tokens, output_tokens: u.output_tokens,
-          neurons: n == null ? null : Math.round(n), neurons_per_case: n == null || !card.scored ? null : Math.round(n / card.scored), paid_usd: 0 });
+          neurons: n == null ? null : Math.round(n), answered, neurons_per_case: n == null || !answered ? null : Math.round(n / answered), paid_usd: 0 });
       }
       rows.push(row);
     }

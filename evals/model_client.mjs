@@ -10,6 +10,7 @@
 //     and nothing is paid; it never runs in CI, which has no local model.
 // All return the same shape as the Anthropic SDK's messages.create, so the runners do not care which it is.
 import { DEFAULT_EVAL_MODEL, EVAL_AUDIENCE } from './proxy/eval_model.mjs';
+import { modelsOff } from '../ai/router.mjs';
 
 export const EVAL_MODEL_URL = 'https://workday-data-map.wdmap.workers.dev/api/eval-model';
 
@@ -98,13 +99,16 @@ export function workersAiClient({ url = process.env.EVAL_MODEL_URL || EVAL_MODEL
 export function localClient({ url = process.env.LOCAL_MODEL_URL || LOCAL_MODEL_URL, fetchImpl = globalThis.fetch } = {}) {
   const host = new URL(url).hostname;
   if (!['localhost', '127.0.0.1', '[::1]', '::1'].includes(host)) throw new Error(`LOCAL_MODEL_URL must point at this machine (localhost), not ${host}`);
+  // A redirect could carry the prompt to another host, so none is followed; Ollama's "-cloud" models run on ollama.com
+  // even through a local server, so they are refused.
   const seq = { n: 0 };
   return { messages: { async create({ model, max_tokens, system, tools, messages }) {
     const name = String(model).replace(/^local:/, '');
+    if (/(^|[-:])cloud$/i.test(name)) throw new Error(`local:${name} is a cloud model (it runs off this machine); pick a model that runs locally`);
     const { messages: msgs, tools: fns } = toWorkersAi({ system, messages, tools });
     let r;
     try {
-      r = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+      r = await fetchImpl(url, { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ model: name, max_tokens: max_tokens || 1024, temperature: 0, messages: msgs,
           ...(fns.length ? { tools: fns.map((f) => ({ type: 'function', function: f })) } : {}) }) });
     } catch (e) { throw new ModelUnavailable(`The local model at ${url} did not answer (${e.message}). Start it, or set LOCAL_MODEL_URL.`); }
@@ -120,6 +124,8 @@ export function localClient({ url = process.env.LOCAL_MODEL_URL || LOCAL_MODEL_U
 // The client for a model id: Workers AI for 'workers-ai' and @cf/@hf ids, a local model for 'local:<name>', else
 // Claude through the SDK.
 export async function modelClient(model) {
+  // AI-013: with model calls off (AI_MODELS=off, or ai/routing.json models: off) no runner calls any model
+  if (modelsOff({ env: process.env })) throw new ModelUnavailable('Model calls are off (AI_MODELS=off or ai/routing.json models: off).');
   if (isWorkersAiModel(model)) return workersAiClient();
   if (isLocalModel(model)) return localClient();
   let Anthropic;

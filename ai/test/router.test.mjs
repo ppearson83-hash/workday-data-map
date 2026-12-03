@@ -4,10 +4,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, CLASSES, lint, route, requireModel, modelsOff, tierModels, ModelsOff } from '../router.mjs';
 import { repoAllowed } from '../check.mjs';
-import { localClient, modelClient, isLocalModel } from '../../evals/model_client.mjs';
+import { localClient, modelClient, isLocalModel, ModelUnavailable } from '../../evals/model_client.mjs';
 import { handleNl2Sql, pickProvider, WORKERS_AI_MODEL, WORKERS_AI_RATE } from '../../nl2sql/server.mjs';
 import { loadConfig } from '../../evals/release/run.mjs';
-import { tierRows, tiersMarkdown, cardFile } from '../../evals/release/tiers.mjs';
+import { writeRelease } from '../../evals/release/run.mjs';
+import { suiteCard, gateVerdict } from '../../evals/release/gate.mjs';
+import { tierRows, tiersMarkdown, SUITE_OF } from '../../evals/release/tiers.mjs';
+import { handleEvalModel } from '../../evals/proxy/eval_model.mjs';
 
 const allowed = repoAllowed();
 const clone = () => JSON.parse(JSON.stringify(CONFIG));
@@ -104,24 +107,63 @@ test('a local model answers through an OpenAI-compatible endpoint on this machin
   assert.ok(await modelClient('local:qwen2.5-coder:7b'));
 });
 
-test('the tier scorecard gives score and cost per class for each tier from the side-by-side cards', () => {
+test('the tier scorecard reads the cards a side-by-side release run writes, and gives score and cost per class and tier', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'tiers-'));
   const coder = CONFIG.tiers['free-coder'], general = CONFIG.tiers['free-general'];
-  const cards = {
-    [cardFile('/x', 'sql', coder.model)]: { date: '2026-12-04', score: 0.8, passed: 4, scored: 5, usage: { input_tokens: 17000, output_tokens: 700 } },
-    [cardFile('/x', 'sql', general.model)]: { date: '2026-12-04', score: 0.6, passed: 3, scored: 5, usage: { input_tokens: 17000, output_tokens: 700 } },
-    [cardFile('/x', 'act', general.model)]: { date: '2026-12-04', score: 1, passed: 4, scored: 4, usage: { input_tokens: 4000, output_tokens: 400 } },
-  };
-  const rows = tierRows({ dir: '/x', read: (f) => cards[f] ?? null });
+  const sqlHeader = { suite: SUITE_OF.sql, version: '1', min_score: { model: 0.5 } }, actHeader = { suite: SUITE_OF.act, version: '1', min_score: { model: 0.5 } };
+  const res = (n, pass) => Array.from({ length: n }, (_, i) => ({ id: `C-${i}`, module: 'hr', pass: i < pass, why: [] }));
+  const wall = [{ id: 'WALL-CARD', module: 'wall', pass: true, why: [] }];
+  const cards = [
+    suiteCard({ suite: sqlHeader.suite, header: sqlHeader, results: [...res(5, 4), ...wall], mode: 'model', model: coder.model, usage: { input_tokens: 17000, output_tokens: 700 } }),
+    suiteCard({ suite: sqlHeader.suite, header: sqlHeader, results: [...res(5, 3), ...wall], mode: 'model', model: general.model, usage: { input_tokens: 17000, output_tokens: 700 } }),
+    suiteCard({ suite: actHeader.suite, header: actHeader, results: res(4, 4), mode: 'model', model: general.model, usage: { input_tokens: 4000, output_tokens: 400 } }),
+  ];
+  writeRelease(dir, { mode: 'model', cards, bySuite: { sql: cards.slice(0, 2), act: cards.slice(2) }, verdict: gateVerdict(cards, { reportOnly: true }) });
+  const rows = tierRows({ dir });
   const sql = rows.filter((r) => r.class === 'text_to_sql');
   const c = sql.find((r) => r.tier === 'free-coder'), g = sql.find((r) => r.tier === 'free-general');
+  assert.equal(c.run, true, 'the coder card written by writeRelease is found');
   assert.equal(c.chosen, true);
+  assert.equal(c.score, cards[0].score);
   assert.equal(c.neurons, Math.round((17000 * coder.rate[0] + 700 * coder.rate[1]) / 1e6));
+  assert.equal(g.answered, 5, 'the wall check took no model call');
   assert.equal(g.neurons_per_case, Math.round((17000 * general.rate[0] + 700 * general.rate[1]) / 1e6 / 5));
   assert.equal(sql.find((r) => r.tier === 'local').run, false);
   const drafting = rows.filter((r) => r.class === 'drafting');
   assert.ok(drafting.some((r) => r.no_model && r.chosen));
   assert.equal(drafting.find((r) => r.tier === 'free-general').score, 1);
   const md = tiersMarkdown(rows);
-  assert.match(md, /\| text_to_sql \| sql \| free-coder \| .* \| yes \| 80\.0% \| 4\/5 \|/);
+  assert.match(md, /\| text_to_sql \| sql \| free-coder \| .* \| yes \| \d+\.\d% \|/);
   assert.match(md, /not run/);
+});
+
+test('the off switches reach every caller: the eval endpoint, the eval runners, and the SQL box for Claude too', async () => {
+  const r = await handleEvalModel({ method: 'POST', body: '{}', headers: {} }, { AI: {}, AI_MODELS: 'off' });
+  assert.equal(r.status, 503);
+  assert.match(r.body, /model_unavailable/);
+  process.env.AI_MODELS = 'off';
+  try { await assert.rejects(modelClient('workers-ai'), ModelUnavailable); await assert.rejects(modelClient('local:x'), ModelUnavailable); }
+  finally { delete process.env.AI_MODELS; }
+  // A class set to off stops a paid key's provider as well (the routing controls the box, not just Workers AI)
+  const c = clone();
+  c.classes.text_to_sql.tier = 'off';
+  assert.equal(route('text_to_sql', { config: c }).off, true);
+  assert.equal(pickProvider({ ANTHROPIC_API_KEY: 'k', AI_MODELS: 'off' }), null);
+  assert.equal(pickProvider({ ANTHROPIC_API_KEY: 'k', NL2SQL_PROVIDER: 'claude', AI_MODELS: 'off' }), null);
+});
+
+test('the site-served class cannot be put on a tier the Worker cannot reach', () => {
+  assert.match(problems((c) => { c.classes.text_to_sql.tier = 'local'; }).join('\n'), /reaches only Workers AI/);
+});
+
+test('a local model never sends a prompt off the machine: no redirects, no cloud models', async () => {
+  const seen = [];
+  const client = localClient({ fetchImpl: async (u, init) => { seen.push(init); return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), { status: 200 }); } });
+  await client.messages.create({ model: 'local:qwen2.5-coder:7b', messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(seen[0].redirect, 'error');
+  await assert.rejects(client.messages.create({ model: 'local:bigmodel:120b-cloud', messages: [{ role: 'user', content: 'hi' }] }), /cloud model/);
+  assert.equal(seen.length, 1);
 });

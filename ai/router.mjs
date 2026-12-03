@@ -20,7 +20,9 @@ export const CONFIG = routing;
 export const CLASSES = ['extraction', 'classification', 'drafting', 'text_to_sql', 'contract_reading', 'planning'];
 export const PROVIDERS = ['none', 'workers-ai', 'local'];
 // SEC-010: what may never be sent to a model, whatever the tier.
-export const WALLED = /special[ _-]?category|health|disability|ethnic|religio|sexual|bank|iban|sort[ _-]?code|account[ _-]?number|national[ _-]?id|gov[ _-]?id|passport|ni[ _-]?number|ssn|salary|pay\b/i;
+export const WALLED = /special[ _-]?category|health|medical|sick|disab|ethnic|race|religio|belief|sexual|gender[ _-]?identity|trade[ _-]?union|biometric|genetic|criminal|leave[ _-]?reason|bank|iban|sort[ _-]?code|account[ _-]?number|national[ _-]?id|gov[ _-]?id|tax[ _-]?id|passport|ni[ _-]?number|\bnino\b|ssn|date[ _-]?of[ _-]?birth|\bdob\b|salary|pay\b|compensation/i;
+// Classes the site's Worker serves itself: it reaches Workers AI only, never a model on someone's machine.
+export const SERVED_BY_WORKER = ['text_to_sql'];
 
 export class ModelsOff extends Error {
   constructor(message) { super(message); this.name = 'ModelsOff'; this.code = 'MODELS_OFF'; }
@@ -96,6 +98,7 @@ export function lint(config, allowed = {}) {
     if (t.provider === 'none') continue;
     if (!c.eval) out.push(`class ${cls}: tier ${c.tier} calls a model but no eval suite scores the class (eval)`);
     if (!(c.sends ?? []).length) out.push(`class ${cls}: say what goes to the model (sends)`);
+    if (SERVED_BY_WORKER.includes(cls) && t.provider !== 'workers-ai') out.push(`class ${cls}: the site's Worker serves it and reaches only Workers AI, so tier ${c.tier} (${t.provider}) would break it`);
     if (t.provider === 'workers-ai') {
       if (!c.budget_caller) out.push(`class ${cls}: a Workers AI tier needs a budget_caller with a share of the free allowance (AI-044)`);
       else if (allowed.shares && !(allowed.shares[c.budget_caller] > 0)) out.push(`class ${cls}: budget_caller ${c.budget_caller} has no share in nl2sql/budget.mjs DEFAULT_SHARES, so every call would be refused`);

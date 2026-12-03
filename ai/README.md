@@ -44,7 +44,8 @@ There are two ways:
 
 Either way every class is off:
 
-- The SQL box says it is not switched on, and people write SQL themselves.
+- The SQL box says it is not switched on, for every provider (a Claude key too), and people write SQL themselves. Setting only `text_to_sql` to `off` does the same for the box.
+- The eval endpoint (`/api/eval-model`) answers 503 and the eval runners (`evals/model_client.mjs`) refuse every model, so the daily suites report "skipped".
 - `startRoutedRun` starts no run.
 - Every process goes through its form.
 
@@ -61,6 +62,7 @@ Either way every class is off:
   - it lists what it `sends`
   - on Workers AI, it has a `budget_caller` with a share of the free allowance (`nl2sql/budget.mjs` `DEFAULT_SHARES`, AI-044), so it cannot use another caller's share
 - Nothing SEC-010 walls off is listed in `sends`: special-category data, bank details, national IDs or pay. The gateway's redaction (`security/wall`, SEC-010) is the second line of defence.
+- A class the site's Worker serves (`text_to_sql`) can use only a Workers AI tier or `off`: the Worker cannot reach a local model.
 - A Workers AI tier's model is one the eval endpoint allows (`EVAL_MODELS`), at the same rate (`EVAL_RATES`). A local tier costs `[0, 0]` and names the environment variable that holds its endpoint.
 
 ## Score and cost per tier
@@ -84,4 +86,4 @@ LOCAL_MODEL_URL=http://127.0.0.1:11434/v1/chat/completions node evals/release/ru
 node evals/release/tiers.mjs
 ```
 
-`LOCAL_MODEL_URL` must point at this machine.
+`LOCAL_MODEL_URL` must point at this machine. Redirects are not followed, and Ollama's `-cloud` models (which run on ollama.com) are refused, so a prompt cannot leave the machine.
