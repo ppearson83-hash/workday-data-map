@@ -5121,7 +5121,7 @@ Personas: cfo, cio, ceo. From wishes: CFO-05, CIO-01, CEO-09, CFO-18, CFO-22, CI
 
 ### FIN-016 Guarantee reproducible closed balances and a ledger reconciliation before cutover
 
-P1 · value 5 · effort M · safeguard · status picked
+P1 · value 5 · effort M · safeguard · status in_progress
 
 **Problem.** The CFO will not accept books that cannot be reproduced as they stood at close, or a cutover from Workday without proof that balances carried over. Tamper-evidence of the log itself is owned by security; this item covers the accounting proof. The read-only auditor role is part of SEC-007. As-of balances read the recorded time of each event, so they are only as good as FIN-023, which stops the application role choosing that time.
 
