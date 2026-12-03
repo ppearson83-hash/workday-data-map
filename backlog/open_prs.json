@@ -14,7 +14,7 @@
  {
   "number": 388,
   "title": "HR-028: least-privilege login for HR loads (core 0047)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/388"
  },
  {
@@ -28,5 +28,17 @@
   "title": "PSA-019: weekly digest of time approved by rule, with pull-back and one kill switch",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/390"
+ },
+ {
+  "number": 395,
+  "title": "CI-003: label bot without pull_request_target",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/395"
+ },
+ {
+  "number": 396,
+  "title": "SEC-010: wall AI off from special-category, bank and ID data; suppress small cells",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/396"
  }
 ]
