@@ -130,6 +130,14 @@
     "requirements.lock",
     "engine/requirements.lock",
     "pipeline/**",
-    "package-lock.json"
+    "package-lock.json",
+    "fabric/out/**",
+    "fabric/model/**",
+    "fabric/workspace/**",
+    "blueprint/check/**",
+    "blueprint/psa/load_check.md",
+    "blueprint/finance/cost_model/**",
+    "mcp/act/registry/generated/**",
+    "migrate/DATA_DICTIONARY.md"
   ]
 }
