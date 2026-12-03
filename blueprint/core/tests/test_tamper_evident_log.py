@@ -428,3 +428,25 @@ def test_shape_problems_name_each_column():
     assert verify_chain.shape_problems(bad) == [
         'event_log.event_type is evt (not a built-in base type), not text', 'event_log.txid is missing',
         'audit_chain.row_hash is text, not bytea']
+
+
+def test_a_child_table_cannot_stand_in_for_a_forged_row(db):
+    """The owner copies a row into a child table of event_log, forges the parent's row and lets the auditor see only
+    the child's copy. The verifier reads with ONLY and refuses any child table."""
+    victim, seq = db.val("""select c.row_id || ' ' || c.seq from audit_chain c where c.log = 'event_log'
+      order by c.seq offset 4 limit 1""").split()
+    db.sql(f"""create table sec007_shadow () inherits (event_log);
+      grant select on sec007_shadow to core_auditor;
+      alter table sec007_shadow disable trigger all;
+      insert into sec007_shadow select * from only event_log where id = {victim};
+      alter table event_log disable trigger event_log_no_update_delete;
+      update only event_log set rationale = 'forged' where id = {victim};
+      alter table event_log enable trigger event_log_no_update_delete;
+      drop policy event_log_auditor_read on event_log;
+      create policy event_log_auditor_read on event_log for select to core_auditor, core_audit_export
+        using (tableoid <> 'event_log'::regclass or id <> {victim});""")
+    r = db.verify()
+    assert r.returncode == 1 and 'event_log is not a plain table' in r.stdout, r.stdout
+    # Without the shape check, ONLY alone still finds the gap: the auditor cannot see the parent's row.
+    rows = verify_chain.links_sql(0)
+    assert 'from only "public".audit_chain' in rows and 'join only "public".event_log' in rows

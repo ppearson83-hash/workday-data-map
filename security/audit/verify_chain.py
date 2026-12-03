@@ -58,12 +58,13 @@ SOD_TEXT = """pg_catalog.jsonb_build_object(
 # Name resolution pinned to pg_catalog: no function, operator or cast from the core schema (or pg_temp) is used.
 PIN = "set search_path = pg_catalog;\n"
 
-# The three relations must be plain tables in the schema, with no rewrite rules, so what is read is the stored rows.
+# The three relations must be plain tables in the schema, with no rewrite rules and no child tables, so what is read
+# is the stored rows. The walk also reads them with ONLY, so a child table's copy of a row can never stand in for it.
 SHAPE_SQL = PIN + """
 select json_build_object('problems', (
   select string_agg(n || ' is not a plain table', '; ' order by n) from unnest(array['event_log', 'sod_audit', 'audit_chain']) n
    where not exists (select 1 from pg_class c where c.relnamespace = {schema}::regnamespace and c.relname = n
-                       and c.relkind = 'r'
+                       and c.relkind = 'r' and not c.relhassubclass   -- no child table to hide rows in
                        and not exists (select 1 from pg_rewrite w where w.ev_class = c.oid))),
   'columns', (
   select json_agg(json_build_object('table', c.relname, 'column', a.attname, 'type', format_type(a.atttypid, null),
@@ -116,19 +117,19 @@ select json_build_object(
   'prev_hash', encode(c.prev_hash, 'hex'), 'row_hash', encode(c.row_hash, 'hex'),
   'text', case when c.log = 'event_log' and e.id is not null then """ + EVENT_TEXT + """
                 when c.log = 'sod_audit' and s.id is not null then """ + SOD_TEXT + """ end)
-from {s}.audit_chain c
-left join {s}.event_log e on c.log = 'event_log' and e.id = c.row_id
-left join {s}.sod_audit s on c.log = 'sod_audit' and s.id = c.row_id
+from only {s}.audit_chain c
+left join only {s}.event_log e on c.log = 'event_log' and e.id = c.row_id
+left join only {s}.sod_audit s on c.log = 'sod_audit' and s.id = c.row_id
 where c.seq > {after}
 order by c.seq
 """
 UNCHAINED_SQL = PIN + """
 select json_build_object('log', x.log, 'row_id', x.id) from (
-  select 'event_log' as log, e.id from {s}.event_log e
-   where not exists (select 1 from {s}.audit_chain c where c.log = 'event_log' and c.row_id = e.id)
+  select 'event_log' as log, e.id from only {s}.event_log e
+   where not exists (select 1 from only {s}.audit_chain c where c.log = 'event_log' and c.row_id = e.id)
   union all
-  select 'sod_audit', s.id from {s}.sod_audit s
-   where not exists (select 1 from {s}.audit_chain c where c.log = 'sod_audit' and c.row_id = s.id)
+  select 'sod_audit', s.id from only {s}.sod_audit s
+   where not exists (select 1 from only {s}.audit_chain c where c.log = 'sod_audit' and c.row_id = s.id)
 ) x order by x.log, x.id limit 1
 """
 
@@ -164,13 +165,23 @@ class Broken(Exception):
 
 
 def psql_lines(db, sql):
-    """Run one query through psql and yield its rows (one JSON value per line)."""
-    cmd = ['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', sql]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8')
-    for line in p.stdout:
-        line = line.rstrip('\n')
-        if line:
-            yield line
+    """Run a script through psql in one session and yield its rows (one JSON value per line)."""
+    cmd = ['psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', '-']
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         encoding='utf-8')
+    p.stdin.write(sql)
+    p.stdin.close()
+    done = False
+    try:
+        for line in p.stdout:
+            line = line.rstrip('\n')
+            if line:
+                yield line
+        done = True
+    finally:
+        if not done:
+            p.kill()
+            p.wait()
     err = p.stderr.read()
     if p.wait() != 0:
         raise ConnectionError(err.strip() or f'psql exited {p.returncode}')
@@ -202,12 +213,30 @@ class Walker:
 
 
 def verify_db(db, anchors=(), schema='public'):
-    check_shape(db, schema)
+    """The shape check, the walk and the unlinked-row check run in one read-only snapshot, with the three tables
+    locked against DDL, so nothing can change their shape between the check and the walk."""
+    s = ident(schema)
+    shape = SHAPE_SQL.format(schema=literal(s)) + ';\n'
+    # The shape is checked before the lock (a view or a missing table would refuse it) and again once the lock is
+    # held, so DDL between the first check and the lock is caught too.
+    script = (PIN + 'begin isolation level repeatable read read only;\n' + shape
+              + f'lock table only {s}.event_log, only {s}.sod_audit, only {s}.audit_chain in access share mode;\n'
+              + shape + links_sql(0, schema) + ';\n' + UNCHAINED_SQL.format(s=s) + ';\ncommit;\n')
     w = Walker(keep_hashes=bool(anchors))
-    for line in psql_lines(db, links_sql(0, schema)):
-        w.add(json.loads(line))
-    for line in psql_lines(db, UNCHAINED_SQL.format(s=ident(schema))):
-        raise Broken(json.loads(line), 'the row has no link in the chain')
+    lines = psql_lines(db, script)
+    try:
+        for _ in range(2):
+            got = json.loads(next(lines))
+            problems = ([got['problems']] if got.get('problems') else []) + shape_problems(got.get('columns'))
+            if problems:
+                raise Broken(None, '; '.join(problems))
+        for line in lines:
+            row = json.loads(line)
+            if 'seq' not in row:
+                raise Broken(row, 'the row has no link in the chain')
+            w.add(row)
+    finally:
+        lines.close()
     check_anchors(w, anchors)
     return w
 
