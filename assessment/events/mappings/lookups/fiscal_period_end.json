@@ -1,0 +1,9 @@
+{
+ "about": "ASM-029: a lookup read beside a mapping, never a table of its own. It gives each fiscal period's end date, keyed by the fiscal period's Workday id, so the period close source (which has no end date) can be joined to it on its fiscalPeriod field. The capture of 2026-12-01 showed every fiscalPeriods row's workdayID equals its fiscalPeriod id and every end date is YYYY-MM-DD. Field names only: no tenant value belongs in this file.",
+ "kind": "join",
+ "data_source": "fiscalPeriods",
+ "key": "workdayID",
+ "value": "fiscalPeriodEndDate",
+ "stands_for": "fiscal_period.fiscal_period_end_date",
+ "scope": "every fiscal period of every fiscal schedule, with its id and end date only"
+}
