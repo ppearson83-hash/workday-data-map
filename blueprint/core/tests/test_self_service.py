@@ -138,6 +138,9 @@ def test_the_preview_states_the_date_and_first_pay_period(t):
     # The hold counts in UTC days, whatever the session's time zone (12 hours behind, today could be yesterday).
     r = t.as_(OTHER, f"set local timezone = 'Etc/GMT+12'; select me_bank_change('{IBAN}', null, null, (now() at time zone 'UTC')::date + 4);")
     assert r.returncode and '5 days from today at the earliest' in r.stderr
+    # The date in the preview and the notices is ISO whatever the session's DateStyle.
+    p = t.js(OTHER, f"set local datestyle = 'SQL, DMY'; select me_bank_change('{IBAN}', null, null, current_date + 7);")
+    assert p['first_pay_period'].startswith(f'[{start}')
     # A later period already sent to payroll refuses an earlier start too: pay from it would reach that period.
     later = (TODAY.replace(day=1) + datetime.timedelta(days=95)).replace(day=1)
     t.sql(f"insert into payroll_export (period, reference) values (daterange('{later}', ('{later}'::date + interval '1 month')::date), 'test-later')")

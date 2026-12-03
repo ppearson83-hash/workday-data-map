@@ -194,9 +194,10 @@ end $$;
 -- 0040's command, for an HR administrator on someone else's account. A person's own account goes through
 -- me_bank_change.
 create or replace function person_set_bank_account(p_person uuid, p_iban text, p_sort_code text, p_account_no text,
-                                                   p_from date default current_date)
+                                                   p_from date default null)
 returns bigint language plpgsql volatile security definer as $$
 begin
+  p_from := coalesce(p_from, current_date);       -- today in UTC: the function pins its timezone
   perform core_bank_writer(p_person, p_from, 'person_set_bank_account');
   if p_person = core_person_id() then
     raise exception 'person_set_bank_account: your own pay account changes on the self-service page (/me/bank), with a fresh sign-in and a confirmation code'
@@ -206,10 +207,11 @@ begin
 end $$;
 -- 0040's cancel, for an HR administrator on someone else's account: a person's own planned change (perhaps one they
 -- did not make) is taken back by HR, after they call; it is not one click away for whoever holds their session.
-create or replace function person_cancel_bank_change(p_person uuid, p_from date default current_date)
+create or replace function person_cancel_bank_change(p_person uuid, p_from date default null)
 returns int language plpgsql volatile security definer as $$
 declare n int; prev uuid; first_removed date;
 begin
+  p_from := coalesce(p_from, current_date);
   perform core_bank_writer(p_person, p_from, 'person_cancel_bank_change');
   if p_person = core_person_id() then
     raise exception 'person_cancel_bank_change: a change to your own pay account is cancelled by HR; call them (a change still waiting for its code is cancelled on /me/bank)'
@@ -694,6 +696,7 @@ do $$ declare f text; begin
                            'me_bank_change_cancel(uuid)', 'person_set_bank_account(uuid, text, text, text, date)',
                            'person_cancel_bank_change(uuid, date)', 'core_pay_period_from(date)'] loop
     execute format('alter function %s set timezone = %L', f, 'UTC');
+    execute format('alter function %s set datestyle = %L', f, 'ISO, YMD');   -- dates in payloads and notices
   end loop;
 end $$;
 grant execute on function me_bank_change(text, text, text, date, boolean), me_bank_change_confirm(uuid, text),
