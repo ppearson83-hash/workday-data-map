@@ -1,0 +1,18 @@
+{
+ "about": "ASM-029: the run file template for a gated pull of period close events from the Workday demo tenant (dummy data only), for the engine's period_close table and FIN-03 (assessment/events/README.md). The period close source has no period end and answers only when prompted with a company, so the run reads two lookups first, each its own gated pull: every fiscal period's id and end date (fiscalPeriods), to join the end date on, and every company's id (companies). It then reads periodCloses once per company, each its own gated pull. The company ids are read from the tenant inside the run: no id is in this file, the request or the job log, and the log says the same whatever the tenant holds. It names no tenant: stage 2 (assessment-pull.yml) fills tenant.host and tenant.name from the tenant-write secrets at run time, sets store.delete_by and issues the staff notice.",
+ "kind": "events",
+ "mapping": "period_close_closes_wql.json",
+ "retention_days": 30,
+ "engine_packs": ["events"],
+ "run": {
+  "run_id": null,
+  "packs": ["FIN-03"],
+  "organisation": "Workday demo tenant (dummy data only)",
+  "contact": "the project owner",
+  "tenant": {"host": null, "name": null},
+  "runner": {"role": "Project owner (demo tenant)", "organisation": "workday-data-map project",
+             "integration_user": "Demo tenant API client (read requests only)"},
+  "store": {"held_at": "a sealed 7-day GitHub Actions artifact, then the owner's project store outside any repository", "delete_by": null},
+  "notice": {"issued_on": null, "issuer": null, "notice_sha256": null}
+ }
+}
