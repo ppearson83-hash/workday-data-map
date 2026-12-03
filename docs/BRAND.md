@@ -38,7 +38,12 @@ Rules:
 5. **Private pages say so.** Pages behind a sign-in (`/health`, `/connections`) use the same header with their section
    current and a breadcrumb, and say in the eyebrow that they are private.
 6. **Six pages per section at most** in row two, Map excepted (nine). When a section needs a seventh, split it or fold
-   two pages into one with in-page tabs.
+   two pages into one with in-page tabs, or fold a page under a parent page (`FOLDED` in `design/src/charts.mjs`): it
+   keeps its URL and section, drops out of the drop-down and row two, stays in Find a page and All pages ("in
+   <parent>"), and its parent view links to it. `tests/test_menu_limits.py` fails when a drop-down is over the limit.
+   Folded so far (MAP-036): `#flows` (Process map) and `#cards` (Task cards) under `#processes`, because the first
+   draws one process from that list end to end and the second prints a manager's steps for one; `#mydata` (Data about you) under `#security`, because it answers the Security view's question for one
+   person's own data.
 7. **Every page can be found three ways** (NAV-001): the section's drop-down (hover or focus a section; each page
    with one line on what it is for), **Find a page** (press `/` or Ctrl+K; on phones it is the **Menu** button) and
    **All pages** (`#sitemap`, linked from every footer). All three read `SECTIONS`, `PAGES` and `EXTRAS` in

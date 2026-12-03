@@ -62,8 +62,9 @@ test('every tab has a URL that restores it on reload', async ({ page }) => {
   const ids = await page.evaluate(async () => (await import('/explorer/core.js')).views());
   expect(ids).toEqual(['overview', 'map', 'tables', 'processes', 'cards', 'security', 'mydata', 'coverage', 'health', 'blueprint', 'opmodel', 'industry', 'integrations', 'sql', 'check', 'build', 'move', 'platform', 'sitemap']);
   // #sitemap (All pages) has no tab of its own: it is reached from the footer and the find box, tested below.
-  // #mydata (Data about you) has none either: it is reached from the Security view and the Worker table (e2e/mydata.spec.js).
-  for (const id of ids.filter(v => v !== 'sitemap' && v !== 'mydata')) {
+  // Folded pages (#mydata, #cards; MAP-036) have none either: their parent view links to them, tested below.
+  const folded = await page.evaluate(async () => Object.keys((await import('/design/dist/charts.mjs')).FOLDED));
+  for (const id of ids.filter(v => v !== 'sitemap' && !folded.includes(v))) {
     await openExplorer(page, id);
     await page.reload();  // goto with only a new hash doesn't reload, so reload for real
     await expect(page.locator('#status')).toContainText('columns loaded', { timeout: 60_000 });
@@ -90,8 +91,8 @@ test('sections: each opens its overview, lists its modules and hides other secti
   await expect(page).toHaveURL(/#overview$/);
   await expect(page.locator('#nav button[data-v="tables"]')).toBeVisible();
   await expect(page.locator('.ds-site-footer')).toContainText('not affiliated');
-  // tabs that procmap.js and arch.js add themselves sit in their own sections
-  await expect(page.locator('#nav button[data-v="flows"]')).toBeVisible();
+  // arch.js adds its own tab in Platform; the process map is folded under Processes (MAP-036) and has none
+  await expect(page.locator('#nav button[data-v="flows"]')).toHaveCount(0);
   await expect(page.locator('#nav button[data-v="arch"]')).toBeHidden();
 });
 
@@ -102,7 +103,28 @@ test('section overviews render without waiting for the data', async ({ page }) =
   await expect(page.locator('#v-platform')).toHaveClass(/\bon\b/);
   await expect(page.locator('#v-platform .ds-module[data-id="map_mcp"]')).toBeVisible();
   await expect(page.locator('#nav button[data-v="arch"]')).toBeVisible();
-  await expect(page.locator('#nav button[data-v="flows"]')).toBeHidden();
+  await expect(page.locator('#nav button[data-v="flows"]')).toHaveCount(0);
+});
+
+test('MAP-036: the Map menu and row two show nine pages; folded pages are reached from their parent', async ({ page }) => {
+  await openExplorer(page);
+  // Eight pages in row two; the drop-down adds the Underground layer for nine entries
+  await expect(page.locator('#nav button[data-v]:visible')).toHaveCount(8);
+  await expect(page.locator('.ds-menu[data-menu="map"] li')).toHaveCount(9);
+  await expect(page.locator('.ds-menu[data-menu="map"] a[data-v="flows"], .ds-menu[data-menu="map"] a[data-v="cards"], .ds-menu[data-menu="map"] a[data-v="mydata"]')).toHaveCount(0);
+  // Each folded page: a link on its parent view opens it, and the parent's tab stays lit
+  for (const [child, parent] of [['flows', 'processes'], ['cards', 'processes'], ['mydata', 'security']]) {
+    await openExplorer(page, parent);
+    await page.locator(`#v-${parent} a[href="#${child}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`#${child}$`));
+    await expect(page.locator(`#v-${child}`)).toHaveClass(/\bon\b/);
+    await expect(page.locator(`#nav button[data-v="${parent}"]`)).toHaveClass(/\bon\b/);
+  }
+  // ...and All pages lists them under their parent
+  await openExplorer(page, 'sitemap');
+  await expect(page.locator('#v-sitemap li', { has: page.locator('a[href$="#flows"]') })).toContainText('in Processes');
+  await expect(page.locator('#v-sitemap li', { has: page.locator('a[href$="#cards"]') })).toContainText('in Processes');
+  await expect(page.locator('#v-sitemap li', { has: page.locator('a[href$="#mydata"]') })).toContainText('in Security');
 });
 
 test('a selected table, process, domain and check survive a reload', async ({ page }) => {

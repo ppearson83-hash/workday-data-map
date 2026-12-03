@@ -428,6 +428,14 @@ export const SECTIONS = [
   { id: 'move', label: 'Move', job: 'Migrate off Workday', href: '/#move', views: ['move'] },
   { id: 'platform', label: 'Platform', job: 'How it works and how to connect', href: '/#platform', views: ['platform', 'arch'] },
 ];
+// MAP-036: pages folded under a parent page. They keep their section and URL and are listed in Find a page and All
+// pages, but they have no entry of their own in the section drop-down or in row two: their parent view links to them.
+// docs/BRAND.md rule 6 says which pages are folded and why. MENU_MAX is rule 6's limit on a section's drop-down entries,
+// counting its EXTRAS (Map's Underground layer) as well as its pages.
+export const FOLDED = { flows: 'processes', cards: 'processes', mydata: 'security' };
+export const MENU_MAX = { map: 9, default: 6 };
+/** The views a section's drop-down and row two show: its views less the folded ones. */
+export const menuViews = (sectionId) => (SECTIONS.find((s) => s.id === sectionId)?.views || []).filter((v) => !FOLDED[v]);
 /** The section an explorer view belongs to, or '' for a view no section claims (it then shows in every section). */
 export const sectionOf = (view) => SECTIONS.find((s) => s.views.includes(view))?.id || '';
 
@@ -467,7 +475,7 @@ export const EXTRAS = [
 export function siteIndex({ base = '' } = {}) {
   const out = [];
   for (const s of SECTIONS) {
-    for (const v of s.views) out.push({ section: s.id, view: v, href: `${base}/#${v}`, ...PAGES[v], label: PAGES[v]?.label || v });
+    for (const v of s.views) out.push({ section: s.id, view: v, href: `${base}/#${v}`, ...PAGES[v], label: PAGES[v]?.label || v, ...(FOLDED[v] ? { parent: FOLDED[v] } : {}) });
     for (const x of EXTRAS) if (x.section === s.id) out.push({ ...x, href: base + x.href });
   }
   return out;
@@ -476,7 +484,7 @@ export function siteIndex({ base = '' } = {}) {
 export function sectionMenu(sectionId, { base = '', tag = 'div', id = '' } = {}) {
   const s = SECTIONS.find((x) => x.id === sectionId);
   if (!s) return '';
-  const items = siteIndex({ base }).filter((p) => p.section === sectionId).map((p) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''}>`
+  const items = siteIndex({ base }).filter((p) => p.section === sectionId && !p.parent).map((p) => `<li><a href="${esc(p.href)}"${p.view ? ` data-v="${esc(p.view)}"` : ''}>`
     + `<span class="ds-menu__label">${esc(p.label)}${p.private ? ' <span class="ds-menu__lock">Sign-in</span>' : ''}</span>`
     + `<span class="ds-menu__blurb">${esc(p.blurb || '')}</span></a></li>`).join('');
   return `<${tag} class="ds-menu"${id ? ` id="${esc(id)}"` : ''} data-menu="${esc(s.id)}"><p class="ds-menu__job">${esc(s.job)}</p><ul>${items}</ul></${tag}>`;
