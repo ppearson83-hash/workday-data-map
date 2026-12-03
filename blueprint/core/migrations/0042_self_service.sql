@@ -120,9 +120,34 @@ begin
   return n;
 end $$;
 
--- Messages to people (codes and notices) are queued only by these security definer functions: a signed-in session or
--- a service account cannot insert a notify.* row, so the outbox cannot be used to send someone a message.
-create policy outbox_no_notify on outbox as restrictive for insert to core_app, core_service with check (topic !~ '^notify\.');
+-- Messages to people (codes and notices) are queued only by these security definer functions: a signed-in session
+-- (this policy) or a service account (the outbox stamp below) cannot insert a notify.* row, so the outbox cannot be
+-- used to send someone a message.
+create policy outbox_no_notify on outbox as restrictive for insert to core_app with check (topic !~ '^notify\.');
+
+-- 0028's outbox stamp, now also refusing notify.* rows from a service account.
+create or replace function core_outbox_stamp() returns trigger language plpgsql security definer as $$
+declare me text := core_service_account();
+begin
+  if me is not null then
+    if new.topic ~ '^notify\.' then
+      raise exception 'outbox: % may not queue messages to people (notify.*)', me using errcode = 'insufficient_privilege';
+    end if;
+    if new.event_id is not null and not exists (select 1 from event_log where id = new.event_id and actor_service = me) then
+      raise exception 'outbox: event % was not written by %', new.event_id, me using errcode = 'insufficient_privilege';
+    end if;
+  elsif not core_in_session() then
+    return new;
+  elsif new.event_id is not null and not exists (
+       select 1 from event_log where id = new.event_id and actor_person_id = core_person_id()) then
+    raise exception 'outbox: event % was not written by you', new.event_id using errcode = 'insufficient_privilege';
+  end if;
+  new.created_at := now();
+  new.processed_at := null;
+  new.attempts := 0;
+  new.last_error := null;
+  return new;
+end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Bank changes. The checks every bank command makes, now naming the page an agent or the person is sent to.
@@ -547,7 +572,7 @@ do $$ declare f text; begin
                            'core_bank_notice(uuid, text, jsonb)', 'core_bank_writer(uuid, date, text)',
                            'core_bank_apply(uuid, text, text, text, date, text)', 'person_set_bank_account(uuid, text, text, text, date)',
                            'core_me(text, boolean)', 'core_bank_requests_expire(uuid)', 'core_bank_wrong_codes(uuid)',
-                           'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)',
+                           'person_cancel_bank_change(uuid, date)', 'person_set_contact(uuid, jsonb, text, text)', 'core_outbox_stamp()',
                            'me_bank_change(text, text, text, date, boolean)', 'me_bank_change_confirm(uuid, text)',
                            'me_bank_change_cancel(uuid)', 'me_change_contact(jsonb, text, text, boolean)',
                            'me_change_preferred_name(text, boolean)', 'me_overview(uuid)'] loop
