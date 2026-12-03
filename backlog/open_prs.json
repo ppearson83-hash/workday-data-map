@@ -6,15 +6,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/351"
  },
  {
-  "number": 353,
-  "title": "HR-007: governed people analytics views (core 0044) and the headcount page",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/353"
- },
- {
   "number": 354,
   "title": "HR-019: people-side check rules as live warnings in every HR dry run",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/354"
  },
  {
@@ -26,37 +20,49 @@
  {
   "number": 364,
   "title": "INT-020 cost: count generated integration runs in the running-cost model",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
- },
- {
-  "number": 369,
-  "title": "CI-001: one always-on PR gate (ci-gate) with path-filtered suites",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/369"
- },
- {
-  "number": 370,
-  "title": "AI-043: daily free-model eval scores all three suites, groups failures by cause, warns when it has not run",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/370"
- },
- {
-  "number": 371,
-  "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
- },
- {
-  "number": 372,
-  "title": "Fabric: regenerate report audience for privacy_officer (fixes main)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/372"
  },
  {
   "number": 373,
   "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
+ },
+ {
+  "number": 376,
+  "title": "CI-002: start scheduled workflows from the Worker's free cron",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/376"
+ },
+ {
+  "number": 378,
+  "title": "SEC-007: tamper-evident event log, auditor role, verifier and anchored heads (core 0046)",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/378"
+ },
+ {
+  "number": 379,
+  "title": "SEC-049: Supabase setup takes TEMPORARY from PUBLIC and the API roles",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
+ },
+ {
+  "number": 381,
+  "title": "INT-005: true deltas in the engine host (snapshot diffing)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
+ },
+ {
+  "number": 382,
+  "title": "HR-008: load current-state HR data from a Workday staging run and reconcile it",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/382"
+ },
+ {
+  "number": 383,
+  "title": "Live/Atlas: trim pasted whitespace from Workday client settings",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/383"
  }
 ]

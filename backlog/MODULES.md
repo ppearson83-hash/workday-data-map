@@ -24,12 +24,13 @@ Owns policies, registers and the tests that prove a control. Controls inside ano
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | SEC-007 Make the event log and audit log tamper-evident and exported out of reach | P2 | in_progress | waits on FIN-016 |
-| 2 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
-| 3 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
-| 4 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | proposed | waits on AI-007, AI-008 |
-| 5 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
-| 6 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
-| 7 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
+| 2 | SEC-010 Wall off special-category, bank and ID data from models, embeddings, logs and small-cell reports | P2 | picked | yes |
+| 3 | SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup | P2 | picked | yes |
+| 4 | SEC-041 Fabric enforces the core access model | P1 | proposed | waits on FAB-009, FAB-010, FAB-011, FAB-007 |
+| 5 | SEC-036 Purge the raw Workday exports from git history at a quiet time | P1 | proposed | waits on MAP-033 |
+| 6 | SEC-011 Privacy on an append-only log: retention schedule, subject access export and erasure | P2 | proposed | waits on SEC-007, SEC-008 |
+| 7 | SEC-008 Log every sensitive read, including reads used to build an AI answer, and show employees who looked | P2 | proposed | waits on SEC-007 |
+| 8 | SEC-016 Identity lifecycle: SSO with enforced MFA, SCIM provisioning and joiner-mover-leaver events | P2 | proposed | waits on HR-006 |
 
 ## Data map and knowledge bases
 
@@ -52,13 +53,13 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
 | 4 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | in_progress | yes |
-| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 10 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on HR-007 |
-| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, HR-007, PSA-006, SEC-008 |
+| 5 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | picked | yes |
+| 6 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019, SEC-010 |
+| 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, PSA-006, SEC-008 |
 | 12 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
 | 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
@@ -68,18 +69,18 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-007 Publish governed people analytics views with written definitions | P1 | in_progress | yes |
+| 1 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | in_progress | yes |
 | 2 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | in_progress | yes |
-| 3 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | proposed | waits on HR-007 |
+| 3 | HR-028 Least-privilege loader login for HR data loads, with every loaded row stamped by batch | P1 | picked | waits on HR-008 |
 | 4 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 5 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-012, SEC-014, MAP-016 |
 | 6 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
 | 7 | HR-010 Produce a period payroll export with control totals and take results back | P2 | proposed | waits on HR-012, INT-017, SEC-010, SEC-008 |
 | 8 | HR-012 Add compensation grades, off-cycle pay changes and a merit cycle as bulk drafts | P2 | proposed | waits on SEC-010, FIN-014 |
-| 9 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012, HR-007, SEC-010, SEC-008 |
+| 9 | HR-018 Answer an employee's pay information request and open a joint pay assessment case, as routine HR processes | P2 | proposed | waits on HR-012, SEC-010, SEC-008 |
 | 10 | HR-025 Hold legal sex and self-described gender separately, with a source, a date and a 'prefer not to say' value | P2 | proposed | waits on SEC-010 |
 | 11 | HR-013 Carry an accepted offer into Hire on one person record | P2 | proposed | waits on HR-012, SEC-011 |
-| 12 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-007, HR-019 |
+| 12 | HR-014 Model a reorganisation as a future-dated scenario before committing it | P2 | proposed | waits on HR-019 |
 | 13 | HR-016 Add light check-ins and goals instead of a full talent suite | P3 | proposed | waits on HR-012, SEC-010 |
 
 ## Finance app
@@ -95,7 +96,7 @@ Owns: `blueprint/finance/`, `apps/finance/`.
 | 5 | FIN-009 Build the close checklist and an agent-drafted close pack | P2 | proposed | waits on FIN-012, PSA-008 |
 | 6 | FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval | P2 | proposed | waits on PSA-006 |
 | 7 | FIN-012 Build bank interfaces as integration engine specs: payment files out, statements in, and bank reconciliation | P2 | proposed | waits on FIN-011, INT-011, SEC-010, INT-017 |
-| 8 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013, HR-007 |
+| 8 | FIN-014 Build budgets and position-based headcount budget against actuals | P2 | proposed | waits on FIN-013 |
 | 9 | FIN-022 Show budget, actuals, commitments and remaining at the moment of approval | P2 | proposed | waits on FIN-014, FIN-011, PSA-012, PSA-006 |
 
 ## PSA app
@@ -154,7 +155,7 @@ Owns: `engine/`.
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
 | 1 | INT-038 Prebuilt Salesforce connector: workers to Contacts and customers to Accounts | P1 | in_progress | waits on INT-029, INT-037, INT-025 |
-| 2 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | proposed | yes |
+| 2 | INT-005 Add snapshot diffing to the runtime for true deltas | P1 | picked | yes |
 | 3 | INT-017 Tie payroll, pension and bank files to source totals and refuse a duplicate period | P1 | proposed | waits on FIN-013 |
 | 4 | INT-037 Define a prebuilt connector pack and list the connectors on one page | P1 | proposed | waits on INT-029 |
 | 5 | INT-011 Add a third example: a fixed-width benefits carrier or bank file | P2 | proposed | waits on INT-017 |
@@ -185,14 +186,13 @@ Shares staging/ (INT-029) with the Dynamics migration module: one contract and o
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
-| 2 | FAB-006 Tenant health score and usage models in a private workspace | P3 | picked | yes |
-| 3 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | proposed | yes |
-| 4 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | proposed | waits on FAB-009 |
-| 5 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | proposed | waits on FAB-004, FAB-005 |
-| 6 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | proposed | yes |
-| 7 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | proposed | waits on FAB-010 |
-| 8 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
+| 1 | FAB-009 Apply row-level security on the SQL analytics endpoint with the same scope filters as the model | P1 | in_progress | yes |
+| 2 | FAB-004 Finance gold layer and model from the Finance blueprint | P2 | in_progress | yes |
+| 3 | FAB-010 Run a persona leak test against the deployed Fabric workspace | P1 | picked | waits on FAB-009 |
+| 4 | FAB-011 Add Finance and PSA scopes (company, cost centre, project) to the Fabric security scope | P1 | picked | waits on FAB-004, FAB-005 |
+| 5 | FAB-007 Map each Power BI role to an Entra group at deploy | P2 | picked | yes |
+| 6 | FAB-012 Managers and HR partners see leavers and past team members in Fabric history | P2 | picked | waits on FAB-010 |
+| 7 | FAB-005 PSA gold layer and model | P3 | proposed | waits on FAB-004 |
 
 ## Agents and activity
 
