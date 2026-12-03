@@ -173,10 +173,6 @@ class Model:
         mins = self.d["backup_job_minutes_per_day"] * 30
         add("backup_job", "Nightly backup job in GitHub Actions", mins * p["github_actions_linux_minute"],
             f"{mins} min x {p['github_actions_linux_minute']}")
-        n, runs, per = (self.d[k] for k in ("integrations", "integration_runs_per_month", "integration_job_minutes_per_run"))
-        add("integration_runs", "Generated integration runs in GitHub Actions (INT-020)",
-            n * runs * per * p["github_actions_linux_minute"],
-            f"{n} integrations x {runs} runs x {per} min x {p['github_actions_linux_minute']}")
         ai = self.ai_rows(h)
         formula = f"sum of the processes in model_calls.json (model_use {self.c['model_use']})"
         if any(self.tier(r) == "free" for r in self.c["rows"]):
@@ -269,10 +265,14 @@ class Model:
                                     "reviewer": reviewer(b["reviewer_hours"]["value"])}
         c = r["integration_run_month"]["drivers"]
         runs = c["runs_per_month"]["value"]
-        infra = cents(runs * c["job_minutes_per_run"]["value"] * self.p["github_actions_linux_minute"])
+        reqs = runs  # one Worker request per run; Workers Paid allows 10,000 outbound calls each
+        cpu = runs * c["cpu_ms_per_run"]["value"]
+        storage_gb = runs * c["snapshot_mb_per_run"]["value"] * c["snapshot_months_kept"]["value"] / 1000
+        infra = cents(reqs / 1e6 * self.p["cf_workers_requests_overage"] + cpu / 1e6 * self.p["cf_workers_cpu_overage"]
+                      + storage_gb * self.p["cf_r2_storage"])
         model = cents(call(c["triage_call"], runs))
         out["integration_run_month"] = {"label": r["integration_run_month"]["label"],
-                                        "formula": "runs x job minutes x 0.006 (GitHub Actions) + one triage call per run",
+                                        "formula": "runs x (requests + CPU ms) at overage rates + snapshots in R2 + one triage call per run",
                                         "model_calls": model, "infrastructure": infra,
                                         "unit_cost_excl_reviewer": cents(model + infra), "reviewer": reviewer(0),
                                         "note": r["integration_run_month"]["note"]}

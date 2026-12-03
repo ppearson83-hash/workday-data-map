@@ -67,9 +67,6 @@
     "backup_compression_ratio": {"value": 0.25, "status": "assumed", "note": "Compressed pg_dump size as a share of database size."},
     "offsite_backup_copies": {"value": 30, "status": "assumed", "note": "Nightly pg_dump to R2 kept for 30 days, on top of Supabase's 7 daily backups."},
     "backup_job_minutes_per_day": {"value": 3, "status": "assumed", "note": "GitHub Actions minutes for one nightly dump and upload."},
-    "integrations": {"value": 6, "status": "assumed", "note": "Generated outbound integrations a customer runs (pension, payroll, benefits census, identity, bank, one spare); INT-020."},
-    "integration_runs_per_month": {"value": 22, "status": "assumed", "note": "Runs per integration a month: one each working day, the most frequent cadence in the engine examples (PAPDIS is per pay period)."},
-    "integration_job_minutes_per_run": {"value": 2, "status": "assumed", "note": "Billed GitHub Actions minutes per run (checkout, pinned install, render, validate, deliver). Replace with the integration-run workflow's measured time (engine/host/README.md)."},
     "neon_active_hours_per_month": {"value": 300, "status": "assumed", "note": "Business hours plus nightly jobs; Neon scales to zero the rest of the time."}
   },
   "compute_by_band": {
@@ -106,11 +103,13 @@
       "label": "One integration run for a month",
       "drivers": {
         "runs_per_month": {"value": 32, "status": "assumed", "note": "Two pay-period files plus a daily delta."},
-        "workday_calls_per_run": {"value": 50, "status": "assumed", "note": "RaaS pages fetched by the job; a job has no outbound-call cap."},
-        "job_minutes_per_run": {"value": 2, "status": "assumed", "note": "Billed GitHub Actions minutes per run; replace with the integration-run workflow's measured time."},
+        "workday_calls_per_run": {"value": 50, "status": "assumed"},
+        "cpu_ms_per_run": {"value": 2000, "status": "assumed"},
+        "snapshot_mb_per_run": {"value": 5, "status": "assumed"},
+        "snapshot_months_kept": {"value": 3, "status": "assumed"},
         "triage_call": {"value": {"model": "claude_haiku_5_5", "calls": 1, "input": 3000, "output": 300}, "status": "assumed", "note": "One call per run to summarise errors; the run itself is deterministic."}
       },
-      "note": "INT-020: runs as a scheduled GitHub Actions job in the customer's own private repository (engine/host/README.md). Shown at the list price per minute; inside GitHub Free's 2,000 included minutes a month it costs nothing. No snapshot is kept unless the customer asks, and then it is sealed in their own store."
+      "note": "Needs Workers Paid: a run makes more than 50 outbound calls and more than 10 ms CPU. The 5 USD base is shared with the app, so it is not added here."
     },
     "module_alongside": {
       "label": "Finance module run beside the existing ledger, per month",

@@ -79,11 +79,12 @@ extract reaches the log.
 
 ## Running cost
 
-`blueprint/finance/cost_model` now counts integration runs: a band line for the customer's integrations (6
-integrations x 22 runs x 2 minutes, $1.58 a month at list price, $0 inside the included minutes) and the rung
-"One integration run for a month" ($0.38 of minutes plus a triage model call). Both use the per-minute price
-already in the model. Replace the assumed 2 minutes with the reference run's measured job time once it has run a
-few times.
+At the volumes above, one integration costs 44 Actions minutes a month: $0 inside GitHub Free's included minutes,
+$0.26 at the $0.006 list price. A follow-up change feeds this into `blueprint/finance/cost_model`:
+- a band line for a customer's integrations (6 integrations x 22 runs x 2 minutes, $1.58 a month at list price);
+- the rung "One integration run for a month", repriced from Workers Paid to Actions minutes plus a triage model call.
+
+Replace the assumed 2 minutes with the reference run's measured job time once it has run a few times.
 
 ## Workday-side artefacts and wdcli
 
