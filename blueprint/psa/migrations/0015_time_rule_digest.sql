@@ -140,7 +140,7 @@ CREATE FUNCTION pull_back_decider_ok(p_entry uuid, p_person uuid) RETURNS boolea
        EXISTS (SELECT 1 FROM e WHERE p_person IN (e.exception_person_id, e.manager_person_id))
     OR EXISTS (SELECT 1 FROM chain WHERE chain.person_id = p_person)
     OR EXISTS (SELECT 1 FROM e, held h JOIN role_assignment ra ON ra.position_id = h.position_id
-                WHERE ra.role_code = 'project_manager' AND (
+                WHERE ra.role_code = 'project_manager' AND ra.valid_during @> current_date AND (
                       ra.scope = 'all'
                    OR (ra.scope = 'org' AND coalesce(ra.org_unit_id, h.supervisory_org_id) = e.org_unit_id)
                    OR (ra.scope = 'org_subtree' AND EXISTS (SELECT 1 FROM org_closure oc

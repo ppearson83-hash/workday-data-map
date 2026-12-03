@@ -171,6 +171,12 @@ def test_pulling_back_opens_one_task_records_who_and_why_and_keeps_the_rule_even
     # Someone with no standing on this time (another project's manager, outside the worker's chain) is refused.
     refused(session(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?', '{w['other']}')"),
             'has no standing on this time')
+    # A project_manager role that has ended gives no standing.
+    ra = "role_code = 'project_manager' and position_id = (select id from position where public_id = 'POS-PSA-0024')"
+    q(f"update role_assignment set valid_during = daterange(current_date - 30, current_date - 1) where {ra}")
+    refused(session(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?', '{w['boss']}')"),
+            'has no standing on this time')
+    q(f"update role_assignment set valid_during = daterange(current_date - 30, null) where {ra}")
     # A delegation from the decider to the puller, made before the pull-back, does not let the puller decide it.
     as_person(w['boss'], f"select inbox_delegate('{w['pm']}', current_date, current_date + 7)")
     task = as_person(w['pm'], f"select pull_back_time('{e}', 'Same hours as the day before: a duplicate?', '{w['boss']}')")
