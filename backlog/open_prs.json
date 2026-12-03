@@ -34,11 +34,5 @@
   "title": "MAP-010: self-host the explorer runtime and fonts; red run when a deploy is skipped",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/347"
- },
- {
-  "number": 348,
-  "title": "TH-010: data quality and configuration integrity pack",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/348"
  }
 ]
