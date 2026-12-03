@@ -104,3 +104,37 @@ def test_keeps_the_core_and_psa_seed_ids(builds):
     assert q(db, "select count(*) from psa.project where id = md5('psa:project:1')::uuid") == '1'
     # the demo's own people continue the core numbering
     assert q(db, "select id from person where public_id = 'P-000440'") == q(db, "select md5('person:440')::uuid")
+
+
+def walk(db, *extra):
+    return subprocess.run([sys.executable, os.path.join(DEMO, 'walk.py'), '-d', db, *extra], capture_output=True, text=True)
+
+
+def test_the_walk_through_runs_from_hire_to_an_approved_invoice_as_signed_in_people(builds):
+    import json
+    db = builds[1][0]
+    r = walk(db, '--json')
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    assert out['hire']['position_status'] == 'filled' and out['hire']['approved_by'] == ['P-000239']   # team 1's lead
+    inv = out['invoice']
+    assert inv['status'] == 'approved' and inv['outbox_events'] == 1 and inv['new_hire_rows'] == 5
+    assert q(db, "select count(*) from psa.invoice where status = 'approved' and approved_by is not null "
+                 "and approved_by is distinct from drafted_by") == '1'
+    # Every decision is on record against the signed-in person who made it, not the owner.
+    assert q(db, "select count(*) from event_log where event_type = 'worker.hired' and actor_person_id is null "
+                 "and bp_instance_id is not null") == '0'
+    assert q(db, "select (approved_by = md5('person:9')::uuid) from psa.invoice where status = 'approved'") == 't'
+    # The new hire stays fictional, and a second walk refuses: the requisition is filled.
+    s = subprocess.run([sys.executable, os.path.join(DEMO, 'scan.py'), '-d', db], capture_output=True, text=True)
+    assert s.returncode == 0 and 'no findings' in s.stdout, s.stdout
+    again = walk(db)
+    assert again.returncode == 1 and 'is not open' in again.stderr
+
+
+def test_the_seeded_roles_keep_invoice_approval_apart_from_billing_setup(builds):
+    db = builds[0][0]
+    assert q(db, "select count(*) from (select position_id from role_assignment where role_code in "
+                 "('invoice_approver', 'billing_admin') group by position_id having count(distinct role_code) > 1) x") == '0'
+    assert q(db, "select count(*) from org_unit o where o.org_type = 'supervisory' and not exists (select 1 from "
+                 "role_assignment r where r.position_id = o.manager_position_id and r.role_code = 'manager')") == '0'
