@@ -12,12 +12,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/400"
  },
  {
-  "number": 402,
-  "title": "SEC-010 follow-ups: owner logins never agents, bank keys walled from the employee page (core 0052)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/402"
- },
- {
   "number": 403,
   "title": "FIN-020: indirect tax first slice (UK VAT, dated rates, PSA invoice relay and voids, VAT return)",
   "state": "Draft",
@@ -36,9 +30,9 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/405"
  },
  {
-  "number": 406,
-  "title": "SEC-049: API roles cannot create temporary objects",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/406"
+  "number": 409,
+  "title": "SEC-008: log every sensitive read, weekly review, employee sees who read their record (core 0053)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/409"
  }
 ]
