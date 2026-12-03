@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild data/ (Parquet, Arrow, blueprint.json, manifest.json) and mcp/data/ from the first-stage catalog outputs,
+# Rebuild data/ (Parquet, Arrow, blueprint/*.json, manifest.json) and mcp/data/ from the first-stage catalog outputs,
 # kb/snapshot/ and blueprint/. The raw exports that build the first stage are private (pipeline/sources.py, SEC-035).
 # Setup: python3.13 -m venv .venv && .venv/bin/pip install -r requirements.lock && . .venv/bin/activate
 # Check: python -m pytest

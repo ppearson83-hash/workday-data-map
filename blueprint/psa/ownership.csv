@@ -35,6 +35,7 @@ time_rule,psa-owned,psa,,yes,,,PSA-004
 time_period,psa-owned,psa,,yes,,,PSA-004
 time_approval_policy,psa-owned,psa,,yes,,,PSA-004
 time_approval,psa-owned,psa,,yes,,,PSA-004
+billable_action,psa-owned,psa,,yes,,,PSA-003
 expense_report,psa-owned,psa,,yes,,,
 expense_line,psa-owned,psa,,yes,,,
 project_transaction,psa-owned,psa,,yes,,,

@@ -50,12 +50,28 @@
     }
   },
   "inputs": {
-    "blueprint/": {
-      "sha256": "bfaa39b6a22def1c5449dc37371e9fbb108ddf7183546c67b8d0216498319dfd",
-      "note": "Markdown and SQL rendered into data/blueprint.json (blueprint/check/ excluded)"
+    "blueprint/README.md": {
+      "sha256": "960a11b8cf049428d49f2e9c07efc8946bbf3f5aac9b519bd38061a476698052",
+      "note": "Rendered into data/blueprint/overview.json (pipeline/blueprint.py)"
+    },
+    "blueprint/core/": {
+      "sha256": "87084352c87308bddc29a2727104e06e135d33e279f47363bc8d2889a08662b5",
+      "note": "Rendered into data/blueprint/core.json (pipeline/blueprint.py)"
+    },
+    "blueprint/finance/": {
+      "sha256": "5d683e5daac92b339ab46ca09ef61a25734df9cd03f816f30cb72d60acbc34f4",
+      "note": "Rendered into data/blueprint/finance.json (pipeline/blueprint.py)"
+    },
+    "blueprint/hr/": {
+      "sha256": "c445ab006ca40ee5441982a3df0ca26fe352869b6cde8167387a28433bff7761",
+      "note": "Rendered into data/blueprint/hr.json (pipeline/blueprint.py)"
+    },
+    "blueprint/psa/": {
+      "sha256": "ea9829bd9c51cbeb5e5ec949c2b9b36aae80eef6ba60eff272585a44f8e4ce9d",
+      "note": "Rendered into data/blueprint/psa.json (pipeline/blueprint.py)"
     },
     "api_fields/": {
-      "sha256": "3cd2731cb93c069e2fcb7135a1c646d669bfd3c873ae8da5d999b28c029e73ab",
+      "sha256": "0755abe3e22694c4bbec6b840825fe3d871a2936ad481ab202e2e329f3a2baa2",
       "note": "Operation list and HR/PSA fields read from Workday published service schemas; become data/api_fields.parquet (pipeline/api_fields.py)"
     },
     "backlog/health/checks.json": {
@@ -64,7 +80,7 @@
     }
   },
   "pipeline": {
-    "code_sha256": "09af1cbd16ad2c21b2874a159b46f3fa77149ba870d05ca03f81fe01688eff90",
+    "code_sha256": "76d08aa224b749c45dfea906cea3a19e8d3ce83e16fa6d239cdc0586a226fbdd",
     "files": [
       "pipeline/run.sh",
       "pipeline/sources.py",
@@ -86,6 +102,8 @@
       "pipeline/checks.py",
       "pipeline/api_fields.py",
       "pipeline/migration_coverage.py",
+      "blueprint/finance/migration_map.csv",
+      "blueprint/hr/migration_map.csv",
       "pipeline/security_crosswalk.py",
       "security/sensitivity/domain_classes.csv",
       "security/sod/build_matrix.py",
@@ -122,11 +140,11 @@
     },
     "assessment_checks.parquet": {
       "rows": 72,
-      "sha256": "c19a351472ed6749617e88a96f1536a43f15a9ed50134f042e58391c5b2a4581"
+      "sha256": "0b88fb31b339c3931cfd8cb8c795d388997924a10572efaed08de0e17aff47fd"
     },
     "assessment_checks.arrow": {
       "rows": 72,
-      "sha256": "6acd4e025c8ab07e464fdb71c6f26d23d76f5a16829e6ca0d11b9e7149e3e934"
+      "sha256": "bc734b13ac1c4db82cea53985f738392eba89329466e6ea56d43a2c1c33dbb94"
     },
     "chain.parquet": {
       "rows": 2639,
@@ -177,12 +195,12 @@
       "sha256": "025f62fc3e26f2eec4d1e71cbd230c88b347d3edbffb09428cb5b234e6b8f9ee"
     },
     "migration_coverage.parquet": {
-      "rows": 796,
-      "sha256": "0243d0ebdee0e5e2b3a8a860fe8be609a63546621c66e997229d149a86f44b29"
+      "rows": 1144,
+      "sha256": "77f3ace7026e1a46f210faf165cffbb2b5e00cc8a289b837baddc8f97e0be145"
     },
     "migration_coverage.arrow": {
-      "rows": 796,
-      "sha256": "639b58737b9f2048eac9a084339075452caf50ddd8e1585e1a9f316c6c00d3b5"
+      "rows": 1144,
+      "sha256": "8c53aa01307d075b521a7efcfe8bf6be2f1fa466475f8bba94aea2e18a076a63"
     },
     "op_table_map.parquet": {
       "rows": 1766,
@@ -288,8 +306,20 @@
       "rows": 195,
       "sha256": "0280bcf5410dd47d17811dfcfb77f718eecee3729d1c4674b12a7467b99e86c6"
     },
-    "blueprint.json": {
-      "sha256": "4e678eab73b3be6d9d7891e28f85092438ecda38294b7e488101444dd3a9ac60"
+    "blueprint/core.json": {
+      "sha256": "1634f5368b15f98af568d90ad6d707c8796e8ad3c41c8b553bf148145e0e6402"
+    },
+    "blueprint/finance.json": {
+      "sha256": "b836e2b91a1c0c98d222c3970a0768f99fb27a91ecdd51b62daaaa0a535af0aa"
+    },
+    "blueprint/hr.json": {
+      "sha256": "677e8a0906a9e744d249011eda8a9fe53a0fcf33e181a4bc46a5bc497bfccd78"
+    },
+    "blueprint/overview.json": {
+      "sha256": "ce14f9087ec8af01e487cc897c2724e83c4eb58ceca6c99ca95080acdb2525cc"
+    },
+    "blueprint/psa.json": {
+      "sha256": "fa8f96601961ca8c968d1237a9b8829aaf1463e90d19a9adf67632314cf7e901"
     },
     "process_model.json": {
       "sha256": "8436fd4988b1ef6d9e9f77645135cdd5bcd129fa57fdc263df9510d83eddf34c"

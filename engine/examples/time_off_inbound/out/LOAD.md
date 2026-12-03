@@ -41,7 +41,7 @@ Test run on the synthetic sample in `out/test/`:
 | rows loaded = entries in the requests | 7 | 7 | pass |
 | total of loaded rows = total Requested in the requests | 47 | 47 | pass |
 | loaded total + rejected total = file total | 54.5 | 54.5 | pass |
-| every request matches the operation's fields in data/api_fields.parquet | 0 | 0 | pass |
+| every request matches the operation's fields in data/api_fields.parquet or api_fields/fields_public.parquet | 0 | 0 | pass |
 
 Rows in 9, loaded 7, rejected 2, in 4 requests.
 

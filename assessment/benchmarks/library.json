@@ -1,6 +1,6 @@
 {
- "version": "2026.12.3",
- "released": "2026-12-02",
+ "version": "2026.12.4",
+ "released": "2026-12-03",
  "types": {
   "benchmark": "Measured from a survey or study of real organisations; the population says which.",
   "regulation": "Set by a law or regulator; the population says where it applies.",
@@ -628,11 +628,12 @@
    ],
    "type": "heuristic",
    "citation": "Inbox items aged more than 5 business days (7 calendar days) are stuck (process mining practice)",
-   "note": "share of step instances open or completed after more than 7 calendar days",
+   "note": "share of step instances open or completed after more than a working week: more than 5 business days when a holiday calendar is supplied, otherwise more than 7 calendar days",
    "thresholds": {
     "green_max": 0.1,
     "amber_max": 0.2,
     "sql_literals": [
+     5,
      7
     ]
    },
@@ -743,6 +744,90 @@
     "org_size_min": null,
     "org_size_max": null,
     "sector": "professional services",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-FIN-04",
+   "checks": [
+    "ASM-EV-FIN-04"
+   ],
+   "type": "benchmark",
+   "citation": "Hackett 2025: peers post about 85% of journals automatically and leaders about 99%, so more than 15% manual is behind peers; 5% or less is the team's own green line on the way to leaders",
+   "note": "share of journals whose source is manual",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.15
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-FIN-05",
+   "checks": [
+    "ASM-EV-FIN-05"
+   ],
+   "type": "practice",
+   "citation": "Every balance sheet account reconciliation is certified by its deadline (PwC account reconciliation practice); up to 5% late is amber while the backlog is cleared",
+   "note": "share of reconciliations due before the run date that were certified late or not at all",
+   "thresholds": {
+    "green_max": 0,
+    "amber_max": 0.05
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": null
+   }
+  },
+  {
+   "id": "BM-EV-PSA-02",
+   "checks": [
+    "ASM-EV-PSA-02"
+   ],
+   "type": "benchmark",
+   "citation": "SPI professional services benchmark: project margins below 35% fall short of the services industry norm; the share of projects allowed below it (10% green, 25% amber) is the team's own; a project is shown only when nobody books more than half its hours (the team's own dominance rule)",
+   "note": "share of projects with revenue whose margin is below 35%",
+   "thresholds": {
+    "green_max": 0.1,
+    "amber_max": 0.25,
+    "sql_literals": [
+     0.35,
+     0.5
+    ]
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
+    "region": "global",
+    "year": 2025
+   }
+  },
+  {
+   "id": "BM-EV-PSA-04",
+   "checks": [
+    "ASM-EV-PSA-04"
+   ],
+   "type": "benchmark",
+   "citation": "SPI professional services benchmark: more than 10% of projects over plan signals estimation trouble; 5% or less is the team's own green line",
+   "note": "share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost",
+   "thresholds": {
+    "green_max": 0.05,
+    "amber_max": 0.1
+   },
+   "population": {
+    "org_size_min": null,
+    "org_size_max": null,
+    "sector": "all",
     "region": "global",
     "year": 2025
    }

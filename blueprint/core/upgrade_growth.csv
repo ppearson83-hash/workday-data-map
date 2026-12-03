@@ -18,3 +18,7 @@ migration,table,reason
 0039_bp_decision_hooks.sql,catalog_column_class,PSA-004 register rows (core bp_decision_hook and the PSA time approval tables) loaded by the policy file migrate.sh applies
 0040_access_segment_bank.sql,sensitivity_register,SEC-030 registers person_bank_account (moved into the core) and its history
 0040_access_segment_bank.sql,catalog_column_class,SEC-030 register rows (core person_bank_account and its history) loaded by the policy file migrate.sh applies
+0041_worker_categories.sql,sensitivity_register,HR-017 registers worker_category (approved_by is a person)
+0041_worker_categories.sql,catalog_column_class,HR-017 register rows (worker_category and job_profile_category) loaded by the policy file migrate.sh applies
+0042_self_service.sql,sensitivity_register,HR-011 registers bank_change_request (class bank)
+0042_self_service.sql,catalog_column_class,HR-011 register rows (bank_change_request) loaded by the policy file migrate.sh applies

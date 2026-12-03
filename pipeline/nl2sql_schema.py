@@ -33,7 +33,7 @@ VIEWS = {
     "setup": ("setup_objects", "one setup object (configuration layer) assessment checks need"),
     "fld": ("api_fields", "one request or response field of an essential migration operation, from Workday's published schema"),
     "xwalk": ("security_crosswalk", "one Workday security domain (per knowledge base) with its inferred sensitivity class, the target roles that may read or change it, and a policy sentence"),
-    "mig": ("migration_coverage", "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report or none"),
+    "mig": ("migration_coverage", "one target column of the new HR, Finance or PSA schema and what would feed it from Workday: web_service, data_lake, raas_report, defaulted (set by the new system) or none"),
 }
 JOINS = [
     "tbl.table_name = col.table_name = dom.table_name = proc_tbl.table_name = cov.table_name",

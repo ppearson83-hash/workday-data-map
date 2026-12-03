@@ -1,7 +1,7 @@
 # The event and transaction layer (ASM-011)
 
 Process, close and services checks need history, not only the current state: how long a step waited and on whom,
-when a period closed, when a journal was posted, which hours were billed. The engine loads four more tables beside the
+when a period closed, when a journal was posted, which hours were billed. The engine loads more tables beside the
 people extract (`engine.EXTRA`) and runs `packs/events.json` over them with the same privacy rules as every pack.
 
 | Table | One row per | Columns | Read source in Workday |
@@ -10,6 +10,9 @@ people extract (`engine.EXTRA`) and runs `packs/events.json` over them with the 
 | `period_close` | ledger period | period, period_end, closed | `Financial_Management.Get_Ledger_Year_and_Ledger_Periods` with the period status activity (FIN-03) |
 | `journal` | journal entry | journal, period, posted, source (manual or system) | `Financial_Management.Get_Journals` (FIN-04, FIN-15) |
 | `time_block` | worker, day and project | worker, project, work_date, hours, billable (1/0), billed (1/0) | WQL on time blocks, or `Resource_Management` time and billing reads (PSA-01, PSA-03) |
+| `account_reconciliation` | account and period | account (a chart of accounts code, never a person), period, due, certified (blank if not certified) | `Financial_Management.Get_Account_Reconciliation_Definitions` and the account reconciliation status report (FIN-05); no mapping yet |
+| `project_plan` | project | project, revenue, cost, budget_cost, estimate_at_completion | project costing and plan-versus-actual reports (PSA-02, PSA-04); no mapping yet |
+| `holiday` | public holiday | holiday_date | not read from Workday: the customer's own calendar, `holidays.csv` in the store (ASM-027) |
 
 The connector (ASM-004) reads these through the pull gate like any other source; turning its raw pages into these rows
 is the extract step (below). Columns outside the shape are refused, so nothing extra (amounts, comments, names) is loaded.
@@ -21,15 +24,25 @@ approver key that matches a worker id is refused.
 
 | Check | Catalogue | Metric | Green / amber up to | Basis |
 |---|---|---|---|---|
-| ASM-EV-BP-02 | BP-02 | share of step instances waiting more than 7 days, split by process, step and owner, with the days waited on an absent approver with no delegate; each row's `n` is the people it waited on, so a step one person handles is suppressed | 10% / 20% | heuristic |
+| ASM-EV-BP-02 | BP-02 | share of step instances waiting more than a working week (more than 5 business days with a holiday calendar, otherwise more than 7 calendar days; each row says which in `days_counted`), split by process, step and owner, with the days waited on an absent approver with no delegate; each row's `n` is the people it waited on, so a step one person handles is suppressed | 10% / 20% | heuristic |
 | ASM-EV-BP-06 | BP-06 | share of instances sent back, rescinded or corrected | 5% / 10% | heuristic |
 | ASM-EV-FIN-03 | FIN-03 | average days from period end to close | 4.8 / 6.4 days | APQC (top quartile 4.8, median about 6.4) |
+| ASM-EV-FIN-04 | FIN-04 | share of journals whose source is manual, by period | 5% / 15% | Hackett 2025 (peers about 15% manual, leaders about 1%) |
+| ASM-EV-FIN-05 | FIN-05 | share of reconciliations due before the run date that were certified late or not at all, by period | 0 / 5% | practice (PwC) |
 | ASM-EV-FIN-15 | FIN-15 | share of manual journals posted after their period had closed; journals posted during close are shown for context only (they are normal accrual work) | 0 / 2% | heuristic |
 | ASM-EV-PSA-01 | PSA-01 | non-billable share of hours, by organisation | 30% / 34% | SPI 2025-26 |
+| ASM-EV-PSA-02 | PSA-02 | share of projects with revenue whose margin is below 35%; per-project margin only for projects with enough people booking time | 10% / 25% | SPI (35% margin norm) |
 | ASM-EV-PSA-03 | PSA-03 | share of billable hours more than 30 days old that are still not billed, by project | 3% / 5% | the catalogue's SPI and vendor band, measured in hours not revenue |
+| ASM-EV-PSA-04 | PSA-04 | share of budgeted projects whose estimate at completion, or cost to date if higher, is above budgeted cost | 5% / 10% | SPI (more than 10% of projects over plan) |
 
 Every row is at process, step, organisation or project level, never a person; a project or organisation with fewer
 than the minimum cohort of people is suppressed. Open steps age to the run date (`run_date.as_of`).
+
+Business days (ASM-027): with a `holiday` table, a wait counts the weekdays after it started, up to and including the
+day it ended, that are not holidays (`engine.wait_days`); a wait of more than 5 such days is over a working week.
+Without one it counts calendar days and more than 7, as before. The weekend is Saturday and Sunday. Project rows carry margins and overrun shares, never
+amounts, and `n` is the people who booked time to the project, so a project fewer people work on is suppressed, as is one where a single person books more than half the hours (its margin would stand for that person's cost). A project with no cost or estimate is left out, not counted as healthy.
+
 
 ## Synthetic history
 
@@ -66,7 +79,7 @@ never a number.
 | `bp_step` | `bp_step_steps_wql.json` (primary) | `businessProcessSteps` (Business Process Event Records; field names from the source's field list) | **one event record: a true step** | shaped; no row of the source has been read from a tenant yet |
 | `bp_step` | `bp_step_wql.json` (secondary) | `businessProcessTransactions` (field names checked against the source's field list) | one business process instance, not one step | shaped |
 | `period_close` | `period_close_wql.json` (primary) | `ledgerPeriodStatusActivityForFinancialReporting` (field list read) | one ledger period instance; open or closed as its latest status row says | **not shaped**: the source has no period end field |
-| `period_close` | `period_close_closes_wql.json` (secondary) | `periodCloses` (field names from the source's field list) | one period close event of a company and fiscal period | **not shaped**: the source has no period end field; counted as context only |
+| `period_close` | `period_close_closes_wql.json` (secondary) | `periodCloses` (field names from the source's field list), with the period end joined from `fiscalPeriods` (ASM-029) | one period close event of a company and fiscal period | shaped when the fiscal period read is in the pull; without it **not shaped** and counted as context only |
 | `journal` | `journal_wql.json` | `journalLines` | one posted journal | **not shaped**: no field is confirmed for the day a journal was posted or for its ledger period |
 | `time_block` | none yet | | | **not shaped**: no mapping |
 
@@ -164,18 +177,38 @@ Doe (EMP123)" is refused twice over).
 them in the source's brackets (`FROM source(prompt = "value")`). A window prompt takes the dates of the mapping's
 window. A prompt whose value is one of the tenant's own instance ids (the company of `periodCloses`) is a
 `run_value`: the run supplies it, no file of this repository holds it, and without it the query is refused. The
-capture of period closes waits for a safe way to pass it: a lookup whose success depends on tenant data would show in
-the public job log, so it is not added yet.
+company lookup below answers it inside the run, so no request file holds one.
+
+**Lookups (ASM-029).** A lookup (`mappings/lookups/`) is a read beside a mapping, never a table. A `join` lookup gives
+one value per instance id: `fiscal_period_end` reads `workdayID` and `fiscalPeriodEndDate` from `fiscalPeriods`, and
+the period close mapping names it under `period_end` with `"join"` instead of a field, so each close event gets the
+end date of its fiscal period by the fiscal period's id. A close event whose period is not in the read is not loaded;
+no end date is made up. A `prompt` lookup gives the ids a `run_value` prompt is answered with: `company` reads every
+company's `workdayID` (at most `max_values`, 100), and the mapping's `prompt_lookups` says which prompt it answers.
+Only instance ids (32 hex characters) and plain dates are taken from a lookup.
+
+Each lookup and each prompted read is its own gated pull under the one staff notice (`demo_pull.pull_with_lookups`):
+the fiscal periods, the company ids, then `periodCloses` once per company. The lines this adds to the public job
+log are fixed: never how many companies there are, how many reads were made, or whether one company's read failed,
+whatever the failure (a 401 or an "expired" answer on one company's read included, since that can depend on the
+company; a dead refresh token has already failed the lookups). Those are in the sealed artifact (`pulls/<read>/`),
+and FIN-03 says when it was measured on part of the companies. Only a failed lookup ends the run, as a failed single
+read always has. The table states every event template prints (shaped or not) still show whether any row was shaped.
+The company ids stay in the sealed pull and the private store (each read's own read list) until the deletion date;
+the raw company rows are not kept. The sealed artifact is padded to size bands (SEC-045), so its size says
+little; the job's duration still grows with the number of companies. This is the lesson from the dropped `prompt_from` of the capture request: an ok or error per
+item that depends on tenant data leaks one bit per item through the log.
 
 **Gated pulls.** A gated pull selects only the mapped fields that stand for a field of the pull plan, plus the row
 key, so the query reads nothing the staff notice does not list. The templates are in `connector/demo/`, each one
-read-only WQL GET (the connector makes one WQL read per pull):
+read-only WQL GET (the connector makes one WQL read per pull, so the period closes template makes several pulls):
 
 | Template | Plan | Selects | Gives |
 |---|---|---|---|
 | `demo-events-bp` | BP-02 | the event record id, the step, its type, the business process name, the awaiting roles, the status and the created and completed dates of the event records of every business process type created in the last 90 days | `bp_step` at step level with no approver; the awaiting role is read (SEC-043) and becomes a fixed code: BP-02; BP-06 is not assessable |
 | `demo-events-bp-instances` | BP-02, BP-06 | the event id, initiated and completed date-times and the transaction status of instances of every business process type initiated in the last 365 days (the whole source times out when read at once) | `bp_step` at instance level with no process type, no awaiting step and no approver: BP-06; BP-02 is not assessable |
-| `demo-events-close` | FIN-03 | nothing: it is refused before any read, because the source has no field for the period end | nothing; FIN-03 has no figure |
+| `demo-events-close` | FIN-03 | nothing: it is refused before any read, because the ledger status source has no field for the period end | nothing; FIN-03 has no figure |
+| `demo-events-period-closes` | FIN-03 | every fiscal period's id and end date, every company's id, then for each company the period close event id, fiscal period, status and completion date | `period_close` with the joined period end: FIN-03, the average days from period end to close, per close event |
 
 The plan names these reads by the catalogue's fields. For BP-02 they are an event record's (`event_record.step`,
 `step_type`, `created_on`, `completed_on`, `status`, `business_process_name`, added to the check catalogue for this

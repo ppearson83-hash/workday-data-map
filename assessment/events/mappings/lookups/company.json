@@ -1,0 +1,8 @@
+{
+ "about": "ASM-029: a lookup read beside a mapping, never a table of its own. It gives the Workday id of every company, and nothing else, so a source that answers only when prompted with a company (periodCloses) is read once per company. The ids are taken from the tenant inside the run: no id is in this repository, in a request file or in the job log. Field names only.",
+ "kind": "prompt",
+ "data_source": "companies",
+ "key": "workdayID",
+ "scope": "every company, its Workday id only",
+ "max_values": 100
+}

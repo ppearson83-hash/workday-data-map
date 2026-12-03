@@ -70,4 +70,15 @@ insert into fin_approval_route (doc_type, dimension_type, role_code)
   select d, x.dim, x.role from unnest(array['requisition', 'purchase_order', 'supplier_invoice', 'expense_report']) d,
        (values ('cost_center', 'cost_center_manager'), ('project', 'project_manager')) x(dim, role);
 
+-- FIN-007: a project, two categories, and the posting rules for customer and supplier invoices.
+insert into dimension_value (dimension_type, code, name, project_id, valid_from)
+  values ('project', 'PRJ-001', 'Example implementation project', '5eed0000-0000-4000-8000-0000000000a1', '2020-01-01');
+insert into category (kind, code, name) values
+  ('revenue', 'consulting', 'Consulting services'), ('spend', 'software', 'Software subscriptions');
+insert into fin_posting_rule (rule_code, version, event_type, basis, condition, side, account_code, dimensions, reason) values
+  ('ar_revenue', 1, 'customer_invoice.approved', 'line', '{}', 'credit', '4000', '{project,cost_center}', 'Seed: invoice lines to services revenue'),
+  ('ar_control', 1, 'customer_invoice.approved', 'total', '{}', 'debit', '1200', '{}', 'Seed: invoice total to receivables'),
+  ('ap_software', 1, 'supplier_invoice.approved', 'line', '{"category": "software"}', 'debit', '6400', '{project,cost_center}', 'Seed: software spend'),
+  ('ap_control', 1, 'supplier_invoice.approved', 'total', '{}', 'credit', '2000', '{}', 'Seed: invoice total to payables');
+
 commit;

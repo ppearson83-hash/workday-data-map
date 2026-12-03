@@ -99,6 +99,22 @@ core,job_profile,job_level,internal,Business data with no personal detail beyond
 core,job_profile,pay_grade,internal,"Grade code on a job profile, not a person's pay.",blueprint/core/migrations/0004_employment.sql
 core,job_profile,attrs,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,job_profile,active,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
+core,worker_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,name,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,skills,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,effort,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,responsibility,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,working_conditions,internal,"Category criteria (HR-017): what the work needs, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,scoring_note,internal,"Category criteria (HR-017): how the category was scored, not about any person.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,approved_by,internal,"Work identity of the HR admin who approved the version.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,worker_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,job_profile_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,category_code,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,event_id,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
+core,job_profile_category,valid_during,internal,"Business data with no personal detail beyond work identity.",blueprint/core/migrations/0041_worker_categories.sql
 core,position,id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,position,public_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
 core,position,job_profile_id,internal,Business data with no personal detail beyond work identity.,blueprint/core/migrations/0004_employment.sql
@@ -862,7 +878,7 @@ psa,resource_request,end_date,internal,Business data with no personal detail bey
 psa,resource_request,hours,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,pct_allocation,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,bill_rate,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
-psa,resource_request,cost_rate,internal,"Role rate on a request, not a person's pay.",blueprint/psa/schema.sql
+psa,resource_request,cost_rate,compensation,"A request for a named person can carry that person's own cost rate (SEC-030).",blueprint/psa/schema.sql
 psa,resource_request,currency,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,to_be_hired,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
 psa,resource_request,requirements,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
@@ -1445,3 +1461,66 @@ core,catalog_column_class,table_name,public,"Schema metadata, no personal data."
 core,catalog_column_class,column_name,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 core,catalog_column_class,class,public,"Schema metadata, no personal data.",blueprint/core/migrations/0036_catalog.sql
 finance,fin_document_approval,routed,internal,Business data with no personal detail beyond work identity.,blueprint/finance/schema.sql
+finance,fin_posting_rule,rule_code,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,version,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,event_type,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,basis,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,condition,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,side,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,account_code,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,dimensions,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,priority,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,active,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,changed_by,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,changed_at,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule,reason,internal,"FIN-007 posting rules: accounts and conditions, no personal data beyond the changing person id.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,id,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,at,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,person_id,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,via_agent,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_posting_rule_refusal,attempted,internal,"FIN-007 refused agent changes to posting rules; work identity only.",blueprint/finance/schema.sql
+finance,fin_subledger_event,id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,source,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,ce_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,event_type,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,company_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,accounting_date,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,data,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,received_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,status,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,status_reason,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,rules_used,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,journal_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,outbox_id,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+finance,fin_subledger_event,posted_at,internal,"FIN-007 sub-ledger events for posting: amounts, codes and party codes, no personal detail.",blueprint/finance/schema.sql
+psa,billable_transaction,rate_card_line_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_rule,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_from,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,rate_valid_to,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_transaction,priced_at,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,billable_action,id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,billable_transaction_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,action,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,from_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,to_status,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,reason,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,amount,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,decided_by,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,event_id,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+psa,billable_action,created_at,internal,"Hold, release and write-off of billable rows: bill amounts and the deciding person, no pay or cost.",blueprint/psa/schema.sql
+core,bank_change_request,id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,person_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,iban,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,sort_code,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,account_no,bank,New bank account detail waiting for its code (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,effective_from,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,first_pay_period,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,channel,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,code_hash,bank,Hash of the one-time confirmation code; never readable by the app.,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,attempts,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,expires_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,status,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,requested_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,applied_event_id,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,created_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql
+core,bank_change_request,closed_at,bank,Pending self-service change to a worker's own pay account (HR-011).,blueprint/core/migrations/0042_self_service.sql

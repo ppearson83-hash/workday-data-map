@@ -94,3 +94,27 @@ The input reaches `.github/scripts/pick_request.py` only as an env var. It must 
 path that the branch adds relative to main; a dispatch on main hands over nothing. Stage 2 accepts a `push` or
 `workflow_dispatch` stage 1 and nothing else, still runs main's code, and still checks the request with `handoff.py`.
 Stage 1 names its artifact with its run attempt, and stage 2 downloads that attempt's, so a rerun hands over its own file.
+
+## What a watcher learns from size and time (SEC-045)
+
+Every tenant result leaves the run sealed by `timeline/seal.sh` (assessment pull, capture, migrate, tenant build,
+tenant daily). Before encryption the tar is padded with zero bytes to the next size band (64 KiB, 256 KiB, 1 MiB,
+4 MiB, 16 MiB, 64 MiB, 256 MiB, 1 GiB, then whole GiB), and the log line names the band, not the byte count. The
+artifact size, the upload log and the base64 copy that migrate and tenant builds up to the 4 MiB band print all
+show the band only. Unsealing needs no change: tar stops at its end-of-archive marker (`timeline/tl.py unseal`,
+`assessment/connector/fetch_pull.sh`, `migrate/tools/fetch_run.sh`, `tenantbuild/fetch_run.sh`,
+`capture/fetch_artifact.sh`). Test: `tests/test_timeline.py` (`test_sealed_size_shows_only_a_band`). Padding can
+make a result up to four times larger, and `openssl cms` holds it in memory: fine for today's results (well under
+the 1 GiB band), worth revisiting if a run ever nears the runner's memory.
+
+Not covered: the migrate run prints a scrubbed copy of its result in clear (`migrate/cli.mjs` `publicCopy`), and
+that copy keeps whole-number counts, such as rows loaded per entity, by the earlier public-logs decision (#161).
+For migrate the counts in the log are therefore exact, and padding its sealed file adds nothing. Follow-up: band
+or drop those counts once the migration thread agrees (operators can read exact counts from the sealed result with
+`migrate/tools/fetch_run.sh`).
+
+Run time is the remaining signal: a job that reads more takes longer. Decision (2026-12-03): accept it. Time is
+dominated by the tenant's response times and GitHub's runner start, so it is a weak and noisy proxy for counts, and
+a fixed minimum run time would spend free Actions minutes on every run while still leaking whatever exceeds it.
+Revisit if a run ever pulls per-person records whose count is itself sensitive. The migrate counts above are a
+much stronger signal than run time and are tracked separately.

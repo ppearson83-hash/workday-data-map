@@ -213,7 +213,7 @@ def _run(tables, workers, observed=None):
 # ---------------------------------------------------------------- mappings ---------------------------------------
 
 def test_a_mapping_outside_the_shape_is_refused(tmp_path):
-    assert set(MAPPINGS) == {'bp_step', 'period_close', 'journal'} and set(evx.GAPS) == {'time_block'}
+    assert set(MAPPINGS) == {'bp_step', 'period_close', 'journal'} and set(evx.GAPS) == {'time_block', 'account_reconciliation', 'project_plan', 'holiday'}
     assert set(evx.ROLES) | set(evx.GAPS) == set(engine.EXTRA)
     every = evx.load_all()
     assert sorted((m['table'], m.get('shape') or '', bool(m.get('secondary'))) for m in every) == [
@@ -312,10 +312,12 @@ def test_a_gated_read_selects_only_fields_the_plan_names(workers):
     # with no plan field for the dates, the needed inputs cannot be read and the pull is refused before it starts
     assert evx.outside_plan(MAPPINGS['bp_step'], set()) == ['initiated', 'status']
     assert not list(dp.TEMPLATES.glob('*journal*')) and not list(dp.TEMPLATES.glob('*time*')), 'no template for a table the plan cannot name'
-    # neither period close source has a period end field, so no template can read FIN-03 today
+    # the ledger status source has no period end field, so its template is refused; periodCloses joins one (ASM-029)
     close = dp.load_template('demo-events-close')
     assert evx.outside_plan(PRIMARY['period_close'], set(cx.planmod.build_plan(close['run']['packs'])['fields'])) == ['period_end']
-    assert not [t for t in dp.TEMPLATES.glob('*.json') if 'period_close_closes' in t.read_text()], 'no gated template for periodCloses'
+    closes = dp.load_template('demo-events-period-closes')
+    assert closes['mapping'] == 'period_close_closes_wql.json'
+    assert evx.outside_plan(CLOSES['period_close'], set(cx.planmod.build_plan(closes['run']['packs'])['fields'])) == []
 
 
 def test_a_prompt_that_is_a_tenant_value_is_supplied_by_the_run_never_by_a_file():
@@ -327,7 +329,7 @@ def test_a_prompt_that_is_a_tenant_value_is_supplied_by_the_run_never_by_a_file(
         with pytest.raises(evx.Refused):
             evx.query(m, values={'company': bad})
     q = evx.query(m, values={'company': 'ab' * 16})
-    assert q == ('SELECT fiscalPeriod, status, dateAndTimeCompleted, expectedCompletionDate, company, periodCloseType '
+    assert q == ('SELECT workdayID, fiscalPeriod, status, dateAndTimeCompleted, expectedCompletionDate, company, periodCloseType '
                  f'FROM periodCloses(company = "{"ab" * 16}")')
     assert cx.planmod.wql_froms(q) == ['periodCloses'] and 'WHERE' not in q
 
@@ -568,27 +570,28 @@ def test_no_person_survives_a_step_row(step_pages, workers, tmp_path):
 def test_the_period_close_source_has_no_period_end_so_fin_03_has_no_figure(closes_pages, workers, tmp_path):
     tables, observed = evx.shape({'period_close': closes_pages}, CLOSES, SALT)
     o = observed['period_close']
-    assert tables == {} and (o['state'], o['grain'], o['reason']) == ('not shaped', 'close', evx.NO_PERIOD_END)
+    assert tables == {} and (o['state'], o['grain'], o['reason']) == ('not shaped', 'close', evx.NO_FISCAL_PERIODS)
     fin03 = _run(tables, workers, observed)[evx.FIN03]
-    assert (fin03['status'], fin03['metric'], fin03['detail'], fin03['note']) == ('not_assessable', None, [], evx.NO_PERIOD_END)
+    assert (fin03['status'], fin03['metric'], fin03['detail'], fin03['note']) == ('not_assessable', None, [], evx.NO_FISCAL_PERIODS)
     text = run_events.render({'as_of': AS_OF, 'results': [fin03]}, {'period_close': 'not shaped'})
-    assert f'Could not assess: {evx.NO_PERIOD_END}.' in text
+    assert f'Could not assess: {evx.NO_FISCAL_PERIODS}.' in text
     # what the source holds is counted for the private detail file only, and never becomes a figure of the check
     ctx = evx.detail(observed, tables)['period_close']['context']
     assert ctx == {'period_close_events': 13, 'complete': 12, 'not_complete': 1, 'complete_after_the_expected_date': 6,
                    'average_days_from_expected_completion_to_completion': 0.5}
     entries = evx.limits(observed, CLOSES)
     md = evx.limits_markdown(entries) + json.dumps(entries)
-    assert 'Read from `periodCloses`' in md and 'has no period end date' in md and 'context' in md
+    assert 'Read from `periodCloses`' in md and 'has no period end date' in md and 'context' in md and 'fiscalPeriods' in md
     assert not re.search(r'\d{2,}', re.sub(r'(BP|FIN)-\d+', '', md)), 'no count, date or id in the limits report'
     assert NAME not in md and 'Company One' not in md
     by = {r['role']: r for r in next(e for e in entries if e['table'] == 'period_close')['roles']}
-    assert by['period_end']['state'] == 'not named in the mapping' and by['expected']['state'] == 'read'
+    assert by['period_end']['state'] == 'not in the extract' and by['expected']['state'] == 'read'
+    assert by['period_end']['wql_field'] == 'fiscalPeriods.fiscalPeriodEndDate (joined)'
     # the expected completion date is never used as the period end, whatever a mapping says about other fields
     assert not any('expectedCompletionDate' == spec.get('field') for m in evx.load_all() for r, spec in m['fields'].items() if r == 'period_end')
     # the day a source with a period end is mapped, the same shaper gives rows, and FIN-03 its figure
     named = copy.deepcopy(CLOSES)
-    named['period_close']['fields']['period_end']['field'] = 'periodEndDate'
+    named['period_close']['fields']['period_end'] = {'field': 'periodEndDate', 'stands_for': None}
     ends = {c['period']: c['period_end'] for c in synthetic_events.build(workers, AS_OF)[0]['period_close']}
     with_end = [dict(r, periodEndDate=ends.get(r['fiscalPeriod']['descriptor'], '2026-12-31')) for r in closes_pages]
     t, ob = evx.shape({'period_close': with_end}, named, SALT)
@@ -613,7 +616,7 @@ def test_the_runner_shapes_each_pull_with_the_mapping_of_the_source_it_read(tmp_
     assert not re.search(r'\d{2,}', re.sub(r'snapshot/\S+', '', out)), 'no count in the log'
     res = {r['id']: r for r in json.loads((s / 'results' / 'events.json').read_text())['results']}
     assert res[evx.BP02]['status'] == 'red' and res[evx.BP02]['note'] == evx.STEP_NOTE
-    assert res[evx.BP06]['note'] == evx.STEP_NO_REWORK and res[evx.FIN03]['note'] == evx.NO_PERIOD_END
+    assert res[evx.BP06]['note'] == evx.STEP_NO_REWORK and res[evx.FIN03]['note'] == evx.NO_FISCAL_PERIODS
     assert not (s / 'events' / 'period_close.tsv').exists()
     detail = json.loads((s / 'events_detail.json').read_text())
     assert detail['period_close']['context']['period_close_events'] == 13 and detail['bp_step']['rows'] > 0
@@ -621,7 +624,7 @@ def test_the_runner_shapes_each_pull_with_the_mapping_of_the_source_it_read(tmp_
     assert 'businessProcessSteps' in limits and 'periodCloses' in limits
     assert not re.search(r'\d{2,}', re.sub(r'(BP|FIN)-\d+', '', limits)), 'no count, date or id in the limits report'
     report_md = (s / 'results' / 'events_report.md').read_text()
-    assert f'Could not assess: {evx.NO_PERIOD_END}.' in report_md and f'**Read this figure with care:** {evx.STEP_NOTE}.' in report_md
+    assert f'Could not assess: {evx.NO_FISCAL_PERIODS}.' in report_md and f'**Read this figure with care:** {evx.STEP_NOTE}.' in report_md
     # a file named for the table is read with the table's primary mapping: the step-level one
     by_table = _store(tmp_path, 'by-table', {'bp_step.jsonl': step_pages})
     assert run_events.run([by_table])[1]['tables']['bp_step'] == 'shaped'
@@ -834,7 +837,7 @@ def test_the_runner_writes_only_under_the_store_and_prints_names_not_numbers(tmp
     assert run_events.main([str(s), str(s2)]) == 0
     out = capsys.readouterr().out
     lines = out.strip().split('\n')
-    assert all(re.fullmatch(r'wrote [A-Za-z0-9_./-]+|[a-z_]+: (shaped|not shaped|not read)|events pack: ok', x) for x in lines), lines
+    assert all(re.fullmatch(r'wrote [A-Za-z0-9_./-]+|[a-z_]+: (shaped|not shaped|not read|supplied|not supplied)|events pack: ok', x) for x in lines), lines
     assert {'bp_step: shaped', 'period_close: shaped', 'journal: not read', 'time_block: not shaped'} <= set(lines)
     assert not re.search(r'\d{2,}', re.sub(r'snapshot/\S+', '', out)), 'no count in the log'
     new = set(tmp_path.rglob('*')) - before
@@ -1072,3 +1075,230 @@ def test_a_role_label_read_by_a_gated_pull_reaches_no_output(tmp_path, step_page
         scanned += 1
         assert not hit, f'{p.relative_to(out)} holds a role label'
     assert raw and scanned >= 8, (raw, scanned)
+
+# ---------------------------------------------------------------- ASM-029: the fiscal period join and the company prompt
+
+def wid(text):
+    """A Workday-style instance id (32 hex characters) for a test value."""
+    import hashlib
+    return hashlib.md5(text.encode()).hexdigest()
+
+
+@pytest.fixture(scope='module')
+def fiscal_rows(workers):
+    """fiscalPeriods as the capture of 2026-12-01 showed it: workdayID is the fiscal period's id, the end date a plain
+    date. One row with an id that is not an instance id and one with no end date, which must not join."""
+    rows = [{'workdayID': wid(c['period']), 'fiscalPeriodEndDate': c['period_end'], 'fiscalPeriod': {'id': wid(c['period']), 'descriptor': c['period']}}
+            for c in synthetic_events.build(workers, AS_OF)[0]['period_close']]
+    rows += [{'workdayID': wid('2026-12'), 'fiscalPeriodEndDate': '2026-12-31'}, {'workdayID': 'P-2027-01', 'fiscalPeriodEndDate': '2027-01-31'},
+             {'workdayID': wid('2027-02'), 'fiscalPeriodEndDate': None}]
+    return rows
+
+
+def company_closes(workers, company, late=0):
+    """periodCloses as a gated read returns it for one company: the row key, the fiscal period, status, completion."""
+    rows = []
+    for c in synthetic_events.build(workers, AS_OF)[0]['period_close']:
+        closed = dt.date.fromisoformat(c['closed']) + dt.timedelta(days=late)
+        rows.append({'workdayID': wid(f"{company}|{c['period']}"), 'fiscalPeriod': {'id': wid(c['period']), 'descriptor': c['period']},
+                     'status': 'Complete', 'dateAndTimeCompleted': f'{closed}T18:00:00.000Z'})
+    rows.append({'workdayID': wid(f'{company}|2026-12'), 'fiscalPeriod': {'id': wid('2026-12'), 'descriptor': '2026-12'}, 'status': 'In Progress'})
+    rows.append({'workdayID': wid(f'{company}|old'), 'fiscalPeriod': {'id': wid('not read'), 'descriptor': '2019-01'},
+                 'status': 'Complete', 'dateAndTimeCompleted': '2019-02-09T18:00:00.000Z'})
+    return rows
+
+
+def test_lookups_are_checked_and_read_only_ids_and_dates():
+    lks = evx.load_lookups()
+    assert set(lks) == {'fiscal_period_end', 'company'}
+    fp, co = lks['fiscal_period_end'], lks['company']
+    assert evx.lookup_query(fp) == 'SELECT workdayID, fiscalPeriodEndDate FROM fiscalPeriods'
+    assert evx.lookup_query(co) == 'SELECT workdayID FROM companies'
+    assert evx.lookups_of(CLOSES['period_close']) == ['fiscal_period_end', 'company']
+    assert evx.lookups_of(PRIMARY['bp_step']) == [] and evx.lookups_of(PRIMARY['period_close']) == []
+    assert evx.read_lookup([{'workdayID': 'ab' * 16, 'fiscalPeriodEndDate': '2026-01-31T00:00:00'}, {'workdayID': 'Company One', 'fiscalPeriodEndDate': '2026-01-31'},
+                            {'workdayID': 'cd' * 16, 'fiscalPeriodEndDate': 'January'}], fp) == {'ab' * 16: '2026-01-31'}
+    ids = [{'workdayID': wid(str(n))} for n in range(120)] + [{'workdayID': 'GMS_USA'}, {'workdayID': wid('1')}]
+    got, capped = evx.read_lookup(ids, co)
+    assert len(got) == co['max_values'] == 100 and capped and got == sorted(got) and 'GMS_USA' not in got
+    assert evx.read_lookup(ids[:3], co) == (sorted(wid(str(n)) for n in range(3)), False)
+
+
+def test_a_bad_lookup_or_a_bad_join_is_refused(tmp_path):
+    good = json.loads((evx.LOOKUPS / 'company.json').read_text())
+    for bad in ({'kind': 'table'}, {'data_source': 'companies(x = "y")'}, {'key': 'workday id'}, {'max_values': 0},
+                {'max_values': True}, {'scope': 'every company <b>'}, {'kind': 'join'}):
+        p = tmp_path / 'lk.json'
+        p.write_text(json.dumps({**good, **bad}))
+        with pytest.raises(ValueError, match='lookup lk.json'):
+            evx.load_lookup(p)
+    m = json.loads((evx.MAPPINGS / 'period_close_closes_wql.json').read_text())
+    for change in (lambda d: d['fields']['period_end'].update(field='periodEnd'),          # a joined role names no field
+                   lambda d: d['fields']['period_end'].update(join='company'),             # a join names a join lookup
+                   lambda d: d['fields']['status'].update(join='fiscal_period_end'),      # only a date role is joined
+                   lambda d: d.update(prompt_lookups={'company': 'fiscal_period_end'}),
+                   lambda d: d.update(prompt_lookups={'period': 'company'})):
+        d = copy.deepcopy(m)
+        change(d)
+        p = tmp_path / 'm.json'
+        p.write_text(json.dumps(d))
+        with pytest.raises(ValueError, match='mapping m.json'):
+            evx.load_mapping(p)
+
+
+def test_the_period_end_is_joined_from_the_fiscal_periods_and_fin_03_has_its_figure(workers, fiscal_rows):
+    rows = company_closes(workers, 'one') + company_closes(workers, 'two', late=2)
+    joins = {'fiscal_period_end': evx.read_lookup(fiscal_rows, evx.load_lookups()['fiscal_period_end'])}
+    tables, observed = evx.shape({'period_close': rows}, CLOSES, SALT, joins=joins)
+    o = observed['period_close']
+    assert o['state'] == 'shaped'
+    got = tables['period_close']
+    # two companies' closes of one period stay two rows; the open close has no close date; a period the fiscal
+    # period read does not hold is dropped, never given an end date
+    assert len(got) == 2 * 12 + 2 and sum(not r['closed'] for r in got) == 2
+    assert o['reader'].dropped == {'period_not_in_the_fiscal_period_read': 2}
+    assert {r['period_end'] for r in got} <= {f['fiscalPeriodEndDate'] for f in fiscal_rows if f['fiscalPeriodEndDate']}
+    assert not any(wid(x) in json.dumps(got) for x in ('one|2026-12', '2026-12')), 'no instance id is written'
+    res = _run(tables, workers, observed)[evx.FIN03]
+    ref = _run({'period_close': [{'period': c['period'], 'period_end': c['period_end'], 'closed': c['closed']}
+                                 for c in synthetic_events.build(workers, AS_OF)[0]['period_close']]}, workers)[evx.FIN03]
+    assert res['status'] in ('green', 'amber', 'red') and res['metric'] == pytest.approx(ref['metric'] + 1, abs=0.01)
+    entries = evx.limits(observed, CLOSES)
+    by = {r['role']: r for r in next(e for e in entries if e['table'] == 'period_close')['roles']}
+    assert (by['period_end']['state'], by['period_end']['source_types']) == ('read', ['date (joined)'])
+    md = evx.limits_markdown(entries)
+    assert 'joined from the fiscal period read' in md and not re.search(r'\b[0-9a-f]{32}\b', md)
+    # a fiscal period read that holds none of the close events' periods: said exactly, no figure
+    t2, o2 = evx.shape({'period_close': rows}, CLOSES, SALT, joins={'fiscal_period_end': {wid('x'): '2026-01-31'}})
+    assert t2 == {} and o2['period_close']['reason'] == evx.NO_JOINED_END
+    assert _run(t2, workers, o2)[evx.FIN03]['note'] == evx.NO_JOINED_END
+
+
+def test_the_runner_joins_a_fiscal_period_extract_from_any_store(tmp_path, workers, fiscal_rows, capsys):
+    s = _store(tmp_path, 'closes', {'periodCloses.jsonl': company_closes(workers, 'one')})
+    s2 = _store(tmp_path, 'fiscal', {'fiscalPeriods.jsonl': fiscal_rows})
+    assert run_events.main([str(s), str(s2)]) == 0
+    out = capsys.readouterr().out
+    assert 'period_close: shaped' in out and not re.search(r'\d{2,}', re.sub(r'snapshot/\S+', '', out))
+    res = {r['id']: r for r in json.loads((s / 'results' / 'events.json').read_text())['results']}
+    assert res[evx.FIN03]['metric'] is not None and res[evx.FIN03]['status'] != 'not_assessable'
+    assert all(c.get('who_can_fix') for c in PACK['checks']), 'every events check says who can fix it'
+    report_md = (s / 'results' / 'events_report.md').read_text()
+    if res[evx.FIN03]['status'] in ('red', 'amber'):
+        assert '**Who can fix it:** The financial controller' in report_md
+    snaps = list((s / 'snapshot').glob('*-pull2'))
+    assert snaps and (snaps[0] / 'fiscalPeriods.jsonl').is_file(), 'the joined read is kept with its pull'
+    with pytest.raises(run_events.Refused, match='two extracts for the fiscal_period_end lookup'):
+        run_events.run([_store(tmp_path, 'c2', {'periodCloses.jsonl': []}), _store(tmp_path, 'f1', {'fiscalPeriods.jsonl': fiscal_rows}),
+                        _store(tmp_path, 'f2', {'fiscalPeriods.jsonl': fiscal_rows})])
+
+
+def _replay_period_closes(d, companies, fiscal_rows, workers, missing=()):
+    """Recordings for the period closes run: the two lookups, then one periodCloses read per company. A company in
+    missing has no recording, so its read fails."""
+    m, lks = CLOSES['period_close'], evx.load_lookups()
+    pf = set(cx.planmod.build_plan(['FIN-03'])['fields'])
+    d.mkdir(exist_ok=True)
+
+    def put(query, rows):
+        (d / (cx.replay_key('GET', cx.wql_url(HOST, TENANT, query, 0)) + '.json')).write_text(json.dumps({'total': len(rows), 'data': rows}))
+    put(evx.lookup_query(lks['fiscal_period_end']), [{k: r.get(k) for k in ('workdayID', 'fiscalPeriodEndDate')} for r in fiscal_rows])
+    put(evx.lookup_query(lks['company']), [{'workdayID': wid(c)} for c in companies] + [{'workdayID': 'GMS_USA'}])
+    for n, c in enumerate(companies):
+        if c not in missing:
+            put(evx.query(m, pf, TODAY, {'company': wid(c)}), company_closes(workers, c, late=n))
+
+
+@pytest.mark.parametrize('companies,missing', [(['one'], ()), (['one', 'two', 'three'], ()), (['one', 'two', 'three'], ('two',))])
+def test_the_period_closes_template_reads_the_lookups_then_once_per_company_and_logs_the_same_lines(
+        tmp_path, workers, fiscal_rows, companies, missing):
+    _replay_period_closes(tmp_path / 'replay', companies, fiscal_rows, workers, missing)
+    tr = cx.ReplayTransport(tmp_path / 'replay')
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-events-period-closes', 'reason': 'test'}, '0004-closes.json', out, env=ENV,
+                        transport=tr, today=TODAY, now=lambda: NOW)
+    assert code == 0, said
+    gets = [parse_qs(urlparse(u).query)['query'][0] for meth, u in tr.requests if meth == 'GET']
+    assert all(meth in ('GET', 'POST') for meth, _ in tr.requests) and all(u.endswith('/token') for meth, u in tr.requests if meth == 'POST')
+    assert gets[:2] == ['SELECT workdayID, fiscalPeriodEndDate FROM fiscalPeriods', 'SELECT workdayID FROM companies']
+    assert gets[2:] == [evx.query(CLOSES['period_close'], set(cx.planmod.build_plan(['FIN-03'])['fields']), TODAY, {'company': wid(c)})
+                        for c in sorted(companies, key=wid)], 'once per company id, in id order; GMS_USA is not an id'
+    # the public log is the same whatever the tenant holds: how many companies, and whether a read failed
+    rest = [x for x in said if not x.startswith('::add-mask::') and not x.startswith('wrote snapshot/')]
+    assert rest == ['gate inputs written: run.json, granted.csv, notice.md, reads.json, what-we-read.md',
+                    'lookup reads done: fiscalPeriods, companies',
+                    "periodCloses reads done, one for each id of the lookup (how many, and each read's status, are in the sealed artifact)",
+                    'wrote events/period_close.tsv', 'wrote events_limits.md', 'wrote events_limits.json', 'wrote events_detail.json',
+                    'wrote results/events.json', 'wrote results/events_report.md', 'wrote events_summary.json',
+                    'bp_step: not read', 'period_close: shaped', 'journal: not read', 'time_block: not shaped',
+                    'account_reconciliation: not shaped', 'project_plan: not shaped', 'holiday: not supplied', 'events pack: ok']
+    text = '\n'.join(said)
+    for c in companies + ['GMS_USA']:
+        assert wid(c) not in text and c.upper() not in text
+    res = {r['id']: r for r in json.loads((out / 'results' / 'events.json').read_text())['results']}
+    assert res[evx.FIN03]['metric'] is not None and res[evx.FIN03]['status'] != 'not_assessable'
+    tsv = (out / 'events' / 'period_close.tsv').read_text()
+    assert len(tsv.strip().split('\n')) - 1 == 13 * (len(companies) - len(missing)) and not re.search(r'\b[0-9a-f]{32}\b', tsv)
+    failed = sorted(p.parent.name for p in (out / 'pulls').glob('read-*/failed.txt'))
+    assert len(failed) == len(missing), 'a failed company read is kept private'
+    assert (evx.PARTIAL_NOTE in (res[evx.FIN03].get('note') or '')) == bool(missing), 'a figure on part of the companies says so'
+    assert not list((out / 'pulls' / 'lookup-company').glob('extract/*')), 'the company ids are used, not kept as rows'
+    assert json.loads((out / 'pulls' / 'lookup-company' / 'ids.json').read_text()) == {'ids': len(companies), 'capped_at_max_values': False}
+    cfg = json.loads((out / 'run.json').read_text())
+    notice = (out / 'notice.md').read_text()
+    assert all(f'- {line}' in notice for line in cfg['read_scope']) and len(cfg['read_scope']) == 7
+    assert 'periodCloses is read once for each id the companies read gave' in notice and 'fiscalPeriodEndDate' in notice
+    assert cx.gatemod.noticemod.text_hash(notice) == cfg['notice']['notice_sha256']
+    for p in (out / 'pulls').glob('*/pull_record.json'):
+        assert json.loads(p.read_text())['notice_sha256'] == cfg['notice']['notice_sha256'], 'every read runs under the one notice'
+    assert (out / 'pull_record.json').is_file() and (out / 'extract' / 'fiscalPeriods.jsonl').is_file()
+
+
+class _Expiring(cx.ReplayTransport):
+    """A tenant that answers one company's read the way an expired token looks (a 401): it can depend on the company."""
+
+    def __init__(self, folder, bad):
+        super().__init__(folder)
+        self.bad = bad
+
+    def __call__(self, method, url, body=None, headers=None):
+        if method == 'GET' and self.bad in url:
+            self.requests.append((method, url))
+            raise cx.TokenExpired(cx.ENV_EXPIRED.format(code=401))
+        return super().__call__(method, url, body, headers)
+
+
+@pytest.mark.parametrize('companies,missing,expired', [([], (), None), (['one'], ('one',), None), (['one', 'two'], (), 'two')])
+def test_no_company_a_failed_one_or_an_expired_looking_one_changes_neither_the_exit_code_nor_the_lookup_lines(
+        tmp_path, workers, fiscal_rows, companies, missing, expired):
+    _replay_period_closes(tmp_path / 'replay', companies, fiscal_rows, workers, missing)
+    tr = _Expiring(tmp_path / 'replay', wid(expired)) if expired else cx.ReplayTransport(tmp_path / 'replay')
+    out = tmp_path / 'out'
+    code, said = dp.run({'template': 'demo-events-period-closes', 'reason': 'test'}, '0005-closes.json', out, env=ENV,
+                        transport=tr, today=TODAY, now=lambda: NOW)
+    assert code == 0, said
+    assert 'lookup reads done: fiscalPeriods, companies' in said and 'events pack: ok' in said
+    assert not [x for x in said if x.startswith(('FAILED', 'REFUSED'))] and 'TokenExpired' not in '\n'.join(said)
+    assert (out / 'pull_record.json').is_file(), 'a signed record at the top whatever the reads gave'
+    res = {r['id']: r for r in json.loads((out / 'results' / 'events.json').read_text())['results']}
+    if expired:
+        assert res[evx.FIN03]['metric'] is not None and evx.PARTIAL_NOTE in res[evx.FIN03].get('note', '')
+    else:
+        assert res[evx.FIN03]['status'] == 'not_assessable'
+
+
+def test_a_prompt_value_is_matched_whole_and_a_period_with_no_label_is_never_named_by_its_id(workers, fiscal_rows):
+    m = CLOSES['period_close']
+    with pytest.raises(evx.Refused):
+        evx.query(m, values={'company': 'a' * 32 + '\n'})
+    lk = evx.load_lookups()
+    assert evx.read_lookup([{'workdayID': 'a' * 32 + '\n'}], lk['company']) == (['a' * 32], False), 'stripped text, whole match'
+    rows = [dict(r, fiscalPeriod={'id': r['fiscalPeriod']['id']}) for r in company_closes(workers, 'one')]
+    joins = {'fiscal_period_end': evx.read_lookup(fiscal_rows, lk['fiscal_period_end'])}
+    tables, _ = evx.shape({'period_close': rows}, CLOSES, SALT, joins=joins)
+    assert tables['period_close'] and not re.search(r'[0-9a-f]{32}', json.dumps(tables['period_close']))
+    # a journal mapping beside the close shape does not trip over the close shape's join
+    jm = copy.deepcopy(PRIMARY['journal'])
+    for role in jm['fields']:
+        jm['fields'][role]['field'] = jm['fields'][role].get('field') or f'f_{role}'
+    evx.shape({'period_close': rows, 'journal': []}, {**CLOSES, 'journal': jm}, SALT, joins=joins)

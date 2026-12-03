@@ -11,10 +11,13 @@ names a table, a role or an output column outside the shape is refused.
                   (businessProcessTransactions, the secondary mapping): one row per business process INSTANCE, not
                   per step; an open instance becomes its awaiting step, a finished one one whole-process row.
     period_close  one row per ledger period, open or closed as its latest status row says. From the period close
-                  source (periodCloses, the secondary mapping) nothing is shaped: it has no period end date, and
-                  one is never made up; what it holds is counted as context in the private detail file only.
+                  source (periodCloses, the secondary mapping): one row per period close event, with the period
+                  end joined from the fiscal period lookup (ASM-029). The source has no period end of its own and
+                  one is never made up: without the fiscal period read nothing is shaped, and what the source holds
+                  is counted as context in the private detail file only.
     journal       one row per posted journal. Not shaped until a mapping names a posting date and a period field.
-    time_block    no mapping yet (GAPS).
+    time_block    no mapping yet (GAPS); nor account_reconciliation and project_plan (ASM-027).
+    holiday       supplied by the customer as holidays.csv, never read from the tenant (ASM-027).
 
 People: the only person reference that leaves this module is bp_step.approver, a key made with a private salt
 (HMAC-SHA256, never the id). Every other person field is used to tell who a step waited on and then dropped, and
@@ -23,10 +26,15 @@ check_no_ids refuses tables in which a person id or name of the extract, or a wo
 A table may have two mappings: the primary one and a secondary one for another data source ("secondary": true). A
 pull is shaped with the mapping of the data source it read (connector/run_events.py).
 
+Lookups (mappings/lookups/, ASM-029) are reads beside a mapping, never tables: a "join" lookup gives one value per
+instance id (a fiscal period's end date), which a role names with "join" instead of a field; a "prompt" lookup gives
+the instance ids a run_value prompt is answered with (every company), named in the mapping's "prompt_lookups". The
+ids are read from the tenant inside the run, so no file, request or log holds one.
+
 qualify() marks what the shaped rows cannot support in the pack's results: on instance-level rows BP-02 is not
 assessable, because an end-to-end duration is not a wait on a step; on step-level rows BP-06 is not assessable,
 because rescinds and corrections belong to the transaction; and FIN-03 is not assessable from a source with no
-period end.
+period end (or, for the period close source, when the fiscal period read is missing).
 
 The limits report (limits, limits_markdown) holds table, role and field names, types and fixed sentences only: no
 value, count or name from the tenant. Stdlib only.
@@ -60,6 +68,8 @@ OUTCOMES = ('approved', 'sent_back', 'rescinded', 'corrected', 'cancelled', 'ope
 BP02, BP06, FIN03 = 'ASM-EV-BP-02', 'ASM-EV-BP-06', 'ASM-EV-FIN-03'
 PROMPT_KINDS = ('window_start', 'window_end', 'run_value')
 RUN_VALUE = re.compile(r'^[0-9a-f]{32}$')
+LOOKUPS = MAPPINGS / 'lookups'
+LOOKUP_KINDS = ('join', 'prompt')
 
 # role: (kind, needed). kind says how the value is taken; a person is only ever compared or keyed, never written.
 # type_label takes the label of an instance only (a type or a step definition), never free text that could hold a name.
@@ -82,13 +92,20 @@ VARIANTS = {
         'instance': ('id', False), 'order': ('text', False), 'awaiting_roles': ('labels', False),
         'awaiting_persons': ('persons', False), 'assigned': ('persons', False), 'completed_by': ('persons', False)}},
     'period_close': {'close': {
-        'period': ('instance', True), 'status': ('label', True), 'period_end': ('date', True),
+        'id': ('text', False), 'period': ('instance', True), 'status': ('label', True), 'period_end': ('date', True),
         'completed': ('date', False), 'expected': ('date', False), 'company': ('type_label', False),
         'close_type': ('type_label', False)}},
 }
 GAPS = {'time_block': 'no mapping: the field list of a time block WQL source has not been read, and the map holds the '
                       'time block table as a stub. Its worker column is the worker id the engine joins on, so it '
-                      'needs its own review before it is shaped'}
+                      'needs its own review before it is shaped',
+        'account_reconciliation': 'no mapping: reconciliation certification status and due dates come from a report '
+                                  '(account reconciliation status) whose field list has not been read; the catalogue '
+                                  'has no table for them',
+        'project_plan': 'no mapping: project revenue, cost, budget and estimate at completion come from project costing '
+                        'reports whose field list has not been read; the catalogue tables are stubs',
+        'holiday': 'not read from the tenant: the customer supplies their holiday calendar as holidays.csv in the store '
+                   '(one date a line); without it waits count calendar days'}
 LIMITS = {
     'bp_step': [
         'Instance level, not step level: the source returns one row per business process instance, so a finished '
@@ -155,15 +172,25 @@ VARIANT_LIMITS = {
         'are under-counted.',
     ],
     ('period_close', 'close'): [
-        'The period close source has no period end date. FIN-03 is the days from period end to close, so no '
-        'period_close row is shaped from it and FIN-03 stays not assessable. A period end is never made up: not '
-        'from the label of the fiscal period, not from the expected completion date.',
-        'What the source does hold is counted as context in the private detail file only: period close events '
-        'read, how many are complete, and the days from the expected completion date to completion. That is lateness '
-        'against the organisation\'s own plan, not the close cycle time, and it is given no colour.',
+        'The period close source has no period end date of its own. The end date is joined from the fiscal period '
+        'read (fiscalPeriods), on the id of the close event\'s fiscal period. A close event whose fiscal period is '
+        'not in that read is not loaded. Without the fiscal period read no row is shaped and FIN-03 stays not '
+        'assessable: a period end is never made up from the label of the period or from the expected completion '
+        'date.',
+        'One row per period close event, kept apart by its row key: one company\'s close of a period is one row, so '
+        'a company with several close types counts each.',
+        'The close date is the completion date of a complete close event; an incomplete one is open. Days are '
+        'calendar days from the fiscal period end to that date.',
         'A status counts as complete only when it equals a closed status of the mapping exactly.',
-        'The source answers only when prompted with a company. That value belongs to the tenant: a run supplies '
-        'it, and it is never in this repository.',
+        'When the read selects the expected completion date (a gated read does not: no plan field stands for it), the '
+        'days from it to completion are counted as context in the private detail file only: lateness against the '
+        'organisation\'s own plan, not the close cycle time, and given no colour.',
+        'A gated read selects neither the company nor the close type, so two close events of one period are named by '
+        'the period and a short salted key.',
+        'The source answers only when prompted with a company. The run reads every company\'s id first (the '
+        'company lookup) and reads the source once per company, up to the lookup\'s limit; no id is in this '
+        'repository, a request file, a shaped table or the job log. A company whose read fails is missing from the '
+        'rows, and FIN-03 then says it was measured on part of the companies.',
     ],
 }
 INSTANCE_ONLY = ('the business process rows are instance level: the awaiting step and its assignment date were not '
@@ -186,6 +213,13 @@ STEP_NO_REWORK = ('the business process rows are event records (steps): the sour
 NO_PERIOD_END = ('the source read for period close has no period end date field, and the close cycle time is the days '
                  'from period end to close. No period end is made up from the label of the period or from the expected '
                  'completion date; a fiscal period source with an end date has to be read and joined first')
+NO_JOINED_END = ('no period close event read has a fiscal period that is in the fiscal period read, so no period end '
+                 'could be joined and the close cycle time cannot be measured')
+PARTIAL_NOTE = ('measured on part of the companies: a company\'s read of the period close source failed, or there were '
+                'more companies than the company lookup reads')
+NO_FISCAL_PERIODS = ('the period close source has no period end date of its own, and the fiscal period read that gives '
+                     'each period its end date is not in the pull; no period end is made up, so the close cycle time '
+                     'cannot be measured')
 
 
 class Refused(Exception):
@@ -214,6 +248,9 @@ def load_mapping(path):
         f = spec.get('field')
         if f is not None and not ALIAS.match(str(f)):
             bad.append(r)
+        if spec.get('join') is not None and (f is not None or known.get(r, ('',))[0] != 'date'
+                                             or (load_lookups().get(spec['join']) or {}).get('kind') != 'join'):
+            bad.append(r)       # a joined role names no field of its own, takes a date, and names a join lookup
     if bad or not SOURCE.match(str(m.get('data_source', ''))):
         raise ValueError(f'mapping {path.name}: every role of {table} needs an entry with a WQL field alias (or field '
                          f'null), no other role may be named, and data_source must be a WQL source: {sorted(set(bad))}')
@@ -230,6 +267,11 @@ def load_mapping(path):
                          'plain data source')
     if any(k != 'run_value' for _, k in prompts) and not (m.get('where_field') and m.get('since_days')):
         raise ValueError(f'mapping {path.name}: a window prompt needs where_field and since_days')
+    run_values = {a for a, k in prompts if k == 'run_value'}
+    pl = m.get('prompt_lookups') or {}
+    if not isinstance(pl, dict) or any(a not in run_values or (load_lookups().get(n) or {}).get('kind') != 'prompt'
+                                       for a, n in pl.items()):
+        raise ValueError(f'mapping {path.name}: prompt_lookups maps a run_value prompt to a prompt lookup')
     if not isinstance(m.get('secondary', False), bool):
         raise ValueError(f'mapping {path.name}: secondary is true or false')
     for name in ('closed_statuses', 'posted_statuses', 'manual_sources', 'automated_step_types'):
@@ -258,6 +300,75 @@ def load_mappings(folder=MAPPINGS):
     return {m['table']: m for m in load_all(folder) if not m.get('secondary')}
 
 
+def load_lookup(path):
+    """A lookup (ASM-029), checked: a plain WQL source with no prompt, a key field, and for a join the value field
+    and the plan field it stands for; for a prompt, the most ids a run may take."""
+    path = Path(path)
+    lk = json.loads(path.read_text())
+    ok = (lk.get('kind') in LOOKUP_KINDS and ALIAS.match(str(lk.get('data_source', ''))) and ALIAS.match(str(lk.get('key', '')))
+          and isinstance(lk.get('scope'), str) and re.fullmatch(r"[A-Za-z0-9 ,.:;'()/-]{1,300}", lk['scope']))
+    if ok and lk['kind'] == 'join':
+        ok = bool(ALIAS.match(str(lk.get('value', ''))) and isinstance(lk.get('stands_for'), str) and lk['stands_for'])
+    elif ok:
+        ok = isinstance(lk.get('max_values'), int) and not isinstance(lk['max_values'], bool) and 1 <= lk['max_values'] <= 500
+    if not ok:
+        raise ValueError(f'lookup {path.name}: kind join or prompt, a plain WQL data source, a key field, a plain scope, '
+                         'and value and stands_for (join) or max_values from 1 to 500 (prompt)')
+    return lk
+
+
+_LOOKUPS = {}
+
+
+def load_lookups(folder=LOOKUPS):
+    """{name: lookup} for every file of the lookups folder (the file name without .json is the name)."""
+    folder = Path(folder)
+    if folder not in _LOOKUPS:
+        _LOOKUPS[folder] = {p.stem: load_lookup(p) for p in sorted(folder.glob('*.json'))}
+    return _LOOKUPS[folder]
+
+
+def joins_of(mapping):
+    """{role: join lookup name} for the roles of a mapping that are joined instead of read."""
+    return {r: s['join'] for r, s in mapping['fields'].items() if s.get('join')}
+
+
+def lookups_of(mapping):
+    """The names of every lookup a gated read of this mapping needs: its joins, then its prompt lookups."""
+    names = list(joins_of(mapping).values()) + list((mapping.get('prompt_lookups') or {}).values())
+    return list(dict.fromkeys(names))
+
+
+def lookup_fields(lk):
+    return [lk['key']] + ([lk['value']] if lk['kind'] == 'join' else [])
+
+
+def lookup_query(lk):
+    return f"SELECT {', '.join(lookup_fields(lk))} FROM {lk['data_source']}"
+
+
+def lookup_scope(lk):
+    """The read of a lookup in plain sentences, for the staff notice and the preview."""
+    use = ('the key the other read is joined on, never written to a table' if lk['kind'] == 'join' else
+           f"used as the prompt of the next read, once each and at most {lk['max_values']}, never written to a table")
+    named = [f"{lk['key']} (Workday's id of the record, {use})"] + lookup_fields(lk)[1:]
+    return [f"Workday data source {lk['data_source']}: {lk['scope']}.", f"Fields selected, and no others: {', '.join(named)}."]
+
+
+def read_lookup(rows, lk):
+    """A join lookup: {instance id: date}, ids that are not instance ids and values that are not dates left out. A
+    prompt lookup: (the sorted instance ids, at most max_values; whether there were more)."""
+    if lk['kind'] == 'join':
+        out = {}
+        for r in rows:
+            k, v = _text(r.get(lk['key'])), _date(r.get(lk['value']))
+            if k and RUN_VALUE.fullmatch(k) and v:
+                out[k] = v
+        return out
+    ids = sorted({k for k in (_text(r.get(lk['key'])) for r in rows) if k and RUN_VALUE.fullmatch(k)})
+    return ids[:lk['max_values']], len(ids) > lk['max_values']
+
+
 def fields(mapping, plan_fields=None):
     """The WQL fields a read selects, once each. With plan_fields (a gated pull), only fields that stand for a field
     of the pull plan, plus the row key: the query selects nothing the staff notice does not list."""
@@ -275,8 +386,10 @@ def fields(mapping, plan_fields=None):
 def outside_plan(mapping, plan_fields):
     """Needed roles a gated pull could not read, because the plan names no field for them."""
     got = set(fields(mapping, plan_fields))
+    lks = load_lookups()
     return sorted(r for r, (_, needed) in roles(mapping).items()
-                  if needed and mapping['fields'][r].get('field') not in got)
+                  if needed and mapping['fields'][r].get('field') not in got
+                  and not (mapping['fields'][r].get('join') and lks[mapping['fields'][r]['join']]['stands_for'] in plan_fields))
 
 
 def _since(mapping, today=None):
@@ -297,7 +410,7 @@ def prompts(mapping, today=None, values=None):
             value = f"{(today or dt.date.today()) + dt.timedelta(days=1)}T00:00:00Z"
         else:
             value = str((values or {}).get(alias, ''))
-            if not RUN_VALUE.match(value):
+            if not RUN_VALUE.fullmatch(value):
                 raise Refused(f'the data source needs a value for its prompt {alias}: an instance id of the tenant, '
                               'which the run supplies and no file of the repository holds')
         out.append((alias, value))
@@ -621,12 +734,15 @@ def shape_bp_events(raw_rows, mapping, salt):
     return [{c: r[c] for c in engine.EXTRA['bp_step']} for r in rows], rd
 
 
-def shape_period_closes(raw_rows, mapping, salt):
-    """The "close" shape: one row per period close event that has a period end. The period close source has none,
-    so its mapping names no field for it and nothing is shaped; the reader still counts, for the private detail file
-    only, what the source does hold (rd.context). The lateness against the expected completion date is context:
-    it is not the close cycle time and never becomes period_end."""
+def shape_period_closes(raw_rows, mapping, salt, joins=None):
+    """The "close" shape: one row per period close event that has a period end. The period close source has none:
+    its mapping joins it from the fiscal period lookup (joins: {lookup name: {fiscal period id: end date}}). Without
+    that lookup nothing is shaped; the reader still counts, for the private detail file only, what the source does
+    hold (rd.context). The lateness against the expected completion date is context: it is not the close cycle time
+    and never becomes period_end."""
     rd = _Reader(mapping)
+    jn = mapping['fields']['period_end'].get('join')
+    ends = (joins or {}).get(jn) if jn else None
     seen, rows, late = {}, [], []
     ctx = {'period_close_events': 0, 'complete': 0, 'complete_after_the_expected_date': 0, 'not_complete': 0}
     for raw in raw_rows:
@@ -641,11 +757,18 @@ def shape_period_closes(raw_rows, mapping, salt):
             days = (dt.date.fromisoformat(v['completed']) - dt.date.fromisoformat(v['expected'])).days
             late.append(days)
             ctx['complete_after_the_expected_date'] += days > 0
+        if ends is not None:
+            v['period_end'] = ends.get(v['period'][0]) if v['period'][0] else None
+            if v['period_end']:
+                rd.seen['period_end'].add('date (joined)')
+                rd.filled['period_end'] = True
         if not v['period_end']:
-            rd.drop('no_period_end')
+            rd.drop('no_period_end' if ends is None else 'period_not_in_the_fiscal_period_read')
             continue
-        name = ' / '.join(x for x in (v['company'], v['close_type'], v['period'][1] or v['period'][0]) if x)
-        k = (v['company'] or '', v['close_type'] or '', v['period'][0] or '', v['period'][1] or '')
+        # a period with no label is named by a salted key of its id, never by the id
+        label = v['period'][1] or key(salt, v['period'][0], 'p')
+        name = ' / '.join(x for x in (v['company'], v['close_type'], label) if x)
+        k = (v['company'] or '', v['close_type'] or '', v['period'][0] or '', v['period'][1] or '', v['id'] or '')
         if k in seen:
             rd.drop('repeated_period')
             continue
@@ -657,6 +780,8 @@ def shape_period_closes(raw_rows, mapping, salt):
     for r, k in zip(rows, seen):                 # two closes with one label stay two rows
         if names.count(r['period']) > 1:
             r['period'] = f"{r['period']} #{key(salt, '|'.join(k), 'p')[2:10]}"
+        if k[2]:
+            rd.names.setdefault(k[2], r['period'])     # a journal's period, looked up by id (one name per period)
     return rows, rd
 
 
@@ -721,35 +846,40 @@ SHAPERS = {('bp_step', None): shape_bp_step, ('bp_step', 'step'): shape_bp_event
            ('period_close', None): shape_period_close, ('period_close', 'close'): shape_period_closes}
 
 
-def shape(extracts, mappings, salt, worker_ids=()):
+def shape(extracts, mappings, salt, worker_ids=(), joins=None):
     """extracts: {table: raw rows}; mappings: {table: the mapping of the data source that extract was read from}.
     Returns (tables, observed). tables holds only the tables that could be shaped; observed[table] = {'state',
     'reason', 'reader', 'grain', 'instance_only', 'step_gap'} for the limits report, qualify() and the private
-    detail file."""
-    tables, observed = {}, {}
+    detail file. joins: {join lookup name: what read_lookup gave} for the roles a mapping joins (ASM-029)."""
+    tables, observed, joins = {}, {}, joins or {}
     for table in ROLES:                    # period_close before journal: a journal's period is looked up there
         m = mappings.get(table)
         o = observed[table] = {'state': 'not read', 'reason': 'no extract for this table in the store', 'reader': None}
         if m is None or table not in extracts:
             continue
         o['grain'] = m.get('shape') or {'bp_step': 'instance'}.get(table)
-        unnamed = sorted(r for r, (_, needed) in roles(m).items() if needed and not m['fields'][r].get('field'))
+        unnamed = sorted(r for r, (_, needed) in roles(m).items() if needed and not m['fields'][r].get('field')
+                         and m['fields'][r].get('join') not in joins)
         if unnamed:
             o.update(state='not shaped', reason=f"the mapping names no field for: {', '.join(unnamed)}")
             if table == 'period_close' and unnamed == ['period_end']:
-                o['reason'] = NO_PERIOD_END
+                o['reason'] = NO_FISCAL_PERIODS if m['fields']['period_end'].get('join') else NO_PERIOD_END
                 if o['grain'] == 'close':            # what the source does hold, for the private detail file only
                     o['reader'] = shape_period_closes(extracts[table], m, salt)[1]
             continue
+        extra = {}
         if table == 'journal':
             if 'period_close' not in tables:
                 o.update(state='not shaped', reason='period_close was not shaped, and every journal needs its period there')
                 continue
             rows, rd = shape_journal(extracts[table], m, salt, observed['period_close']['reader'].names)
         else:
-            rows, rd = SHAPERS[table, m.get('shape')](extracts[table], m, salt)
+            extra = {'joins': joins} if (table, m.get('shape')) == ('period_close', 'close') else {}
+            rows, rd = SHAPERS[table, m.get('shape')](extracts[table], m, salt, **extra)
         o['reader'] = rd
         why = rd.problem() or (None if rows else 'no row of the extract could be shaped')
+        if extra and why == "the extract holds nothing for: period_end" and rd.filled['period']:
+            why = NO_JOINED_END
         if why:
             o.update(state='not shaped', reason=why)
             continue
@@ -810,7 +940,7 @@ def _not_assessable(r, why):
         r.pop(k, None)
 
 
-def qualify(res, observed, windowed=()):
+def qualify(res, observed, windowed=(), partial=()):
     """Mark in the pack's results what the shaped rows cannot support. On instance-level rows BP-02 is not
     assessable: its thresholds are for a wait on a step, and an end-to-end duration against them would be a false
     red, amber or green. BP-06 counts instances and stands. On step-level rows (event records) it is the other way
@@ -822,6 +952,10 @@ def qualify(res, observed, windowed=()):
         for r in res['results']:
             if r['id'] == FIN03:
                 _not_assessable(r, pc.get('reason') or NO_PERIOD_END)
+    elif pc.get('state') == 'shaped' and 'period_close' in partial:
+        for r in res['results']:
+            if r['id'] == FIN03:
+                r['note'] = '; '.join(x for x in (r.get('note'), PARTIAL_NOTE) if x)
     o = observed.get('bp_step') or {}
     if o.get('state') != 'shaped':
         return res
@@ -883,6 +1017,9 @@ def limits(observed, mappings):
         for role, (kind, needed) in (roles(m) if m else ROLES[table]).items():
             spec = (m or {'fields': {}})['fields'].get(role, {})
             f = spec.get('field')
+            if spec.get('join'):
+                lk = load_lookups()[spec['join']]
+                f = f"{lk['data_source']}.{lk['value']} (joined)"
             got = sorted(rd.seen[role]) if rd else []
             state = ('not named in the mapping' if not f else 'not in the extract' if not got else
                      'read' if rd.filled[role] else 'arrived, but no value could be read')
