@@ -135,6 +135,17 @@ def test_the_preview_states_the_date_and_first_pay_period(t):
         r = t.as_(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + {d});")
         assert r.returncode and '5 days from today at the earliest' in r.stderr, d
     assert t.js(OTHER, f"select me_bank_change('{IBAN}', null, null, null);")['effective_from'] == str(TODAY + datetime.timedelta(days=5))
+    # The hold counts in UTC days, whatever the session's time zone (12 hours behind, today could be yesterday).
+    r = t.as_(OTHER, f"set local timezone = 'Etc/GMT+12'; select me_bank_change('{IBAN}', null, null, (now() at time zone 'UTC')::date + 4);")
+    assert r.returncode and '5 days from today at the earliest' in r.stderr
+    # A later period already sent to payroll refuses an earlier start too: pay from it would reach that period.
+    later = (TODAY.replace(day=1) + datetime.timedelta(days=95)).replace(day=1)
+    t.sql(f"insert into payroll_export (period, reference) values (daterange('{later}', ('{later}'::date + interval '1 month')::date), 'test-later')")
+    try:
+        r = t.as_(OTHER, f"select me_bank_change('{IBAN}', null, null, current_date + 7);")
+        assert r.returncode and 'already sent to payroll' in r.stderr
+    finally:
+        t.sql("delete from payroll_export where reference = 'test-later'")
     # Never inside a pay period already sent to payroll; a date in the next period is fine.
     t.sql(f"insert into payroll_export (period, reference) values (daterange('{start}', ('{start}'::date + interval '1 month')::date), 'test')")
     try:
@@ -257,6 +268,14 @@ def test_a_session_cannot_queue_messages_to_people(t):
         assert r.returncode and why in r.stderr, topic
     # An ordinary topic still goes in.
     assert t.as_(ME, f"insert into outbox (topic, subject_id) values ('note.added', '{pid(ME)}');").returncode == 0
+    # A temporary pg_class that names the session's role as the outbox owner does not fool the guard.
+    me_role = t.val(f"select oid from pg_roles where rolname = '{t.login}'")
+    r = t.as_(ME, f"""create temp table pg_class (oid oid, relowner oid);
+        insert into pg_temp.pg_class values ('outbox'::regclass, {me_role});
+        set local search_path = pg_temp, public, pg_catalog;
+        insert into public.outbox (topic, subject_id, payload) values ('notify.bank_change.code', '{pid(ME)}', '{{"code": "123456"}}');""")
+    assert r.returncode and 'message to a person' in r.stderr, r.stderr
+    assert t.val("select count(*) from outbox where payload ->> 'code' = '123456'") == '0'
 
 
 def test_my_own_contact_details_change_only_freshly_signed_in_by_me_three_times_a_day(t):

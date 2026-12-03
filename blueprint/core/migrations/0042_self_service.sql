@@ -133,9 +133,12 @@ end $$;
 -- session, an agent or a service account inserting directly is refused a notify.* topic, and every topic they queue
 -- must be in the canonical form (lower case, dotted), so 'NOTIFY.x' or ' notify.x' cannot slip past a sender's
 -- routing. One-role policies and core_service_access stay as they are.
-create function core_outbox_topic_guard() returns trigger language plpgsql as $$
+create function core_outbox_topic_guard() returns trigger language plpgsql
+set search_path = pg_catalog, pg_temp as $$
 begin
-  if pg_has_role(current_user, (select relowner from pg_class where oid = tg_relid), 'usage') then
+  -- Qualified, with the search path pinned: an invoker function would otherwise resolve pg_class or an operator
+  -- through a session's own temporary objects.
+  if pg_catalog.pg_has_role(current_user, (select c.relowner from pg_catalog.pg_class c where c.oid = tg_relid), 'usage') then
     return new;
   end if;
   if new.topic is null or new.topic !~ '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$' then
@@ -299,15 +302,17 @@ create function core_bank_requests_expire(p_person uuid) returns void language s
 $$;
 
 -- Why a pay account change the person makes themselves cannot start on p_from, or null. It starts no earlier than
--- 5 days from today, so HR and the person have time to act on the notices before pay moves, and never inside a pay
--- period already sent to payroll. (SEC-046 adds the same hold to the HR path.)
+-- 5 days from today, so HR and the person have time to act on the notices before pay moves, and never where a pay
+-- period it would reach (the one holding p_from or any later one) was already sent to payroll. Today is the UTC date
+-- (the bank functions pin timezone), so a session's TimeZone cannot shorten the hold. (SEC-046 adds the same hold
+-- to the HR path.)
 create function core_bank_self_hold(p_from date) returns text language sql stable security definer as $$
   select case
     when p_from < current_date + 5 then
       'a change you make yourself starts 5 days from today at the earliest (' || (current_date + 5) || ')'
     when exists (select 1 from payroll_export pe
-                 where pe.period && daterange(date_trunc('month', p_from)::date, (date_trunc('month', p_from) + interval '1 month')::date)) then
-      'the pay period holding ' || p_from || ' was already sent to payroll; choose a date in a later period'
+                 where pe.period && daterange(date_trunc('month', p_from)::date, null)) then
+      'a pay period from ' || p_from || ' on was already sent to payroll; choose a date after the last period sent'
   end
 $$;
 
@@ -437,6 +442,7 @@ begin
   end if;
   -- The hold and the contact rule are checked again: a day may have passed, a period been exported, or a contact
   -- changed since the request.
+  perform core_bank_writer(me, r.effective_from, 'me_bank_change_confirm');   -- the bank write grant, again
   hold := core_bank_self_hold(r.effective_from);
   if hold is not null or core_contact_recently_changed(me) then
     update bank_change_request set status = 'expired', closed_at = now() where id = r.id;
@@ -475,7 +481,9 @@ end $$;
 create function core_contact_self_check(p_person uuid, p_what text) returns void language plpgsql volatile security definer as $$
 begin
   if p_person is distinct from core_person_id() then return; end if;
-  perform pg_advisory_xact_lock(hashtextextended('person_contact:' || p_person::text, 0));
+  -- The person's contact row, locked for update (core_app cannot take that lock itself); a person with no row yet
+  -- has no history to count past, and two first inserts collide on the key.
+  perform 1 from person_contact where person_id = p_person for update;
   if core_via_agent() is not null then
     raise exception '%: hr/change_contact_information is draft_only; the person saves it themselves (/me)', p_what
       using errcode = 'insufficient_privilege';
@@ -678,6 +686,14 @@ do $$ declare f text; begin
                            'me_change_preferred_name(text, boolean)', 'me_overview(uuid)'] loop
     execute format('alter function %s set search_path = %I, pg_temp', f, current_schema());
     execute format('revoke execute on function %s from public', f);
+  end loop;
+end $$;
+do $$ declare f text; begin
+  foreach f in array array['core_bank_writer(uuid, date, text)', 'core_bank_self_hold(date)', 'core_bank_apply(uuid, text, text, text, date, text)',
+                           'me_bank_change(text, text, text, date, boolean)', 'me_bank_change_confirm(uuid, text)',
+                           'me_bank_change_cancel(uuid)', 'person_set_bank_account(uuid, text, text, text, date)',
+                           'person_cancel_bank_change(uuid, date)', 'core_pay_period_from(date)'] loop
+    execute format('alter function %s set timezone = %L', f, 'UTC');
   end loop;
 end $$;
 grant execute on function me_bank_change(text, text, text, date, boolean), me_bank_change_confirm(uuid, text),
