@@ -56,17 +56,16 @@ Owns: `mcp/`, `api/`, `evals/`.
 | 1 | AI-017 Serve Finance and the contract ids from the map MCP server, built from the KB manifests | P1 | in_progress | yes |
 | 2 | AI-019 Return typed results and keep an anonymous miss log that feeds the eval set | P1 | in_progress | yes |
 | 3 | AI-033 One kill switch covers time approval by rule in both the act engine and PSA | P1 | in_progress | yes |
-| 4 | AI-014 Seed a 500-person demo company that runs hire to first invoice | P2 | in_progress | yes |
-| 5 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
-| 6 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | picked | yes |
-| 7 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
-| 8 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
-| 9 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
-| 10 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
-| 11 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on AI-014, HR-007 |
-| 12 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, AI-014, HR-007, PSA-006, SEC-008 |
-| 13 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
-| 14 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
+| 4 | AI-037 Project status page uses the shared site header and the Tenant Atlas mark | P2 | picked | yes |
+| 5 | AI-043 Make the free-model eval score all three suites and find out why it scores 12.5% | P2 | picked | yes |
+| 6 | AI-007 Add hybrid semantic search over the map as an MCP search tool | P1 | proposed | waits on AI-017, AI-019 |
+| 7 | AI-018 Grade chain rows by their hops and let every list tool filter and sort by grade | P1 | proposed | waits on AI-017 |
+| 8 | AI-020 Add list_checks and explain_check tools over the assessment check catalogue | P1 | proposed | waits on AI-017 |
+| 9 | AI-026 Give the live tenant endpoint its own release path, its own sealing key with versions, and revocation of one sign-in | P1 | proposed | waits on AI-022 |
+| 10 | AI-008 Extend evals to act tools and text-to-SQL, and gate releases on the scorecard | P2 | proposed | waits on HR-007 |
+| 11 | AI-009 Answer plain-language questions with the query, definition and data date shown | P2 | proposed | waits on AI-008, HR-007, PSA-006, SEC-008 |
+| 12 | AI-013 Route tasks to model tiers by configuration, with a no-model path for every process | P2 | proposed | waits on AI-008 |
+| 13 | AI-015 Schedule agents that refresh the knowledge bases through pull requests | P2 | proposed | waits on AI-017 |
 
 ## HR app
 
@@ -209,8 +208,8 @@ Owns: `tenantbuild/`, `.github/workflows/tenant-build.yml`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
-| 2 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | picked | yes |
+| 1 | TB-009 Report library: report packs that a package can call in, built and checked in the tenant | P2 | in_progress | yes |
+| 2 | TB-014 Append each Tenant Build run ledger to the Worker's write ledger | P2 | in_progress | yes |
 | 3 | TB-010 Before and after: capture the tenant before a package, score it after, and diff the two | P2 | picked | yes |
 | 4 | TB-011 Customer data loads: private input files, larger batches and a menu page | P2 | proposed | yes |
 

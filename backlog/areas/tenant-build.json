@@ -229,7 +229,7 @@
     "TB-001"
    ],
    "evidence": "engine/ (report_definition.yaml); health TH RaaS reports",
-   "status": "picked"
+   "status": "in_progress"
   },
   {
    "id": "TB-010",

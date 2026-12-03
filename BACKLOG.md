@@ -1919,7 +1919,7 @@ Personas: caio, cio. From wishes: CAIO-11. Depends on: AI-003, AI-017, MAP-002, 
 
 ### AI-014 Seed a 500-person demo company that runs hire to first invoice
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** Nobody can judge the product without a six-month implementation, and evals, Q&A and the inbox have no shared, safe data to run against. PSA-001 now plans a seeded demo practice and ASM-001 a synthetic tenant extract, so three seeds could drift apart.
 
@@ -7780,7 +7780,7 @@ Personas: cio, chro, cfo. From wishes: . Depends on: TB-004, TB-002. Evidence: t
 
 ### TB-009 Report library: report packs that a package can call in, built and checked in the tenant
 
-P2 · value 3 · effort M · build · status picked
+P2 · value 3 · effort M · build · status in_progress
 
 **Problem.** Each package needs a few reports to prove it was built, and custom reports cannot be created by web service.
 
