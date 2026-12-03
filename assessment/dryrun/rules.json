@@ -1,0 +1,150 @@
+{
+  "title": "People-side check rules run as live warnings in the HR dry run (HR-019)",
+  "notes": "One rule format for the assessment and the target system's dry run. Each rule names the catalogue check it is (check_ref, kb/library/assessment/checks.csv) and, where the assessment runs the same check, the assessment check whose thresholds it uses (assessment_check). Every param names where its value comes from: 'assessment' takes it from that check's thresholds as the benchmark library holds them (assessment/benchmarks/library.py thresholds()), 'catalogue' from the catalogue's threshold text. build_rules_sql.py resolves the values and writes blueprint/core/policy/people_rules.sql, which blueprint/core/migrate.sh loads into hr_people_rule on every run; the SQL in migration 0045 evaluates each rule against the proposed after-state of a hire or job change. Changing a threshold in the pack and library and rebuilding changes the dry run and the assessment together, with no code change. Warnings never write anything and never block unless severity is 'error'.",
+  "rules": [
+    {
+      "rule_id": "HR019-ORG01-MANAGER-OF-ONE",
+      "check_ref": "ORG-01",
+      "assessment_check": "ASM-ORG-02",
+      "applies_to": ["hire", "change_job"],
+      "severity": "warning",
+      "params": {"span": {"from": "catalogue", "value": 1, "text": "1 = manager of one"}},
+      "title": "A manager would have exactly one direct report",
+      "why_it_matters": "A manager of one is a layer without a team: it slows approvals, blurs accountability and often exists only to justify a grade.",
+      "next_step": "Check the team is meant to be this small; otherwise move the person into a neighbouring team or give the manager a real team."
+    },
+    {
+      "rule_id": "HR019-ORG01-WIDE-SPAN",
+      "check_ref": "ORG-01",
+      "assessment_check": "ASM-ORG-03",
+      "applies_to": ["hire", "change_job"],
+      "severity": "warning",
+      "params": {"max_span": {"from": "assessment", "key": "sql_literals", "index": 0}},
+      "title": "A manager would have more direct reports than the wide-span threshold",
+      "why_it_matters": "Very wide spans mean little coaching and slow feedback unless the work is highly standardised; burnout of the manager is the usual first symptom.",
+      "next_step": "Confirm the work is standardised, or add a team lead before the team grows further."
+    },
+    {
+      "rule_id": "HR019-ORG03-NO-MANAGER",
+      "check_ref": "ORG-03",
+      "assessment_check": null,
+      "applies_to": ["hire", "change_job"],
+      "severity": "warning",
+      "params": {},
+      "title": "The person would join a team whose own manager seat is empty",
+      "why_it_matters": "A team with no manager of its own routes every approval to someone further up, who knows the work less and decides more slowly.",
+      "next_step": "Fill the manager seat or merge the team into the one above before adding people to it."
+    },
+    {
+      "rule_id": "HR019-ORG03-TEAM-LEFT-EMPTY",
+      "check_ref": "ORG-03",
+      "assessment_check": null,
+      "applies_to": ["change_job"],
+      "severity": "warning",
+      "params": {},
+      "title": "The move would leave the person's old team with nobody in it",
+      "why_it_matters": "An empty team is structural debris: it still appears in reports, routing and security, and confuses every headcount.",
+      "next_step": "Close or merge the old team once the move is done."
+    },
+    {
+      "rule_id": "HR019-ORG05-MANAGER-SEAT-VACATED",
+      "check_ref": "ORG-05",
+      "assessment_check": null,
+      "applies_to": ["change_job"],
+      "severity": "warning",
+      "params": {},
+      "title": "The person holds their team's manager seat and the move would leave it empty",
+      "why_it_matters": "A team without its manager runs on an acting manager: approvals move up a level and the team's people lose their one-to-ones.",
+      "next_step": "Plan the successor or an acting manager with a dated delegation before the move takes effect."
+    },
+    {
+      "rule_id": "HR019-ORG05-VACANCY-LOAD",
+      "check_ref": "ORG-05",
+      "assessment_check": null,
+      "applies_to": ["change_job"],
+      "severity": "warning",
+      "params": {"max_vacancy_share": {"from": "catalogue", "value": 0.15, "text": "15%"}},
+      "title": "After the move, more than the threshold share of the old team's positions would be vacant",
+      "why_it_matters": "A team running on vacancies carries the work of the empty seats: overtime, missed deadlines and the next resignation.",
+      "next_step": "Open the requisition for the vacated position now, or move the work before the person leaves the team."
+    },
+    {
+      "rule_id": "HR019-JA01-PROFILE-INCOMPLETE",
+      "check_ref": "JA-01",
+      "assessment_check": null,
+      "applies_to": ["hire", "change_job"],
+      "severity": "warning",
+      "params": {},
+      "title": "The job profile is missing its family, level, grade or category",
+      "why_it_matters": "Without a family, level, grade and category the job cannot be checked against a pay range or reported for pay transparency, and everyone put on it inherits the gap.",
+      "next_step": "Ask HR to complete the job profile (HR-017) before the change takes effect."
+    },
+    {
+      "rule_id": "HR019-RW03-COMPA-RATIO",
+      "check_ref": "RW-03",
+      "assessment_check": "ASM-RW-01",
+      "applies_to": ["hire", "change_job"],
+      "severity": "warning",
+      "params": {"min_compa": {"from": "assessment", "key": "sql_literals", "index": 0},
+                 "max_compa": {"from": "assessment", "key": "sql_literals", "index": 1}},
+      "title": "Pay would sit far from the grade midpoint",
+      "why_it_matters": "Pay far below the midpoint is a flight risk; far above it is a premium that is hard to justify and hard to undo.",
+      "next_step": "Check the grade is right for the job; otherwise bring the pay closer to the midpoint or record why it is not."
+    },
+    {
+      "rule_id": "HR019-RW04-ABOVE-INCUMBENTS",
+      "check_ref": "RW-04",
+      "assessment_check": "ASM-RW-04",
+      "applies_to": ["hire"],
+      "severity": "warning",
+      "params": {"recent_years": {"from": "assessment", "key": "recent_years"}},
+      "title": "A new hire would be paid above the median of longer-serving people in the same job",
+      "why_it_matters": "New hires paid above loyal incumbents is pay compression: incumbents find out, then leave or ask for a rise, and fixing it later costs more.",
+      "next_step": "Budget the incumbents' gap for the next pay review, or bring the offer to the incumbents' level."
+    },
+    {
+      "rule_id": "HR019-RW04-PAY-INVERSION",
+      "check_ref": "RW-04",
+      "assessment_check": "ASM-RW-03",
+      "applies_to": ["hire", "change_job"],
+      "severity": "warning",
+      "params": {},
+      "title": "The person would be paid at or above their manager",
+      "why_it_matters": "When a report earns as much as their manager, promotion stops paying and managers disengage; it is often a sign of compression from market hiring.",
+      "next_step": "Check whether the person is a specialist on a higher market rate; otherwise review the manager's pay or grade too."
+    },
+    {
+      "rule_id": "HR019-DQ01-OVERLAPS-EARLIER-EMPLOYMENT",
+      "check_ref": "DQ-01",
+      "assessment_check": null,
+      "applies_to": ["hire"],
+      "severity": "error",
+      "params": {},
+      "title": "A rehire would start on or before the last day of the person's earlier employment",
+      "why_it_matters": "Overlapping employments for one person are an impossible date: pay, service and leave would be counted twice.",
+      "next_step": "Move the hire date after the earlier employment's last day, or correct the earlier termination first."
+    },
+    {
+      "rule_id": "HR019-DQ01-AGE-AT-HIRE",
+      "check_ref": "DQ-01",
+      "assessment_check": "ASM-DQ-02",
+      "applies_to": ["hire"],
+      "severity": "warning",
+      "params": {"min_age_at_hire": {"from": "assessment", "key": "sql_literals", "index": 0}},
+      "title": "The person would be younger than the minimum age at hire",
+      "why_it_matters": "An age below the minimum is usually a wrong date of birth, and when it is right it brings working-time and safeguarding rules.",
+      "next_step": "Check the date of birth; if it is right, follow the young-worker process before the start date."
+    },
+    {
+      "rule_id": "HR019-DQ01-POSSIBLE-DUPLICATE",
+      "check_ref": "DQ-01",
+      "assessment_check": null,
+      "applies_to": ["hire"],
+      "severity": "warning",
+      "params": {},
+      "title": "A new person has the same name as someone already on file",
+      "why_it_matters": "A duplicate person splits one history across two records; if both become active, both can be paid.",
+      "next_step": "If it is the same person, hire them with their existing person_id instead of creating a new one."
+    }
+  ]
+}
