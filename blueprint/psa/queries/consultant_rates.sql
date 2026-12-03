@@ -1,6 +1,8 @@
 -- PSA-001: from a consultant to their bill rate and cost rate in one query.
 -- worker (core person + employment, PSA worker_profile) -> resource_assignment -> project -> contract_line
 -- -> rate_card_line for the assignment's role. Margin is bill rate less cost rate per hour.
+-- SEC-030: run as the database owner (a report). Signed in through core_app the cost_rate column is refused; one
+-- person's cost rate comes from v_worker_cost, which shows it only to that person and to roles with the compensation grant.
 -- psql -v worker_number=PSA-0001 -f blueprint/psa/queries/consultant_rates.sql   (search_path must include psa)
 select e.worker_number, p.preferred_name, pj.code as project, r.name as role,
        rl.rate as bill_rate, wp.cost_rate, rl.rate - wp.cost_rate as margin_per_hour,
