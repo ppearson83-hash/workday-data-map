@@ -24,12 +24,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
  },
  {
-  "number": 371,
-  "title": "INT-038: prebuilt Salesforce connector (workers to Contacts, customers to Accounts)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
- },
- {
   "number": 373,
   "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
   "state": "Ready for review",
@@ -56,7 +50,13 @@
  {
   "number": 380,
   "title": "Fabric: readers get no SQL or OneLake access, probed as a real reader (FAB-009)",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
+ },
+ {
+  "number": 381,
+  "title": "INT-005: true deltas in the engine host (snapshot diffing)",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/381"
  }
 ]
