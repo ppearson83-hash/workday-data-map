@@ -123,3 +123,8 @@ invoice,approved_by,core.person,core.person.id (unchanged),PSA-005
 invoice,reverses_invoice_id,psa.invoice,psa.invoice.id (unchanged),PSA-005
 invoice_line_source,invoice_line_id,psa.invoice_line,psa.invoice_line.id (unchanged),PSA-005
 invoice_line_source,billable_transaction_id,psa.billable_transaction,psa.billable_transaction.id (unchanged),PSA-005
+budget_version,project_id,psa.project,psa.project.id (unchanged),PSA-006
+budget_version,created_by,core.person,core.person.id (unchanged),PSA-006
+project_budget_line,budget_version_id,psa.budget_version,psa.budget_version.id (unchanged),PSA-006
+project_transaction,reverses_transaction_id,psa.project_transaction,psa.project_transaction.id (unchanged),PSA-006
+project_transaction,recorded_by,core.person,core.person.id (unchanged),PSA-006

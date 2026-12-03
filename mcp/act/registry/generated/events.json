@@ -776,6 +776,22 @@
       }
     },
     {
+      "type": "project_budget.amended",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project",
+      "description": "A project's budget gained a new version from a date (PSA-006). Earlier versions stay reportable as of their dates.",
+      "example": {
+        "version": 2,
+        "lines": 3
+      },
+      "system": "psa 0014 project financials (amend_budget)",
+      "dataschema": "urn:tenant-atlas:events:project_budget.amended:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "project_milestone.marked_complete",
       "version": 1,
       "emitted_by": "system",
@@ -788,6 +804,23 @@
       },
       "system": "psa 0012 schedule engine (complete_milestone)",
       "dataschema": "urn:tenant-atlas:events:project_milestone.marked_complete:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "project_transaction.reversed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "project_transaction",
+      "description": "A billing admin corrected the project actuals ledger with a row that reverses an earlier one (PSA-006). Ledger rows are never changed or deleted.",
+      "example": {
+        "project_id": "00000000-0000-0000-0000-000000000001",
+        "reverses": "00000000-0000-0000-0000-000000000002",
+        "quantity": -7.5
+      },
+      "system": "psa 0014 project financials (reverse_project_transaction)",
+      "dataschema": "urn:tenant-atlas:events:project_transaction.reversed:v1",
       "data_schema": {
         "type": "object"
       }

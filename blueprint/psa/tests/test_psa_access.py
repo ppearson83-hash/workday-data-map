@@ -103,11 +103,13 @@ def w():
       ('{pos(core_pm_sub)}', 'project_manager', 'org_subtree', '{above}'), ('{pos(core_pm_all)}', 'project_manager', 'all', null);
       insert into staffing_role (person_id, role) values ('{rm}', 'resource_manager');""")
     # Start the project with no booked time: PSA-003 turns the seed's approved time into transactions, so clear those
-    # (and their append-only billable rows, guard off for this throwaway database only) to count exactly what follows.
+    # (and their append-only billable rows; both guards off for this throwaway database only) to count exactly what follows.
     owner(f"""alter table billable_transaction disable trigger trg_billable_transaction_guard;
       delete from billable_transaction where project_transaction_id in (select id from project_transaction where project_id = '{proj}');
       alter table billable_transaction enable trigger trg_billable_transaction_guard;
-      delete from project_transaction where project_id = '{proj}';""")
+      alter table project_transaction disable trigger trg_project_transaction_append_only;
+      delete from project_transaction where project_id = '{proj}';
+      alter table project_transaction enable trigger trg_project_transaction_append_only;""")
     # Time booked to the project: three workers on one role, one on another (so the role costs must stay hidden).
     roles =owner("select string_agg(id::text, ' ' order by name) from project_role").split()
     emp = lambda person: owner(f"""select ra.employment_id from resource_assignment ra join employment e on e.id = ra.employment_id
@@ -197,7 +199,10 @@ def test_project_cost_is_at_standard_never_actual(w, agent):
     try:
         assert abs(float(read()[0]['total']) - before - round(13 * band[w['roles'][1]], 2) + round(5 * band[w['roles'][1]], 2)) < 0.005
     finally:
-        owner(f"delete from project_transaction where project_id = '{p}' and cost_amount = 4321.99")
+        # The ledger is append-only (PSA-006); this throwaway database lifts the guard to take the probe row back out.
+        owner(f"""alter table project_transaction disable trigger trg_project_transaction_append_only;
+          delete from project_transaction where project_id = '{p}' and cost_amount = 4321.99;
+          alter table project_transaction enable trigger trg_project_transaction_append_only;""")
     # People who do not run the project get no rows.
     for who in ('outsider', 'payroll'):
         assert count(w[who], f"select 1 from v_project_cost where project_id = '{p}'", agent) == 0, who
@@ -240,7 +245,8 @@ def test_project_rows_are_not_written_directly(w):
         assert not ok and ('row-level security' in err or 'permission denied' in err), sql
     for t in ('project', 'project_transaction', 'resource_assignment', 'worker_profile', 'project_role'):
         ok, out = as_person(w['pm'], f"with d as (delete from {t} returning 1) select count(*) from d;")
-        assert ok and out == '0', (t, out)
+        # The actuals ledger goes further (PSA-006): no session role may delete from it at all.
+        assert (ok and out == '0') or (t == 'project_transaction' and 'permission denied' in out), (t, out)
 
 
 def test_a_leaver_no_longer_reads_the_project(w):

@@ -144,6 +144,36 @@ Migration `0013_draft_invoices.sql`.
 Not yet: sending, credit notes for part of an invoice, more than one tax rate per code, and multi-currency invoices.
 Tests: `blueprint/psa/tests/test_draft_invoices.py`.
 
+## Project budget, actuals and margin (PSA-006)
+
+Migration `0014_project_financials.sql`. Every project gets one page of budget, actuals and margin, built on one ledger.
+
+- **The ledger.** `project_transaction` is append-only for every role: a trigger refuses UPDATE, DELETE and TRUNCATE
+  even for the owner, and `core_app` holds none of those privileges. A correction is a new row that reverses the old
+  one: `reverse_project_transaction(id, reason)`, by a billing admin acting as a person, once per row, with the event
+  `project_transaction.reversed`. The billable row is left alone; write it off in the hub if the work should not be billed.
+- **Budgets come in versions.** `budget_version` (number, effective date, reason, who) holds `project_budget_line`
+  rows that never change. `amend_budget(project, lines, reason, effective)` adds the next version, by the manager or a
+  billing admin, and writes `project_budget.amended`. The budget on a date is the latest version that started on or
+  before it, so the old baseline is still reportable as of its date. The seed makes each project's header hours its version 1.
+- **Owner reports.** `v_project_financials`, `v_customer_financials` and `v_practice_financials`, at actual cost, with
+  every metric defined in the view comment: hours, billable hours, utilisation (billable over all hours), revenue,
+  billed, written off, cost, margin, margin %, budget used, and the EAC inputs (hours left in the budget priced at
+  cost and revenue per hour so far). Revoked from `core_app`: people read the page instead.
+- **The page.** `get_project_health(project, as_of)` for whoever runs or bills the project. Cost is actual only when
+  the caller may see every member's pay; otherwise it is standard cost (hours by role times the band, SEC-030), so a
+  project manager never sees one person's cost rate. It compares the last four weeks with the four before and ranks
+  what moved the margin in money: bill rate, share of hours not billed, cost mix, write-offs and hours held with no
+  rate. Then it says what to do, by fixed rules and no model: add a rate for a role, review non-billable time on the
+  task that took most of it, amend the budget or raise a change order when hours run 10 points ahead of the
+  schedule, act when the forecast margin is 5 points under budget, draft an invoice for work over 30 days old, and
+  check the plan when no time was booked for two weeks.
+- `apps/psa/web` renders it: `apps/psa/web/run.sh` serves it on local port 4200 with demo sign-in (try
+  `consultant56@demo-consulting.invalid`); `render.mjs` is a pure function from the JSON to HTML with a unit test.
+- Tests: `tests/test_project_financials.py` checks the owner views against the hand calculation in
+  `tests/fixtures/project_financials_expected.csv` for PRJ-001, PRJ-003 and PRJ-007, the append-only ledger, budget
+  versions as of a date, standard cost for the manager, the metric comments, and a margin drop that names its causes.
+
 ## Project span (PSA-018)
 
 Who approves time and staffing for whom on the project side, next to the line view. The definition is written once in [project_span/definition.txt](project_span/definition.txt), and migration [0005](migrations/0005_project_span.sql) puts the same text on `psa.project_span(as_of date)` and on the view `psa.v_project_span` (today) as their COMMENT. Each row gives a person's `projects_managed`, `direct_reports` (Worker's Manager), `project_members` and `combined_span` (the distinct union).

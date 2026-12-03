@@ -1580,3 +1580,14 @@ psa,invoice_line_source,billable_transaction_id,internal,"Which billable rows an
 psa,invoice_line_source,amount,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,released_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
 psa,invoice_line_source,created_at,internal,"Which billable rows an invoice line bills: bill amounts only, no pay or cost.",blueprint/psa/schema.sql
+psa,project_budget_line,budget_version_id,internal,Business data with no personal detail beyond work identity.,blueprint/psa/schema.sql
+psa,project_transaction,reverses_transaction_id,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
+psa,project_transaction,reason,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
+psa,project_transaction,recorded_by,internal,"Correcting entries on the project ledger: why and by whom (work identity), no pay detail beyond the cost already on the row.",blueprint/psa/schema.sql
+psa,budget_version,id,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,project_id,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,version_no,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,effective_from,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,reason,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,created_by,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
+psa,budget_version,created_at,internal,"Budget versions of a project: amounts and dates, no pay or personal data.",blueprint/psa/schema.sql
