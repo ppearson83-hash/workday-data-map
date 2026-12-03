@@ -30,6 +30,11 @@ close source is joined to) is found as extract/<its data source>.jsonl in any of
 If the first store holds shaped/people.tsv (run_local.py), its workers are loaded beside the tables, and no worker id
 may appear in any table. It makes no network request and prints file names and fixed words, never a number or a
 value. Every store must be outside every git work tree and every public/ folder.
+
+A holiday calendar (ASM-027) is the customer's own file, holidays.csv in the first store, one YYYY-MM-DD date a line (an optional
+first line "date"); anything else is refused before a file is written, and the file goes into the snapshot. With it,
+BP-02 counts a wait in business days (weekdays that are not holidays) and calls more than 5 a working week; without
+it, calendar days and more than 7. The report says which. The weekend is Saturday and Sunday.
 """
 import datetime as dt
 import json
@@ -51,6 +56,31 @@ Refused, storemod = run_local.Refused, run_local.storemod
 PACK = HERE.parent / 'packs' / 'events.json'
 PARTIAL = 'events_partial.json'     # written by demo_pull.pull_with_lookups when a read failed or the lookup was capped
 WHO = {c['id']: c.get('who_can_fix') for c in json.loads(PACK.read_text())['checks']}    # roles, never names
+
+
+HOLIDAYS = 'holidays.csv'
+
+
+def read_holidays(store):
+    """The customer's holiday calendar (ASM-027): holidays.csv in the first store, one YYYY-MM-DD date a line (a
+    header line and blank lines are skipped). With it, waits count business days; without it, calendar days."""
+    path = Path(store) / HOLIDAYS
+    if not path.is_file():
+        return []
+    out = []
+    lines = path.read_text(encoding='utf-8-sig').splitlines()      # utf-8-sig: a spreadsheet's byte-order mark is not a header
+    for n, line in enumerate(lines):
+        v = line.split(',', 1)[0].strip()
+        if not v or (n == 0 and v.lower() in ('date', 'holiday', 'holiday_date')):
+            continue
+        try:
+            ok = bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}', v)) and dt.date.fromisoformat(v)
+        except ValueError:
+            ok = False
+        if not ok:
+            raise Refused(f'{HOLIDAYS}: every line must start with a date written YYYY-MM-DD (an optional first line "date")')
+        out.append({'holiday_date': v})
+    return out
 
 
 def _base(data_source):
@@ -150,6 +180,7 @@ def run(store_dirs, mappings_dir=None, today=None):
             files[table], origin[table], mappings[table] = p, s, m
     if not files:
         raise Refused('no event extract in the store: the pull read none of the sources the event mappings name')
+    holidays = read_holidays(store)      # refused here, before anything is written
     people = store / 'shaped' / 'people.tsv'
     workers = engine.read_tsv(people) if people.is_file() else []
     try:
@@ -178,9 +209,12 @@ def run(store_dirs, mappings_dir=None, today=None):
     ends = [d for d in map(finished, stores) if d]
     as_of = max(ends) if ends else (today or dt.date.today()).isoformat()
     status = {'events': 'ok', 'tables': {e['table']: e['state'] for e in entries}}
+    status['tables']['holiday'] = 'supplied' if holidays else 'not supplied'
     try:
         # read back from the files, so the run is on exactly what the store holds
         extra = {t: evx.read_table(store / 'events' / f'{t}.tsv') for t in tables}
+        if holidays:
+            extra['holiday'] = holidays
         res = evx.qualify(engine.run_pack(json.loads(PACK.read_text()), workers, as_of, extra=extra), observed, windowed,
                           partial={'period_close'} if any((s / PARTIAL).is_file() for s in stores) else ())
         out('results/events.json', json.dumps(res, indent=1) + '\n')
@@ -206,6 +240,8 @@ def run(store_dirs, mappings_dir=None, today=None):
         own = [p for p in (s / 'pull_record.json', s / 'reads.json') if p.is_file()]
         own += [p for t, p in files.items() if origin[t] == s] + [p for p in join_files.values() if p.parent.parent == s]
         keep = ([store / w for w in written] if n == 1 else []) + own
+        if n == 1 and holidays:
+            keep.append(store / HOLIDAYS)     # BP-02 counted business days from it: the snapshot must replay the same
         if keep:
             snap = storemod.put(snaps, f'{name}-events' + ('' if n == 1 else f'-pull{n}'), keep, days=max(days, 1),
                                 freeze_now=True, note=f'tenant pull {n} of {len(stores)}, event tables shaped and assessed (ASM-025)')

@@ -18,10 +18,12 @@
     "data": [
       "*.parquet",
       "*.arrow",
-      "blueprint.json",
       "manifest.json",
       "process_model.json",
       "task_cards.json"
+    ],
+    "data/blueprint": [
+      "*.json"
     ],
     "design/dist": [
       "design.css",

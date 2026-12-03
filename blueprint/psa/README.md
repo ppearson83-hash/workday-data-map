@@ -106,8 +106,13 @@ revenue recognition next, as Workday drives both from the same template-to-insta
   event.
 - **Kind-neutral**: the engine tables carry `kind` (billing or revenue) and no billing-specific column; the only
   kind-specific step is what a due installment is handed to.
-- **Who**: the project's manager or a `billing_admin`, as a signed-in person, never an agent. The engine tables are read
-  through `get_schedule(line)`; nobody selects them directly.
+- **Who and when**: the project's manager or a `billing_admin`, as a signed-in person, never an agent, for live lines
+  on an approved contract of a `fixed_fee` or `mixed` project. A `mixed` project bills its hours by time and its fixed
+  lines by schedule; a time-and-materials project gets no schedule, so work is never billed twice. Nothing falls due
+  after today. A line on hold or cancelled stops falling due. Back-dating a milestone more than 30 days, and applying
+  an amendment (it changes what the customer pays), are for a `billing_admin` who is not the project's manager; the
+  manager may preview an amendment. The engine tables are read through `get_schedule(line)` (people and their agents,
+  as `get_unbilled`); nobody selects them directly.
 
 The empty 0002 tables `billing_schedule`, `billing_installment`, `revenue_schedule` and `revenue_installment` are
 superseded and stay until the migration map moves. Not yet: cancelling a schedule, recurring and percent-complete

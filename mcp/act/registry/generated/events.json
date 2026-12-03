@@ -226,6 +226,142 @@
       }
     },
     {
+      "type": "customer_invoice.approved",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "invoice",
+      "description": "An invoice approver approved an invoice (PSA-005). The payload is the FIN-007 CloudEvents envelope with tax per line, also written once to the outbox for Finance or an external ledger.",
+      "example": {
+        "specversion": "1.0",
+        "id": "…",
+        "source": "/psa/billing",
+        "type": "customer_invoice.approved",
+        "subject": "invoice/…",
+        "data": {
+          "company_code": "DEMO-US",
+          "accounting_date": "2026-12-03",
+          "currency": "USD",
+          "memo": "Customer invoice INV-000001",
+          "document": {
+            "kind": "customer_invoice",
+            "id": "…",
+            "number": "INV-000001"
+          },
+          "party": {
+            "kind": "customer",
+            "code": "C-P000001",
+            "name": "…"
+          },
+          "total": 1000,
+          "tax_total": 200,
+          "gross_total": 1200,
+          "lines": [
+            {
+              "amount": 1000,
+              "tax_code": "STD20",
+              "tax_rate": 20,
+              "tax_amount": 200,
+              "category": "time",
+              "description": "…",
+              "dimensions": {
+                "project": "PRJ-002"
+              }
+            }
+          ]
+        }
+      },
+      "system": "psa 0013 invoicing (approve_invoice)",
+      "dataschema": "urn:tenant-atlas:events:customer_invoice.approved:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "customer_invoice.discarded",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "invoice",
+      "description": "A draft invoice was discarded with the reason in rationale; its rows are free to draft again (PSA-005).",
+      "example": {
+        "number": "INV-000002"
+      },
+      "system": "psa 0013 invoicing (discard_invoice)",
+      "dataschema": "urn:tenant-atlas:events:customer_invoice.discarded:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "customer_invoice.proposed",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "invoice",
+      "description": "A draft invoice was made from unbilled work (PSA-005). Nothing is invoiced until it is approved.",
+      "example": {
+        "lines": 3,
+        "rows": 42,
+        "currency": "USD",
+        "through": "2026-12-31",
+        "net_amount": 1000
+      },
+      "system": "psa 0013 invoicing (draft_invoice)",
+      "dataschema": "urn:tenant-atlas:events:customer_invoice.proposed:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "type": "customer_invoice.voided",
+      "version": 1,
+      "emitted_by": "system",
+      "subject_type": "invoice",
+      "description": "An approved invoice was voided by a reversal invoice (the subject), with the reason in rationale; amounts in the envelope are positive and the type gives the direction (PSA-005).",
+      "example": {
+        "specversion": "1.0",
+        "id": "…",
+        "source": "/psa/billing",
+        "type": "customer_invoice.voided",
+        "subject": "invoice/…",
+        "data": {
+          "company_code": "DEMO-US",
+          "accounting_date": "2026-12-03",
+          "currency": "USD",
+          "memo": "Customer invoice INV-000001",
+          "document": {
+            "kind": "customer_invoice",
+            "id": "…",
+            "number": "INV-000001"
+          },
+          "party": {
+            "kind": "customer",
+            "code": "C-P000001",
+            "name": "…"
+          },
+          "total": 1000,
+          "tax_total": 200,
+          "gross_total": 1200,
+          "lines": [
+            {
+              "amount": 1000,
+              "tax_code": "STD20",
+              "tax_rate": 20,
+              "tax_amount": 200,
+              "category": "time",
+              "description": "…",
+              "dimensions": {
+                "project": "PRJ-002"
+              }
+            }
+          ]
+        }
+      },
+      "system": "psa 0013 invoicing (void_invoice)",
+      "dataschema": "urn:tenant-atlas:events:customer_invoice.voided:v1",
+      "data_schema": {
+        "type": "object"
+      }
+    },
+    {
       "type": "fiscal_period.reopened",
       "version": 1,
       "emitted_by": "system",

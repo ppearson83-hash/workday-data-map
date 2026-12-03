@@ -15,8 +15,11 @@
 --   * amend_line_amount re-projects only the installments still scheduled (not yet due) to a new line amount, and
 --     returns the before and after; it changes nothing unless p_apply is true, and then records an amendment and an
 --     event.
---   * Who may: the project's manager or a billing_admin, as a signed-in person, never an agent. Reads of the engine
---     tables go through the functions; no one selects them directly.
+--   * Who may: the project's manager or a billing_admin, as a signed-in person, never an agent, for live lines on an
+--     approved contract of a fixed-fee or mixed project. Nothing falls due after today; back-dating a milestone more
+--     than 30 days and applying an amendment are for a billing_admin who is not the project's manager (an amendment
+--     changes what the customer pays). Reads go through get_schedule (people and their agents, as get_unbilled);
+--     no one selects the engine tables directly.
 --
 -- The older billing_schedule, billing_installment, revenue_schedule and revenue_installment tables (empty, from
 -- 0002) are superseded by this engine and stay only until the migration map moves to it.
@@ -264,7 +267,9 @@ CREATE FUNCTION schedule_make_due(p_installment uuid, p_date date) RETURNS boole
 BEGIN
   UPDATE schedule_installment SET status = 'due', due_date = p_date, updated_at = now()
    WHERE id = p_installment AND status = 'scheduled'
-     AND EXISTS (SELECT 1 FROM schedule s WHERE s.id = schedule_id AND s.status = 'active');
+     AND EXISTS (SELECT 1 FROM schedule s JOIN contract_line cl ON cl.id = s.contract_line_id
+                   JOIN customer_contract cc ON cc.id = cl.contract_id
+                  WHERE s.id = schedule_id AND s.status = 'active' AND cl.status = 'active' AND cc.status = 'approved');
   IF NOT FOUND THEN
     RETURN false;
   END IF;
@@ -280,6 +285,15 @@ DECLARE me uuid := schedule_may(p_contract_line); cl contract_line; cur char(3);
         lines schedule_template_line[]; amounts numeric[]; m int := 0; task uuid; tk project_task;
 BEGIN
   SELECT * INTO cl FROM contract_line WHERE id = p_contract_line;
+  IF cl.status <> 'active' OR NOT EXISTS (SELECT 1 FROM customer_contract cc WHERE cc.id = cl.contract_id AND cc.status = 'approved') THEN
+    RAISE EXCEPTION 'generate_schedule: line % is % or its contract is not approved; only live lines are scheduled', cl.id, cl.status
+      USING ERRCODE = '22023';
+  END IF;
+  -- Low: a time-and-materials project already bills its hours; a fixed fee on it would bill the work twice.
+  IF NOT EXISTS (SELECT 1 FROM project p WHERE p.id = cl.project_id AND p.billing_type IN ('fixed_fee', 'mixed')) THEN
+    RAISE EXCEPTION 'generate_schedule: the line''s project bills by time; schedules are for fixed-fee or mixed projects'
+      USING ERRCODE = '22023';
+  END IF;
   IF cl.line_type NOT IN ('fixed_fee', 'milestone', 'subscription') OR cl.amount IS NULL THEN
     RAISE EXCEPTION 'generate_schedule: line % is % with amount %; only fixed-fee, milestone or subscription lines with an amount are scheduled',
       cl.id, cl.line_type, cl.amount USING ERRCODE = '22023';
@@ -345,6 +359,12 @@ BEGIN
   IF tk.completed_on IS NOT NULL THEN
     RAISE EXCEPTION 'complete_milestone: % was completed on %', tk.name, tk.completed_on USING ERRCODE = '22023';
   END IF;
+  IF p_on IS NULL OR p_on > current_date THEN
+    RAISE EXCEPTION 'complete_milestone: a milestone is completed today or earlier, not on %', p_on USING ERRCODE = '22023';
+  END IF;
+  IF p_on < current_date - 30 AND NOT core_has_role('billing_admin') THEN
+    RAISE EXCEPTION 'complete_milestone: back-dating more than 30 days is for a billing admin' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   UPDATE project_task SET completed_on = p_on, percent_complete = 100, updated_at = now() WHERE id = p_task;
   FOR i IN SELECT si.id FROM schedule_installment si WHERE si.milestone_task_id = p_task AND si.status = 'scheduled'
            ORDER BY si.id LOOP
@@ -366,6 +386,10 @@ BEGIN
   IF me IS NULL OR core_via_agent() IS NOT NULL OR NOT billable_may(p_project, 'hold') THEN
     RAISE EXCEPTION 'release_due_installments: the project''s manager or a billing admin, as a person'
       USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_through IS NULL OR p_through > current_date THEN
+    RAISE EXCEPTION 'release_due_installments: installments fall due through today at the latest, not %', p_through
+      USING ERRCODE = '22023';
   END IF;
   FOR i IN SELECT si.id, si.planned_date FROM schedule_installment si JOIN schedule s ON s.id = si.schedule_id
              JOIN contract_line cl ON cl.id = s.contract_line_id
@@ -416,6 +440,15 @@ BEGIN
     RAISE EXCEPTION 'amend_line_amount: give a reason' USING ERRCODE = '22023';
   END IF;
   SELECT * INTO cl FROM contract_line WHERE id = p_contract_line FOR UPDATE;
+  IF cl.line_type NOT IN ('fixed_fee', 'milestone', 'subscription') THEN
+    RAISE EXCEPTION 'amend_line_amount: only fixed-fee, milestone or subscription lines are amended here, not %', cl.line_type
+      USING ERRCODE = '22023';
+  END IF;
+  IF p_apply AND (NOT core_has_role('billing_admin')
+                  OR EXISTS (SELECT 1 FROM project p WHERE p.id = cl.project_id AND p.manager_person_id = me)) THEN
+    RAISE EXCEPTION 'amend_line_amount: a billing admin who is not the project''s manager applies an amendment; the manager may preview it'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF p_new_amount IS NULL OR p_new_amount < 0 OR p_new_amount <> round(p_new_amount, 2) THEN
     RAISE EXCEPTION 'amend_line_amount: the new amount is a non-negative amount to the cent' USING ERRCODE = '22023';
   END IF;
@@ -450,6 +483,7 @@ BEGIN
     END IF;
   END LOOP;
   IF p_apply THEN
+    PERFORM 1 FROM customer_contract WHERE id = cl.contract_id FOR UPDATE;
     INSERT INTO contract_amendment (contract_id, amendment_number, amendment_type, effective_date, change_amount,
                                     description, snapshot)
     VALUES (cl.contract_id,

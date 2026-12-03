@@ -29,7 +29,7 @@ Privacy controls (ASM-003):
   sizes it released, so the record never holds a suppressed cell.
 """
 import re
-import hashlib, hmac, json, logging, math, secrets, sqlite3, statistics, sys
+import datetime, hashlib, hmac, json, logging, math, secrets, sqlite3, statistics, sys
 from collections import defaultdict
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "benchmarks"))
@@ -147,11 +147,14 @@ EXTRA = {
     "period_close": ["period", "period_end", "closed"],
     "journal": ["journal", "period", "posted", "source"],
     "time_block": ["worker", "project", "work_date", "hours", "billable", "billed"],
+    "account_reconciliation": ["account", "period", "due", "certified"],
+    "project_plan": ["project", "revenue", "cost", "budget_cost", "estimate_at_completion"],
+    "holiday": ["holiday_date"],
 }
 WAITING_ON = {"manager", "hr_partner", "finance_partner", "employee", "other"}
 EXTRA_FLAGS = {"absent_no_delegate", "billable", "billed"}
-EXTRA_NUMBERS = {"step_order", "hours"}
-EXTRA_DATES = {"started", "completed", "period_end", "closed", "posted", "work_date"}
+EXTRA_NUMBERS = {"step_order", "hours", "revenue", "cost", "budget_cost", "estimate_at_completion"}
+EXTRA_DATES = {"started", "completed", "period_end", "closed", "posted", "work_date", "due", "certified", "holiday_date"}
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
@@ -172,6 +175,31 @@ def _extra_value(table, col, v):
     return str(v)
 
 
+def _wait_days(db):
+    """wait_days(start, end): days a step waited, and table wait_unit(business, unit) saying which days they are.
+
+    With a holiday calendar (the holiday table, ASM-027) a wait counts business days: weekdays after the start up to
+    and including the end that are not holidays. Without one it counts calendar days, as before."""
+    holidays = {r[0] for r in db.execute("SELECT holiday_date FROM holiday") if r[0]}
+    business = bool(holidays)
+
+    def wait_days(start, end):
+        if not start or not end:
+            return None
+        a, b = datetime.date.fromisoformat(str(start)[:10]), datetime.date.fromisoformat(str(end)[:10])
+        if not business or b <= a:
+            return (b - a).days
+        n, d = 0, a
+        while d < b:
+            d += datetime.timedelta(days=1)
+            n += d.weekday() < 5 and d.isoformat() not in holidays
+        return n
+
+    db.create_function("wait_days", 2, wait_days, deterministic=True)
+    db.execute("CREATE TABLE wait_unit (business, unit)")
+    db.execute("INSERT INTO wait_unit VALUES (?, ?)", (int(business), "business days" if business else "calendar days"))
+
+
 def load_extra(db, extra, as_of):
     """Add the event and transaction tables, and `run_date(as_of)` so SQL can age open items."""
     db.execute("CREATE TABLE run_date (as_of)")
@@ -189,6 +217,7 @@ def load_extra(db, extra, as_of):
                 raise ValueError(f"bp_step: waiting_on must be one of {sorted(WAITING_ON)}")
         db.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(cols))})",
                        [[_extra_value(name, c, r.get(c)) for c in cols] for r in rows])
+    _wait_days(db)
     ids = {r[0] for r in db.execute("SELECT id FROM worker")}
     if ids & {r[0] for r in db.execute("SELECT approver FROM bp_step")}:
         raise ValueError("bp_step.approver must be a pseudonymous key, not a worker id")

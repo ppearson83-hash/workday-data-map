@@ -197,20 +197,35 @@ def test_manifest_source_hashes(manifest):
         assert all(b.startswith('data/') for b in entry['builds'])
 
 def test_manifest_blueprint_inputs(manifest):
+    # AI-042: one entry per part of blueprint/ (check/ excluded), so pull requests that change different parts merge cleanly.
     d = os.path.join(ROOT, 'blueprint')
-    h = hashlib.sha256()
-    for f in files_under(d):
-        if f.startswith('check/'): continue
-        h.update(f.encode() + b'\0' + sha(os.path.join(d, f)).encode() + b'\0')
-    assert manifest['inputs']['blueprint/']['sha256'] == h.hexdigest(), (
-        'blueprint/ changed since data/blueprint.json was built; rerun pipeline/run.sh')
+    want = {}
+    for name in sorted(os.listdir(d)):
+        p = os.path.join(d, name)
+        if name in ('check', '__pycache__'): continue
+        if os.path.isdir(p):
+            h = hashlib.sha256()
+            for f in files_under(p):
+                h.update(f.encode() + b'\0' + sha(os.path.join(p, f)).encode() + b'\0')
+            want[f'blueprint/{name}/'] = h.hexdigest()
+        else:
+            want[f'blueprint/{name}'] = sha(p)
+    got = {k: v['sha256'] for k, v in manifest['inputs'].items() if k.startswith('blueprint/')}
+    assert got == want, (f'blueprint/ changed since data/blueprint/ was built: {sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))}; '
+                         'rerun pipeline/run.sh')
+
+def test_blueprint_panes_one_file_each():
+    panes = sorted(f for f in os.listdir(os.path.join(DATA, 'blueprint')))
+    assert panes == ['core.json', 'finance.json', 'hr.json', 'overview.json', 'psa.json'], panes
+    assert not os.path.exists(os.path.join(DATA, 'blueprint.json')), 'data/blueprint.json is the pre-AI-042 form; rerun pipeline/run.sh'
 
 def test_manifest_lists_exactly_the_data_files(manifest):
-    on_disk = sorted(f for f in os.listdir(DATA) if f != 'manifest.json')
+    on_disk = sorted([f for f in os.listdir(DATA) if f not in ('manifest.json', 'blueprint')]
+                     + [f'blueprint/{f}' for f in os.listdir(os.path.join(DATA, 'blueprint'))])
     assert sorted(manifest['outputs']) == on_disk, (
         f'data/ and manifest outputs differ: {sorted(set(on_disk) ^ set(manifest["outputs"]))}; rerun pipeline/run.sh')
 
-@pytest.mark.parametrize('name', [f'{o}.{ext}' for o in OUTPUTS for ext in ('parquet', 'arrow')] + ['blueprint.json'])
+@pytest.mark.parametrize('name', [f'{o}.{ext}' for o in OUTPUTS for ext in ('parquet', 'arrow')] + [f'blueprint/{k}.json' for k in ('overview', 'core', 'hr', 'finance', 'psa')])
 def test_manifest_matches_output(manifest, name):
     entry = manifest['outputs'].get(name)
     assert entry, f'data/manifest.json has no entry for {name}'

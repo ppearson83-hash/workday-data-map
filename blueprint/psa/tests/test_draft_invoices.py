@@ -234,6 +234,7 @@ def test_days_from_work_to_invoice_per_project_and_customer(w):
 
 def test_a_due_installment_is_invoiced_like_time(w):
     p = project('PRJ-006')
+    q("update project set billing_type = 'mixed' where code = 'PRJ-006'")
     line = q(f"insert into contract_line (contract_id, line_number, line_type, project_id, amount, start_date) "
              f"select contract_id, 95, 'fixed_fee', id, 900, date '2026-01-01' from project where code = 'PRJ-006' returning id").split('\n')[0]
     as_person(w['admin'], f"select generate_schedule('billing', '{line}', 'FOUR_QUARTERLY', date '2026-01-01')")

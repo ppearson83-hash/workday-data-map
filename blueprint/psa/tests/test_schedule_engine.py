@@ -106,6 +106,8 @@ def w():
         W['pm'] = q("select manager_person_id from project where code = 'PRJ-020'")
         W['outsider'] = q("select person_id from employment where worker_number = 'PSA-0030'")
         W['project'] = q("select id from project where code = 'PRJ-020'")
+        # Mixed: PRJ-020 bills its hours by time and these fixed lines by schedule.
+        q("update project set billing_type = 'mixed' where code = 'PRJ-020'")
         W['quarterly'] = fixed_line('PRJ-020', 91, '1000.01')
         W['m'] = [milestone('PRJ-020', f'Milestone {k}', f'2026-0{k + 2}-28') for k in (1, 2, 3)]
         W['by_milestone'] = fixed_line('PRJ-020', 92, '5000.00')
@@ -134,10 +136,26 @@ def test_four_installments_sum_exactly_to_the_line_amount_with_rounding(w):
             'only the project')
     # Nobody selects the engine tables directly.
     refused(session(w['admin'], 'select count(*) from schedule_installment'), 'permission denied')
+    # Not on a time-and-materials project, a cancelled line or for a time-and-materials line.
+    tm = fixed_line('PRJ-019', 93, '800.00')
+    refused(session(w['admin'], f"select generate_schedule('billing', '{tm}', 'FOUR_QUARTERLY', date '{START}')"), 'bills by time')
+    cancelled = fixed_line('PRJ-020', 94, '700.00')
+    q(f"update contract_line set status = 'cancelled' where id = '{cancelled}'")
+    refused(session(w['admin'], f"select generate_schedule('billing', '{cancelled}', 'FOUR_QUARTERLY', date '{START}')"), 'only live lines')
+    tml = q(f"select cl.id from contract_line cl join project p on p.id = cl.project_id where p.code = 'PRJ-020' "
+            f"and cl.line_type = 'time_and_materials' limit 1")
+    refused(session(w['admin'], f"select amend_line_amount('{tml}', 123456, 'Raise the cap')"), 'only fixed-fee')
+    # Nothing falls due after today.
+    refused(session(w['pm'], f"select release_due_installments('{w['project']}', current_date + 1)"), 'through today')
     # Date-based installments fall due through a date and land in the billable hub.
     assert as_person(w['pm'], f"select release_due_installments('{w['project']}', date '2026-04-15')") == '2'
     assert installments(w['quarterly'])[:3] == ['250.00:due', '250.00:due', '250.00:scheduled']
     assert as_person(w['pm'], f"select release_due_installments('{w['project']}', date '2026-04-15')") == '0'
+    # A line put on hold (or cancelled) stops falling due; live again, it catches up.
+    q(f"update contract_line set status = 'on_hold' where id = '{w['quarterly']}'")
+    assert as_person(w['pm'], f"select release_due_installments('{w['project']}')") == '0'
+    q(f"update contract_line set status = 'active' where id = '{w['quarterly']}'")
+    assert as_person(w['pm'], f"select release_due_installments('{w['project']}')") == '2'
 
 
 def test_completing_a_milestone_makes_its_installment_due_in_get_unbilled_once(w):
@@ -150,7 +168,9 @@ def test_completing_a_milestone_makes_its_installment_due_in_get_unbilled_once(w
     assert not [r for r in unbilled() if '1500.00' in r]
     refused(session(w['pm'], f"select complete_milestone('{m[0]}')", agent='psa-agent'), 'not an agent')
     refused(session(w['outsider'], f"select complete_milestone('{m[0]}')"), 'only the project')
-    assert as_person(w['pm'], f"select complete_milestone('{m[0]}', date '2026-03-20', 'Design signed off')") == '1'
+    refused(session(w['pm'], f"select complete_milestone('{m[0]}', current_date + 1)"), 'today or earlier')
+    refused(session(w['pm'], f"select complete_milestone('{m[0]}', date '2026-03-20')"), 'for a billing admin')
+    assert as_person(w['admin'], f"select complete_milestone('{m[0]}', date '2026-03-20', 'Design signed off')") == '1'
     assert installments(w['by_milestone'])[0] == '1500.00:due'
     rows = [r for r in as_person(w['pm'], f"select amount, source, reason from get_unbilled('{w['project']}', date '2026-12-31')").split('\n')
             if '|installment|' in r]
@@ -186,6 +206,9 @@ def test_amending_the_line_re_projects_only_unbilled_installments_with_a_dry_run
     refused(session(w['admin'], f"select amend_line_amount('{line}', 6000.01, 'x')"), 'give a reason')
     refused(session(w['admin'], f"select amend_line_amount('{line}', 1000, 'Cut below what is due')"), 'already due')
     refused(session(w['admin'], f"select amend_line_amount('{line}', 6000.01, 'Change order 2', true)", agent='psa-agent'), 'not an agent')
+    # The manager previews; only a billing admin who is not the manager applies.
+    assert json.loads(as_person(w['pm'], f"select amend_line_amount('{line}', 6000.01, 'Change order 2')"))['applied'] is False
+    refused(session(w['pm'], f"select amend_line_amount('{line}', 6000.01, 'Change order 2', true)"), 'not the project')
     as_person(w['admin'], f"select amend_line_amount('{line}', 6000.01, 'Change order 2: extra module', true)")
     assert installments(line) == ['1500.00:due', '2571.43:scheduled', '1928.58:scheduled']
     assert q(f"select amount from contract_line where id = '{line}'") == '6000.01'
@@ -207,7 +230,7 @@ def test_a_revenue_schedule_comes_from_the_same_code_path_and_the_tables_hold_no
     # Milestone 1 was already complete, so its revenue installment is due at once; the rest wait.
     assert installments(line, 'revenue') == ['1800.00:due', '2400.00:scheduled', '1800.01:scheduled']
     billed = q("select count(*) from billable_transaction where schedule_installment_id is not null")
-    assert as_person(w['pm'], f"select complete_milestone('{m[1]}', date '2026-04-30')") == '2'
+    assert as_person(w['admin'], f"select complete_milestone('{m[1]}', date '2026-04-30')") == '2'
     assert installments(line, 'revenue')[1] == '2400.00:due' and installments(line)[1] == '2571.43:due'
     # Only the billing installment became a billable row.
     assert int(q("select count(*) from billable_transaction where schedule_installment_id is not null")) == int(billed) + 1
