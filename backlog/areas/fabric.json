@@ -73,7 +73,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "FAB-004",
@@ -121,7 +121,7 @@
    "depends_on": [
     "FAB-004"
    ],
-   "status": "proposed"
+   "status": "picked"
   },
   {
    "id": "FAB-006",

@@ -8176,7 +8176,7 @@ Personas: ciso, security_admin. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-003 Workforce report pages generated as a Power BI project report
 
-P2 · value 3 · effort M · build · status in_progress
+P2 · value 3 · effort M · build · status done
 
 **Problem.** A semantic model alone does not show a CHRO anything.
 
@@ -8192,7 +8192,7 @@ Personas: chro, manager. From wishes: . Depends on: FAB-002. Evidence:
 
 ### FAB-005 PSA gold layer and model
 
-P3 · value 3 · effort M · build · status proposed
+P3 · value 3 · effort M · build · status picked
 
 **Problem.** Utilisation, billable hours and project margin are the questions PSA leaders ask first.
 

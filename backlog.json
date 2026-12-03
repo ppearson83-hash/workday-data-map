@@ -10818,7 +10818,7 @@
    "depends_on": [
     "FAB-002"
    ],
-   "status": "in_progress",
+   "status": "done",
    "area": "fabric",
    "recommended": false
   },
@@ -11554,7 +11554,7 @@
    "depends_on": [
     "FAB-004"
    ],
-   "status": "proposed",
+   "status": "picked",
    "area": "fabric",
    "recommended": false
   },

@@ -1,7 +1,7 @@
 [
  {
-  "title": "Add a WORKDAY_REPORT_OWNER key to the MIGRATE_SETTINGS secret, and say go for building the report packs in the demo tenant",
-  "note": "The report packs now have definition files and a check that reads them back through the tenant (pull request 359). The check cannot run until the secret names the report owner, and building the reports is a change to the demo tenant, so it needs your go-ahead first.",
+  "title": "Sign in to the demo tenant in Chrome so the report packs can be built, and add a WORKDAY_REPORT_OWNER key to the MIGRATE_SETTINGS secret",
+  "note": "You said go for building the 13 proof reports in the demo tenant. That work is waiting on you being signed in to the tenant in Chrome. The read-back check (pull request 359) also needs the secret to name the report owner.",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/359"
  },
  {
