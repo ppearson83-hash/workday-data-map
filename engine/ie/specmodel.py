@@ -3,7 +3,7 @@ means the spec is valid. Every ingest route (adapters, the PDF skill, a hand-wri
 import re
 
 TOP = {'spec_id', 'supplier', 'direction', 'business_purpose', 'domain', 'format', 'transport', 'mode', 'population',
-       'records', 'context', 'control'}
+       'records', 'context', 'control', 'delta'}
 FORMATS = {'csv', 'fixed', 'json', 'xml'}
 TYPES = {'string', 'integer', 'decimal', 'date', 'datetime', 'boolean', 'enum'}
 REQUIRED = {'M', 'C', 'O'}
@@ -34,6 +34,20 @@ def validate(spec):
             p.append(f"control.total_of {c['total_of']} is not a detail field")
     elif 'control' in spec:
         p.append('control applies to inbound specs only')
+    if 'delta' in spec:
+        # INT-005: the key that names one record across runs, and the record sent for one that has gone
+        d = spec['delta']
+        detail = {f.get('id') for r in (spec.get('records') or []) if r.get('occurs', 'per_worker') != 'once' for f in r.get('fields') or []}
+        lv = (d or {}).get('leaver') if isinstance(d, dict) else None
+        if spec.get('direction') == 'inbound':
+            p.append('delta applies to outbound specs only')
+        elif not isinstance(d, dict) or not d.get('key') or not isinstance(lv, dict):
+            p.append('delta needs key and leaver: {keep: [...], set: {...}}')
+        else:
+            named = [d['key'], *(lv.get('keep') or []), *(lv.get('set') or {})]
+            p += [f'delta names {f}, which is not a detail field' for f in named if f not in detail]
+            if set(d) - {'key', 'leaver'} or set(lv) - {'keep', 'set'}:
+                p.append('delta takes key and leaver (keep, set) only')
     if not (spec.get('supplier') or {}).get('name'):
         p.append('supplier.name is required')
     fmt = (spec.get('format') or {}).get('type')

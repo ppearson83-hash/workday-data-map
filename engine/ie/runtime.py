@@ -55,8 +55,16 @@ def aggregates(spec, mapping, entries, params):
     return out
 
 
+OVERRIDE = '__delta_fields__'   # a delta leaver (ie.delta): final values for the fields it names
+
+
 def field_value(row, entry, params, agg=None):
     s = row['source']
+    if OVERRIDE in entry:
+        if row['field_id'] in entry[OVERRIDE]:
+            return entry[OVERRIDE][row['field_id']]
+        if s['kind'] == 'workday':
+            return ''   # a leaver carries only the fields the spec's delta.leaver names
     if s['kind'] == 'aggregate':
         return transforms.apply(row['transform'], (agg or {}).get((row['record'], row['field_id']), ''))
     if s['kind'] == 'workday':
