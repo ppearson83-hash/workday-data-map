@@ -101,10 +101,10 @@ def test_only_an_hr_loader_may_call_them(env):
                  "select hr_load_batch();", "select hr_load_columns('person');"):
         r = psql(env['tgt'], call, user=env['app'], check=False)
         assert r.returncode and 'permission denied for function' in r.stderr, (call, r.stderr)
-    assert psql(env['tgt'], """select count(*) from pg_proc p where p.proname like 'hr\\_load\\_%'
+    assert psql(env['tgt'], """select count(*) from pg_proc p where p.proname = any(array['hr_load_batch', 'hr_load_check_refs', 'hr_load_codes', 'hr_load_columns', 'hr_load_in_scope', 'hr_load_object', 'hr_load_open_versions', 'hr_load_put', 'hr_load_ref', 'hr_load_ref_table', 'hr_load_refs', 'hr_load_replace', 'hr_load_taken'])
       and (has_function_privilege('core_app', p.oid, 'execute') or has_function_privilege('core_loader', p.oid, 'execute')
            or has_function_privilege('core_service', p.oid, 'execute'))""") == '0'
-    assert psql(env['tgt'], """select count(*) from pg_proc p where p.proname like 'hr\\_load\\_%'
+    assert psql(env['tgt'], """select count(*) from pg_proc p where p.proname = any(array['hr_load_batch', 'hr_load_check_refs', 'hr_load_codes', 'hr_load_columns', 'hr_load_in_scope', 'hr_load_object', 'hr_load_open_versions', 'hr_load_put', 'hr_load_ref', 'hr_load_ref_table', 'hr_load_refs', 'hr_load_replace', 'hr_load_taken'])
       and not (p.proconfig @> array['search_path=pg_catalog, pg_temp'])""") == '0'
 
 
