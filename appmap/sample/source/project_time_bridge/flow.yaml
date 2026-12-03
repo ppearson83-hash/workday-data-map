@@ -1,0 +1,7 @@
+# Invented sample integration (MAP-025): clock events in from a site terminal, project list out.
+inbound:
+  operation: Time_Tracking/Import_Time_Clock_Events
+outbound:
+  operation: Resource_Management/Get_Projects
+  # not a Workday operation: kept to show the unresolved list
+  also: Resource_Management/Put_Project_Time_Entry
