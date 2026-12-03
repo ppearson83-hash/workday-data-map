@@ -5361,7 +5361,7 @@ Personas: cfo. From wishes: CFO-06. Depends on: FIN-006, FIN-007, FIN-008, FIN-0
 
 ### FIN-010 Build AR cash application and aging, first slice
 
-P2 · value 4 · effort L · build · status in_progress
+P2 · value 4 · effort L · build · status done
 
 **Problem.** The PSA design stops at the invoice: customer payments and their application are outside its core, so there is no way to see what has been collected or how old the debt is.
 
@@ -5379,7 +5379,7 @@ Personas: cfo, ceo. From wishes: CFO-10, CEO-04. Depends on: FIN-007, FIN-012, P
 
 ### FIN-011 Build accounts payable, first slice: supplier invoice capture, match and approval
 
-P2 · value 4 · effort L · build · status proposed
+P2 · value 4 · effort L · build · status in_progress
 
 **Problem.** Supplier and subcontractor spend has no home in the target system, so project cost and the ledger would be fed by hand. Employees also need approved expenses to reach a payment.
 
