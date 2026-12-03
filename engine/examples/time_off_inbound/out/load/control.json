@@ -70,7 +70,7 @@
       "ok": true
     },
     {
-      "check": "every request matches the operation's fields in data/api_fields.parquet",
+      "check": "every request matches the operation's fields in data/api_fields.parquet or api_fields/fields_public.parquet",
       "expected": 0,
       "actual": 0,
       "ok": true
