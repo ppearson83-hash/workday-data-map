@@ -45,9 +45,8 @@ Owns: `pipeline/ (except publish.*)`, `data/`, `kb/`, `tests/`, `index.html`, `a
 | 3 | MAP-010 Self-host the explorer runtime and add a browser smoke test | P2 | in_progress | yes |
 | 4 | MAP-021 Publish plain-language 'data about a worker' pages for employees | P2 | in_progress | yes |
 | 5 | MAP-036 Fold the Map section back to nine views | P2 | in_progress | yes |
-| 6 | MAP-025 Add an apps layer: the owner's Extend and integration apps, linked to operations and tables | P2 | in_progress | yes |
-| 7 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
-| 8 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
+| 6 | MAP-024 Source Finance approver and viewer groups from documentation for the four spend tasks | P1 | proposed | waits on AI-017 |
+| 7 | MAP-016 Derive a dependency-ordered extraction plan from the map | P3 | proposed | waits on HR-008 |
 
 ## MCP and AI platform
 

@@ -11331,7 +11331,7 @@
     "SEC-003"
    ],
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
-   "status": "in_progress",
+   "status": "done",
    "area": "data-map",
    "recommended": false
   },
