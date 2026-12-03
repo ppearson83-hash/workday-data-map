@@ -62,9 +62,9 @@ passed and every suite passed or was skipped by `plan`. A ruleset on `main` requ
   `gh api -X PUT repos/ppearson83-hash/workday-data-map/pulls/<n>/ccr/auto_merge -f merge_method=squash`;
   GitHub merges the moment `ci-gate` is green. Never before the review: green alone is not a review.
 - A pull request that changes `data/`, migrations, a `schema.sql`, a `migration_map.csv`, a lock file, the
-  pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain the latest main when the gate
-  runs, so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
-  `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main moves past it, so a pull
+  pipeline or other generated outputs (`fresh_paths` in `suites.json`) must contain every change main has made
+  to those paths since the branch point (main's docs, backlog or code-only commits don't count), so it is built and tested on what it lands on. `checks` posts the answer as the commit status `fresh`, and
+  `main-moved.yml` sets `fresh` to failure on every such open pull request whenever main gains a change to those paths that it lacks, so a pull
   request that was green before another one merged cannot auto-merge stale. Behind main: merge main in (for
   `data/`, take main's generated files and rerun `pipeline/run.sh`), push, and the gate reruns.
 - If GitHub drops a pull request's events, `ci-gate` never appears and the pull request cannot merge, unlike a

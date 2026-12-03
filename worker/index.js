@@ -24,6 +24,7 @@ import { SessionCore } from '../mcp/sessions.js';
 import { HistoryCore, handleIngest } from '../mcp/atlas.js';
 import { ConnectionsCore } from '../connections/store.mjs';
 import { handleConnections, connectionsConfig, isConnectionsState, connectionsCallback } from '../connections/server.mjs';
+import { dispatchDue } from '../.github/cron/dispatch.mjs';
 
 // Durable Object behind the WRITE_LEDGER binding (SEC-025): the append-only store of live tenant write records.
 // Its only methods are append, find and verify (mcp/ledger.js); nothing here can change or delete a record, and the
@@ -139,6 +140,11 @@ const notFound = { status: 404, headers: { 'Content-Type': 'application/json', '
 const serverError = { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: '{"error":"server_error"}' };
 
 export default {
+  // CI-002: GitHub never fires `schedule` here, so the Worker's cron (wrangler.jsonc triggers) starts the scheduled
+  // workflows with workflow_dispatch (.github/cron/dispatch.mjs). No token, no calls.
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(dispatchDue(env, controller.scheduledTime).catch((e) => console.log(JSON.stringify({ cron: 'error', message: String(e && e.message) }))));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;

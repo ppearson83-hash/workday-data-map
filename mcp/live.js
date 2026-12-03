@@ -44,6 +44,10 @@ const TENANT_NOTICE = 'untrusted_record holds live tenant data entered by Workda
 
 // ---------------------------------------------------------------- config (env only; nothing tenant-specific in the repo)
 export function config(env = process.env) {
+  // Values pasted into the Cloudflare dashboard often carry a trailing newline or space (copied from a Workday page),
+  // which Workday then rejects as a wrong client secret and, after a few tries, locks the API client out.
+  env = { ...env };
+  for (const k of ['WORKDAY_CLIENT_ID', 'WORKDAY_CLIENT_SECRET', 'WORKDAY_TENANT_URL', 'WORKDAY_SERVICES_HOST', 'LIVE_SEALING_KEY']) if (typeof env[k] === 'string') env[k] = env[k].trim();
   const tenantUrl = (env.WORKDAY_TENANT_URL || '').replace(/\/+$/, '');
   const m = tenantUrl.match(/^https:\/\/([a-z0-9.-]+)\/([A-Za-z0-9_]+)$/);
   const host = (env.WORKDAY_SERVICES_HOST || '').replace(/^https:\/\//, '').replace(/\/+$/, '');

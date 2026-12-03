@@ -116,7 +116,7 @@
       "security/sensitivity/register.csv"
     ]
   },
-  "_fresh_doc": "Shared and generated paths: a pull request touching any of these must contain the current main when ci-gate runs, because two such PRs can each pass alone and break main together (stale data/manifest.json, migration order, rebuilt outputs). Merge main in (or call update-branch) and the gate reruns.",
+  "_fresh_doc": "Shared and generated paths: a pull request touching any of these must contain every shared or generated change main has made since the branch point, because two such PRs can each pass alone and break main together (stale data/manifest.json, migration order, rebuilt outputs). Merge main in (or call update-branch) and the gate reruns.",
   "fresh_paths": [
     "data/**",
     "mcp/data/**",
