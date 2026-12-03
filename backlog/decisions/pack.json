@@ -284,27 +284,6 @@
       "blocks_count": 1
     },
     {
-      "key": "finance#1",
-      "area": "finance",
-      "short": "Finance v1: one entity or many",
-      "question": "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
-      "default": "One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.",
-      "take_by": "2026-12-02",
-      "reverse": "Medium. The columns are there, but intercompany and consolidation would be new build.",
-      "status": "taken",
-      "taken_on": "2026-12-02",
-      "taken_by": "standing approval",
-      "owner_reason": null,
-      "record": null,
-      "direct": [
-        "FIN-020"
-      ],
-      "blocks": [
-        "FIN-020"
-      ],
-      "blocks_count": 1
-    },
-    {
       "key": "tenant-health#1",
       "area": "tenant-health",
       "short": "Showing the demo score outside the project",
@@ -439,6 +418,23 @@
       "default": "The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.",
       "take_by": "2026-12-02",
       "reverse": "Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.",
+      "status": "taken",
+      "taken_on": "2026-12-02",
+      "taken_by": "standing approval",
+      "owner_reason": null,
+      "record": null,
+      "direct": [],
+      "blocks": [],
+      "blocks_count": 0
+    },
+    {
+      "key": "finance#1",
+      "area": "finance",
+      "short": "Finance v1: one entity or many",
+      "question": "Scope of version 1: one legal entity in one currency, or multi-company with intercompany, consolidation and multi-currency from the start? This decides whether FIN-015 stays parked and how wide the FIN-005 schema must be, and which jurisdiction's tax (for example UK VAT) the first customer needs.",
+      "default": "One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.",
+      "take_by": "2026-12-02",
+      "reverse": "Medium. The columns are there, but intercompany and consolidation would be new build.",
       "status": "taken",
       "taken_on": "2026-12-02",
       "taken_by": "standing approval",

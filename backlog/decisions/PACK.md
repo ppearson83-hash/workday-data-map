@@ -76,12 +76,6 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. Additive later.
 
-### Finance v1: one entity or many (finance#1)
-- **Blocks 1** (1 directly: FIN-020)
-- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
-- **Taken 2026-12-02 by standing approval**
-- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
-
 ### Showing the demo score outside the project (tenant-health#1)
 - **Blocks 1** (1 directly: TH-013)
 - **Default**: Not yet. Internal until the rights-to-publish sign-off (security#2); then shown with the tenant unnamed.
@@ -129,6 +123,12 @@ Standing approval: Owner on 2026-12-02 00:34 UTC: "Make all the decisions you ca
 - **Default**: The modules a 200 to 2,000 person organisation uses: HCM, absence, time, compensation, payroll interface, financials, procurement, expenses and PSA. Student is out of scope.
 - **Taken 2026-12-02 by standing approval**
 - **Cost to reverse**: Low. The denominator is a list in one file; the whole-catalog figure can be shown beside it.
+
+### Finance v1: one entity or many (finance#1)
+- **Blocks 0** (0 directly: none)
+- **Default**: One legal entity, one currency, UK VAT. Every table still carries company and currency columns so multi-company (FIN-015) stays parked, not ruled out.
+- **Taken 2026-12-02 by standing approval**
+- **Cost to reverse**: Medium. The columns are there, but intercompany and consolidation would be new build.
 
 ### First HR slice (hr#1)
 - **Blocks 0** (0 directly: none)
