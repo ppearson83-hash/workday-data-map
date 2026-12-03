@@ -1547,7 +1547,7 @@
    "depends_on": [
     "SEC-047"
    ],
-   "status": "in_progress"
+   "status": "done"
   },
   {
    "id": "SEC-050",
