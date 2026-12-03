@@ -4223,7 +4223,7 @@ Personas: employee, ciso, chro, caio. From wishes: EMP-24. Depends on: HR-001, A
 
 ### HR-008 Load current-state HR data from Workday and reconcile it
 
-P1 · value 5 · effort L · build · status picked
+P1 · value 5 · effort L · build · status in_progress
 
 **Problem.** Nobody will commit to a cutover date without evidence that nothing was lost, and the migration design has never been run against real extracts. This is the first slice of the 90 day path off Workday. Needs the integration engine as migration extractor (INT-019, CIO-19), the dependency-ordered extraction plan (MAP-016), the migration field-coverage report (MAP-009), the HR knowledge base conforming to the contract (MAP-017, done) and no tenant data in the public explorer or knowledge bases (SEC-003, done).
 

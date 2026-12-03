@@ -69,8 +69,8 @@ Owns: `blueprint/hr/`, `apps/hr/`.
 
 | # | Item | Priority | Status | Ready |
 |---|---|---|---|---|
-| 1 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | in_progress | yes |
-| 2 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | picked | yes |
+| 1 | HR-008 Load current-state HR data from Workday and reconcile it | P1 | in_progress | yes |
+| 2 | HR-019 Run the people-side check rules as live warnings in every dry run | P1 | in_progress | yes |
 | 3 | HR-006 Ship Terminate with enforced onboarding and offboarding checklists | P1 | proposed | waits on HR-010 |
 | 4 | HR-015 Load full HR history as events and gate cutover on a parallel run | P2 | proposed | waits on HR-008, HR-012, SEC-014, MAP-016 |
 | 5 | HR-009 Sign in through the company directory and drive accounts from HR events | P2 | proposed | waits on HR-006, SEC-016 |
