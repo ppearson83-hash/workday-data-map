@@ -48,12 +48,6 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/379"
  },
  {
-  "number": 380,
-  "title": "Fabric: readers get no SQL or OneLake access, probed as a real reader (FAB-009)",
-  "state": "Ready for review",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/380"
- },
- {
   "number": 381,
   "title": "INT-005: true deltas in the engine host (snapshot diffing)",
   "state": "Ready for review",
@@ -64,5 +58,11 @@
   "title": "HR-008: load current-state HR data from a Workday staging run and reconcile it",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/382"
+ },
+ {
+  "number": 383,
+  "title": "Live/Atlas: trim pasted whitespace from Workday client settings",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/383"
  }
 ]
