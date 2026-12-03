@@ -1,11 +1,5 @@
 [
  {
-  "number": 329,
-  "title": "PSA-003: billable transaction hub (rating, explain_rate, get_unbilled, hold and write-off, WIP)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/329"
- },
- {
   "number": 333,
   "title": "Data about you: who can see a worker's pay, bank details and other personal data",
   "state": "Ready for review",
@@ -46,5 +40,11 @@
   "title": "FIN-007 follow-up: exception retry order and credit-note note",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/342"
+ },
+ {
+  "number": 343,
+  "title": "ASM-028: scenarios and rerun differences as charts with insights",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/343"
  }
 ]
