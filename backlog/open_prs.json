@@ -8,7 +8,7 @@
  {
   "number": 353,
   "title": "HR-007: governed people analytics views (core 0044) and the headcount page",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/353"
  },
  {
@@ -26,20 +26,8 @@
  {
   "number": 364,
   "title": "INT-020 cost: count generated integration runs in the running-cost model",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/364"
- },
- {
-  "number": 369,
-  "title": "CI-001: one always-on PR gate (ci-gate) with path-filtered suites",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/369"
- },
- {
-  "number": 370,
-  "title": "AI-043: daily free-model eval scores all three suites, groups failures by cause, warns when it has not run",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/370"
  },
  {
   "number": 371,
@@ -48,15 +36,27 @@
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/371"
  },
  {
-  "number": 372,
-  "title": "Fabric: regenerate report audience for privacy_officer (fixes main)",
-  "state": "Draft",
-  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/372"
- },
- {
   "number": 373,
   "title": "MAP-015: money trail, quote to cash and procure to pay from source to ledger",
-  "state": "Draft",
+  "state": "Ready for review",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/373"
+ },
+ {
+  "number": 375,
+  "title": "FAB-006: tenant health and usage model for a private Fabric workspace",
+  "state": "Ready for review",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/375"
+ },
+ {
+  "number": 376,
+  "title": "CI-002: start scheduled workflows from the Worker's free cron",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/376"
+ },
+ {
+  "number": 377,
+  "title": "AI-043 follow-up: SQL eval blocked by a 403 on Python's user agent; skipped suites say why",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/377"
  }
 ]

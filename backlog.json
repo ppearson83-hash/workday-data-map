@@ -107,7 +107,7 @@
  ],
  "counts": {
   "wishes": 230,
-  "items": 361,
+  "items": 362,
   "wishes_not_in_any_item": [],
   "unknown_wish_refs": [
    "HC-C-001",
@@ -11528,6 +11528,33 @@
    "evidence": "backlog/INBOX.md entry of 2026-12-01 from 'Get the Workday CLI installer' (wdcli app list/info/versions/builds, wdcli app download); local/ (local viewer); data/apis.parquet",
    "status": "done",
    "area": "data-map",
+   "recommended": false
+  },
+  {
+   "id": "SEC-049",
+   "title": "Revoke temporary-table rights from PUBLIC in the hosted database setup",
+   "type": "hardening",
+   "problem": "The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.",
+   "outcome": "Only the roles that need temporary tables can create them, and the upgrade and access tests prove it.",
+   "personas": [
+    "ciso",
+    "cio"
+   ],
+   "source_wishes": [],
+   "value": 2,
+   "effort": 1,
+   "priority": "P2",
+   "acceptance_criteria": [
+    "TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it",
+    "The leak suite has a test that a signed-in app role cannot create a temporary table",
+    "Fresh install and upgrade paths end in the same grants",
+    "No change for the migration and pipeline roles that rely on temporary tables"
+   ],
+   "depends_on": [
+    "SEC-047"
+   ],
+   "status": "picked",
+   "area": "security",
    "recommended": false
   },
   {

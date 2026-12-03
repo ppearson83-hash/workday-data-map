@@ -2,7 +2,7 @@
 
 Iteration 3, generated 2026-12-03 by `backlog/build_backlog.py`. Do not edit by hand: edit `backlog/areas/<area>.json` and rerun. How the loop works: [backlog/OPERATING_MODEL.md](backlog/OPERATING_MODEL.md).
 
-361 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
+362 items from 230 persona wishes (8 personas, 15 product areas, 3 iterations). Status values: proposed, picked, in_progress, done, parked.
 
 ## Suggested first picks
 
@@ -3466,6 +3466,23 @@ P2 · value 3 · effort S · decision · status done
 - [ ] The operating model overlay's who columns are filled from a gated pull, or the page says plainly why they are not
 
 Personas: ciso, cio, chro. From wishes: . Depends on: OPM-002. Evidence: opmodel/README.md, 'Limit of a gated pull today'; raised by the operating model thread after pull request 282, 2026-12-02
+
+### SEC-049 Revoke temporary-table rights from PUBLIC in the hosted database setup
+
+P2 · value 2 · effort 1 · hardening · status picked
+
+**Problem.** The hosted database setup still lets any role create temporary tables. A signed-in role could use one to shadow a table name or stash data outside row security. The review of the decision hook change (pull request 350) flagged it as a follow-up.
+
+**Outcome.** Only the roles that need temporary tables can create them, and the upgrade and access tests prove it.
+
+**Acceptance criteria**
+
+- [ ] TEMP is revoked from PUBLIC in the Supabase setup and granted only to named roles that need it
+- [ ] The leak suite has a test that a signed-in app role cannot create a temporary table
+- [ ] Fresh install and upgrade paths end in the same grants
+- [ ] No change for the migration and pipeline roles that rely on temporary tables
+
+Personas: ciso, cio. From wishes: . Depends on: SEC-047. Evidence: 
 
 ### SEC-047 Decision hook dispatcher re-checks handler rights before each call
 
