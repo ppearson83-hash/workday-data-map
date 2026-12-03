@@ -34,5 +34,17 @@
   "title": "HR-011: the employee's own page and a guarded self-service bank change (core 0042)",
   "state": "Draft",
   "link": "https://github.com/ppearson83-hash/workday-data-map/pull/334"
+ },
+ {
+  "number": 335,
+  "title": "MAP-034: our own field lists for the public load and export operations",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/335"
+ },
+ {
+  "number": 336,
+  "title": "MAP-035: implementation tooling flags per operation",
+  "state": "Draft",
+  "link": "https://github.com/ppearson83-hash/workday-data-map/pull/336"
  }
 ]
