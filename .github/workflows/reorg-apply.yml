@@ -1,0 +1,43 @@
+name: reorg-apply
+# HR-014 / SEC-029: once a day, apply the org tree changes that committed reorganisations made due today (a unit's new
+# parent, a position's new team) by calling hr_reorg_apply_job() as the registered service account reorg-apply. People's
+# jobs were already written, dated, when the reorganisation was approved; this keeps the live tree, and so scopes and
+# approval routes, in step from the effective date. The database decides what is due, checks the account, its command
+# (job/apply_reorganisation), its ceilings and the kill switch, and logs the run in event_log. The log prints counts
+# and dates only. Until the hosted core's job login is stored as the secret CORE_REORG_JOB_DATABASE_URL in the
+# environment core-jobs, the run says so and stops: see blueprint/core/jobs/README.md.
+on:
+  schedule:
+    - cron: '7 0 * * *'       # 00:07 UTC daily, just after the date changes
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Count the due changes without applying them'
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: reorg-apply
+  cancel-in-progress: false
+jobs:
+  apply:
+    # Schedules only run on the default branch; this also keeps a manual run on another branch from using the secret.
+    if: github.repository == 'ppearson83-hash/workday-data-map' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # SEC-034: the job login comes from this environment, limited to main by its branch rule.
+    environment: core-jobs
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Apply the due tree changes
+        env:
+          CORE_JOB_DATABASE_URL: ${{ secrets.CORE_REORG_JOB_DATABASE_URL }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          if [ -z "$CORE_JOB_DATABASE_URL" ]; then
+            echo "::notice::No hosted core yet: CORE_REORG_JOB_DATABASE_URL is not set in the core-jobs environment, so nothing ran (blueprint/core/jobs/README.md)."
+            exit 0
+          fi
+          blueprint/core/jobs/reorg_apply.sh $DRY_RUN

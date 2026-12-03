@@ -108,11 +108,90 @@ function headcountPage(me, r) {
 <tbody>${rows}</tbody><tfoot><tr><th scope="row">Total</th><td data-testid="total-headcount">${esc(r.total.headcount)}</td><td>${esc(Number(r.total.fte))}</td><td>${esc(r.total.joiners)}</td><td>${esc(r.total.leavers)}</td><td>${esc(r.total.open_positions)}</td></tr></tfoot></table></div>
 <p class="mut">Open positions are today's, by supervisory org only (a position has no company or cost center).</p>
 <h2>Definitions</h2><dl>${r.metrics.map((m) => `<dt>${esc(m.name)}</dt><dd>${esc(m.definition)} <code>${esc(m.formula)}</code> from <code>${esc(m.source)}</code></dd>`).join('')}</dl>
-<p><a href="/reports/metrics">All definitions</a></p>`);
+<p><a href="/reports/metrics">All definitions</a> · <a href="/reorg">Reorganisation scenarios</a></p>`);
 }
 function metricsPage(me, metrics) {
   return page('Metric definitions', me, `<h1>Metric definitions</h1><div class="card" style="overflow-x:auto"><table><thead><tr><th scope="col">Measure</th><th scope="col">Definition</th><th scope="col">Formula</th><th scope="col">Source</th><th scope="col">Unit</th></tr></thead><tbody>
 ${metrics.map((m) => `<tr><th scope="row">${esc(m.name)}</th><td>${esc(m.definition)}</td><td><code>${esc(m.formula)}</code></td><td><code>${esc(m.source)}</code></td><td>${esc(m.unit)}</td></tr>`).join('')}</tbody></table></div>`);
+}
+
+// HR-014: reorganisation scenarios. The list and the comparison come from hr_reorg_compare, run as the signed-in
+// person: only the author, HR with scope all and the people on its approval see a scenario; names of people the
+// reader may not read are left out by the database.
+const REORG_CSS = `
+main:has(.reorg){max-width:1040px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:1.8rem;line-height:1.1}.kpi span{color:var(--mut);font-size:.9rem}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:720px){.charts{grid-template-columns:1fr}}
+.tree,.tree ul{list-style:none;margin:0;padding:0}.tree ul{margin-left:14px;padding-left:12px;border-left:2px solid var(--line)}
+.tree li{margin:6px 0}.node{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:var(--bg)}
+.node .n{font-variant-numeric:tabular-nums;font-weight:700}.node.touched{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.node.new{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}.node.closed{opacity:.6;text-decoration:line-through}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem;color:var(--mut);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.spans{width:100%;border-collapse:collapse}.spans td,.spans th{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+.bar{position:relative;height:22px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/10% 100%;border-radius:4px}
+.bar .b,.bar .a{position:absolute;left:0;border-radius:3px}.bar .b{top:2px;height:8px;background:var(--mut);opacity:.45}.bar .a{top:12px;height:8px;background:var(--acc)}
+.bar .a.over{background:var(--bad)}.bar .a.one{background:var(--warn)}.bar .lim{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--bad)}
+.ins{border-left:4px solid var(--warn)}.ins.error{border-left-color:var(--bad)}.ins h3{margin:0 0 4px;font-size:1rem}.ins dl{margin:8px 0 0}.ins dt{font-weight:600;margin-top:6px}.ins dd{margin:0}
+table.people{width:100%;border-collapse:collapse;font-size:.95rem}table.people th,table.people td{padding:6px 4px;border-top:1px solid var(--line);text-align:left}
+.chg{font-size:.75rem;padding:0 6px;border-radius:99px;border:1px solid var(--acc);color:var(--acc);margin-right:4px}`;
+
+function reorgTree(nodes, side) {
+  const ids = new Set(nodes.map((n) => n.id));
+  const kids = new Map();
+  for (const n of nodes) { const k = ids.has(n.parent_id) ? n.parent_id : ''; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(n); }
+  const li = (n) => {
+    const cls = ['node', n.touched ? 'touched' : '', n.new ? 'new' : '', n.active === false ? 'closed' : ''].filter(Boolean).join(' ');
+    const sub = kids.get(n.id) || [];
+    return `<li><span class="${cls}" data-testid="${side}-${esc(n.code)}"><span>${esc(n.name)} <span class="mut">${esc(n.code)}</span></span><span class="n" title="People directly in this team">${esc(n.people)}</span>${n.new ? '<span class="badge approved">new</span>' : ''}${n.active === false ? '<span class="badge denied">closes</span>' : ''}</span>${sub.length ? `<ul>${sub.map(li).join('')}</ul>` : ''}</li>`;
+  };
+  return `<ul class="tree">${(kids.get('') || []).map(li).join('')}</ul>`;
+}
+
+function reorgSpans(spans, maxSpan) {
+  if (!spans.length) return '<p class="mut">No manager\'s number of direct reports changes.</p>';
+  const top = Math.max(maxSpan || 0, ...spans.map((x) => Math.max(x.before, x.after)), 1) * 1.1;
+  const pct = (n) => `${Math.round((n / top) * 1000) / 10}%`;
+  const rows = spans.map((x) => {
+    const cls = x.after > (maxSpan || Infinity) ? 'over' : x.after === 1 ? 'one' : '';
+    const delta = x.after - x.before;
+    return `<tr><th scope="row">${esc(x.manager || 'A manager')}</th><td style="width:55%"><div class="bar" role="img" aria-label="${esc(`${x.before} before, ${x.after} after`)}">
+<div class="b" style="width:${pct(x.before)}"></div><div class="a ${cls}" style="width:${pct(x.after)}"></div>${maxSpan ? `<div class="lim" style="left:${pct(maxSpan)}" title="Wide-span limit ${esc(maxSpan)}"></div>` : ''}</div></td>
+<td class="mut">${esc(x.before)} → <b>${esc(x.after)}</b> (${delta > 0 ? '+' : ''}${esc(delta)})</td></tr>`;
+  }).join('');
+  return `<table class="spans" data-testid="spans"><thead><tr><th scope="col">Manager</th><th scope="col">Direct reports</th><th scope="col">Before → after</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="legend"><span><i style="background:var(--mut);opacity:.45"></i>Before</span><span><i style="background:var(--acc)"></i>After</span><span><i style="background:var(--warn)"></i>Manager of one</span><span><i style="background:var(--bad)"></i>Over the wide-span limit${maxSpan ? ` (${esc(maxSpan)})` : ''}</span></div>`;
+}
+
+function reorgPage(me, c) {
+  const s = c.scenario, k = c.summary;
+  const kpi = (n, label, id) => `<div class="kpi"><b data-testid="${id}">${esc(n)}</b><span>${esc(label)}</span></div>`;
+  const insights = c.warnings.length ? c.warnings.map((w) => `<div class="card ins ${esc(w.severity)}" data-testid="insight"><h3><span class="badge ${w.severity === 'error' ? 'denied' : 'open'}">${esc(w.severity)}</span> ${esc(w.title)}</h3>
+<p>${esc(w.message)}</p><dl><dt>Why it matters</dt><dd>${esc(w.why_it_matters)}</dd><dt>What to do</dt><dd>${esc(w.next_step)}</dd></dl><p class="mut">${esc(w.rule_id)}</p></div>`).join('')
+    : '<p class="msg ok">No checks fire on the new structure.</p>';
+  const people = c.people.map((x) => `<tr><th scope="row">${x.name ? `${esc(x.name)} <span class="mut">${esc(x.public_id)}</span>` : '<span class="mut">Someone you may not see</span>'}</th>
+<td>${esc(x.team_before)}${x.team_before !== x.team_after ? ` → <b>${esc(x.team_after)}</b>` : ''}</td>
+<td>${esc(x.manager_before || 'none')}${x.manager_before !== x.manager_after ? ` → <b>${esc(x.manager_after || 'none')}</b>` : ''}</td>
+<td>${x.changes.map((g) => `<span class="chg">${esc(g)}</span>`).join('')}${x.later_change ? '<span class="chg" style="border-color:var(--warn);color:var(--warn)">later change</span>' : ''}</td></tr>`).join('');
+  return page(`Reorganisation: ${s.name}`, me, `<style>${REORG_CSS}</style><div class="reorg">
+<p><a href="/reorg">All reorganisations</a></p>
+<h1>${esc(s.name)}</h1>
+<p class="mut">From <b data-testid="effective-date">${esc(s.effective_date)}</b> · ${esc(s.steps)} step${s.steps === 1 ? '' : 's'} · <span class="badge ${s.status === 'committed' ? 'approved' : 'open'}">${esc(s.status)}</span>${c.blocked ? ' · <span class="badge denied">blocked: fix the errors below</span>' : ''}</p>
+<div class="kpis">${kpi(k.people_moving_team, 'people change team', 'kpi-team')}${kpi(k.people_changing_manager, 'people change manager (and approver)', 'kpi-manager')}${kpi(k.units_created, 'teams open', 'kpi-open')}${kpi(k.units_closed, 'teams close', 'kpi-close')}${kpi(k.managers_span_changing, 'managers\' spans change', 'kpi-spans')}</div>
+<h2>Insights</h2>${insights}
+<h2>Org chart around the change</h2>
+<div class="charts"><div class="card"><h3>Before</h3>${reorgTree(c.chart.before, 'before')}</div><div class="card"><h3>After</h3>${reorgTree(c.chart.after, 'after')}</div></div>
+<div class="legend"><span><i style="background:var(--acc)"></i>A team this reorganisation changes</span><span><i style="background:var(--ok)"></i>A new team</span><span>The number is the people directly in the team on the date.</span></div>
+<h2>Spans of control</h2><div class="card">${reorgSpans(c.spans, c.max_span)}</div>
+<h2>Who changes</h2><div class="card" style="overflow-x:auto">${c.people.length ? `<table class="people" data-testid="people"><thead><tr><th scope="col">Person</th><th scope="col">Team</th><th scope="col">Manager</th><th scope="col">Change</th></tr></thead><tbody>${people}</tbody></table>` : '<p class="mut">Nobody\'s team or manager changes.</p>'}
+<p class="mut">The manager is also who approves the person's changes from the date.</p></div>
+<p class="mut">A comparison writes nothing. HR submits the scenario with <code>hr_reorg_submit</code>; an HR partner and then the CHRO approve it, and the approval writes every change, dated, in one go.</p></div>`);
+}
+
+function reorgListPage(me, rows) {
+  const list = rows.length ? `<ul class="list">${rows.map((r) => `<li><a href="/reorg/${esc(r.id)}">${esc(r.name)}</a> <span class="mut">from ${esc(r.effective_date)}</span> <span class="badge ${r.status === 'committed' ? 'approved' : r.status === 'discarded' ? 'denied' : 'open'}">${esc(r.status)}</span></li>`).join('')}</ul>`
+    : '<p class="mut">No reorganisations you can see. HR partners and HR admins draft them.</p>';
+  return page('Reorganisations', me, `<h1>Reorganisations</h1><div class="card">${list}</div>`);
 }
 
 function signInPage(error) {
@@ -416,6 +495,25 @@ async function handle(req, res) {
     if (p === '/reports/metrics') return send(res, 200, metricsPage(r.me, r.metrics));
     if (p === '/reports/headcount.json') { const { me, ...rest } = r; return sendJson(res, 200, rest); }
     return send(res, 200, headcountPage(r.me, r));
+  }
+
+  // HR-014: reorganisation scenarios and their before and after.
+  if (p === '/reorg' && req.method === 'GET') {
+    const [me, rows] = await asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
+      (await c.query('select id, name, effective_date, status from hr_reorg_scenario order by effective_date desc, name')).rows]);
+    return send(res, 200, reorgListPage(me, rows));
+  }
+  const ro = p.match(/^\/reorg\/([^/]+?)(\.json)?$/);
+  if (ro && req.method === 'GET') {
+    if (!UUID.test(ro[1])) return send(res, 404, 'not found');
+    try {
+      const [me, cmp] = await asPerson(personId, async (c) => [(await c.query('select leave_me() as me')).rows[0].me,
+        (await c.query('select hr_reorg_compare($1) as r', [ro[1]])).rows[0].r]);
+      return ro[2] ? sendJson(res, 200, cmp) : send(res, 200, reorgPage(me, cmp));
+    } catch (e) {
+      if (e.code === 'P0002') return ro[2] ? sendJson(res, 404, { error: 'not found' }) : send(res, 404, 'not found');
+      throw e;
+    }
   }
 
   // HR-011: the employee's own page. A re-authentication cookie (signed, 10 minutes) stands in for the identity

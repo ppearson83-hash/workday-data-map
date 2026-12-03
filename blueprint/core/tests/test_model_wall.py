@@ -289,6 +289,35 @@ def test_a_report_by_a_special_category_suppresses_and_cannot_be_differenced(db)
     assert 'A=' not in agent and 'B=' not in agent and 'C=' not in agent, agent
 
 
+def test_the_set_form_keeps_the_wall_for_every_kind_of_agent_session(db):
+    """AI-045 (0050) reads through core_reads_all / core_readable_people / core_readable_employments. They carry the
+    wall of 0048: for an agent session they answer as core_can_read does, nobody for a walled class, the same people
+    for any other, whether the agent is named in the token or is the login (with or without inherit)."""
+    people = db.val("select string_agg(quote_literal(id), ',') from person")
+    emps = db.val("select string_agg(quote_literal(id), ',') from employment")
+    q = f"""select coalesce(sum(x.differ), 0) || '|' || coalesce(sum(x.walled), 0) || '|' || coalesce(sum(x.open), 0)
+      from unnest(array['special_category', 'bank', 'gov_id', 'contact', 'employment']) c, unnest(array[false, true]) wr,
+      lateral (
+        select (select count(*) from unnest(array[{people}]::uuid[]) p
+                 where core_can_read(p, c, wr) is distinct from
+                       coalesce(core_reads_all(c, wr) or p in (select core_readable_people(c, wr)), false))
+             + (select count(*) from unnest(array[{emps}]::uuid[]) e
+                 where core_can_employment_read(e, c, wr) is distinct from
+                       coalesce(e in (select core_readable_employments(c, wr)), false)) as differ,
+               case when core_walled_class(c) then (core_reads_all(c, wr))::int
+                    + (select count(*) from core_readable_people(c, wr))
+                    + (select count(*) from core_readable_employments(c, wr)) else 0 end as walled,
+               case when not core_walled_class(c) then (select count(*) from core_readable_people(c, wr)) else 0 end as open) x;"""
+    for n in (42, 18, 7):                               # an employee, a manager, HR
+        person = db.ok(n, q).split('|')
+        assert person[0] == '0', (n, person)
+        for how in ({'agent': 'sec010-agent'}, {'login': AGENT}, {'login': AGENT_NI}):
+            differ, walled, open_ = db.ok(n, q, **how).split('|')
+            assert differ == '0', (n, how, differ)
+            assert walled == '0', (n, how, walled)      # nobody, and never scope all, for a walled class
+            assert open_ == person[2], (n, how)         # outside the wall the agent reaches what its person does
+
+
 def test_a_report_dimension_must_be_one_of_the_list(db):
     r = db.sql("select * from rpt_headcount_by('person_id');", check=False)
     assert r.returncode != 0 and 'is not a reporting dimension' in r.stderr

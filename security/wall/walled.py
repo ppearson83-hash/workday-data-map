@@ -39,7 +39,7 @@ def walled_columns(register=REGISTER):
 # nothing on their own.)
 VALUE_FIELDS = {'iban', 'sort_code', 'account_no', 'account_number', 'routing', 'bic', 'id_value', 'tax_id',
                 'national_id', 'ni_number', 'nino', 'ssn', 'passport_number', 'ethnicity', 'disability',
-                'gender_identity', 'religion', 'sexual_orientation', 'leave_reason'}
+                'gender_identity', 'pronouns', 'religion', 'sexual_orientation', 'leave_reason'}
 
 
 def register_tables(register=REGISTER):
