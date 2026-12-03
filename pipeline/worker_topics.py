@@ -132,9 +132,18 @@ def build():
         unheld = [l['domain'] for l in locks if not l['groups']]
         others = [k for k in keyholders if not k['self_only']]
         # The whole topic's recommended readers and writers: anyone a lock lets view or change, in role order.
-        order = lambda xs: sorted(set(xs), key=lambda v: next((i for i, k in enumerate(ROLE_ORDER) if v.startswith(ROLE[k])), 99))
-        should = {'view': order(v for l in locks if l['should'] for v in l['should']['view']),
-                  'change': order(v for l in locks if l['should'] for v in l['should']['change'])}
+        # Topic summary: 'all' = roles every lock's rule allows (the strictest answer for the whole topic), 'some' = roles
+        # only some locks allow. Each lock row also carries its own rule, so nothing is shown more permissive than it is.
+        order = lambda xs: sorted(set(xs), key=lambda v: (next((i for i, k in enumerate(ROLE_ORDER) if v.startswith(ROLE[k])), 99), v))
+        ruled = [l['should'] for l in locks if l['should']]
+        should = {}
+        for k in ('view', 'change'):
+            every = set.intersection(*(set(r[k]) for r in ruled)) if ruled else set()
+            should[k] = order(every)
+            should[k + '_some'] = order({v for r in ruled for v in r[k]} - every)
+        should['sources'] = sorted({r['source'] for r in ruled})
+        should['says'] = '; '.join(SOURCE_SAYS[x] for x in should['sources'])
+        should['unruled'] = [l['domain'] for l in locks if not l['should']]
         self_service = any(l['self_service'] for l in locks)
         pl = lambda n, one, many: f'{n} {one if n == 1 else many}'
         where = pl(len(objs), 'kind of record', 'kinds of record') + (

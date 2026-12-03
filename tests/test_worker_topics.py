@@ -80,7 +80,12 @@ def test_every_topic_says_who_should_see_and_change_it():
     # Even where no delivered group is documented (bank, performance), the page answers the question.
     for t in BOOK['topics']:
         assert t['should']['view'], t['id']
-        assert 'You, on your own record' in t['should']['view'], t['id']
+        assert 'You, on your own record' in t['should']['view'] + t['should']['view_some'], t['id']
+        # The topic answer is never more permissive than a lock's own rule.
+        for lock in t['locks']:
+            if lock['should']:
+                assert set(t['should']['view']) <= set(lock['should']['view']), (t['id'], lock['domain'])
+                assert set(t['should']['change']) <= set(lock['should']['change']), (t['id'], lock['domain'])
         for lock in t['locks']:
             if lock['should']:
                 assert lock['should']['source'] in ('workday_docs', 'inferred', 'catalog', 'course manual')
@@ -111,3 +116,13 @@ def test_example_groups_are_not_shown():
     for t in BOOK['topics']:
         for g in t['groups']:
             assert 'example' not in (g['group'] + g['type']).lower(), g
+
+
+def test_known_other_peoples_locks_are_left_out():
+    # Fixed list, independent of the topic file's patterns: these guard other people or other data.
+    left = {t['id']: set(t['left_out']) for t in BOOK['topics']}
+    locks = {t['id']: {l['domain'] for l in t['locks']} for t in BOOK['topics']}
+    for tid, dom in [('national_id', 'Process: Payroll Settlement'), ('bank', 'Manage: Student Payment Elections'),
+                     ('address', 'Person Data: Work Address'), ('pay', 'Set Up: Compensation Packages')]:
+        assert dom in left[tid] and dom not in locks[tid], (tid, dom)
+    assert "${t.left_out.map(esc)" in VIEW  # left-out locks reach the page

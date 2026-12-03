@@ -18,14 +18,19 @@ const said = s => `<span class="prov" data-source="${esc(s.source)}" title="${es
 const sens = c => `<span class="ds-tag ds-tag--plain mydata-sens" data-class="${esc(c)}">${esc(c.replace(/_/g, ' '))}</span>`;
 
 function shouldHtml(t) {
-  const s = t.locks.find(l => l.should)?.should;
-  if (!s) return '';
-  const list = xs => xs.length ? xs.map(esc).join(', ') : '<span class="desc">nobody listed</span>';
+  const s = t.should;
+  if (!s.sources.length) return '';
+  const list = xs => xs.length ? xs.map(esc).join(', ') : '<span class="desc">nobody for all of it</span>';
+  const some = xs => xs.length ? `<div class="desc">For some of it only: ${xs.map(esc).join(', ')}. The locks table shows which.</div>` : '';
   return `<h2>Who should see it and who should change it</h2>
-    <dl class="mydata-should"><dt>Should see it</dt><dd data-kind="view">${list(t.should.view)}</dd>
-      <dt>Should change it</dt><dd data-kind="change">${list(t.should.change)}</dd></dl>
-    <p class="desc">This is the rule this map recommends for data this sensitive, not your company's setup and not what Workday enforces. ${said(s)} <span class="inferred-mark" data-kind="inferred">inferred</span></p>`;
+    <dl class="mydata-should"><dt>Should see all of it</dt><dd data-kind="view">${list(s.view)}${some(s.view_some)}</dd>
+      <dt>Should change all of it</dt><dd data-kind="change">${list(s.change)}${some(s.change_some)}</dd></dl>
+    <p class="desc">This is the rule this map recommends for data this sensitive, not your company's setup and not what Workday enforces.
+      ${said({ source: s.sources.join(', '), says: s.says })} <span class="inferred-mark" data-kind="inferred">inferred</span>
+      ${s.unruled.length ? ` No rule yet for: ${s.unruled.map(esc).join('; ')}.` : ''}</p>`;
 }
+
+const rule = r => r ? `<span class="desc">see:</span> ${r.view.map(esc).join(', ') || 'nobody'}<br><span class="desc">change:</span> ${r.change.map(esc).join(', ') || 'nobody'}` : '<span class="desc">no rule yet</span>';
 
 function topicHtml(t) {
   const others = t.groups.filter(g => !g.self_only);
@@ -42,13 +47,13 @@ function topicHtml(t) {
       : '<p class="desc">This map knows no delivered group that typically holds these locks. Your company decides who does.</p>'}
     ${t.self_service ? '<p class="mydata-self">You can usually see your own, through the Self-Service locks below.</p>' : ''}
     <h2>The locks on it</h2>
-    <table class="mydata-locks"><thead><tr><th>Security domain</th><th>How sensitive</th><th>Guards</th><th>Groups that typically hold it</th><th>Source</th></tr></thead><tbody>
+    <table class="mydata-locks"><thead><tr><th>Security domain</th><th>How sensitive</th><th>Guards</th><th>Groups that typically hold it</th><th>Who should see or change it</th><th>Source</th></tr></thead><tbody>
       ${t.locks.map(l => `<tr data-domain="${esc(l.domain)}"><td>${esc(l.domain)}${l.self_service ? ' <span class="desc">(your own record)</span>' : ''}</td>
         <td>${sens(l.sensitivity)}</td><td>${l.guards.map(esc).join(', ')}</td>
-        <td>${l.groups.length ? l.groups.map(esc).join(', ') : '<span class="desc">none in this map</span>'}</td><td>${said(l)}</td></tr>`).join('')}
+        <td>${l.groups.length ? l.groups.map(esc).join(', ') : '<span class="desc">none in this map</span>'}</td><td>${rule(l.should)}</td><td>${said(l)}</td></tr>`).join('')}
     </tbody></table>
     ${t.open_domains ? `<p class="desc">${t.open_domains} more ${t.open_domains === 1 ? 'is' : 'are'} open to everyone signed in and ${t.open_domains === 1 ? 'guards' : 'guard'} only harmless fields, so ${t.open_domains === 1 ? 'it is' : 'they are'} not listed.</p>` : ''}
-    ${t.left_out.length ? `<p class="desc">Left out because they are about other people or other data (students, suppliers, payslips, test setups): ${t.left_out.map(esc).join('; ')}.</p>` : ''}
+    ${t.left_out.length ? `<p class="desc">Left out because they guard other people or other kinds of data: ${t.left_out.map(esc).join('; ')}.</p>` : ''}
     <h2>Where it is kept</h2>
     <ul>${t.kept_in.map(o => `<li><a href="#tables/${encodeURIComponent(o.table)}">${esc(o.name)}</a></li>`).join('')}
       ${t.fields ? `<li>${t.fields} ${t.fields === 1 ? 'field' : 'fields'} on the ${t.fields_on.map(esc).join(' and ')} record</li>` : ''}</ul>

@@ -4,7 +4,8 @@
   "domain_parents": {
     "Person Data: Home Address": "Person Data: Home Contact Information",
     "Person Data: Home Email": "Person Data: Home Contact Information",
-    "Person Data: Home Phone": "Person Data: Home Contact Information"
+    "Person Data: Home Phone": "Person Data: Home Contact Information",
+    "Self-Service: Home Address": "Self-Service: Contact Information"
   },
   "topics": [
     {
@@ -22,7 +23,8 @@
           "table": "worker",
           "pattern": "^(total_base_pay|contract_pay_rate|frequency_payroll|variable_compensation)"
         }
-      ]
+      ],
+      "exclude": "(Set Up: |Contingent Worker)"
     },
     {
       "id": "bank",
@@ -106,7 +108,8 @@
           "table": "worker",
           "pattern": "(rating|performance_review|calibration)"
         }
-      ]
+      ],
+      "exclude": "(Skill Ratings)"
     },
     {
       "id": "time",
@@ -117,7 +120,8 @@
         "time_block",
         "time_clock_event"
       ],
-      "columns": []
+      "columns": [],
+      "exclude": "(Worker Data: Reports$)"
     },
     {
       "id": "emergency",
