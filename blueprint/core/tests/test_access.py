@@ -768,8 +768,14 @@ def test_bank_change_requests_follow_the_bank_grants_and_never_show_the_code_has
         w.db.sql("delete from bank_change_request where iban = 'GB00PENDING'")
 
 
-# SEC-007: the auditor reads every log, every history table, the chain and the as-of views; it writes nothing, runs
-# no command, and nobody signed in through core_app or core_service can become it.
+# SEC-007: the auditor reads every log, the history of the internal and contact classes, the chain and the as-of
+# views; the history of the HR-only classes (bank, gov_id, statutory, special_category: SEC-031) stays closed to it.
+# It writes nothing, runs no command, and nobody signed in through core_app or core_service can become it.
+AUDITOR_HISTORY = {'person_history', 'person_contact_history', 'person_relationship_history'}
+HR_ONLY_HISTORY = {'person_bank_account_history', 'person_identity_history', 'person_statutory_history',
+                   'person_special_category_history'}
+
+
 def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_gained(world):
     w = world
     db = w.db
@@ -777,13 +783,18 @@ def test_the_auditor_reads_every_log_and_history_writes_nothing_and_cannot_be_ga
     db.sql(f'create role {aud} nologin; grant core_auditor to {aud};')
     as_aud = lambda q: db.sql(f'begin; set local role {aud};\n{q}\nrollback;', check=False)
     try:
-        tables = db.val("""select string_agg(relname, ' ' order by relname) from pg_class
-          where relnamespace = current_schema()::regnamespace and relkind = 'r'
-            and (relname in ('event_log', 'sod_audit', 'audit_chain', 'employment', 'employment_status', 'assignment')
-                 or relname like '%\\_history')""").split()
-        assert {'event_log', 'sod_audit', 'audit_chain', 'person_history', 'person_bank_account_history'} <= set(tables)
+        history = set(db.val("""select string_agg(relname, ' ') from pg_class
+          where relnamespace = current_schema()::regnamespace and relkind = 'r' and relname like '%\\_history'""").split())
+        # Every history table is decided: read by the auditor, or HR-only. A new one must be added to one of the two.
+        assert history == AUDITOR_HISTORY | HR_ONLY_HISTORY, history ^ (AUDITOR_HISTORY | HR_ONLY_HISTORY)
+        for t in sorted(HR_ONLY_HISTORY):
+            r = as_aud(f'select count(*) from {t};')
+            assert r.returncode != 0 and 'permission denied' in r.stderr, t
+            assert db.val(f"select count(*) from pg_policies where tablename = '{t}' and 'core_auditor' = any(roles)") == '0', t
+        tables = ['event_log', 'sod_audit', 'audit_chain', 'employment', 'employment_status', 'assignment', *sorted(AUDITOR_HISTORY)]
         for t in tables:                                       # every row, as the owner sees them
             assert last(as_aud(f'select count(*) from {t};')) == db.val(f'select count(*) from {t}'), t
+        assert int(db.val('select count(*) from person_history')) > 0
         assert last(as_aud('select count(*) from v_event_audit;')) == db.val('select count(*) from event_log')
         assert last(as_aud('select count(*) from worker_as_of(current_date, now());')) \
             == db.val('select count(*) from worker_as_of(current_date, now())')

@@ -20,7 +20,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from verify_chain import FORMAT, GENESIS, LINKS_SQL, Walker, Broken, psql_lines  # noqa: E402
+from verify_chain import FORMAT, GENESIS, Walker, Broken, links_sql, psql_lines  # noqa: E402
 
 LAST_MARK_SQL = "select json_build_object('seq', m.through_seq, 'hash', encode(m.head_hash, 'hex')) " \
                 "from audit_export_mark m order by m.through_seq desc, m.id desc limit 1"
@@ -47,7 +47,7 @@ def export(db, out, full=False, segment_rows=50000, mark=False):
             seg['sha256'] = hashlib.sha256(g.read()).hexdigest()
         segments.append(seg)
 
-    for line in psql_lines(db, LINKS_SQL.format(after=int(after))):
+    for line in psql_lines(db, links_sql(after)):
         link = json.loads(line)
         w.add(link)
         if f is None or seg['rows'] >= segment_rows:

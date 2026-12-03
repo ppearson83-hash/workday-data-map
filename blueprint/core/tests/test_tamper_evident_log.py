@@ -319,3 +319,85 @@ def test_every_new_function_is_pinned_owned_and_closed_to_the_app(base):
         assert config == '{"search_path=public, pg_temp"}', r     # pinned, pg_temp last
         assert owned == 't' and app == 'f', r
         assert auditor == ('t' if name.startswith('core_audit_text') else 'f'), r
+
+
+def test_a_replaced_text_function_cannot_hide_an_edit(db):
+    """The owner edits a row and replaces core_audit_text_event to return the row's old text. The verifier builds the
+    text from the raw columns with pg_catalog built-ins, so it still names the row, and new links written through the
+    replaced function fail too."""
+    d2 = db.copy()                                  # untouched, for the second half
+    victim, seq = db.val("""select c.row_id || ' ' || c.seq from audit_chain c where c.log = 'event_log'
+      order by c.seq offset 7 limit 1""").split()
+    old_text = db.val(f'select core_audit_text_event(e) from event_log e where id = {victim}')
+    lit = "'" + old_text.replace("'", "''") + "'"
+    anchored = head(db)
+    db.sql(f"""alter table event_log disable trigger event_log_no_update_delete;
+      update event_log set rationale = 'rewritten' where id = {victim};
+      alter table event_log enable trigger event_log_no_update_delete;
+      alter function core_audit_text_event(event_log) rename to core_audit_text_event_real;
+      create function core_audit_text_event(e event_log) returns text language sql stable as $f$
+        select case when e.id = {victim} then {lit} else core_audit_text_event_real(e) end $f$;""")
+    assert db.val(f'select core_audit_text_event(e) = {lit} from event_log e where id = {victim}') == 't'
+    r = db.verify(anchored)
+    assert r.returncode == 1, r.stdout
+    assert f'first broken link: seq {seq} (event_log row {victim}): the row does not match its hash' in r.stdout, r.stdout
+    # A function that changes every text makes every new link fail as soon as it is written.
+    try:
+        assert d2.verify().returncode == 0
+        d2.sql("""create or replace function core_audit_text_event(e event_log) returns text language sql stable as $f$ select 'forged' $f$;
+          insert into event_log (event_type, subject_type, actor_service) values ('test.sec007', 'none', 'seed');""")
+        n = d2.val('select max(seq) from audit_chain')
+        r = d2.verify()
+        assert r.returncode == 1 and f'first broken link: seq {n} ' in r.stdout and 'does not match its hash' in r.stdout, r.stdout
+    finally:
+        d2.drop()
+
+
+def test_the_verifier_reads_plain_tables_only(db):
+    db.sql("""alter table event_log rename to event_log_real;
+      create view event_log as select * from event_log_real;""")
+    r = db.verify()
+    assert r.returncode == 1 and 'event_log is not a plain table' in r.stdout, r.stdout
+
+
+def test_odd_dates_keep_their_own_text(db):
+    db.sql("""insert into event_log (event_type, subject_type, actor_service, effective_date)
+      values ('test.sec007', 'none', 'seed', 'infinity'), ('test.sec007', 'none', 'seed', '0044-03-15 BC'),
+             ('test.sec007', 'none', 'seed', '0044-03-15');""")
+    texts = db.val("""select string_agg(core_audit_text_event(e)::jsonb ->> 'effective_date', ',' order by id)
+      from event_log e where event_type = 'test.sec007'""")
+    assert texts == 'infinity,0044-03-15 BC,0044-03-15 AD', texts
+    assert db.verify().returncode == 0
+
+
+def test_the_app_cannot_stall_the_chain(db):
+    """The chain lock is a row only the owner can lock. The old advisory key, held by an app session, stalls nothing."""
+    me = a_person(db)
+    for q in ('select 1 from audit_chain_lock for update;', 'select count(*) from audit_chain_lock;'):
+        r = db.as_person(me, q)
+        assert r.returncode != 0 and 'permission denied' in r.stderr, (q, r.stderr)
+    holder = subprocess.Popen(['psql', '-X', '-q', '-A', '-t', '-d', db.name, '-c',
+                               f"set role {APP}; select pg_advisory_lock(hashtextextended('core_audit_chain', 0)); select pg_sleep(30);"],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        time.sleep(0.5)
+        r = run('psql', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', db.name, '-c',
+                "set lock_timeout = '3s'; insert into event_log (event_type, subject_type, actor_service) values ('test.sec007', 'none', 'seed');",
+                check=False)
+        assert r.returncode == 0, r.stderr
+    finally:
+        holder.kill()
+        holder.communicate()
+    assert db.verify().returncode == 0
+
+
+def test_an_export_mark_must_add_up(db):
+    n = int(db.val('select max(seq) from audit_chain'))
+    h = head(db)
+    for rows in (0, n - 1, n + 1, -1):
+        r = db.sql(f"select core_audit_export_mark({n}, '{h}', {rows}, '{'a' * 64}');", check=False, role=EXP)
+        assert r.returncode != 0 and 'cannot reach seq' in r.stderr, (rows, r.stderr)
+    assert db.sql(f"select core_audit_export_mark({n}, '{h}', {n}, '{'a' * 64}');", check=False, role=EXP).returncode == 0
+    # the same point again: 0 rows (incremental) or all of them (full) both add up
+    for rows in (0, n):
+        assert db.sql(f"select core_audit_export_mark({n}, '{h}', {rows}, '{'a' * 64}');", check=False, role=EXP).returncode == 0

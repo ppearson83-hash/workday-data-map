@@ -7,8 +7,9 @@
 
 Each link is row_hash = sha256(prev_hash || canonical text of the row); the first prev_hash is 32 zero bytes
 (blueprint/core/migrations/0046_tamper_evident_log.sql). Against the live database it also rebuilds each row's
-canonical text from the row itself (core_audit_text_event / core_audit_text_sod), so an edited row, an edited
-link, a missing link, a deleted row or a gap in seq all fail. Against an export it checks the manifest's segment
+canonical text from the row's raw columns, with pg_catalog built-ins only and never the core's own
+core_audit_text_* functions (which the owner could replace), so an edited row, an edited link, a missing link, a
+deleted row or a gap in seq all fail. It also checks the logs and the chain are plain tables with no rewrite rules. Against an export it checks the manifest's segment
 hashes and the links inside them (an export carries the canonical text, so no database is needed).
 
 An anchor is a head hash published outside the database (the audit-anchor workflow's summary). If the owner rewrote
@@ -29,27 +30,83 @@ import sys
 GENESIS = '00' * 32
 FORMAT = 'audit-chain/1'
 
-LINKS_SQL = """
+# The row text, built here from the raw columns with pg_catalog built-ins only. It is the same expression as
+# core_audit_text_event / core_audit_text_sod in 0046, but the verifier never calls those functions: the owner can
+# replace a function in the core schema (and make it return a row's old text), not a pg_catalog built-in. A link the
+# trigger wrote with a replaced function fails here too, because this text is what the hash must cover.
+TS = """case when pg_catalog.isfinite({c}) then pg_catalog.to_char({c} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC')
+                else {c}::text end"""
+EVENT_TEXT = """pg_catalog.jsonb_build_object(
+    'log', 'event_log', 'id', e.id, 'event_type', e.event_type, 'subject_type', e.subject_type,
+    'subject_id', e.subject_id,
+    'effective_date', case when pg_catalog.isfinite(e.effective_date) then pg_catalog.to_char(e.effective_date, 'YYYY-MM-DD BC')
+                           else e.effective_date::text end,
+    'recorded_at', """ + TS.format(c='e.recorded_at') + """,
+    'payload', e.payload, 'previous', e.previous, 'reason_code', e.reason_code,
+    'actor_person_id', e.actor_person_id, 'actor_service', e.actor_service, 'via_agent', e.via_agent,
+    'rationale', e.rationale, 'bp_instance_id', e.bp_instance_id, 'parent_event_id', e.parent_event_id,
+    'corrects_event_id', e.corrects_event_id, 'rescinds_event_id', e.rescinds_event_id,
+    'load_batch_id', e.load_batch_id, 'idempotency_key', e.idempotency_key, 'rule_id', e.rule_id,
+    'rule_version', e.rule_version, 'agent_run_id', e.agent_run_id, 'txid', e.txid::text)::text"""
+SOD_TEXT = """pg_catalog.jsonb_build_object(
+    'log', 'sod_audit', 'id', s.id, 'table_name', s.table_name, 'op', s.op, 'old_row', s.old_row,
+    'new_row', s.new_row, 'actor_person_id', s.actor_person_id, 'via_agent', s.via_agent, 'db_user', s.db_user,
+    'at', """ + TS.format(c='s.at') + """)::text"""
+
+# Name resolution pinned to pg_catalog: no function, operator or cast from the core schema (or pg_temp) is used.
+PIN = "set search_path = pg_catalog;\n"
+
+# The three relations must be plain tables in the schema, with no rewrite rules, so what is read is the stored rows.
+SHAPE_SQL = PIN + """
+select json_build_object('problems', (
+  select string_agg(n || ' is not a plain table', '; ' order by n) from unnest(array['event_log', 'sod_audit', 'audit_chain']) n
+   where not exists (select 1 from pg_class c where c.relnamespace = {schema}::regnamespace and c.relname = n
+                       and c.relkind = 'r'
+                       and not exists (select 1 from pg_rewrite w where w.ev_class = c.oid))))
+"""
+
+LINKS_SQL = PIN + """
 select json_build_object(
   'seq', c.seq, 'log', c.log, 'row_id', c.row_id, 'text_version', c.text_version,
   'prev_hash', encode(c.prev_hash, 'hex'), 'row_hash', encode(c.row_hash, 'hex'),
-  'text', case when c.log = 'event_log' and e.id is not null then core_audit_text_event(e)
-                when c.log = 'sod_audit' and s.id is not null then core_audit_text_sod(s) end)
-from audit_chain c
-left join event_log e on c.log = 'event_log' and e.id = c.row_id
-left join sod_audit s on c.log = 'sod_audit' and s.id = c.row_id
+  'text', case when c.log = 'event_log' and e.id is not null then """ + EVENT_TEXT + """
+                when c.log = 'sod_audit' and s.id is not null then """ + SOD_TEXT + """ end)
+from {s}.audit_chain c
+left join {s}.event_log e on c.log = 'event_log' and e.id = c.row_id
+left join {s}.sod_audit s on c.log = 'sod_audit' and s.id = c.row_id
 where c.seq > {after}
 order by c.seq
 """
-UNCHAINED_SQL = """
+UNCHAINED_SQL = PIN + """
 select json_build_object('log', x.log, 'row_id', x.id) from (
-  select 'event_log' as log, e.id from event_log e
-   where not exists (select 1 from audit_chain c where c.log = 'event_log' and c.row_id = e.id)
+  select 'event_log' as log, e.id from {s}.event_log e
+   where not exists (select 1 from {s}.audit_chain c where c.log = 'event_log' and c.row_id = e.id)
   union all
-  select 'sod_audit', s.id from sod_audit s
-   where not exists (select 1 from audit_chain c where c.log = 'sod_audit' and c.row_id = s.id)
+  select 'sod_audit', s.id from {s}.sod_audit s
+   where not exists (select 1 from {s}.audit_chain c where c.log = 'sod_audit' and c.row_id = s.id)
 ) x order by x.log, x.id limit 1
 """
+
+
+def ident(name):
+    if not name or '\x00' in name:
+        raise ValueError('a schema name is required')
+    return '"' + name.replace('"', '""') + '"'
+
+
+def literal(v):
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def links_sql(after=0, schema='public'):
+    return LINKS_SQL.format(s=ident(schema), after=int(after))
+
+
+def check_shape(db, schema='public'):
+    for line in psql_lines(db, SHAPE_SQL.format(schema=literal(ident(schema)))):
+        problems = json.loads(line).get('problems')
+        if problems:
+            raise Broken(None, problems)
 
 
 class Broken(Exception):
@@ -98,11 +155,12 @@ class Walker:
             self.hashes.add(link['row_hash'])
 
 
-def verify_db(db, anchors=()):
+def verify_db(db, anchors=(), schema='public'):
+    check_shape(db, schema)
     w = Walker(keep_hashes=bool(anchors))
-    for line in psql_lines(db, LINKS_SQL.format(after=0)):
+    for line in psql_lines(db, links_sql(0, schema)):
         w.add(json.loads(line))
-    for line in psql_lines(db, UNCHAINED_SQL):
+    for line in psql_lines(db, UNCHAINED_SQL.format(s=ident(schema))):
         raise Broken(json.loads(line), 'the row has no link in the chain')
     check_anchors(w, anchors)
     return w
@@ -148,9 +206,10 @@ def main(argv=None):
     src.add_argument('--db', help='database name or postgres URL (psql -d)')
     src.add_argument('--export', help='a folder written by export_log.py')
     ap.add_argument('--anchor', action='append', default=[], help='a published head hash that must be in the chain')
+    ap.add_argument('--schema', default='public', help='the core schema (default public)')
     a = ap.parse_args(argv)
     try:
-        w = verify_db(a.db, a.anchor) if a.db else verify_export(a.export, a.anchor)
+        w = verify_db(a.db, a.anchor, a.schema) if a.db else verify_export(a.export, a.anchor)
     except Broken as e:
         print(e)
         return 1

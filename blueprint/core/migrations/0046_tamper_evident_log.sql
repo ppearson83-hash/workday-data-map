@@ -5,9 +5,14 @@
 --   and row, the previous link's hash and its own: row_hash = sha256(prev_hash || row text of the row). The
 --   first link's prev_hash is 32 zero bytes. Both logs share one chain, so one head hash covers both.
 -- * The row text is a fixed list of columns built by core_audit_text_event / core_audit_text_sod (jsonb text,
---   times in UTC, dates as YYYY-MM-DD), so a column added later does not change old hashes. text_version says
---   which list a link used; a later migration that wants a new column in the hash adds version 2 for new rows.
--- * The link is written by a deferred constraint trigger, at commit, under one advisory lock, so links follow
+--   times in UTC, dates as YYYY-MM-DD with the era, infinity spelled out), so a column added later does not change
+--   old hashes. text_version says which list a link used; a later migration that wants a new column in the hash
+--   adds version 2 for new rows. Both functions use pg_catalog built-ins only, and the verifier
+--   (security/audit/verify_chain.py) builds the same text itself from the raw columns with the same built-ins, never
+--   by calling these functions: an owner who replaces them changes nothing the verifier trusts. A SQL NULL and a
+--   JSON null in a jsonb column give the same text; both mean "no value", so nothing is hidden by swapping them.
+-- * The link is written by a deferred constraint trigger, at commit, under one row lock on audit_chain_lock (a
+--   table only the owner can touch, so no session can take the lock and stall commits), so links follow
 --   commit order and the lock is held only for the moment of commit. A REPEATABLE READ or SERIALIZABLE transaction
 --   whose snapshot is older than the chain's head gets 40001 (could not serialize) and retries, like any other
 --   serialization failure; the act engine already retries those. The chain can never fork: seq and prev_hash are
@@ -24,9 +29,14 @@
 --   audit-anchor.yml no longer appears in a rewritten chain, and the verifier says so.
 --
 -- core_auditor
--- * NOLOGIN. Reads event_log, sod_audit, every *_history table, the chain, the export marks, v_event_audit and the
---   as-of functions (with the tables they read), through `for select to core_auditor using (true)` policies. It has
---   no write grant and no write policy anywhere, and execute on no command. A login is granted it by the owner.
+-- * NOLOGIN. Reads event_log, sod_audit, the chain, the export marks, v_event_audit, the as-of functions (with the
+--   tables they read) and the *_history tables whose class is internal or contact (person_history,
+--   person_contact_history, person_relationship_history), through `for select to core_auditor using (true)`
+--   policies. It does not read the history of the HR-only classes (SEC-031): bank, gov_id, statutory and
+--   special_category. Those versions hold the values themselves, so an auditor sees that such a change happened,
+--   who made it and why (the event, which names the change and never the value), not the account number, the ID
+--   or the declaration. A history table whose class is not registered is closed to it too. It has no write grant
+--   and no write policy anywhere, and execute on no command. A login is granted it by the owner.
 -- * core_audit_export reads what an export carries (the two logs, the chain, the marks) and runs one command,
 --   core_audit_export_mark, which records an export. It is what the anchor workflow's AUDIT_DB_URL login holds.
 --   core_app and core_service are members of neither.
@@ -50,8 +60,12 @@ end $$;
 create function core_audit_text_event(e event_log) returns text language sql stable as $$
   select pg_catalog.jsonb_build_object(
     'log', 'event_log', 'id', e.id, 'event_type', e.event_type, 'subject_type', e.subject_type,
-    'subject_id', e.subject_id, 'effective_date', pg_catalog.to_char(e.effective_date, 'YYYY-MM-DD'),
-    'recorded_at', pg_catalog.to_char(e.recorded_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+    'subject_id', e.subject_id,
+    'effective_date', case when pg_catalog.isfinite(e.effective_date) then pg_catalog.to_char(e.effective_date, 'YYYY-MM-DD BC')
+                           else e.effective_date::text end,
+    'recorded_at', case when pg_catalog.isfinite(e.recorded_at)
+                        then pg_catalog.to_char(e.recorded_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC')
+                        else e.recorded_at::text end,
     'payload', e.payload, 'previous', e.previous, 'reason_code', e.reason_code,
     'actor_person_id', e.actor_person_id, 'actor_service', e.actor_service, 'via_agent', e.via_agent,
     'rationale', e.rationale, 'bp_instance_id', e.bp_instance_id, 'parent_event_id', e.parent_event_id,
@@ -66,7 +80,8 @@ create function core_audit_text_sod(s sod_audit) returns text language sql stabl
   select pg_catalog.jsonb_build_object(
     'log', 'sod_audit', 'id', s.id, 'table_name', s.table_name, 'op', s.op, 'old_row', s.old_row,
     'new_row', s.new_row, 'actor_person_id', s.actor_person_id, 'via_agent', s.via_agent, 'db_user', s.db_user,
-    'at', pg_catalog.to_char(s.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))::text
+    'at', case when pg_catalog.isfinite(s.at) then pg_catalog.to_char(s.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC')
+               else s.at::text end)::text
 $$;
 comment on function core_audit_text_sod(sod_audit) is
   'SEC-007: the row text of a sod_audit row that the audit chain hashes (text_version 1). A fixed column list; times in UTC.';
@@ -113,6 +128,15 @@ comment on column audit_export_mark.manifest_sha256 is 'sha256 of the export''s 
 comment on column audit_export_mark.exported_at is 'When the export was recorded.';
 comment on column audit_export_mark.exported_by is 'The login that recorded it (session_user).';
 
+-- The chain lock: one row, never granted to anyone. The chain trigger and the export mark take it FOR UPDATE as the
+-- owner. An advisory lock would do the same, but any session can take an advisory lock by its key and so stall
+-- every commit that writes an event; nobody but the owner can lock this row.
+create table audit_chain_lock (id smallint primary key check (id = 1));
+insert into audit_chain_lock values (1);
+comment on table audit_chain_lock is
+  'SEC-007: the audit chain''s lock (one row). Taken FOR UPDATE by the chain trigger and the export mark; no grant to any role.';
+comment on column audit_chain_lock.id is 'Always 1.';
+
 create function core_audit_refuse() returns trigger language plpgsql as $$
 begin
   raise exception '% is append-only: % is not allowed', tg_table_name, tg_op using errcode = 'insufficient_privilege';
@@ -121,6 +145,8 @@ end $$;
 create trigger audit_chain_append_only before update or delete or truncate on audit_chain
   for each statement execute function core_audit_refuse();
 create trigger audit_export_mark_append_only before update or delete or truncate on audit_export_mark
+  for each statement execute function core_audit_refuse();
+create trigger audit_chain_lock_fixed before insert or update or delete or truncate on audit_chain_lock
   for each statement execute function core_audit_refuse();
 
 -- ---------------------------------------------------------------------------------------------------------------
@@ -131,7 +157,7 @@ create function core_audit_chain_link(p_log text, p_id bigint, p_text text) retu
 language plpgsql volatile security definer as $$
 declare head record; prev bytea; s bigint; c text;
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('core_audit_chain', 0));
+  perform 1 from audit_chain_lock l where l.id = 1 for update;
   select a.seq, a.row_hash into head from audit_chain a order by a.seq desc limit 1;
   prev := coalesce(head.row_hash, pg_catalog.decode(pg_catalog.repeat('00', 32), 'hex'));
   s := coalesce(head.seq, 0) + 1;
@@ -171,7 +197,9 @@ create constraint trigger event_log_zz_chain after insert on event_log deferrabl
 create constraint trigger sod_audit_zz_chain after insert on sod_audit deferrable initially deferred
   for each row execute function core_audit_chain_sod();
 
--- Every row already there, in id order: event_log first, then sod_audit.
+-- Every row already there, in id order: event_log first, then sod_audit. One link at a time inside the migration's
+-- transaction (each hash needs the one before it), so the time grows with the log: seconds for the demo company,
+-- minutes for a log of millions of rows, which belongs in a maintenance window. Nothing can commit an event meanwhile.
 do $$ declare e event_log; s sod_audit; begin
   for e in select * from event_log order by id loop
     perform core_audit_chain_link('event_log', e.id, core_audit_text_event(e));
@@ -186,16 +214,24 @@ end $$;
 -- that seq, and an export never goes backwards.
 create function core_audit_export_mark(p_through_seq bigint, p_head_hash text, p_rows bigint, p_manifest_sha256 text)
 returns bigint language plpgsql volatile security definer as $$
-declare id bigint; h bytea;
+declare id bigint; h bytea; last_seq bigint;
 begin
+  -- Under the chain lock, so two exports cannot both pass the "never backwards" check and record out of order.
+  perform 1 from audit_chain_lock l where l.id = 1 for update;
   select a.row_hash into h from audit_chain a where a.seq = p_through_seq;
   if h is null or pg_catalog.encode(h, 'hex') <> pg_catalog.lower(p_head_hash) then
     raise exception 'core_audit_export_mark: % is not the chain''s hash at seq %', p_head_hash, p_through_seq
       using errcode = 'invalid_parameter_value';
   end if;
-  if exists (select 1 from audit_export_mark m where m.through_seq > p_through_seq) then
+  select max(m.through_seq) into last_seq from audit_export_mark m;
+  if last_seq > p_through_seq then
     raise exception 'core_audit_export_mark: an export already went past seq %', p_through_seq
       using errcode = 'invalid_parameter_value';
+  end if;
+  -- An export carries the links after the last mark (incremental) or from seq 1 (--full); nothing else adds up.
+  if p_rows is null or p_rows not in (p_through_seq - coalesce(last_seq, 0), p_through_seq) then
+    raise exception 'core_audit_export_mark: % rows cannot reach seq % from the last mark (%)', p_rows, p_through_seq,
+      coalesce(last_seq, 0) using errcode = 'invalid_parameter_value';
   end if;
   insert into audit_export_mark (through_seq, head_hash, rows_exported, manifest_sha256)
   values (p_through_seq, h, p_rows, pg_catalog.lower(p_manifest_sha256)) returning audit_export_mark.id into id;
@@ -225,7 +261,11 @@ comment on view v_event_audit is
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Grants. Nobody but the owner writes the chain or the marks; the auditor reads.
-revoke all on audit_chain, audit_export_mark, v_event_audit from public;
+revoke all on audit_chain, audit_export_mark, audit_chain_lock, v_event_audit from public;
+alter table audit_chain_lock enable row level security;
+-- Forced row security with no policy for the owner: the chain trigger and the export mark run as the owner and
+-- write through it, so the owner must be a role with BYPASSRLS (a superuser, or one given it), as migrate.sh and
+-- seed.sh already need for the person tables (0008).
 alter table audit_chain enable row level security;
 alter table audit_chain force row level security;
 alter table audit_export_mark enable row level security;
@@ -239,7 +279,14 @@ do $$ declare t text; who text; begin
                           -- what the as-of functions read
                           'employment', 'employment_status', 'assignment', 'job_profile', 'job_profile_category',
                           'worker_category')
-            or c.relname like '%\_history')
+            -- history only of the internal and contact classes: bank, gov_id, statutory and special_category
+            -- history is HR-only (SEC-031), and an unregistered history table stays closed
+            or (c.relname like '%\_history'
+                and exists (select 1 from sensitivity_register r
+                             where r.table_name in (c.relname, pg_catalog.left(c.relname, -8)))
+                and not exists (select 1 from sensitivity_register r
+                                 where r.table_name in (c.relname, pg_catalog.left(c.relname, -8))
+                                   and r.class not in ('internal', 'contact'))))
      order by 1 loop
     -- The export login reads only what it exports: the two logs, the chain and the marks. It is given these
     -- directly, not as a member of core_auditor, so a non-superuser owner never needs admin on an existing role.

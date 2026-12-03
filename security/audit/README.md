@@ -9,8 +9,11 @@ stop the owner, or a Postgres superuser, who can switch a trigger off. This fold
 1. **A hash chain in the database** (`blueprint/core/migrations/0046_tamper_evident_log.sql`). Every row of both
    logs gets one link in `audit_chain`, written at commit: `row_hash = sha256(prev_hash || canonical text of the row)`.
    The first `prev_hash` is 32 zero bytes. Changing any row, or any link, breaks every hash after it.
-2. **A verifier**, `verify_chain.py`. It walks the chain, rebuilds each row's canonical text from the row itself, and
-   names the first broken link: a changed row, a changed or missing link, a deleted row, or a row with no link.
+2. **A verifier**, `verify_chain.py`. It walks the chain, rebuilds each row's canonical text from the row's raw
+   columns, and names the first broken link: a changed row, a changed or missing link, a deleted row, or a row with no
+   link. It builds the text itself with `pg_catalog` built-ins under a pinned `search_path`, never with the core's
+   `core_audit_text_*` functions, because the owner could replace those to return a row's old text. It also checks
+   that the two logs and the chain are plain tables with no rewrite rules.
    - Live: `python3 security/audit/verify_chain.py --db <name or URL>`, as a login granted `core_auditor`.
    - Offline: `python3 security/audit/verify_chain.py --export <folder>` on an unsealed export. No database is needed.
    - `--anchor <hash>` also requires a published head hash to be in the chain.
@@ -21,13 +24,18 @@ stop the owner, or a Postgres superuser, who can switch a trigger off. This fold
    the export in `audit_export_mark`, so the next export starts where this one stopped. `--full` starts at the
    first link.
 4. **An anchor outside the database**, `.github/workflows/audit-anchor.yml`. Once a day, on main only, it:
-   - verifies the chain;
+   - verifies the chain, with `--anchor` set to the head the last run published (read from its `anchor.json`
+     artifact), so a rewrite since yesterday fails today's run;
    - exports the new links;
    - seals the segments with `timeline/seal.sh` into an artifact;
    - publishes the head hash in the run summary and in a small `anchor.json` artifact.
 
    If the owner rewrites rows and rebuilds every link after them, the chain agrees with itself again. But the heads
    published before the rewrite are no longer in it, and `verify_chain.py --anchor <old head>` says so.
+
+The auditor reads the history of the internal and contact classes only. The history of bank accounts, IDs,
+statutory and special-category details is HR-only (SEC-031): an auditor sees from the event that such a change
+happened, who made it and why, not the value.
 
 The history tables (`person_history` and every other `*_history`) are tied in through `event_id`. Each version names
 the event that wrote it, and that event is in the chain. The values in a version are protected by the history

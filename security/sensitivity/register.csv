@@ -1597,3 +1597,4 @@ core,audit_export_mark,rows_exported,internal,"Audit export bookkeeping (SEC-007
 core,audit_export_mark,manifest_sha256,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_export_mark,exported_at,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
 core,audit_export_mark,exported_by,internal,"Audit export bookkeeping (SEC-007): how far each export went, its head and manifest hashes and the login; no personal data.",blueprint/core/migrations/0046_tamper_evident_log.sql
+core,audit_chain_lock,id,internal,"Audit chain lock (SEC-007): one fixed row the chain trigger locks; no data.",blueprint/core/migrations/0046_tamper_evident_log.sql

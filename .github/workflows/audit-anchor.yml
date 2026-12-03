@@ -26,6 +26,7 @@ jobs:
     environment: audit
     permissions:
       contents: read
+      actions: read        # the earlier runs' anchor.json, whose head this run's chain must still contain
       id-token: write      # the OIDC token the Worker checks before it returns the ledger head
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -60,11 +61,45 @@ jobs:
           fi
           rm -f "$RUNNER_TEMP/ledger.json"
           echo "head=$head" >> "$GITHUB_OUTPUT"
+      # The head published by the last run that exported one. Today's chain must still contain it: that is what
+      # catches the owner rewriting rows and links together. The first run has none and says so.
+      - name: Fetch the last published head
+        id: prev
+        if: steps.cfg.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(python3 - <<'PY'
+          import io, json, os, re, subprocess, zipfile
+          repo, me = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_RUN_ID']
+          def api(path, raw=False):
+              out = subprocess.run(['gh', 'api', path], capture_output=True, check=True).stdout
+              return out if raw else json.loads(out)
+          runs = api(f'repos/{repo}/actions/workflows/audit-anchor.yml/runs?branch=main&status=completed&per_page=30')
+          for run in runs['workflow_runs']:
+              if str(run['id']) == me:
+                  continue
+              for art in api(f"repos/{repo}/actions/runs/{run['id']}/artifacts")['artifacts']:
+                  if art['name'] != f"audit-anchor-{run['id']}" or art['expired']:
+                      continue
+                  with zipfile.ZipFile(io.BytesIO(api(f"repos/{repo}/actions/artifacts/{art['id']}/zip", raw=True))) as z:
+                      head = json.loads(z.read('anchor.json')).get('db_head', '')
+                  if re.fullmatch(r'[0-9a-f]{64}', head):
+                      print(head)
+                      raise SystemExit
+          PY
+          )
+          if [ -n "$prev" ]; then
+            echo "head=$prev" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No earlier published head found: this run checks the chain against itself only."
+          fi
       - name: Verify the chain
         if: steps.cfg.outputs.skip != '1'
         env:
           AUDIT_DB_URL: ${{ secrets.AUDIT_DB_URL }}
-        run: python3 security/audit/verify_chain.py --db "$AUDIT_DB_URL"
+          PREV_HEAD: ${{ steps.prev.outputs.head }}
+        run: python3 security/audit/verify_chain.py --db "$AUDIT_DB_URL" ${PREV_HEAD:+--anchor "$PREV_HEAD"}
       - name: Export the new links and record the export
         if: steps.cfg.outputs.skip != '1'
         env:

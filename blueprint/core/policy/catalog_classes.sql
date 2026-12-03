@@ -691,6 +691,7 @@ do $catalog$ begin
 ["public", "audit_chain", "row_id", "internal"],
 ["public", "audit_chain", "seq", "internal"],
 ["public", "audit_chain", "text_version", "internal"],
+["public", "audit_chain_lock", "id", "internal"],
 ["public", "audit_export_mark", "exported_at", "internal"],
 ["public", "audit_export_mark", "exported_by", "internal"],
 ["public", "audit_export_mark", "head_hash", "internal"],
