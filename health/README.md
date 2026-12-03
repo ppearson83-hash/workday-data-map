@@ -36,7 +36,7 @@ generated modules below and nothing else (`pipeline/publish.json`). Fixtures are
 - **Delivered audits** exported to `<store>/native_audits` run through the NativeAudit importer. When a check has
   both, the audit wins over the pack's stand-in query and the other result is kept as `alternate`.
 - **Everything else** is `skipped` with the reason from the store's `capture_list.json`.
-- **Score**: `score` is SCORE.md over all 140 checks (not run lowers coverage, an untested severity-5 check caps,
+- **Score**: `score` is SCORE.md over all 144 checks (not run lowers coverage, an untested severity-5 check caps,
   under 60% coverage is "Not scored"). `score_runnable` is the `/health` page's scope: the checks a pack or an
   exported audit could run, with `catalogue_reach`.
 - **Format**: `snapshot` has the page's snapshot keys (`run_id, extracted_at, as_of, scoring_version,
@@ -98,6 +98,41 @@ Each area's pack is `packs/area_<area>.json`: the checks researched for that are
 capture (`backlog/health/proposals/`), plus earlier catalogue checks the research made runnable. None of them has been
 sent to a live tenant yet. Ordering a date-time field against a date literal is answered offline only when every
 time zone from UTC-14 to UTC+14 gives the same answer, otherwise the check is an error (`BulkUnusable`).
+
+## Data quality and configuration integrity (`dataconfig/`, TH-010)
+
+`health/dataconfig/pack.json` joins eight catalogue checks to the engines that already own them and adds no rule of
+its own: HC-D-019 is the assessment engine's ASM-DQ-02 and ASM-DQ-03 (catalogue DQ-01), HC-D-020 is the people pack's
+ASM-DQ-01 (DQ-02) with ASM-DQ-04 (DQ-04), HC-C-023 is ASM-CFG-01 and ASM-CFG-02 (PLT-02), all in
+`assessment/packs/data_config.json`; HC-C-024 is the `area_reporting` runner check; HC-C-027 to HC-C-030 are
+Workday's delivered audits through the NativeAudit importer, config only. A check's status is its worst rule; a rule
+whose tables (its `needs`: `worker_record`, `assignment`, `org_object`, `report_field` in `engine.EXTRA`) were not
+supplied or are empty, or that finds nothing in scope, is skipped, never green. Each check, and each native audit report, names the ASM-006 setup object its
+findings are about (`setup_object`, from `kb/library/assessment/setup_objects.csv`) where one exists.
+
+    python3 health/dataconfig/pack_run.py extract.tsv extra.json --audits <export dir> > results.json
+    python3 health/dataconfig/pack_page.py results.json > dataconfig.html      # private store only
+    python3 health/dataconfig/pack_page.py --sample > health/dataconfig/sample.html
+
+`run.health_results()` gives the `{check id: {status, detail?}}` shape the score takes. The page draws every chart
+and check with what was found, why it matters and what to do; `sample.html` is the made-up tenant of
+`sample_tenant.py`, whose planted findings `tests/test_data_config.py` expects exactly. Results hold statuses, counts,
+field labels and setup ids; native audit findings are in their stored form (ids and keyed hashes).
+
+## Staff side (`staffside/`, TH-022)
+
+Is this tenant healthy for the people in it? `health/staffside/pack.json` runs through the same `pack_run.py`:
+HC-D-060 (staff requests waiting more than 10 working days), HC-D-061 (self-service changes reversed or redone by
+HR), HC-D-062 (requests sent back to the employee) and HC-D-063 (pay results with an error or a retro payment) are
+the assessment engine's `staff_side` rules over the business process steps (`bp_step`) and pay results
+(`pay_result`); HC-D-016 (data subject requests overdue) is reused as it is (`source: catalogue`). A staff request is
+one instance of a leave, expense or personal data process type. Every output is a share, a count, a median or an age
+band by request type or pay period, groups under 5 requests (or paid workers) are suppressed (a group counts
+requests, not people, because the steps carry no requester key), and no rule lists a worker, manager or approver
+at any output level (`tests/test_staff_side.py`). The four checks came in with catalogue 0.4, so earlier runs show as
+restated points on the trend rather than as a fall.
+
+    python3 health/staffside/staff_page.py --sample > health/staffside/sample.html
 
 ## Chunked runs (`/health/run`, `/health/score`)
 

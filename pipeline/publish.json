@@ -11,6 +11,7 @@
     "architecture/modules.json",
     "opmodel/operating_model.json",
     "integrations/families.json",
+    "appmap/sample_apps.json",
     "underground/routes.json",
     "industry/frameworks.json"
   ],

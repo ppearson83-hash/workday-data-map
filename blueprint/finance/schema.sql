@@ -2033,7 +2033,7 @@ create table fin_subledger_event (
   data jsonb not null, received_at timestamptz not null default now(),
   status text not null default 'pending' check (status in ('pending', 'posted', 'exception')),
   status_reason text, rules_used jsonb, journal_id uuid references journal, outbox_id uuid references journal_export_outbox,
-  posted_at timestamptz,
+  posted_at timestamptz, last_attempt_at timestamptz,
   unique (source, ce_id));
 -- One event per source document: the same invoice sent again under another id or source is refused, not posted twice.
 create unique index fin_subledger_event_document on fin_subledger_event (company_id, (data -> 'document' ->> 'kind'), (data -> 'document' ->> 'id'));
@@ -2054,6 +2054,7 @@ comment on column fin_subledger_event.rules_used is 'The rule versions that buil
 comment on column fin_subledger_event.journal_id is 'The journal posted (built-in ledger).';
 comment on column fin_subledger_event.outbox_id is 'The export record queued (external ledger).';
 comment on column fin_subledger_event.posted_at is 'When it was posted.';
+comment on column fin_subledger_event.last_attempt_at is 'When the poster last tried it and it failed; exceptions retry least recently tried first.';
 
 -- Rules change only by appending a version, never from an agent session (the trigger backs fin_set_posting_rule).
 create function fin_posting_rule_guard() returns trigger language plpgsql security definer as $$
@@ -2337,13 +2338,15 @@ begin
             where x.status in ('pending', 'exception')
               and (kind <> 'app' or fin_controls_company(x.company_id, 'finance_accountant')
                    or fin_controls_company(x.company_id, 'finance_controller'))
-            order by (x.status = 'exception'), x.received_at, x.id   -- new events first: old exceptions never starve them
+            -- New events first, so old exceptions never starve them; then exceptions least recently tried first, so a
+            -- run limit rotates through the whole exception list instead of retrying the same oldest ones each time.
+            order by (x.status = 'exception'), x.last_attempt_at nulls first, x.received_at, x.id
             limit greatest(least(p_limit, 1000), 1)
             for update skip locked loop
     plan := fin_subledger_plan(e, rules);
     if jsonb_array_length(plan -> 'errors') > 0 then
       if not p_dry_run then
-        update fin_subledger_event set status = 'exception',
+        update fin_subledger_event set status = 'exception', last_attempt_at = clock_timestamp(),
                status_reason = (select string_agg(x, '; ') from jsonb_array_elements_text(plan -> 'errors') x)
          where id = e.id;
       end if;
@@ -2362,7 +2365,7 @@ begin
     end;
     if jsonb_array_length(r -> 'errors') > 0 then
       if not p_dry_run then
-        update fin_subledger_event set status = 'exception',
+        update fin_subledger_event set status = 'exception', last_attempt_at = clock_timestamp(),
                status_reason = left((select string_agg(x, '; ') from jsonb_array_elements_text(r -> 'errors') x), 1000)
          where id = e.id;
       end if;

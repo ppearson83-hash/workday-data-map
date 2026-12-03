@@ -1,0 +1,13 @@
+{
+  "id": "welcome",
+  "_comment": "Invented sample app (MAP-025): a new starter's first-week page.",
+  "endPoints": [
+    { "name": "me", "httpMethod": "GET", "url": "<% baseUrl %>/common/v1/workers/{{workerId}}" },
+    { "name": "balances",
+      "httpMethod": "GET", "url": "<% baseUrl %>/absenceManagement/v1/workers/{{workerId}}/timeOffDetails" }
+  ],
+  "outboundData": {
+    "httpMethod": "POST",
+    "url": "<% baseUrl %>/absence/v1/workers/{{workerId}}/requestTimeOff"
+  }
+}

@@ -46,9 +46,11 @@ applied 0010_access_policies
 (1 row)
 
 applied 0011_billable_hub
-psa migrations: 11 applied, 11 in total
+applied 0012_schedule_engine
+applied 0013_draft_invoices
+psa migrations: 13 applied, 13 in total
 $ bash blueprint/psa/migrate.sh -d psa_seed_check
-psa migrations: 0 applied, 11 in total
+psa migrations: 0 applied, 13 in total
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
 practice_org_units 4
@@ -88,6 +90,12 @@ time_approval 270
 billable_transaction 1890
 project_transaction 1890
 billable_action 0
+schedule_template 2
+schedule_template_line 7
+schedule 0
+schedule_installment 0
+tax_code 2
+invoice_line_source 0
 psa seed counts match seed/expected_counts.csv
 $ bash blueprint/psa/seed.sh -d psa_seed_check
 consultants 60
@@ -128,19 +136,25 @@ time_approval 270
 billable_transaction 1890
 project_transaction 1890
 billable_action 0
+schedule_template 2
+schedule_template_line 7
+schedule 0
+schedule_installment 0
+tax_code 2
+invoice_line_source 0
 psa seed counts match seed/expected_counts.csv
 $ psql -X -q -v ON_ERROR_STOP=1 -d psa_seed_check -A -F  |  -v worker_number=PSA-0001 -c set search_path = psa, public -f blueprint/psa/queries/consultant_rates.sql
 worker_number | preferred_name | project | role | bill_rate | cost_rate | margin_per_hour | margin_pct
 PSA-0001 | Alex Archer | PRJ-001 | Analyst | 95.0000 | 32.0000 | 63.0000 | 66.3
 (1 row)
 $ python -m pytest -q blueprint/psa/tests
-49 passed
+60 passed
 ```
 
 ```
-psa schema: 48 tables, 9 views; PSA tables outside psa: 0
-foreign keys on psa tables: 111 (43 to the shared core)
-columns with a sensitivity class: 545 of 545
+psa schema: 54 tables, 10 views; PSA tables outside psa: 0
+foreign keys on psa tables: 124 (46 to the shared core)
+columns with a sensitivity class: 600 of 600
 definitions of shared names (table count): company 1, event_log 1, org_unit 1
 result: pass
 ```

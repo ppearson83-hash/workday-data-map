@@ -59,7 +59,7 @@ for (const c of DOC.cases) {
 test('scoring config: the embedded module is health/scoring.json, and the catalogue carries the same version', () => {
   assert.deepEqual(DEFAULT_CONFIG, read('health/scoring.json'));
   assert.equal(SCORING_VERSION, read('backlog/health/checks.json').scoring_version);
-  assert.equal(CATALOGUE.checks.length, 140);
+  assert.equal(CATALOGUE.checks.length, 144);
   assert.ok(CATALOGUE.checks.every((c) => Array.isArray(c.frameworks) && typeof c.domain === 'string'));
 });
 

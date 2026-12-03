@@ -1,5 +1,5 @@
 // MAP-013: Tables tab. #tables/<table> opens a table.
-import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn } from './core.js';
+import { $, esc, q, dataTable, tableLink, AREA_COLOR, AREA_BLURB, prov, withProv, RAW_SOURCE, gradeBadge, registerView, getConn, loadApps } from './core.js';
 
 async function initTables() {
   const subs = await q(`select area, subarea from tbl group by all order by area, subarea`);
@@ -28,12 +28,17 @@ async function loadTableList() {
 }
 
 let tabState = 'columns';
+const privateApps = () => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? loadApps().then(A => A.private ? A : null).catch(() => null) : Promise.resolve(null);
+const apiFilter = { impl_tooling: false, loader_only: false };
 async function openTable(t) {
   document.querySelectorAll('#tlist .row').forEach(r => r.classList.toggle('sel', r.dataset.t === t));
   const [m] = await q(`select * from tbl where table_name = ?`, [t]);
   if (!m) { $('#tdetail').innerHTML = `<p>Unknown table ${esc(t)}</p>`; return; }
   if (tabState === 'sample' && !window.SAMPLES?.tables?.[t]) tabState = 'columns';
   const procCount = (await q(`select count(distinct bp_id)::int n from proc_tbl where table_name = ?`, [t]))[0].n;
+  // MAP-025: the owner's own apps that reach this table (local viewer only, from the private store)
+  const apps = await privateApps();
+  const appRows = apps ? apps.links.filter(l => l.tables.includes(t)) : [];
   const apiCount = window.HAS_API ? (await q(`select count(*) n from api where list_contains(tables, ?)`, [t]))[0].n : 0;
   $('#tdetail').innerHTML = `<h2>${esc(m.business_object)}</h2>
     <div class="meta"><span class="mono">${esc(t)}</span> · <span class="area-dot" style="background:${AREA_COLOR[m.area]}"></span>${esc(m.area)} / ${esc(m.subarea)} · ${m.n_columns} columns · referenced by ${m.inbound} tables · points to ${m.outbound}</div>
@@ -45,6 +50,7 @@ async function openTable(t) {
       <button data-k="proc">Processes (${procCount})</button>
       ${window.SAMPLES?.tables?.[t] ? `<button data-k="sample">Examples (${window.SAMPLES.tables[t].rows})</button>` : ''}
       ${window.HAS_API ? `<button data-k="api">APIs (${apiCount})</button>` : ''}
+      ${apps ? `<button data-k="apps">Apps (${new Set(appRows.map(l => l.app_id)).size})</button>` : ''}
     </div><div id="tbody"></div>`;
   $('#ttabs').addEventListener('click', e => { if (e.target.dataset.k) { tabState = e.target.dataset.k; renderTab(t); } });
   renderTab(t);
@@ -84,9 +90,23 @@ async function renderTab(t) {
   } else if (tabState === 'proc') {
     const rows = await q(`select p.bp_id, p.name, p.area, string_agg(distinct pt.access, ', ') as access_type, p.initiators, any_value(pt.source) source, any_value(pt.confidence) confidence, any_value(p.evidence_grade) grade from proc_tbl pt join proc p using(bp_id) where pt.table_name = ? group by p.bp_id, p.name, p.area, p.initiators order by p.area, p.name`, [t]);
     el.innerHTML = `<div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, bp_id: v => `<a class="tl" href="#processes/${encodeURIComponent(v)}">${esc(v)}</a>`, grade: gradeBadge})}</div>`;
+  } else if (tabState === 'apps') {
+    const A = await privateApps();
+    const names = Object.fromEntries((A?.apps || []).map(a => [a.app_id, a.name]));
+    const rows = (A?.links || []).filter(l => l.tables.includes(t)).map(l => ({ app: names[l.app_id] || l.app_id, call: l.call, operation: l.op, confidence: l.confidence, where: `${l.file}:${l.line}` }));
+    el.innerHTML = `<p class="desc">Your own apps that call an operation reaching this table (private store, this computer only). <a href="#integrations/apps">All apps</a></p><div class="tablewrap">${dataTable(rows, { call: v => `<span class="mono">${esc(v)}</span>`, operation: v => `<span class="mono">${esc(v)}</span>` })}</div>`;
   } else if (tabState === 'api') {
-    const rows = await q(`select name, segment, read_only, source, confidence from api where list_contains(tables, ?) order by read_only desc, name`, [t]);
-    el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p><div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, name: v=>`<span class="mono">${esc(v)}</span>`})}</div>`;
+    // MAP-035: filter on the two implementation flags (names-only, from api_fields/impl_flags.csv)
+    const where = ['list_contains(tables, ?)', ...Object.entries(apiFilter).filter(([, on]) => on).map(([k]) => k)];
+    const rows = await q(`select name, segment, read_only, impl_tooling, loader_only, source, confidence from api where ${where.join(' and ')} order by read_only desc, name`, [t]);
+    const box = (k, label) => `<label style="margin-right:1em"><input type="checkbox" data-f="${k}" ${apiFilter[k] ? 'checked' : ''}> ${label}</label>`;
+    const yes = v => v ? '<span class="pill">yes</span>' : '';
+    el.innerHTML = `<p class="desc">API operations whose name matches this business object (name matching, so treat as a guide).</p>
+      <p class="desc" id="api-filters">${box('impl_tooling', 'Used by Workday\'s implementation tooling')} ${box('loader_only', 'Loader-only object')}</p>
+      <p class="desc"><b>Loader-only</b> means Workday's implementation tooling loads this object only through a service that is not public.
+      The operation can read the data out, but there is no public operation to load it, so a migration plans it as a manual or tooling load.</p>
+      <div class="tablewrap">${dataTable(withProv(rows), {...RAW_SOURCE, name: v=>`<span class="mono">${esc(v)}</span>`, impl_tooling: yes, loader_only: yes})}</div>`;
+    $('#api-filters').addEventListener('change', e => { if (e.target.dataset.f) { apiFilter[e.target.dataset.f] = e.target.checked; renderTab(t); } });
   } else {
     el.innerHTML = `<div class="graphwrap">${await egoGraph(t)}</div><p class="desc">Left: tables that point to this one. Right: tables this one points to. Top 24 each side by connectivity. Click a node to move.</p>`;
   }

@@ -1,6 +1,6 @@
 # Board pack: people assessment (2026-12-01)
 
-134 people. Every manager's team sheet was issued on 2026-12-02 (22 sheets) before this pack. Benchmark library 2026.12.4, pricing library 2026.12.2.
+134 people. Every manager's team sheet was issued on 2026-12-02 (22 sheets) before this pack. Benchmark library 2026.12.6, pricing library 2026.12.2.
 
 ## Summary
 
